@@ -1,11 +1,8 @@
 import { configureStore } from '@reduxjs/toolkit'
-import tenantSlugReducer from './tenantSlug.slice'
 
 export const makeStore = () => {
   return configureStore({
-    reducer: {
-      tenantSlug: tenantSlugReducer,
-    },
+    reducer: {},
   })
 }
 

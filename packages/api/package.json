@@ -1,0 +1,15 @@
+{
+  "name": "@monorepo/api",
+  "version": "1.0.0",
+  "main": "./index.ts",
+  "types": "./index.ts",
+  "private": true,
+  "dependencies": {
+    "axios": "^1.13.4",
+    "react-toastify": "^11.0.5",
+    "@monorepo/utils": "*"
+  },
+  "peerDependencies": {
+    "react-redux": "^9.0.0"
+  }
+}

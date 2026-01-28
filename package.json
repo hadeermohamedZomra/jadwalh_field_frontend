@@ -1,8 +1,9 @@
 {
-  "name": "my-monorepo",
+  "name": "jadwalh-field-frontend",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "devDependencies": {
     "concurrently": "^8.2.0"
@@ -10,9 +11,14 @@
   "scripts": {
     "dev:react": "npm run dev --workspace=apps/react-app",
     "dev:next": "npm run dev --workspace=apps/next-app",
-    "dev:all": "concurrently \"npm run dev:react\" \"npm run dev:next\""
+    "dev:all": "concurrently \"npm run dev:react\" \"npm run dev:next\"",
+    "build": "npm run build --workspaces --if-present"
   },
   "dependencies": {
+    "@reduxjs/toolkit": "^2.11.2",
+    "@tanstack/react-query": "^5.90.20",
+    "axios": "^1.13.4",
+    "dayjs": "^1.11.19",
     "react-toastify": "^11.0.5"
   }
 }

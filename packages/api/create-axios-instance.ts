@@ -1,0 +1,106 @@
+import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+import { toast } from 'react-toastify'
+import { getAuthToken, removeAuthToken } from '@monorepo/utils'
+
+export interface AxiosInstanceConfig {
+  baseURL: string
+  onUnauthorized?: () => void
+  onNotFound?: () => void
+  onServerError?: () => void
+}
+
+/**
+ * Create a configured axios instance
+ */
+export function createAxiosInstance(config: AxiosInstanceConfig): AxiosInstance {
+  const instance = axios.create({
+    baseURL: config.baseURL,
+  })
+
+  instance.interceptors.request.use((requestConfig: InternalAxiosRequestConfig) => {
+    const token = getAuthToken()
+    if (token) {
+      requestConfig.headers['Authorization'] = `Bearer ${token}`
+    }
+    requestConfig.headers['Access-Control-Allow-Credentials'] = 'true'
+    requestConfig.headers['Access-Control-Allow-Origin'] = '*'
+
+    // Get language from localStorage (client-side only)
+    if (typeof window !== 'undefined') {
+      const lang = localStorage.getItem('lang')
+      if (lang) {
+        requestConfig.headers['Accept-Language'] = lang
+      }
+    }
+
+    return requestConfig
+  })
+
+  // Error handling for axios instance
+  instance.interceptors.response.use(
+    (response) => {
+      return response
+    },
+    (error) => {
+      // Handle navigation
+      const handleNavigation = (path: string) => {
+        if (typeof window !== 'undefined') {
+          window.location.href = path
+        }
+      }
+
+      switch (error?.response?.status) {
+        case 400:
+          if (error.response?.data?.message) {
+            toast.error(error.response.data.message)
+          }
+          break
+        case 401:
+          if (error.response?.data?.message) {
+            toast.error(error.response.data.message)
+          }
+          removeAuthToken()
+          if (config.onUnauthorized) {
+            config.onUnauthorized()
+          } else {
+            handleNavigation('/')
+          }
+          break
+        case 404:
+          if (error.response?.data?.message) {
+            toast.error(error.response.data.message)
+          }
+          if (config.onNotFound) {
+            config.onNotFound()
+          } else {
+            handleNavigation('/404')
+          }
+          break
+        case 500:
+          toast.error('Something went wrong')
+          if (config.onServerError) {
+            config.onServerError()
+          } else {
+            handleNavigation('/error')
+          }
+          break
+        case 422:
+          // Validation errors - don't show toast, let component handle it
+          break
+        case 409:
+          // Conflict errors - don't show toast, let component handle it
+          break
+        default:
+          if (error.response?.data?.message) {
+            toast.error(error.response.data.message)
+          } else if (error.message) {
+            toast.error(error.message)
+          }
+          break
+      }
+      return Promise.reject(error)
+    }
+  )
+
+  return instance
+}
