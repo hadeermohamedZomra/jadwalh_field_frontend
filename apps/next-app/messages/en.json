@@ -1,0 +1,14 @@
+{
+  "app": {
+    "title": "Next.js App",
+    "welcome": "Welcome"
+  },
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "contact": "Contact"
+  },
+  "page": {
+    "notFound": "Page Not Found"
+  }
+}
