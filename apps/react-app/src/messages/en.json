@@ -1,0 +1,9 @@
+{
+  "app.title": "React App",
+  "app.welcome": "Welcome",
+  "nav.home": "Home",
+  "nav.about": "About",
+  "nav.contact": "Contact",
+  "page.notFound": "Page Not Found",
+  "events": "Events"
+}

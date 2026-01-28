@@ -1,0 +1,9 @@
+{
+  "app.title": "تطبيق React",
+  "app.welcome": "مرحباً",
+  "nav.home": "الرئيسية",
+  "nav.about": "حول",
+  "nav.contact": "اتصل بنا",
+  "page.notFound": "الصفحة غير موجودة",
+  "events": "الأحداث"
+}
