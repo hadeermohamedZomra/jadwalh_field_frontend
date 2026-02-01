@@ -1,28 +1,63 @@
 import { Outlet, Link } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { LocaleSwitcher } from './LocaleSwitcher'
+import { Header } from './Header'
+import styled from 'styled-components'
+
+const LayoutContainer = styled.div`
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+`
+
+const NavContainer = styled.nav`
+  padding: ${({ theme }) => theme.spacing.md};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.gray[300]};
+  display: flex;
+  align-items: center;
+  gap: ${({ theme }) => theme.spacing.md};
+  background-color: ${({ theme }) => theme.colors.white};
+`
+
+const NavLink = styled(Link)`
+  color: ${({ theme }) => theme.colors.gray[700]};
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.2s ease-in-out;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.primary};
+  }
+`
+
+const MainContent = styled.main`
+  flex: 1;
+  padding: ${({ theme }) => theme.spacing.lg};
+`
 
 function Layout() {
   const intl = useIntl()
 
   return (
-    <div>
-      <nav style={{ padding: '1rem', borderBottom: '1px solid #ccc', display: 'flex', alignItems: 'center' }}>
-        <Link to="/" style={{ marginRight: '1rem' }}>
+    <LayoutContainer>
+      <Header />
+      <NavContainer>
+        <NavLink to="/">
           {intl.formatMessage({ id: 'nav.home' })}
-        </Link>
-        <Link to="/about" style={{ marginRight: '1rem' }}>
+        </NavLink>
+        <NavLink to="/about">
           {intl.formatMessage({ id: 'nav.about' })}
-        </Link>
-        <Link to="/contact" style={{ marginRight: '1rem' }}>
+        </NavLink>
+        <NavLink to="/contact">
           {intl.formatMessage({ id: 'nav.contact' })}
-        </Link>
+        </NavLink>
         <LocaleSwitcher />
-      </nav>
-      <main style={{ padding: '1rem' }}>
+      </NavContainer>
+      <MainContent>
         <Outlet />
-      </main>
-    </div>
+      </MainContent>
+    </LayoutContainer>
   )
 }
 

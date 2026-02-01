@@ -2,9 +2,7 @@ import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
 import { DatePickerComponent } from '@syncfusion/ej2-react-calendars'
 import { TextBoxComponent } from '@syncfusion/ej2-react-inputs'
 
-/**
- * Example component demonstrating Syncfusion components
- */
+
 export function SyncfusionExample() {
   return (
     <div style={{ padding: '2rem', maxWidth: '600px' }}>
