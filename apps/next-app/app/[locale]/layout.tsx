@@ -3,9 +3,10 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getMessages } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { Inter } from 'next/font/google'
-import { locales } from '../../../i18n'
+import { locales } from '../../i18n'
 import { Providers } from '../providers'
 import Navigation from '../components/Navigation'
+import { SetHtmlAttributes } from '../components/SetHtmlAttributes'
 import '../globals.css'
 
 const inter = Inter({
@@ -41,15 +42,14 @@ export default async function LocaleLayout({
   const messages = await getMessages()
 
   return (
-    <html lang={locale}>
-      <body className={`${inter.variable} antialiased`}>
-        <NextIntlClientProvider messages={messages}>
-          <Providers>
-            <Navigation />
-            {children}
-          </Providers>
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <>
+      <SetHtmlAttributes lang={locale} className={`${inter.variable} antialiased`} />
+      <NextIntlClientProvider messages={messages}>
+        <Providers>
+          <Navigation />
+          {children}
+        </Providers>
+      </NextIntlClientProvider>
+    </>
   )
 }

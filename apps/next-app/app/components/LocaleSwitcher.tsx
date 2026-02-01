@@ -10,8 +10,13 @@ export function LocaleSwitcher() {
   const locale = useLocale()
 
   const switchLocale = (newLocale: Locale) => {
-    // Remove current locale from pathname
-    const pathWithoutLocale = pathname.replace(`/${locale}`, '') || '/'
+    if (newLocale === locale) return
+    
+    // Get pathname without locale prefix
+    const segments = pathname.split('/').filter(Boolean)
+    const pathWithoutLocale = segments.length > 1 && segments[0] !== newLocale
+      ? '/' + segments.slice(1).join('/')
+      : '/'
     // Navigate to new locale
     router.push(`/${newLocale}${pathWithoutLocale}`)
   }

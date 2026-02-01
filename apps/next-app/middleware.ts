@@ -1,15 +1,16 @@
 import createMiddleware from 'next-intl/middleware'
-import { locales, defaultLocale } from './i18n'
+import { routing } from './i18n/routing'
 
-export default createMiddleware({
-  // A list of all locales that are supported
-  locales,
-
-  // Used when no locale matches
-  defaultLocale,
-})
+export default createMiddleware(routing)
 
 export const config = {
-  // Match only internationalized pathnames
-  matcher: ['/', '/(ar|en)/:path*'],
+  // Match all pathnames except system routes and static files
+  matcher: [
+    // Match all pathnames except:
+    // - /api (API routes)
+    // - /_next (Next.js internals)
+    // - /_vercel (Vercel internals)
+    // - Files with extensions (e.g., .ico, .png)
+    '/((?!api|_next|_vercel|.*\\..*).*)'
+  ]
 }
