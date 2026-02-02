@@ -9,32 +9,16 @@ const LayoutContainer = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
-`
+  `
 
-const NavContainer = styled.nav`
-  padding: ${({ theme }) => theme.spacing.md};
-  border-bottom: 1px solid ${({ theme }) => theme.colors.gray[300]};
-  display: flex;
-  align-items: center;
-  gap: ${({ theme }) => theme.spacing.md};
-  background-color: ${({ theme }) => theme.colors.white};
-`
-
-const NavLink = styled(Link)`
-  color: ${({ theme }) => theme.colors.gray[700]};
-  text-decoration: none;
-  font-weight: 500;
-  transition: color 0.2s ease-in-out;
-
-  &:hover {
-    color: ${({ theme }) => theme.colors.primary};
-  }
-`
 
 const MainContent = styled.main`
   flex: 1;
   padding: ${({ theme }) => theme.spacing.lg};
-`
+  border-top-right-radius: 16px;
+  border-top-left-radius: 16px;
+  background-color: #EEEEEE;
+`;
 
 function Layout() {
   const intl = useIntl()
@@ -42,18 +26,6 @@ function Layout() {
   return (
     <LayoutContainer>
       <Header />
-      <NavContainer>
-        <NavLink to="/">
-          {intl.formatMessage({ id: 'nav.home' })}
-        </NavLink>
-        <NavLink to="/about">
-          {intl.formatMessage({ id: 'nav.about' })}
-        </NavLink>
-        <NavLink to="/contact">
-          {intl.formatMessage({ id: 'nav.contact' })}
-        </NavLink>
-        <LocaleSwitcher />
-      </NavContainer>
       <MainContent>
         <Outlet />
       </MainContent>

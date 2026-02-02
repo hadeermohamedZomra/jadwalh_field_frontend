@@ -1,7 +1,5 @@
 import type { RouteConfigMap } from './types'
 import Home from '../pages/Home'
-import About from '../pages/About'
-import Contact from '../pages/Contact'
 import NotFound from '../pages/NotFound'
 
 export const routeConfig: RouteConfigMap = {
@@ -15,27 +13,7 @@ export const routeConfig: RouteConfigMap = {
     sidebarTitle: (intl) => intl.formatMessage({ id: 'nav.home' }),
     sideBarActiveState: 'home',
   },
-  about: {
-    component: <About />,
-    path: 'about',
-    privileges: true,
-    to: () => '/about',
-    fullTitle: (intl) => [{ name: intl.formatMessage({ id: 'nav.about' }) }],
-    title: (intl) => intl.formatMessage({ id: 'nav.about' }),
-    sidebarTitle: (intl) => intl.formatMessage({ id: 'nav.about' }),
-    sideBarActiveState: 'about',
-  },
-  contact: {
-    component: <Contact />,
-    path: 'contact',
-    privileges: true,
-    to: () => '/contact',
-    fullTitle: (intl) => [{ name: intl.formatMessage({ id: 'nav.contact' }) }],
-    title: (intl) => intl.formatMessage({ id: 'nav.contact' }),
-    sidebarTitle: (intl) => intl.formatMessage({ id: 'nav.contact' }),
-    sideBarActiveState: 'contact',
-  },
-  notFound: {
+    notFound: {
     component: <NotFound />,
     path: '*',
     privileges: true,
