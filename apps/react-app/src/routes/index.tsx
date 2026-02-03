@@ -10,15 +10,7 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: routeConfig.home.component,
-      },
-      {
-        path: routeConfig.about.path,
-        element: routeConfig.about.component,
-      },
-      {
-        path: routeConfig.contact.path,
-        element: routeConfig.contact.component,
-      },
+      }
     ],
   },
   {
