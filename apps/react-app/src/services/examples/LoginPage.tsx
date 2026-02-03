@@ -4,7 +4,7 @@
  * This demonstrates authentication with form handling
  */
 
-import { useLogin } from '@/services/auth-service'
+import { useLogin } from '../auth-service'
 import { useState } from 'react'
 import { toast } from 'react-toastify'
 

@@ -1,2 +1,4 @@
 // Export shared UI components
-export { default as Button } from './Button'
+export { SyncfusionInput } from './SyncfusionInput'
+export { SyncfusionSelect } from './SyncfusionSelect'
+export type { SelectOption } from './SyncfusionSelect'

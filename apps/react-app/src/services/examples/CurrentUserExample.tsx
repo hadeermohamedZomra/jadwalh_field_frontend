@@ -4,7 +4,7 @@
  * This demonstrates how to fetch and display the current authenticated user
  */
 
-import { useCurrentUser } from '@/services/auth-service'
+import { useCurrentUser } from '../auth-service'
 
 export function CurrentUserExample() {
   const { data: user, isLoading, error, refetch } = useCurrentUser()

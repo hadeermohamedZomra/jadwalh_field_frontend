@@ -14,6 +14,7 @@
   "dependencies": {
     "@jadwalh-field/api": "*",
     "@jadwalh-field/hooks": "*",
+    "@jadwalh-field/ui": "*",
     "@jadwalh-field/utils": "*",
     "@reduxjs/toolkit": "^2.11.2",
     "@syncfusion/ej2-base": "^32.1.24",

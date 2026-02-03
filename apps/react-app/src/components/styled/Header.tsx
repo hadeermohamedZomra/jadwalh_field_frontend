@@ -7,6 +7,7 @@ export const HeaderContainer = styled.header`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: ${({ theme }) => theme.spacing.sm};
   box-shadow: ${({ theme }) => theme.shadows.md};
   position: sticky;
   top: 0;
@@ -108,8 +109,8 @@ export const IconButton = styled.button`
   align-items: center;
   justify-content: center;
   transition: background-color 0.2s ease-in-out;
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   font-size: 20px;
 
   &:hover {
@@ -132,8 +133,8 @@ export const IconButton = styled.button`
 `
 
 export const UserAvatar = styled.div`
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: ${({ theme }) => theme.borderRadius.full};
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   display: flex;
