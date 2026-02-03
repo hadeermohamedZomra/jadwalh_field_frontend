@@ -10,7 +10,7 @@ interface ReduxProviderProps {
 }
 
 export function ReduxProvider({ children }: ReduxProviderProps) {
-  const storeRef = useRef<AppStore>()
+  const storeRef = useRef<AppStore | undefined>(undefined)
   if (!storeRef.current) {
     // Use the singleton store instance
     storeRef.current = getStore()
