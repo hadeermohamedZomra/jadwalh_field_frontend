@@ -1,11 +1,11 @@
 {
-  "name": "@monorepo/hooks",
+  "name": "@jadwalh-field/hooks",
   "version": "1.0.0",
   "main": "./index.ts",
   "types": "./index.ts",
   "private": true,
   "dependencies": {
-    "@monorepo/utils": "*"
+    "@jadwalh-field/utils": "*"
   },
   "peerDependencies": {
     "react": "^18.0.0"

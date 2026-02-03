@@ -1,4 +1,4 @@
-import { createAxiosInstance } from '@monorepo/api'
+import { createAxiosInstance } from '@jadwalh-field/api'
 
 // Create axios instance for React app
 const instance = createAxiosInstance({

@@ -1,7 +1,7 @@
 export default function NotFound() {
   return (
     <div style={{ padding: '20px' }}>
-      <h2>Not Found</h2>
+      <h1>404 - Not Found</h1>
       <p>Could not find requested resource</p>
     </div>
   )

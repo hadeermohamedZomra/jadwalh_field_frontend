@@ -6,9 +6,9 @@
     "start": "next start"
   },
   "dependencies": {
-    "@monorepo/api": "*",
-    "@monorepo/hooks": "*",
-    "@monorepo/utils": "*",
+    "@jadwalh-field/api": "*",
+    "@jadwalh-field/hooks": "*",
+    "@jadwalh-field/utils": "*",
     "@reduxjs/toolkit": "^2.11.2",
     "@syncfusion/ej2-base": "^32.1.24",
     "@syncfusion/ej2-react-buttons": "^32.1.24",

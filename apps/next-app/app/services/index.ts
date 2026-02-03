@@ -1,0 +1,14 @@
+/**
+ * Service layer exports
+ * 
+ * Import services from here:
+ * - Client components: import { useUsers, useCreateUser } from '@/app/services'
+ * - Server components: import { getUsers, createUser } from '@/app/services/user-service.server'
+ */
+
+// Client-side services (React Query hooks)
+export * from './user-service'
+export * from './auth-service'
+
+// Types
+export * from './types'

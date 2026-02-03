@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'react-toastify'
-import { getAuthToken, removeAuthToken } from '@monorepo/utils'
+import { getAuthToken, removeAuthToken } from '@jadwalh-field/utils'
 
 export interface AxiosInstanceConfig {
   baseURL: string

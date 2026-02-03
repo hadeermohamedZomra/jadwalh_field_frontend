@@ -113,12 +113,17 @@ export const IconButton = styled.button`
   font-size: 20px;
 
   &:hover {
-    background-color: ${({ theme }) => theme.colors.gray[800]};
+    border:none;
   }
 
   &:active {
-    background-color: ${({ theme }) => theme.colors.gray[700]};
+    border:none;
   }
+  
+  &:focus, &:focus-visible {
+    outline: none;
+    border:none;
+}
 
   svg {
     width: 20px;
