@@ -115,26 +115,7 @@ interface SyncfusionSelectProps extends Omit<DropDownListModel, 'value' | 'place
   fields?: { value?: string; text?: string }
 }
 
-/**
- * Styled Syncfusion Select/Dropdown Component
- * 
- * Usage:
- * ```tsx
- * import { SyncfusionSelect } from '@jadwalh-field/ui'
- * 
- * const options = [
- *   { value: '1', text: 'Option 1' },
- *   { value: '2', text: 'Option 2' },
- * ]
- * 
- * <SyncfusionSelect 
- *   placeholder="Select an option" 
- *   dataSource={options}
- *   value={selectedValue}
- *   change={(e) => setSelectedValue(e.value)}
- * />
- * ```
- */
+
 export function SyncfusionSelect({
   className = '',
   fullWidth = true,

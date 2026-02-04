@@ -1,6 +1,6 @@
 import type { RouteConfigMap } from './types'
 import Home from '../pages/Home'
-import NotFound from '../pages/NotFound'
+import NotFound from '../modules/notFound'
 
 export const routeConfig: RouteConfigMap = {
   home: {
@@ -13,7 +13,7 @@ export const routeConfig: RouteConfigMap = {
     sidebarTitle: (intl) => intl.formatMessage({ id: 'nav.home' }),
     sideBarActiveState: 'home',
   },
-    notFound: {
+  notFound: {
     component: <NotFound />,
     path: '*',
     privileges: true,
