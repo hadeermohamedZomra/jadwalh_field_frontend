@@ -42,8 +42,10 @@ body[dir="ltr"] {
 /* Ensure all elements inherit direction */
 [dir="rtl"] * {
   direction: inherit;
+  text-align: right;
 }
 
 [dir="ltr"] * {
   direction: inherit;
+  text-align: left;
 }

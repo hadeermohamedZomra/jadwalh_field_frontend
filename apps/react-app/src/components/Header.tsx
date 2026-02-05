@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { FiSearch, FiUser, FiShield } from 'react-icons/fi'
+import { HiOutlineMenu } from 'react-icons/hi'
 import { GoBell } from 'react-icons/go'
 import { BsInfoCircle } from 'react-icons/bs'
 import { useIntl } from 'react-intl'
@@ -14,6 +15,7 @@ export interface HeaderProps {
   onUserClick?: () => void
   onSupportClick?: () => void
   onLogout?: () => void
+  onMenuClick?: () => void
 }
 
 export function Header({
@@ -24,6 +26,7 @@ export function Header({
   onUserClick,
   onSupportClick,
   onLogout,
+  onMenuClick,
 }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState('')
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
@@ -93,9 +96,18 @@ export function Header({
   }
 
   return (
-    <header className="bg-black text-white py-4 px-8 flex items-center justify-between gap-2 shadow-md sticky top-0 z-[1000] h-16">
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
+    <header className="bg-black text-white py-[15px] px-[24px] flex items-center justify-between gap-2 shadow-md sticky top-0 z-[1000] h-16 m-h-16 ">
+      <div className={`flex items-center gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+        {/* Mobile Menu Button */}
+        <button
+          onClick={onMenuClick}
+          aria-label="Toggle menu"
+          className="lg:hidden bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] hover:bg-gray-800 focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+        >
+          <HiOutlineMenu />
+        </button>
+        
+        <div className="flex items-center gap-4">
           <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 rounded flex items-center justify-center border border-white/20 text-white [&_svg]:w-[18px] [&_svg]:h-[18px]">
             <FiShield />
           </div>
@@ -105,14 +117,14 @@ export function Header({
         </div>
       </div>
 
-      <div className={`flex items-center gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+      <div className={`flex items-center gap-4`}>
         <div className="relative flex items-center">
           <div className={`absolute ${isRTL ? 'right-4' : 'left-4'} text-white pointer-events-none flex items-center text-base`}>
             <FiSearch />
           </div>
           <input
             type="text"
-            placeholder="Search"
+            placeholder={intl.formatMessage({ id: 'header.search' })}
             value={searchQuery}
             onChange={handleSearchChange}
             className={`bg-gray-800 border border-gray-700 rounded-md ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 text-white text-sm w-[321px] transition-all duration-200 h-[34px] focus:outline-none focus:border-gray-600 focus:bg-gray-700 placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
@@ -163,19 +175,19 @@ export function Header({
               </div>
 
               {/* Menu Items */}
-              <div className="py-2">
+              <div className="py-2 px-4">
                 <button
                   onClick={handleSupportClick}
-                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
-                  Support
+                  {intl.formatMessage({ id: 'header.support' })}
                 </button>
 
                 <button
                   onClick={() => handleLanguageChange(locale === 'en' ? 'ar' : 'en')}
-                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
-                  {locale === 'en' ? 'اللغة العربية' : 'English'}
+                  {intl.locale === 'en' ? 'العربية' : 'English'}
                 </button>
 
                 {/* Separator */}
@@ -183,9 +195,9 @@ export function Header({
 
                 <button
                   onClick={handleLogout}
-                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
-                  Log Out
+                  {intl.formatMessage({ id: 'header.logout' })}
                 </button>
               </div>
             </div>

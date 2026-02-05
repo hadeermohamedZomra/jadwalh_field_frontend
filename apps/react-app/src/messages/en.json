@@ -15,5 +15,12 @@
   "sidebar.insights": "Insights",
   "sidebar.expenses": "Expenses",
   "sidebar.apps": "Apps",
-  "sidebar.settings": "Settings"
+  "sidebar.settings": "Settings",
+  "sidebar.profile": "Profile",
+  "sidebar.messages": "Messages",
+  "header.logout": "Logout",
+  "header.language": "Language",
+  "header.support": "Support",
+  "header.search": "Search",
+  "header.notifications": "Notifications"
 }

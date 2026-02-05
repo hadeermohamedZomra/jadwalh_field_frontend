@@ -1,10 +1,7 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useIntl } from "react-intl";
-import {
-  FiCalendar,
-  FiSettings,
-} from "react-icons/fi";
+import { SlSettings } from "react-icons/sl";
 import {
   HiOutlineClipboardDocumentCheck,
   HiOutlineInboxArrowDown,
@@ -13,7 +10,9 @@ import {
   HiOutlineUserGroup,
   HiOutlineWrenchScrewdriver,
   HiOutlineBanknotes,
-  HiOutlinePuzzlePiece
+  HiOutlinePuzzlePiece,
+  HiOutlineXMark,
+  HiOutlineCalendar
 } from "react-icons/hi2";
 import { IoChevronDown } from "react-icons/io5";
 
@@ -34,55 +33,55 @@ const navItems: NavItemConfig[] = [
   {
     id: "calendar",
     labelKey: "sidebar.calendar",
-    icon: <FiCalendar />,
+    icon: <HiOutlineCalendar color="#0D2B46" />,
     path: "/calendar",
   },
   {
     id: "clients",
     labelKey: "sidebar.clients",
-    icon: <HiOutlineUserGroup />,
+    icon: <HiOutlineUserGroup color="#0D2B46" />,
     path: "/clients",
   },
   {
     id: "requests",
     labelKey: "sidebar.requests",
-    icon: <HiOutlineInboxArrowDown />,
+    icon: <HiOutlineInboxArrowDown color="#0D2B46" />,
     path: "/requests",
   },
   {
     id: "jobs",
     labelKey: "sidebar.jobs",
-    icon: <HiOutlineWrenchScrewdriver />,
+    icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
     path: "/jobs",
   },
   {
     id: "invoices",
     labelKey: "sidebar.invoices",
-    icon: <HiOutlineClipboardDocumentCheck />,
+    icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
     path: "/invoices",
   },
   {
     id: "marketing",
     labelKey: "sidebar.marketing",
-    icon: <HiOutlineMegaphone />,
+    icon: <HiOutlineMegaphone color="#0D2B46" />,
     path: "/marketing",
     subItems: [
       {
         id: "insights",
         labelKey: "sidebar.insights",
-        icon: <HiOutlineChartBar />,
+        icon: <HiOutlineChartBar color="#0D2B46" />,
         path: "/marketing/insights",
       },
       {
         id: "expenses",
         labelKey: "sidebar.expenses",
-        icon: <HiOutlineBanknotes />,
+        icon: <HiOutlineBanknotes color="#0D2B46" />,
         path: "/marketing/expenses",
       },
       {
         id: "apps",
         labelKey: "sidebar.apps",
-        icon: <HiOutlinePuzzlePiece />,
+        icon: <HiOutlinePuzzlePiece color="#0D2B46" />,
         path: "/marketing/apps",
       },
     ],
@@ -90,29 +89,34 @@ const navItems: NavItemConfig[] = [
   {
     id: "insights",
     labelKey: "sidebar.insights",
-    icon: <HiOutlineChartBar />,
+    icon: <HiOutlineChartBar color="#0D2B46" />,
     path: "/insights",
   },
   {
     id: "expenses",
     labelKey: "sidebar.expenses",
-    icon: <HiOutlineBanknotes />,
+    icon: <HiOutlineBanknotes color="#0D2B46" />,
     path: "/expenses",
   },
   {
     id: "apps",
     labelKey: "sidebar.apps",
-    icon: <HiOutlinePuzzlePiece />,
+    icon: <HiOutlinePuzzlePiece color="#0D2B46" />,
     path: "/apps",
   },
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const intl = useIntl();
   const location = useLocation();
   const isRTL = intl.locale === 'ar';
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["marketing"])
+    new Set()
   );
 
   const toggleSection = (sectionId: string) => {
@@ -139,104 +143,158 @@ export function Sidebar() {
 
   const settingsActive = isActive("/settings");
 
-  return (
-    <aside className={`w-full min-h-[calc(100vh)] bg-[#E6E6E6] flex flex-col relative z-[100] ${isRTL ? 'border-l border-gray-300' : 'border-r border-gray-300'}`}>
-      <ul className="list-none p-4 m-0 flex-1 overflow-y-auto">
-        {navItems.map((item) => {
-          if (item.subItems && item.subItems.length > 0) {
-            const isExpanded = isSectionExpanded(item.id);
+  // Close sidebar when clicking on a link (mobile)
+  const handleLinkClick = () => {
+    if (onClose) {
+      onClose();
+    }
+  };
 
+  // Calculate transform for mobile sidebar
+  const getTransform = () => {
+    if (!onClose) return 'translateX(104%)'; // Desktop sidebar
+    if (isOpen) return 'translateX(104%)'; // Open state
+    // Closed state - slide off-screen based on RTL
+    return isRTL ? 'translateX(300%)' : 'translateX(-100%)';
+  };
+
+  return (
+    <>
+
+      <aside
+        className={`
+          fixed lg:relative
+          top-16 lg:top-0
+          ${isRTL ? 'right-0' : 'left-0'}
+          h-[calc(100vh)] lg:h-full
+          w-[256px] max-w-[80vw]
+          bg-[#E6E6E6] 
+          flex flex-col z-[100]
+          transition-transform duration-400 ease-in-out
+          rounded-tr-2xl
+        `}
+        style={{
+          transform: onClose ? getTransform() : 'translateX(0)',
+        }}
+      >
+        {/* Mobile Close Button */}
+        {onClose && (
+          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} px-4 pt-2 lg:hidden`}>
+            <button
+              onClick={onClose}
+              aria-label="Close menu"
+              className="bg-transparent border-none text-[#111827] cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-400 hover:bg-gray-200 focus:outline-none focus-visible:outline-none [&_svg]:w-6 [&_svg]:h-6"
+            >
+              <HiOutlineXMark />
+            </button>
+          </div>
+        )}
+
+        <ul className="list-none px-[12px] py-[16px] m-0 flex-1 overflow-y-auto">
+          {navItems.map((item) => {
+            // Add separator above Marketing section
+            const showSeparator = item.id === 'marketing';
+
+            if (item.subItems && item.subItems.length > 0) {
+              const isExpanded = isSectionExpanded(item.id);
+
+              return (
+                <div key={item.id} className="mb-[4px]">
+                  {showSeparator && (
+                    <div className="h-[1px] bg-[#CACACA] my-[12px]"></div>
+                  )}
+                  <div
+                    onClick={() => toggleSection(item.id)}
+                    className="flex items-center gap-4 py-[8px] px-[16px] text-[#111827] cursor-pointer transition-all duration-400 rounded-md hover:bg-[#E6E6E6] hover:text-[#111827]"
+                  >
+                    <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
+                      {item.icon}
+                    </span>
+                    <span className="text-[16px] font-normal leading-6 text-[#111827]">
+                      {intl.formatMessage({ id: item.labelKey })}
+                    </span>
+                    <span
+                      className={`flex items-center justify-center ml-auto text-base transition-transform duration-400 [&_svg]:w-4 [&_svg]:h-4 ${isExpanded ? "rotate-180" : "rotate-0"
+                        }`}
+                    >
+                      <IoChevronDown className="text-[#111827]" />
+                    </span>
+                  </div>
+                  {isExpanded && (
+                    <ul className={`list-none py-1 m-0 ${isRTL ? 'pr-8' : 'pl-8'}`}>
+                      {item.subItems.map((subItem) => {
+                        const subItemActive = isActive(subItem.path);
+                        return (
+                          <li key={subItem.id} className="m-0 mb-[4px] p-0">
+                            <Link
+                              to={subItem.path}
+                              onClick={handleLinkClick}
+                              className={`flex items-center h-[48px] gap-4 py-2 px-6 text-sm no-underline transition-all duration-400 rounded-md ${subItemActive
+                                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
+                                : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+                                }`}
+                            >
+                              <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
+                                {subItem.icon}
+                              </span>
+                              <span className="text-[16px] font-normal leading-6 text-[#111827]">
+                                {intl.formatMessage({ id: subItem.labelKey })}
+                              </span>
+                            </Link>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              );
+            }
+
+            const itemActive = isActive(item.path);
             return (
-              <div key={item.id} className="mb-1">
-                <div
-                  onClick={() => toggleSection(item.id)}
-                  className="flex items-center gap-4 py-2 px-6 text-[#111827] cursor-pointer transition-all duration-200 mx-2 rounded-md hover:bg-[#E6E6E6] hover:text-[#111827]"
+              <li key={item.id} className="m-0 mb-[4px] p-0">
+                {showSeparator && (
+                  <div className="h-[1px] bg-[#CACACA] my-2 mx-2"></div>
+                )}
+                <Link
+                  to={item.path}
+                  onClick={handleLinkClick}
+                  className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${itemActive
+                    ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
+                    : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+                    }`}
                 >
                   <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
                     {item.icon}
                   </span>
-                  <span className="text-sm font-medium leading-6 text-[#111827]">
+                  <span className="text-[16px] font-normal leading-6 text-[#111827]">
                     {intl.formatMessage({ id: item.labelKey })}
                   </span>
-                  <span
-                    className={`flex items-center justify-center ml-auto text-base transition-transform duration-200 [&_svg]:w-4 [&_svg]:h-4 ${
-                      isExpanded ? "rotate-180" : "rotate-0"
-                    }`}
-                  >
-                    <IoChevronDown className="text-[#111827]" />
-                  </span>
-                </div>
-                {isExpanded && (
-                  <ul className={`list-none py-1 m-0 ${isRTL ? 'pr-8' : 'pl-8'}`}>
-                    {item.subItems.map((subItem) => {
-                      const subItemActive = isActive(subItem.path);
-                      return (
-                        <li key={subItem.id} className="m-0 p-0">
-                          <Link
-                            to={subItem.path}
-                            className={`flex items-center h-[48px] gap-4 py-2 px-6 text-sm no-underline transition-all duration-200 mx-2 rounded-md ${
-                              subItemActive
-                                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
-                                : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-                            }`}
-                          >
-                            <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
-                              {subItem.icon}
-                            </span>
-                            <span className="text-sm font-medium leading-6 text-[#111827]">
-                              {intl.formatMessage({ id: subItem.labelKey })}
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+                </Link>
+              </li>
             );
-          }
+          })}
+        </ul>
 
-          const itemActive = isActive(item.path);
-          return (
-            <li key={item.id} className="m-0 p-0">
-              <Link
-                to={item.path}
-                className={`flex items-center h-[48px] gap-4 py-2 px-6 no-underline transition-all duration-200 mx-2 rounded-md ${
-                  itemActive
-                    ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
-                    : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-                }`}
-              >
-                <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
-                  {item.icon}
-                </span>
-                <span className="text-sm font-medium leading-6 text-[#111827]">
-                  {intl.formatMessage({ id: item.labelKey })}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      {/* Sticky Settings at Bottom */}
-      <div className="sticky bottom-0 bg-[#E6E6E6] pt-2 pb-2">
-        <Link
-          to="/settings"
-          className={`flex items-center h-[48px] gap-4 py-2 px-6 no-underline transition-all duration-200 mx-2 rounded-md ${
-            settingsActive
+        {/* Sticky Settings at Bottom */}
+        <div className="sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2">
+          <Link
+            to="/settings"
+            onClick={handleLinkClick}
+            className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${settingsActive
               ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
               : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-          }`}
-        >
-          <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
-            <FiSettings />
-          </span>
-          <span className="text-sm font-medium leading-6 text-[#111827]">
-            {intl.formatMessage({ id: "sidebar.settings" })}
-          </span>
-        </Link>
-      </div>
-    </aside>
+              }`}
+          >
+            <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
+              <SlSettings />
+            </span>
+            <span className="text-[16px] font-normal leading-6 text-[#111827]">
+              {intl.formatMessage({ id: "sidebar.settings" })}
+            </span>
+          </Link>
+        </div>
+      </aside>
+    </>
   );
 }

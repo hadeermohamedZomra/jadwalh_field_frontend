@@ -15,5 +15,9 @@
   "sidebar.insights": "الاحصائيات",
   "sidebar.expenses": "التكاليف",
   "sidebar.apps": "البرامج",
-  "sidebar.settings": "الاعدادات"
+  "sidebar.settings": "الاعدادات",
+  "header.search": "ابحث",
+  "header.support": "الدعم",
+  "header.language": "اللغة",
+  "header.logout": "تسجيل الخروج"
 }
