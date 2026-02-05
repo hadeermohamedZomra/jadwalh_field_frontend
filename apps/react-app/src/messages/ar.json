@@ -5,5 +5,15 @@
   "nav.about": "حول",
   "nav.contact": "اتصل بنا",
   "page.notFound": "الصفحة غير موجودة",
-  "events": "الأحداث"
+  "events": "الأحداث",
+  "sidebar.calendar": "التقويم",
+  "sidebar.clients": "العملاء",
+  "sidebar.requests": "الطلبات",
+  "sidebar.jobs": "أوامر العمل",
+  "sidebar.invoices": "الفواتير",
+  "sidebar.marketing": "التسويق",
+  "sidebar.insights": "الاحصائيات",
+  "sidebar.expenses": "التكاليف",
+  "sidebar.apps": "البرامج",
+  "sidebar.settings": "الاعدادات"
 }

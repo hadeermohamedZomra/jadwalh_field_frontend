@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>جدوله</title>
+    <script>
+      // Set direction immediately on page load based on stored locale
+      (function() {
+        const storedLocale = localStorage.getItem('locale') || 'en';
+        const isRTL = storedLocale === 'ar';
+        const dir = isRTL ? 'rtl' : 'ltr';
+        document.documentElement.dir = dir;
+        document.documentElement.lang = storedLocale;
+        if (document.body) {
+          document.body.dir = dir;
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

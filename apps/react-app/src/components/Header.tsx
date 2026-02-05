@@ -1,21 +1,10 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { FiSearch, FiUser, FiShield } from 'react-icons/fi'
-import { IoSettingsOutline } from 'react-icons/io5'
 import { GoBell } from 'react-icons/go'
 import { BsInfoCircle } from 'react-icons/bs'
-import {
-  HeaderContainer,
-  LeftSection,
-  LogoContainer,
-  LogoIcon,
-  CompanyName,
-  RightSection,
-  SearchContainer,
-  SearchInput,
-  SearchIconWrapper,
-  IconButton,
-  UserAvatar,
-} from './styled/Header'
+import { useIntl } from 'react-intl'
+import { useLocale } from '../hooks/useLocale'
+import { useCurrentUser } from '../services/auth-service'
 
 export interface HeaderProps {
   companyName?: string
@@ -23,6 +12,8 @@ export interface HeaderProps {
   onNotificationsClick?: () => void
   onSettingsClick?: () => void
   onUserClick?: () => void
+  onSupportClick?: () => void
+  onLogout?: () => void
 }
 
 export function Header({
@@ -31,8 +22,49 @@ export function Header({
   onNotificationsClick,
   onSettingsClick,
   onUserClick,
+  onSupportClick,
+  onLogout,
 }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState('')
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const intl = useIntl()
+  const { locale, changeLocale } = useLocale()
+  const { data: currentUser } = useCurrentUser()
+  const isRTL = intl.locale === 'ar'
+
+  // Default user data if not available
+  const user = currentUser || {
+    name: 'Nesma Nader',
+    email: 'cool.cloth1896@fastmail.com',
+  }
+
+  // Get user initials
+  const getInitials = (name: string) => {
+    return name
+      .split(' ')
+      .map((n) => n[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 2)
+  }
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setIsUserMenuOpen(false)
+      }
+    }
+
+    if (isUserMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside)
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+    }
+  }, [isUserMenuOpen])
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value
@@ -40,46 +72,126 @@ export function Header({
     onSearch?.(value)
   }
 
-  return (
-    <HeaderContainer>
-      <LeftSection>
-        <LogoContainer>
-          <LogoIcon>
-            <FiShield />
-          </LogoIcon>
-          <CompanyName>{companyName}</CompanyName>
-        </LogoContainer>
-      </LeftSection>
+  const handleUserClick = () => {
+    setIsUserMenuOpen(!isUserMenuOpen)
+    onUserClick?.()
+  }
 
-      <RightSection>
-        <SearchContainer>
-          <SearchIconWrapper>
+  const handleLanguageChange = (newLocale: string) => {
+    changeLocale(newLocale)
+    setIsUserMenuOpen(false)
+  }
+
+  const handleSupportClick = () => {
+    onSupportClick?.()
+    setIsUserMenuOpen(false)
+  }
+
+  const handleLogout = () => {
+    onLogout?.()
+    setIsUserMenuOpen(false)
+  }
+
+  return (
+    <header className="bg-black text-white py-4 px-8 flex items-center justify-between gap-2 shadow-md sticky top-0 z-[1000] h-16">
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 rounded flex items-center justify-center border border-white/20 text-white [&_svg]:w-[18px] [&_svg]:h-[18px]">
+            <FiShield />
+          </div>
+          <h1 className="text-lg font-semibold m-0 leading-7 text-white">
+            {companyName}
+          </h1>
+        </div>
+      </div>
+
+      <div className={`flex items-center gap-4 ${isRTL ? 'flex-row-reverse' : ''}`}>
+        <div className="relative flex items-center">
+          <div className={`absolute ${isRTL ? 'right-4' : 'left-4'} text-white pointer-events-none flex items-center text-base`}>
             <FiSearch />
-          </SearchIconWrapper>
-          <SearchInput
+          </div>
+          <input
             type="text"
             placeholder="Search"
             value={searchQuery}
             onChange={handleSearchChange}
+            className={`bg-gray-800 border border-gray-700 rounded-md ${isRTL ? 'pr-10 pl-4' : 'pl-10 pr-4'} py-2 text-white text-sm w-[321px] transition-all duration-200 h-[34px] focus:outline-none focus:border-gray-600 focus:bg-gray-700 placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
           />
-        </SearchContainer>
+        </div>
 
-        <IconButton onClick={onNotificationsClick} aria-label="Notifications">
+        <button
+          onClick={onNotificationsClick}
+          aria-label="Notifications"
+          className="bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-gray-800 active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+        >
           <GoBell />
-        </IconButton>
-
-        <IconButton onClick={onNotificationsClick} aria-label="Notifications">
+        </button>
+        <button
+          onClick={onNotificationsClick}
+          aria-label="Notifications"
+          className="bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-gray-800 active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+        >
           <BsInfoCircle />
-        </IconButton>
+        </button>
+        <div className="relative" ref={menuRef}>
+          <div
+            onClick={handleUserClick}
+            aria-label="User profile"
+            className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center cursor-pointer border-2 border-gray-700 transition-colors duration-200 text-white hover:border-gray-600 [&_svg]:w-5 [&_svg]:h-5"
+          >
+            <FiUser />
+          </div>
 
-        <IconButton onClick={onSettingsClick} aria-label="Settings">
-          <IoSettingsOutline />
-        </IconButton>
+          {/* User Dropdown Menu */}
+          {isUserMenuOpen && (
+            <div className={`absolute ${isRTL ? 'left-0' : 'right-0'} top-full mt-2 w-64 bg-white rounded-lg shadow-lg z-[2000] overflow-hidden`}>
+              {/* User Info Section */}
+              <div className="p-4 border-b border-gray-200">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0">
+                    <span className="text-gray-700 font-semibold text-sm">
+                      {getInitials(user.name)}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-gray-900 font-medium text-sm truncate">
+                      {user.name}
+                    </p>
+                    <p className="text-gray-500 text-xs truncate">{user.email}</p>
+                  </div>
+                </div>
+              </div>
 
-        <UserAvatar onClick={onUserClick} aria-label="User profile">
-          <FiUser />
-        </UserAvatar>
-      </RightSection>
-    </HeaderContainer>
+              {/* Menu Items */}
+              <div className="py-2">
+                <button
+                  onClick={handleSupportClick}
+                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Support
+                </button>
+
+                <button
+                  onClick={() => handleLanguageChange(locale === 'en' ? 'ar' : 'en')}
+                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  {locale === 'en' ? 'اللغة العربية' : 'English'}
+                </button>
+
+                {/* Separator */}
+                <div className="border-t border-gray-200 my-2"></div>
+
+                <button
+                  onClick={handleLogout}
+                  className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Log Out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
   )
 }

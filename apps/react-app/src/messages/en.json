@@ -5,5 +5,15 @@
   "nav.about": "About",
   "nav.contact": "Contact",
   "page.notFound": "Page Not Found",
-  "events": "Events"
+  "events": "Events",
+  "sidebar.calendar": "Calendar",
+  "sidebar.clients": "Clients",
+  "sidebar.requests": "Requests",
+  "sidebar.jobs": "Jobs",
+  "sidebar.invoices": "Invoices",
+  "sidebar.marketing": "Marketing",
+  "sidebar.insights": "Insights",
+  "sidebar.expenses": "Expenses",
+  "sidebar.apps": "Apps",
+  "sidebar.settings": "Settings"
 }

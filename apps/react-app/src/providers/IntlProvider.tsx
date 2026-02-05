@@ -24,15 +24,30 @@ export function AppIntlProvider({ children, locale: propLocale }: AppIntlProvide
   const storedLocale = typeof window !== 'undefined' ? localStorage.getItem('locale') : null
   const locale = propLocale || storedLocale || defaultLocale
   const localeMessages = messages[locale as keyof typeof messages] || messages.en
+  const isRTL = locale === 'ar'
 
-  // Sync dayjs locale with app locale
+  // Sync dayjs locale with app locale and set document direction
   useEffect(() => {
     setDayjsLocale(locale as 'en' | 'ar')
-  }, [locale])
+    // Set HTML and body dir attribute for RTL support
+    if (typeof document !== 'undefined') {
+      const dir = isRTL ? 'rtl' : 'ltr'
+      document.documentElement.dir = dir
+      document.documentElement.lang = locale
+      document.body.dir = dir
+      // Also set on root element
+      const root = document.getElementById('root')
+      if (root) {
+        root.dir = dir
+      }
+    }
+  }, [locale, isRTL])
 
   return (
     <IntlProvider locale={locale} messages={localeMessages} defaultLocale={defaultLocale}>
-      {children}
+      <div dir={isRTL ? 'rtl' : 'ltr'}>
+        {children}
+      </div>
     </IntlProvider>
   )
 }
