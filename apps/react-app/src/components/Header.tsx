@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { FiSearch, FiUser, FiShield } from 'react-icons/fi'
+import { FiSearch, FiShield } from 'react-icons/fi'
+import { RxAvatar } from 'react-icons/rx'
 import { HiOutlineMenu } from 'react-icons/hi'
 import { GoBell } from 'react-icons/go'
 import { BsInfoCircle } from 'react-icons/bs'
@@ -102,7 +103,7 @@ export function Header({
         <button
           onClick={onMenuClick}
           aria-label="Toggle menu"
-          className="lg:hidden bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] hover:bg-gray-800 focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+          className="lg:hidden bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] hover:bg-transparent focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
         >
           <HiOutlineMenu />
         </button>
@@ -134,24 +135,27 @@ export function Header({
         <button
           onClick={onNotificationsClick}
           aria-label="Notifications"
-          className="bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-gray-800 active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+          className=" bg-transparent text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
         >
           <GoBell />
         </button>
+        <div className="w-[1px] h-[16px] bg-[#2D2D2D]"></div>
+
         <button
           onClick={onNotificationsClick}
           aria-label="Notifications"
-          className="bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-gray-800 active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+          className="bg-transparent text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
         >
           <BsInfoCircle />
         </button>
+        <div className="w-[1px] h-[16px] bg-[#2D2D2D] "></div>
         <div className="relative" ref={menuRef}>
           <div
             onClick={handleUserClick}
             aria-label="User profile"
-            className="w-[34px] h-[34px] rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center cursor-pointer border-2 border-gray-700 transition-colors duration-200 text-white hover:border-gray-600 [&_svg]:w-5 [&_svg]:h-5"
+            className="w-[34px] h-[34px] rounded-full  flex items-center justify-center cursor-pointer"
           >
-            <FiUser />
+            <RxAvatar size={"32px"}/>
           </div>
 
           {/* User Dropdown Menu */}
