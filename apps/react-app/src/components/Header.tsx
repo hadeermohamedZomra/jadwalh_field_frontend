@@ -118,7 +118,7 @@ export function Header({
         </div>
       </div>
 
-      <div className={`flex items-center gap-4`}>
+      <div className={`flex items-center gap-2`}>
         <div className="relative flex items-center">
           <div className={`absolute ${isRTL ? 'right-4' : 'left-4'} text-white pointer-events-none flex items-center text-base`}>
             <FiSearch />
