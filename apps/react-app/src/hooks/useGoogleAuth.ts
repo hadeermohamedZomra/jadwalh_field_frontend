@@ -1,0 +1,172 @@
+import { useMutation } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
+import { authService } from '../services/auth-service'
+import type { GoogleAuthInputs, GoogleLoginInputs } from '../services/types'
+import { setGoogleData } from '../store/googleData.slice'
+
+function preserveSearchParams(path: string, search?: string): string {
+  const params = search || (typeof window !== 'undefined' ? window.location.search : '')
+  if (!params) return path
+  return path + (params.startsWith('?') ? params : `?${params}`)
+}
+
+export function useGoogleAuth(
+  isRegister: boolean,
+  setError: (error: boolean) => void,
+  setErrorMessage: (message: string) => void
+) {
+  const hasFetchedRef = useRef(false)
+  const navigate = useNavigate()
+  const dispatch = useDispatch()
+
+  const { protocol, hostname, port } = typeof window !== 'undefined' ? window.location : { protocol: '', hostname: '', port: '' }
+  const host = hostname === 'localhost' ? `${protocol}//${hostname}:${port}` : `${protocol}//${hostname}`
+
+  const GOOGLE_REDIRECT_URI = `${host}/${isRegister ? 'register' : 'login'}`
+  const scope = isRegister
+    ? import.meta.env.VITE_GOOGLE_SCOPE
+    : import.meta.env.VITE_GOOGLE_LOGIN_SCOPE
+  const GOOGLE_AUTH_URL = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${
+    import.meta.env.VITE_GOOGLE_CLIENT_ID
+  }&redirect_uri=${encodeURIComponent(GOOGLE_REDIRECT_URI)}&response_type=code&scope=${encodeURIComponent(
+    scope || ''
+  )}&access_type=offline&prompt=consent`
+
+  const handleGoogleAuth = () => {
+    if (typeof window !== 'undefined') {
+      const currentSearch = window.location.search
+      if (currentSearch) localStorage.setItem('google_auth_search_params', currentSearch)
+      window.location.href = GOOGLE_AUTH_URL
+    }
+  }
+
+  const getSavedSearchParams = (): string => {
+    if (typeof window === 'undefined') return ''
+    return localStorage.getItem('google_auth_search_params') || ''
+  }
+
+  const navigateWithSavedParams = (path: string) => {
+    const savedParams = getSavedSearchParams()
+    const currentParams = typeof window !== 'undefined' ? window.location.search : ''
+    const paramsToUse = savedParams || currentParams
+    navigate(paramsToUse ? preserveSearchParams(path, paramsToUse) : path)
+  }
+
+  const { mutateAsync } = useMutation({
+    mutationFn: (data: GoogleAuthInputs | GoogleLoginInputs) => {
+      if (isRegister) {
+        return authService.registerWithGoogle(data as GoogleAuthInputs)
+      }
+      return authService.loginWithGoogle({ email: data.email, google_id: data.google_id })
+    },
+    onSuccess: (data) => {
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
+      }
+
+      if (data.redirect_to === 3 && data.data?.invitation_code) {
+        navigateWithSavedParams(`/i/${data.data.invitation_code}`)
+        return
+      }
+      if (isRegister) {
+        navigateWithSavedParams('/register/email')
+        return
+      }
+      if (data.redirect_to === 2 && data.data?.email) {
+        navigateWithSavedParams('/login/verify-email')
+        return
+      }
+      if (data.redirect_to === 1 && data.data?.has_schedule) {
+        navigateWithSavedParams('/')
+      } else {
+        navigateWithSavedParams('/')
+      }
+    },
+    onError: (error: unknown) => {
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
+      }
+      const err = error as { response?: { data?: { errors?: { email?: string[] } } } }
+      const msg = err?.response?.data?.errors?.email?.[0] ?? 'An error occurred'
+      setErrorMessage(msg)
+      setError(true)
+    },
+  })
+
+  useEffect(() => {
+    if (hasFetchedRef.current || typeof window === 'undefined') return
+
+    const urlParams = new URLSearchParams(window.location.search)
+    const code = urlParams.get('code')
+
+    if (code) {
+      hasFetchedRef.current = true
+
+      const fetchTokens = async () => {
+        const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+        const clientSecret = import.meta.env.VITE_GOOGLE_CLIENT_SECRET
+        if (!clientId || !clientSecret) {
+          setErrorMessage('Google OAuth is not configured')
+          setError(true)
+          return
+        }
+
+        const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: GOOGLE_REDIRECT_URI,
+            grant_type: 'authorization_code',
+          }),
+        })
+        const tokenData = await tokenResponse.json()
+        const accessToken = tokenData.access_token
+        if (!accessToken) {
+          setErrorMessage(tokenData.error_description || 'Failed to get token')
+          setError(true)
+          return
+        }
+
+        const userInfoResponse = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+        const userInfo = await userInfoResponse.json()
+        if (userInfo?.email) {
+          if (isRegister) {
+            dispatch(
+              setGoogleData({
+                email: userInfo.email,
+                access_token: accessToken,
+                expire_token: tokenData.expires_in,
+                refresh_token: tokenData.refresh_token,
+                google_id: userInfo.sub,
+                first_name: userInfo.given_name,
+                last_name: userInfo.family_name,
+              })
+            )
+            navigateWithSavedParams('/register/email')
+          } else {
+            await mutateAsync({
+              email: userInfo.email,
+              access_token: accessToken,
+              expire_token: tokenData.expires_in,
+              refresh_token: tokenData.refresh_token,
+              google_id: userInfo.sub,
+              first_name: userInfo.given_name,
+              last_name: userInfo.family_name,
+            })
+          }
+        }
+      }
+
+      fetchTokens()
+    }
+  }, [GOOGLE_REDIRECT_URI, isRegister, dispatch])
+
+  return { handleGoogleAuth }
+}

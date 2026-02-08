@@ -1,110 +1,103 @@
 /**
- * Authentication Service - API calls using React Query
- * 
- * Usage:
- * ```tsx
- * import { useLogin, useRegister } from '@/services/auth-service'
- * 
- * function LoginPage() {
- *   const login = useLogin()
- *   // ...
- * }
- * ```
+ * Authentication Service - OTP-based login/register + Google OAuth
+ * Mirrors main jadwalh app auth API pattern.
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import instance from '../lib/axios-instance'
-import type { LoginDto, RegisterDto, AuthResponse, User } from './types'
 import { setAuthToken, getAuthToken } from '@jadwalh-field/utils'
+import type {
+  SignInInputs,
+  VerifyOtpInputs,
+  GoogleAuthInputs,
+  GoogleLoginInputs,
+  User,
+  Industry,
+  BusinessInfoData,
+  CompanySizeData,
+  GoalsData,
+  FocusAreasData,
+  ReferralData,
+} from './types'
 
-// Service functions
+// Response types
+export interface AuthResponse {
+  user?: User
+  token: string
+  redirect_to?: number
+  data?: { email?: string; has_schedule?: boolean; invitation_code?: string }
+}
+
+// Service functions (mirror main app auth.api.ts)
 export const authService = {
-  /**
-   * Login user
-   */
-  async login(credentials: LoginDto): Promise<AuthResponse> {
-    const { data } = await instance.post<AuthResponse>('/auth/login', credentials)
+  /** Send or resend OTP for email login/register */
+  async signIn(type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
+    const { data: res } = await instance.post(`app/${type}`, data)
+    return res
+  },
+
+  /** Register with email (creates user, sends OTP) - POST */
+  async signUp(data: SignInInputs): Promise<{ message?: string }> {
+    const { data: res } = await instance.post('app/signup', data)
+    return res
+  },
+
+  /** Verify OTP and get token */
+  async verifyOtp(data: VerifyOtpInputs): Promise<AuthResponse> {
+    const { data: res } = await instance.post<AuthResponse>('app/verify', data)
+    if (res.token) setAuthToken(res.token)
+    return res
+  },
+
+  /** Register via Google OAuth - POST (creates user) */
+  async registerWithGoogle(data: GoogleAuthInputs): Promise<AuthResponse> {
+    const { data: res } = await instance.post<AuthResponse>('app/signup-with-google', data)
+    if (res.token) setAuthToken(res.token)
+    return res
+  },
+
+  /** Login via Google OAuth */
+  async loginWithGoogle(data: GoogleLoginInputs): Promise<AuthResponse> {
+    const { data: res } = await instance.post<AuthResponse>('app/login-with-google', data)
+    if (res.token) setAuthToken(res.token)
+    return res
+  },
+
+  /** Update user profile (steps 3–7) - PUT */
+  async updateRegistrationStep(
+    payload: Partial<
+      BusinessInfoData & CompanySizeData & GoalsData & FocusAreasData & ReferralData
+    >
+  ): Promise<{ data?: User }> {
+    const { data } = await instance.put('app/profile', payload)
     return data
   },
 
-  /**
-   * Register new user
-   */
-  async register(userData: RegisterDto): Promise<AuthResponse> {
-    const { data } = await instance.post<AuthResponse>('/auth/register', userData)
+  /** Get industries for step 3 dropdown */
+  async getIndustries(): Promise<{ data: Industry[] }> {
+    const { data } = await instance.get<{ data: Industry[] }>('app/industries')
     return data
   },
 
-  /**
-   * Logout user
-   */
   async logout(): Promise<void> {
-    await instance.post('/auth/logout')
+    await instance.post('auth/logout')
   },
 
-  /**
-   * Get current user
-   */
   async getCurrentUser(): Promise<User> {
-    const { data } = await instance.get<User>('/auth/me')
+    const { data } = await instance.get<User>('auth/me')
     return data
   },
 
-  /**
-   * Refresh token
-   */
   async refreshToken(): Promise<AuthResponse> {
-    const { data } = await instance.post<AuthResponse>('/auth/refresh')
+    const { data } = await instance.post<AuthResponse>('auth/refresh')
+    if (data.token) setAuthToken(data.token)
     return data
   },
 }
 
 // React Query hooks
 
-/**
- * Hook to login user
- */
-export function useLogin() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: authService.login,
-    onSuccess: (data) => {
-      // Store token
-      setAuthToken(data.token)
-      // Invalidate and refetch current user
-      queryClient.invalidateQueries({ queryKey: ['auth', 'currentUser'] })
-      // Redirect to home or dashboard
-      navigate('/')
-    },
-  })
-}
-
-/**
- * Hook to register user
- */
-export function useRegister() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-
-  return useMutation({
-    mutationFn: authService.register,
-    onSuccess: (data) => {
-      // Store token
-      setAuthToken(data.token)
-      // Invalidate and refetch current user
-      queryClient.invalidateQueries({ queryKey: ['auth', 'currentUser'] })
-      // Redirect to home or dashboard
-      navigate('/')
-    },
-  })
-}
-
-/**
- * Hook to logout user
- */
 export function useLogout() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -112,43 +105,39 @@ export function useLogout() {
   return useMutation({
     mutationFn: authService.logout,
     onSuccess: () => {
-      // Clear all queries
       queryClient.clear()
-      // Remove token (handled by axios interceptor on 401)
       navigate('/login')
     },
   })
 }
 
-/**
- * Hook to get current authenticated user
- * Automatically refetches when token changes
- */
 export function useCurrentUser() {
   const token = getAuthToken()
 
   return useQuery({
     queryKey: ['auth', 'currentUser'],
     queryFn: authService.getCurrentUser,
-    enabled: !!token, // Only fetch if token exists
-    retry: false, // Don't retry on 401 errors
-    staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
+    enabled: !!token,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   })
 }
 
-/**
- * Hook to refresh authentication token
- */
 export function useRefreshToken() {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: authService.refreshToken,
     onSuccess: (data) => {
-      // Update token
       setAuthToken(data.token)
-      // Refetch current user with new token
       queryClient.invalidateQueries({ queryKey: ['auth', 'currentUser'] })
     },
+  })
+}
+
+export function useIndustries() {
+  return useQuery({
+    queryKey: ['auth', 'industries'],
+    queryFn: () => authService.getIndustries(),
   })
 }

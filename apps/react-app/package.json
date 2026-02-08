@@ -16,6 +16,7 @@
     "vite": "^5.0.0"
   },
   "dependencies": {
+    "@hookform/error-message": "^2.0.1",
     "@jadwalh-field/api": "*",
     "@jadwalh-field/hooks": "*",
     "@jadwalh-field/ui": "*",
@@ -24,9 +25,12 @@
     "@syncfusion/ej2-base": "^32.1.24",
     "@syncfusion/ej2-react-buttons": "^32.1.24",
     "@syncfusion/ej2-react-calendars": "^32.1.25",
+    "@syncfusion/ej2-react-dropdowns": "^32.1.25",
     "@syncfusion/ej2-react-grids": "^32.1.25",
     "@syncfusion/ej2-react-inputs": "^32.1.24",
+    "@syncfusion/ej2-react-navigations": "^32.1.24",
     "@syncfusion/ej2-react-popups": "^32.1.25",
+    "react-hook-form": "^7.54.2",
     "@tanstack/react-query": "^5.90.20",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
