@@ -47,7 +47,7 @@ function Layout() {
           <div className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[260px] flex-shrink-0 bg-[#E6E6E6] z-10 
           ${
             !isRTL 
-              ? 'right-0 rounded-tl-2xl' 
+              ? 'left-0 rounded-tl-2xl' 
               : 'right-0 rounded-tr-2xl'
           }`}>
             <Sidebar isOpen={true} />
@@ -62,7 +62,7 @@ function Layout() {
           <div className={`flex-1 flex flex-col w-full rounded-t-2xl ${
             !isRTL 
               ? 'lg:ml-[260px] rounded-tr-2xl' 
-              : 'lg:ml-[260px] rounded-tl-2xl'
+              : 'lg:mr-[260px] rounded-tl-2xl'
           }`}>
             <main className={`flex-1 p-6 bg-[#EEEEEE] overflow-y-auto h-[calc(100vh-4rem)] thin-scrollbar ${
               !isRTL ? 'rounded-tr-2xl' : 'rounded-tl-2xl'
