@@ -5,11 +5,24 @@ import { useDispatch, useSelector } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { SyncfusionButton, SyncfusionInput, SyncfusionSelect, FieldErrorMessage } from '@jadwalh-field/ui'
 import { useIndustries } from '../../../services/auth-service'
+import type { Industry } from '../../../services/types'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
 const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/
+
+/** Dummy industries for testing the flow when API is unavailable */
+const DUMMY_INDUSTRIES: Industry[] = [
+  { id: 1, name: 'Technology', code: 'tech' },
+  { id: 2, name: 'Healthcare', code: 'health' },
+  { id: 3, name: 'Retail', code: 'retail' },
+  { id: 4, name: 'Construction', code: 'construction' },
+  { id: 5, name: 'Manufacturing', code: 'manufacturing' },
+  { id: 6, name: 'Hospitality', code: 'hospitality' },
+  { id: 7, name: 'Education', code: 'education' },
+  { id: 8, name: 'Finance', code: 'finance' },
+]
 
 interface FormData {
   company_name: string
@@ -23,16 +36,17 @@ export function RegisterBusinessInfo() {
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
   const { data: industriesData } = useIndustries()
-  const industries = industriesData?.data ?? []
+  const industries = (industriesData?.data?.length ? industriesData.data : DUMMY_INDUSTRIES)
 
   const methods = useForm<FormData>({
+    mode: 'onChange',
     defaultValues: {
       company_name: registration.companyName,
       industry_id: registration.industryId,
       company_website: registration.companyWebsite,
     },
   })
-  const { control, handleSubmit, formState: { errors }, setValue, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors, isValid }, setValue, clearErrors } = methods
 
   const onSubmit = (data: FormData) => {
     if (data.industry_id == null) return
@@ -129,6 +143,7 @@ export function RegisterBusinessInfo() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
+            disabled={!isValid}
           >
             {formatMessage({ id: 'auth.continue' })}
           </SyncfusionButton>

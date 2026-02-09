@@ -28,8 +28,8 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
     if (stored) setEmail(stored)
   }, [])
 
-  const methods = useForm<OtpForm>({ defaultValues: { otp: '' } })
-  const { control, handleSubmit, formState: { errors }, setError, clearErrors } = methods
+  const methods = useForm<OtpForm>({ mode: 'onChange', defaultValues: { otp: '' } })
+  const { control, handleSubmit, formState: { errors, isValid }, setError, clearErrors } = methods
 
   const { mutateAsync: verify, isPending } = useMutation({
     mutationFn: (data: VerifyOtpInputs) => authService.verifyOtp(data),
@@ -151,7 +151,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={isPending}
+            disabled={isPending || !isValid}
           >
             {formatMessage({ id: 'auth.verifyAndContinue' })}
           </SyncfusionButton>

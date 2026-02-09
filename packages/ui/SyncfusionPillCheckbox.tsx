@@ -1,0 +1,60 @@
+import { CheckBoxComponent } from '@syncfusion/ej2-react-buttons'
+import type { ChipRadioOption } from './SyncfusionChipRadio'
+
+export interface SyncfusionPillCheckboxProps {
+  /** Currently selected values (option.value) */
+  value: string[]
+  /** Options to display as pills (multi-select) */
+  options: ChipRadioOption[]
+  /** Called when selection changes. Pass the new array of selected values. */
+  change?: (value: string[]) => void
+  /** Optional focus handler (e.g. to clear field errors) */
+  onFocus?: () => void
+  /** Disabled state */
+  disabled?: boolean
+  /** Optional class name for the group wrapper */
+  className?: string
+}
+
+/**
+ * Multi-select checkbox group using Syncfusion CheckBox, styled as pills.
+ * Unselected: white bg, light gray border. Selected: light green bg, green border, checkmark on the right.
+ * App CSS (.syncfusion-pill-checkbox-*) hides the checkbox box and applies pill + checkmark styles.
+ */
+export function SyncfusionPillCheckbox({
+  value,
+  options,
+  change,
+  onFocus,
+  disabled = false,
+  className = '',
+}: SyncfusionPillCheckboxProps) {
+  const toggle = (optionValue: string, checked: boolean) => {
+    const next = checked
+      ? [...value, optionValue]
+      : value.filter((v) => v !== optionValue)
+    change?.(next)
+  }
+
+  return (
+    <div
+      className={`syncfusion-pill-checkbox-group flex flex-wrap gap-2 font-sans ${className}`}
+      onFocus={onFocus}
+      role="group"
+      aria-label="Select all that apply"
+    >
+      {options.map((option) => (
+        <div key={option.value} className="syncfusion-pill-checkbox-option">
+          <CheckBoxComponent
+            value={option.value}
+            label={option.label}
+            checked={value.includes(option.value)}
+            disabled={disabled}
+            change={(e: { checked?: boolean }) => toggle(option.value, (e as { checked?: boolean })?.checked ?? false)}
+            cssClass="syncfusion-pill-checkbox-item"
+          />
+        </div>
+      ))}
+    </div>
+  )
+}

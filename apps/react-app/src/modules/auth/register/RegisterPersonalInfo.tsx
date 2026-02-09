@@ -20,6 +20,7 @@ export function RegisterPersonalInfo() {
   const googleData = useSelector(getGoogleData)
 
   const methods = useForm<SignInInputs & { phone_code?: string; phone_number?: string }>({
+    mode: 'onChange',
     defaultValues: {
       first_name: googleData?.first_name ?? '',
       last_name: googleData?.last_name ?? '',
@@ -28,7 +29,7 @@ export function RegisterPersonalInfo() {
       phone_number: '',
     },
   })
-  const { control, handleSubmit, formState: { errors }, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
 
   const onSubmit = (data: SignInInputs & { phone_code?: string; phone_number?: string }) => {
     const payload = {
@@ -163,6 +164,7 @@ export function RegisterPersonalInfo() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
+            disabled={!isValid}
           >
             {formatMessage({ id: 'auth.continue' })}
           </SyncfusionButton>

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
@@ -17,26 +18,54 @@ interface FormData {
   referral_source: string
 }
 
+const REDIRECT_DELAY_MS = 5000
+
 export function RegisterReferral() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
+  const [showSuccess, setShowSuccess] = useState(false)
 
   const methods = useForm<FormData>({
+    mode: 'onChange',
     defaultValues: { referral_source: '' },
   })
-  const { control, handleSubmit } = methods
+  const { control, handleSubmit, formState: { isValid } } = methods
 
   const onSubmit = (data: FormData) => {
     dispatch(setRegistrationData({ referralSource: data.referral_source || 'other' }))
     // TODO: replace with real API when endpoints are ready
-    navigate('/')
+    setShowSuccess(true)
   }
+
+  useEffect(() => {
+    if (!showSuccess) return
+    const timer = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS)
+    return () => clearTimeout(timer)
+  }, [showSuccess, navigate])
 
   const options = REFERRAL_OPTIONS.map((o) => ({
     ...o,
     text: formatMessage({ id: `auth.referral.${o.value}` }, { defaultMessage: o.text }),
   }))
+
+  if (showSuccess) {
+    return (
+      <div className="flex flex-col gap-6 w-full text-start">
+        <div className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold text-gray-900">
+            {formatMessage({ id: 'auth.registrationSuccessTitle' })}
+          </h2>
+          <p className="text-sm text-gray-600">
+            {formatMessage({ id: 'auth.registrationSuccessMessage' })}
+          </p>
+          <p className="text-sm text-gray-500">
+            {formatMessage({ id: 'auth.redirectingToDashboard' }, { seconds: REDIRECT_DELAY_MS / 1000 })}
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-6 w-full text-start">
@@ -56,6 +85,7 @@ export function RegisterReferral() {
           <Controller
             name="referral_source"
             control={control}
+            rules={{ required: formatMessage({ id: 'auth.referralRequired' }) }}
             render={({ field }) => (
               <SyncfusionSelect
                 dataSource={options}
@@ -71,6 +101,7 @@ export function RegisterReferral() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
+            disabled={!isValid}
           >
             {formatMessage({ id: 'auth.finish' })}
           </SyncfusionButton>
