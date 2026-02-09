@@ -1,7 +1,12 @@
 import { configureStore } from '@reduxjs/toolkit'
+import googleDataReducer from './googleData.slice'
+import registrationReducer from './registration.slice'
 
 export const store = configureStore({
-  reducer: {},
+  reducer: {
+    googleData: googleDataReducer,
+    registration: registrationReducer,
+  },
 })
 
 export type RootState = ReturnType<typeof store.getState>

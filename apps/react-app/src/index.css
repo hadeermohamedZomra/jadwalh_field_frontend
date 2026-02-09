@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
+/* Design tokens (from design system) */
+:root {
+  --font-inter: 'Inter', sans-serif;
+  --color-border: #d1d5db;
+  --color-border-focus: #060606;
+  --color-text-label: #374151;
+  --color-bg-input: #f9fafb;
+  --color-bg-primary: #060606;
+  --color-bg-secondary: #ffffff;
+  --radius-s: 4px;
+  --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+  --input-height: 34px;
+  --button-height: 34px;
+}
+
+/* Override Syncfusion theme: use black instead of purple/indigo project-wide */
+:root {
+  --color-sf-primary: 6, 6, 6;
+  --color-sf-primary-text-color: #fff;
+  --color-sf-primary-light: #333;
+  --color-sf-primary-lighter: #e5e5e5;
+  --color-sf-primary-dark: #000;
+  --color-sf-primary-darker: #000;
+  --color-sf-primary-bg-color: #060606;
+  --color-sf-primary-border-color: #060606;
+  --color-sf-primary-text: #fff;
+  --color-sf-primary-bg-color-hover: #000;
+  --color-sf-primary-border-color-hover: #000;
+  --color-sf-primary-text-hover: #fff;
+  --color-sf-primary-bg-color-pressed: #000;
+  --color-sf-primary-border-color-pressed: #000;
+  --color-sf-primary-text-pressed: #fff;
+  --color-sf-primary-bg-color-focus: #060606;
+  --color-sf-primary-border-color-focus: #060606;
+  --color-sf-primary-text-focus: #fff;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -10,20 +47,21 @@ body,
   height: 100%;
 }
 
+body {
+  margin: 0;
+  min-height: 100vh;
+  width: 100%;
+  font-family: var(--font-inter);
+  background: #f9fafb;
+  color: #374151;
+}
+
 html[dir="rtl"] {
   direction: rtl;
 }
 
 html[dir="ltr"] {
   direction: ltr;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  width: 100%;
-  background: #ffffff;
-  color: #0f172a;
 }
 
 body[dir="rtl"] {
@@ -48,4 +86,111 @@ body[dir="ltr"] {
 [dir="ltr"] * {
   direction: inherit;
   text-align: left;
+}
+
+/* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
+@layer components {
+  .syncfusion-btn-wrapper .e-btn {
+    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] rounded font-sans text-sm shadow-sm;
+    outline: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  }
+  .syncfusion-btn-wrapper .e-btn:focus,
+  .syncfusion-btn-wrapper .e-btn:focus-visible {
+    outline: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+  .syncfusion-btn-wrapper .e-btn.e-primary {
+    border: 1px solid #060606 !important;
+    background: #060606 !important;
+    color: white !important;
+  }
+  .syncfusion-btn-wrapper .e-btn.e-outline {
+    @apply border border-[#D1D5DB] bg-white text-gray-700;
+  }
+  /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */
+  .syncfusion-input-wrapper .e-input-group,
+  .syncfusion-select-wrapper .e-input-group {
+    display: flex !important;
+    align-items: stretch !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 4px;
+    background: #f9fafb !important;
+    box-sizing: border-box;
+  }
+  .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
+  .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
+    display: flex !important;
+    flex: 1 1 0%;
+    min-width: 0;
+    align-items: stretch;
+  }
+  .syncfusion-input-wrapper .e-input-group .e-input,
+  .syncfusion-select-wrapper .e-input-group .e-input {
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 4px;
+    background: #f9fafb !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    text-indent: 0 !important;
+    box-sizing: border-box;
+    outline: none;
+  }
+  /* Focus: black border (main app color) */
+  .syncfusion-input-wrapper .e-input-group.e-input-focus,
+  .syncfusion-select-wrapper .e-input-group.e-input-focus {
+    border-color: #060606 !important;
+    background: #f9fafb !important;
+    box-shadow: none !important;
+  }
+  .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
+  .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input {
+    background: #f9fafb !important;
+  }
+  /* Error state: light red border for all inputs/selects */
+  .syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group,
+  .syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group {
+    border-color: #f87171 !important;
+  }
+  .syncfusion-input-wrapper .e-input-group .e-input::placeholder,
+  .syncfusion-select-wrapper .e-input-group .e-input::placeholder {
+    color: #9ca3af;
+  }
+  /* Force 14px on any native input inside wrappers (fallback) */
+  .syncfusion-input-wrapper input,
+  .syncfusion-select-wrapper .e-input-group input {
+    font-size: 14px !important;
+  }
+  /* Syncfusion OTP input: match app inputs (34px height, 4px radius, #f9fafb bg) */
+  .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
+    min-width: 40px !important;
+    width: 40px !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    border-radius: 4px !important;
+    border: 1px solid #d1d5db !important;
+    background: #f9fafb !important;
+    font-size: 14px !important;
+    text-align: center;
+  }
+  .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field.e-otp-input-focus,
+  .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field:focus {
+    border-color: #060606 !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
+    border-color: #f87171 !important;
+  }
+  .syncfusion-otp-wrapper .e-otpinput {
+    gap: 8px;
+  }
 }

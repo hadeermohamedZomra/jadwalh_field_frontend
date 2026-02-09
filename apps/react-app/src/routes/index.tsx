@@ -2,6 +2,16 @@ import { createBrowserRouter } from 'react-router-dom'
 import Layout from '../components/Layout'
 import SettingsLayout from '../components/SettingsLayout'
 import { routeConfig } from './config'
+import { AuthLayout } from '../modules/auth/AuthLayout'
+import { LoginOptions } from '../modules/auth/LoginOptions'
+import { LoginEmail } from '../modules/auth/LoginEmail'
+import { ConfirmEmail } from '../modules/auth/ConfirmEmail'
+import { RegisterPersonalInfo } from '../modules/auth/register/RegisterPersonalInfo'
+import { RegisterBusinessInfo } from '../modules/auth/register/RegisterBusinessInfo'
+import { RegisterCompanySize } from '../modules/auth/register/RegisterCompanySize'
+import { RegisterGoals } from '../modules/auth/register/RegisterGoals'
+import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
+import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 
 export const router = createBrowserRouter([
   {
@@ -22,6 +32,29 @@ export const router = createBrowserRouter([
         index: true,
         element: routeConfig.settings.component,
       },
+    ],
+  },
+  {
+    path: '/login',
+    element: <AuthLayout />,
+    children: [
+      { index: true, element: <LoginOptions isRegister={false} /> },
+      { path: 'email', element: <LoginEmail /> },
+      { path: 'verify-email', element: <ConfirmEmail isRegister={false} /> },
+    ],
+  },
+  {
+    path: '/register',
+    element: <AuthLayout />,
+    children: [
+      { index: true, element: <LoginOptions isRegister /> },
+      { path: 'email', element: <RegisterPersonalInfo /> },
+      { path: 'verify-email', element: <ConfirmEmail isRegister /> },
+      { path: 'business', element: <RegisterBusinessInfo /> },
+      { path: 'company-size', element: <RegisterCompanySize /> },
+      { path: 'goals', element: <RegisterGoals /> },
+      { path: 'focus', element: <RegisterFocus /> },
+      { path: 'referral', element: <RegisterReferral /> },
     ],
   },
   {
