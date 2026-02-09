@@ -192,7 +192,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           bg-[#E6E6E6] 
           flex flex-col z-[100]
           transition-transform duration-400 ease-in-out
-          ${isRTL ? 'rounded-tl-2xl' : 'rounded-tr-2xl'}
+          ${!isRTL ? 'rounded-tl-2xl' : 'rounded-tr-2xl'}
         `}
         style={{
           transform: onClose ? getTransform() : 'translateX(0)',
