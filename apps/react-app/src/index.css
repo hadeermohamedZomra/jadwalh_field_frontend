@@ -91,9 +91,10 @@ body[dir="ltr"] {
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
-    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] rounded font-sans text-sm shadow-sm;
+    @apply min-h-[34px] h-[34px] px-[14px] py-[5px]  font-sans text-sm shadow-sm;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    border-radius: 8px !important;
   }
   .syncfusion-btn-wrapper .e-btn:focus,
   .syncfusion-btn-wrapper .e-btn:focus-visible {
@@ -169,12 +170,17 @@ body[dir="ltr"] {
   .syncfusion-select-wrapper .e-input-group input {
     font-size: 14px !important;
   }
-  /* Syncfusion OTP input: match app inputs (34px height, 4px radius, #f9fafb bg) */
+  /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg) */
+  .syncfusion-otp-wrapper .e-otpinput {
+    display: flex !important;
+    gap: 8px;
+    width: 100% !important;
+  }
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
-    min-width: 40px !important;
-    width: 40px !important;
-    min-height: 34px !important;
-    height: 34px !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
     border-radius: 4px !important;
     border: 1px solid #d1d5db !important;
     background: #f9fafb !important;
@@ -190,7 +196,144 @@ body[dir="ltr"] {
   .syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
     border-color: #f87171 !important;
   }
-  .syncfusion-otp-wrapper .e-otpinput {
-    gap: 8px;
+
+  /* Syncfusion chip radio: hide circle, style as chips (white bg, gray border) */
+  .syncfusion-chip-radio-option .e-radio-wrapper {
+    display: inline-block;
+    line-height: 1;
+  }
+  .syncfusion-chip-radio-option .e-radio + label::before,
+  .syncfusion-chip-radio-option .e-radio + label::after {
+    display: none !important;
+  }
+  .syncfusion-chip-radio-option .e-radio + label .e-label {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .syncfusion-chip-radio-option .e-radio + label {
+    padding: 10px 16px !important;
+    border-radius: 8px !important;
+    border: 1px solid #d1d5db !important;
+    background: white !important;
+    color: #374151 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    min-height: auto !important;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .syncfusion-chip-radio-option .e-radio:checked + label {
+    background: #060606 !important;
+    border-color: #060606 !important;
+    color: white !important;
+  }
+  .syncfusion-chip-radio-option .e-radio:checked + label .e-label {
+    color: white !important;
+  }
+  .syncfusion-chip-radio-option .e-radio:focus + label {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Syncfusion pill radio: hide circle, style as pills (light grey unselected, dark selected) */
+  .syncfusion-pill-radio-option .e-radio-wrapper {
+    display: inline-block;
+    line-height: 1;
+  }
+  .syncfusion-pill-radio-option .e-radio + label::before,
+  .syncfusion-pill-radio-option .e-radio + label::after {
+    display: none !important;
+  }
+  .syncfusion-pill-radio-option .e-radio + label .e-label {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+  .syncfusion-pill-radio-option .e-radio + label {
+    padding: 10px 16px !important;
+    border-radius: 9999px !important;
+    border: 1px solid #e5e7eb !important;
+    background: #f3f4f6 !important;
+    color: #374151 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    min-height: auto !important;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+  }
+  .syncfusion-pill-radio-option .e-radio + label:hover {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+  }
+  .syncfusion-pill-radio-option .e-radio:checked + label {
+    background: #060606 !important;
+    border-color: #060606 !important;
+    color: white !important;
+  }
+  .syncfusion-pill-radio-option .e-radio:checked + label .e-label {
+    color: white !important;
+  }
+  .syncfusion-pill-radio-option .e-radio:checked + label:hover {
+    background: #060606 !important;
+    border-color: #060606 !important;
+    color: white !important;
+  }
+  .syncfusion-pill-radio-option .e-radio:checked + label:hover .e-label {
+    color: white !important;
+  }
+  .syncfusion-pill-radio-option .e-radio:focus + label {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Syncfusion pill checkbox: hide box, style as pills; selected = light green + checkmark circle */
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 10px 40px 10px 16px !important;
+    border-radius: 9999px !important;
+    border: 1px solid #e5e7eb !important;
+    background: white !important;
+    min-height: auto !important;
+    position: relative !important;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:hover {
+    border-color: #d1d5db !important;
+    background: #f9fafb !important;
+  }
+  .syncfusion-pill-checkbox-option .e-frame {
+    display: none !important;
+  }
+  .syncfusion-pill-checkbox-option .e-label {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    color: #374151 !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+  }
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked) {
+    background: #dcfce7 !important;
+    border-color: #22c55e !important;
+  }
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked):hover {
+    background: #dcfce7 !important;
+    border-color: #22c55e !important;
+  }
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked)::after {
+    content: "\2713";
+    position: absolute;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #22c55e;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 20px;
+    text-align: center;
+  }
+  .syncfusion-pill-checkbox-option .e-checkbox:focus + .e-frame,
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:focus-within {
+    outline: none !important;
+    box-shadow: none !important;
   }
 }

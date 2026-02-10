@@ -15,9 +15,10 @@ export function LoginEmail() {
   const { formatMessage } = useIntl()
 
   const methods = useForm<SignInInputs>({
+    mode: 'onChange',
     defaultValues: { email: '' },
   })
-  const { control, handleSubmit, formState: { errors }, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
 
   const onSubmit = (data: SignInInputs) => {
     if (data.email) localStorage.setItem('email', data.email)
@@ -74,6 +75,7 @@ export function LoginEmail() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
+            disabled={!isValid}
           >
             {formatMessage({ id: 'auth.continue' })}
           </SyncfusionButton>

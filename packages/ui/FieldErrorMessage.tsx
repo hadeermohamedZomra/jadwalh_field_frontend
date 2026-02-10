@@ -9,17 +9,20 @@ export interface FieldErrorMessageProps {
   role?: string
 }
 
+const errorRed = '#dc2626' // red-600, so error message is always visibly red
+
 /**
- * Displays a validation error message with a circular "i" icon in the same color as the text.
+ * Displays a validation error message with a circular "i" icon in red.
  * Use with react-hook-form ErrorMessage render prop.
  */
 export function FieldErrorMessage({ message, className = '', role }: FieldErrorMessageProps) {
   return (
     <p
-      className={`text-xs text-red-600 flex items-center gap-1 ${className}`}
+      className={`text-xs flex items-center gap-1 ${className}`}
+      style={{ color: errorRed }}
       role={role}
     >
-      <BsInfoCircle className="shrink-0 size-3.5" aria-hidden />
+      <BsInfoCircle className="shrink-0 size-3.5" style={{ color: errorRed }} aria-hidden />
       {message}
     </p>
   )
