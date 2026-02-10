@@ -170,12 +170,17 @@ body[dir="ltr"] {
   .syncfusion-select-wrapper .e-input-group input {
     font-size: 14px !important;
   }
-  /* Syncfusion OTP input: match app inputs (34px height, 4px radius, #f9fafb bg) */
+  /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg) */
+  .syncfusion-otp-wrapper .e-otpinput {
+    display: flex !important;
+    gap: 8px;
+    width: 100% !important;
+  }
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
-    min-width: 40px !important;
-    width: 40px !important;
-    min-height: 34px !important;
-    height: 34px !important;
+    flex: 1 !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
     border-radius: 4px !important;
     border: 1px solid #d1d5db !important;
     background: #f9fafb !important;
@@ -190,9 +195,6 @@ body[dir="ltr"] {
   }
   .syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
     border-color: #f87171 !important;
-  }
-  .syncfusion-otp-wrapper .e-otpinput {
-    gap: 8px;
   }
 
   /* Syncfusion chip radio: hide circle, style as chips (white bg, gray border) */

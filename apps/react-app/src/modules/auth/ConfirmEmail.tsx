@@ -105,7 +105,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
 
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex justify-center">
+          <div className="w-full">
             <Controller
               name="otp"
               control={control}
@@ -129,6 +129,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
                   dir="ltr"
                   error={!!errors.otp}
                   aria-label={formatMessage({ id: 'auth.enterOTPText' }, { email: '' })}
+                  className="w-full"
                 />
               )}
             />
