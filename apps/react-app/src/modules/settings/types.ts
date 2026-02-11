@@ -30,15 +30,15 @@ export interface FormErrors {
 }
 
 export interface CompanyFormData {
-  companyName: string
-  crNumber: string
-  taxId: string
-  phoneCode: string
-  phoneNumber: string
+  company_name: string
+  cr_number: string
+  tax_id: string
+  phone_code: string
+  phone_number: string
   email: string
-  addressTitle: string
+  address_title: string
   street1: string
   city: string
   province: string
-  shortAddress: string
+  short_address: string
 }

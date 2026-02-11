@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useIntl } from 'react-intl'
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
+import { ButtonComponent, SwitchComponent } from '@syncfusion/ej2-react-buttons'
 import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
-import { FiClock } from 'react-icons/fi'
-import { Modal } from '../../../components/shared'
+import { Modal } from '@jadwalh-field/ui'
 import { toast } from 'react-toastify'
 import type { BusinessHours } from '../types'
 
@@ -85,70 +84,122 @@ export function BusinessHoursTab({
   return (
     <>
       <style>{`
-        .time-picker-modal .e-input-group {
+        .custom-modal-dialog .e-input-group {
           background: #F9FAFB !important;
           border: 1px solid #E5E7EB !important;
           border-radius: 8px !important;
           height: 40px !important;
           min-height: 40px !important;
+          max-height: 40px !important;
           width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
           padding: 0 !important;
+          margin: 0 !important;
+          box-sizing: border-box !important;
+          box-shadow: none !important;
         }
-        .time-picker-modal .e-input-group .e-input {
+        .custom-modal-dialog .e-input-group.e-input-focus,
+        .custom-modal-dialog .e-input-group:focus,
+        .custom-modal-dialog .e-input-group.e-input-focus:focus,
+        .custom-modal-dialog .e-input-group.e-input-focus:hover {
+          border: 1px solid #E5E7EB !important;
+          border-width: 1px !important;
+          box-sizing: border-box !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          box-shadow: none !important;
+          outline: none !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        .custom-modal-dialog .e-input-group .e-input {
           background: transparent !important;
           border: none !important;
           border-radius: 8px !important;
           height: 40px !important;
           min-height: 40px !important;
+          max-height: 40px !important;
           padding-left: 12px !important;
-          padding-right: 40px !important;
+          padding-right: 12px !important;
           color: #111827 !important;
           font-size: 14px !important;
           line-height: 40px !important;
+          box-sizing: border-box !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          margin: 0 !important;
         }
-        .time-picker-modal .e-input-group .e-input::placeholder {
+        .custom-modal-dialog .e-input-group .e-input:focus,
+        .custom-modal-dialog .e-input-group.e-input-focus .e-input,
+        .custom-modal-dialog .e-input-group.e-input-focus .e-input:focus {
+          outline: none !important;
+          border: none !important;
+          border-width: 0 !important;
+          box-sizing: border-box !important;
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          box-shadow: none !important;
+          padding-left: 12px !important;
+          padding-right: 12px !important;
+          margin: 0 !important;
+        }
+        .custom-modal-dialog .e-input-group .e-input::placeholder {
           color: #9CA3AF !important;
           opacity: 1 !important;
         }
-        .time-picker-modal.e-disabled .e-input-group {
+        .custom-modal-dialog .e-disabled .e-input-group {
           background: #F3F4F6 !important;
           opacity: 0.6 !important;
         }
-        .time-picker-modal.e-disabled .e-input-group .e-input {
+        .time-picker-modal.e-disabled.e-input-group .e-input {
           background: transparent !important;
           color: #9CA3AF !important;
           cursor: not-allowed !important;
         }
-        .time-picker-modal.e-disabled .e-input-group .e-input::placeholder {
+        .time-picker-modal.e-disabled.e-input-group .e-input::placeholder {
           color: #D1D5DB !important;
         }
-        .time-picker-modal .e-time-wrapper {
-          display: none !important;
+        .custom-modal-dialog .e-input-group .e-input-in-wrap {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          flex: 1 1 0% !important;
         }
-        .time-picker-modal .e-time-icon {
-          display: none !important;
+        .custom-modal-dialog .e-input-group.e-input-focus .e-input-in-wrap {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
+          flex: 1 1 0% !important;
         }
-        .time-picker-modal .e-input-group:focus-within {
-          border-color: #D1D5DB !important;
-          box-shadow: none !important;
+        .custom-modal-dialog .relative {
+          width: 100% !important;
+          min-width: 0 !important;
+          max-width: 100% !important;
+          box-sizing: border-box !important;
         }
-        .time-picker-modal .e-input-group:hover:not(.e-disabled) {
-          border-color: #D1D5DB !important;
-        }
-        .time-picker-modal .e-input-group .e-input:focus {
-          outline: none !important;
-          border: none !important;
+        .save-button {
+          background-color: #000 !important;
+          color: #fff !important;
+          border-radius: 6px !important;
+          padding: 0 12px !important;
+          font-size: 14px !important;
+          height: 30px !important;
+          text-transform: capitalize !important;
         }
       `}</style>
       <div className="w-[630px] bg-white max-w-[630px] rounded-lg border-[0.5px] border-[#3C3C434A]">
-
         <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
           <h2 className={`text-lg font-medium text-[#111827] py-[12px]`}>
             {intl.formatMessage({ id: 'settings.businessHours' })}
           </h2>
         </div>
         <div className="p-4 flex flex-col gap-5">
-
           <p className={`text-sm text-[#374151]`}>
             {intl.formatMessage({ id: 'settings.businessHoursDescription' })}
           </p>
@@ -191,112 +242,101 @@ export function BusinessHoursTab({
         </div>
 
         {/* Business Hours Modal */}
-        <Modal
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
-          title={intl.formatMessage({ id: 'settings.editSchedule' })}
-          maxWidth="600px"
-          footer={
-            <>
-              <button
-                onClick={handleCloseModal}
-                className="px-4 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-              >
-                {intl.formatMessage({ id: 'settings.cancel' })}
-              </button>
-              <button
-                onClick={handleSaveBusinessHours}
-                className="px-4 py-2 text-sm font-medium text-white bg-black rounded-md hover:bg-gray-900 transition-colors"
-              >
-                {intl.formatMessage({ id: 'settings.save' })}
-              </button>
-            </>
-          }
-        >
-          <div className="space-y-6">
-            {modalBusinessHours.map((day, index) => (
-              <div key={day.day} className="space-y-3">
-                {/* Day Row with Toggle */}
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => {
-                      const updated = [...modalBusinessHours]
-                      updated[index] = {
-                        ...updated[index],
-                        isOpen: !updated[index].isOpen,
-                      }
-                      setModalBusinessHours(updated)
-                    }}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none ${day.isOpen
-                      ? 'bg-purple-600'
-                      : 'bg-gray-300'
-                      }`}
-                    role="switch"
-                    aria-checked={day.isOpen}
-                  >
-                    <span
-                      className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform duration-200 ease-in-out ${day.isOpen ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                    />
-                  </button>
-                  <h4 className="text-sm font-medium text-gray-900">
-                    {intl.formatMessage({ id: day.dayKey })}
-                  </h4>
-                </div>
+        {
+          isModalOpen && (
+            <Modal
+              isOpen={isModalOpen}
+              onClose={() => handleCloseModal()}
+              title={intl.formatMessage({ id: 'settings.editSchedule' })}
+              maxWidth="600px"
+              buttons={[
 
-                {/* Time Inputs - Always visible but disabled when toggle is off */}
-                <div className="grid grid-cols-2 gap-3 ml-14">
-                  <div className="relative">
-                    <TimePickerComponent
-                      value={day.startTime}
-                      format="HH:mm"
-                      step={30}
-                      enabled={day.isOpen}
-                      placeholder={intl.formatMessage({ id: 'settings.startTime' })}
-                      change={(e: any) => {
+                {
+                  click: () => {
+                    handleCloseModal();
+                  },
+                  buttonModel: {
+                    content: intl.formatMessage({ id: 'settings.cancel' }),
+                  },
+                },
+                {
+                  click: () => {
+                    handleSaveBusinessHours();
+                  },
+                  buttonModel: {
+                    isPrimary: true,
+                    content: intl.formatMessage({ id: 'settings.save' }),
+                    cssClass:"save-button"
+                  },
+                },
+              ]}
+            >
+              <div className="flex flex-col gap-4">
+                {modalBusinessHours.map((day, index) => (
+                  <div key={day.day} className="flex items-center gap-4">
+                    {/* Day Row with Toggle */}
+                    <div className="flex items-center gap-4">
+                      <SwitchComponent id="checked" onChange={(e: any) => {
                         const updated = [...modalBusinessHours]
                         updated[index] = {
                           ...updated[index],
-                          startTime: e.value,
+                          isOpen: e.target.checked,
                         }
                         setModalBusinessHours(updated)
-                      }}
-                      cssClass={`time-picker-modal ${day.isOpen ? '' : 'e-disabled'}`}
-                    />
-                    <FiClock
-                      className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
-                        }`}
-                      size={16}
-                    />
+                      }} checked={day.isOpen}></SwitchComponent>
+                      <label htmlFor="checked" className="text-sm text-[#374151] w-[50px]"> {intl.formatMessage({ id: day.dayKey })} </label>
+                    </div>
+                    <div className="relative flex-1 min-w-0">
+                      <TimePickerComponent
+                        value={day.startTime}
+                        format="HH:mm"
+                        step={30}
+                        enabled={day.isOpen}
+                        placeholder={intl.formatMessage({ id: 'settings.startTime' })}
+                        change={(e: any) => {
+                          const updated = [...modalBusinessHours]
+                          updated[index] = {
+                            ...updated[index],
+                            startTime: e.value,
+                          }
+                          setModalBusinessHours(updated)
+                        }}
+                        cssClass={`time-picker-modal ${day.isOpen ? '' : 'e-disabled'}`}
+                      />
+                      {/* <FiClock
+                        className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
+                          }`}
+                        size={16}
+                      /> */}
+                    </div>
+                    <div className="relative flex-1 min-w-0">
+                      <TimePickerComponent
+                        value={day.endTime}
+                        format="HH:mm"
+                        step={30}
+                        enabled={day.isOpen}
+                        placeholder={intl.formatMessage({ id: 'settings.endTime' })}
+                        change={(e: any) => {
+                          const updated = [...modalBusinessHours]
+                          updated[index] = {
+                            ...updated[index],
+                            endTime: e.value,
+                          }
+                          setModalBusinessHours(updated)
+                        }}
+                        cssClass={`time-picker-modal ${day.isOpen ? '' : 'e-disabled'}`}
+                      />
+                      {/* <FiClock
+                        className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
+                          }`}
+                        size={16}
+                      /> */}
+                    </div>
                   </div>
-                  <div className="relative">
-                    <TimePickerComponent
-                      value={day.endTime}
-                      format="HH:mm"
-                      step={30}
-                      enabled={day.isOpen}
-                      placeholder={intl.formatMessage({ id: 'settings.endTime' })}
-                      change={(e: any) => {
-                        const updated = [...modalBusinessHours]
-                        updated[index] = {
-                          ...updated[index],
-                          endTime: e.value,
-                        }
-                        setModalBusinessHours(updated)
-                      }}
-                      cssClass={`time-picker-modal ${day.isOpen ? '' : 'e-disabled'}`}
-                    />
-                    <FiClock
-                      className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
-                        }`}
-                      size={16}
-                    />
-                  </div>
-                </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </Modal>
+            </Modal>
+          )}
       </div>
     </>
   )

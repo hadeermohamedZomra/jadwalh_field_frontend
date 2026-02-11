@@ -2,7 +2,6 @@
 export { SyncfusionInput } from './SyncfusionInput'
 export { SyncfusionSelect } from './SyncfusionSelect'
 export { Modal } from './Modal'
-export type { ModalProps } from './Modal'
 export { SyncfusionButton } from './SyncfusionButton'
 export { SyncfusionOtpInput } from './SyncfusionOtpInput'
 export { PhoneInput } from './PhoneInput'
