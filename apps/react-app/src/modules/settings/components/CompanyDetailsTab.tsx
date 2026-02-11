@@ -135,7 +135,7 @@ export function CompanyDetailsTab({
                         onCountryCodeChange={codeField.onChange}
                         phoneNumber={numberField.value ?? ''}
                         onPhoneNumberChange={numberField.onChange}
-                        numberPlaceholder={formatMessage({ id: 'settings.phoneNumber' })}
+                        numberPlaceholder={''}
                         onNumberFocus={() => clearErrors('phone_number')}
                         error={!!errors.phone_number}
                       />

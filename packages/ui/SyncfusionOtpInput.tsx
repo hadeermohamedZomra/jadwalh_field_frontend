@@ -39,7 +39,7 @@ export function SyncfusionOtpInput({
   const ariaLabels = Array.from({ length }, (_, i) => `${ariaLabel} ${i + 1}`)
 
   return (
-    <div className={`syncfusion-otp-wrapper font-sans ${error ? 'syncfusion-otp-has-error' : ''} ${className}`} dir={dir}>
+    <div className={`syncfusion-otp-wrapper flex flex-col gap-1 font-sans ${error ? 'syncfusion-otp-has-error' : ''} ${className}`} dir={dir}>
       <OtpInputComponent
         length={length}
         value={value}

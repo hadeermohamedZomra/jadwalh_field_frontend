@@ -31,12 +31,12 @@ export function BusinessHoursTab({
       return intl.formatMessage({ id: 'settings.closed' })
     }
     if (day.startTime && day.endTime) {
-      const start = day.startTime.toLocaleTimeString('en-US', {
+      const start = day.startTime.toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
       })
-      const end = day.endTime.toLocaleTimeString('en-US', {
+      const end = day.endTime.toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
@@ -212,10 +212,10 @@ export function BusinessHoursTab({
                 className={`flex items-center h-[44px] justify-between px-3 py-[10px] ${index < businessHours.length - 1 ? 'border-b border-[#E5E7EB]' : ''
                   }`}
               >
-                <span className={`text-sm text-[#374151]`}>
+                <span className={`text-sm text-[#374151] w-1/2`}>
                   {intl.formatMessage({ id: item.dayKey })}
                 </span>
-                <span className={`text-sm text-[#374151]`}>
+                <span className={`text-sm text-[#374151] justify-center !text-center w-1/2`}>
                   {formatBusinessHours(item)}
                 </span>
               </div>
@@ -266,7 +266,7 @@ export function BusinessHoursTab({
                   buttonModel: {
                     isPrimary: true,
                     content: intl.formatMessage({ id: 'settings.save' }),
-                    cssClass:"save-button"
+                    cssClass: "save-button"
                   },
                 },
               ]}
