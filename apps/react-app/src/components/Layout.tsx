@@ -44,7 +44,7 @@ function Layout() {
         <Header onMenuClick={toggleSidebar} />
         <div className="flex flex-1 w-full relative overflow-hidden">
           {/* Sidebar - Fixed on desktop, overlay on mobile */}
-          <div className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[260px] flex-shrink-0 bg-[#E6E6E6] z-10 
+          <div className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] flex-shrink-0 bg-[#E6E6E6] z-10 
           ${
             !isRTL 
               ? 'left-0 rounded-tl-2xl' 
@@ -61,8 +61,8 @@ function Layout() {
           {/* Main Content - Scrollable */}
           <div className={`flex-1 flex flex-col w-full rounded-t-2xl ${
             !isRTL 
-              ? 'lg:ml-[260px] rounded-tr-2xl' 
-              : 'lg:mr-[260px] rounded-tl-2xl'
+              ? 'lg:ml-[256px] rounded-tr-2xl' 
+              : 'lg:mr-[256px] rounded-tl-2xl'
           }`}>
             <main className={`flex-1 p-6 bg-[#EEEEEE] overflow-y-auto h-[calc(100vh-4rem)] thin-scrollbar ${
               !isRTL ? 'rounded-tr-2xl' : 'rounded-tl-2xl'
