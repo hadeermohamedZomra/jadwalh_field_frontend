@@ -118,27 +118,6 @@ export function CompanyDetailsTab({
             </div>
 
 
-
-            {/* Tax ID */}
-            <div>
-              <Controller
-                name="tax_id"
-                control={control}
-                rules={{ required: formatMessage({ id: 'settings.companyNameRequired' }) }}
-                render={({ field }) => (
-                  <SyncfusionInput
-                    placeholder={''}
-                    label={formatMessage({ id: 'settings.taxId' })}
-                    value={field.value}
-                    change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
-                    focus={() => clearErrors('tax_id')}
-                    error={!!errors.tax_id}
-                  />
-                )}
-              />
-              <ErrorMessage errors={errors} name="tax_id" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
-            </div>
-
             {/* Phone Number */}
             <div>
               <Controller
@@ -189,6 +168,9 @@ export function CompanyDetailsTab({
               <ErrorMessage errors={errors} name="email" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
             </div>
 
+
+
+            <h2 className="text-lg font-medium text-[#111827]">{formatMessage({ id: 'settings.address' })}</h2>
             {/* Address Section */}
             <div>
               <Controller
@@ -207,6 +189,88 @@ export function CompanyDetailsTab({
                 )}
               />
               <ErrorMessage errors={errors} name="address_title" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+            </div>
+
+            {/* Street 1 */}
+            <div>
+              <Controller
+                name="street1"
+                control={control}
+                rules={{ required: formatMessage({ id: 'settings.companyNameRequired' }) }}
+                render={({ field }) => (
+                  <SyncfusionInput
+                    placeholder={''}
+                    label={formatMessage({ id: 'settings.street1' })}
+                    value={field.value}
+                    change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
+                    focus={() => clearErrors('street1')}
+                    error={!!errors.street1}
+                  />
+                )}
+              />
+              <ErrorMessage errors={errors} name="street1" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+            </div>
+
+            <div className="flex gap-2 w-full">
+              {/* City */}
+              <div className="w-1/2">
+                <Controller
+                  name="city"
+                  control={control}
+                  rules={{ required: formatMessage({ id: 'settings.companyNameRequired' }) }}
+                  render={({ field }) => (
+                    <SyncfusionInput
+                      placeholder={''}
+                      label={formatMessage({ id: 'settings.city' })}
+                      value={field.value}
+                      change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
+                      focus={() => clearErrors('city')}
+                      error={!!errors.city}
+                    />
+                  )}
+                />
+                <ErrorMessage errors={errors} name="city" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+              </div>
+
+              {/* Province */}
+              <div className="w-1/2">
+                <Controller
+                  name="province"
+                  control={control}
+                  rules={{ required: formatMessage({ id: 'settings.companyNameRequired' }) }}
+                  render={({ field }) => (
+                    <SyncfusionInput
+                      placeholder={''}
+                      label={formatMessage({ id: 'settings.province' })}
+                      value={field.value}
+                      change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
+                      focus={() => clearErrors('province')}
+                      error={!!errors.province}
+                    />
+                  )}
+                />
+                <ErrorMessage errors={errors} name="province" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+              </div>
+            </div>
+
+            {/* Short Address */}
+            <div>
+              <Controller
+                name="short_address"
+                control={control}
+                rules={{ required: formatMessage({ id: 'settings.companyNameRequired' }) }}
+                render={({ field }) => (
+                  <SyncfusionInput
+                    placeholder={''}
+                    label={formatMessage({ id: 'settings.shortAddress' })}
+                    value={field.value}
+                    change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
+                    focus={() => clearErrors('short_address')}
+                    error={!!errors.short_address}
+                  />
+                )}
+              />
+              <ErrorMessage errors={errors} name="short_address" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
             </div>
           </div>
         </form>
