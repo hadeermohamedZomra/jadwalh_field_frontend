@@ -190,5 +190,9 @@
   "auth.referral.google": "Google",
   "auth.referral.friend": "صديق",
   "auth.howDidYouHear": "كيف تعرفت علينا؟",
-  "auth.finish": "إنهاء"
+  "auth.referralRequired": "يرجى اختيار كيف سمعت عنا",
+  "auth.finish": "إنهاء",
+  "auth.registrationSuccessTitle": "تم بنجاح!",
+  "auth.registrationSuccessMessage": "شكراً لإكمال التسجيل. حسابك جاهز.",
+  "auth.redirectingToDashboard": "سيتم توجيهك إلى لوحة التحكم خلال {seconds} ثوانٍ..."
 }

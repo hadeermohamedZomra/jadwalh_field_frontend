@@ -189,5 +189,9 @@
   "auth.referral.google": "Google",
   "auth.referral.friend": "Friend",
   "auth.howDidYouHear": "How did you hear about us?",
-  "auth.finish": "Finish"
+  "auth.referralRequired": "Please select how you heard about us",
+  "auth.finish": "Finish",
+  "auth.registrationSuccessTitle": "You're all set!",
+  "auth.registrationSuccessMessage": "Thank you for completing your registration. Your account is ready.",
+  "auth.redirectingToDashboard": "Redirecting you to the dashboard in {seconds} seconds..."
 }
