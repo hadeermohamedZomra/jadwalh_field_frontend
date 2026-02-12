@@ -1,14 +1,13 @@
-import instance from "@/lib/axios-instance";
+import instance from '../lib/axios-instance'
 import type {
   BusinessHours,
   CompanyFormData,
-  RegionalFormData,
 } from "@/modules/settings/types";
 
 export const settingsService = {
   async getCompanyDetails() {
     const { data } = await instance.get<CompanyFormData[]>(
-      "/exampleTenant/client/settings/company-details"
+      "exampleTenant/client/settings/company-profile"
     );
     return data;
   },
@@ -17,7 +16,7 @@ export const settingsService = {
     data: CompanyFormData[]
   ): Promise<{ message?: string }> {
     const { data: res } = await instance.post(
-      "/exampleTenant/client/settings/company-details",
+      "/exampleTenant/client/settings/company-profile",
       data
     );
     return res;
@@ -25,7 +24,7 @@ export const settingsService = {
 
   async getBusinessHours() {
     const { data } = await instance.get<BusinessHours[]>(
-      "/exampleTenant/client/settings/business-hours"
+      "exampleTenant/client/settings/business-hours"
     );
     return data;
   },
@@ -33,24 +32,7 @@ export const settingsService = {
   /** Register with email (creates user, sends OTP) - POST */
   async setBusinessHours(data: BusinessHours[]): Promise<{ message?: string }> {
     const { data: res } = await instance.post(
-      "/exampleTenant/client/settings/business-hours",
-      data
-    );
-    return res;
-  },
-
-  async getRegionalDetails() {
-    const { data } = await instance.get<RegionalFormData[]>(
-      "/exampleTenant/client/settings/regional-details"
-    );
-    return data;
-  },
-
-  async setRegionalDetails(
-    data: RegionalFormData[]
-  ): Promise<{ message?: string }> {
-    const { data: res } = await instance.post(
-      "/exampleTenant/client/settings/regional-details",
+      "exampleTenant/client/settings/business-hours",
       data
     );
     return res;
