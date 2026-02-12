@@ -13,10 +13,10 @@ concurrency: frontend-field-actions
 env:
   SLACK_WEBHOOK: https://hooks.slack.com/services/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
   COMMIT_SHA: ${{ github.sha }}
-  APP_PORT_DEV: "8012"
-  APP_PORT_STG: "8011"
-  APP_PORT_DEMO: "8010"
-  APP_PORT_PROD: "8010"
+  APP_PORT_DEV: "8002"
+  APP_PORT_STG: "8001"
+  APP_PORT_DEMO: "8000"
+  APP_PORT_PROD: "8000"
   DOCKER_IMAGE_DEV: "jadwalh-field-fe-dev"
   DOCKER_IMAGE_STG: "jadwalh-field-fe-stg"
   DOCKER_IMAGE_DEMO: "jadwalh-field-fe-demo"
