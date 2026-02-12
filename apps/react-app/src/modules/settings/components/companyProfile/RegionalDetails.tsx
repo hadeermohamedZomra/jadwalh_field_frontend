@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
 import { useIntl } from 'react-intl'
-import { useForm, FormProvider, Controller } from 'react-hook-form'
-import { SyncfusionSelect, FormLabel } from '@jadwalh-field/ui'
-import type { RegionalFormData } from '../../types'
+import { Controller, useFormContext } from 'react-hook-form'
+import { SyncfusionSelect } from '@jadwalh-field/ui'
+import type { CompanyFormData, FormErrors } from '../../types'
+import { ErrorMessage } from '@hookform/error-message'
+import { FieldErrorMessage } from '@jadwalh-field/ui'
 
 const countryOptions = [
   { value: 'eg', text: 'Egypt' },
@@ -39,35 +40,15 @@ const firstDayOptions = [
 ]
 
 interface RegionalDetailsProps {
-  formData?: RegionalFormData
-  onInputChange?: (field: keyof RegionalFormData, value: string) => void
+  formErrors: FormErrors
 }
 
-const defaultRegionalData: RegionalFormData = {
-  country: 'eg',
-  timezone: 'Africa/Cairo',
-  date_format: 'MMM D, YYYY',
-  time_format: '12',
-  first_day_of_week: '0',
-}
+type CompanyProfileFormData = CompanyFormData
 
-export function RegionalDetails({ formData, onInputChange }: RegionalDetailsProps) {
+export function RegionalDetails({ formErrors: _formErrors }: RegionalDetailsProps) {
   const { formatMessage } = useIntl()
-  const data = formData ?? defaultRegionalData
-
-  const methods = useForm<RegionalFormData>({
-    defaultValues: data,
-  })
-  const { control, reset } = methods
-
-  useEffect(() => {
-    if (formData) reset(formData)
-  }, [formData, reset])
-
-  const handleChange = (field: keyof RegionalFormData) => (e: { value?: string }) => {
-    const value = (e as { value?: string })?.value ?? ''
-    onInputChange?.(field, value)
-  }
+  const { control, formState: { errors: formErrors } } = useFormContext<CompanyProfileFormData>()
+  
 
   return (
     <div className="w-[630px] bg-white max-w-[630px] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -77,104 +58,115 @@ export function RegionalDetails({ formData, onInputChange }: RegionalDetailsProp
         </h2>
       </div>
 
-      <FormProvider {...methods}>
-        <div className="p-4 flex flex-col gap-5">
-          <div>
-            <FormLabel className="block mb-1">{formatMessage({ id: 'settings.country' })}</FormLabel>
-            <Controller
-              name="country"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionSelect
-                  dataSource={countryOptions}
-                  fields={{ text: 'text', value: 'value' }}
-                  value={field.value}
-                  change={(e) => {
-                    field.onChange((e as { value?: string })?.value ?? '')
-                    handleChange('country')(e)
-                  }}
-                />
-              )}
-            />
-          </div>
-
-          <div>
-            <FormLabel className="block mb-1">{formatMessage({ id: 'settings.timezone' })}</FormLabel>
-            <Controller
-              name="timezone"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionSelect
-                  dataSource={timezoneOptions}
-                  fields={{ text: 'text', value: 'value' }}
-                  value={field.value}
-                  change={(e) => {
-                    field.onChange((e as { value?: string })?.value ?? '')
-                    handleChange('timezone')(e)
-                  }}
-                />
-              )}
-            />
-          </div>
-
-          <div>
-            <FormLabel className="block mb-1">{formatMessage({ id: 'settings.dateFormat' })}</FormLabel>
-            <Controller
-              name="date_format"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionSelect
-                  dataSource={dateFormatOptions}
-                  fields={{ text: 'text', value: 'value' }}
-                  value={field.value}
-                  change={(e) => {
-                    field.onChange((e as { value?: string })?.value ?? '')
-                    handleChange('date_format')(e)
-                  }}
-                />
-              )}
-            />
-          </div>
-
-          <div>
-            <FormLabel className="block mb-1">{formatMessage({ id: 'settings.timeFormat' })}</FormLabel>
-            <Controller
-              name="time_format"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionSelect
-                  dataSource={timeFormatOptions}
-                  fields={{ text: 'text', value: 'value' }}
-                  value={field.value}
-                  change={(e) => {
-                    field.onChange((e as { value?: string })?.value ?? '')
-                    handleChange('time_format')(e)
-                  }}
-                />
-              )}
-            />
-          </div>
-
-          <div>
-            <FormLabel className="block mb-1">{formatMessage({ id: 'settings.firstDayOfWeek' })}</FormLabel>
-            <Controller
-              name="first_day_of_week"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionSelect
-                  dataSource={firstDayOptions}
-                  fields={{ text: 'text', value: 'value' }}
-                  value={field.value}
-                  change={(e) => {
-                    field.onChange((e as { value?: string })?.value ?? '')
-                    handleChange('first_day_of_week')(e)
-                  }}
-                />
-              )}
-            />
-          </div>
+      <div className="p-4 flex flex-col gap-5">
+        <div>
+          <Controller
+            name="country"
+            control={control}
+            rules={{ required: formatMessage({ id: 'requiredField' }) }}
+            render={({ field }) => (
+              <SyncfusionSelect
+                dataSource={countryOptions}
+                label={formatMessage({ id: 'settings.country' })}
+                id="country"
+                fields={{ text: 'text', value: 'value' }}
+                value={field.value}
+                change={(e) => {
+                  field.onChange((e as { value?: string })?.value ?? '')
+                }}
+                error={!!formErrors.country}
+              />
+            )}
+          />
+          <ErrorMessage errors={formErrors} name="country" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
         </div>
-      </FormProvider>
-    </div>
-  )
+
+
+
+        <div>
+          <Controller
+            name="timezone"
+            control={control}
+            rules={{ required: formatMessage({ id: 'requiredField' }) }}
+            render={({ field }) => (
+              <SyncfusionSelect
+                dataSource={timezoneOptions}
+                label={formatMessage({ id: 'settings.timezone' })}
+                id="timezone"
+                fields={{ text: 'text', value: 'value' }}
+                value={field.value}
+                change={(e) => {
+                  field.onChange((e as { value?: string })?.value ?? '')
+                }}
+                error={!!formErrors.timezone}
+              />
+            )}
+          />
+          <ErrorMessage errors={formErrors} name="timezone" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+        </div>
+
+        <div>
+          <Controller
+            name="date_format"
+            rules={{ required: formatMessage({ id: 'requiredField' }) }}
+            control={control}
+            render={({ field }) => (
+              <SyncfusionSelect
+                dataSource={dateFormatOptions}
+                fields={{ text: 'text', value: 'value' }}
+                value={field.value}
+                id="date_format"
+                label={formatMessage({ id: 'settings.dateFormat' })}
+                change={(e) => {
+                  field.onChange((e as { value?: string })?.value ?? '')
+                }}
+                error={!!formErrors.date_format}
+              />
+            )}
+          />
+          <ErrorMessage errors={formErrors} name="date_format" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+        </div>
+
+        <div>
+          <Controller
+            name="time_format"
+            control={control}
+            render={({ field }) => (
+              <SyncfusionSelect
+                dataSource={timeFormatOptions}
+                id="time_format"
+                label={formatMessage({ id: 'settings.timeFormat' })}
+                fields={{ text: 'text', value: 'value' }}
+                value={field.value}
+                change={(e) => {
+                  field.onChange((e as { value?: string })?.value ?? '')
+                }}
+              />
+            )}
+          />
+          <ErrorMessage errors={formErrors} name="time_format" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+        </div>
+
+        <div>
+          <Controller
+            name="first_day_of_week"
+            control={control}
+            render={({ field }) => (
+              <SyncfusionSelect
+                dataSource={firstDayOptions}
+                id="first_day_of_week"
+                label={formatMessage({ id: 'settings.firstDayOfWeek' })}
+                fields={{ text: 'text', value: 'value' }}
+                value={field.value}
+                change={(e) => {
+                  field.onChange((e as { value?: string })?.value ?? '')
+                }}
+              />
+            )}
+          />
+          <ErrorMessage errors={formErrors} name="first_day_of_week" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+        </div>
+      </div>
+    </div>  
+    )
 }

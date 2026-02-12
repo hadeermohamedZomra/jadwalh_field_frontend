@@ -38,7 +38,7 @@ export function SyncfusionInput({
   const id = idProp ?? (label != null ? generatedId : undefined)
 
   return (
-    <div className={`syncfusion-input-wrapper flex flex-col gap-1 font-sans ${fullWidth ? 'w-full' : ''} ${error ? 'syncfusion-input-has-error' : ''} ${className}`}>
+    <div className={`syncfusion-input-wrapper flex flex-col font-sans ${fullWidth ? 'w-full' : ''} ${error ? 'syncfusion-input-has-error' : ''} ${className}`}>
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <TextBoxComponent
         {...props}

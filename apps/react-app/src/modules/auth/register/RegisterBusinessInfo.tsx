@@ -80,7 +80,7 @@ export function RegisterBusinessInfo() {
             <Controller
               name="company_name"
               control={control}
-              rules={{ required: formatMessage({ id: 'auth.companyNameRequired' }) }}
+              rules={{ required: formatMessage({ id: 'requiredField' }) }}
               render={({ field }) => (
                 <SyncfusionInput
                   placeholder={formatMessage({ id: 'auth.companyName' })}

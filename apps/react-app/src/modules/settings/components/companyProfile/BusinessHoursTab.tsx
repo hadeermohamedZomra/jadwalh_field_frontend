@@ -4,34 +4,59 @@ import { ButtonComponent, SwitchComponent } from '@syncfusion/ej2-react-buttons'
 import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
 import { Modal } from '@jadwalh-field/ui'
 import { toast } from 'react-toastify'
-import type { BusinessHours } from '../../types'
-import { useQuery } from '@tanstack/react-query'
-import { settingsService } from '@/services/settings-service'
+import type { BusinessHours, DaySchedule } from '../../types'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { settingsService, useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
+import { dayjs } from '@/utils/date'
 
-interface BusinessHoursTabProps {
-  businessHours: BusinessHours[]
-  showBusinessHours: boolean
-  onBusinessHoursChange: (hours: BusinessHours[]) => void
-  onShowBusinessHoursChange: (show: boolean) => void
-  onUnsavedChanges: () => void
+const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+const DAY_LABEL_IDS: Record<(typeof DAY_KEYS)[number], string> = {
+  sunday: 'settings.sunday',
+  monday: 'settings.monday',
+  tuesday: 'settings.tuesday',
+  wednesday: 'settings.wednesday',
+  thursday: 'settings.thursday',
+  friday: 'settings.friday',
+  saturday: 'settings.saturday',
 }
 
+const defaultBusinessHours: BusinessHours = {
+  sunday: { is_open: 1, start: '09:00', end: '22:00' },
+  monday: { is_open: 1, start: '09:00', end: '22:00' },
+  tuesday: { is_open: 1, start: '09:00', end: '22:00' },
+  wednesday: { is_open: 1, start: '09:00', end: '22:00' },
+  thursday: { is_open: 1, start: '09:00', end: '22:00' },
+  friday: { is_open: 0, start: null, end: null },
+  saturday: { is_open: 0, start: null, end: null },
+}
+
+interface BusinessHoursTabProps {
+  businessHours: BusinessHours
+  showBusinessHours: boolean
+  onBusinessHoursChange: (hours: BusinessHours) => void
+  onShowBusinessHoursChange: (show: boolean) => void
+}
 
 export function BusinessHoursTab({
-  businessHours,
-  showBusinessHours,
+  businessHours: _businessHours, // Reserved for parent sync (e.g. on restore)
   onBusinessHoursChange,
-  onShowBusinessHoursChange,
-  onUnsavedChanges,
 }: BusinessHoursTabProps) {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours[]>([])
-  const { data: businessHoursData } = useQuery({
-    queryKey: ['business-hours'],
-    queryFn: () => settingsService.getBusinessHours(),
-  })
+  const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours>(defaultBusinessHours)
+
+  const { data: businessHoursData } = useGetBusinessHours();
+
+  const { mutateAsync: saveBusinessHours } = useSetBusinessHours(
+    (error: any) => {
+      toast.error(intl.formatMessage({ id: 'settings.businessHoursSaveFailed' }))
+    },
+    () => {
+      toast.success(intl.formatMessage({ id: 'savedSuccessfully' }))
+    }
+  )
+  
 
   useEffect(() => {
     if (businessHoursData) {
@@ -39,17 +64,19 @@ export function BusinessHoursTab({
     }
   }, [businessHoursData])
 
-  const formatBusinessHours = (day: BusinessHours): string => {
-    if (!day.day.is_open) {
+  const formatBusinessHours = (day: DaySchedule): string => {
+    if (!day.is_open) {
       return intl.formatMessage({ id: 'settings.closed' })
     }
-    if (day.day.start && day.day.end) {
-      const start = new Date(day.day.start).toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
+    if (day.start && day.end) {
+      const startDate = dayjs(`1970-01-01T${day.start}`).toDate()
+      const endDate = dayjs(`1970-01-01T${day.end}`).toDate()
+      const start = startDate.toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
       })
-      const end = new Date(day.day.end).toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
+      const end = endDate.toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
@@ -60,7 +87,7 @@ export function BusinessHoursTab({
   }
 
   const handleOpenModal = () => {
-    setModalBusinessHours(JSON.parse(JSON.stringify(businessHours)))
+    setModalBusinessHours(JSON.parse(JSON.stringify(modalBusinessHours)))
     setIsModalOpen(true)
   }
 
@@ -69,30 +96,38 @@ export function BusinessHoursTab({
   }
 
   const handleSaveBusinessHours = () => {
-    // Validate business hours
-    for (const day of modalBusinessHours) {
-      if (day.day.is_open && day.day.start && day.day.end) {
-        if (day.day.end <= day.day.start) {
+    for (const dayKey of DAY_KEYS) {
+      const day = modalBusinessHours[dayKey]
+      if (day.is_open && day.start && day.end) {
+        const [startH, startM] = day.start.split(':').map(Number)
+        const [endH, endM] = day.end.split(':').map(Number)
+        const startMinutes = startH * 60 + startM
+        const endMinutes = endH * 60 + endM
+        if (endMinutes <= startMinutes) {
           toast.error(intl.formatMessage({ id: 'validation.endTimeBeforeStart' }))
           return
         }
       }
     }
-
     onBusinessHoursChange(modalBusinessHours)
-    onUnsavedChanges()
+    saveBusinessHours(modalBusinessHours)
     setIsModalOpen(false)
   }
 
-  const handleCopyToAllDays = (sourceDay: BusinessHours) => {
-    const updated = modalBusinessHours.map((day) => ({
-      ...day,
-      is_open: sourceDay.day.is_open,
-      start: sourceDay.day.start ? new Date(sourceDay.day.start) : undefined,
-      end: sourceDay.day.end ? new Date(sourceDay.day.end) : undefined,
+
+  const updateDay = (dayKey: (typeof DAY_KEYS)[number], updates: Partial<DaySchedule>) => {
+    setModalBusinessHours((prev) => ({
+      ...prev,
+      [dayKey]: { ...prev[dayKey], ...updates },
     }))
-    setModalBusinessHours(updated)
-  }  
+  }
+
+  const timeToDate = (time: string | null) => {
+    if (!time) return undefined
+    return dayjs(`1970-01-01T${time}`).toDate()
+  }
+
+  const dateToTime = (date: Date) => dayjs(date).format('HH:mm')
 
   return (
     <>
@@ -219,17 +254,16 @@ export function BusinessHoursTab({
 
           {/* Hours List */}
           <div className="bg-white border border-[#E5E7EB] rounded-lg overflow-hidden">
-            {businessHours.map((item, index) => (
+            {DAY_KEYS.map((dayKey, index) => (
               <div
-                key={item.day.toString()}
-                className={`flex items-center h-[44px] justify-between px-3 py-[10px] ${index < businessHours.length - 1 ? 'border-b border-[#E5E7EB]' : ''
-                  }`}
+                key={dayKey}
+                className={`flex items-center h-[44px] justify-between px-3 py-[10px] ${index < DAY_KEYS.length - 1 ? 'border-b border-[#E5E7EB]' : ''}`}
               >
-                <span className={`text-sm text-[#374151] w-1/2`}>
-                  {intl.formatMessage({ id: item.day.toString() })}
+                <span className="text-sm text-[#374151] w-1/2">
+                  {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
                 </span>
-                <span className={`text-sm text-[#374151] justify-center !text-center w-1/2`}>
-                  {formatBusinessHours(item)}
+                <span className="text-sm text-[#374151] justify-center !text-center w-1/2">
+                  {formatBusinessHours(modalBusinessHours[dayKey])}
                 </span>
               </div>
             ))}
@@ -255,105 +289,82 @@ export function BusinessHoursTab({
         </div>
 
         {/* Business Hours Modal */}
-        {
-          isModalOpen && (
-            <Modal
-              isOpen={isModalOpen}
-              onClose={() => handleCloseModal()}
-              title={intl.formatMessage({ id: 'settings.editSchedule' })}
-              maxWidth="600px"
-              buttons={[
-
-                {
-                  click: () => {
-                    handleCloseModal();
-                  },
-                  buttonModel: {
-                    content: intl.formatMessage({ id: 'settings.cancel' }),
-                  },
+        {isModalOpen && (
+          <Modal
+            isOpen={isModalOpen}
+            onClose={() => handleCloseModal()}
+            title={intl.formatMessage({ id: 'settings.editSchedule' })}
+            maxWidth="600px"
+            buttons={[
+              {
+                click: () => handleCloseModal(),
+                buttonModel: {
+                  content: intl.formatMessage({ id: 'settings.cancel' }),
                 },
-                {
-                  click: () => {
-                    handleSaveBusinessHours();
-                  },
-                  buttonModel: {
-                    isPrimary: true,
-                    content: intl.formatMessage({ id: 'settings.save' }),
-                    cssClass: "save-button"
-                  },
+              },
+              {
+                click: () => handleSaveBusinessHours(),
+                buttonModel: {
+                  isPrimary: true,
+                  content: intl.formatMessage({ id: 'settings.save' }),
+                  cssClass: 'save-button',
                 },
-              ]}
-            >
-              <div className="flex flex-col gap-4">
-                {modalBusinessHours.map((day, index) => (
-                  <div key={day.day.toString()} className="flex items-center gap-4">
-                    {/* Day Row with Toggle */}
+              },
+            ]}
+          >
+            <div className="flex flex-col gap-4">
+              {DAY_KEYS.map((dayKey) => {
+                const day = modalBusinessHours[dayKey]
+                return (
+                  <div key={dayKey} className="flex items-center gap-4">
                     <div className="flex items-center gap-4">
-                      <SwitchComponent id="checked" onChange={(e: any) => {
-                        const updated = [...modalBusinessHours]
-                        updated[index] = {
-                          ...updated[index],
-                          day: {
-                            ...updated[index].day,
+                      <SwitchComponent
+                        id={`switch-${dayKey}`}
+                        onChange={(e: any) => {
+                          updateDay(dayKey, {
                             is_open: e.target.checked ? 1 : 0,
-                          }
-                        }
-                        setModalBusinessHours(updated)
-                      }} checked={day.day.is_open === 1}></SwitchComponent>
-                      <label htmlFor="checked" className="text-sm text-[#374151] w-[50px]"> {intl.formatMessage({ id: day.day.toString() })} </label>
+                            start: e.target.checked ? day.start ?? '09:00' : null,
+                            end: e.target.checked ? day.end ?? '22:00' : null,
+                          })
+                        }}
+                        checked={day.is_open === 1}
+                      />
+                      <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[50px]">
+                        {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
+                      </label>
                     </div>
                     <div className="relative flex-1 min-w-0">
                       <TimePickerComponent
-                        value={new Date(day.day.start)}
+                        value={timeToDate(day.start)}
                         format="HH:mm"
                         step={30}
-                        enabled={day.day.is_open === 1}
+                        enabled={day.is_open === 1}
                         placeholder={intl.formatMessage({ id: 'settings.startTime' })}
                         change={(e: any) => {
-                          const updated = [...modalBusinessHours]
-                          updated[index] = {
-                            ...updated[index],
-                            day: {
-                              ...updated[index].day,
-                              start: e.value,
-                            }
-                          }
-                          setModalBusinessHours(updated)
+                          updateDay(dayKey, { start: e.value ? dateToTime(e.value) : null })
                         }}
-                        cssClass={`time-picker-modal ${day.day.is_open === 1 ? '' : 'e-disabled'}`}
+                        cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
                       />
-                      {/* <FiClock
-                        className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
-                          }`}
-                        size={16}
-                      /> */}
                     </div>
                     <div className="relative flex-1 min-w-0">
                       <TimePickerComponent
-                        value={new Date(day.day.end)}
+                        value={timeToDate(day.end)}
                         format="HH:mm"
                         step={30}
-                        enabled={day.day.is_open === 1}
+                        enabled={day.is_open === 1}
                         placeholder={intl.formatMessage({ id: 'settings.endTime' })}
                         change={(e: any) => {
-                          const updated = [...modalBusinessHours]
-                          updated[index] = {
-                            ...updated[index],
-                            day: {
-                              ...updated[index].day,
-                              end: e.value,
-                            }
-                          }
-                          setModalBusinessHours(updated)
+                          updateDay(dayKey, { end: e.value ? dateToTime(e.value) : null })
                         }}
-                        cssClass={`time-picker-modal ${day.day.is_open === 1 ? '' : 'e-disabled'}`}
+                        cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
                       />
                     </div>
                   </div>
-                ))}
-              </div>
-            </Modal>
-          )}
+                )
+              })}
+            </div>
+          </Modal>
+        )}
       </div>
     </>
   )

@@ -1,5 +1,7 @@
 import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { DropDownListModel } from '@syncfusion/ej2-dropdowns'
+import { FormLabel } from './FormLabel'
+import type { ReactNode } from 'react'
 
 export interface SelectOption {
   value: string | number
@@ -16,6 +18,10 @@ interface SyncfusionSelectProps extends Omit<DropDownListModel, 'value' | 'place
   dataSource?: SelectOption[] | string[] | number[]
   change?: (args: any) => void
   fields?: { value?: string; text?: string }
+  /** Input id for accessibility. When label is set, used for FormLabel htmlFor; auto-generated if not provided. */
+  id?: string
+  /** Optional label rendered above the input (uses FormLabel). When set, id is used for label association. */
+  label?: ReactNode
   /** When true, shows error border (red). Use with form validation. */
   error?: boolean
 }
@@ -31,10 +37,13 @@ export function SyncfusionSelect({
   dataSource = [],
   fields = { value: 'value', text: 'text' },
   error = false,
+  id,
+  label,
   ...props
 }: SyncfusionSelectProps) {
   return (
-    <div className={`syncfusion-select-wrapper w-full font-sans ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
+    <div className={`syncfusion-select-wrapper w-full  font-sans ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
+      {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <DropDownListComponent
         {...props}
         cssClass="e-outline"

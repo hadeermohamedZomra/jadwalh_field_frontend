@@ -2,6 +2,7 @@
   "app.title": "React App",
   "app.welcome": "Welcome",
   "nav.home": "Home",
+  "requiredField": "This field is required",
   "nav.about": "About",
   "nav.contact": "Contact",
   "page.notFound": "Page Not Found",
