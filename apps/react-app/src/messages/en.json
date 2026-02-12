@@ -48,6 +48,12 @@
   "settings.shortAddress": "Short address",
   "settings.shortAddressPlaceholder": "Enter short address",
   "settings.checkAddress": "Check",
+  "settings.regionalSettings": "Regional settings",
+  "settings.country": "Country",
+  "settings.timezone": "Timezone",
+  "settings.dateFormat": "Date format",
+  "settings.timeFormat": "Time format",
+  "settings.firstDayOfWeek": "First day of the week",
   "settings.businessHours": "Business hours",
   "settings.businessHoursDescription": "Business hours set your default availability for online booking, team members, and request forms.",
   "settings.editHours": "Edit hours",
@@ -193,5 +199,13 @@
   "auth.finish": "Finish",
   "auth.registrationSuccessTitle": "You're all set!",
   "auth.registrationSuccessMessage": "Thank you for completing your registration. Your account is ready.",
-  "auth.redirectingToDashboard": "Redirecting you to the dashboard in {seconds} seconds..."
+  "auth.redirectingToDashboard": "Redirecting you to the dashboard in {seconds} seconds...",
+  "settings.teamManagement": "Manage team",
+  "settings.teamManagementDescription": "Add or manage team members that need to log into Field in the office or in the field. Dispatch them to job sites or give them access to more Field features.",
+  "settings.addNew": "Add new user",
+  "settings.enterName": "Enter name",
+  "settings.name": "Name",
+  "settings.emailAddress": "Email address",
+  "settings.lastLogin": "Last login",
+  "settings.more": "More"
 }

@@ -45,6 +45,12 @@
   "settings.shortAddress": "العنوان المختصر",
   "settings.shortAddressPlaceholder": "أدخل عنوان مختصر",
   "settings.checkAddress": "تحقق",
+  "settings.regionalSettings": "الإعدادات الإقليمية",
+  "settings.country": "الدولة",
+  "settings.timezone": "المنطقة الزمنية",
+  "settings.dateFormat": "تنسيق التاريخ",
+  "settings.timeFormat": "تنسيق الوقت",
+  "settings.firstDayOfWeek": "أول يوم في الأسبوع",
   "settings.businessHours": "ساعات العمل",
   "settings.businessHoursDescription": "ساعات العمل تحدد توافرك الافتراضي للحجز عبر الإنترنت وأعضاء الفريق ونماذج الطلبات.",
   "settings.editHours": "تعديل الساعات",
@@ -194,5 +200,13 @@
   "auth.finish": "إنهاء",
   "auth.registrationSuccessTitle": "تم بنجاح!",
   "auth.registrationSuccessMessage": "شكراً لإكمال التسجيل. حسابك جاهز.",
-  "auth.redirectingToDashboard": "سيتم توجيهك إلى لوحة التحكم خلال {seconds} ثوانٍ..."
+  "auth.redirectingToDashboard": "سيتم توجيهك إلى لوحة التحكم خلال {seconds} ثوانٍ...",
+  "settings.teamManagement": "إدارة المستخدمين ",
+  "settings.teamManagementDescription": " إضافة وإدارة أعضاء الفريق الذين يحتاجون لتسجيل الدخول إلى فيلد في المكتب أو في الموقع. إرسالهم إلى مواقع العمل أو منحهم صلاحيات للوصول إلى المزيد من ميزات فيلد .",
+  "settings.addNew": "إضافة مستخدم جديد",
+  "settings.enterName": "أدخل الاسم",
+  "settings.name": "الاسم",
+  "settings.emailAddress": "البريد الإلكتروني",
+  "settings.lastLogin": "تاريخ التسجيل الأخير",
+  "settings.more": "المزيد"
 }

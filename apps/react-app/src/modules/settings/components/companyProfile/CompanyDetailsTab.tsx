@@ -1,11 +1,12 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useIntl } from 'react-intl'
 import { FiCheckCircle, FiXCircle } from 'react-icons/fi'
-import type { CompanyFormData, FormErrors } from '../types'
+import type { CompanyFormData, FormErrors } from '../../types'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { ErrorMessage } from '@hookform/error-message'
 import { SyncfusionButton, SyncfusionInput, SyncfusionSelect, FieldErrorMessage, PhoneInput } from '@jadwalh-field/ui'
-
+import { settingsService } from '@/services/settings-service'
+import { useQuery } from '@tanstack/react-query'
 
 
 const countryCodes = [
@@ -40,13 +41,15 @@ export function CompanyDetailsTab({
 }: CompanyDetailsTabProps) {
   const { formatMessage } = useIntl()
 
+  const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } = useQuery({
+    queryKey: ['company-details'],
+    queryFn: () => settingsService.getCompanyDetails(),
+  })
 
   const methods = useForm<CompanyFormData>({
     defaultValues: {
       company_name: '',
-      cr_number: '',
-      tax_id: '',
-      phone_code: '+1',
+      phone_code: '+20',
       phone_number: '',
       email: '',
       address_title: '',
@@ -56,7 +59,13 @@ export function CompanyDetailsTab({
       short_address: '',
     },
   })
-  const { control, handleSubmit, formState: { errors: formErrors }, setValue, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors: formErrors }, setValue, clearErrors, reset } = methods
+
+  useEffect(() => {
+    if (!isCompanyDetailsLoading && companyDetailsData) {
+      reset(companyDetailsData[0])
+    }
+  }, [companyDetailsData, reset, isCompanyDetailsLoading])
 
 
   const onSubmit = (data: CompanyFormData) => {
@@ -95,28 +104,6 @@ export function CompanyDetailsTab({
               />
               <ErrorMessage errors={errors} name="company_name" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
             </div>
-
-            {/* CR Number */}
-            <div>
-
-              <Controller
-                name="cr_number"
-                control={control}
-                rules={{ required: formatMessage({ id: 'settings.companyNameRequired' }) }}
-                render={({ field }) => (
-                  <SyncfusionInput
-                    placeholder={''}
-                    label={formatMessage({ id: 'settings.crNumber' })}
-                    value={field.value}
-                    change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
-                    focus={() => clearErrors('cr_number')}
-                    error={!!errors.cr_number}
-                  />
-                )}
-              />
-              <ErrorMessage errors={errors} name="cr_number" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
-            </div>
-
 
             {/* Phone Number */}
             <div>

@@ -3,9 +3,11 @@ import { useIntl } from 'react-intl'
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
 import { toast } from 'react-toastify'
 import { SettingsSidebar } from '../components/SettingsSidebar'
-import { CompanyDetailsTab } from '../components/CompanyDetailsTab'
-import { BusinessHoursTab } from '../components/BusinessHoursTab'
-import type { CompanyFormData, FormErrors, BusinessHours } from '../types'
+import { CompanyDetailsTab } from '../components/companyProfile/CompanyDetailsTab'
+import { BusinessHoursTab } from '../components/companyProfile/BusinessHoursTab'
+import type { CompanyFormData, FormErrors, BusinessHours, RegionalFormData } from '../types'
+import TeamManagementList from '../components/manageTeam/TeamManagementList'
+import { RegionalDetails } from '../components/companyProfile/RegionalDetails'
 
 export default function SettingsPage() {
   const intl = useIntl()
@@ -20,17 +22,25 @@ export default function SettingsPage() {
   const lastSavedDataRef = useRef<any>(null)
 
   const [formData, setFormData] = useState<CompanyFormData>({
-    companyName: '',
-    crNumber: '',
-    taxId: '',
-    phoneCode: '+1',
-    phoneNumber: '',
+    company_name: '',
+    cr_number: '',
+    tax_id: '',
+    phone_code: '+1',
+    phone_number: '',
     email: '',
-    addressTitle: '',
+    address_title: '',
     street1: '',
     city: '',
     province: '',
-    shortAddress: '',
+    short_address: '',
+  })
+
+  const [regionalData, setRegionalData] = useState<RegionalFormData>({
+    country: 'eg',
+    timezone: 'Africa/Cairo',
+    date_format: 'MMM D, YYYY',
+    time_format: '12',
+    first_day_of_week: '0',
   })
 
   const [businessHours, setBusinessHours] = useState<BusinessHours[]>([
@@ -97,13 +107,13 @@ export default function SettingsPage() {
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {}
 
-    if (formData.companyName && formData.companyName.length < 2) {
+    if (formData.company_name && formData.company_name.length < 2) {
       newErrors.companyName = intl.formatMessage({ id: 'validation.companyNameMin' })
     }
 
-    if (formData.phoneNumber) {
+    if (formData.phone_number) {
       const phoneRegex = /^[0-9+\-\s()]+$/
-      if (!phoneRegex.test(formData.phoneNumber)) {
+      if (!phoneRegex.test(formData.phone_number)) {
         newErrors.phoneNumber = intl.formatMessage({ id: 'validation.phoneInvalid' })
       }
     }
@@ -152,12 +162,12 @@ export default function SettingsPage() {
   }
 
   const handleCheckAddress = async () => {
-    if (!formData.shortAddress) return
+    if (!formData.short_address) return
 
     setIsCheckingAddress(true)
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000))
-      const isValid = formData.shortAddress.length >= 5
+      const isValid = formData.short_address.length >= 5
       setShortAddressValid(isValid)
 
       if (!isValid) {
@@ -189,7 +199,7 @@ export default function SettingsPage() {
       return
     }
 
-    if (formData.shortAddress && shortAddressValid === false) {
+    if (formData.short_address && shortAddressValid === false) {
       toast.error(intl.formatMessage({ id: 'validation.shortAddressInvalid' }))
       return
     }
@@ -252,6 +262,13 @@ export default function SettingsPage() {
               onCheckAddress={handleCheckAddress}
               onShortAddressChange={() => setShortAddressValid(null)}
             />
+            <RegionalDetails
+              formData={regionalData}
+              onInputChange={(field, value) => {
+                setRegionalData((prev) => ({ ...prev, [field]: value }))
+                handleUnsavedChanges()
+              }}
+            />
             <BusinessHoursTab
               businessHours={businessHours}
               showBusinessHours={showBusinessHours}
@@ -272,6 +289,7 @@ export default function SettingsPage() {
       case 'custom-fields':
       case 'automations':
       case 'manage-team':
+        return <TeamManagementList />
       case 'work-settings':
       case 'schedule':
       case 'location-services':

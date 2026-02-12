@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { ButtonComponent, SwitchComponent } from '@syncfusion/ej2-react-buttons'
 import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
 import { Modal } from '@jadwalh-field/ui'
 import { toast } from 'react-toastify'
-import type { BusinessHours } from '../types'
+import type { BusinessHours } from '../../types'
+import { useQuery } from '@tanstack/react-query'
+import { settingsService } from '@/services/settings-service'
 
 interface BusinessHoursTabProps {
   businessHours: BusinessHours[]
@@ -13,6 +15,7 @@ interface BusinessHoursTabProps {
   onShowBusinessHoursChange: (show: boolean) => void
   onUnsavedChanges: () => void
 }
+
 
 export function BusinessHoursTab({
   businessHours,
@@ -25,18 +28,28 @@ export function BusinessHoursTab({
   const isRTL = intl.locale === 'ar'
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours[]>([])
+  const { data: businessHoursData } = useQuery({
+    queryKey: ['business-hours'],
+    queryFn: () => settingsService.getBusinessHours(),
+  })
+
+  useEffect(() => {
+    if (businessHoursData) {
+      setModalBusinessHours(businessHoursData)
+    }
+  }, [businessHoursData])
 
   const formatBusinessHours = (day: BusinessHours): string => {
-    if (!day.isOpen) {
+    if (!day.day.is_open) {
       return intl.formatMessage({ id: 'settings.closed' })
     }
-    if (day.startTime && day.endTime) {
-      const start = day.startTime.toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
+    if (day.day.start && day.day.end) {
+      const start = new Date(day.day.start).toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
       })
-      const end = day.endTime.toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
+      const end = new Date(day.day.end).toLocaleTimeString(isRTL ? 'ar-EG' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
@@ -58,8 +71,8 @@ export function BusinessHoursTab({
   const handleSaveBusinessHours = () => {
     // Validate business hours
     for (const day of modalBusinessHours) {
-      if (day.isOpen && day.startTime && day.endTime) {
-        if (day.endTime <= day.startTime) {
+      if (day.day.is_open && day.day.start && day.day.end) {
+        if (day.day.end <= day.day.start) {
           toast.error(intl.formatMessage({ id: 'validation.endTimeBeforeStart' }))
           return
         }
@@ -74,12 +87,12 @@ export function BusinessHoursTab({
   const handleCopyToAllDays = (sourceDay: BusinessHours) => {
     const updated = modalBusinessHours.map((day) => ({
       ...day,
-      isOpen: sourceDay.isOpen,
-      startTime: sourceDay.startTime ? new Date(sourceDay.startTime) : undefined,
-      endTime: sourceDay.endTime ? new Date(sourceDay.endTime) : undefined,
+      is_open: sourceDay.day.is_open,
+      start: sourceDay.day.start ? new Date(sourceDay.day.start) : undefined,
+      end: sourceDay.day.end ? new Date(sourceDay.day.end) : undefined,
     }))
     setModalBusinessHours(updated)
-  }
+  }  
 
   return (
     <>
@@ -208,12 +221,12 @@ export function BusinessHoursTab({
           <div className="bg-white border border-[#E5E7EB] rounded-lg overflow-hidden">
             {businessHours.map((item, index) => (
               <div
-                key={item.day}
+                key={item.day.toString()}
                 className={`flex items-center h-[44px] justify-between px-3 py-[10px] ${index < businessHours.length - 1 ? 'border-b border-[#E5E7EB]' : ''
                   }`}
               >
                 <span className={`text-sm text-[#374151] w-1/2`}>
-                  {intl.formatMessage({ id: item.dayKey })}
+                  {intl.formatMessage({ id: item.day.toString() })}
                 </span>
                 <span className={`text-sm text-[#374151] justify-center !text-center w-1/2`}>
                   {formatBusinessHours(item)}
@@ -273,35 +286,41 @@ export function BusinessHoursTab({
             >
               <div className="flex flex-col gap-4">
                 {modalBusinessHours.map((day, index) => (
-                  <div key={day.day} className="flex items-center gap-4">
+                  <div key={day.day.toString()} className="flex items-center gap-4">
                     {/* Day Row with Toggle */}
                     <div className="flex items-center gap-4">
                       <SwitchComponent id="checked" onChange={(e: any) => {
                         const updated = [...modalBusinessHours]
                         updated[index] = {
                           ...updated[index],
-                          isOpen: e.target.checked,
+                          day: {
+                            ...updated[index].day,
+                            is_open: e.target.checked ? 1 : 0,
+                          }
                         }
                         setModalBusinessHours(updated)
-                      }} checked={day.isOpen}></SwitchComponent>
-                      <label htmlFor="checked" className="text-sm text-[#374151] w-[50px]"> {intl.formatMessage({ id: day.dayKey })} </label>
+                      }} checked={day.day.is_open === 1}></SwitchComponent>
+                      <label htmlFor="checked" className="text-sm text-[#374151] w-[50px]"> {intl.formatMessage({ id: day.day.toString() })} </label>
                     </div>
                     <div className="relative flex-1 min-w-0">
                       <TimePickerComponent
-                        value={day.startTime}
+                        value={new Date(day.day.start)}
                         format="HH:mm"
                         step={30}
-                        enabled={day.isOpen}
+                        enabled={day.day.is_open === 1}
                         placeholder={intl.formatMessage({ id: 'settings.startTime' })}
                         change={(e: any) => {
                           const updated = [...modalBusinessHours]
                           updated[index] = {
                             ...updated[index],
-                            startTime: e.value,
+                            day: {
+                              ...updated[index].day,
+                              start: e.value,
+                            }
                           }
                           setModalBusinessHours(updated)
                         }}
-                        cssClass={`time-picker-modal ${day.isOpen ? '' : 'e-disabled'}`}
+                        cssClass={`time-picker-modal ${day.day.is_open === 1 ? '' : 'e-disabled'}`}
                       />
                       {/* <FiClock
                         className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
@@ -311,26 +330,24 @@ export function BusinessHoursTab({
                     </div>
                     <div className="relative flex-1 min-w-0">
                       <TimePickerComponent
-                        value={day.endTime}
+                        value={new Date(day.day.end)}
                         format="HH:mm"
                         step={30}
-                        enabled={day.isOpen}
+                        enabled={day.day.is_open === 1}
                         placeholder={intl.formatMessage({ id: 'settings.endTime' })}
                         change={(e: any) => {
                           const updated = [...modalBusinessHours]
                           updated[index] = {
                             ...updated[index],
-                            endTime: e.value,
+                            day: {
+                              ...updated[index].day,
+                              end: e.value,
+                            }
                           }
                           setModalBusinessHours(updated)
                         }}
-                        cssClass={`time-picker-modal ${day.isOpen ? '' : 'e-disabled'}`}
+                        cssClass={`time-picker-modal ${day.day.is_open === 1 ? '' : 'e-disabled'}`}
                       />
-                      {/* <FiClock
-                        className={`absolute ${isRTL ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 pointer-events-none z-20 ${day.isOpen ? 'text-gray-400' : 'text-gray-300'
-                          }`}
-                        size={16}
-                      /> */}
                     </div>
                   </div>
                 ))}

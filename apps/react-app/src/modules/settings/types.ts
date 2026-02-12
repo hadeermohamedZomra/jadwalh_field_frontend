@@ -11,11 +11,11 @@ export interface NavCategory {
 }
 
 export interface BusinessHours {
-  day: string
-  dayKey: string
-  isOpen: boolean
-  startTime?: Date
-  endTime?: Date
+  day: {
+    is_open: number
+    start: string
+    end: string
+  }
 }
 
 export interface FormErrors {
@@ -41,4 +41,12 @@ export interface CompanyFormData {
   city: string
   province: string
   short_address: string
+}
+
+export interface RegionalFormData {
+  country: string
+  timezone: string
+  date_format: string
+  time_format: string
+  first_day_of_week: string
 }
