@@ -82,7 +82,7 @@ export default function TeamManagementList() {
     };
 
     return (
-        <div className="w-[630px] bg-white max-w-[630px] rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden">
+        <div className="w-full max-w-[630px] bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden">
             {/* Title Bar */}
             <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
                 <h2 className="text-lg font-medium text-[#111827] py-[12px]">
@@ -91,7 +91,7 @@ export default function TeamManagementList() {
             </div>
 
             {/* Description Section */}
-            <div className="px-4 py-3 border-b-[0.5px] max-w-[630px] border-[#3C3C434A]">
+            <div className="px-4 py-3 border-b-[0.5px] border-[#3C3C434A]">
                 <p className="text-sm text-[#000000] leading-relaxed">
                     {formatMessage({
                         id: "settings.teamManagementDescription",
@@ -100,7 +100,7 @@ export default function TeamManagementList() {
             </div>
 
             {/* Controls Section */}
-            <div className="px-4 py-3 flex items-center gap-3">
+            <div className="px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <ButtonComponent
                     onClick={handleAddNew}
                     cssClass="e-primary"
@@ -113,6 +113,7 @@ export default function TeamManagementList() {
                         fontWeight: "500",
                         display: "flex",
                         alignItems: "center",
+                        justifyContent: "center",
                         gap: "6px",
                     }}
                 >
@@ -120,7 +121,7 @@ export default function TeamManagementList() {
                     {formatMessage({ id: "settings.addNew" })}
                 </ButtonComponent>
 
-                <div>
+                <div className="w-full sm:w-auto">
                     <TextBoxComponent
                         placeholder={formatMessage({
                             id: "settings.enterName",
@@ -129,8 +130,8 @@ export default function TeamManagementList() {
                         change={(e: any) => setSearchQuery(e.value || "")}
                         cssClass="e-outline"
                         style={{
-                            width: "148px",
-                            maxWidth: "148px",
+                            width: "100%",
+                            maxWidth: "100%",
                             paddingRight: !isRTL ? "0" : "12px",
                             paddingLeft: isRTL ? "0" : "12px",
                         }}
@@ -138,8 +139,8 @@ export default function TeamManagementList() {
                 </div>
             </div>
 
-            {/* Grid Section */}
-            <div>
+            {/* Grid Section - Desktop */}
+            <div className="hidden sm:block overflow-x-auto">
                 <style>{`
           .team-management-grid {
             border: none !important;
@@ -229,6 +230,42 @@ export default function TeamManagementList() {
                         />
                     </ColumnsDirective>
                 </GridComponent>
+            </div>
+
+            {/* Card List - Mobile */}
+            <div className="sm:hidden divide-y divide-[#F3F4F6]">
+                {filteredMembers.map((member) => (
+                    <div
+                        key={member.id}
+                        className="px-4 py-3 flex items-center justify-between gap-3"
+                    >
+                        <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium text-[#111827] truncate">
+                                {member.name}
+                            </div>
+                            <div className="text-xs text-[#6B7280] mt-0.5">
+                                {member.role}
+                            </div>
+                            <div className="text-xs text-[#6B7280] mt-0.5">
+                                {member.email}
+                            </div>
+                            <div className="text-xs text-[#9CA3AF] mt-0.5">
+                                {formatMessage({ id: "settings.lastLogin" })}:{" "}
+                                {member.lastLogin}
+                            </div>
+                        </div>
+                        <button
+                            onClick={() => handleMoreActions(member)}
+                            className="p-1 hover:bg-gray-100 rounded cursor-pointer shrink-0"
+                            aria-label="More actions"
+                        >
+                            <FiMoreHorizontal
+                                size={18}
+                                className="text-gray-600"
+                            />
+                        </button>
+                    </div>
+                ))}
             </div>
         </div>
     );
