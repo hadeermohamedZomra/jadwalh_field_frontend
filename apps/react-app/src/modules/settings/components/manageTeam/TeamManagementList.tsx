@@ -146,7 +146,7 @@ export default function TeamManagementList() {
             border: none !important;
           }
           .team-management-grid .e-gridheader {
-            border-bottom: 1px solid #E5E7EB !important;
+            border-bottom: none !important;
           }
           .team-management-grid .e-gridheader .e-headercelldiv {
             height: 40px !important;
@@ -175,7 +175,7 @@ export default function TeamManagementList() {
             height: 64px !important;
             padding: 0 16px !important;
             vertical-align: middle !important;
-            border-color: #F3F4F6 !important;
+            border-color: transparent !important;
           }
           .team-management-grid .e-row td div {
             font-size: 14px !important;
