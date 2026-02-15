@@ -28,14 +28,14 @@ export default function TeamManagementList() {
             id: "1",
             name: "Mansour Ali",
             role: "Account owner",
-            email: "Mansour Ali",
+            email: "mansour@gmail.com",
             lastLogin: "Nov 14, 2025",
         },
         {
             id: "2",
-            name: "Mansour Ali",
+            name: "احمد عبد الله",
             role: "Project manager",
-            email: "Mansour Ali",
+            email: "ahmed@gmail.com",
             lastLogin: "Nov 14, 2025",
         },
     ]);
@@ -69,7 +69,7 @@ export default function TeamManagementList() {
 
     const moreTemplate = (props: any) => {
         return (
-            <div className="flex items-center justify-center">
+            <div className="flex items-center">
                 <button
                     onClick={() => handleMoreActions(props)}
                     className="p-1 hover:bg-gray-100 rounded cursor-pointer"
@@ -223,9 +223,9 @@ export default function TeamManagementList() {
                             width="200"
                         />
                         <ColumnDirective
-                            headerText={formatMessage({ id: "settings.more" })}
+                            headerText={formatMessage({ id: "settings.actions" })}
                             width="80"
-                            textAlign="Center"
+                            textAlign="Left"
                             template={moreTemplate}
                         />
                     </ColumnsDirective>
