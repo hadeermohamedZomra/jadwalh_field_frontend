@@ -1,21 +1,23 @@
-import { useState } from 'react'
-import { Outlet } from 'react-router-dom'
-import { useIntl } from 'react-intl'
-import { Header } from './Header'
-import { Sidebar } from './Sidebar'
+import { useState } from "react";
+import { Outlet } from "react-router-dom";
+import { useIntl } from "react-intl";
+import { Header } from "./Header";
+import { Sidebar } from "./Sidebar";
+import { useGetEnums } from "@/services/global-service";
 
 function Layout() {
-  const intl = useIntl()
-  const isRTL = intl.locale === 'ar'
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const intl = useIntl();
+  const isRTL = intl.locale === "ar";
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  useGetEnums();
 
   const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen)
-  }
+    setIsSidebarOpen(!isSidebarOpen);
+  };
 
   const closeSidebar = () => {
-    setIsSidebarOpen(false)
-  }
+    setIsSidebarOpen(false);
+  };
 
   return (
     <>
@@ -40,40 +42,45 @@ function Layout() {
           scrollbar-color: #D1D5DB transparent;
         }
       `}</style>
-      <div className="min-h-screen flex flex-col w-full" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div
+        className="min-h-screen flex flex-col w-full"
+        dir={isRTL ? "rtl" : "ltr"}
+      >
         <Header onMenuClick={toggleSidebar} />
         <div className="flex flex-1 w-full relative overflow-hidden">
           {/* Sidebar - Fixed on desktop, overlay on mobile */}
-          <div className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] flex-shrink-0 bg-[#E6E6E6] z-10 
-          ${
-            !isRTL 
-              ? 'left-0 rounded-tl-2xl' 
-              : 'right-0 rounded-tr-2xl'
-          }`}>
+          <div
+            className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] flex-shrink-0 bg-[#E6E6E6] z-10 
+          ${!isRTL ? "left-0 rounded-tl-2xl" : "right-0 rounded-tr-2xl"}`}
+          >
             <Sidebar isOpen={true} />
           </div>
-          
+
           {/* Mobile Sidebar - Only visible on mobile when open */}
           <div className="lg:hidden">
             <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
           </div>
 
           {/* Main Content - Scrollable */}
-          <div className={`flex-1 flex flex-col w-full rounded-t-2xl ${
-            !isRTL 
-              ? 'lg:ml-[256px] rounded-tr-2xl' 
-              : 'lg:mr-[256px] rounded-tl-2xl'
-          }`}>
-            <main className={`flex-1 p-6 bg-[#EEEEEE] overflow-y-auto h-[calc(100vh-4rem)] thin-scrollbar ${
-              !isRTL ? 'rounded-tr-2xl' : 'rounded-tl-2xl'
-            }`}>
+          <div
+            className={`flex-1 flex flex-col w-full rounded-t-2xl ${
+              !isRTL
+                ? "lg:ml-[256px] rounded-tr-2xl"
+                : "lg:mr-[256px] rounded-tl-2xl"
+            }`}
+          >
+            <main
+              className={`flex-1 p-6 bg-[#EEEEEE] overflow-y-auto h-[calc(100vh-4rem)] thin-scrollbar ${
+                !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"
+              }`}
+            >
               <Outlet />
             </main>
           </div>
         </div>
       </div>
     </>
-  )
+  );
 }
 
-export default Layout
+export default Layout;

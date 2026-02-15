@@ -11,6 +11,8 @@
   "open": "مفتوح",
   "requiredField": "هذا الحقل مطلوب",
   "applyToAllDays": "تطبيق على جميع الأيام",
+  "phoneInvalidFormat": "صيغة رقم الهاتف غير صحيحة",
+  "emailInvalidFormat": "صيغة البريد الإلكتروني غير صحيحة",
   "nav.home": "الرئيسية",
   "nav.about": "حول",
   "nav.contact": "اتصل بنا",

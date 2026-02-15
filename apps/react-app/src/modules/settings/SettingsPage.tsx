@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useIntl } from "react-intl";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
-import { SettingsSidebar } from "../components/SettingsSidebar";
-import CompanyProfile from "../components/companyProfile";
-import type { CompanyFormData, FormErrors, BusinessHours } from "../types";
-import TeamManagementList from "../components/manageTeam/TeamManagementList";
+import { SettingsSidebar } from "./components/SettingsSidebar";
+import CompanyProfile from "./components/companyProfile";
+import type { CompanyFormData, FormErrors, BusinessHours } from "./types";
+import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 
@@ -144,15 +144,15 @@ export default function SettingsPage() {
               type="button"
               onClick={() => handleSaveClick()}
               style={{
-                backgroundColor: '#060606',
-                color: 'white',
-                fontSize: '14px',
-                width: '78px',
-                height: '34px',
-                borderRadius: '8px',
-                fontWeight: '500',
-                textTransform: 'capitalize',
-                boxShadow: '0px 0px 0px 2px #FFFFFF',
+                backgroundColor: "#060606",
+                color: "white",
+                fontSize: "14px",
+                width: "78px",
+                height: "34px",
+                borderRadius: "8px",
+                fontWeight: "500",
+                textTransform: "capitalize",
+                boxShadow: "0px 0px 0px 2px #FFFFFF",
               }}
             >
               {intl.formatMessage({ id: "edit" })}

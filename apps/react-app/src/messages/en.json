@@ -1,4 +1,7 @@
 {
+
+  "phoneInvalidFormat": "Phone number format is invalid",
+  "emailInvalidFormat": "Email address format is invalid",
   "app.title": "React App",
   "app.welcome": "Welcome",
   "nav.home": "Home",
