@@ -211,5 +211,5 @@
   "settings.name": "Name",
   "settings.emailAddress": "Email address",
   "settings.lastLogin": "Last login",
-  "settings.more": "More"
+  "settings.actions": "More"
 }
