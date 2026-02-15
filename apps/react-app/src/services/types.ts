@@ -73,6 +73,15 @@ export interface SignInInputs {
   last_name?: string
 }
 
+/** Payload for {{url}}/:connection/client/signup */
+export interface SignupPayload {
+  first_name: string
+  last_name: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+}
+
 export interface VerifyOtpInputs {
   phone?: string
   email?: string

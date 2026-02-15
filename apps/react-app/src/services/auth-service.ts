@@ -9,6 +9,7 @@ import instance from '../lib/axios-instance'
 import { setAuthToken, getAuthToken } from '@jadwalh-field/utils'
 import type {
   SignInInputs,
+  SignupPayload,
   VerifyOtpInputs,
   GoogleAuthInputs,
   GoogleLoginInputs,
@@ -21,6 +22,13 @@ import type {
   ReferralData,
 } from './types'
 
+const AUTH_CONNECTION = 'system'
+
+function getAuthApiBase(): string {
+  const base = import.meta.env.VITE_API_URL ?? ''
+  return base.replace(/\/$/, '')
+}
+
 // Response types
 export interface AuthResponse {
   user?: User
@@ -29,23 +37,29 @@ export interface AuthResponse {
   data?: { email?: string; has_schedule?: boolean; invitation_code?: string }
 }
 
-// Service functions (mirror main app auth.api.ts)
+// Service functions - email signup/login/verify use VITE_API_URL + /:connection/client
 export const authService = {
-  /** Send or resend OTP for email login/register */
+  /** Send or resend OTP for email login - POST {{url}}/system/client/send */
   async signIn(type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
-    const { data: res } = await instance.post(`app/${type}`, data)
+    const url = `${getAuthApiBase()}/${AUTH_CONNECTION}/client/send`
+    const { data: res } = await instance.post<{ message?: string }>(url, { email: data.email })
     return res
   },
 
-  /** Register with email (creates user, sends OTP) - POST */
-  async signUp(data: SignInInputs): Promise<{ message?: string }> {
-    const { data: res } = await instance.post('app/signup', data)
+  /** Register with email (creates user, sends OTP) - POST {{url}}/system/client/signup */
+  async signUp(data: SignupPayload): Promise<{ message?: string }> {
+    const url = `${getAuthApiBase()}/${AUTH_CONNECTION}/client/signup`
+    const { data: res } = await instance.post<{ message?: string }>(url, data)
     return res
   },
 
-  /** Verify OTP and get token */
+  /** Verify OTP and get token - POST {{url}}/system/client/verify */
   async verifyOtp(data: VerifyOtpInputs): Promise<AuthResponse> {
-    const { data: res } = await instance.post<AuthResponse>('app/verify', data)
+    const url = `${getAuthApiBase()}/${AUTH_CONNECTION}/client/verify`
+    const { data: res } = await instance.post<AuthResponse>(url, {
+      email: data.email,
+      code: data.otp,
+    })
     if (res.token) setAuthToken(res.token)
     return res
   },

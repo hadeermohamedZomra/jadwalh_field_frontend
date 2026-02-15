@@ -44,6 +44,7 @@
   "auth.invalidEmail": "يرجى إدخال بريد إلكتروني صحيح",
   "auth.emailPlaceholder": "البريد الإلكتروني",
   "auth.continue": "استمرار",
+  "auth.sendingCode": "جاري الإرسال…",
   "auth.errorGeneric": "حدث خطأ. يرجى المحاولة مرة أخرى.",
   "auth.confirmEmailTitle": "تأكيد بريدك الإلكتروني",
   "auth.enterOTPText": "أرسلنا رمزاً إلى {email}",

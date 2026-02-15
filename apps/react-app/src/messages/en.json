@@ -44,6 +44,7 @@
   "auth.invalidEmail": "Please enter a valid email address",
   "auth.emailPlaceholder": "Email",
   "auth.continue": "Continue",
+  "auth.sendingCode": "Sending…",
   "auth.errorGeneric": "An error occurred. Please try again.",
   "auth.confirmEmailTitle": "Confirm your email",
   "auth.enterOTPText": "We sent a code to {email}",

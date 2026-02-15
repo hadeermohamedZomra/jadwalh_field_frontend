@@ -42,8 +42,9 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
       else navigate('/')
     },
     onError: (err: unknown) => {
-      const e = err as { response?: { data?: { errors?: { otp?: string[] }; error?: string } } }
-      const msg = e?.response?.data?.errors?.otp?.[0] ?? e?.response?.data?.error ?? formatMessage({ id: 'auth.errorGeneric' })
+      const e = err as { response?: { data?: { errors?: { otp?: string[]; code?: string[] }; error?: string } } }
+      const errs = e?.response?.data?.errors
+      const msg = errs?.otp?.[0] ?? errs?.code?.[0] ?? e?.response?.data?.error ?? formatMessage({ id: 'auth.errorGeneric' })
       setError('otp', { message: msg })
     },
   })
@@ -58,9 +59,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
   })
 
   const onSubmit = (data: OtpForm) => {
-    // TODO: replace with real API when endpoints are ready
-    if (isRegister) navigate('/register/business')
-    else navigate('/')
+    verify({ email: email!, otp: data.otp })
   }
 
   if (!email) {
