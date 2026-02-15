@@ -12,7 +12,7 @@ function Layout() {
   useGetEnums();
 
   const toggleSidebar = () => {
-    setIsSidebarOpen(!isSidebarOpen);
+    setIsSidebarOpen((prev) => !prev);
   };
 
   const closeSidebar = () => {
@@ -48,6 +48,14 @@ function Layout() {
       >
         <Header onMenuClick={toggleSidebar} />
         <div className="flex flex-1 w-full relative overflow-hidden">
+          {isSidebarOpen && (
+            <button
+              type="button"
+              aria-label="Close menu overlay"
+              onClick={closeSidebar}
+              className="fixed inset-0 top-16 bg-black/40 z-[90] lg:hidden border-none p-0 m-0 cursor-pointer"
+            />
+          )}
           {/* Sidebar - Fixed on desktop, overlay on mobile */}
           <div
             className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] flex-shrink-0 bg-[#E6E6E6] z-10 

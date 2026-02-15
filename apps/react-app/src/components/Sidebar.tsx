@@ -152,10 +152,10 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
   // Calculate transform for mobile sidebar
   const getTransform = () => {
-    if (!onClose) return 'translateX(104%)'; // Desktop sidebar
-    if (isOpen) return 'translateX(104%)'; // Open state
+    if (!onClose) return "translateX(0)"; // Desktop sidebar
+    if (isOpen) return "translateX(0)"; // Open state
     // Closed state - slide off-screen based on RTL
-    return isRTL ? 'translateX(300%)' : 'translateX(-100%)';
+    return isRTL ? "translateX(100%)" : "translateX(-100%)";
   };
 
   return (
