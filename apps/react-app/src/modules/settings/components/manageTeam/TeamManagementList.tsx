@@ -96,6 +96,7 @@ export default function TeamManagementList() {
 
                 <div className="w-full sm:w-auto">
                     <SyncfusionInput
+                        width={150}
                         placeholder={formatMessage({
                             id: "settings.enterName",
                         })}
