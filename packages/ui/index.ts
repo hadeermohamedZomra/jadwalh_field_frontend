@@ -1,6 +1,7 @@
 // Export shared UI components
 export { SyncfusionInput } from './SyncfusionInput'
 export { SyncfusionSelect } from './SyncfusionSelect'
+export { Modal } from './Modal'
 export { SyncfusionButton } from './SyncfusionButton'
 export { SyncfusionOtpInput } from './SyncfusionOtpInput'
 export { PhoneInput } from './PhoneInput'

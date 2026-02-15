@@ -1,5 +1,6 @@
 import type { RouteConfigMap } from './types'
 import Home from '../pages/Home'
+import { SettingsPage } from '../modules/settings'
 import NotFound from '../modules/notFound'
 
 export const routeConfig: RouteConfigMap = {
@@ -12,6 +13,16 @@ export const routeConfig: RouteConfigMap = {
     title: (intl) => intl.formatMessage({ id: 'nav.home' }),
     sidebarTitle: (intl) => intl.formatMessage({ id: 'nav.home' }),
     sideBarActiveState: 'home',
+  },
+  settings: {
+    component: <SettingsPage />,
+    path: '/settings',
+    privileges: true,
+    to: () => '/settings',
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: 'page.settings' }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: 'page.settings' }),
   },
   notFound: {
     component: <NotFound />,
