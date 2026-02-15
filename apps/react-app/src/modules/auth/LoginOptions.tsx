@@ -30,14 +30,26 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
       </p>
 
       {error && (
-        <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <p>
-            {errorMessage}{' '}
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <p className="mb-2">{errorMessage}</p>
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className="text-[#060606] font-medium hover:underline"
               onClick={() => {
                 setError(false)
+                setErrorMessage('')
+              }}
+            >
+              {formatMessage({ id: 'auth.tryAgain' })}
+            </button>
+            <span className="text-red-600">·</span>
+            <button
+              type="button"
+              className="text-[#060606] font-medium hover:underline"
+              onClick={() => {
+                setError(false)
+                setErrorMessage('')
                 navigate(isRegister ? loginPath : registerPath)
               }}
             >
@@ -45,7 +57,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
                 ? formatMessage({ id: 'auth.logInHere' })
                 : formatMessage({ id: 'auth.registerHere' })}
             </button>
-          </p>
+          </div>
         </div>
       )}
 

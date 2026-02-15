@@ -2,12 +2,14 @@ import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMutation } from '@tanstack/react-query'
+import { useDispatch } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { authService } from '../../services/auth-service'
 import type { VerifyOtpInputs } from '../../services/types'
 import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import { RegisterStepper } from './register/RegisterStepper'
 import { AuthBackButton } from './AuthBackButton'
+import { setAuth } from '../../store/auth.slice'
 import { useEffect, useState } from 'react'
 
 interface ConfirmEmailProps {
@@ -20,6 +22,7 @@ interface OtpForm {
 
 export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const { formatMessage } = useIntl()
   const [email, setEmail] = useState('')
 
@@ -34,6 +37,8 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
   const { mutateAsync: verify, isPending } = useMutation({
     mutationFn: (data: VerifyOtpInputs) => authService.verifyOtp(data),
     onSuccess: (data) => {
+      const tenant = data.user?.tenants?.[0]?.tenant ?? null
+      dispatch(setAuth({ token: data.token, tenant }))
       if (data.redirect_to === 3 && data.data?.invitation_code) {
         navigate(`/i/${data.data.invitation_code}`)
         return

@@ -37,16 +37,23 @@ export function RegisterGoals() {
       </p>
 
       <div className="flex flex-col gap-2">
-        {GOAL_OPTIONS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => handleSelect(key)}
-            className="text-start p-4 rounded-lg border border-gray-200 hover:border-[#060606] hover:bg-gray-100 transition-colors"
-          >
-            {formatMessage({ id: `auth.goal.${key}` })}
-          </button>
-        ))}
+        {GOAL_OPTIONS.map((key) => {
+          const isSelected = registration.primaryGoal === key
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => handleSelect(key)}
+              className={`text-start p-4 rounded-lg border transition-colors ${
+                isSelected
+                  ? 'border-[#060606] bg-gray-100 ring-1 ring-[#060606]'
+                  : 'border-gray-200 hover:border-[#060606] hover:bg-gray-100'
+              }`}
+            >
+              {formatMessage({ id: `auth.goal.${key}` })}
+            </button>
+          )
+        })}
       </div>
     </div>
   )

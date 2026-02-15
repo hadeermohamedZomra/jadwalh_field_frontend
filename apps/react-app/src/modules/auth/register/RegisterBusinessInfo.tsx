@@ -1,12 +1,14 @@
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
+import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { SyncfusionButton, SyncfusionInput, SyncfusionSelect, FieldErrorMessage } from '@jadwalh-field/ui'
 import { useIndustries } from '../../../services/auth-service'
 import type { Industry } from '../../../services/types'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
@@ -35,8 +37,13 @@ export function RegisterBusinessInfo() {
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
   const { data: industriesData } = useIndustries()
   const industries = (industriesData?.data?.length ? industriesData.data : DUMMY_INDUSTRIES)
+
+  useEffect(() => {
+    console.log('[RegisterBusinessInfo] enums from store:', enumsData?.enums)
+  }, [enumsData?.enums])
 
   const methods = useForm<FormData>({
     mode: 'onChange',

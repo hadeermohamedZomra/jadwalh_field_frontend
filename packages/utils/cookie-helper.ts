@@ -41,7 +41,25 @@ export function setAuthToken(token: string, days: number = 7): void {
  */
 export function removeAuthToken(): void {
   if (typeof document === 'undefined') return
-  
+
   document.cookie = 'authToken=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
   localStorage.removeItem('authToken')
+}
+
+/** Tenant key used as AUTH_CONNECTION in auth API URLs (from verify OTP response) */
+const AUTH_TENANT_KEY = 'authTenant'
+
+export function getAuthTenant(): string | null {
+  if (typeof document === 'undefined') return null
+  return localStorage.getItem(AUTH_TENANT_KEY)
+}
+
+export function setAuthTenant(tenant: string): void {
+  if (typeof document === 'undefined') return
+  localStorage.setItem(AUTH_TENANT_KEY, tenant)
+}
+
+export function removeAuthTenant(): void {
+  if (typeof document === 'undefined') return
+  localStorage.removeItem(AUTH_TENANT_KEY)
 }

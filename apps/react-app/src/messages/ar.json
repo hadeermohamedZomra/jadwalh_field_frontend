@@ -125,6 +125,7 @@
   "auth.chooseRegistrationMethod": "للبدء، اختر طريقة التسجيل المفضلة لديك",
   "auth.logInHere": "يمكنك تسجيل الدخول هنا",
   "auth.registerHere": "يمكنك التسجيل هنا",
+  "auth.tryAgain": "حاول مرة أخرى",
   "auth.signUpWithGoogle": "التسجيل عبر Google",
   "auth.signInWithGoogle": "تسجيل الدخول عبر Google",
   "auth.signUpWithEmail": "التسجيل بالبريد الإلكتروني",
