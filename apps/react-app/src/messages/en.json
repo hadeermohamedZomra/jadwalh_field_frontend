@@ -206,7 +206,7 @@
   "auth.redirectingToDashboard": "Redirecting you to the dashboard in {seconds} seconds...",
   "settings.teamManagement": "Manage team",
   "settings.teamManagementDescription": "Add or manage team members that need to log into Field in the office or in the field. Dispatch them to job sites or give them access to more Field features.",
-  "settings.addNew": "Add new user",
+  "settings.addNew": "Add new",
   "settings.enterName": "Enter name",
   "settings.name": "Name",
   "settings.emailAddress": "Email address",
