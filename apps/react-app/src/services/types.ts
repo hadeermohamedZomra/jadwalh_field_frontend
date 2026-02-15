@@ -125,3 +125,33 @@ export interface Industry {
   name: string
   code: string
 }
+
+export interface CompanyFormData {
+  company_name: string
+  phone_code: string
+  phone_number: string
+  email: string
+  address_title: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  country: string
+  timezone: string
+  date_format: string
+  time_format: string
+  first_day_of_week: string
+}
+
+
+export interface BusinessHours {
+  sunday: { is_open: number, start: string | null, end: string | null }
+  monday: { is_open: number, start: string | null, end: string | null }
+  tuesday: { is_open: number, start: string | null, end: string | null }
+  wednesday: { is_open: number, start: string | null, end: string | null }
+  thursday: { is_open: number, start: string | null, end: string | null }
+  friday: { is_open: number, start: string | null, end: string | null }
+  saturday: { is_open: number, start: string | null, end: string | null }
+}
+
+

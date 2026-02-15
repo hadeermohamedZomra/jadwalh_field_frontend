@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 import Layout from '../components/Layout'
+import SettingsLayout from '../components/SettingsLayout'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
 import { LoginOptions } from '../modules/auth/LoginOptions'
@@ -20,6 +21,16 @@ export const router = createBrowserRouter([
       {
         index: true,
         element: routeConfig.home.component,
+      },
+    ],
+  },
+  {
+    path: routeConfig.settings.path,
+    element: <SettingsLayout />,
+    children: [
+      {
+        index: true,
+        element: routeConfig.settings.component,
       },
     ],
   },

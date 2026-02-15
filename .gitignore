@@ -27,9 +27,15 @@ out/
 
 # Environment variables
 .env
+.env.*
 .env.local
 .env.*.local
 .env.production
+.env.development
+**/.env
+**/.env.*
+**/.env.local
+**/.env.*.local
 
 # Logs
 logs
