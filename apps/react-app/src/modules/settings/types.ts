@@ -53,3 +53,12 @@ export interface CompanyFormData {
     time_format: string;
     first_day_of_week: string;
 }
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  email: string;
+  lastLogin: string;
+  status: string;
+}
