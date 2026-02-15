@@ -1,46 +1,41 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
-import { TextBoxComponent } from "@syncfusion/ej2-react-inputs";
 import {
     GridComponent,
     ColumnsDirective,
     ColumnDirective,
 } from "@syncfusion/ej2-react-grids";
-import { FiPlus, FiMoreHorizontal } from "react-icons/fi";
+import { FiPlus } from "react-icons/fi";
+import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
+import ActionMenu from "./ActionMenu";
+import type { TeamMember } from "../../types";
+import "./teamManagementGrid.css";
 
-interface TeamMember {
-    id: string;
-    name: string;
-    role: string;
-    email: string;
-    lastLogin: string;
-}
+// Sample data - replace with actual data from API
+const SAMPLE_MEMBERS: TeamMember[] = [
+    {
+        id: "1",
+        name: "Mansour Ali",
+        role: "Account owner",
+        email: "mansour@gmail.com",
+        lastLogin: "Nov 14, 2025",
+        status: "active",
+    },
+    {
+        id: "2",
+        name: "احمد عبد الله",
+        role: "Project manager",
+        email: "ahmed@gmail.com",
+        lastLogin: "Nov 14, 2025",
+        status: "active",
+    },
+];
 
 export default function TeamManagementList() {
-    const { formatMessage, locale } = useIntl();
+    const { formatMessage } = useIntl();
     const [searchQuery, setSearchQuery] = useState("");
-    const isRTL = locale === "ar";
+    const [teamMembers] = useState<TeamMember[]>(SAMPLE_MEMBERS);
 
-    // Sample data - replace with actual data from API
-    const [teamMembers] = useState<TeamMember[]>([
-        {
-            id: "1",
-            name: "Mansour Ali",
-            role: "Account owner",
-            email: "mansour@gmail.com",
-            lastLogin: "Nov 14, 2025",
-        },
-        {
-            id: "2",
-            name: "احمد عبد الله",
-            role: "Project manager",
-            email: "ahmed@gmail.com",
-            lastLogin: "Nov 14, 2025",
-        },
-    ]);
-
-    // Filter team members based on search query
     const filteredMembers = teamMembers.filter(
         (member) =>
             member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -52,33 +47,17 @@ export default function TeamManagementList() {
         console.log("Add new user");
     };
 
-    const handleMoreActions = (member: TeamMember) => {
-        // TODO: Implement more actions menu
-        console.log("More actions for:", member.name);
-    };
+    const nameTemplate = (props: any) => (
+        <div>
+            <div>{props.name}</div>
+            <div>{props.role}</div>
+        </div>
+    );
 
-    // Template functions for Grid columns
-    const nameTemplate = (props: any) => {
-        return (
-            <div>
-                <div>{props.name}</div>
-                <div>{props.role}</div>
-            </div>
-        );
-    };
-
-    const moreTemplate = (props: any) => {
-        return (
-            <div className="flex items-center">
-                <button
-                    onClick={() => handleMoreActions(props)}
-                    className="p-1 hover:bg-gray-100 rounded cursor-pointer"
-                    aria-label="More actions"
-                >
-                    <FiMoreHorizontal size={18} className="text-gray-600" />
-                </button>
-            </div>
-        );
+    const actionsTemplate = (props: any) => {
+        const member = teamMembers.find((m) => m.id === props.id);
+        if (!member) return null;
+        return <ActionMenu member={member} />;
     };
 
     return (
@@ -90,7 +69,7 @@ export default function TeamManagementList() {
                 </h2>
             </div>
 
-            {/* Description Section */}
+            {/* Description */}
             <div className="px-4 py-3 border-b-[0.5px] border-[#3C3C434A]">
                 <p className="text-sm text-[#000000] leading-relaxed">
                     {formatMessage({
@@ -99,18 +78,12 @@ export default function TeamManagementList() {
                 </p>
             </div>
 
-            {/* Controls Section */}
+            {/* Controls */}
             <div className="px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <ButtonComponent
+                <SyncfusionButton
                     onClick={handleAddNew}
-                    cssClass="e-primary"
+                    variant="primary"
                     style={{
-                        backgroundColor: "#000000",
-                        color: "white",
-                        borderRadius: "8px",
-                        padding: "5px 14px",
-                        fontSize: "14px",
-                        fontWeight: "500",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -119,82 +92,21 @@ export default function TeamManagementList() {
                 >
                     <FiPlus size={16} />
                     {formatMessage({ id: "settings.addNew" })}
-                </ButtonComponent>
+                </SyncfusionButton>
 
                 <div className="w-full sm:w-auto">
-                    <TextBoxComponent
+                    <SyncfusionInput
                         placeholder={formatMessage({
                             id: "settings.enterName",
                         })}
                         value={searchQuery}
                         change={(e: any) => setSearchQuery(e.value || "")}
-                        cssClass="e-outline"
-                        style={{
-                            width: "100%",
-                            maxWidth: "100%",
-                            paddingRight: !isRTL ? "0" : "12px",
-                            paddingLeft: isRTL ? "0" : "12px",
-                        }}
                     />
                 </div>
             </div>
 
-            {/* Grid Section - Desktop */}
+            {/* Grid - Desktop */}
             <div className="hidden sm:block overflow-x-auto">
-                <style>{`
-          .team-management-grid {
-            border: none !important;
-          }
-          .team-management-grid .e-gridheader {
-            border-bottom: none !important;
-          }
-          .team-management-grid .e-gridheader .e-headercelldiv {
-            height: 40px !important;
-            line-height: 40px !important;
-            padding: 0 16px !important;
-            overflow: visible !important;
-            text-overflow: unset !important;
-          }
-          .team-management-grid .e-gridheader .e-headercelldiv .e-headertext {
-            font-size: 12px !important;
-            font-weight: 500 !important;
-            line-height: 18px !important;
-            color: #6B7280 !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
-          }
-          .team-management-grid .e-gridheader .e-headercell {
-            height: 40px !important;
-            padding: 0 !important;
-            background-color: #F9FAFB !important;
-          }
-          .team-management-grid .e-row {
-            height: 64px !important;
-          }
-          .team-management-grid .e-row td {
-            height: 64px !important;
-            padding: 0 16px !important;
-            vertical-align: middle !important;
-            border-color: transparent !important;
-          }
-          .team-management-grid .e-row td div {
-            font-size: 14px !important;
-            font-weight: 400 !important;
-            color: #374151 !important;
-          }
-          .team-management-grid .e-gridcontent {
-            overflow-y: auto !important;
-          }
-          .team-management-grid .e-pager {
-            display: none !important;
-          }
-          .team-management-grid .e-gridcontent .e-content {
-            overflow: hidden !important;
-          }
-        .team-management-grid .e-rowcell{
-        overflow: hidden !important;
-        }
-        `}</style>
                 <GridComponent
                     dataSource={filteredMembers}
                     allowSorting={true}
@@ -223,10 +135,12 @@ export default function TeamManagementList() {
                             width="200"
                         />
                         <ColumnDirective
-                            headerText={formatMessage({ id: "settings.actions" })}
+                            headerText={formatMessage({
+                                id: "settings.actions",
+                            })}
                             width="80"
                             textAlign="Left"
-                            template={moreTemplate}
+                            template={actionsTemplate}
                         />
                     </ColumnsDirective>
                 </GridComponent>
@@ -254,16 +168,9 @@ export default function TeamManagementList() {
                                 {member.lastLogin}
                             </div>
                         </div>
-                        <button
-                            onClick={() => handleMoreActions(member)}
-                            className="p-1 hover:bg-gray-100 rounded cursor-pointer shrink-0"
-                            aria-label="More actions"
-                        >
-                            <FiMoreHorizontal
-                                size={18}
-                                className="text-gray-600"
-                            />
-                        </button>
+                        <div className="shrink-0">
+                            <ActionMenu member={member} />
+                        </div>
                     </div>
                 ))}
             </div>
