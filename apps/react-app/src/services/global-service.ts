@@ -52,8 +52,6 @@ export const useGetEnums = () => {
       }
     }
 
-    console.log(updatedData, "updatedData");
-
     dispatch(setEnums(updatedData));
   }, [dispatch, enumsData]);
 

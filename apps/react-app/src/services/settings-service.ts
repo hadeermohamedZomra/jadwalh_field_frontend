@@ -1,13 +1,18 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import instance from "../lib/axios-instance";
+import instance, { getApiBase } from "../lib/axios-instance";
 import type { BusinessHours, CompanyFormData } from "./types";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 
+const companyProfileUrl = () =>
+  `${getApiBase()}/exampleTenant/client/settings/company-profile`;
+const businessHoursUrl = () =>
+  `${getApiBase()}/exampleTenant/client/settings/business-hours`;
+
 export const settingsService = {
   async getCompanyDetails() {
     const { data } = await instance.get<{ data: CompanyFormData }>(
-      "exampleTenant/client/settings/company-profile",
+      companyProfileUrl(),
     );
     return data.data;
   },
@@ -16,7 +21,7 @@ export const settingsService = {
     data: CompanyFormData,
   ): Promise<{ message?: string }> {
     const { data: res } = await instance.post(
-      "exampleTenant/client/settings/company-profile?_method=PUT",
+      `${companyProfileUrl()}?_method=PUT`,
       data,
     );
     return res.data;
@@ -24,14 +29,14 @@ export const settingsService = {
 
   async getBusinessHours() {
     const { data } = await instance.get<{ data: BusinessHours }>(
-      "exampleTenant/client/settings/business-hours",
+      businessHoursUrl(),
     );
     return data.data;
   },
 
   async setBusinessHours(data: BusinessHours): Promise<{ message?: string }> {
     const { data: res } = await instance.post(
-      "exampleTenant/client/settings/business-hours?_method=PUT",
+      `${businessHoursUrl()}?_method=PUT`,
       data,
     );
     return res;

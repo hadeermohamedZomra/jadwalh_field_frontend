@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AppIntlProvider } from './IntlProvider'
+import { EnumsLoader } from './EnumsLoader'
 import { QueryProvider } from './QueryProvider'
 import { ErrorBoundary } from './ErrorBoundary'
 import { SyncfusionProvider } from './SyncfusionProvider'
@@ -23,11 +24,13 @@ export function Providers({ children, locale }: ProvidersProps) {
         <ThemeProvider>
           <AppIntlProvider locale={locale}>
             <QueryProvider>
-              <SyncfusionProvider>
-                <ToastProvider>
-                  {children}
-                </ToastProvider>
-              </SyncfusionProvider>
+              <EnumsLoader>
+                <SyncfusionProvider>
+                  <ToastProvider>
+                    {children}
+                  </ToastProvider>
+                </SyncfusionProvider>
+              </EnumsLoader>
             </QueryProvider>
           </AppIntlProvider>
         </ThemeProvider>

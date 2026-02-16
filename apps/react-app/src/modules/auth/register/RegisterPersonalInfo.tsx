@@ -7,7 +7,7 @@ import { ErrorMessage } from '@hookform/error-message'
 import { Link } from 'react-router-dom'
 import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import type { SignInInputs } from '../../../services/types'
-import { authService } from '../../../services/auth-service'
+import { authService, useCountries } from '../../../services/auth-service'
 import { getGoogleData } from '../../../store/googleData.slice'
 import { setRegistrationData } from '../../../store/registration.slice'
 import { RegisterStepper } from './RegisterStepper'
@@ -15,11 +15,23 @@ import { AuthBackButton } from '../AuthBackButton'
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
+/** Normalize phone code to +prefix (e.g. "966" -> "+966"). */
+function toPlusCode(raw: string): string {
+  if (!raw) return '+20'
+  return raw.startsWith('+') ? raw : `+${raw}`
+}
+
 export function RegisterPersonalInfo() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const googleData = useSelector(getGoogleData)
+  const { data: countriesList } = useCountries()
+  const countryOptions =
+    countriesList?.map((c) => ({
+      value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
+      text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
+    })) ?? []
 
   const methods = useForm<SignInInputs & { phone_code?: string; phone_number?: string }>({
     mode: 'onChange',
@@ -158,6 +170,7 @@ export function RegisterPersonalInfo() {
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ''}
                       onPhoneNumberChange={numberField.onChange}
+                      countryOptions={countryOptions.length > 0 ? countryOptions : undefined}
                       numberPlaceholder={formatMessage({ id: 'auth.mobileNumber' })}
                       onNumberFocus={() => clearErrors('phone_number')}
                       error={!!errors.phone_number}
