@@ -2,10 +2,12 @@ import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl, FormattedMessage } from 'react-intl'
 import { useDispatch, useSelector } from 'react-redux'
+import { useMutation } from '@tanstack/react-query'
 import { ErrorMessage } from '@hookform/error-message'
 import { Link } from 'react-router-dom'
 import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import type { SignInInputs } from '../../../services/types'
+import { authService } from '../../../services/auth-service'
 import { getGoogleData } from '../../../store/googleData.slice'
 import { setRegistrationData } from '../../../store/registration.slice'
 import { RegisterStepper } from './RegisterStepper'
@@ -29,30 +31,62 @@ export function RegisterPersonalInfo() {
       phone_number: '',
     },
   })
-  const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors, isValid }, clearErrors, setError } = methods
+
+  const { mutateAsync: signUp, isPending } = useMutation({
+    mutationFn: (payload: {
+      first_name: string
+      last_name: string
+      phone_country_code: string
+      phone_national_number: string
+      email: string
+    }) => authService.signUp(payload),
+    onSuccess: (_, payload) => {
+      dispatch(setRegistrationData({
+        firstName: payload.first_name,
+        lastName: payload.last_name,
+        email: payload.email,
+        phone: `${payload.phone_country_code}${payload.phone_national_number}`,
+        phoneCode: payload.phone_country_code,
+      }))
+      if (payload.email) localStorage.setItem('email', payload.email)
+      navigate('/register/verify-email')
+    },
+    onError: (err: unknown) => {
+      const e = err as { response?: { data?: { errors?: Record<string, string[]>; error?: string; message?: string } } }
+      const errorsData = e?.response?.data?.errors
+      const msg = e?.response?.data?.error ?? e?.response?.data?.message
+      if (errorsData) {
+        if (errorsData.email?.[0]) setError('email', { message: errorsData.email[0] })
+        else if (errorsData.first_name?.[0]) setError('first_name', { message: errorsData.first_name[0] })
+        else if (errorsData.last_name?.[0]) setError('last_name', { message: errorsData.last_name[0] })
+        else if (errorsData.phone_national_number?.[0]) setError('phone_number', { message: errorsData.phone_national_number[0] })
+        else if (msg) setError('email', { message: msg })
+      } else if (msg) setError('email', { message: msg })
+      else setError('email', { message: formatMessage({ id: 'auth.errorGeneric' }) })
+    },
+  })
 
   const onSubmit = (data: SignInInputs & { phone_code?: string; phone_number?: string }) => {
-    const payload = {
-      first_name: data.first_name,
-      last_name: data.last_name,
-      email: data.email,
-      phone: data.phone_number ? `${data.phone_code || '+20'}${data.phone_number}` : undefined,
-    }
-    dispatch(setRegistrationData({
-      firstName: payload.first_name ?? '',
-      lastName: payload.last_name ?? '',
-      email: payload.email ?? '',
-      phone: payload.phone ?? '',
-      phoneCode: data.phone_code ?? '+20',
-    }))
-    if (data.email) localStorage.setItem('email', data.email)
-
-    // TODO: replace with real API when endpoints are ready
     if (googleData?.email && googleData?.google_id) {
+      dispatch(setRegistrationData({
+        firstName: data.first_name ?? '',
+        lastName: data.last_name ?? '',
+        email: data.email ?? '',
+        phone: data.phone_number ? `${data.phone_code || '+20'}${data.phone_number}` : '',
+        phoneCode: data.phone_code ?? '+20',
+      }))
+      if (data.email) localStorage.setItem('email', data.email)
       navigate('/register/business')
-    } else {
-      navigate('/register/verify-email')
+      return
     }
+    signUp({
+      first_name: data.first_name!,
+      last_name: data.last_name!,
+      phone_country_code: data.phone_code ?? '+20',
+      phone_national_number: data.phone_number ?? '',
+      email: data.email!,
+    })
   }
 
   return (
@@ -164,9 +198,9 @@ export function RegisterPersonalInfo() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid}
+            disabled={!isValid || isPending}
           >
-            {formatMessage({ id: 'auth.continue' })}
+            {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.continue' })}
           </SyncfusionButton>
         </form>
       </FormProvider>

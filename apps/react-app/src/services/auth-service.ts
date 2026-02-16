@@ -5,10 +5,13 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { useDispatch } from 'react-redux'
 import instance from '../lib/axios-instance'
-import { setAuthToken, getAuthToken } from '@jadwalh-field/utils'
+import { clearAuth } from '../store/auth.slice'
+import { setAuthToken, getAuthToken, setAuthTenant, getAuthTenant, removeAuthToken, removeAuthTenant } from '@jadwalh-field/utils'
 import type {
   SignInInputs,
+  SignupPayload,
   VerifyOtpInputs,
   GoogleAuthInputs,
   GoogleLoginInputs,
@@ -19,48 +22,73 @@ import type {
   GoalsData,
   FocusAreasData,
   ReferralData,
+  BusinessProfilePayload,
 } from './types'
 
-// Response types
+/** Connection segment in auth URLs: tenant after verify, otherwise 'system' */
+function getAuthConnection(): string {
+  return getAuthTenant() ?? 'system'
+}
+
+function getAuthApiBase(): string {
+  const base = import.meta.env.VITE_API_URL ?? ''
+  return base.replace(/\/$/, '')
+}
+
+// Response types (verify OTP returns user.tenants[].tenant)
 export interface AuthResponse {
-  user?: User
+  user?: User & { tenants?: { tenant: string }[] }
   token: string
   redirect_to?: number
   data?: { email?: string; has_schedule?: boolean; invitation_code?: string }
 }
 
-// Service functions (mirror main app auth.api.ts)
+// Service functions - email signup/login/verify use VITE_API_URL + /:connection/client
 export const authService = {
-  /** Send or resend OTP for email login/register */
-  async signIn(type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
-    const { data: res } = await instance.post(`app/${type}`, data)
+  /** Send or resend OTP for email login - POST {{url}}/:connection/client/send */
+  async signIn(_type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
+    const url = `${getAuthApiBase()}/system/client/send`
+    const { data: res } = await instance.post<{ message?: string }>(url, { email: data.email })
     return res
   },
 
-  /** Register with email (creates user, sends OTP) - POST */
-  async signUp(data: SignInInputs): Promise<{ message?: string }> {
-    const { data: res } = await instance.post('app/signup', data)
+  /** Register with email (creates user, sends OTP) - POST {{url}}/:connection/client/signup */
+  async signUp(data: SignupPayload): Promise<{ message?: string }> {
+    const url = `${getAuthApiBase()}/system/client/signup`
+    const { data: res } = await instance.post<{ message?: string }>(url, data)
     return res
   },
 
-  /** Verify OTP and get token */
+  /** Verify OTP and get token - POST {{url}}/:connection/client/verify */
   async verifyOtp(data: VerifyOtpInputs): Promise<AuthResponse> {
-    const { data: res } = await instance.post<AuthResponse>('app/verify', data)
+    const url = `${getAuthApiBase()}/system/client/verify`
+    const { data: res } = await instance.post<AuthResponse>(url, {
+      email: data.email,
+      code: data.otp,
+    })
     if (res.token) setAuthToken(res.token)
+    const tenant = res.user?.tenants?.[0]?.tenant
+    if (tenant) setAuthTenant(tenant)
     return res
   },
 
-  /** Register via Google OAuth - POST (creates user) */
+  /** Register via Google OAuth - POST {{url}}/:connection/client/signup-by-google */
   async registerWithGoogle(data: GoogleAuthInputs): Promise<AuthResponse> {
-    const { data: res } = await instance.post<AuthResponse>('app/signup-with-google', data)
+    const url = `${getAuthApiBase()}/system/client/signup-by-google`
+    const { data: res } = await instance.post<AuthResponse>(url, data)
     if (res.token) setAuthToken(res.token)
+    const tenant = res.user?.tenants?.[0]?.tenant
+    if (tenant) setAuthTenant(tenant)
     return res
   },
 
-  /** Login via Google OAuth */
+  /** Login via Google OAuth - POST {{url}}/:connection/client/login-by-google */
   async loginWithGoogle(data: GoogleLoginInputs): Promise<AuthResponse> {
-    const { data: res } = await instance.post<AuthResponse>('app/login-with-google', data)
+    const url = `${getAuthApiBase()}/system/client/login-by-google`
+    const { data: res } = await instance.post<AuthResponse>(url, data)
     if (res.token) setAuthToken(res.token)
+    const tenant = res.user?.tenants?.[0]?.tenant
+    if (tenant) setAuthTenant(tenant)
     return res
   },
 
@@ -80,8 +108,24 @@ export const authService = {
     return data
   },
 
+  /**
+   * Submit full business profile (all steps after verify OTP) - POST {{url}}/:tenant/client/business-profile
+   * Tenant from store (saved after verify OTP).
+   */
+  async submitBusinessProfile(payload: BusinessProfilePayload): Promise<{ data?: unknown }> {
+    const tenant = getAuthTenant()
+    if (!tenant) {
+      throw new Error('No tenant found. Complete verify OTP first.')
+    }
+    const url = `${getAuthApiBase()}/${tenant}/client/business-profile`
+    const { data } = await instance.post<{ data?: unknown }>(url, payload)
+    return data
+  },
+
   async logout(): Promise<void> {
-    await instance.post('auth/logout')
+    await instance.post('auth/logout').catch(() => {})
+    removeAuthToken()
+    removeAuthTenant()
   },
 
   async getCurrentUser(): Promise<User> {
@@ -101,10 +145,12 @@ export const authService = {
 export function useLogout() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const dispatch = useDispatch()
 
   return useMutation({
     mutationFn: authService.logout,
     onSuccess: () => {
+      dispatch(clearAuth())
       queryClient.clear()
       navigate('/login')
     },

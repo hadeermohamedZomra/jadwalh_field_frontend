@@ -14,6 +14,7 @@ import {
 } from "@/services/settings-service";
 import { useQuery } from "@tanstack/react-query";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
+import { useMediaQuery } from "usehooks-ts";
 
 interface CompanyDetailsTabProps {
   formErrors: FormErrors;
@@ -25,6 +26,8 @@ export function CompanyDetailsTab({
   formErrors: _formErrors,
 }: CompanyDetailsTabProps) {
   const { formatMessage } = useIntl();
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+
   const {
     control,
     clearErrors,
@@ -32,7 +35,7 @@ export function CompanyDetailsTab({
   } = useFormContext<CompanyProfileFormData>();
 
   return (
-    <div className="w-[630px] bg-white max-w-[630px] rounded-lg border-[0.5px] border-[#3C3C434A]">
+    <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}>
       {/* Profile Picture and Title */}
       <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
         <h2 className={`text-lg font-medium text-[#111827] py-[12px]`}>

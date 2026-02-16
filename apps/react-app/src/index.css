@@ -171,11 +171,16 @@ body[dir="ltr"] {
   .syncfusion-select-wrapper .e-input-group input {
     font-size: 14px !important;
   }
-  /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg) */
+  /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg); always LTR in EN/AR */
+  .syncfusion-otp-wrapper {
+    direction: ltr;
+  }
   .syncfusion-otp-wrapper .e-otpinput {
     display: flex !important;
+    flex-direction: row !important;
     gap: 8px;
     width: 100% !important;
+    direction: ltr !important;
   }
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
     flex: 1 !important;

@@ -10,6 +10,21 @@ packages/hooks/node_modules/
 packages/ui/node_modules/
 packages/utils/node_modules/
 
+apps/react-app/dist/
+apps/next-app/dist/
+packages/api/dist/
+packages/hooks/dist/
+packages/ui/dist/
+packages/utils/dist/
+
+apps/react-app/.env
+apps/next-app/.env
+packages/api/.env
+packages/api/env
+packages/hooks/env
+packages/ui/env
+packages/utils/env
+
 .pnp
 .pnp.*
 .yarn/*

@@ -8,6 +8,7 @@ import type { BusinessHours, DaySchedule } from '../../types'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { settingsService, useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
 import { dayjs } from '@/utils/date'
+import { useMediaQuery } from 'usehooks-ts'
 
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 const DAY_LABEL_IDS: Record<(typeof DAY_KEYS)[number], string> = {
@@ -43,6 +44,7 @@ export function BusinessHoursTab({
 }: BusinessHoursTabProps) {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
+  const isMobile = useMediaQuery("(max-width: 1000px)");
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours>(defaultBusinessHours)
 
@@ -241,7 +243,7 @@ export function BusinessHoursTab({
           text-transform: capitalize !important;
         }
       `}</style>
-      <div className="w-[630px] bg-white max-w-[630px] rounded-lg border-[0.5px] border-[#3C3C434A]">
+      <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}>
         <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
           <h2 className={`text-lg font-medium text-[#111827] py-[12px]`}>
             {intl.formatMessage({ id: 'settings.businessHours' })}

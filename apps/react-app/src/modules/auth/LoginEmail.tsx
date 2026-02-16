@@ -1,8 +1,10 @@
 import { useForm, FormProvider } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
+import { useMutation } from '@tanstack/react-query'
 import { ErrorMessage } from '@hookform/error-message'
 import type { SignInInputs } from '../../services/types'
+import { authService } from '../../services/auth-service'
 import { SyncfusionButton, SyncfusionInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import { Controller } from 'react-hook-form'
 import { Link } from 'react-router-dom'
@@ -18,12 +20,23 @@ export function LoginEmail() {
     mode: 'onChange',
     defaultValues: { email: '' },
   })
-  const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors, isValid }, clearErrors, setError } = methods
+
+  const { mutateAsync: sendOtp, isPending } = useMutation({
+    mutationFn: (email: string) => authService.signIn('send', { email }),
+    onSuccess: (_, email) => {
+      if (email) localStorage.setItem('email', email)
+      navigate('/login/verify-email')
+    },
+    onError: (err: unknown) => {
+      const e = err as { response?: { data?: { errors?: { email?: string[] }; error?: string; message?: string } } }
+      const msg = e?.response?.data?.errors?.email?.[0] ?? e?.response?.data?.error ?? e?.response?.data?.message ?? formatMessage({ id: 'auth.errorGeneric' })
+      setError('email', { message: msg })
+    },
+  })
 
   const onSubmit = (data: SignInInputs) => {
-    if (data.email) localStorage.setItem('email', data.email)
-    // TODO: replace with real API when endpoints are ready
-    navigate('/login/verify-email')
+    if (data.email) sendOtp(data.email)
   }
 
   return (
@@ -75,9 +88,9 @@ export function LoginEmail() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid}
+            disabled={!isValid || isPending}
           >
-            {formatMessage({ id: 'auth.continue' })}
+            {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.continue' })}
           </SyncfusionButton>
         </form>
       </FormProvider>

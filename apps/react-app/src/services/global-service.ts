@@ -19,9 +19,10 @@ export const globalService = {
     return data.data;
   },
 
+  /** GET {{url}}/system/client/enums */
   getEnums: async () => {
     const { data } = await instance.get<{ data: { enums: any } }>(
-      "exampleTenant/client/enums",
+      "system/client/enums",
     );
     return data.data;
   },
@@ -30,20 +31,19 @@ export const globalService = {
 export const useGetEnums = () => {
   const dispatch = useDispatch();
 
-  const query = useQuery({
+  const { data: enumsData } = useQuery({
     queryKey: ["enums"],
     queryFn: () => globalService.getEnums(),
     staleTime: Infinity,
   });
 
   useEffect(() => {
-    debugger;
-    if (!query.data?.enums) return;
+    if (!enumsData) return;
 
     const updatedData: Record<string, Array<{ label: string; value: string }>> = {};
-    for (const key in query.data.enums) {
-      if (Object.hasOwnProperty.call(query.data.enums, key)) {
-        updatedData[key] = Object.entries(query.data.enums[key]).map(
+    for (const key in enumsData) {
+      if (Object.hasOwnProperty.call(enumsData, key)) {
+        updatedData[key] = Object.entries(enumsData[key as keyof typeof enumsData]).map(
           ([label, value]) => ({
             label,
             value: String(value),
@@ -52,10 +52,12 @@ export const useGetEnums = () => {
       }
     }
 
-    dispatch(setEnums(updatedData));
-  }, [dispatch, query.data]);
+    console.log(updatedData, "updatedData");
 
-  return query;
+    dispatch(setEnums(updatedData));
+  }, [dispatch, enumsData]);
+
+  return enumsData;
 };
 
 export const useGetTimezone = () => {

@@ -9,8 +9,6 @@ export interface SyncfusionOtpInputProps {
   onChange: (value: string) => void
   /** Placeholder character for empty digit (single char used for all) */
   placeholder?: string
-  /** Always use LTR for numbers */
-  dir?: 'ltr'
   /** Wrapper class name */
   className?: string
   /** Accessible label for the group */
@@ -24,13 +22,13 @@ export interface SyncfusionOtpInputProps {
 /**
  * Syncfusion OTP Input: multiple digit boxes with outline style.
  * Uses Syncfusion's OtpInputComponent; styles via .syncfusion-otp-wrapper in app CSS.
+ * Direction is always LTR so digits flow left-to-right in both English and Arabic.
  */
 export function SyncfusionOtpInput({
   length = 3,
   value,
   onChange,
   placeholder = '_',
-  dir = 'ltr',
   className = '',
   'aria-label': ariaLabel = 'Verification code',
   error = false,
@@ -39,7 +37,7 @@ export function SyncfusionOtpInput({
   const ariaLabels = Array.from({ length }, (_, i) => `${ariaLabel} ${i + 1}`)
 
   return (
-    <div className={`syncfusion-otp-wrapper flex flex-col gap-1 font-sans ${error ? 'syncfusion-otp-has-error' : ''} ${className}`} dir={dir}>
+    <div className={`syncfusion-otp-wrapper flex flex-col gap-1 font-sans ${error ? 'syncfusion-otp-has-error' : ''} ${className}`} dir="ltr">
       <OtpInputComponent
         length={length}
         value={value}
