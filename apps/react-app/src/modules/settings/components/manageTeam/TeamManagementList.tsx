@@ -79,7 +79,7 @@ export default function TeamManagementList() {
             </div>
 
             {/* Controls */}
-            <div className="px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="px-4 py-3 flex flex-row items-center gap-3">
                 <SyncfusionButton
                     onClick={handleAddNew}
                     variant="primary"
@@ -94,9 +94,9 @@ export default function TeamManagementList() {
                     {formatMessage({ id: "settings.addNew" })}
                 </SyncfusionButton>
 
-                <div className="w-full sm:w-auto">
+                <div className={isMobile ? "flex-1" : "w-auto"}>
                     <SyncfusionInput
-                        width={150}
+                        width={isMobile ? "100%" : 150}
                         placeholder={formatMessage({
                             id: "settings.enterName",
                         })}
