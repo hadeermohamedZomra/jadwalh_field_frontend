@@ -17,6 +17,7 @@ import type {
   GoogleLoginInputs,
   User,
   Industry,
+  Country,
   BusinessInfoData,
   CompanySizeData,
   GoalsData,
@@ -109,9 +110,16 @@ export const authService = {
     return Array.isArray(data) ? data : data?.data ?? []
   },
 
+  /** Get countries for phone code dropdown - GET {{url}}/system/client/countries. Same pattern as industries. */
+  async getCountries(): Promise<Country[]> {
+    const url = `${getAuthApiBase()}/system/client/countries`
+    const { data } = await instance.get<Country[] | { data: Country[] }>(url)
+    return Array.isArray(data) ? data : data?.data ?? []
+  },
+
   /**
    * Submit full business profile (all steps after verify OTP) - POST {{url}}/:tenant/client/business-profile
-   * Tenant from store (saved after verify OTP).
+   * Tenant comes from verify OTP response (user.tenants[0].tenant), stored via setAuthTenant. If missing, we throw; the API may also return "tenant is not found" when the tenant is invalid.
    */
   async submitBusinessProfile(payload: BusinessProfilePayload): Promise<{ data?: unknown }> {
     const tenant = getAuthTenant()
@@ -123,8 +131,8 @@ export const authService = {
     return data
   },
 
+  /** Clear token and tenant locally (no logout endpoint). */
   async logout(): Promise<void> {
-    await instance.post('auth/logout').catch(() => {})
     removeAuthToken()
     removeAuthTenant()
   },
@@ -186,5 +194,12 @@ export function useIndustries() {
   return useQuery({
     queryKey: ['auth', 'industries'],
     queryFn: () => authService.getIndustries(),
+  })
+}
+
+export function useCountries() {
+  return useQuery({
+    queryKey: ['auth', 'countries'],
+    queryFn: () => authService.getCountries(),
   })
 }

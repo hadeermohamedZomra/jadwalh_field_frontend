@@ -16,23 +16,6 @@ interface FormData {
   years_in_business: string
 }
 
-/** Fallback when employee_count_enum is not yet loaded */
-const FALLBACK_COMPANY_SIZE_OPTIONS = [
-  { value: 'just_me', label: 'Just me' },
-  { value: '2_3', label: '2-3' },
-  { value: '4_10', label: '4-10' },
-  { value: '11_19', label: '11-19' },
-  { value: '20_plus', label: '20+' },
-]
-
-/** Fallback when business_year_enum is not yet loaded */
-const FALLBACK_YEARS_OPTIONS = [
-  { value: 'less_than_1', label: 'Less than 1 year' },
-  { value: '1_2', label: '1-2 years' },
-  { value: '3_5', label: '3-5 years' },
-  { value: '6_10', label: '6-10 years' },
-  { value: '10_plus', label: '10+ years' },
-]
 
 export function RegisterCompanySize() {
   const navigate = useNavigate()
@@ -66,11 +49,11 @@ export function RegisterCompanySize() {
   }, [formValues, registration])
 
   const employeeCountEnum = enumsData?.enums?.employee_count_enum
-  const companySizeOptions = (employeeCountEnum?.length ? employeeCountEnum : FALLBACK_COMPANY_SIZE_OPTIONS).map(
+  const companySizeOptions = employeeCountEnum?.map(
     (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
   )
   const businessYearEnum = enumsData?.enums?.business_year_enum
-  const yearsOptions = (businessYearEnum?.length ? businessYearEnum : FALLBACK_YEARS_OPTIONS).map(
+  const yearsOptions = businessYearEnum?.map(
     (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
   )
 

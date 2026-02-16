@@ -62,8 +62,12 @@ export function RegisterReferral() {
     mutationFn: (payload: BusinessProfilePayload) => authService.submitBusinessProfile(payload),
     onSuccess: () => setShowSuccess(true),
     onError: (err: unknown) => {
-      const e = err as { response?: { data?: { message?: string; error?: string } } }
-      const msg = e?.response?.data?.message ?? e?.response?.data?.error ?? formatMessage({ id: 'auth.errorGeneric' })
+      const e = err as Error & { response?: { data?: { message?: string; error?: string } } }
+      const msg =
+        e?.response?.data?.message ??
+        e?.response?.data?.error ??
+        e?.message ??
+        formatMessage({ id: 'auth.errorGeneric' })
       toast.error(msg)
     },
   })

@@ -153,6 +153,18 @@ export interface Industry {
   label?: string
 }
 
+/** Country from system/client/countries (for phone code dropdown, same pattern as industries). */
+export interface Country {
+  id: number
+  name: string
+  /** Phone dial code e.g. "966" or "+966" */
+  phone_code: string
+  /** ISO 3166-1 alpha-2 e.g. "SA" */
+  code_alpha_2?: string
+  /** Optional display label e.g. "+966" */
+  country_phone_code_label?: string
+}
+
 export interface CompanyFormData {
   company_name: string
   phone_code: string

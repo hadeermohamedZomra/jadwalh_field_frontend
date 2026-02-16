@@ -4,11 +4,13 @@ import { useIntl } from "react-intl";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useGetEnums } from "@/services/global-service";
+import { useLogout } from "@/services/auth-service";
 
 function Layout() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { mutate: logout } = useLogout();
   useGetEnums();
 
   const toggleSidebar = () => {
@@ -46,7 +48,7 @@ function Layout() {
         className="min-h-screen flex flex-col w-full"
         dir={isRTL ? "rtl" : "ltr"}
       >
-        <Header onMenuClick={toggleSidebar} />
+        <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
         <div className="flex flex-1 w-full relative overflow-hidden">
           {isSidebarOpen && (
             <button
