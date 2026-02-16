@@ -2,7 +2,7 @@ import { useIntl } from "react-intl";
 import { FiMoreHorizontal } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { DropdownMenu } from "@jadwalh-field/ui";
-import type { TeamMember } from "./types";
+import type { TeamMember } from "../../types";
 
 interface ActionMenuProps {
     member: TeamMember;
