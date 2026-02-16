@@ -28,11 +28,13 @@ export interface ApiError {
   status?: number
 }
 
-// User types
+// User types (profile from auth/me may include first_name, last_name)
 export interface User {
   id: number
   name: string
   email: string
+  first_name?: string
+  last_name?: string
   created_at?: string
   updated_at?: string
 }
@@ -131,25 +133,24 @@ export interface ReferralData {
 
 /** Payload for POST {{url}}/:tenant/client/business-profile (all steps after verify OTP) */
 export interface BusinessProfilePayload {
-  first_name: string
-  last_name: string
-  phone: string
-  phone_code: string
-  email: string
+  industry_id: number
   company_name: string
-  industry_id: number | null
-  company_website?: string
-  company_size: string
-  years_in_business: string
-  primary_goal: string
-  focus_areas: string[]
-  referral_source: string
+  website_url: string
+  employee_count: number
+  business_years: number
+  onboarding_goal: number
+  onboarding_focus_areas: number[]
+  acquisition_source: number
 }
 
 export interface Industry {
   id: number
   name: string
-  code: string
+  code?: string
+  sort_order?: number
+  is_active?: number
+  /** Optional display label (e.g. localized); use for step 4 title when present */
+  label?: string
 }
 
 export interface CompanyFormData {

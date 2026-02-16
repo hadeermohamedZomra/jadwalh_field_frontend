@@ -9,13 +9,15 @@ import { SyncfusionButton, SyncfusionSelect } from '@jadwalh-field/ui'
 import { authService } from '../../../services/auth-service'
 import type { BusinessProfilePayload } from '../../../services/types'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
-const REFERRAL_OPTIONS = [
-  { value: 'social_networks', text: 'Social networks' },
-  { value: 'google', text: 'Google' },
-  { value: 'friend', text: 'Friend' },
+/** Fallback when acquisition_source_enum is not yet loaded */
+const FALLBACK_REFERRAL_OPTIONS = [
+  { value: 'social_networks', label: 'Social networks' },
+  { value: 'google', label: 'Google' },
+  { value: 'friend', label: 'Friend' },
 ]
 
 interface FormData {
@@ -26,19 +28,14 @@ const REDIRECT_DELAY_MS = 5000
 
 function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
   return {
-    first_name: registration.firstName,
-    last_name: registration.lastName,
-    phone: registration.phone,
-    phone_code: registration.phoneCode,
-    email: registration.email,
+    industry_id: registration.industryId ?? 0,
     company_name: registration.companyName,
-    industry_id: registration.industryId,
-    company_website: registration.companyWebsite || undefined,
-    company_size: registration.companySize,
-    years_in_business: registration.yearsInBusiness,
-    primary_goal: registration.primaryGoal,
-    focus_areas: registration.focusAreas,
-    referral_source: registration.referralSource,
+    website_url: registration.companyWebsite || '',
+    employee_count: Number(registration.companySize) || 0,
+    business_years: Number(registration.yearsInBusiness) || 0,
+    onboarding_goal: Number(registration.primaryGoal) || 0,
+    onboarding_focus_areas: (registration.focusAreas ?? []).map((x) => Number(x)).filter((n) => !Number.isNaN(n)),
+    acquisition_source: Number(registration.referralSource) || 0,
   }
 }
 
@@ -47,11 +44,17 @@ export function RegisterReferral() {
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
   const [showSuccess, setShowSuccess] = useState(false)
+
+  const acquisitionSourceEnum = enumsData?.enums?.acquisition_source_enum
+  const referralOptions = (acquisitionSourceEnum?.length ? acquisitionSourceEnum : FALLBACK_REFERRAL_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
 
   const methods = useForm<FormData>({
     mode: 'onChange',
-    defaultValues: { referral_source: '' },
+    defaultValues: { referral_source: registration.referralSource || '' },
   })
   const { control, handleSubmit, formState: { isValid } } = methods
 
@@ -77,11 +80,6 @@ export function RegisterReferral() {
     const timer = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS)
     return () => clearTimeout(timer)
   }, [showSuccess, navigate])
-
-  const options = REFERRAL_OPTIONS.map((o) => ({
-    ...o,
-    text: formatMessage({ id: `auth.referral.${o.value}` }, { defaultMessage: o.text }),
-  }))
 
   if (showSuccess) {
     return (
@@ -122,8 +120,8 @@ export function RegisterReferral() {
             rules={{ required: formatMessage({ id: 'auth.referralRequired' }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={options}
-                fields={{ text: 'text', value: 'value' }}
+                dataSource={referralOptions}
+                fields={{ text: 'label', value: 'value' }}
                 value={field.value}
                 change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
                 placeholder={formatMessage({ id: 'auth.howDidYouHear' })}

@@ -102,11 +102,11 @@ export const authService = {
     return data
   },
 
-  /** Get industries for step 3 dropdown - GET {{url}}/system/client/industries */
-  async getIndustries(): Promise<{ data: Industry[] }> {
+  /** Get industries for step 3 dropdown - GET {{url}}/system/client/industries. Returns array as-is (e.g. Arabic names). */
+  async getIndustries(): Promise<Industry[]> {
     const url = `${getAuthApiBase()}/system/client/industries`
-    const { data } = await instance.get<{ data: Industry[] }>(url)
-    return data
+    const { data } = await instance.get<Industry[] | { data: Industry[] }>(url)
+    return Array.isArray(data) ? data : data?.data ?? []
   },
 
   /**

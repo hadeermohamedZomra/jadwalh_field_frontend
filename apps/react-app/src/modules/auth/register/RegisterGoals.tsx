@@ -2,21 +2,35 @@ import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useDispatch, useSelector } from 'react-redux'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
+import { selectAuthUser } from '../../../store/auth.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
-const GOAL_OPTIONS = ['professional_look', 'in_control', 'win_more_jobs', 'exploring'] as const
+/** Fallback when on_boarding_goal_enum is not yet loaded */
+const FALLBACK_GOAL_OPTIONS = [
+  { value: 'professional_look', label: 'Professional look' },
+  { value: 'in_control', label: 'Stay in control' },
+  { value: 'win_more_jobs', label: 'Win more jobs' },
+  { value: 'exploring', label: 'Just exploring' },
+]
 
 export function RegisterGoals() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
-  const firstName = registration.firstName || formatMessage({ id: 'auth.firstName' })
+  const enumsData = useSelector(getEnumsData)
+  const profile = useSelector(selectAuthUser)
+  const firstName = (profile?.first_name ?? registration.firstName) || formatMessage({ id: 'auth.firstName' })
 
-  // TODO: replace with real API when endpoints are ready
-  const handleSelect = (key: string) => {
-    dispatch(setRegistrationData({ primaryGoal: key }))
+  const onboardingGoalEnum = enumsData?.enums?.on_boarding_goal_enum
+  const goalOptions = (onboardingGoalEnum?.length ? onboardingGoalEnum : FALLBACK_GOAL_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
+
+  const handleSelect = (value: string) => {
+    dispatch(setRegistrationData({ primaryGoal: value }))
     navigate('/register/focus')
   }
 
@@ -37,20 +51,20 @@ export function RegisterGoals() {
       </p>
 
       <div className="flex flex-col gap-2">
-        {GOAL_OPTIONS.map((key) => {
-          const isSelected = registration.primaryGoal === key
+        {goalOptions.map((option) => {
+          const isSelected = registration.primaryGoal === option.value
           return (
             <button
-              key={key}
+              key={option.value}
               type="button"
-              onClick={() => handleSelect(key)}
+              onClick={() => handleSelect(option.value)}
               className={`text-start p-4 rounded-lg border transition-colors ${
                 isSelected
                   ? 'border-[#060606] bg-gray-100 ring-1 ring-[#060606]'
                   : 'border-gray-200 hover:border-[#060606] hover:bg-gray-100'
               }`}
             >
-              {formatMessage({ id: `auth.goal.${key}` })}
+              {option.label}
             </button>
           )
         })}

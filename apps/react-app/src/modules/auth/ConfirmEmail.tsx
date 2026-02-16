@@ -43,6 +43,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
         navigate(`/i/${data.data.invitation_code}`)
         return
       }
+      // TODO: when profile endpoint exists, call it here and dispatch setUser(profile)
       if (isRegister) navigate('/register/business')
       else navigate('/')
     },
