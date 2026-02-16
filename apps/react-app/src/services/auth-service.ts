@@ -102,9 +102,10 @@ export const authService = {
     return data
   },
 
-  /** Get industries for step 3 dropdown */
+  /** Get industries for step 3 dropdown - GET {{url}}/system/client/industries */
   async getIndustries(): Promise<{ data: Industry[] }> {
-    const { data } = await instance.get<{ data: Industry[] }>('app/industries')
+    const url = `${getAuthApiBase()}/system/client/industries`
+    const { data } = await instance.get<{ data: Industry[] }>(url)
     return data
   },
 

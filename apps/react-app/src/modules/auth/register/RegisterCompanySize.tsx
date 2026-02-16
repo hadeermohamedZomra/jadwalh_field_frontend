@@ -5,35 +5,39 @@ import { useDispatch, useSelector } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { SyncfusionButton, SyncfusionPillRadio, FieldErrorMessage } from '@jadwalh-field/ui'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
-
-const COMPANY_SIZE_OPTIONS = [
-  'just_me',
-  '2_3',
-  '4_10',
-  '11_19',
-  '20_plus',
-] as const
-
-const YEARS_OPTIONS = [
-  'less_than_1',
-  '1_2',
-  '3_5',
-  '6_10',
-  '10_plus',
-] as const
 
 interface FormData {
   company_size: string
   years_in_business: string
 }
 
+/** Fallback when employee_count_enum is not yet loaded */
+const FALLBACK_COMPANY_SIZE_OPTIONS = [
+  { value: 'just_me', label: 'Just me' },
+  { value: '2_3', label: '2-3' },
+  { value: '4_10', label: '4-10' },
+  { value: '11_19', label: '11-19' },
+  { value: '20_plus', label: '20+' },
+]
+
+/** Fallback when business_year_enum is not yet loaded */
+const FALLBACK_YEARS_OPTIONS = [
+  { value: 'less_than_1', label: 'Less than 1 year' },
+  { value: '1_2', label: '1-2 years' },
+  { value: '3_5', label: '3-5 years' },
+  { value: '6_10', label: '6-10 years' },
+  { value: '10_plus', label: '10+ years' },
+]
+
 export function RegisterCompanySize() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
 
   const methods = useForm<FormData>({
     mode: 'onChange',
@@ -44,14 +48,14 @@ export function RegisterCompanySize() {
   })
   const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
 
-  const companySizeOptions = COMPANY_SIZE_OPTIONS.map((key) => ({
-    value: key,
-    label: formatMessage({ id: `auth.companySize.${key}` }),
-  }))
-  const yearsOptions = YEARS_OPTIONS.map((key) => ({
-    value: key,
-    label: formatMessage({ id: `auth.yearsInBusiness.${key}` }),
-  }))
+  const employeeCountEnum = enumsData?.enums?.employee_count_enum
+  const companySizeOptions = (employeeCountEnum?.length ? employeeCountEnum : FALLBACK_COMPANY_SIZE_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
+  const businessYearEnum = enumsData?.enums?.business_year_enum
+  const yearsOptions = (businessYearEnum?.length ? businessYearEnum : FALLBACK_YEARS_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
 
   const onSubmit = (data: FormData) => {
     dispatch(setRegistrationData({ companySize: data.company_size, yearsInBusiness: data.years_in_business }))
