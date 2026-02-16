@@ -31,7 +31,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
     if (stored) setEmail(stored)
   }, [])
 
-  const methods = useForm<OtpForm>({ mode: 'onChange', defaultValues: { otp: '' } })
+  const methods = useForm<OtpForm>({ mode: 'onSubmit', defaultValues: { otp: '' } })
   const { control, handleSubmit, formState: { errors, isValid }, setError, clearErrors } = methods
 
   const { mutateAsync: verify, isPending } = useMutation({
@@ -130,7 +130,6 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
                   }}
                   onFocus={() => clearErrors('otp')}
                   placeholder="_"
-                  dir="ltr"
                   error={!!errors.otp}
                   aria-label={formatMessage({ id: 'auth.enterOTPText' }, { email: '' })}
                   className="w-full"
