@@ -31,7 +31,12 @@ const SAMPLE_MEMBERS: TeamMember[] = [
     },
 ];
 
-export default function TeamManagementList() {
+interface TeamManagementListProps {
+    onAddNew?: () => void;
+    onEditMember?: (member: TeamMember) => void;
+}
+
+export default function TeamManagementList({ onAddNew, onEditMember }: TeamManagementListProps) {
     const { formatMessage } = useIntl();
     const [searchQuery, setSearchQuery] = useState("");
     const [teamMembers] = useState<TeamMember[]>(SAMPLE_MEMBERS);
@@ -41,12 +46,21 @@ export default function TeamManagementList() {
     );
 
     const handleAddNew = () => {
-        // TODO: Implement add new user functionality
-        console.log("Add new user");
+        onAddNew?.();
+    };
+
+    const handleMemberClick = (member: TeamMember) => {
+        onEditMember?.(member);
     };
 
     const nameTemplate = (props: any) => (
-        <div>
+        <div
+            className="cursor-pointer"
+            onClick={() => {
+                const member = teamMembers.find((m) => m.id === props.id);
+                if (member) handleMemberClick(member);
+            }}
+        >
             <div>{props.name}</div>
             <div>{props.role}</div>
         </div>
@@ -156,7 +170,8 @@ export default function TeamManagementList() {
                         {filteredMembers.map((member) => (
                             <div
                                 key={member.id}
-                                className="px-4 py-3 flex items-center justify-between gap-3"
+                                className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
+                                onClick={() => handleMemberClick(member)}
                             >
                                 <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium text-[#111827] truncate">

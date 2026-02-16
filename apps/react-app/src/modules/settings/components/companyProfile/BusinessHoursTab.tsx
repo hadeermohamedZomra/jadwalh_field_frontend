@@ -5,21 +5,11 @@ import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
 import { Modal } from '@jadwalh-field/ui'
 import { toast } from 'react-toastify'
 import type { BusinessHours, DaySchedule } from '../../types'
+import { DAY_KEYS, DAY_LABEL_IDS } from '../../constants'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { settingsService, useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
 import { dayjs } from '@/utils/date'
 import { useMediaQuery } from 'usehooks-ts'
-
-const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
-const DAY_LABEL_IDS: Record<(typeof DAY_KEYS)[number], string> = {
-  sunday: 'settings.sunday',
-  monday: 'settings.monday',
-  tuesday: 'settings.tuesday',
-  wednesday: 'settings.wednesday',
-  thursday: 'settings.thursday',
-  friday: 'settings.friday',
-  saturday: 'settings.saturday',
-}
 
 const defaultBusinessHours: BusinessHours = {
   sunday: { is_open: 1, start: '09:00', end: '22:00' },
