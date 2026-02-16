@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
+import { useMediaQuery } from "usehooks-ts";
 import {
     GridComponent,
     ColumnsDirective,
@@ -38,6 +39,7 @@ interface TeamManagementListProps {
 
 export default function TeamManagementList({ onAddNew, onEditMember }: TeamManagementListProps) {
     const { formatMessage } = useIntl();
+    const isMobile = useMediaQuery("(max-width: 1000px)");
     const [searchQuery, setSearchQuery] = useState("");
     const [teamMembers] = useState<TeamMember[]>(SAMPLE_MEMBERS);
 
@@ -73,7 +75,7 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
     };
 
     return (
-        <div className="w-full max-w-[630px] bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden">
+        <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}>
             {/* Title Bar */}
             <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
                 <h2 className="text-lg font-medium text-[#111827] py-[12px]">
@@ -91,7 +93,7 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
             </div>
 
             {/* Controls */}
-            <div className="px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="px-4 py-3 flex flex-row items-center gap-3">
                 <SyncfusionButton
                     onClick={handleAddNew}
                     variant="primary"
@@ -106,9 +108,9 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
                     {formatMessage({ id: "settings.addNew" })}
                 </SyncfusionButton>
 
-                <div className="w-full sm:w-auto">
+                <div className={isMobile ? "flex-1" : "w-auto"}>
                     <SyncfusionInput
-                        width={150}
+                        width={isMobile ? "100%" : 150}
                         placeholder={formatMessage({
                             id: "settings.enterName",
                         })}
