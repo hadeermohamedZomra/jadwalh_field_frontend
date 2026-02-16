@@ -3,11 +3,13 @@ import { Outlet } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
+import { useLogout } from "@/services/auth-service";
 
 function SettingsLayout() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { mutate: logout } = useLogout();
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -22,7 +24,7 @@ function SettingsLayout() {
       className="min-h-screen flex flex-col w-full"
       dir={isRTL ? "rtl" : "ltr"}
     >
-      <Header onMenuClick={toggleSidebar} />
+      <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
       <div className="flex-1 relative">
         {isSidebarOpen && (
           <button

@@ -1,30 +1,15 @@
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
-import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { SyncfusionButton, SyncfusionInput, SyncfusionSelect, FieldErrorMessage } from '@jadwalh-field/ui'
 import { useIndustries } from '../../../services/auth-service'
-import type { Industry } from '../../../services/types'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
-import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
 const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/
-
-/** Dummy industries for testing the flow when API is unavailable */
-const DUMMY_INDUSTRIES: Industry[] = [
-  { id: 1, name: 'Technology', code: 'tech' },
-  { id: 2, name: 'Healthcare', code: 'health' },
-  { id: 3, name: 'Retail', code: 'retail' },
-  { id: 4, name: 'Construction', code: 'construction' },
-  { id: 5, name: 'Manufacturing', code: 'manufacturing' },
-  { id: 6, name: 'Hospitality', code: 'hospitality' },
-  { id: 7, name: 'Education', code: 'education' },
-  { id: 8, name: 'Finance', code: 'finance' },
-]
 
 interface FormData {
   company_name: string
@@ -37,13 +22,8 @@ export function RegisterBusinessInfo() {
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
-  const enumsData = useSelector(getEnumsData)
-  const { data: industriesData } = useIndustries()
-  const industries = (industriesData?.data?.length ? industriesData.data : DUMMY_INDUSTRIES)
-
-  useEffect(() => {
-    console.log('[RegisterBusinessInfo] enums from store:', enumsData?.enums)
-  }, [enumsData?.enums])
+  const { data: industriesList } = useIndustries()
+  const industries = industriesList ?? []
 
   const methods = useForm<FormData>({
     mode: 'onChange',
@@ -66,7 +46,8 @@ export function RegisterBusinessInfo() {
     navigate('/register/company-size')
   }
 
-  const industryList = industries.map((i) => ({ id: i.id, text: i.name, value: i.id }))
+  // Use API data as-is so labels (e.g. Arabic) display correctly; Syncfusion needs value + text field names
+  const industryList = industries
 
   return (
     <div className="flex flex-col gap-6 w-full text-start">
@@ -109,7 +90,7 @@ export function RegisterBusinessInfo() {
               render={({ field }) => (
                 <SyncfusionSelect
                   dataSource={industryList}
-                  fields={{ text: 'text', value: 'value' }}
+                  fields={{ text: 'name', value: 'id' }}
                   value={field.value ?? undefined}
                   change={(e: { value?: number }) => {
                     const v = (e as { value?: number })?.value
