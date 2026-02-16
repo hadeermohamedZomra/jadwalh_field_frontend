@@ -8,8 +8,9 @@ import { Link } from 'react-router-dom'
 import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import type { SignInInputs } from '../../../services/types'
 import { authService, useCountries } from '../../../services/auth-service'
-import { getGoogleData } from '../../../store/googleData.slice'
+import { getGoogleData, resetGoogleData } from '../../../store/googleData.slice'
 import { setRegistrationData } from '../../../store/registration.slice'
+import { setAuth } from '../../../store/auth.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
@@ -45,7 +46,7 @@ export function RegisterPersonalInfo() {
   })
   const { control, handleSubmit, formState: { errors, isValid }, clearErrors, setError } = methods
 
-  const { mutateAsync: signUp, isPending } = useMutation({
+  const { mutateAsync: signUp, isPending: signUpPending } = useMutation({
     mutationFn: (payload: {
       first_name: string
       last_name: string
@@ -79,17 +80,53 @@ export function RegisterPersonalInfo() {
     },
   })
 
+  const { mutateAsync: registerByGoogle, isPending: googleRegisterPending } = useMutation({
+    mutationFn: (payload: Parameters<typeof authService.registerWithGoogle>[0]) =>
+      authService.registerWithGoogle(payload),
+    onSuccess: (data, variables) => {
+      const tenant = data.user?.tenants?.[0]?.tenant ?? null
+      dispatch(setAuth({ token: data.token, tenant }))
+      const code = variables.phone_country_code ?? '+20'
+      dispatch(
+        setRegistrationData({
+          firstName: variables.first_name ?? '',
+          lastName: variables.last_name ?? '',
+          email: variables.email ?? '',
+          phone: variables.phone_national_number ? `${code}${variables.phone_national_number}` : '',
+          phoneCode: code,
+        })
+      )
+      if (variables.email) localStorage.setItem('email', variables.email)
+      dispatch(resetGoogleData())
+      navigate('/register/business')
+    },
+    onError: (err: unknown) => {
+      const e = err as { response?: { data?: { errors?: Record<string, string[]>; error?: string; message?: string } } }
+      const errorsData = e?.response?.data?.errors
+      const msg = e?.response?.data?.error ?? e?.response?.data?.message
+      if (errorsData) {
+        if (errorsData.email?.[0]) setError('email', { message: errorsData.email[0] })
+        else if (errorsData.first_name?.[0]) setError('first_name', { message: errorsData.first_name[0] })
+        else if (errorsData.last_name?.[0]) setError('last_name', { message: errorsData.last_name[0] })
+        else if (errorsData.phone_national_number?.[0]) setError('phone_number', { message: errorsData.phone_national_number[0] })
+        else if (msg) setError('email', { message: msg })
+      } else if (msg) setError('email', { message: msg })
+      else setError('email', { message: formatMessage({ id: 'auth.errorGeneric' }) })
+    },
+  })
+
+  const isPending = signUpPending || googleRegisterPending
+
   const onSubmit = (data: SignInInputs & { phone_code?: string; phone_number?: string }) => {
     if (googleData?.email && googleData?.google_id) {
-      dispatch(setRegistrationData({
-        firstName: data.first_name ?? '',
-        lastName: data.last_name ?? '',
-        email: data.email ?? '',
-        phone: data.phone_number ? `${data.phone_code || '+20'}${data.phone_number}` : '',
-        phoneCode: data.phone_code ?? '+20',
-      }))
-      if (data.email) localStorage.setItem('email', data.email)
-      navigate('/register/business')
+      registerByGoogle({
+        first_name: googleData.first_name ?? data.first_name ?? '',
+        last_name: googleData.last_name ?? data.last_name ?? '',
+        email: googleData.email,
+        google_id: googleData.google_id!,
+        phone_country_code: data.phone_code ?? '+20',
+        phone_national_number: data.phone_number ?? '',
+      })
       return
     }
     signUp({
