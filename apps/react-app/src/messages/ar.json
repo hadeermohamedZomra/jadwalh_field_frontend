@@ -223,5 +223,6 @@
   "settings.deactivateUser": "إيقاف",
   "settings.userDeactivated": "تم ايقاف المستخدم",
   "settings.resendInvitation": "إعادة إرسال الدعوة",
-  "settings.invitationSent": "تم ارسال الدعوة الى البريد الإلكتروني"
+  "settings.invitationSent": "تم ارسال الدعوة الى البريد الإلكتروني",
+  "settings.noResults": "لا يوجد بيانات"
 }
