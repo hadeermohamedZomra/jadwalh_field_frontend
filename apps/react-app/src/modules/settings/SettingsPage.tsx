@@ -7,6 +7,8 @@ import type { CompanyFormData, FormErrors, BusinessHours } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
+import { SyncfusionSelect } from "@jadwalh-field/ui";
+import { useMediaQuery } from "usehooks-ts";
 
 export default function SettingsPage() {
   const intl = useIntl();
@@ -15,6 +17,7 @@ export default function SettingsPage() {
   const lastSavedDataRef = useRef<any>(null);
   const companyProfileSaveRef = useRef<(() => Promise<void>) | null>(null);
   const navigate = useNavigate();
+  const isMobile = useMediaQuery("(max-width: 1000px)");
 
   const [formData, setFormData] = useState<CompanyFormData>({
     company_name: "",
@@ -126,11 +129,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"}`}>
+    <div className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}>
       <div className="w-full flex flex-col align-center justify-center">
         {/* Left Sidebar Navigation */}
         <div className="w-full flex items-center justify-center py-[15px]">
-          <div className="flex w-[960px] items-center justify-between">
+          <div className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}>
             <div
               className="flex gap-2 items-center cursor-pointer"
               onClick={() => navigate("/home")}
@@ -161,9 +164,37 @@ export default function SettingsPage() {
         </div>
         {/* Main Content Area */}
         <main className="flex-1">
-          <div className="flex justify-center gap-4">
-            <SettingsSidebar activeTab={activeTab} onTabChange={setActiveTab} />
-            <div>{renderActiveTab()}</div>
+          <div
+            className={`flex justify-center gap-4 ${isMobile ? "flex-col items-center" : "flex-row"}`}
+          >
+            {!isMobile ? (
+              <SettingsSidebar
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+              />
+            ) : (
+              <SyncfusionSelect
+                change={(e: any) => setActiveTab(e.value)}
+                dataSource={[
+                  { value: "company-settings", text: intl.formatMessage({ id: "settings.sidebar.companySettings" }) },
+                  { value: "business-profile", text: intl.formatMessage({ id: "settings.sidebar.businessProfile" }) },
+                  { value: "products-services", text: intl.formatMessage({ id: "settings.sidebar.productsServices" }) },
+                  { value: "custom-fields", text: intl.formatMessage({ id: "settings.sidebar.customFields" }) },
+                  { value: "automations", text: intl.formatMessage({ id: "settings.sidebar.automations" }) },
+                  { value: "manage-team", text: intl.formatMessage({ id: "settings.sidebar.manageTeam" }) },
+                  { value: "work-settings", text: intl.formatMessage({ id: "settings.sidebar.workSettings" }) },
+                  { value: "schedule", text: intl.formatMessage({ id: "settings.sidebar.schedule" }) },
+                  { value: "location-services", text: intl.formatMessage({ id: "settings.sidebar.locationServices" }) },
+                  { value: "route-optimization", text: intl.formatMessage({ id: "settings.sidebar.routeOptimization" }) },
+                  { value: "job-forms", text: intl.formatMessage({ id: "settings.sidebar.jobForms" }) },
+                  { value: "client-hub", text: intl.formatMessage({ id: "settings.sidebar.clientHub" }) },
+                  { value: "payment-integrations", text: intl.formatMessage({ id: "settings.sidebar.paymentIntegrations" }) },
+                ]}
+                className="w-full max-w-[70%] bg-white"
+                fields={{ text: "text", value: "value" }}
+              />
+            )}
+            <div className={`${isMobile ? "w-full" : ""}`}>{renderActiveTab()}</div>
           </div>
         </main>
       </div>
