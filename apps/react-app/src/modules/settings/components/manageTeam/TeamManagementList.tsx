@@ -36,10 +36,8 @@ export default function TeamManagementList() {
     const [searchQuery, setSearchQuery] = useState("");
     const [teamMembers] = useState<TeamMember[]>(SAMPLE_MEMBERS);
 
-    const filteredMembers = teamMembers.filter(
-        (member) =>
-            member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            member.email.toLowerCase().includes(searchQuery.toLowerCase()),
+    const filteredMembers = teamMembers.filter((member) =>
+        member.name.toLowerCase().includes(searchQuery.toLowerCase()),
     );
 
     const handleAddNew = () => {
@@ -101,80 +99,88 @@ export default function TeamManagementList() {
                             id: "settings.enterName",
                         })}
                         value={searchQuery}
-                        change={(e: any) => setSearchQuery(e.value || "")}
+                        input={(e: any) => setSearchQuery(e.value || "")}
                     />
                 </div>
             </div>
 
-            {/* Grid - Desktop */}
-            <div className="hidden sm:block overflow-x-auto">
-                <GridComponent
-                    dataSource={filteredMembers}
-                    allowSorting={true}
-                    height="auto"
-                    cssClass="team-management-grid"
-                >
-                    <ColumnsDirective>
-                        <ColumnDirective
-                            field="name"
-                            headerText={formatMessage({ id: "settings.name" })}
-                            width="150"
-                            template={nameTemplate}
-                        />
-                        <ColumnDirective
-                            field="email"
-                            headerText={formatMessage({
-                                id: "settings.emailAddress",
-                            })}
-                            width="200"
-                        />
-                        <ColumnDirective
-                            field="lastLogin"
-                            headerText={formatMessage({
-                                id: "settings.lastLogin",
-                            })}
-                            width="200"
-                        />
-                        <ColumnDirective
-                            headerText={formatMessage({
-                                id: "settings.actions",
-                            })}
-                            width="80"
-                            textAlign="Left"
-                            template={actionsTemplate}
-                        />
-                    </ColumnsDirective>
-                </GridComponent>
-            </div>
-
-            {/* Card List - Mobile */}
-            <div className="sm:hidden divide-y divide-[#F3F4F6]">
-                {filteredMembers.map((member) => (
-                    <div
-                        key={member.id}
-                        className="px-4 py-3 flex items-center justify-between gap-3"
-                    >
-                        <div className="min-w-0 flex-1">
-                            <div className="text-sm font-medium text-[#111827] truncate">
-                                {member.name}
-                            </div>
-                            <div className="text-xs text-[#6B7280] mt-0.5">
-                                {member.role}
-                            </div>
-                            <div className="text-xs text-[#6B7280] mt-0.5">
-                                {member.email}
-                            </div>
-                            <div className="text-xs text-[#9CA3AF] mt-0.5">
-                                {formatMessage({ id: "settings.lastLogin" })}:{" "}
-                                {member.lastLogin}
-                            </div>
-                        </div>
-                        <div className="shrink-0">
-                            <ActionMenu member={member} />
-                        </div>
+            {filteredMembers.length === 0 ? (
+                <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                    {formatMessage({ id: "settings.noResults" })}
+                </div>
+            ) : (
+                <>
+                    {/* Grid - Desktop */}
+                    <div className="hidden sm:block overflow-x-auto">
+                        <GridComponent
+                            dataSource={filteredMembers}
+                            allowSorting={true}
+                            height="auto"
+                            cssClass="team-management-grid"
+                        >
+                            <ColumnsDirective>
+                                <ColumnDirective
+                                    field="name"
+                                    headerText={formatMessage({ id: "settings.name" })}
+                                    width="150"
+                                    template={nameTemplate}
+                                />
+                                <ColumnDirective
+                                    field="email"
+                                    headerText={formatMessage({
+                                        id: "settings.emailAddress",
+                                    })}
+                                    width="200"
+                                />
+                                <ColumnDirective
+                                    field="lastLogin"
+                                    headerText={formatMessage({
+                                        id: "settings.lastLogin",
+                                    })}
+                                    width="200"
+                                />
+                                <ColumnDirective
+                                    headerText={formatMessage({
+                                        id: "settings.actions",
+                                    })}
+                                    width="80"
+                                    textAlign="Left"
+                                    template={actionsTemplate}
+                                />
+                            </ColumnsDirective>
+                        </GridComponent>
                     </div>
-                ))}
-            </div>
+
+                    {/* Card List - Mobile */}
+                    <div className="sm:hidden divide-y divide-[#F3F4F6]">
+                        {filteredMembers.map((member) => (
+                            <div
+                                key={member.id}
+                                className="px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <div className="text-sm font-medium text-[#111827] truncate">
+                                        {member.name}
+                                    </div>
+                                    <div className="text-xs text-[#6B7280] mt-0.5">
+                                        {member.role}
+                                    </div>
+                                    <div className="text-xs text-[#6B7280] mt-0.5">
+                                        {member.email}
+                                    </div>
+                                    <div className="text-xs text-[#9CA3AF] mt-0.5">
+                                        {formatMessage({ id: "settings.lastLogin" })}:{" "}
+                                        {member.lastLogin}
+                                    </div>
+                                </div>
+                                <div className="shrink-0">
+                                    <ActionMenu member={member} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
         </div>
     );
 }
