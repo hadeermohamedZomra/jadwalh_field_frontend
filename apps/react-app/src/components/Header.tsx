@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { FiSearch, FiShield } from "react-icons/fi";
 import { RxAvatar } from "react-icons/rx";
 import { HiOutlineMenu } from "react-icons/hi";
@@ -8,6 +8,7 @@ import { useIntl } from "react-intl";
 import { useLocale } from "../hooks/useLocale";
 import { useCurrentUser } from "../services/auth-service";
 import { useMediaQuery } from "usehooks-ts";
+import { DropdownMenu } from "@jadwalh-field/ui";
 
 export interface HeaderProps {
   companyName?: string;
@@ -29,9 +30,7 @@ export function Header({
   onMenuClick,
 }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const intl = useIntl();
   const { locale, changeLocale } = useLocale();
   const { data: currentUser } = useCurrentUser();
@@ -52,47 +51,10 @@ export function Header({
       .slice(0, 2);
   };
 
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsUserMenuOpen(false);
-      }
-    };
-
-    if (isUserMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isUserMenuOpen]);
-
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchQuery(value);
     onSearch?.(value);
-  };
-
-  const handleUserClick = () => {
-    setIsUserMenuOpen(!isUserMenuOpen);
-    onUserClick?.();
-  };
-
-  const handleLanguageChange = (newLocale: string) => {
-    changeLocale(newLocale);
-    setIsUserMenuOpen(false);
-  };
-
-  const handleSupportClick = () => {
-    onSupportClick?.();
-    setIsUserMenuOpen(false);
-  };
-
-  const handleLogout = () => {
-    onLogout?.();
-    setIsUserMenuOpen(false);
   };
 
   return (
@@ -169,20 +131,20 @@ export function Header({
           <BsInfoCircle />
         </button>
         <div className="w-[1px] h-[16px] bg-[#2D2D2D] "></div>
-        <div className="relative" ref={menuRef}>
-          <div
-            onClick={handleUserClick}
-            aria-label="User profile"
-            className="w-[34px] h-[34px] rounded-full  flex items-center justify-center cursor-pointer"
-          >
-            <RxAvatar size={"32px"} />
-          </div>
-
-          {/* User Dropdown Menu */}
-          {isUserMenuOpen && (
+        <DropdownMenu
+          trigger={
             <div
-              className={`absolute ${isRTL ? "left-0" : "right-0"} top-full mt-2 w-64 bg-white rounded-lg shadow-lg z-[2000] overflow-hidden`}
+              aria-label="User profile"
+              className="w-[34px] h-[34px] rounded-full flex items-center justify-center cursor-pointer"
             >
+              <RxAvatar size={"32px"} />
+            </div>
+          }
+          isRTL={isRTL}
+          width={256}
+        >
+          {(close) => (
+            <>
               {/* User Info Section */}
               <div className="p-4 border-b border-gray-200">
                 <div className="flex items-center gap-3">
@@ -206,8 +168,8 @@ export function Header({
               <div className="py-2 px-4">
                 <button
                   onClick={() => {
-                    onSupportClick?.()
-                    close()
+                    onSupportClick?.();
+                    close();
                   }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
@@ -215,9 +177,10 @@ export function Header({
                 </button>
 
                 <button
-                  onClick={() =>
-                    handleLanguageChange(locale === "en" ? "ar" : "en")
-                  }
+                  onClick={() => {
+                    changeLocale(locale === "en" ? "ar" : "en");
+                    close();
+                  }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
                   {intl.locale === "en" ? "العربية" : "English"}
@@ -227,8 +190,8 @@ export function Header({
 
                 <button
                   onClick={() => {
-                    onLogout?.()
-                    close()
+                    onLogout?.();
+                    close();
                   }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
