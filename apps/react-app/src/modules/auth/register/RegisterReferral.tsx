@@ -2,9 +2,13 @@ import { useEffect, useState } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
+import { useMutation } from '@tanstack/react-query'
+import { toast } from 'react-toastify'
 import { SyncfusionButton, SyncfusionSelect } from '@jadwalh-field/ui'
-import { setRegistrationData } from '../../../store/registration.slice'
+import { authService } from '../../../services/auth-service'
+import type { BusinessProfilePayload } from '../../../services/types'
+import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
@@ -20,10 +24,29 @@ interface FormData {
 
 const REDIRECT_DELAY_MS = 5000
 
+function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
+  return {
+    first_name: registration.firstName,
+    last_name: registration.lastName,
+    phone: registration.phone,
+    phone_code: registration.phoneCode,
+    email: registration.email,
+    company_name: registration.companyName,
+    industry_id: registration.industryId,
+    company_website: registration.companyWebsite || undefined,
+    company_size: registration.companySize,
+    years_in_business: registration.yearsInBusiness,
+    primary_goal: registration.primaryGoal,
+    focus_areas: registration.focusAreas,
+    referral_source: registration.referralSource,
+  }
+}
+
 export function RegisterReferral() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
+  const registration = useSelector(getRegistration)
   const [showSuccess, setShowSuccess] = useState(false)
 
   const methods = useForm<FormData>({
@@ -32,10 +55,21 @@ export function RegisterReferral() {
   })
   const { control, handleSubmit, formState: { isValid } } = methods
 
+  const { mutateAsync: submitProfile, isPending } = useMutation({
+    mutationFn: (payload: BusinessProfilePayload) => authService.submitBusinessProfile(payload),
+    onSuccess: () => setShowSuccess(true),
+    onError: (err: unknown) => {
+      const e = err as { response?: { data?: { message?: string; error?: string } } }
+      const msg = e?.response?.data?.message ?? e?.response?.data?.error ?? formatMessage({ id: 'auth.errorGeneric' })
+      toast.error(msg)
+    },
+  })
+
   const onSubmit = (data: FormData) => {
-    dispatch(setRegistrationData({ referralSource: data.referral_source || 'other' }))
-    // TODO: replace with real API when endpoints are ready
-    setShowSuccess(true)
+    const referralSource = data.referral_source || 'other'
+    dispatch(setRegistrationData({ referralSource }))
+    const payload = registrationToPayload({ ...registration, referralSource })
+    submitProfile(payload)
   }
 
   useEffect(() => {
@@ -101,9 +135,9 @@ export function RegisterReferral() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid}
+            disabled={!isValid || isPending}
           >
-            {formatMessage({ id: 'auth.finish' })}
+            {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.finish' })}
           </SyncfusionButton>
         </form>
       </FormProvider>

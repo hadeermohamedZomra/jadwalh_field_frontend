@@ -19,9 +19,10 @@ export const globalService = {
     return data.data;
   },
 
+  /** GET {{url}}/system/client/enums */
   getEnums: async () => {
     const { data } = await instance.get<{ data: { enums: any } }>(
-      "exampleTenant/client/enums",
+      "system/client/enums",
     );
     return data.data;
   },

@@ -73,6 +73,15 @@ export interface SignInInputs {
   last_name?: string
 }
 
+/** Payload for {{url}}/:connection/client/signup */
+export interface SignupPayload {
+  first_name: string
+  last_name: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+}
+
 export interface VerifyOtpInputs {
   phone?: string
   email?: string
@@ -117,6 +126,23 @@ export interface FocusAreasData {
 }
 
 export interface ReferralData {
+  referral_source: string
+}
+
+/** Payload for POST {{url}}/:tenant/client/business-profile (all steps after verify OTP) */
+export interface BusinessProfilePayload {
+  first_name: string
+  last_name: string
+  phone: string
+  phone_code: string
+  email: string
+  company_name: string
+  industry_id: number | null
+  company_website?: string
+  company_size: string
+  years_in_business: string
+  primary_goal: string
+  focus_areas: string[]
   referral_source: string
 }
 
