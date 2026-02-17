@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
@@ -5,35 +6,33 @@ import { useDispatch, useSelector } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { SyncfusionButton, SyncfusionPillRadio, FieldErrorMessage } from '@jadwalh-field/ui'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
+import { useIndustries } from '../../../services/auth-service'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
-
-const COMPANY_SIZE_OPTIONS = [
-  'just_me',
-  '2_3',
-  '4_10',
-  '11_19',
-  '20_plus',
-] as const
-
-const YEARS_OPTIONS = [
-  'less_than_1',
-  '1_2',
-  '3_5',
-  '6_10',
-  '10_plus',
-] as const
 
 interface FormData {
   company_size: string
   years_in_business: string
 }
 
+
 export function RegisterCompanySize() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
+  // We only have industry_id from the previous step (no full industry object). Look up display label by id from the industries list.
+  const { data: industriesData } = useIndustries()
+  const selectedIndustry =
+    registration.industryId != null && industriesData?.length
+      ? industriesData.find((i) => i.id === registration.industryId)
+      : null
+  const industryLabel = selectedIndustry?.label ?? selectedIndustry?.name ?? ''
+  const stepTitle = industryLabel
+    ? formatMessage({ id: 'auth.businessAtGlance' }, { industry: industryLabel })
+    : formatMessage({ id: 'auth.businessAtGlanceGeneric' })
 
   const methods = useForm<FormData>({
     mode: 'onChange',
@@ -42,18 +41,26 @@ export function RegisterCompanySize() {
       years_in_business: registration.yearsInBusiness,
     },
   })
-  const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
+  const { control, handleSubmit, formState: { errors, isValid }, clearErrors, watch } = methods
+  const formValues = watch()
+  useEffect(() => {
+    console.log('[RegisterCompanySize] current step form values:', formValues)
+    console.log('[RegisterCompanySize] full registration (all steps):', registration)
+  }, [formValues, registration])
 
-  const companySizeOptions = COMPANY_SIZE_OPTIONS.map((key) => ({
-    value: key,
-    label: formatMessage({ id: `auth.companySize.${key}` }),
-  }))
-  const yearsOptions = YEARS_OPTIONS.map((key) => ({
-    value: key,
-    label: formatMessage({ id: `auth.yearsInBusiness.${key}` }),
-  }))
+  const employeeCountEnum = enumsData?.enums?.employee_count_enum
+  const companySizeOptions = employeeCountEnum?.map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
+  const businessYearEnum = enumsData?.enums?.business_year_enum
+  const yearsOptions = businessYearEnum?.map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
 
   const onSubmit = (data: FormData) => {
+    const nextRegistration = { ...registration, companySize: data.company_size, yearsInBusiness: data.years_in_business }
+    console.log('[RegisterCompanySize] step 4 form payload:', data)
+    console.log('[RegisterCompanySize] full registration after this step:', nextRegistration)
     dispatch(setRegistrationData({ companySize: data.company_size, yearsInBusiness: data.years_in_business }))
     // TODO: replace with real API when endpoints are ready
     navigate('/register/goals')
@@ -65,7 +72,7 @@ export function RegisterCompanySize() {
       <div className="flex items-center gap-3">
         <AuthBackButton to="/register/business" />
         <h2 className="text-xl font-semibold text-gray-900 min-w-0">
-          {formatMessage({ id: 'auth.lawnCareAtGlance' })}
+          {stepTitle}
         </h2>
       </div>
       <p className="text-sm text-gray-600">

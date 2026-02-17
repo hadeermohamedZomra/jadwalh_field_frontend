@@ -18,6 +18,11 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
   const loginPath = '/login'
   const registerPath = '/register'
 
+  const clearError = () => {
+    setError(false)
+    setErrorMessage('')
+  }
+
   return (
     <div className="flex flex-col gap-6 w-full text-start">
       <h2 className="text-xl font-semibold text-gray-900">
@@ -30,30 +35,19 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
       </p>
 
       {error && (
-        <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <p>
-            {errorMessage}{' '}
-            <button
-              type="button"
-              className="text-[#060606] font-medium hover:underline"
-              onClick={() => {
-                setError(false)
-                navigate(isRegister ? loginPath : registerPath)
-              }}
-            >
-              {isRegister
-                ? formatMessage({ id: 'auth.logInHere' })
-                : formatMessage({ id: 'auth.registerHere' })}
-            </button>
-          </p>
-        </div>
+        <p className="text-sm text-red-600" role="alert">
+          {errorMessage}
+        </p>
       )}
 
       <div className="flex flex-col gap-3">
         <SyncfusionButton
           variant="primary"
           fullWidth
-          onClick={handleGoogleAuth}
+          onClick={() => {
+            clearError()
+            handleGoogleAuth()
+          }}
         >
           {isRegister
             ? formatMessage({ id: 'auth.signUpWithGoogle' })
@@ -62,7 +56,10 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
         <SyncfusionButton
           variant="outline"
           fullWidth
-          onClick={() => navigate(isRegister ? `${registerPath}/email` : `${loginPath}/email`)}
+          onClick={() => {
+            clearError()
+            navigate(isRegister ? `${registerPath}/email` : `${loginPath}/email`)
+          }}
         >
           {isRegister
             ? formatMessage({ id: 'auth.signUpWithEmail' })
@@ -80,14 +77,22 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
         {isRegister ? (
           <>
             {formatMessage({ id: 'auth.alreadyHaveAccount' })}{' '}
-            <Link to={loginPath} className="text-[#060606] font-medium hover:underline">
+            <Link
+              to={loginPath}
+              className="text-[#060606] font-medium hover:underline"
+              onClick={clearError}
+            >
               {formatMessage({ id: 'auth.logInHere' })}
             </Link>
           </>
         ) : (
           <>
             {formatMessage({ id: 'auth.dontHaveAccount' })}{' '}
-            <Link to={registerPath} className="text-[#060606] font-medium hover:underline">
+            <Link
+              to={registerPath}
+              className="text-[#060606] font-medium hover:underline"
+              onClick={clearError}
+            >
               {formatMessage({ id: 'auth.registerHere' })}
             </Link>
           </>

@@ -1,44 +1,45 @@
-import { SyncfusionInput } from './SyncfusionInput'
-import { SyncfusionSelect } from './SyncfusionSelect'
-import { FormLabel } from './FormLabel'
-import type { SelectOption } from './SyncfusionSelect'
+import { SyncfusionInput } from "./SyncfusionInput";
+import { SyncfusionSelect } from "./SyncfusionSelect";
+import { FormLabel } from "./FormLabel";
+import type { SelectOption } from "./SyncfusionSelect";
+import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 
 export interface PhoneInputProps {
   /** Selected country code (e.g. "+20") */
-  countryCode: string
+  countryCode: string;
   /** Called when country code changes */
-  onCountryCodeChange: (code: string) => void
+  onCountryCodeChange: (code: string) => void;
   /** Phone number without code */
-  phoneNumber: string
+  phoneNumber: string;
   /** Called when phone number changes */
-  onPhoneNumberChange: (value: string) => void
+  onPhoneNumberChange: (value: string) => void;
   /** List of { value: code, text: label } */
-  countryOptions?: SelectOption[]
+  countryOptions?: SelectOption[];
   /** Placeholder for the number input */
-  numberPlaceholder?: string
+  numberPlaceholder?: string;
   /** Full width layout */
-  fullWidth?: boolean
+  fullWidth?: boolean;
   /** Disabled state */
-  disabled?: boolean
+  disabled?: boolean;
   /** Optional class name */
-  className?: string
+  className?: string;
   /** Label for the group (optional) */
-  label?: string
+  label?: string;
   /** When true, shows error border on the number input. Use for phone_number validation. */
-  error?: boolean
+  error?: boolean;
   /** When true, shows error border on the country code select. Use for phone_code validation if needed. */
-  countryCodeError?: boolean
+  countryCodeError?: boolean;
   /** Called when the number input receives focus (e.g. to clear field error). */
-  onNumberFocus?: () => void
+  onNumberFocus?: () => void;
 }
 
 const DEFAULT_COUNTRY_OPTIONS: SelectOption[] = [
-  { value: '+20', text: 'Egypt (+20)' },
-  { value: '+966', text: 'Saudi Arabia (+966)' },
-  { value: '+971', text: 'UAE (+971)' },
-  { value: '+965', text: 'Kuwait (+965)' },
-  { value: '+962', text: 'Jordan (+962)' },
-]
+  { value: "+20", text: "Egypt (+20)" },
+  { value: "+966", text: "Saudi Arabia (+966)" },
+  { value: "+971", text: "UAE (+971)" },
+  { value: "+965", text: "Kuwait (+965)" },
+  { value: "+962", text: "Jordan (+962)" },
+];
 
 /**
  * Phone input: country code dropdown + number field.
@@ -60,10 +61,10 @@ export function PhoneInput({
   phoneNumber,
   onPhoneNumberChange,
   countryOptions = DEFAULT_COUNTRY_OPTIONS,
-  numberPlaceholder = 'Phone number',
+  numberPlaceholder = "Phone number",
   fullWidth = true,
   disabled = false,
-  className = '',
+  className = "",
   label,
   error = false,
   countryCodeError = false,
@@ -72,30 +73,40 @@ export function PhoneInput({
   return (
     <div className={className}>
       {label && <FormLabel>{label}</FormLabel>}
-      <div className="flex gap-2">
+      {/* Inputs always LTR: phone code on the left, phone number on the right */}
+      <div
+        className="flex gap-2"
+        dir="ltr"
+        style={{ direction: 'ltr', flexDirection: 'row' }}
+      >
         <div style={{ width: 140, minWidth: 140 }}>
           <SyncfusionSelect
             value={countryCode}
             dataSource={countryOptions}
-            change={(e: { value?: string }) => onCountryCodeChange((e as { value?: string })?.value ?? '')}
+            change={(e: { value?: string }) =>
+              onCountryCodeChange((e as { value?: string })?.value ?? "")
+            }
             placeholder=""
             fullWidth
             enabled={!disabled}
             error={countryCodeError}
           />
         </div>
-        <div className={fullWidth ? 'flex-1 min-w-0' : ''}>
+        <div className={fullWidth ? "flex-1 min-w-0" : ""}>
           <SyncfusionInput
             value={phoneNumber}
             placeholder={numberPlaceholder}
-            change={(e: { value?: string }) => onPhoneNumberChange((e as { value?: string })?.value ?? '')}
+            change={(e: { value?: string }) =>
+              onPhoneNumberChange((e as { value?: string })?.value ?? "")
+            }
             focus={onNumberFocus}
             fullWidth
             disabled={disabled}
             error={error}
+            type="tel"
           />
         </div>
       </div>
     </div>
-  )
+  );
 }

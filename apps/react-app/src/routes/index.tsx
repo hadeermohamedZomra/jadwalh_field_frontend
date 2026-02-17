@@ -1,5 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 import Layout from '../components/Layout'
+import SettingsLayout from '../components/SettingsLayout'
+import { ProtectedRoute } from '../components/ProtectedRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
 import { LoginOptions } from '../modules/auth/LoginOptions'
@@ -15,7 +17,11 @@ import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <Layout />,
+    element: (
+      <ProtectedRoute>
+        <Layout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
@@ -23,6 +29,21 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  {
+    path: routeConfig.settings.path,
+    element: (
+      <ProtectedRoute>
+        <SettingsLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: routeConfig.settings.component,
+      },
+    ],
+  },
+  /* Auth routes – outside protected layer (no token required) */
   {
     path: '/login',
     element: <AuthLayout />,
@@ -32,6 +53,7 @@ export const router = createBrowserRouter([
       { path: 'verify-email', element: <ConfirmEmail isRegister={false} /> },
     ],
   },
+  /* Registration flow – outside protected layer */
   {
     path: '/register',
     element: <AuthLayout />,

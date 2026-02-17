@@ -2,16 +2,22 @@ import { useEffect, useState } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
+import { useMutation } from '@tanstack/react-query'
+import { toast } from 'react-toastify'
 import { SyncfusionButton, SyncfusionSelect } from '@jadwalh-field/ui'
-import { setRegistrationData } from '../../../store/registration.slice'
+import { authService } from '../../../services/auth-service'
+import type { BusinessProfilePayload } from '../../../services/types'
+import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
-const REFERRAL_OPTIONS = [
-  { value: 'social_networks', text: 'Social networks' },
-  { value: 'google', text: 'Google' },
-  { value: 'friend', text: 'Friend' },
+/** Fallback when acquisition_source_enum is not yet loaded */
+const FALLBACK_REFERRAL_OPTIONS = [
+  { value: 'social_networks', label: 'Social networks' },
+  { value: 'google', label: 'Google' },
+  { value: 'friend', label: 'Friend' },
 ]
 
 interface FormData {
@@ -20,22 +26,57 @@ interface FormData {
 
 const REDIRECT_DELAY_MS = 5000
 
+function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
+  return {
+    industry_id: registration.industryId ?? 0,
+    company_name: registration.companyName,
+    website_url: registration.companyWebsite || '',
+    employee_count: Number(registration.companySize) || 0,
+    business_years: Number(registration.yearsInBusiness) || 0,
+    onboarding_goal: Number(registration.primaryGoal) || 0,
+    onboarding_focus_areas: (registration.focusAreas ?? []).map((x) => Number(x)).filter((n) => !Number.isNaN(n)),
+    acquisition_source: Number(registration.referralSource) || 0,
+  }
+}
+
 export function RegisterReferral() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
+  const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
   const [showSuccess, setShowSuccess] = useState(false)
+
+  const acquisitionSourceEnum = enumsData?.enums?.acquisition_source_enum
+  const referralOptions = (acquisitionSourceEnum?.length ? acquisitionSourceEnum : FALLBACK_REFERRAL_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
 
   const methods = useForm<FormData>({
     mode: 'onChange',
-    defaultValues: { referral_source: '' },
+    defaultValues: { referral_source: registration.referralSource || '' },
   })
   const { control, handleSubmit, formState: { isValid } } = methods
 
+  const { mutateAsync: submitProfile, isPending } = useMutation({
+    mutationFn: (payload: BusinessProfilePayload) => authService.submitBusinessProfile(payload),
+    onSuccess: () => setShowSuccess(true),
+    onError: (err: unknown) => {
+      const e = err as Error & { response?: { data?: { message?: string; error?: string } } }
+      const msg =
+        e?.response?.data?.message ??
+        e?.response?.data?.error ??
+        e?.message ??
+        formatMessage({ id: 'auth.errorGeneric' })
+      toast.error(msg)
+    },
+  })
+
   const onSubmit = (data: FormData) => {
-    dispatch(setRegistrationData({ referralSource: data.referral_source || 'other' }))
-    // TODO: replace with real API when endpoints are ready
-    setShowSuccess(true)
+    const referralSource = data.referral_source || 'other'
+    dispatch(setRegistrationData({ referralSource }))
+    const payload = registrationToPayload({ ...registration, referralSource })
+    submitProfile(payload)
   }
 
   useEffect(() => {
@@ -43,11 +84,6 @@ export function RegisterReferral() {
     const timer = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS)
     return () => clearTimeout(timer)
   }, [showSuccess, navigate])
-
-  const options = REFERRAL_OPTIONS.map((o) => ({
-    ...o,
-    text: formatMessage({ id: `auth.referral.${o.value}` }, { defaultMessage: o.text }),
-  }))
 
   if (showSuccess) {
     return (
@@ -88,8 +124,8 @@ export function RegisterReferral() {
             rules={{ required: formatMessage({ id: 'auth.referralRequired' }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={options}
-                fields={{ text: 'text', value: 'value' }}
+                dataSource={referralOptions}
+                fields={{ text: 'label', value: 'value' }}
                 value={field.value}
                 change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
                 placeholder={formatMessage({ id: 'auth.howDidYouHear' })}
@@ -101,9 +137,9 @@ export function RegisterReferral() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid}
+            disabled={!isValid || isPending}
           >
-            {formatMessage({ id: 'auth.finish' })}
+            {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.finish' })}
           </SyncfusionButton>
         </form>
       </FormProvider>

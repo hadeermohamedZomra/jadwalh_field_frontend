@@ -4,18 +4,31 @@ import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { SyncfusionButton, SyncfusionPillCheckbox, FieldErrorMessage } from '@jadwalh-field/ui'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
 
-const FOCUS_OPTIONS = ['professional_quotes', 'scheduling_efficiently', 'more_job_requests', 'something_else'] as const
+/** Fallback when on_boarding_focus_area_enum is not yet loaded */
+const FALLBACK_FOCUS_OPTIONS = [
+  { value: 'professional_quotes', label: 'Professional quotes' },
+  { value: 'scheduling_efficiently', label: 'Scheduling efficiently' },
+  { value: 'more_job_requests', label: 'More job requests' },
+  { value: 'something_else', label: 'Something else' },
+]
 
 export function RegisterFocus() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
   const [selected, setSelected] = useState<string[]>(registration.focusAreas ?? [])
   const [error, setError] = useState('')
+
+  const onboardingFocusAreaEnum = enumsData?.enums?.on_boarding_focus_area_enum
+  const focusOptions = (onboardingFocusAreaEnum?.length ? onboardingFocusAreaEnum : FALLBACK_FOCUS_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
 
   const handleSubmit = () => {
     if (selected.length === 0) {
@@ -23,14 +36,8 @@ export function RegisterFocus() {
       return
     }
     dispatch(setRegistrationData({ focusAreas: selected }))
-    // TODO: replace with real API when endpoints are ready
     navigate('/register/referral')
   }
-
-  const focusOptions = FOCUS_OPTIONS.map((key) => ({
-    value: key,
-    label: formatMessage({ id: `auth.focus.${key}` }),
-  }))
 
   return (
     <div className="flex flex-col gap-6 w-full text-start">
