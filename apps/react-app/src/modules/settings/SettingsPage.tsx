@@ -6,7 +6,7 @@ import CompanyProfile from "./components/companyProfile";
 import type { CompanyFormData, FormErrors, BusinessHours, TeamMember, TeamMemberDetail } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
-import { DEFAULT_MEMBER_SCHEDULE } from "./constants";
+import { PERMISSION_OPTIONS } from "./constants";
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
@@ -106,24 +106,27 @@ export default function SettingsPage() {
           <TeamManagementList
             onAddNew={() => setIsAddingMember(true)}
             onEditMember={(member: TeamMember) => {
-              // TODO: In production, fetch full member details from API by member.id
-              // For now, map the list-view TeamMember to a TeamMemberDetail stub
+              const validRoles = PERMISSION_OPTIONS.map((o) => o.value);
+              const mappedRole = validRoles.includes(member.role as any)
+                ? (member.role as (typeof validRoles)[number])
+                : "Limited Worker";
+
               const detail: TeamMemberDetail = {
                 ...member,
                 isOwner: member.role === "Account owner",
-                full_name: member.name,
-                phone_code: "+1",
-                phone_number: "",
-                street_1: "",
-                city: "",
-                province: "",
-                short_address: "",
-                schedule: DEFAULT_MEMBER_SCHEDULE,
-                permission_level: "limited_worker",
+                full_name: member.full_name,
+                phone_code: member.phone_country_code ?? "+1",
+                phone_number: member.phone_national_number ?? "",
+                street_1: member.street_1 ?? "",
+                city: member.city ?? "",
+                province: member.province ?? "",
+                short_address: member.short_address ?? "",
+                schedule: null,
+                permission_level: mappedRole,
                 reassign_invoice_reminders: false,
                 surveys_opt_in: false,
-                invitation_language: "en",
-                photo_url: null,
+                invitation_language: member.invitation_language ?? "en",
+                photo_url: member.image_url ?? null,
               };
               setEditingMember(detail);
             }}
