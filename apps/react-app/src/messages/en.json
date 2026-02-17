@@ -213,11 +213,12 @@
   "settings.enterName": "Enter name",
   "settings.name": "Name",
   "settings.emailAddress": "Email address",
-  "settings.lastLogin": "Last login",
   "settings.actions": "More",
   "settings.deactivateUser": "Deactivate",
   "settings.userDeactivated": "User has been deactivated",
   "settings.resendInvitation": "Re-send invitation",
   "settings.invitationSent": "Invitation has been sent to the email",
-  "settings.noResults": "No results"
+  "settings.noResults": "No results",
+  "settings.status": "Status",
+  "settings.userAdded": "Team member has been added"
 }

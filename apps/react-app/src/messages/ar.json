@@ -221,11 +221,12 @@
   "settings.enterName": "أدخل الاسم",
   "settings.name": "الاسم",
   "settings.emailAddress": "البريد الإلكتروني",
-  "settings.lastLogin": "تاريخ التسجيل الأخير",
   "settings.actions": "الإجراءات",
   "settings.deactivateUser": "إيقاف",
   "settings.userDeactivated": "تم ايقاف المستخدم",
   "settings.resendInvitation": "إعادة إرسال الدعوة",
   "settings.invitationSent": "تم ارسال الدعوة الى البريد الإلكتروني",
-  "settings.noResults": "لا يوجد بيانات"
+  "settings.noResults": "لا يوجد بيانات",
+  "settings.status": "الحالة",
+  "settings.userAdded": "تمت إضافة عضو الفريق"
 }
