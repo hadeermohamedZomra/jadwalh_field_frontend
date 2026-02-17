@@ -53,9 +53,6 @@ export function BusinessHoursTab({
   const { mutateAsync: saveBusinessHours } = useSetBusinessHours(
     (error: any) => {
       toast.error(intl.formatMessage({ id: 'settings.businessHoursSaveFailed' }))
-    },
-    () => {
-      toast.success(intl.formatMessage({ id: 'savedSuccessfully' }))
     }
   )
   

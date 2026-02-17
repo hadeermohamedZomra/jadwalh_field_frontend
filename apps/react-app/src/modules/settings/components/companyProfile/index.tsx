@@ -12,6 +12,7 @@ import { CompanyDetailsTab } from "./CompanyDetailsTab";
 import { BusinessHoursTab } from "./BusinessHoursTab";
 import type { CompanyFormData, FormErrors, BusinessHours } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
+import { useGetEnums } from "@/services/global-service";
 
 interface CompanyProfileProps {
   onRegisterSave?: (saveFn: () => Promise<void>) => void;
@@ -57,30 +58,28 @@ export default function CompanyProfile({
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
 
-
-
   const defaultValues: CompanyFormData = {
-    company_name: companyDetailsData?.company_name ?? "",
-    phone_code: companyDetailsData?.phone_code ?? "+20",
-    phone_number: companyDetailsData?.phone_number ?? "",
-    email: companyDetailsData?.email ?? "",
-    address_title: companyDetailsData?.address_title ?? "",
-    street_1: companyDetailsData?.street_1 ?? "",
-    city: companyDetailsData?.city ?? "",
-    province: companyDetailsData?.province ?? "",
-    short_address: companyDetailsData?.short_address ?? "",
-    country: companyDetailsData?.country ?? "eg",
-    timezone: companyDetailsData?.timezone ?? "Africa/Cairo",
-    date_format: companyDetailsData?.date_format ?? "MMM D, YYYY",
-    time_format: companyDetailsData?.time_format ?? "12",
-    first_day_of_week: companyDetailsData?.first_day_of_week ?? "0",
+    company_name: companyDetailsData?.company_profile?.company_name ?? "",
+    phone_code: companyDetailsData?.company_profile?.phone_code ?? "+20",
+    phone_number: companyDetailsData?.company_profile?.phone_number ?? "",
+    email: companyDetailsData?.company_profile?.email ?? "",
+    address_title: companyDetailsData?.company_profile?.address_title ?? "",
+    street_1: companyDetailsData?.company_profile?.street_1 ?? "",
+    city: companyDetailsData?.company_profile?.city ?? "",
+    province: companyDetailsData?.company_profile?.province ?? "",
+    short_address: companyDetailsData?.company_profile?.short_address ?? "",
+    country: companyDetailsData?.regional_settings?.country ?? "eg",
+    timezone: companyDetailsData?.regional_settings?.timezone ?? "Africa/Cairo",
+    date_format:
+      companyDetailsData?.regional_settings?.date_format ?? "MMM D, YYYY",
+    time_format: companyDetailsData?.regional_settings?.time_format ?? "12",
+    first_day_of_week:
+      companyDetailsData?.regional_settings?.first_day_of_week ?? "0",
   };
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
   const { handleSubmit, reset } = methods;
-
-
 
   useEffect(() => {
     if (!isCompanyDetailsLoading && companyDetailsData) {
@@ -92,11 +91,8 @@ export default function CompanyProfile({
     (error: any) => {
       toast.error(formatMessage({ id: "settings.companyDetailsSaveFailed" }));
     },
-    () => {
-      toast.success(formatMessage({ id: "settings.companyDetailsSaved" }));
-    },
   );
-  
+
   useEffect(() => {
     lastSavedDataRef.current = JSON.stringify({ formData });
   }, []);
@@ -113,9 +109,11 @@ export default function CompanyProfile({
       () => {
         // Validation failed - scroll to first field with error
         document
-          .querySelector(".syncfusion-input-has-error, .syncfusion-select-has-error")
+          .querySelector(
+            ".syncfusion-input-has-error, .syncfusion-select-has-error",
+          )
           ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      },
     )();
   }, [handleSubmit, onSubmit]);
 

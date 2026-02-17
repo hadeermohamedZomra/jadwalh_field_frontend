@@ -3,6 +3,7 @@ import { SyncfusionSelect } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
 import type { SelectOption } from "./SyncfusionSelect";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
+import { useCountries } from "@/services/auth-service";
 
 export interface PhoneInputProps {
   /** Selected country code (e.g. "+20") */
@@ -60,7 +61,6 @@ export function PhoneInput({
   onCountryCodeChange,
   phoneNumber,
   onPhoneNumberChange,
-  countryOptions = DEFAULT_COUNTRY_OPTIONS,
   numberPlaceholder = "Phone number",
   fullWidth = true,
   disabled = false,
@@ -70,6 +70,16 @@ export function PhoneInput({
   countryCodeError = false,
   onNumberFocus,
 }: PhoneInputProps) {
+  const { data: countriesList } = useCountries();
+  function toPlusCode(raw: string): string {
+    if (!raw) return "+20";
+    return raw.startsWith("+") ? raw : `+${raw}`;
+  }
+  const countryOptions =
+    countriesList?.map((c) => ({
+      value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
+      text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
+    })) ?? [];
   return (
     <div className={className}>
       {label && <FormLabel>{label}</FormLabel>}
@@ -77,7 +87,7 @@ export function PhoneInput({
       <div
         className="flex gap-2"
         dir="ltr"
-        style={{ direction: 'ltr', flexDirection: 'row' }}
+        style={{ direction: "ltr", flexDirection: "row" }}
       >
         <div style={{ width: 140, minWidth: 140 }}>
           <SyncfusionSelect

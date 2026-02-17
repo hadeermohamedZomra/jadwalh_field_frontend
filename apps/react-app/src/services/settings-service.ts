@@ -1,17 +1,25 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { BusinessHours, CompanyFormData } from "./types";
+import type { BusinessHours, CompanyFormData, CompanyDetailsApiResponse } from "./types";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
+import { getAuthTenant } from "@jadwalh-field/utils";
 
+const tenant = getAuthTenant()
+if (!tenant) {
+  throw new Error('No tenant found. Complete verify OTP first.')
+}
 const companyProfileUrl = () =>
-  `${getApiBase()}/exampleTenant/client/settings/company-profile`;
+  `${getApiBase()}/${tenant}/client/settings/show`;
 const businessHoursUrl = () =>
-  `${getApiBase()}/exampleTenant/client/settings/business-hours`;
+  `${getApiBase()}/${tenant}/client/settings/business-hours`;
+
+const updateCompanyProfileUrl = () =>
+  `${getApiBase()}/${tenant}/client/settings/update`;
 
 export const settingsService = {
-  async getCompanyDetails() {
-    const { data } = await instance.get<{ data: CompanyFormData }>(
+  async getCompanyDetails(): Promise<CompanyDetailsApiResponse> {
+    const { data } = await instance.get<{ data: CompanyDetailsApiResponse }>(
       companyProfileUrl(),
     );
     return data.data;
@@ -21,7 +29,7 @@ export const settingsService = {
     data: CompanyFormData,
   ): Promise<{ message?: string }> {
     const { data: res } = await instance.post(
-      `${companyProfileUrl()}?_method=PUT`,
+      `${updateCompanyProfileUrl()}?_method=PUT`,
       data,
     );
     return res.data;
@@ -56,7 +64,7 @@ export function useSetCompanyDetails(onError?: (error: any) => void | undefined,
     mutationFn: (data: CompanyFormData) =>
       settingsService.setCompanyDetails(data),
     onSuccess: () => {
-      toast.success(formatMessage({ id: "savedSucceefully" }));
+      toast.success(formatMessage({ id: "savedSuccessfully" }));
       onSuccess && onSuccess();
     },
     onError: (error: any) => {
@@ -77,7 +85,7 @@ export function useSetBusinessHours(onError?: (error: any) => void, onSuccess?: 
   return useMutation({
     mutationFn: (data: BusinessHours) => settingsService.setBusinessHours(data),
     onSuccess: () => {
-      toast.success(formatMessage({ id: "savedSucceefully" }));
+      toast.success(formatMessage({ id: "savedSuccessfully" }));
       onSuccess && onSuccess();
     },
     onError: (error: any) => {
