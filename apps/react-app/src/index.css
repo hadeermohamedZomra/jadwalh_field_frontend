@@ -288,7 +288,32 @@ body[dir="ltr"] {
     box-shadow: none !important;
   }
 
+  /* Pill radio: group wraps within container width; each option stays one line; allow height to grow when wrapped */
+  .syncfusion-pill-radio-single-line.syncfusion-pill-radio-group {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    align-items: flex-start;
+  }
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio + label,
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio + label .e-label {
+    white-space: nowrap !important;
+  }
+
   /* Syncfusion pill checkbox: hide box, style as pills; selected = light green + checkmark circle */
+  .syncfusion-pill-checkbox-option {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper {
     display: inline-flex !important;
     align-items: center !important;
@@ -298,6 +323,7 @@ body[dir="ltr"] {
     background: white !important;
     min-height: auto !important;
     position: relative !important;
+    white-space: nowrap !important;
     transition: border-color 0.15s, background-color 0.15s;
   }
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:hover {
@@ -313,6 +339,7 @@ body[dir="ltr"] {
     color: #374151 !important;
     font-size: 14px !important;
     font-weight: 500 !important;
+    white-space: nowrap !important;
   }
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked) {
     background: #dcfce7 !important;

@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useGoogleAuth } from '../../hooks/useGoogleAuth'
 import { SyncfusionButton } from '@jadwalh-field/ui'
+import { loadRegistrationFromStorage } from '../../store/registration.slice'
+
+const REGISTER_STEP_ROUTES: Record<number, string> = {
+  4: '/register/business',
+  5: '/register/company-size',
+  6: '/register/goals',
+  7: '/register/focus',
+  8: '/register/referral',
+}
 
 interface LoginOptionsProps {
   isRegister: boolean
@@ -14,6 +23,15 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
   const [error, setError] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const { handleGoogleAuth } = useGoogleAuth(isRegister, setError, setErrorMessage)
+
+  useEffect(() => {
+    if (!isRegister) return
+    const progress = loadRegistrationFromStorage()
+    if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
+      const route = REGISTER_STEP_ROUTES[progress.currentStep]
+      if (route) navigate(route, { replace: true })
+    }
+  }, [isRegister, navigate])
 
   const loginPath = '/login'
   const registerPath = '/register'
