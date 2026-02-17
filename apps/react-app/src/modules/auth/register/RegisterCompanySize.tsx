@@ -16,7 +16,6 @@ interface FormData {
   years_in_business: string
 }
 
-
 export function RegisterCompanySize() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
@@ -41,33 +40,29 @@ export function RegisterCompanySize() {
       years_in_business: registration.yearsInBusiness,
     },
   })
-  const { control, handleSubmit, formState: { errors, isValid }, clearErrors, watch } = methods
-  const formValues = watch()
+  const { control, handleSubmit, formState: { errors, isValid }, clearErrors } = methods
+
   useEffect(() => {
-    console.log('[RegisterCompanySize] current step form values:', formValues)
-    console.log('[RegisterCompanySize] full registration (all steps):', registration)
-  }, [formValues, registration])
+    dispatch(setRegistrationData({ currentStep: 5 }))
+  }, [dispatch])
 
   const employeeCountEnum = enumsData?.enums?.employee_count_enum
-  const companySizeOptions = employeeCountEnum?.map(
+  const companySizeOptions = (employeeCountEnum ?? []).map(
     (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
   )
   const businessYearEnum = enumsData?.enums?.business_year_enum
-  const yearsOptions = businessYearEnum?.map(
+  const yearsOptions = (businessYearEnum ?? []).map(
     (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
   )
 
   const onSubmit = (data: FormData) => {
-    const nextRegistration = { ...registration, companySize: data.company_size, yearsInBusiness: data.years_in_business }
-    console.log('[RegisterCompanySize] step 4 form payload:', data)
-    console.log('[RegisterCompanySize] full registration after this step:', nextRegistration)
     dispatch(setRegistrationData({ companySize: data.company_size, yearsInBusiness: data.years_in_business }))
     // TODO: replace with real API when endpoints are ready
     navigate('/register/goals')
   }
 
   return (
-    <div className="flex flex-col gap-6 w-full text-start">
+    <div className="flex flex-col gap-6 w-full min-w-0 text-start">
       <RegisterStepper currentStep={4} />
       <div className="flex items-center gap-3">
         <AuthBackButton to="/register/business" />
@@ -76,12 +71,12 @@ export function RegisterCompanySize() {
         </h2>
       </div>
       <p className="text-sm text-gray-600">
-        {formatMessage({ id: 'auth.lawnCareDescription' })}
+        {formatMessage({ id: 'auth.companySizeDescription' })}
       </p>
 
       <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6">
-          <div>
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-6 min-w-0 w-full">
+          <div className="min-w-0 w-full">
             <p className="text-sm font-medium text-gray-700 mb-2">
               {formatMessage({ id: 'auth.howManyPeople' })}
             </p>
@@ -96,13 +91,14 @@ export function RegisterCompanySize() {
                   options={companySizeOptions}
                   change={field.onChange}
                   onFocus={() => clearErrors('company_size')}
+                  className="syncfusion-pill-radio-single-line"
                 />
               )}
             />
             <ErrorMessage errors={errors} name="company_size" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
           </div>
 
-          <div>
+          <div className="min-w-0 w-full">
             <p className="text-sm font-medium text-gray-700 mb-2">
               {formatMessage({ id: 'auth.howManyYears' })}
             </p>
@@ -117,6 +113,7 @@ export function RegisterCompanySize() {
                   options={yearsOptions}
                   change={field.onChange}
                   onFocus={() => clearErrors('years_in_business')}
+                  className="syncfusion-pill-radio-single-line"
                 />
               )}
             />

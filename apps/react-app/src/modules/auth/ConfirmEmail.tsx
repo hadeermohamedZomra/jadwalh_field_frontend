@@ -10,7 +10,16 @@ import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwal
 import { RegisterStepper } from './register/RegisterStepper'
 import { AuthBackButton } from './AuthBackButton'
 import { setAuth } from '../../store/auth.slice'
+import { loadRegistrationFromStorage } from '../../store/registration.slice'
 import { useEffect, useState } from 'react'
+
+const STEP_ROUTES: Record<number, string> = {
+  4: '/register/business',
+  5: '/register/company-size',
+  6: '/register/goals',
+  7: '/register/focus',
+  8: '/register/referral',
+}
 
 interface ConfirmEmailProps {
   isRegister: boolean
@@ -43,7 +52,14 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
         navigate(`/i/${data.data.invitation_code}`)
         return
       }
-      // TODO: when profile endpoint exists, call it here and dispatch setUser(profile)
+      const progress = loadRegistrationFromStorage()
+      if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
+        const route = STEP_ROUTES[progress.currentStep]
+        if (route) {
+          navigate(route)
+          return
+        }
+      }
       if (isRegister) navigate('/register/business')
       else navigate('/')
     },

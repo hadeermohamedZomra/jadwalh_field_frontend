@@ -39,6 +39,7 @@ export function SyncfusionPillCheckbox({
   return (
     <div
       className={`syncfusion-pill-checkbox-group flex flex-wrap gap-2 font-sans ${className}`}
+      style={{ display: 'flex', flexWrap: 'wrap', minWidth: 0, width: '100%', maxWidth: '100%', boxSizing: 'border-box' }}
       onFocus={onFocus}
       role="group"
       aria-label="Select all that apply"

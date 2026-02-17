@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import instance from '../lib/axios-instance'
 import { clearAuth } from '../store/auth.slice'
+import { resetRegistration } from '../store/registration.slice'
 import { setAuthToken, getAuthToken, setAuthTenant, getAuthTenant, removeAuthToken, removeAuthTenant } from '@jadwalh-field/utils'
 import type {
   SignInInputs,
@@ -131,6 +132,20 @@ export const authService = {
     return data
   },
 
+  /**
+   * Check if workspace/tenant setup is complete (polled after submitBusinessProfile).
+   * GET {{url}}/:tenant/client/workspace-status
+   */
+  async checkWorkspaceStatus(): Promise<{ is_ready: boolean }> {
+    const tenant = getAuthTenant()
+    if (!tenant) {
+      throw new Error('No tenant found. Complete verify OTP first.')
+    }
+    const url = `${getAuthApiBase()}/${tenant}/client/workspace-status`
+    const { data } = await instance.get<{ is_ready: boolean }>(url)
+    return data
+  },
+
   /** Clear token and tenant locally (no logout endpoint). */
   async logout(): Promise<void> {
     removeAuthToken()
@@ -160,6 +175,7 @@ export function useLogout() {
     mutationFn: authService.logout,
     onSuccess: () => {
       dispatch(clearAuth())
+      dispatch(resetRegistration())
       queryClient.clear()
       navigate('/login')
     },
