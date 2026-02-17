@@ -209,7 +209,7 @@ export interface TeamMember {
   province: string
   short_address: string | null
   invitation_language: string
-  schedules: unknown[]
+  schedules: ApiScheduleDay[]
 }
 
 export interface AddTeamMemberDto {
@@ -224,6 +224,54 @@ export interface AddTeamMemberDto {
   province: string
   short_address: string
   image?: File
+}
+
+export interface EditTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_code: string
+  phone_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
+  remove_image?: boolean
+}
+
+// Schedule types (API contract)
+
+// GET response: array of day objects
+export interface ApiScheduleDay {
+  day: string
+  is_open: number
+  start: string | null
+  end: string | null
+}
+
+export type ApiScheduleResponse = ApiScheduleDay[]
+
+// PUT body: keyed object with boolean is_open
+export interface ApiScheduleDayWrite {
+  is_open: boolean
+  start: string | null
+  end: string | null
+}
+
+export interface ApiScheduleWrite {
+  sunday: ApiScheduleDayWrite
+  monday: ApiScheduleDayWrite
+  tuesday: ApiScheduleDayWrite
+  wednesday: ApiScheduleDayWrite
+  thursday: ApiScheduleDayWrite
+  friday: ApiScheduleDayWrite
+  saturday: ApiScheduleDayWrite
+}
+
+export interface UpdateScheduleDto extends ApiScheduleWrite {
+  _method: "put"
 }
 
 
