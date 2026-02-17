@@ -176,8 +176,10 @@ export function useGoogleAuth(
           last_name: userInfo.family_name ?? '',
         }
         if (isRegister) {
+          // Mirror main-app: only store Google data and redirect to signup form
+          // so user can enter phone number; do NOT call registerWithGoogle here
           dispatch(setGoogleData(payload))
-          await mutateAsync(payload as GoogleAuthInputs)
+          navigateWithSavedParams('/register/email')
         } else {
           await mutateAsync({
             ...payload,
@@ -189,7 +191,7 @@ export function useGoogleAuth(
 
       fetchTokens()
     }
-  }, [GOOGLE_REDIRECT_URI, isRegister, dispatch])
+  }, [isRegister, dispatch, navigate])
 
   return { handleGoogleAuth }
 }

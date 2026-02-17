@@ -73,7 +73,12 @@ export function PhoneInput({
   return (
     <div className={className}>
       {label && <FormLabel>{label}</FormLabel>}
-      <div className="flex gap-2">
+      {/* Inputs always LTR: phone code on the left, phone number on the right */}
+      <div
+        className="flex gap-2"
+        dir="ltr"
+        style={{ direction: 'ltr', flexDirection: 'row' }}
+      >
         <div style={{ width: 140, minWidth: 140 }}>
           <SyncfusionSelect
             value={countryCode}
