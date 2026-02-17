@@ -156,7 +156,7 @@
   "auth.needHelp": "We are here to help you.",
   "auth.contactUs": "Contact us",
   "auth.tellUsAboutBusiness": "Tell us about your business",
-  "auth.businessDescription": "Your company name, industry, and website help us tailor Jobber by pulling in reviews and images to showcase your business. We'll only use this information to personalize your experience.",
+  "auth.businessDescription": "Your company name, industry, and website help us tailor Field by pulling in reviews and images to showcase your business. We'll only use this information to personalize your experience.",
   "auth.companyName": "Company name",
   "auth.companyNameRequired": "Please fill in the name of your company",
   "auth.searchByIndustry": "Search by industry",
@@ -167,6 +167,7 @@
   "auth.businessAtGlance": "Your {industry} business at a glance",
   "auth.businessAtGlanceGeneric": "Your business at a glance",
   "auth.lawnCareDescription": "We use this information to suggest the right tools and workflows for your team, helping you streamline tasks and improve efficiency.",
+  "auth.companySizeDescription": "We use this information to suggest the right tools and workflows for your team, helping you streamline tasks and improve efficiency.",
   "auth.howManyPeople": "How many people work at your company (including you)?",
   "auth.pleaseChooseOption": "Please choose an option",
   "auth.companySizeRequired": "Please select how many people work at your company",
@@ -182,8 +183,8 @@
   "auth.yearsInBusiness.3_5": "3-5 years",
   "auth.yearsInBusiness.6_10": "6-10 years",
   "auth.yearsInBusiness.10_plus": "10+ years",
-  "auth.goalsTitle": "{name}, let's get Jobber working for you",
-  "auth.goalsDescription": "Tell us what's top of mind so we can tailor Jobber to your needs.",
+  "auth.goalsTitle": "{name}, let's get Field working for you",
+  "auth.goalsDescription": "Tell us what's top of mind so we can tailor Field to your needs.",
   "auth.selectOptionToContinue": "Select an option to continue. You can change this later.",
   "auth.goal.professional_look": "I want my business to look as professional as my work",
   "auth.goal.in_control": "I want to feel in control, not like my business is running me",
@@ -214,5 +215,7 @@
   "settings.name": "Name",
   "settings.emailAddress": "Email address",
   "settings.lastLogin": "Last login",
-  "settings.more": "More"
+  "settings.more": "More",
+  "workspace.creating": "Creating your workspace…",
+  "workspace.trustedBy": "Field is trusted by service professionals"
 }
