@@ -8,8 +8,6 @@ import { useMediaQuery } from "usehooks-ts";
 import { useCountries } from "@/services/auth-service";
 import { useGetTimezone, useGetEnums } from "@/services/global-service";
 
-
-
 const dateFormatOptions = [
   { value: "MMM D, YYYY", text: "Jan 31, 2026" },
   { value: "DD/MM/YYYY", text: "31/01/2026" },
@@ -41,11 +39,10 @@ export function RegionalDetails({
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const { data: countriesList } = useCountries();
   const { data: timezonesList } = useGetTimezone();
-  const enums  : any= useGetEnums();
+  const enums: any = useGetEnums();
 
+  console.log(enums, "enums");
 
-  console.log(enums,"enums");
-    
   const {
     control,
     formState: { errors: formErrors },
@@ -69,12 +66,14 @@ export function RegionalDetails({
             rules={{ required: formatMessage({ id: "requiredField" }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={countriesList?.map((c) => ({
-                  value: c.code_alpha_2 ?? String(c.id),
-                  text: c.name,
-                })) ?? []}
+                dataSource={
+                  countriesList?.map((c) => ({
+                    value: c.code_alpha_2 ?? String(c.id),
+                    text: c.name,
+                  })) ?? []
+                }
                 label={formatMessage({ id: "settings.country" })}
-                placeholder={''}
+                placeholder={""}
                 id="country"
                 fields={{ text: "text", value: "value" }}
                 value={field.value}
@@ -101,13 +100,15 @@ export function RegionalDetails({
             rules={{ required: formatMessage({ id: "requiredField" }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={timezonesList?.map((tz) => ({
-                  value: tz.code,
-                  text: tz.name,
-                })) ?? []}
+                dataSource={
+                  timezonesList?.map((tz) => ({
+                    value: tz.code,
+                    text: tz.label,
+                  })) ?? []
+                }
                 label={formatMessage({ id: "settings.timezone" })}
                 id="timezone"
-                placeholder={''}
+                placeholder={""}
                 fields={{ text: "text", value: "value" }}
                 value={field.value}
                 change={(e) => {
@@ -133,16 +134,21 @@ export function RegionalDetails({
             control={control}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={typeof enums?.date_format_enums === "object" && enums.date_format_enums !== null
-                  ? Object.entries(enums.date_format_enums).map(([text, value]) => ({
-                      value: value as string,
-                      text: value as string,
-                    }))
-                  : []}
+                dataSource={
+                  typeof enums?.date_format_enums === "object" &&
+                  enums.date_format_enums !== null
+                    ? Object.entries(enums.date_format_enums).map(
+                        ([text, value]) => ({
+                          value: value as string,
+                          text: value as string,
+                        }),
+                      )
+                    : []
+                }
                 fields={{ text: "text", value: "value" }}
                 value={field.value}
                 id="date_format"
-                placeholder={''}
+                placeholder={""}
                 label={formatMessage({ id: "settings.dateFormat" })}
                 change={(e) => {
                   field.onChange((e as { value?: string })?.value ?? "");
@@ -164,16 +170,22 @@ export function RegionalDetails({
           <Controller
             name="time_format"
             control={control}
+            rules={{ required: formatMessage({ id: "requiredField" }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={typeof enums?.time_format_enums === "object" && enums.time_format_enums !== null
-                  ? Object.entries(enums.time_format_enums).map(([text, value]) => ({
-                      value: value as string,
-                      text: value as string,
-                    }))
-                  : []}
+                dataSource={
+                  typeof enums?.time_format_enums === "object" &&
+                  enums.time_format_enums !== null
+                    ? Object.entries(enums.time_format_enums).map(
+                        ([text, value]) => ({
+                          value: value as string,
+                          text: value as string,
+                        }),
+                      )
+                    : []
+                }
                 id="time_format"
-                placeholder={''}
+                placeholder={""}
                 label={formatMessage({ id: "settings.timeFormat" })}
                 fields={{ text: "text", value: "value" }}
                 value={field.value}
@@ -196,16 +208,20 @@ export function RegionalDetails({
           <Controller
             name="first_day_of_week"
             control={control}
+            rules={{ required: formatMessage({ id: "requiredField" }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={typeof enums?.day_enums === "object" && enums.day_enums !== null
-                  ? Object.entries(enums.day_enums).map(([text, value]) => ({
-                      value: value as string,
-                      text,
-                    }))
-                  : []}
+                dataSource={
+                  typeof enums?.day_enums === "object" &&
+                  enums.day_enums !== null
+                    ? Object.entries(enums.day_enums).map(([text, value]) => ({
+                        value: text as string,
+                        text,
+                      }))
+                    : []
+                }
                 id="first_day_of_week"
-                placeholder={''}
+                placeholder={""}
                 label={formatMessage({ id: "settings.firstDayOfWeek" })}
                 fields={{ text: "text", value: "value" }}
                 value={field.value}

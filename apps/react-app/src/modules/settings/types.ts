@@ -39,8 +39,8 @@ export interface FormErrors {
 
 export interface CompanyFormData {
   company_name: string;
-  phone_code: string;
-  phone_number: string;
+  phone_country_code: string;
+  phone_national_number: string;
   email: string;
   address_title: string;
   street_1: string;

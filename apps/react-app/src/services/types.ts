@@ -167,8 +167,8 @@ export interface Country {
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string
-    phone_code: string
-    phone_number: string
+    phone_country_code: string
+    phone_national_number: string
     email: string
     address_title: string
     street_1: string
@@ -187,20 +187,24 @@ export interface CompanyDetailsApiResponse {
 
 /** Flat form data (for form state and submit payload) */
 export interface CompanyFormData {
-  company_name: string
-  phone_code: string
-  phone_number: string
-  email: string
-  address_title: string
-  street_1: string
-  city: string
-  province: string
-  short_address: string
-  country: string
-  timezone: string
-  date_format: string
-  time_format: string
-  first_day_of_week: string
+  company_profile: {
+    company_name: string
+    phone_country_code: string
+    phone_national_number: string
+    email: string
+    address_title: string
+    street_1: string
+    city: string
+    province: string
+    short_address: string
+  }
+  regional_settings: {
+    country: string
+    timezone: string
+    date_format: string
+    time_format: string
+    first_day_of_week: string
+  }
 }
 
 
@@ -217,7 +221,7 @@ export interface BusinessHours {
 
 export interface Timezone {
   id: number
-  name: string
+  label: string
   code: string
 }
 

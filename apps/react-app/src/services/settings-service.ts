@@ -1,13 +1,18 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { BusinessHours, CompanyFormData, CompanyDetailsApiResponse } from "./types";
+import type {
+  BusinessHours,
+  CompanyFormData,
+  CompanyDetailsApiResponse,
+} from "./types";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
-const tenant = getAuthTenant()
+//const tenant = getAuthTenant()
+const tenant = "exampleTenant";
 if (!tenant) {
-  throw new Error('No tenant found. Complete verify OTP first.')
+  throw new Error("No tenant found. Complete verify OTP first.");
 }
 const companyProfileUrl = () =>
   `${getApiBase()}/${tenant}/client/settings/show`;
@@ -58,7 +63,10 @@ export function useGetCompanyDetails() {
   });
 }
 
-export function useSetCompanyDetails(onError?: (error: any) => void | undefined, onSuccess?: () => void | undefined) {
+export function useSetCompanyDetails(
+  onError?: (error: any) => void | undefined,
+  onSuccess?: () => void | undefined,
+) {
   const { formatMessage } = useIntl();
   return useMutation({
     mutationFn: (data: CompanyFormData) =>
@@ -76,11 +84,14 @@ export function useSetCompanyDetails(onError?: (error: any) => void | undefined,
 export function useGetBusinessHours() {
   return useQuery({
     queryKey: ["settings", "business-hours"],
-    queryFn: () => settingsService.getBusinessHours()
+    queryFn: () => settingsService.getBusinessHours(),
   });
 }
 
-export function useSetBusinessHours(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useSetBusinessHours(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   return useMutation({
     mutationFn: (data: BusinessHours) => settingsService.setBusinessHours(data),

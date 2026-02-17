@@ -74,11 +74,11 @@ export function CompanyDetailsTab({
           {/* Phone Number */}
           <div>
             <Controller
-              name="phone_code"
+              name="phone_country_code"
               control={control}
               render={({ field: codeField }) => (
                 <Controller
-                  name="phone_number"
+                  name="phone_national_number"
                   control={control}
                   rules={{
                     required: {
@@ -100,8 +100,8 @@ export function CompanyDetailsTab({
                       phoneNumber={numberField.value ?? ""}
                       onPhoneNumberChange={numberField.onChange}
                       numberPlaceholder={""}
-                      onNumberFocus={() => clearErrors("phone_number")}
-                      error={!!formErrors.phone_number}
+                      onNumberFocus={() => clearErrors("phone_national_number")}
+                      error={!!formErrors.phone_national_number}
                     />
                   )}
                 />
@@ -109,7 +109,7 @@ export function CompanyDetailsTab({
             />
             <ErrorMessage
               errors={formErrors}
-              name="phone_number"
+              name="phone_national_number"
               render={({ message }) => (
                 <FieldErrorMessage message={message} className="mt-1" />
               )}

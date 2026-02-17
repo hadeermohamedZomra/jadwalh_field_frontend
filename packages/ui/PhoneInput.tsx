@@ -34,13 +34,6 @@ export interface PhoneInputProps {
   onNumberFocus?: () => void;
 }
 
-const DEFAULT_COUNTRY_OPTIONS: SelectOption[] = [
-  { value: "+20", text: "Egypt (+20)" },
-  { value: "+966", text: "Saudi Arabia (+966)" },
-  { value: "+971", text: "UAE (+971)" },
-  { value: "+965", text: "Kuwait (+965)" },
-  { value: "+962", text: "Jordan (+962)" },
-];
 
 /**
  * Phone input: country code dropdown + number field.
@@ -80,6 +73,7 @@ export function PhoneInput({
       value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
       text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
     })) ?? [];
+  
   return (
     <div className={className}>
       {label && <FormLabel>{label}</FormLabel>}

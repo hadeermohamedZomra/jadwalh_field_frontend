@@ -12,7 +12,10 @@ import { CompanyDetailsTab } from "./CompanyDetailsTab";
 import { BusinessHoursTab } from "./BusinessHoursTab";
 import type { CompanyFormData, FormErrors, BusinessHours } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
-import { useGetEnums } from "@/services/global-service";
+import {
+  getBackendErrorMessage,
+  setFormErrorsFromBackend,
+} from "@/utils/form-errors";
 
 interface CompanyProfileProps {
   onRegisterSave?: (saveFn: () => Promise<void>) => void;
@@ -29,8 +32,8 @@ export default function CompanyProfile({
 
   const [formData, setFormData] = useState<CompanyFormData>({
     company_name: "",
-    phone_code: "+1",
-    phone_number: "",
+    phone_country_code: "+1",
+    phone_national_number: "",
     email: "",
     address_title: "",
     street_1: "",
@@ -54,32 +57,33 @@ export default function CompanyProfile({
     saturday: { is_open: 0, start: null, end: null },
   });
 
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors] = useState<FormErrors>({});
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
 
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
-    phone_code: companyDetailsData?.company_profile?.phone_code ?? "+20",
-    phone_number: companyDetailsData?.company_profile?.phone_number ?? "",
+    phone_country_code:
+      companyDetailsData?.company_profile?.phone_country_code ?? "+20",
+    phone_national_number:
+      companyDetailsData?.company_profile?.phone_national_number ?? "",
     email: companyDetailsData?.company_profile?.email ?? "",
     address_title: companyDetailsData?.company_profile?.address_title ?? "",
     street_1: companyDetailsData?.company_profile?.street_1 ?? "",
     city: companyDetailsData?.company_profile?.city ?? "",
     province: companyDetailsData?.company_profile?.province ?? "",
     short_address: companyDetailsData?.company_profile?.short_address ?? "",
-    country: companyDetailsData?.regional_settings?.country ?? "eg",
-    timezone: companyDetailsData?.regional_settings?.timezone ?? "Africa/Cairo",
-    date_format:
-      companyDetailsData?.regional_settings?.date_format ?? "MMM D, YYYY",
-    time_format: companyDetailsData?.regional_settings?.time_format ?? "12",
+    country: companyDetailsData?.regional_settings?.country ?? "",
+    timezone: companyDetailsData?.regional_settings?.timezone ?? "",
+    date_format: companyDetailsData?.regional_settings?.date_format ?? "",
+    time_format: companyDetailsData?.regional_settings?.time_format ?? "",
     first_day_of_week:
-      companyDetailsData?.regional_settings?.first_day_of_week ?? "0",
+      companyDetailsData?.regional_settings?.first_day_of_week ?? "",
   };
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
-  const { handleSubmit, reset } = methods;
+  const { handleSubmit, reset, setError, clearErrors } = methods;
 
   useEffect(() => {
     if (!isCompanyDetailsLoading && companyDetailsData) {
@@ -88,8 +92,27 @@ export default function CompanyProfile({
   }, [companyDetailsData, isCompanyDetailsLoading, reset]);
 
   const { mutateAsync: saveCompanyDetails } = useSetCompanyDetails(
-    (error: any) => {
-      toast.error(formatMessage({ id: "settings.companyDetailsSaveFailed" }));
+    (error: unknown) => {
+      const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
+        error,
+        setError,
+        keyPrefixesToStrip: ["company_profile.", "regional_settings."],
+      });
+
+      if (hasFieldErrors) {
+        document
+          .querySelector(".syncfusion-input-has-error, .syncfusion-select-has-error")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const fallbackMessage = getBackendErrorMessage(error);
+      if (fallbackMessage) {
+        toast.error(fallbackMessage);
+        return;
+      }
+
+      toast.error(formatMessage({ id: "auth.errorGeneric" }));
     },
   );
 
@@ -98,7 +121,29 @@ export default function CompanyProfile({
   }, []);
 
   const onSubmit = async (data: CompanyProfileFormData) => {
-    await saveCompanyDetails(data);
+    clearErrors();
+    const savedData = {
+      company_profile: {
+        company_name: data.company_name,
+        phone_country_code: data.phone_country_code,
+        phone_national_number: data.phone_national_number,
+        email: data.email,
+        address_title: data.address_title,
+        street_1: data.street_1,
+        city: data.city,
+        province: data.province,
+        short_address: data.short_address,
+        is_short_address_verified: false,
+      },
+      regional_settings: {
+        country: data.country,
+        timezone: data.timezone,
+        date_format: data.date_format,
+        time_format: data.time_format,
+        first_day_of_week: data.first_day_of_week,
+      },
+    };
+    await saveCompanyDetails(savedData);
   };
 
   const saveFromParent = useCallback(async () => {
