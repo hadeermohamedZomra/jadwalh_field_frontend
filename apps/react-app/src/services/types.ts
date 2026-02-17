@@ -95,16 +95,14 @@ export interface GoogleLoginInputs {
   google_id: string
 }
 
+/** Same field names as SignupPayload for first_name, last_name, email, phone. */
 export interface GoogleAuthInputs {
   first_name: string
   last_name: string
   email: string
   google_id: string
-  access_token: string
-  refresh_token: string
-  expire_token: string
-  phone_code?: string
-  phone_number?: string
+  phone_country_code?: string
+  phone_national_number?: string
 }
 
 // Registration step update payloads (PUT after initial POST)
@@ -191,6 +189,41 @@ export interface BusinessHours {
   thursday: { is_open: number, start: string | null, end: string | null }
   friday: { is_open: number, start: string | null, end: string | null }
   saturday: { is_open: number, start: string | null, end: string | null }
+}
+
+// Team management types
+export interface TeamMember {
+  id: number
+  first_name: string
+  last_name: string
+  full_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  image_url: string | null
+  role: string
+  status: number
+  status_label: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string | null
+  invitation_language: string
+  schedules: unknown[]
+}
+
+export interface AddTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
 }
 
 

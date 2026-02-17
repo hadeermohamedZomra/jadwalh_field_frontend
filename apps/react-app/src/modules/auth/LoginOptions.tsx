@@ -35,7 +35,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
       </p>
 
       {error && (
-        <p className="text-sm text-gray-700">
+        <p className="text-sm text-red-600" role="alert">
           {errorMessage}
         </p>
       )}
