@@ -18,7 +18,10 @@ interface TeamManagementListProps {
     onEditMember?: (member: TeamMember) => void;
 }
 
-export default function TeamManagementList({ onAddNew, onEditMember }: TeamManagementListProps) {
+export default function TeamManagementList({
+    onAddNew,
+    onEditMember,
+}: TeamManagementListProps) {
     const { formatMessage } = useIntl();
     const isMobile = useMediaQuery("(max-width: 1000px)");
     const [searchQuery, setSearchQuery] = useState("");
@@ -30,8 +33,6 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
     const teamMembers: TeamMember[] = data?.data ?? [];
 
     const handleAddNew = () => {
-        // TODO: Implement add new user modal/form
-        console.log("Add new user");
         onAddNew?.();
     };
 
@@ -39,9 +40,6 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
         onEditMember?.(member);
     };
 
-    const nameTemplate = (props: TeamMember) => (
-        <div>
-            <div>{props.full_name}</div>
     const nameTemplate = (props: any) => (
         <div
             className="cursor-pointer"
@@ -50,7 +48,7 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
                 if (member) handleMemberClick(member);
             }}
         >
-            <div>{props.name}</div>
+            <div>{props.full_name}</div>
             <div>{props.role}</div>
         </div>
     );
@@ -60,7 +58,9 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
     };
 
     return (
-        <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}>
+        <div
+            className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}
+        >
             {/* Title Bar */}
             <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
                 <h2 className="text-lg font-medium text-[#111827] py-[12px]">
@@ -126,7 +126,9 @@ export default function TeamManagementList({ onAddNew, onEditMember }: TeamManag
                             <ColumnsDirective>
                                 <ColumnDirective
                                     field="full_name"
-                                    headerText={formatMessage({ id: "settings.name" })}
+                                    headerText={formatMessage({
+                                        id: "settings.name",
+                                    })}
                                     width="150"
                                     template={nameTemplate}
                                 />

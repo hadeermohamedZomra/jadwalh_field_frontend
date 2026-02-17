@@ -38,22 +38,22 @@ export const PERMISSION_OPTIONS: {
   descId: string;
 }[] = [
   {
-    value: "limited_worker",
+    value: "Limited Worker",
     labelId: "addMember.limitedWorker",
     descId: "addMember.limitedWorkerDesc",
   },
   {
-    value: "worker",
+    value: "Worker",
     labelId: "addMember.worker",
     descId: "addMember.workerDesc",
   },
   {
-    value: "dispatcher",
+    value: "Dispatcher",
     labelId: "addMember.dispatcher",
     descId: "addMember.dispatcherDesc",
   },
   {
-    value: "manager",
+    value: "Manager",
     labelId: "addMember.manager",
     descId: "addMember.managerDesc",
   },

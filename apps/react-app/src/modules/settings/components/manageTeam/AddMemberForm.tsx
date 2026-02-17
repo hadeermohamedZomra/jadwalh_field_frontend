@@ -1,8 +1,7 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { toast } from "react-toastify";
 import { HiMiniArrowRight, HiMiniArrowLeft } from "react-icons/hi2";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 import {
@@ -15,6 +14,13 @@ import {
     Modal,
 } from "@jadwalh-field/ui";
 import { useCountries } from "@/services/auth-service";
+import {
+    useAddTeamMember,
+    useEditTeamMember,
+    useDeactivateUser,
+    useGetUserSchedule,
+    useUpdateUserSchedule,
+} from "@/services/team-service";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useMediaQuery } from "usehooks-ts";
 import { EditScheduleModal } from "./EditScheduleModal";
@@ -24,6 +30,7 @@ import type {
     DaySchedule,
     TeamMemberDetail,
 } from "../../types";
+import type { ApiScheduleResponse, ApiScheduleWrite } from "@/services/types";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import {
     DAY_KEYS,
@@ -31,6 +38,55 @@ import {
     DEFAULT_MEMBER_SCHEDULE,
     PERMISSION_OPTIONS,
 } from "../../constants";
+
+const DEFAULT_DAY_CLOSED: DaySchedule = { is_open: 0, start: null, end: null };
+
+const stripSeconds = (t: string | null): string | null =>
+    t ? t.slice(0, 5) : null;
+
+function apiScheduleToLocal(api: ApiScheduleResponse): MemberSchedule {
+    const base: MemberSchedule = {
+        sunday: { ...DEFAULT_DAY_CLOSED },
+        monday: { ...DEFAULT_DAY_CLOSED },
+        tuesday: { ...DEFAULT_DAY_CLOSED },
+        wednesday: { ...DEFAULT_DAY_CLOSED },
+        thursday: { ...DEFAULT_DAY_CLOSED },
+        friday: { ...DEFAULT_DAY_CLOSED },
+        saturday: { ...DEFAULT_DAY_CLOSED },
+    };
+    for (const entry of api) {
+        const key = entry.day as keyof MemberSchedule;
+        if (key in base) {
+            base[key] = {
+                is_open: entry.is_open ? 1 : 0,
+                start: stripSeconds(entry.start),
+                end: stripSeconds(entry.end),
+            };
+        }
+    }
+    return base;
+}
+
+function isValidApiSchedule(data: unknown): data is ApiScheduleResponse {
+    return Array.isArray(data) && data.length > 0 && "day" in data[0];
+}
+
+function localScheduleToApi(local: MemberSchedule): ApiScheduleWrite {
+    const convert = (day: DaySchedule) => ({
+        is_open: day.is_open === 1,
+        start: day.start,
+        end: day.end,
+    });
+    return {
+        sunday: convert(local.sunday),
+        monday: convert(local.monday),
+        tuesday: convert(local.tuesday),
+        wednesday: convert(local.wednesday),
+        thursday: convert(local.thursday),
+        friday: convert(local.friday),
+        saturday: convert(local.saturday),
+    };
+}
 
 function toPlusCode(raw: string): string {
     if (!raw) return "+1";
@@ -57,6 +113,11 @@ export function AddMemberForm({
     const isRTL = locale === "ar";
     const isMobile = useMediaQuery("(max-width: 1000px)");
 
+    const addMemberMutation = useAddTeamMember();
+    const editMemberMutation = useEditTeamMember();
+    const deactivateMutation = useDeactivateUser(onBack);
+    const updateScheduleMutation = useUpdateUserSchedule();
+
     const { data: countriesList } = useCountries();
     const countryOptions =
         countriesList?.map((c) => ({
@@ -69,17 +130,23 @@ export function AddMemberForm({
     const isEditMode = mode === "edit";
     const isOwner = memberData?.isOwner ?? false;
 
+    const { data: apiSchedule } = useGetUserSchedule(
+        isEditMode ? memberData?.id ?? null : null,
+    );
+
     const initialSchedule =
         isEditMode && memberData?.schedule
             ? memberData.schedule
             : DEFAULT_MEMBER_SCHEDULE;
 
     const [schedule, setSchedule] = useState<MemberSchedule>(initialSchedule);
+    const [isScheduleHydrated, setIsScheduleHydrated] = useState(!isEditMode);
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
     const [photoPreview, setPhotoPreview] = useState<string | null>(
         memberData?.photo_url ?? null,
     );
     const [photoError, setPhotoError] = useState<string | null>(null);
+    const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
     const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
     const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -96,7 +163,7 @@ export function AddMemberForm({
             province: memberData?.province ?? "",
             short_address: memberData?.short_address ?? "",
             schedule: initialSchedule,
-            permission_level: memberData?.permission_level ?? "limited_worker",
+            permission_level: memberData?.permission_level ?? "Limited Worker",
             reassign_invoice_reminders:
                 memberData?.reassign_invoice_reminders ?? false,
             surveys_opt_in: memberData?.surveys_opt_in ?? false,
@@ -119,6 +186,15 @@ export function AddMemberForm({
     const reassignInvoice = watch("reassign_invoice_reminders");
     const invitationLanguage = watch("invitation_language");
 
+    useEffect(() => {
+        if (apiSchedule && !isScheduleHydrated && isValidApiSchedule(apiSchedule)) {
+            const converted = apiScheduleToLocal(apiSchedule);
+            setSchedule(converted);
+            setValue("schedule", converted);
+            setIsScheduleHydrated(true);
+        }
+    }, [apiSchedule, isScheduleHydrated, setValue]);
+
     const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         setPhotoError(null);
@@ -130,6 +206,7 @@ export function AddMemberForm({
         }
 
         setValue("photo", file, { shouldDirty: true });
+        setIsPhotoRemoved(false);
         const reader = new FileReader();
         reader.onload = (ev) => setPhotoPreview(ev.target?.result as string);
         reader.readAsDataURL(file);
@@ -139,6 +216,7 @@ export function AddMemberForm({
         setValue("photo", null, { shouldDirty: true });
         setPhotoPreview(null);
         setPhotoError(null);
+        setIsPhotoRemoved(true);
         if (fileInputRef.current) fileInputRef.current.value = "";
     };
 
@@ -148,8 +226,8 @@ export function AddMemberForm({
         setIsScheduleModalOpen(false);
     };
 
-    const formatScheduleDisplay = (day: DaySchedule): string => {
-        if (!day.is_open) return formatMessage({ id: "addMember.unavailable" });
+    const formatScheduleDisplay = (day: DaySchedule | undefined): string => {
+        if (!day || !day.is_open) return formatMessage({ id: "addMember.unavailable" });
         if (day.start && day.end) return `${day.start} \u2013 ${day.end}`;
         return formatMessage({ id: "addMember.unavailable" });
     };
@@ -162,42 +240,106 @@ export function AddMemberForm({
         }
     };
 
-    const onSubmit = async (data: AddMemberFormData) => {
-        if (isEditMode) {
-            // TODO: Call API to update member
-            console.log("Update member:", memberData?.id, data);
-            toast.success(
-                formatMessage({ id: "editMember.userUpdatedSuccess" }),
+    const splitName = (fullName: string) => {
+        const parts = fullName.trim().split(/\s+/);
+        return {
+            first_name: parts[0] ?? "",
+            last_name: parts.slice(1).join(" ") || (parts[0] ?? ""),
+        };
+    };
+
+    const toApiRole = (level: string) =>
+        level.toLowerCase().replace(/\s+/g, "_");
+
+    const buildAddDto = (data: AddMemberFormData) => {
+        const { first_name, last_name } = splitName(data.full_name);
+        return {
+            first_name,
+            last_name,
+            email: data.email,
+            phone_country_code: data.phone_code,
+            phone_national_number: data.phone_number,
+            role: toApiRole(data.permission_level),
+            street_1: data.street_1,
+            city: data.city,
+            province: data.province,
+            short_address: data.short_address,
+            image: data.photo ?? undefined,
+        };
+    };
+
+    const buildEditDto = (data: AddMemberFormData) => {
+        const { first_name, last_name } = splitName(data.full_name);
+        return {
+            first_name,
+            last_name,
+            email: data.email,
+            phone_code: data.phone_code.replace("+", ""),
+            phone_number: data.phone_number,
+            role: toApiRole(data.permission_level),
+            street_1: data.street_1,
+            city: data.city,
+            province: data.province,
+            short_address: data.short_address,
+            image: data.photo ?? undefined,
+            remove_image: isPhotoRemoved,
+        };
+    };
+
+    const saveScheduleAndNavigate = (memberId: number, memberSchedule: MemberSchedule, afterSave?: () => void) => {
+        updateScheduleMutation.mutate(
+            { id: memberId, schedule: localScheduleToApi(memberSchedule) },
+            { onSettled: () => afterSave?.() },
+        );
+    };
+
+    const onSubmit = (data: AddMemberFormData) => {
+        if (isEditMode && memberData?.id) {
+            editMemberMutation.mutate(
+                { id: memberData.id, dto: buildEditDto(data) },
+                {
+                    onSuccess: () => {
+                        saveScheduleAndNavigate(memberData.id, schedule, onBack);
+                    },
+                },
             );
         } else {
-            // TODO: Call API to create member
-            console.log("Submit member:", data);
-            toast.success(
-                formatMessage({ id: "addMember.userAddedSuccess" }),
-            );
+            addMemberMutation.mutate(buildAddDto(data), {
+                onSuccess: (response: any) => {
+                    const newId = response?.data?.id;
+                    if (newId) {
+                        saveScheduleAndNavigate(newId, schedule, onBack);
+                    } else {
+                        onBack();
+                    }
+                },
+            });
         }
-        onBack();
     };
 
-    const onSubmitAndCreateAnother = async (data: AddMemberFormData) => {
-        // TODO: Call API to create member
-        console.log("Submit member:", data);
-        toast.success(formatMessage({ id: "addMember.userAddedSuccess" }));
-        reset();
-        setSchedule(DEFAULT_MEMBER_SCHEDULE);
-        setPhotoPreview(null);
-        setPhotoError(null);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+    const onSubmitAndCreateAnother = (data: AddMemberFormData) => {
+        addMemberMutation.mutate(buildAddDto(data), {
+            onSuccess: (response: any) => {
+                const newId = response?.data?.id;
+                if (newId) {
+                    saveScheduleAndNavigate(newId, schedule);
+                }
+                reset();
+                setSchedule(DEFAULT_MEMBER_SCHEDULE);
+                setPhotoPreview(null);
+                setPhotoError(null);
+                if (fileInputRef.current) fileInputRef.current.value = "";
+            },
+        });
     };
 
-    const handleDeactivate = async () => {
-        // TODO: Call API to deactivate member
-        console.log("Deactivate member:", memberData?.id);
-        toast.success(
-            formatMessage({ id: "editMember.deactivateSuccess" }),
-        );
-        setIsDeactivateModalOpen(false);
-        onBack();
+    const handleDeactivate = () => {
+        if (!memberData?.id) return;
+        deactivateMutation.mutate(memberData.id, {
+            onSuccess: () => {
+                setIsDeactivateModalOpen(false);
+            },
+        });
     };
 
     const scrollToFirstError = () => {
@@ -209,6 +351,11 @@ export function AddMemberForm({
                 ?.scrollIntoView({ behavior: "smooth", block: "center" });
         }, 100);
     };
+
+    const isSaving =
+        addMemberMutation.isPending ||
+        editMemberMutation.isPending ||
+        updateScheduleMutation.isPending;
 
     const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
@@ -269,7 +416,7 @@ export function AddMemberForm({
                                                     scrollToFirstError,
                                                 )()
                                             }
-                                            disabled={isScheduleModalOpen}
+                                            disabled={isScheduleModalOpen || isSaving}
                                         >
                                             {formatMessage({
                                                 id: "editMember.update",
@@ -286,7 +433,7 @@ export function AddMemberForm({
                                                     scrollToFirstError,
                                                 )()
                                             }
-                                            disabled={isScheduleModalOpen}
+                                            disabled={isScheduleModalOpen || isSaving}
                                         >
                                             {formatMessage({
                                                 id: "addMember.saveAndCreateAnother",
@@ -300,7 +447,7 @@ export function AddMemberForm({
                                                     scrollToFirstError,
                                                 )()
                                             }
-                                            disabled={isScheduleModalOpen}
+                                            disabled={isScheduleModalOpen || isSaving}
                                         >
                                             {formatMessage({
                                                 id: "addMember.saveUser",

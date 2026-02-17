@@ -56,8 +56,8 @@ export function BusinessHoursTab({
     }
   }, [businessHoursData])
 
-  const formatBusinessHours = (day: DaySchedule): string => {
-    if (!day.is_open) {
+  const formatBusinessHours = (day: DaySchedule | undefined): string => {
+    if (!day || !day.is_open) {
       return intl.formatMessage({ id: 'settings.closed' })
     }
     if (day.start && day.end) {
@@ -90,6 +90,7 @@ export function BusinessHoursTab({
   const handleSaveBusinessHours = () => {
     for (const dayKey of DAY_KEYS) {
       const day = modalBusinessHours[dayKey]
+      if (!day) continue
       if (day.is_open && day.start && day.end) {
         const [startH, startM] = day.start.split(':').map(Number)
         const [endH, endM] = day.end.split(':').map(Number)
@@ -306,7 +307,7 @@ export function BusinessHoursTab({
           >
             <div className="flex flex-col gap-4">
               {DAY_KEYS.map((dayKey) => {
-                const day = modalBusinessHours[dayKey]
+                const day = modalBusinessHours[dayKey] ?? { is_open: 0, start: null, end: null }
                 return (
                   <div key={dayKey} className="flex items-center gap-4">
                     <div className="flex items-center gap-4">
