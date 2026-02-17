@@ -9,55 +9,35 @@ import {
 import { FiPlus } from "react-icons/fi";
 import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import ActionMenu from "./ActionMenu";
-import type { TeamMember } from "../../types";
+import { useGetTeamMembers } from "@/services/team-service";
+import type { TeamMember } from "@/services/types";
 import "./teamManagementGrid.css";
-
-// Sample data - replace with actual data from API
-const SAMPLE_MEMBERS: TeamMember[] = [
-    {
-        id: "1",
-        name: "Mansour Ali",
-        role: "Account owner",
-        email: "mansour@gmail.com",
-        lastLogin: "Nov 14, 2025",
-        status: "active",
-    },
-    {
-        id: "2",
-        name: "احمد عبد الله",
-        role: "Project manager",
-        email: "ahmed@gmail.com",
-        lastLogin: "Nov 14, 2025",
-        status: "active",
-    },
-];
 
 export default function TeamManagementList() {
     const { formatMessage } = useIntl();
     const isMobile = useMediaQuery("(max-width: 1000px)");
     const [searchQuery, setSearchQuery] = useState("");
-    const [teamMembers] = useState<TeamMember[]>(SAMPLE_MEMBERS);
 
-    const filteredMembers = teamMembers.filter((member) =>
-        member.name.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
+    const { data, isLoading } = useGetTeamMembers({
+        search: searchQuery || undefined,
+    });
+
+    const teamMembers: TeamMember[] = data?.data ?? [];
 
     const handleAddNew = () => {
-        // TODO: Implement add new user functionality
+        // TODO: Implement add new user modal/form
         console.log("Add new user");
     };
 
-    const nameTemplate = (props: any) => (
+    const nameTemplate = (props: TeamMember) => (
         <div>
-            <div>{props.name}</div>
+            <div>{props.full_name}</div>
             <div>{props.role}</div>
         </div>
     );
 
-    const actionsTemplate = (props: any) => {
-        const member = teamMembers.find((m) => m.id === props.id);
-        if (!member) return null;
-        return <ActionMenu member={member} />;
+    const actionsTemplate = (props: TeamMember) => {
+        return <ActionMenu member={props} />;
     };
 
     return (
@@ -106,7 +86,11 @@ export default function TeamManagementList() {
                 </div>
             </div>
 
-            {filteredMembers.length === 0 ? (
+            {isLoading ? (
+                <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                    {formatMessage({ id: "loading" })}
+                </div>
+            ) : teamMembers.length === 0 ? (
                 <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
                     {formatMessage({ id: "settings.noResults" })}
                 </div>
@@ -115,14 +99,14 @@ export default function TeamManagementList() {
                     {/* Grid - Desktop */}
                     <div className="hidden sm:block overflow-x-auto">
                         <GridComponent
-                            dataSource={filteredMembers}
+                            dataSource={teamMembers}
                             allowSorting={true}
                             height="auto"
                             cssClass="team-management-grid"
                         >
                             <ColumnsDirective>
                                 <ColumnDirective
-                                    field="name"
+                                    field="full_name"
                                     headerText={formatMessage({ id: "settings.name" })}
                                     width="150"
                                     template={nameTemplate}
@@ -131,13 +115,6 @@ export default function TeamManagementList() {
                                     field="email"
                                     headerText={formatMessage({
                                         id: "settings.emailAddress",
-                                    })}
-                                    width="200"
-                                />
-                                <ColumnDirective
-                                    field="lastLogin"
-                                    headerText={formatMessage({
-                                        id: "settings.lastLogin",
                                     })}
                                     width="200"
                                 />
@@ -155,14 +132,14 @@ export default function TeamManagementList() {
 
                     {/* Card List - Mobile */}
                     <div className="sm:hidden divide-y divide-[#F3F4F6]">
-                        {filteredMembers.map((member) => (
+                        {teamMembers.map((member) => (
                             <div
                                 key={member.id}
                                 className="px-4 py-3 flex items-center justify-between gap-3"
                             >
                                 <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium text-[#111827] truncate">
-                                        {member.name}
+                                        {member.full_name}
                                     </div>
                                     <div className="text-xs text-[#6B7280] mt-0.5">
                                         {member.role}
@@ -171,8 +148,7 @@ export default function TeamManagementList() {
                                         {member.email}
                                     </div>
                                     <div className="text-xs text-[#9CA3AF] mt-0.5">
-                                        {formatMessage({ id: "settings.lastLogin" })}:{" "}
-                                        {member.lastLogin}
+                                        {member.status_label}
                                     </div>
                                 </div>
                                 <div className="shrink-0">
