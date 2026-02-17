@@ -306,5 +306,6 @@
     "editMember.userUpdatedSuccess": "تم تحديث المستخدم بنجاح",
     "editMember.deactivateConfirm": "إيقاف المستخدم؟",
     "editMember.deactivateConfirmDesc": "لن يتمكن هذا المستخدم من الوصول إلى الحساب بعد الآن. يمكنك إعادة تفعيله لاحقاً.",
-    "editMember.deactivateSuccess": "تم ايقاف المستخدم"
+    "editMember.deactivateSuccess": "تم ايقاف المستخدم",
+    "editMember.scheduleUpdateFailed": "فشل تحديث جدول العمل"
 }

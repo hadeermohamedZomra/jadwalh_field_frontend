@@ -298,5 +298,6 @@
   "editMember.userUpdatedSuccess": "User updated successfully",
   "editMember.deactivateConfirm": "Deactivate user?",
   "editMember.deactivateConfirmDesc": "This user will no longer be able to access the account. You can reactivate them later.",
-  "editMember.deactivateSuccess": "User has been deactivated"
+  "editMember.deactivateSuccess": "User has been deactivated",
+  "editMember.scheduleUpdateFailed": "Failed to update schedule"
 }
