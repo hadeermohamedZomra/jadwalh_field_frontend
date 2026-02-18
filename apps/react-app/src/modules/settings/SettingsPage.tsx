@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
-import type { TeamMember, TeamMemberDetail, PermissionLevel } from "./types";
+import type { TeamMember } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
 
@@ -18,7 +18,7 @@ export default function SettingsPage() {
 
   const [activeTab, setActiveTab] = useState("company-settings");
   const [isAddingMember, setIsAddingMember] = useState(false);
-  const [editingMember, setEditingMember] = useState<TeamMemberDetail | null>(null);
+  const [editingMemberId, setEditingMemberId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
   const companyProfileSaveRef = useRef<(() => Promise<void>) | null>(null);
   const navigate = useNavigate();
@@ -56,24 +56,7 @@ export default function SettingsPage() {
           <TeamManagementList
             onAddNew={() => setIsAddingMember(true)}
             onEditMember={(member: TeamMember) => {
-              const detail: TeamMemberDetail = {
-                ...member,
-                isOwner: member.role_value === "Account Owner",
-                full_name: member.full_name,
-                phone_code: member.phone_country_code ?? "+1",
-                phone_number: member.phone_national_number ?? "",
-                street_1: member.street_1 ?? "",
-                city: member.city ?? "",
-                province: member.province ?? "",
-                short_address: member.short_address ?? "",
-                schedule: null,
-                permission_level: String(member.role_key) as PermissionLevel,
-                reassign_invoice_reminders: !!member.reassign_incomplete_invoice_reminders,
-                surveys_opt_in: !!member.survey,
-                invitation_language: String(member.invitation_language_key),
-                photo_url: member.image_url ?? null,
-              };
-              setEditingMember(detail);
+              setEditingMemberId(member.id);
             }}
           />
         );
@@ -111,12 +94,12 @@ export default function SettingsPage() {
     return <AddMemberForm mode="add" onBack={() => setIsAddingMember(false)} />;
   }
 
-  if (editingMember) {
+  if (editingMemberId) {
     return (
       <AddMemberForm
         mode="edit"
-        memberData={editingMember}
-        onBack={() => setEditingMember(null)}
+        memberId={editingMemberId}
+        onBack={() => setEditingMemberId(null)}
       />
     );
   }

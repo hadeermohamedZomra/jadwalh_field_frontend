@@ -11,6 +11,7 @@ import { useCountries } from "@/services/auth-service";
 import {
     useAddTeamMember,
     useEditTeamMember,
+    useGetTeamMember,
     useDeactivateUser,
     useResendInvitation,
     useGetUserSchedule,
@@ -42,7 +43,7 @@ import { ConfirmationModals } from "./sections/ConfirmationModals";
 import type {
     AddMemberFormData,
     MemberSchedule,
-    TeamMemberDetail,
+    PermissionLevel,
 } from "../../types";
 import { setFormErrorsFromBackend } from "@/utils/form-errors";
 import "./addMemberForm.css";
@@ -50,17 +51,23 @@ import "./addMemberForm.css";
 interface AddMemberFormProps {
     onBack: () => void;
     mode?: "add" | "edit";
-    memberData?: TeamMemberDetail | null;
+    memberId?: number | null;
 }
 
 export function AddMemberForm({
     onBack,
     mode = "add",
-    memberData = null,
+    memberId = null,
 }: AddMemberFormProps) {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
     const isMobile = useMediaQuery("(max-width: 1000px)");
+
+    const isEditMode = mode === "edit";
+
+    const { data: memberData, isLoading: isMemberLoading } = useGetTeamMember(
+        isEditMode ? memberId : null,
+    );
 
     const addMemberMutation = useAddTeamMember();
     const editMemberMutation = useEditTeamMember();
@@ -77,47 +84,39 @@ export function AddMemberForm({
 
     const [defaultCountryCode] = useState(getBrowserDialCode);
 
-    const isEditMode = mode === "edit";
-    const isOwner = memberData?.isOwner ?? false;
+    const isOwner = memberData?.role_key === 1;
     const isInactive = (memberData?.status_key ?? 1) === 0;
 
     const { data: apiSchedule } = useGetUserSchedule(
-        isEditMode ? memberData?.id ?? null : null,
+        isEditMode ? memberId : null,
     );
 
-    const initialSchedule =
-        isEditMode && memberData?.schedule
-            ? memberData.schedule
-            : DEFAULT_MEMBER_SCHEDULE;
-
-    const [schedule, setSchedule] = useState<MemberSchedule>(initialSchedule);
+    const [schedule, setSchedule] = useState<MemberSchedule>(DEFAULT_MEMBER_SCHEDULE);
     const [isScheduleHydrated, setIsScheduleHydrated] = useState(!isEditMode);
     const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
-    const [photoPreview, setPhotoPreview] = useState<string | null>(
-        memberData?.photo_url ?? null,
-    );
+    const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [photoError, setPhotoError] = useState<string | null>(null);
     const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
     const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
     const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
+    const [isFormHydrated, setIsFormHydrated] = useState(!isEditMode);
 
     const methods = useForm<AddMemberFormData>({
         defaultValues: {
             photo: null,
-            full_name: memberData?.full_name ?? "",
-            phone_code: memberData?.phone_code ?? defaultCountryCode,
-            phone_number: memberData?.phone_number ?? "",
-            email: memberData?.email ?? "",
-            street_1: memberData?.street_1 ?? "",
-            city: memberData?.city ?? "",
-            province: memberData?.province ?? "",
-            short_address: memberData?.short_address ?? "",
-            schedule: initialSchedule,
-            permission_level: memberData?.permission_level ?? "",
-            reassign_invoice_reminders:
-                memberData?.reassign_invoice_reminders ?? false,
-            surveys_opt_in: memberData?.surveys_opt_in ?? false,
-            invitation_language: memberData?.invitation_language ?? "2",
+            full_name: "",
+            phone_code: defaultCountryCode,
+            phone_number: "",
+            email: "",
+            street_1: "",
+            city: "",
+            province: "",
+            short_address: "",
+            schedule: DEFAULT_MEMBER_SCHEDULE,
+            permission_level: "",
+            reassign_invoice_reminders: false,
+            surveys_opt_in: false,
+            invitation_language: "2",
         },
     });
 
@@ -130,6 +129,30 @@ export function AddMemberForm({
         reset,
         formState: { errors, isDirty },
     } = methods;
+
+    // Hydrate form with fetched member data
+    useEffect(() => {
+        if (memberData && !isFormHydrated) {
+            reset({
+                photo: null,
+                full_name: memberData.full_name ?? "",
+                phone_code: memberData.phone_country_code ?? defaultCountryCode,
+                phone_number: memberData.phone_national_number ?? "",
+                email: memberData.email ?? "",
+                street_1: memberData.street_1 ?? "",
+                city: memberData.city ?? "",
+                province: memberData.province ?? "",
+                short_address: memberData.short_address ?? "",
+                schedule: DEFAULT_MEMBER_SCHEDULE,
+                permission_level: String(memberData.role_key) as PermissionLevel,
+                reassign_invoice_reminders: !!memberData.reassign_incomplete_invoice_reminders,
+                surveys_opt_in: !!memberData.survey,
+                invitation_language: String(memberData.invitation_language_key),
+            });
+            setPhotoPreview(memberData.image_url ?? null);
+            setIsFormHydrated(true);
+        }
+    }, [memberData, isFormHydrated, reset, defaultCountryCode]);
 
     useEffect(() => {
         if (apiSchedule && !isScheduleHydrated && isValidApiSchedule(apiSchedule)) {
@@ -181,12 +204,12 @@ export function AddMemberForm({
     };
 
     const onSubmit = (data: AddMemberFormData) => {
-        if (isEditMode && memberData?.id) {
+        if (isEditMode && memberId) {
             editMemberMutation.mutate(
-                { id: memberData.id, dto: buildEditDto(data, isPhotoRemoved) },
+                { id: memberId, dto: buildEditDto(data, isPhotoRemoved) },
                 {
                     onSuccess: () => {
-                        saveScheduleAndNavigate(memberData.id, schedule, onBack);
+                        saveScheduleAndNavigate(memberId, schedule, onBack);
                     },
                     onError: handleApiFieldErrors,
                 },
@@ -223,8 +246,8 @@ export function AddMemberForm({
     };
 
     const handleDeactivate = () => {
-        if (!memberData?.id) return;
-        deactivateMutation.mutate(memberData.id, {
+        if (!memberId) return;
+        deactivateMutation.mutate(memberId, {
             onSuccess: () => setIsDeactivateModalOpen(false),
         });
     };
@@ -245,6 +268,14 @@ export function AddMemberForm({
         updateScheduleMutation.isPending;
 
     const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+
+    if (isEditMode && isMemberLoading) {
+        return (
+            <div className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} flex items-center justify-center`}>
+                <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#111827] border-t-transparent" />
+            </div>
+        );
+    }
 
     return (
         <FormProvider {...methods}>
@@ -271,8 +302,8 @@ export function AddMemberForm({
                         }
                         onDeactivate={() => setIsDeactivateModalOpen(true)}
                         onResendInvitation={() => {
-                            if (memberData?.id) {
-                                resendMutation.mutate(memberData.id);
+                            if (memberId) {
+                                resendMutation.mutate(memberId);
                             }
                         }}
                     />
