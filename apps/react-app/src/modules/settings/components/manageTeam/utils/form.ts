@@ -17,10 +17,6 @@ export function splitName(fullName: string) {
     };
 }
 
-export function toApiRole(level: string) {
-    return level.toLowerCase().replace(/\s+/g, "_");
-}
-
 export function buildAddDto(data: AddMemberFormData) {
     const { first_name, last_name } = splitName(data.full_name);
     return {
@@ -29,7 +25,7 @@ export function buildAddDto(data: AddMemberFormData) {
         email: data.email,
         phone_country_code: data.phone_code,
         phone_national_number: data.phone_number,
-        role: toApiRole(data.permission_level),
+        role: data.permission_level,
         street_1: data.street_1,
         city: data.city,
         province: data.province,
@@ -49,7 +45,7 @@ export function buildEditDto(
         email: data.email,
         phone_code: data.phone_code.replace("+", ""),
         phone_number: data.phone_number,
-        role: toApiRole(data.permission_level),
+        role: data.permission_level,
         street_1: data.street_1,
         city: data.city,
         province: data.province,

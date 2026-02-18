@@ -70,17 +70,17 @@ export function PermissionsSection() {
                             key={option.value}
                             className="flex items-start gap-3 py-2 cursor-pointer"
                             onClick={() =>
-                                setPermission(option.label as PermissionLevel)
+                                setPermission(option.value as PermissionLevel)
                             }
                         >
                             <div className="add-member-radio mt-0.5">
                                 <RadioButtonComponent
                                     name="permission_level"
-                                    value={option.label}
-                                    checked={permissionLevel === option.label}
+                                    value={option.value}
+                                    checked={permissionLevel === option.value}
                                     change={() =>
                                         setPermission(
-                                            option.label as PermissionLevel,
+                                            option.value as PermissionLevel,
                                         )
                                     }
                                 />

@@ -56,7 +56,7 @@ export interface CompanyFormData {
 
 export type { TeamMember } from "@/services/types";
 
-export type PermissionLevel = "Limited Worker" | "Worker" | "Dispatcher" | "Manager";
+export type PermissionLevel = string;
 
 export interface MemberSchedule {
     sunday: DaySchedule;

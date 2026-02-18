@@ -109,7 +109,7 @@ export function AddMemberForm({
             province: memberData?.province ?? "",
             short_address: memberData?.short_address ?? "",
             schedule: initialSchedule,
-            permission_level: memberData?.permission_level ?? "Limited Worker",
+            permission_level: memberData?.permission_level ?? "",
             reassign_invoice_reminders:
                 memberData?.reassign_invoice_reminders ?? false,
             surveys_opt_in: memberData?.surveys_opt_in ?? false,
