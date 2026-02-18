@@ -192,6 +192,7 @@ export function RegionalDetails({
                 change={(e) => {
                   field.onChange((e as { value?: string })?.value ?? "");
                 }}
+                error={!!formErrors.time_format}
               />
             )}
           />
@@ -228,6 +229,7 @@ export function RegionalDetails({
                 change={(e) => {
                   field.onChange((e as { value?: string })?.value ?? "");
                 }}
+                error={!!formErrors.first_day_of_week}
               />
             )}
           />

@@ -9,72 +9,17 @@ import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
+import { BiLoaderAlt } from "react-icons/bi";
 
 export default function SettingsPage() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const [activeTab, setActiveTab] = useState("company-settings");
   const [loading, setLoading] = useState(false);
-  const lastSavedDataRef = useRef<any>(null);
   const companyProfileSaveRef = useRef<(() => Promise<void>) | null>(null);
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
 
-  const [formData, setFormData] = useState<CompanyFormData>({
-    company_name: "",
-    phone_country_code: "+1",
-    phone_national_number: "",
-    email: "",
-    address_title: "",
-    street_1: "",
-    city: "",
-    province: "",
-    short_address: "",
-    country: "eg",
-    timezone: "Africa/Cairo",
-    date_format: "MMM D, YYYY",
-    time_format: "12",
-    first_day_of_week: "0",
-  });
-
-  const [businessHours, setBusinessHours] = useState<BusinessHours>({
-    sunday: { is_open: 1, start: "09:00", end: "22:00" },
-    monday: { is_open: 1, start: "09:00", end: "22:00" },
-    tuesday: { is_open: 1, start: "09:00", end: "22:00" },
-    wednesday: { is_open: 1, start: "09:00", end: "22:00" },
-    thursday: { is_open: 1, start: "09:00", end: "22:00" },
-    friday: { is_open: 0, start: null, end: null },
-    saturday: { is_open: 0, start: null, end: null },
-  });
-
-  const [errors, setErrors] = useState<FormErrors>({});
-
-  // Initialize last saved data
-  useEffect(() => {
-    lastSavedDataRef.current = JSON.stringify({ formData, businessHours });
-  }, []);
-
-  // Detect country code from browser
-  useEffect(() => {
-    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (timezone.includes("Riyadh") || timezone.includes("Riyadh")) {
-      setFormData((prev) => ({ ...prev, phoneCode: "+966" }));
-    }
-  }, []);
-
-  const handleSave = async () => {
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      lastSavedDataRef.current = JSON.stringify({ formData });
-    } catch (error: any) {
-      if (error.message?.includes("email")) {
-        setErrors((prev) => ({
-          ...prev,
-          email: intl.formatMessage({ id: "validation.emailUnique" }),
-        }));
-      }
-    }
-  };
 
   const handleSaveClick = async () => {
     setLoading(true);
@@ -83,7 +28,6 @@ export default function SettingsPage() {
         await companyProfileSaveRef.current();
         return;
       }
-      await handleSave();
     } finally {
       setLoading(false);
     }
@@ -135,11 +79,15 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}>
+    <div
+      className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+    >
       <div className="w-full flex flex-col align-center justify-center">
         {/* Left Sidebar Navigation */}
         <div className="w-full flex items-center justify-center py-[15px]">
-          <div className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}>
+          <div
+            className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
+          >
             <div
               className="flex gap-2 items-center cursor-pointer"
               onClick={() => navigate("/home")}
@@ -168,7 +116,7 @@ export default function SettingsPage() {
               {loading ? (
                 <span className="inline-flex items-center gap-2">
                   <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Saving...
+                  <BiLoaderAlt className="w-4 h-4" />
                 </span>
               ) : (
                 intl.formatMessage({ id: "edit" })
@@ -190,25 +138,92 @@ export default function SettingsPage() {
               <SyncfusionSelect
                 change={(e: any) => setActiveTab(e.value)}
                 dataSource={[
-                  { value: "company-settings", text: intl.formatMessage({ id: "settings.sidebar.companySettings" }) },
-                  { value: "business-profile", text: intl.formatMessage({ id: "settings.sidebar.businessProfile" }) },
-                  { value: "products-services", text: intl.formatMessage({ id: "settings.sidebar.productsServices" }) },
-                  { value: "custom-fields", text: intl.formatMessage({ id: "settings.sidebar.customFields" }) },
-                  { value: "automations", text: intl.formatMessage({ id: "settings.sidebar.automations" }) },
-                  { value: "manage-team", text: intl.formatMessage({ id: "settings.sidebar.manageTeam" }) },
-                  { value: "work-settings", text: intl.formatMessage({ id: "settings.sidebar.workSettings" }) },
-                  { value: "schedule", text: intl.formatMessage({ id: "settings.sidebar.schedule" }) },
-                  { value: "location-services", text: intl.formatMessage({ id: "settings.sidebar.locationServices" }) },
-                  { value: "route-optimization", text: intl.formatMessage({ id: "settings.sidebar.routeOptimization" }) },
-                  { value: "job-forms", text: intl.formatMessage({ id: "settings.sidebar.jobForms" }) },
-                  { value: "client-hub", text: intl.formatMessage({ id: "settings.sidebar.clientHub" }) },
-                  { value: "payment-integrations", text: intl.formatMessage({ id: "settings.sidebar.paymentIntegrations" }) },
+                  {
+                    value: "company-settings",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.companySettings",
+                    }),
+                  },
+                  {
+                    value: "business-profile",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.businessProfile",
+                    }),
+                  },
+                  {
+                    value: "products-services",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.productsServices",
+                    }),
+                  },
+                  {
+                    value: "custom-fields",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.customFields",
+                    }),
+                  },
+                  {
+                    value: "automations",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.automations",
+                    }),
+                  },
+                  {
+                    value: "manage-team",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.manageTeam",
+                    }),
+                  },
+                  {
+                    value: "work-settings",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.workSettings",
+                    }),
+                  },
+                  {
+                    value: "schedule",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.schedule",
+                    }),
+                  },
+                  {
+                    value: "location-services",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.locationServices",
+                    }),
+                  },
+                  {
+                    value: "route-optimization",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.routeOptimization",
+                    }),
+                  },
+                  {
+                    value: "job-forms",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.jobForms",
+                    }),
+                  },
+                  {
+                    value: "client-hub",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.clientHub",
+                    }),
+                  },
+                  {
+                    value: "payment-integrations",
+                    text: intl.formatMessage({
+                      id: "settings.sidebar.paymentIntegrations",
+                    }),
+                  },
                 ]}
                 className="w-full max-w-[70%] bg-white"
                 fields={{ text: "text", value: "value" }}
               />
             )}
-            <div className={`${isMobile ? "w-full" : ""}`}>{renderActiveTab()}</div>
+            <div className={`${isMobile ? "w-full" : ""}`}>
+              {renderActiveTab()}
+            </div>
           </div>
         </main>
       </div>
