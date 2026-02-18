@@ -113,12 +113,12 @@ export default function SettingsPage() {
           <TeamManagementList
             onAddNew={() => setIsAddingMember(true)}
             onEditMember={(member: TeamMember) => {
-              const validRoles = (enums?.user_role_enums ?? [])
-                .filter((o: { label: string }) => o.label !== "Account Owner")
-                .map((o: { label: string }) => o.label);
-              const mappedRole = validRoles.includes(member.role as any)
+              const roleEnums = (enums?.user_role_enums ?? [])
+                .filter((o: { label: string; value: string }) => o.label !== "Account Owner");
+              const validRoleValues = roleEnums.map((o: { value: string }) => o.value);
+              const mappedRole = validRoleValues.includes(member.role)
                 ? (member.role as PermissionLevel)
-                : "Limited Worker";
+                : (roleEnums[0]?.value ?? "") as PermissionLevel;
 
               const detail: TeamMemberDetail = {
                 ...member,
