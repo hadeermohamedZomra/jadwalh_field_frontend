@@ -32,20 +32,12 @@ export default function TeamManagementList({
 
     const teamMembers: TeamMember[] = data?.data ?? [];
 
-    const handleAddNew = () => {
-        onAddNew?.();
-    };
-
-    const handleMemberClick = (member: TeamMember) => {
-        onEditMember?.(member);
-    };
-
     const nameTemplate = (props: any) => (
         <div
             className="cursor-pointer"
             onClick={() => {
                 const member = teamMembers.find((m) => m.id === props.id);
-                if (member) handleMemberClick(member);
+                if (member) onEditMember?.(member);
             }}
         >
             <div>{props.full_name}</div>
@@ -53,9 +45,9 @@ export default function TeamManagementList({
         </div>
     );
 
-    const actionsTemplate = (props: TeamMember) => {
-        return <ActionMenu member={props} />;
-    };
+    const actionsTemplate = (props: TeamMember) => (
+        <ActionMenu member={props} />
+    );
 
     return (
         <div
@@ -80,7 +72,7 @@ export default function TeamManagementList({
             {/* Controls */}
             <div className="px-4 py-3 flex flex-row items-center gap-3">
                 <SyncfusionButton
-                    onClick={handleAddNew}
+                    onClick={() => onAddNew?.()}
                     variant="primary"
                     style={{
                         display: "flex",
@@ -157,7 +149,7 @@ export default function TeamManagementList({
                             <div
                                 key={member.id}
                                 className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
-                                onClick={() => handleMemberClick(member)}
+                                onClick={() => onEditMember?.(member)}
                             >
                                 <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium text-[#111827] truncate">
