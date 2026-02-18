@@ -130,9 +130,14 @@ export function AddMemberForm({
         formState: { errors, isDirty },
     } = methods;
 
-    // Hydrate form with fetched member data
+    // Hydrate form with fetched member data (including schedule)
     useEffect(() => {
         if (memberData && !isFormHydrated) {
+            const hasSchedule = isValidApiSchedule(memberData.schedules);
+            const memberSchedule = hasSchedule
+                ? apiScheduleToLocal(memberData.schedules)
+                : DEFAULT_MEMBER_SCHEDULE;
+
             reset({
                 photo: null,
                 full_name: memberData.full_name ?? "",
@@ -143,17 +148,20 @@ export function AddMemberForm({
                 city: memberData.city ?? "",
                 province: memberData.province ?? "",
                 short_address: memberData.short_address ?? "",
-                schedule: DEFAULT_MEMBER_SCHEDULE,
+                schedule: memberSchedule,
                 permission_level: String(memberData.role_key) as PermissionLevel,
                 reassign_invoice_reminders: !!memberData.reassign_incomplete_invoice_reminders,
                 surveys_opt_in: !!memberData.survey,
                 invitation_language: String(memberData.invitation_language_key),
             });
+            setSchedule(memberSchedule);
             setPhotoPreview(memberData.image_url ?? null);
             setIsFormHydrated(true);
+            if (hasSchedule) setIsScheduleHydrated(true);
         }
     }, [memberData, isFormHydrated, reset, defaultCountryCode]);
 
+    // Fallback: hydrate schedule from separate endpoint if not already done
     useEffect(() => {
         if (apiSchedule && !isScheduleHydrated && isValidApiSchedule(apiSchedule)) {
             const converted = apiScheduleToLocal(apiSchedule);
