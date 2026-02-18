@@ -67,7 +67,9 @@ export function CompanyDetailsTab({
   };
 
   return (
-    <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}>
+    <div
+      className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
+    >
       {/* Profile Picture and Title */}
       <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
         <h2 className={`text-lg font-medium text-[#111827] py-[12px]`}>
@@ -85,7 +87,9 @@ export function CompanyDetailsTab({
               control={control}
               render={({ field }) => (
                 <SyncfusionInput
-                  placeholder={formatMessage({ id: "settings.companyNamePlaceholder" })}
+                  placeholder={formatMessage({
+                    id: "settings.companyNamePlaceholder",
+                  })}
                   label={formatMessage({ id: "settings.companyName" })}
                   value={field.value}
                   change={(e: { value?: string }) =>
@@ -93,6 +97,8 @@ export function CompanyDetailsTab({
                   }
                   focus={() => clearErrors("company_name")}
                   error={!!formErrors.company_name}
+                  maxLength={100}
+                  minLength={2}
                 />
               )}
             />
@@ -105,16 +111,17 @@ export function CompanyDetailsTab({
             />
           </div>
 
-
-                    {/* CR Number */}
-                    <div>
+          {/* CR Number */}
+          <div>
             <Controller
               name="cr_number"
               control={control}
               render={({ field }) => (
                 <SyncfusionInput
                   label={formatMessage({ id: "settings.crNumber" })}
-                  placeholder={formatMessage({ id: "settings.crNumberPlaceholder" })}
+                  placeholder={formatMessage({
+                    id: "settings.crNumberPlaceholder",
+                  })}
                   value={field.value}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
@@ -141,7 +148,9 @@ export function CompanyDetailsTab({
               render={({ field }) => (
                 <SyncfusionInput
                   label={formatMessage({ id: "settings.taxId" })}
-                  placeholder={formatMessage({ id: "settings.taxIdPlaceholder" })}
+                  placeholder={formatMessage({
+                    id: "settings.taxIdPlaceholder",
+                  })}
                   value={field.value}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
@@ -184,7 +193,9 @@ export function CompanyDetailsTab({
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ""}
                       onPhoneNumberChange={numberField.onChange}
-                      numberPlaceholder={formatMessage({ id: "settings.phoneNumberPlaceholder" })}
+                      numberPlaceholder={formatMessage({
+                        id: "settings.phoneNumberPlaceholder",
+                      })}
                       onNumberFocus={() => clearErrors("phone_national_number")}
                       error={!!formErrors.phone_national_number}
                     />
@@ -218,7 +229,9 @@ export function CompanyDetailsTab({
                 <SyncfusionInput
                   type="email"
                   label={formatMessage({ id: "settings.email" })}
-                  placeholder={formatMessage({ id: "settings.emailPlaceholder" })}
+                  placeholder={formatMessage({
+                    id: "settings.emailPlaceholder",
+                  })}
                   value={field.value}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
@@ -248,7 +261,10 @@ export function CompanyDetailsTab({
               render={({ field }) => (
                 <SyncfusionInput
                   label={formatMessage({ id: "settings.addressTitle" })}
-                  placeholder={formatMessage({ id: "settings.addressTitlePlaceholder" })}
+                  placeholder={formatMessage({
+                    id: "settings.addressTitlePlaceholder",
+                  })}
+                  minLength={5}
                   value={field.value}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
@@ -274,7 +290,9 @@ export function CompanyDetailsTab({
               control={control}
               render={({ field }) => (
                 <SyncfusionInput
-                  placeholder={formatMessage({ id: "settings.street1Placeholder" })}
+                  placeholder={formatMessage({
+                    id: "settings.street1Placeholder",
+                  })}
                   label={formatMessage({ id: "settings.street1" })}
                   value={field.value}
                   change={(e: { value?: string }) =>
@@ -302,7 +320,9 @@ export function CompanyDetailsTab({
                 control={control}
                 render={({ field }) => (
                   <SyncfusionInput
-                    placeholder={formatMessage({ id: "settings.cityPlaceholder" })}
+                    placeholder={formatMessage({
+                      id: "settings.cityPlaceholder",
+                    })}
                     label={formatMessage({ id: "settings.city" })}
                     value={field.value}
                     change={(e: { value?: string }) =>
@@ -327,9 +347,19 @@ export function CompanyDetailsTab({
               <Controller
                 name="province"
                 control={control}
+                rules={{
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({
+                      id: "validation.textOnly",
+                    }),
+                  },
+                }}
                 render={({ field }) => (
                   <SyncfusionInput
-                    placeholder={formatMessage({ id: "settings.provincePlaceholder" })}
+                    placeholder={formatMessage({
+                      id: "settings.provincePlaceholder",
+                    })}
                     label={formatMessage({ id: "settings.province" })}
                     value={field.value}
                     change={(e: { value?: string }) =>
@@ -357,9 +387,19 @@ export function CompanyDetailsTab({
                 <Controller
                   name="short_address"
                   control={control}
+                  rules={{
+                    pattern: {
+                      value: FORM_REGEX_VALIDATORS.textOnly,
+                      message: formatMessage({
+                        id: "validation.textOnly",
+                      }),
+                    },
+                  }}
                   render={({ field }) => (
                     <SyncfusionInput
-                      placeholder={formatMessage({ id: "settings.shortAddressPlaceholder" })}
+                      placeholder={formatMessage({
+                        id: "settings.shortAddressPlaceholder",
+                      })}
                       label={formatMessage({ id: "settings.shortAddress" })}
                       value={field.value}
                       change={(e: { value?: string }) => {
@@ -377,7 +417,9 @@ export function CompanyDetailsTab({
                 type="button"
                 variant="primary"
                 onClick={handleCheckAddress}
-                disabled={isCheckingAddress || !getValues("short_address")?.trim()}
+                disabled={
+                  isCheckingAddress || !getValues("short_address")?.trim()
+                }
                 style={{ marginTop: 24 }}
               >
                 {isCheckingAddress
