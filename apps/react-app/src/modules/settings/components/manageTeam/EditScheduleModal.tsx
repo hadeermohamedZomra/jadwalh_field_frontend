@@ -5,7 +5,8 @@ import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
 import { Modal } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import type { MemberSchedule, DaySchedule } from "../../types";
-import { DAY_KEYS, DAY_LABEL_IDS } from "../../constants";
+import { DAY_KEYS, getDayLabels } from "../../constants";
+import { useAppSelector } from "@/store/hooks";
 import { dayjs } from "@/utils/date";
 import "./editScheduleModal.css";
 
@@ -23,6 +24,8 @@ export function EditScheduleModal({
     onClose,
 }: EditScheduleModalProps) {
     const { formatMessage } = useIntl();
+    const enums = useAppSelector((state) => state.enumsData.enums);
+    const dayLabels = getDayLabels(enums?.day_enums ?? []);
     const [localSchedule, setLocalSchedule] = useState<MemberSchedule>(
         JSON.parse(JSON.stringify(schedule)),
     );
@@ -125,9 +128,7 @@ export function EditScheduleModal({
                                     htmlFor={`schedule-switch-${dayKey}`}
                                     className="text-sm text-[#374151] w-[60px]"
                                 >
-                                    {formatMessage({
-                                        id: DAY_LABEL_IDS[dayKey],
-                                    })}
+                                    {dayLabels[dayKey] ?? dayKey}
                                 </label>
                             </div>
                             <div className="relative flex-1 min-w-0">

@@ -1,4 +1,4 @@
-import type { MemberSchedule, PermissionLevel } from "./types";
+import type { MemberSchedule } from "./types";
 
 export const DAY_KEYS = [
   "sunday",
@@ -12,15 +12,18 @@ export const DAY_KEYS = [
 
 export type DayKey = (typeof DAY_KEYS)[number];
 
-export const DAY_LABEL_IDS: Record<DayKey, string> = {
-  sunday: "settings.sunday",
-  monday: "settings.monday",
-  tuesday: "settings.tuesday",
-  wednesday: "settings.wednesday",
-  thursday: "settings.thursday",
-  friday: "settings.friday",
-  saturday: "settings.saturday",
-};
+/** Build a value→label map from day_enums for localized day names */
+export function getDayLabels(
+  dayEnums: Array<{ label: string; value: string }>,
+): Record<DayKey, string> {
+  const map = {} as Record<DayKey, string>;
+  for (const { label, value } of dayEnums) {
+    if (DAY_KEYS.includes(value as DayKey)) {
+      map[value as DayKey] = label;
+    }
+  }
+  return map;
+}
 
 export const DEFAULT_MEMBER_SCHEDULE: MemberSchedule = {
   sunday: { is_open: 1, start: "09:00", end: "17:00" },
@@ -31,30 +34,3 @@ export const DEFAULT_MEMBER_SCHEDULE: MemberSchedule = {
   friday: { is_open: 0, start: null, end: null },
   saturday: { is_open: 0, start: null, end: null },
 };
-
-export const PERMISSION_OPTIONS: {
-  value: PermissionLevel;
-  labelId: string;
-  descId: string;
-}[] = [
-  {
-    value: "Limited Worker",
-    labelId: "addMember.limitedWorker",
-    descId: "addMember.limitedWorkerDesc",
-  },
-  {
-    value: "Worker",
-    labelId: "addMember.worker",
-    descId: "addMember.workerDesc",
-  },
-  {
-    value: "Dispatcher",
-    labelId: "addMember.dispatcher",
-    descId: "addMember.dispatcherDesc",
-  },
-  {
-    value: "Manager",
-    labelId: "addMember.manager",
-    descId: "addMember.managerDesc",
-  },
-];

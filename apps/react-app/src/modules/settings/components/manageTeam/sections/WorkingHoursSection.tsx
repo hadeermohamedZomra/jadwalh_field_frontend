@@ -1,6 +1,7 @@
 import { useIntl } from "react-intl";
 import { formatScheduleDisplay } from "../utils/form";
-import { DAY_KEYS, DAY_LABEL_IDS } from "../../../constants";
+import { DAY_KEYS, getDayLabels } from "../../../constants";
+import { useAppSelector } from "@/store/hooks";
 import type { MemberSchedule } from "../../../types";
 
 interface WorkingHoursSectionProps {
@@ -14,6 +15,8 @@ export function WorkingHoursSection({
 }: WorkingHoursSectionProps) {
     const intl = useIntl();
     const { formatMessage } = intl;
+    const enums = useAppSelector((state) => state.enumsData.enums);
+    const dayLabels = getDayLabels(enums?.day_enums ?? []);
 
     return (
         <>
@@ -43,7 +46,7 @@ export function WorkingHoursSection({
                             className={`flex items-center justify-between py-3 ${index < DAY_KEYS.length - 1 ? "border-b border-[#F3F4F6]" : ""}`}
                         >
                             <span className="text-sm text-[#111827]">
-                                {formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
+                                {dayLabels[dayKey] ?? dayKey}
                             </span>
                             <span className="text-sm text-[#6B7280]">
                                 {formatScheduleDisplay(schedule[dayKey], intl)}
