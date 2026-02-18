@@ -2,13 +2,27 @@ import { useIntl } from "react-intl";
 import { useFormContext } from "react-hook-form";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SyncfusionCheckbox } from "@jadwalh-field/ui";
-import { PERMISSION_OPTIONS } from "../../../constants";
+import { useAppSelector } from "@/store/hooks";
 import type { AddMemberFormData, PermissionLevel } from "../../../types";
+
+const ROLE_DESC_IDS: Record<string, string> = {
+    "Limited Worker": "addMember.limitedWorkerDesc",
+    Worker: "addMember.workerDesc",
+    Dispatcher: "addMember.dispatcherDesc",
+    Manager: "addMember.managerDesc",
+};
 
 export function PermissionsSection() {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
     const { setValue, watch } = useFormContext<AddMemberFormData>();
+
+    const enums = useAppSelector((state) => state.enumsData.enums);
+    const roleOptions: Array<{ label: string; value: string }> = (
+        enums?.user_role_enums ?? []
+    ).filter(
+        (opt: { label: string; value: string }) => opt.label !== "Account Owner",
+    );
 
     const permissionLevel = watch("permission_level");
     const reassignInvoice = watch("reassign_invoice_reminders");
@@ -51,28 +65,34 @@ export function PermissionsSection() {
                 </p>
 
                 <div className="flex flex-col gap-1">
-                    {PERMISSION_OPTIONS.map((option) => (
+                    {roleOptions.map((option) => (
                         <label
                             key={option.value}
                             className="flex items-start gap-3 py-2 cursor-pointer"
-                            onClick={() => setPermission(option.value)}
+                            onClick={() =>
+                                setPermission(option.label as PermissionLevel)
+                            }
                         >
                             <div className="add-member-radio mt-0.5">
                                 <RadioButtonComponent
                                     name="permission_level"
-                                    value={option.value}
-                                    checked={permissionLevel === option.value}
-                                    change={() => setPermission(option.value)}
+                                    value={option.label}
+                                    checked={permissionLevel === option.label}
+                                    change={() =>
+                                        setPermission(
+                                            option.label as PermissionLevel,
+                                        )
+                                    }
                                 />
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-sm text-[#111827]">
-                                    {formatMessage({ id: option.labelId })}
+                                    {option.label}
                                 </span>
-                                {option.descId && (
+                                {ROLE_DESC_IDS[option.label] && (
                                     <span className="text-xs text-[#6B7280] mt-0.5">
                                         {formatMessage({
-                                            id: option.descId,
+                                            id: ROLE_DESC_IDS[option.label],
                                         })}
                                     </span>
                                 )}

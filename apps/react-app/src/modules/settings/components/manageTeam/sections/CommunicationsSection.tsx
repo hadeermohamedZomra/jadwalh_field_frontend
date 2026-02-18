@@ -2,17 +2,17 @@ import { useIntl } from "react-intl";
 import { useFormContext } from "react-hook-form";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SyncfusionCheckbox } from "@jadwalh-field/ui";
+import { useAppSelector } from "@/store/hooks";
 import type { AddMemberFormData } from "../../../types";
-
-const LANGUAGE_OPTIONS = [
-    { value: "en", labelId: "addMember.english" },
-    { value: "ar", labelId: "addMember.arabic" },
-] as const;
 
 export function CommunicationsSection() {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
     const { setValue, watch } = useFormContext<AddMemberFormData>();
+
+    const enums = useAppSelector((state) => state.enumsData.enums);
+    const languageOptions: Array<{ label: string; value: string }> =
+        enums?.invitation_language_enums ?? [];
 
     const surveysOptIn = watch("surveys_opt_in");
     const invitationLanguage = watch("invitation_language");
@@ -55,7 +55,7 @@ export function CommunicationsSection() {
                     })}
                 </p>
                 <div className="flex flex-col gap-2">
-                    {LANGUAGE_OPTIONS.map((option) => (
+                    {languageOptions.map((option) => (
                         <label
                             key={option.value}
                             className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
@@ -69,14 +69,12 @@ export function CommunicationsSection() {
                                 <RadioButtonComponent
                                     name="invitation_language"
                                     value={option.value}
-                                    checked={
-                                        invitationLanguage === option.value
-                                    }
+                                    checked={invitationLanguage === option.value}
                                     change={() => setLanguage(option.value)}
                                 />
                             </div>
                             <span className="text-sm text-[#111827]">
-                                {formatMessage({ id: option.labelId })}
+                                {option.label}
                             </span>
                         </label>
                     ))}

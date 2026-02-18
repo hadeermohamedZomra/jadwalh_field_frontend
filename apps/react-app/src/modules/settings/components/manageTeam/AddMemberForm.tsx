@@ -113,7 +113,7 @@ export function AddMemberForm({
             reassign_invoice_reminders:
                 memberData?.reassign_invoice_reminders ?? false,
             surveys_opt_in: memberData?.surveys_opt_in ?? false,
-            invitation_language: memberData?.invitation_language ?? "en",
+            invitation_language: memberData?.invitation_language ?? "2",
         },
     });
 

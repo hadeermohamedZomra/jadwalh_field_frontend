@@ -3,10 +3,10 @@ import { useIntl } from "react-intl";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
-import type { CompanyFormData, FormErrors, BusinessHours, TeamMember, TeamMemberDetail } from "./types";
+import type { CompanyFormData, FormErrors, BusinessHours, TeamMember, TeamMemberDetail, PermissionLevel } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
-import { PERMISSION_OPTIONS } from "./constants";
+import { useAppSelector } from "@/store/hooks";
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
@@ -15,6 +15,7 @@ import { useMediaQuery } from "usehooks-ts";
 export default function SettingsPage() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
+  const enums = useAppSelector((state) => state.enumsData.enums);
   const [activeTab, setActiveTab] = useState("company-settings");
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [editingMember, setEditingMember] = useState<TeamMemberDetail | null>(null);
@@ -112,9 +113,11 @@ export default function SettingsPage() {
           <TeamManagementList
             onAddNew={() => setIsAddingMember(true)}
             onEditMember={(member: TeamMember) => {
-              const validRoles = PERMISSION_OPTIONS.map((o) => o.value);
+              const validRoles = (enums?.user_role_enums ?? [])
+                .filter((o: { label: string }) => o.label !== "Account Owner")
+                .map((o: { label: string }) => o.label);
               const mappedRole = validRoles.includes(member.role as any)
-                ? (member.role as (typeof validRoles)[number])
+                ? (member.role as PermissionLevel)
                 : "Limited Worker";
 
               const detail: TeamMemberDetail = {
