@@ -44,6 +44,7 @@ import type {
     MemberSchedule,
     TeamMemberDetail,
 } from "../../types";
+import { setFormErrorsFromBackend } from "@/utils/form-errors";
 import "./addMemberForm.css";
 
 interface AddMemberFormProps {
@@ -164,40 +165,19 @@ export function AddMemberForm({
         );
     };
 
-    const handleApiFieldErrors = (error: any) => {
-        const fieldErrors =
-            error?.response?.data?.errors ?? error?.response?.data;
-        if (fieldErrors && typeof fieldErrors === "object") {
-            const fieldMap: Record<
-                string,
-                { field: keyof AddMemberFormData; messageId?: string }
-            > = {
-                email: {
-                    field: "email",
-                    messageId: "addMember.validation.emailExists",
-                },
-                phone_national_number: { field: "phone_number" },
-                phone_number: { field: "phone_number" },
-                first_name: { field: "full_name" },
-                last_name: { field: "full_name" },
-            };
-            for (const [apiField, messages] of Object.entries(fieldErrors)) {
-                const mapping = fieldMap[apiField];
-                if (
-                    mapping &&
-                    Array.isArray(messages) &&
-                    messages.length > 0
-                ) {
-                    setError(mapping.field, {
-                        type: "server",
-                        message: mapping.messageId
-                            ? formatMessage({ id: mapping.messageId })
-                            : messages[0],
-                    });
-                }
-            }
-            scrollToFirstError();
-        }
+    const handleApiFieldErrors = (error: unknown) => {
+        const applied = setFormErrorsFromBackend<AddMemberFormData>({
+            error,
+            setError,
+            fieldMap: {
+                email: "email",
+                phone_national_number: "phone_number",
+                phone_number: "phone_number",
+                first_name: "full_name",
+                last_name: "full_name",
+            },
+        });
+        if (applied) scrollToFirstError();
     };
 
     const onSubmit = (data: AddMemberFormData) => {
