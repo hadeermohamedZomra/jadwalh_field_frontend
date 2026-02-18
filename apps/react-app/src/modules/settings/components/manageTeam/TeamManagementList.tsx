@@ -1,200 +1,164 @@
-import { useState } from 'react'
-import { useIntl } from 'react-intl'
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
-import { TextBoxComponent } from '@syncfusion/ej2-react-inputs'
-import { GridComponent, ColumnsDirective, ColumnDirective } from '@syncfusion/ej2-react-grids'
-import { FiPlus, FiMoreVertical } from 'react-icons/fi'
-
-interface TeamMember {
-    id: string
-    name: string
-    role: string
-    email: string
-    lastLogin: string
-}
+import { useState } from "react";
+import { useIntl } from "react-intl";
+import { useMediaQuery } from "usehooks-ts";
+import {
+    GridComponent,
+    ColumnsDirective,
+    ColumnDirective,
+} from "@syncfusion/ej2-react-grids";
+import { FiPlus } from "react-icons/fi";
+import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
+import ActionMenu from "./ActionMenu";
+import { useGetTeamMembers } from "@/services/team-service";
+import type { TeamMember } from "@/services/types";
+import "./teamManagementGrid.css";
 
 export default function TeamManagementList() {
-    const { formatMessage, locale } = useIntl()
-    const [searchQuery, setSearchQuery] = useState('')
-    const isRTL = locale === 'ar'
+    const { formatMessage } = useIntl();
+    const isMobile = useMediaQuery("(max-width: 1000px)");
+    const [searchQuery, setSearchQuery] = useState("");
 
-    // Sample data - replace with actual data from API
-    const [teamMembers] = useState<TeamMember[]>([
-        {
-            id: '1',
-            name: 'Mansour Ali',
-            role: 'Account owner',
-            email: 'Mansour Ali',
-            lastLogin: 'Nov 14, 2025',
-        },
-        {
-            id: '2',
-            name: 'Mansour Ali',
-            role: 'Project manager',
-            email: 'Mansour Ali',
-            lastLogin: 'Nov 14, 2025',
-        },
-    ])
+    const { data, isLoading } = useGetTeamMembers({
+        search: searchQuery || undefined,
+    });
 
-    // Filter team members based on search query
-    const filteredMembers = teamMembers.filter((member) =>
-        member.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        member.email.toLowerCase().includes(searchQuery.toLowerCase())
-    )
+    const teamMembers: TeamMember[] = data?.data ?? [];
 
     const handleAddNew = () => {
-        // TODO: Implement add new user functionality
-        console.log('Add new user')
-    }
+        // TODO: Implement add new user modal/form
+        console.log("Add new user");
+    };
 
-    const handleMoreActions = (member: TeamMember) => {
-        // TODO: Implement more actions menu
-        console.log('More actions for:', member.name)
-    }
+    const nameTemplate = (props: TeamMember) => (
+        <div>
+            <div>{props.full_name}</div>
+            <div>{props.role}</div>
+        </div>
+    );
 
-    // Template functions for Grid columns
-    const nameTemplate = (props: any) => {
-        return (
-            <div>
-                <div className="font-medium text-gray-900">{props.name}</div>
-                <div className="text-sm text-gray-500">{props.role}</div>
-            </div>
-        )
-    }
-
-    const moreTemplate = (props: any) => {
-        return (
-            <div className="flex items-center justify-center">
-                <button
-                    onClick={() => handleMoreActions(props)}
-                    className="p-1 hover:bg-gray-100 rounded cursor-pointer"
-                    aria-label="More actions"
-                >
-                    <FiMoreVertical size={18} className="text-gray-600" />
-                </button>
-            </div>
-        )
-    }
+    const actionsTemplate = (props: TeamMember) => {
+        return <ActionMenu member={props} />;
+    };
 
     return (
-        <div className="w-full bg-white rounded-lg border-[0.5px] max-w-[630px] border-[#3C3C434A]">
-            {/* Header Section */}
-            <div className="px-6 py-6 border-b border-gray-200">
-                <h2 className="text-lg font-medium text-[#111827] mb-2">
-                    {formatMessage({ id: 'settings.teamManagement' })}
+        <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}>
+            {/* Title Bar */}
+            <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
+                <h2 className="text-lg font-medium text-[#111827] py-[12px]">
+                    {formatMessage({ id: "settings.teamManagement" })}
                 </h2>
-                <p className="text-sm text-[#374151]">
-                    {formatMessage({ id: 'settings.teamManagementDescription' })}
+            </div>
+
+            {/* Description */}
+            <div className="px-4 py-3 border-b-[0.5px] border-[#3C3C434A]">
+                <p className="text-sm text-[#000000] leading-relaxed">
+                    {formatMessage({
+                        id: "settings.teamManagementDescription",
+                    })}
                 </p>
             </div>
 
-            {/* Controls Section */}
-            <div className="px-6 py-4 border-b border-gray-200 flex items-center gap-4">
-                <ButtonComponent
+            {/* Controls */}
+            <div className="px-4 py-3 flex flex-row items-center gap-3">
+                <SyncfusionButton
                     onClick={handleAddNew}
-                    cssClass="e-primary"
+                    variant="primary"
                     style={{
-                        backgroundColor: '#000000',
-                        color: 'white',
-                        borderRadius: '6px',
-                        padding: '8px 16px',
-                        fontSize: '14px',
-                        fontWeight: '500',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "6px",
                     }}
                 >
                     <FiPlus size={16} />
-                    {formatMessage({ id: 'settings.addNew' })}
-                </ButtonComponent>
+                    {formatMessage({ id: "settings.addNew" })}
+                </SyncfusionButton>
 
-                <div>
-                    <TextBoxComponent
-                        placeholder={formatMessage({ id: 'settings.enterName' })}
+                <div className={isMobile ? "flex-1" : "w-auto"}>
+                    <SyncfusionInput
+                        width={isMobile ? "100%" : 150}
+                        placeholder={formatMessage({
+                            id: "settings.enterName",
+                        })}
                         value={searchQuery}
-                        change={(e: any) => setSearchQuery(e.value || '')}
-                        cssClass="e-outline"
-                        style={{
-                            width: '148px',
-                            maxWidth: '148px',
-                            paddingRight: !isRTL ? '0' : '12px',
-                            paddingLeft: isRTL ? '0' : '12px',
-                        }}
+                        input={(e: any) => setSearchQuery(e.value || "")}
                     />
                 </div>
             </div>
 
-            {/* Grid Section */}
-            <div className="p-6">
-                <style>{`
-          .team-management-grid .e-gridheader {
-            height: 38px !important;
-          }
-          .team-management-grid .e-gridheader .e-headercelldiv {
-            height: 38px !important;
-            line-height: 38px !important;
-            padding: 0 16px !important;
-          }
-          .team-management-grid .e-gridheader .e-headercelldiv .e-headertext {
-            font-size: 12px !important;
-            font-weight: 500 !important;
-            color: #6B7280 !important;
-          }
-          .team-management-grid .e-gridheader .e-headercell {
-            height: 38px !important;
-            padding: 0 !important;
-          }
-          .team-management-grid .e-row {
-            height: 52px !important;
-          }
-          .team-management-grid .e-row td {
-            height: 52px !important;
-            padding: 0 16px !important;
-            vertical-align: middle !important;
-          }
-          .team-management-grid .e-row td div {
-            font-size: 14px !important;
-            font-weight: 400 !important;
-            color: #374151 !important;
-          }
-          .team-management-grid .e-gridcontent {
-            overflow-y: auto !important;
-          }
-        `}</style>
-                <GridComponent
-                    dataSource={filteredMembers}
-                    allowPaging={true}
-                    allowSorting={true}
-                    height="auto"
-                    cssClass="team-management-grid"
-                >
-                    <ColumnsDirective>
-                        <ColumnDirective
-                            field="name"
-                            headerText={formatMessage({ id: 'settings.name' })}
-                            width="188"
-                            template={nameTemplate}
-                        />
-                        <ColumnDirective
-                            field="email"
-                            headerText={formatMessage({ id: 'settings.emailAddress' })}
-                            width="188"
-                        />
-                        <ColumnDirective
-                            field="lastLogin"
-                            headerText={formatMessage({ id: 'settings.lastLogin' })}
-                            width="188"
-                        />
-                        <ColumnDirective
-                            headerText={formatMessage({ id: 'settings.more' })}
-                            width="65"
-                            textAlign="Center"
-                            template={moreTemplate}
-                        />
-                    </ColumnsDirective>
-                </GridComponent>
-            </div>
+            {isLoading ? (
+                <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                    {formatMessage({ id: "loading" })}
+                </div>
+            ) : teamMembers.length === 0 ? (
+                <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+                    {formatMessage({ id: "settings.noResults" })}
+                </div>
+            ) : (
+                <>
+                    {/* Grid - Desktop */}
+                    <div className="hidden sm:block overflow-x-auto">
+                        <GridComponent
+                            dataSource={teamMembers}
+                            allowSorting={true}
+                            height="auto"
+                            cssClass="team-management-grid"
+                        >
+                            <ColumnsDirective>
+                                <ColumnDirective
+                                    field="full_name"
+                                    headerText={formatMessage({ id: "settings.name" })}
+                                    width="150"
+                                    template={nameTemplate}
+                                />
+                                <ColumnDirective
+                                    field="email"
+                                    headerText={formatMessage({
+                                        id: "settings.emailAddress",
+                                    })}
+                                    width="200"
+                                />
+                                <ColumnDirective
+                                    headerText={formatMessage({
+                                        id: "settings.actions",
+                                    })}
+                                    width="80"
+                                    textAlign="Left"
+                                    template={actionsTemplate}
+                                />
+                            </ColumnsDirective>
+                        </GridComponent>
+                    </div>
+
+                    {/* Card List - Mobile */}
+                    <div className="sm:hidden divide-y divide-[#F3F4F6]">
+                        {teamMembers.map((member) => (
+                            <div
+                                key={member.id}
+                                className="px-4 py-3 flex items-center justify-between gap-3"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <div className="text-sm font-medium text-[#111827] truncate">
+                                        {member.full_name}
+                                    </div>
+                                    <div className="text-xs text-[#6B7280] mt-0.5">
+                                        {member.role}
+                                    </div>
+                                    <div className="text-xs text-[#6B7280] mt-0.5">
+                                        {member.email}
+                                    </div>
+                                    <div className="text-xs text-[#9CA3AF] mt-0.5">
+                                        {member.status_label}
+                                    </div>
+                                </div>
+                                <div className="shrink-0">
+                                    <ActionMenu member={member} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
         </div>
-    )
+    );
 }

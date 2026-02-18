@@ -53,3 +53,5 @@ export interface CompanyFormData {
   time_format: string;
   first_day_of_week: string;
 }
+
+export type { TeamMember } from "@/services/types";

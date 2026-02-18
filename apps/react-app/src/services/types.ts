@@ -218,6 +218,41 @@ export interface BusinessHours {
   saturday: { is_open: number, start: string | null, end: string | null }
 }
 
+// Team management types
+export interface TeamMember {
+  id: number
+  first_name: string
+  last_name: string
+  full_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  image_url: string | null
+  role: string
+  status: number
+  status_label: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string | null
+  invitation_language: string
+  schedules: unknown[]
+}
+
+export interface AddTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
+}
+
 
 export interface Timezone {
   id: number
