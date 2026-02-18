@@ -41,11 +41,7 @@ export default function SettingsPage() {
     switch (activeTab) {
       case "company-settings":
         return (
-          <CompanyProfile
-            onRegisterSave={(saveFn) => {
-              companyProfileSaveRef.current = saveFn;
-            }}
-          />
+          <CompanyProfile />
         );
       case "business-profile":
       case "products-services":
@@ -123,30 +119,6 @@ export default function SettingsPage() {
                 {intl.formatMessage({ id: "settings.title" })}
               </p>
             </div>
-            <ButtonComponent
-              type="button"
-              disabled={loading}
-              onClick={handleSaveClick}
-              style={{
-                backgroundColor: "#060606",
-                color: "white",
-                fontSize: "14px",
-                width: "78px",
-                height: "34px",
-                borderRadius: "8px",
-                fontWeight: "500",
-                textTransform: "capitalize",
-                boxShadow: "0px 0px 0px 2px #FFFFFF",
-              }}
-            >
-              {loading ? (
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                </span>
-              ) : (
-                intl.formatMessage({ id: "edit" })
-              )}
-            </ButtonComponent>
           </div>
         </div>
         {/* Main Content Area */}

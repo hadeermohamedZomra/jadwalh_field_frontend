@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { FormProvider, useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
 import {
   settingsService,
   useGetCompanyDetails,
@@ -10,24 +9,26 @@ import {
 } from "@/services/settings-service";
 import { CompanyDetailsTab } from "./CompanyDetailsTab";
 import { BusinessHoursTab } from "./BusinessHoursTab";
-import type { CompanyFormData, FormErrors, BusinessHours } from "../../types";
+import type { CompanyFormData, FormErrors } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
 import {
   getBackendErrorMessage,
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
-
-interface CompanyProfileProps {
-  onRegisterSave?: (saveFn: () => Promise<void>) => void;
-}
+import { getBrowserRegion, getBrowserTimezone } from "@jadwalh-field/utils";
+import { SyncfusionButton } from "@jadwalh-field/ui";
+import { useNavigate } from "react-router-dom";
 
 type CompanyProfileFormData = CompanyFormData;
 
-export default function CompanyProfile({
-  onRegisterSave,
-}: CompanyProfileProps) {
+export default function CompanyProfile() {
   const { formatMessage } = useIntl();
+  const navigate = useNavigate();
   const [errors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [shortAddressValid, setShortAddressValid] = useState<boolean | null>(
+    null,
+  );
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
 
@@ -45,8 +46,10 @@ export default function CompanyProfile({
     city: companyDetailsData?.company_profile?.city ?? "",
     province: companyDetailsData?.company_profile?.province ?? "",
     short_address: companyDetailsData?.company_profile?.short_address ?? "",
-    country: companyDetailsData?.regional_settings?.country ?? "",
-    timezone: companyDetailsData?.regional_settings?.timezone ?? "",
+    country:
+      companyDetailsData?.regional_settings?.country ?? getBrowserRegion(),
+    timezone:
+      companyDetailsData?.regional_settings?.timezone ?? getBrowserTimezone(),
     date_format: companyDetailsData?.regional_settings?.date_format ?? "",
     time_format: companyDetailsData?.regional_settings?.time_format ?? "",
     first_day_of_week:
@@ -63,8 +66,8 @@ export default function CompanyProfile({
     }
   }, [companyDetailsData, isCompanyDetailsLoading, reset]);
 
-  const { mutateAsync: saveCompanyDetails } = useSetCompanyDetails(
-    (error: unknown) => {
+  const { mutateAsync: saveCompanyDetails, isPending: isSavingCompanyDetails } =
+    useSetCompanyDetails((error: unknown) => {
       const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
         error,
         setError,
@@ -73,7 +76,9 @@ export default function CompanyProfile({
 
       if (hasFieldErrors) {
         document
-          .querySelector(".syncfusion-input-has-error, .syncfusion-select-has-error")
+          .querySelector(
+            ".syncfusion-input-has-error, .syncfusion-select-has-error",
+          )
           ?.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
@@ -85,11 +90,12 @@ export default function CompanyProfile({
       }
 
       toast.error(formatMessage({ id: "auth.errorGeneric" }));
-    },
-  );
+    });
 
-
-  const onSubmit = async (data: CompanyProfileFormData) => {
+  const onSubmit = async (
+    data: CompanyProfileFormData,
+    canSaveShortAddress: boolean,
+  ) => {
     clearErrors();
     const savedData = {
       company_profile: {
@@ -103,8 +109,7 @@ export default function CompanyProfile({
         street_1: data.street_1,
         city: data.city,
         province: data.province,
-        short_address: data.short_address,
-        is_short_address_verified: false,
+        short_address: canSaveShortAddress ? data.short_address : "",
       },
       regional_settings: {
         country: data.country,
@@ -117,37 +122,95 @@ export default function CompanyProfile({
     await saveCompanyDetails(savedData);
   };
 
-  const saveFromParent = useCallback(async () => {
-    await handleSubmit(
-      async (data: CompanyProfileFormData) => {
-        await onSubmit(data);
-      },
-      () => {
-        // Validation failed - scroll to first field with error
-        document
-          .querySelector(
-            ".syncfusion-input-has-error, .syncfusion-select-has-error",
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      },
-    )();
-  }, [handleSubmit, onSubmit]);
+  const scrollToFirstError = () => {
+    document
+      .querySelector(
+        ".syncfusion-input-has-error, .syncfusion-select-has-error",
+      )
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
-  useEffect(() => {
-    onRegisterSave?.(saveFromParent);
-  }, [onRegisterSave, saveFromParent]);
+  const submitHandler = useCallback(
+    async (data: CompanyProfileFormData) => {
+      let canSaveShortAddress = shortAddressValid === true;
+
+      if (data.short_address?.trim()) {
+        if (shortAddressValid !== true) {
+          setIsSubmitting(true);
+          try {
+            const { valid } = await settingsService.validateShortAddress(
+              data.short_address.trim(),
+            );
+            canSaveShortAddress = valid;
+            setShortAddressValid(valid);
+            if (!valid) {
+              setError("short_address", {
+                type: "manual",
+                message: formatMessage({
+                  id: "validation.shortAddressInvalid",
+                }),
+              });
+              scrollToFirstError();
+              return;
+            }
+          } catch {
+            setError("short_address", {
+              type: "manual",
+              message: formatMessage({
+                id: "validation.shortAddressInvalid",
+              }),
+            });
+            scrollToFirstError();
+            return;
+          } finally {
+            setIsSubmitting(false);
+          }
+        }
+      }
+
+      await onSubmit(data, canSaveShortAddress);
+    },
+    [shortAddressValid, setError, formatMessage, onSubmit],
+  );
 
   return (
     <FormProvider {...methods}>
-      <div className="flex gap-5 flex-col">
-        <form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
+      <form
+        id="company-profile-form"
+        onSubmit={handleSubmit(submitHandler, scrollToFirstError)}
+        autoComplete="off"
+      >
+        <div className="flex gap-5 flex-col">
           <div className="flex gap-5 flex-col">
-            <CompanyDetailsTab formErrors={errors} />
+            <CompanyDetailsTab
+              formErrors={errors}
+              shortAddressValid={shortAddressValid}
+              onShortAddressValidChange={setShortAddressValid}
+            />
             <RegionalDetails formErrors={errors} />
           </div>
-        </form>
-        <BusinessHoursTab />
-      </div>
+          <BusinessHoursTab />
+          <div className="flex justify-end gap-2 mb-4">
+            <SyncfusionButton
+              type="submit"
+              variant="primary"
+              disabled={isSavingCompanyDetails}
+            >
+              {isSavingCompanyDetails || isSubmitting
+                ? formatMessage({ id: "loading" })
+                : formatMessage({ id: "settings.saveChanges" })}
+            </SyncfusionButton>
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              onClick={() => navigate("/home")}
+              disabled={isSavingCompanyDetails}
+            >
+              {formatMessage({ id: "settings.cancel" })}
+            </SyncfusionButton>
+          </div>
+        </div>
+      </form>
     </FormProvider>
   );
 }
