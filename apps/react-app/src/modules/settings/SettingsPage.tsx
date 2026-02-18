@@ -18,6 +18,7 @@ export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("company-settings");
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [editingMember, setEditingMember] = useState<TeamMemberDetail | null>(null);
+  const [loading, setLoading] = useState(false);
   const lastSavedDataRef = useRef<any>(null);
   const companyProfileSaveRef = useRef<(() => Promise<void>) | null>(null);
   const navigate = useNavigate();
@@ -25,8 +26,8 @@ export default function SettingsPage() {
 
   const [formData, setFormData] = useState<CompanyFormData>({
     company_name: "",
-    phone_code: "+1",
-    phone_number: "",
+    phone_country_code: "+1",
+    phone_national_number: "",
     email: "",
     address_title: "",
     street_1: "",
@@ -79,12 +80,17 @@ export default function SettingsPage() {
     }
   };
 
-  const handleSaveClick = () => {
-    if (companyProfileSaveRef.current) {
-      companyProfileSaveRef.current();
-      return;
+  const handleSaveClick = async () => {
+    setLoading(true);
+    try {
+      if (companyProfileSaveRef.current) {
+        await companyProfileSaveRef.current();
+        return;
+      }
+      await handleSave();
+    } finally {
+      setLoading(false);
     }
-    handleSave();
   };
 
   const renderActiveTab = () => {
@@ -193,7 +199,8 @@ export default function SettingsPage() {
             </div>
             <ButtonComponent
               type="button"
-              onClick={() => handleSaveClick()}
+              disabled={loading}
+              onClick={handleSaveClick}
               style={{
                 backgroundColor: "#060606",
                 color: "white",
@@ -206,7 +213,14 @@ export default function SettingsPage() {
                 boxShadow: "0px 0px 0px 2px #FFFFFF",
               }}
             >
-              {intl.formatMessage({ id: "edit" })}
+              {loading ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  Saving...
+                </span>
+              ) : (
+                intl.formatMessage({ id: "edit" })
+              )}
             </ButtonComponent>
           </div>
         </div>

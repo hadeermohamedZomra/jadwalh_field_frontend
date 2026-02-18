@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
@@ -8,10 +8,11 @@ import { toast } from 'react-toastify'
 import { SyncfusionButton, SyncfusionSelect } from '@jadwalh-field/ui'
 import { authService } from '../../../services/auth-service'
 import type { BusinessProfilePayload } from '../../../services/types'
-import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
+import { getRegistration, setRegistrationData, resetRegistration } from '../../../store/registration.slice'
 import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
+import { WorkspaceLoader } from '../../../components/WorkspaceLoader'
 
 /** Fallback when acquisition_source_enum is not yet loaded */
 const FALLBACK_REFERRAL_OPTIONS = [
@@ -24,7 +25,9 @@ interface FormData {
   referral_source: string
 }
 
-const REDIRECT_DELAY_MS = 5000
+const POLL_INTERVAL_MS = 2000
+const POLL_MAX_ATTEMPTS = 15
+const POLL_RETRY_ON_FAIL = 3
 
 function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
   return {
@@ -45,7 +48,13 @@ export function RegisterReferral() {
   const dispatch = useDispatch()
   const registration = useSelector(getRegistration)
   const enumsData = useSelector(getEnumsData)
-  const [showSuccess, setShowSuccess] = useState(false)
+  const [showLoader, setShowLoader] = useState(false)
+  const pollAttempts = useRef(0)
+  const pollFailCount = useRef(0)
+
+  useEffect(() => {
+    dispatch(setRegistrationData({ currentStep: 8 }))
+  }, [dispatch])
 
   const acquisitionSourceEnum = enumsData?.enums?.acquisition_source_enum
   const referralOptions = (acquisitionSourceEnum?.length ? acquisitionSourceEnum : FALLBACK_REFERRAL_OPTIONS).map(
@@ -60,7 +69,11 @@ export function RegisterReferral() {
 
   const { mutateAsync: submitProfile, isPending } = useMutation({
     mutationFn: (payload: BusinessProfilePayload) => authService.submitBusinessProfile(payload),
-    onSuccess: () => setShowSuccess(true),
+    onSuccess: () => {
+      setShowLoader(true)
+      pollAttempts.current = 0
+      pollFailCount.current = 0
+    },
     onError: (err: unknown) => {
       const e = err as Error & { response?: { data?: { message?: string; error?: string } } }
       const msg =
@@ -80,27 +93,48 @@ export function RegisterReferral() {
   }
 
   useEffect(() => {
-    if (!showSuccess) return
-    const timer = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [showSuccess, navigate])
+    if (!showLoader) return
 
-  if (showSuccess) {
-    return (
-      <div className="flex flex-col gap-6 w-full text-start">
-        <div className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold text-gray-900">
-            {formatMessage({ id: 'auth.registrationSuccessTitle' })}
-          </h2>
-          <p className="text-sm text-gray-600">
-            {formatMessage({ id: 'auth.registrationSuccessMessage' })}
-          </p>
-          <p className="text-sm text-gray-500">
-            {formatMessage({ id: 'auth.redirectingToDashboard' }, { seconds: REDIRECT_DELAY_MS / 1000 })}
-          </p>
-        </div>
-      </div>
-    )
+    let cancelled = false
+    let timeoutId: ReturnType<typeof setTimeout>
+
+    const poll = async () => {
+      if (cancelled) return
+      try {
+        const result = await authService.checkWorkspaceStatus()
+        if (cancelled) return
+        if (result.is_ready) {
+          dispatch(resetRegistration())
+          navigate('/', { replace: true })
+          return
+        }
+      } catch {
+        if (cancelled) return
+        pollFailCount.current += 1
+        if (pollFailCount.current >= POLL_RETRY_ON_FAIL) {
+          setShowLoader(false)
+          toast.error(formatMessage({ id: 'auth.errorGeneric' }))
+          return
+        }
+      }
+      pollAttempts.current += 1
+      if (pollAttempts.current >= POLL_MAX_ATTEMPTS) {
+        setShowLoader(false)
+        toast.error(formatMessage({ id: 'auth.errorGeneric' }))
+        return
+      }
+      timeoutId = setTimeout(poll, POLL_INTERVAL_MS)
+    }
+
+    timeoutId = setTimeout(poll, POLL_INTERVAL_MS)
+    return () => {
+      cancelled = true
+      clearTimeout(timeoutId)
+    }
+  }, [showLoader, dispatch, navigate, formatMessage])
+
+  if (showLoader) {
+    return <WorkspaceLoader />
   }
 
   return (

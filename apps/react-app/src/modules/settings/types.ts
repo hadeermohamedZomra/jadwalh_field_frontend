@@ -38,20 +38,20 @@ export interface FormErrors {
 }
 
 export interface CompanyFormData {
-    company_name: string;
-    phone_code: string;
-    phone_number: string;
-    email: string;
-    address_title: string;
-    street_1: string;
-    city: string;
-    province: string;
-    short_address: string;
-    country: string;
-    timezone: string;
-    date_format: string;
-    time_format: string;
-    first_day_of_week: string;
+  company_name: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
+  address_title: string;
+  street_1: string;
+  city: string;
+  province: string;
+  short_address: string;
+  country: string;
+  timezone: string;
+  date_format: string;
+  time_format: string;
+  first_day_of_week: string;
 }
 
 export type { TeamMember } from "@/services/types";
