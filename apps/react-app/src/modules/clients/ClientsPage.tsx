@@ -96,9 +96,9 @@ export function ClientsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="relative flex flex-col gap-6 min-h-0 isolate">
       {/* Page header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="relative flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
         <h1 className="text-2xl font-bold text-gray-900">
           {intl.formatMessage({ id: 'clients.title' })}
         </h1>
@@ -133,7 +133,8 @@ export function ClientsPage() {
       />
 
       {/* Filter toolbar */}
-      <ClientsFilterToolbar
+      <div className="relative">
+        <ClientsFilterToolbar
         totalCount={filteredClients.length}
         dateValue={filters.date ?? ''}
         statusValue={filters.status ?? ''}
@@ -143,10 +144,11 @@ export function ClientsPage() {
           setFilters((f) => ({ ...f, status: value }))
         }
         onSearchChange={(value) => setFilters((f) => ({ ...f, search: value }))}
-      />
+        />
+      </div>
 
-      {/* Client cards grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+      {/* Client cards */}
+      <div className="relative flex flex-wrap gap-4">
         {filteredClients.map((client) => (
           <ClientCard
             key={client.id}

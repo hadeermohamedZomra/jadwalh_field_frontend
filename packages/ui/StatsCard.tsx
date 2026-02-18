@@ -32,40 +32,93 @@ export function StatsCard({
     <div
       role={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`
-        bg-white rounded-lg border border-[#3C3C434A] border-[0.5px] shadow-sm
-        p-4 min-w-0 flex flex-col gap-1
-        ${onClick ? 'cursor-pointer hover:bg-gray-50/50' : ''}
-        ${className}
-      `}
+      style={{
+        width: 288,
+        height: 132,
+        position: 'relative',
+        background: '#FFFFFF',
+        borderRadius: 16,
+        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
+        flexShrink: 0,
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+        padding: '20px 24px',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 12,
+        cursor: onClick ? 'pointer' : undefined,
+      }}
+      className={className}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-sm text-gray-600">
-          <span>{title}</span>
-          {showArrow && (
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="none"
-              className="flex-shrink-0 text-gray-500"
-              aria-hidden
-            >
-              <path
-                d="M4.5 3L8 6.5L4.5 10"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          )}
-        </div>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <span
+          style={{
+            fontFamily: 'Inter, sans-serif',
+            fontWeight: 400,
+            fontSize: 16,
+            lineHeight: '24px',
+            color: '#374151',
+          }}
+        >
+          {title}
+        </span>
+        {showArrow && (
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 12 12"
+            fill="none"
+            style={{ flexShrink: 0 }}
+            aria-hidden
+          >
+            <path
+              d="M4.5 3L8 6.5L4.5 10"
+              stroke="#6b7280"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
       </div>
-      <div className="flex items-baseline gap-2 flex-wrap">
-        <span className="text-2xl font-semibold text-gray-900">{value}</span>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+        }}
+      >
+        <span
+          style={{
+            fontFamily: 'Inter, sans-serif',
+            fontWeight: 700,
+            fontSize: 20,
+            lineHeight: '28px',
+            color: '#111827',
+          }}
+        >
+          {value}
+        </span>
         {percentageChange != null && percentageChange !== '' && (
-          <span className="text-sm font-medium text-green-600">{percentageChange}</span>
+          <span
+            style={{
+              fontFamily: 'Inter, sans-serif',
+              fontWeight: 500,
+              fontSize: 14,
+              lineHeight: '20px',
+              color: percentageChange.trim().startsWith('-')
+                ? '#dc2626'
+                : '#15803D',
+            }}
+          >
+            {percentageChange}
+          </span>
         )}
       </div>
       {children}

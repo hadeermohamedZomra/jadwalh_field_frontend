@@ -35,24 +35,22 @@ export function ClientCard({ client, onClick, className = '' }: ClientCardProps)
       role={onClick ? 'button' : undefined}
       onClick={onClick ? () => onClick(client) : undefined}
       className={`
-        bg-white rounded-lg border border-[#3C3C434A] border-[0.5px] shadow-sm
-        p-4 flex flex-col gap-3 text-left
+        relative bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]
+        w-[556px] h-[130px] min-w-[556px] min-h-[130px] max-w-[556px] max-h-[130px]
+        p-4 flex flex-col gap-3 text-left overflow-hidden
         ${onClick ? 'cursor-pointer hover:bg-gray-50/50' : ''}
         ${className}
       `}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1" />
-        <div className="flex flex-col items-end gap-1 flex-shrink-0">
-          <StatusBadge
-            status={client.status}
-            label={intl.formatMessage({ id: `clients.${client.status}` })}
-          />
-          <span className="text-xs text-gray-500">
-            {intl.formatMessage({ id: 'clients.lastActiveAt' })}{' '}
-            {formatLastActiveDate(client.lastActiveAt)}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <StatusBadge
+          status={client.status}
+          label={intl.formatMessage({ id: `clients.${client.status}` })}
+        />
+        <span className="text-xs text-gray-500 flex-shrink-0">
+          {intl.formatMessage({ id: 'clients.lastActiveAt' })}{' '}
+          {formatLastActiveDate(client.lastActiveAt)}
+        </span>
       </div>
 
       <div className="flex flex-col gap-0.5">
