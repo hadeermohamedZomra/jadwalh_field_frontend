@@ -32,16 +32,10 @@ const defaultBusinessHours: BusinessHours = {
 }
 
 interface BusinessHoursTabProps {
-  businessHours: BusinessHours
-  showBusinessHours: boolean
   onBusinessHoursChange: (hours: BusinessHours) => void
-  onShowBusinessHoursChange: (show: boolean) => void
 }
 
-export function BusinessHoursTab({
-  businessHours: _businessHours, // Reserved for parent sync (e.g. on restore)
-  onBusinessHoursChange,
-}: BusinessHoursTabProps) {
+export function BusinessHoursTab() {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -108,7 +102,6 @@ export function BusinessHoursTab({
         }
       }
     }
-    onBusinessHoursChange(modalBusinessHours)
     saveBusinessHours(modalBusinessHours)
     setIsModalOpen(false)
   }

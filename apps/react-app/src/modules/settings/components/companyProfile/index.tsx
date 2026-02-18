@@ -27,36 +27,6 @@ export default function CompanyProfile({
   onRegisterSave,
 }: CompanyProfileProps) {
   const { formatMessage } = useIntl();
-  const [showBusinessHours, setShowBusinessHours] = useState(true);
-  const lastSavedDataRef = useRef<any>(null);
-
-  const [formData, setFormData] = useState<CompanyFormData>({
-    company_name: "",
-    phone_country_code: "+1",
-    phone_national_number: "",
-    email: "",
-    address_title: "",
-    street_1: "",
-    city: "",
-    province: "",
-    short_address: "",
-    country: "eg",
-    timezone: "Africa/Cairo",
-    date_format: "MMM D, YYYY",
-    time_format: "12",
-    first_day_of_week: "0",
-  });
-
-  const [businessHours, setBusinessHours] = useState<BusinessHours>({
-    sunday: { is_open: 1, start: "09:00", end: "22:00" },
-    monday: { is_open: 1, start: "09:00", end: "22:00" },
-    tuesday: { is_open: 1, start: "09:00", end: "22:00" },
-    wednesday: { is_open: 1, start: "09:00", end: "22:00" },
-    thursday: { is_open: 1, start: "09:00", end: "22:00" },
-    friday: { is_open: 0, start: null, end: null },
-    saturday: { is_open: 0, start: null, end: null },
-  });
-
   const [errors] = useState<FormErrors>({});
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
@@ -116,9 +86,6 @@ export default function CompanyProfile({
     },
   );
 
-  useEffect(() => {
-    lastSavedDataRef.current = JSON.stringify({ formData });
-  }, []);
 
   const onSubmit = async (data: CompanyProfileFormData) => {
     clearErrors();
@@ -175,16 +142,7 @@ export default function CompanyProfile({
             <RegionalDetails formErrors={errors} />
           </div>
         </form>
-        <BusinessHoursTab
-          businessHours={businessHours}
-          showBusinessHours={showBusinessHours}
-          onBusinessHoursChange={(hours) => {
-            setBusinessHours(hours);
-          }}
-          onShowBusinessHoursChange={(show) => {
-            setShowBusinessHours(show);
-          }}
-        />
+        <BusinessHoursTab />
       </div>
     </FormProvider>
   );

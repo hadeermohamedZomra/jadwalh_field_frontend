@@ -8,6 +8,7 @@ import { useIntl } from "react-intl";
 import { useLocale } from "../hooks/useLocale";
 import { useCurrentUser } from "../services/auth-service";
 import { useMediaQuery } from "usehooks-ts";
+import { useNavigate } from "react-router-dom";
 
 export interface HeaderProps {
   companyName?: string;
@@ -39,7 +40,7 @@ export function Header({
   const { data: currentUser } = useCurrentUser();
   const isRTL = intl.locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1024px)");
-
+  const navigate = useNavigate();
   // Default user data if not available
   const user = currentUser || {
     name: "Nesma Nader",
@@ -111,11 +112,11 @@ export function Header({
           <HiOutlineMenu />
         </button>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4" onClick={() => navigate("/")}>
           <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 rounded flex items-center justify-center border border-white/20 text-white [&_svg]:w-[18px] [&_svg]:h-[18px]">
             <FiShield />
           </div>
-          <h1
+          <h1 
             className={`${isMobile ? "text-sm" : "text-lg"} font-semibold m-0 leading-7 text-white`}
           >
             {companyName}

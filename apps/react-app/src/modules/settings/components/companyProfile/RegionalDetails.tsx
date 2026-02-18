@@ -215,7 +215,7 @@ export function RegionalDetails({
                   typeof enums?.day_enums === "object" &&
                   enums.day_enums !== null
                     ? Object.entries(enums.day_enums).map(([text, value]) => ({
-                        value: text as string,
+                        value: value as string,
                         text,
                       }))
                     : []
