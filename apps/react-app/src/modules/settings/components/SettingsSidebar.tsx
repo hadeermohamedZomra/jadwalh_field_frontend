@@ -1,5 +1,4 @@
 import { useIntl } from 'react-intl'
-import { useCurrentUser } from '../../../services/auth-service'
 import {
   HiOutlineUserGroup,
   HiOutlineWrench ,

@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useIntl } from "react-intl";
 import type { CompanyFormData, FormErrors } from "../../types";
 import { Controller, useFormContext } from "react-hook-form";
@@ -48,7 +47,6 @@ export function CompanyDetailsTab({
             <Controller
               name="company_name"
               control={control}
-              rules={{ required: formatMessage({ id: "requiredField" }) }}
               render={({ field }) => (
                 <SyncfusionInput
                   placeholder={""}
@@ -71,6 +69,61 @@ export function CompanyDetailsTab({
             />
           </div>
 
+
+                    {/* CR Number */}
+                    <div>
+            <Controller
+              name="cr_number"
+              control={control}
+              render={({ field }) => (
+                <SyncfusionInput
+                  label={formatMessage({ id: "settings.crNumber" })}
+                  placeholder={formatMessage({ id: "settings.crNumberPlaceholder" })}
+                  value={field.value}
+                  change={(e: { value?: string }) =>
+                    field.onChange((e as { value?: string })?.value ?? "")
+                  }
+                  focus={() => clearErrors("cr_number")}
+                  error={!!formErrors.cr_number}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={formErrors}
+              name="cr_number"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+
+          {/* Tax ID Number */}
+          <div>
+            <Controller
+              name="tax_id"
+              control={control}
+              render={({ field }) => (
+                <SyncfusionInput
+                  label={formatMessage({ id: "settings.taxId" })}
+                  placeholder={formatMessage({ id: "settings.taxIdPlaceholder" })}
+                  value={field.value}
+                  change={(e: { value?: string }) =>
+                    field.onChange((e as { value?: string })?.value ?? "")
+                  }
+                  focus={() => clearErrors("tax_id")}
+                  error={!!formErrors.tax_id}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={formErrors}
+              name="tax_id"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+
           {/* Phone Number */}
           <div>
             <Controller
@@ -81,10 +134,6 @@ export function CompanyDetailsTab({
                   name="phone_national_number"
                   control={control}
                   rules={{
-                    required: {
-                      value: true,
-                      message: formatMessage({ id: "requiredField" }),
-                    },
                     pattern: {
                       value: FORM_REGEX_VALIDATORS.validPhoneNumber,
                       message: formatMessage({
@@ -99,7 +148,7 @@ export function CompanyDetailsTab({
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ""}
                       onPhoneNumberChange={numberField.onChange}
-                      numberPlaceholder={""}
+                      numberPlaceholder={formatMessage({ id: "settings.phoneNumberPlaceholder" })}
                       onNumberFocus={() => clearErrors("phone_national_number")}
                       error={!!formErrors.phone_national_number}
                     />
@@ -122,10 +171,6 @@ export function CompanyDetailsTab({
               name="email"
               control={control}
               rules={{
-                required: {
-                  value: true,
-                  message: formatMessage({ id: "requiredField" }),
-                },
                 pattern: {
                   value: FORM_REGEX_VALIDATORS.validEmail,
                   message: formatMessage({
@@ -137,7 +182,7 @@ export function CompanyDetailsTab({
                 <SyncfusionInput
                   type="email"
                   label={formatMessage({ id: "settings.email" })}
-                  placeholder={""}
+                  placeholder={formatMessage({ id: "settings.emailPlaceholder" })}
                   value={field.value}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
@@ -164,11 +209,10 @@ export function CompanyDetailsTab({
             <Controller
               name="address_title"
               control={control}
-              rules={{ required: formatMessage({ id: "requiredField" }) }}
               render={({ field }) => (
                 <SyncfusionInput
                   label={formatMessage({ id: "settings.addressTitle" })}
-                  placeholder={""}
+                  placeholder={formatMessage({ id: "settings.addressTitlePlaceholder" })}
                   value={field.value}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
@@ -192,10 +236,9 @@ export function CompanyDetailsTab({
             <Controller
               name="street_1"
               control={control}
-              rules={{ required: formatMessage({ id: "requiredField" }) }}
               render={({ field }) => (
                 <SyncfusionInput
-                  placeholder={""}
+                  placeholder={formatMessage({ id: "settings.street1Placeholder" })}
                   label={formatMessage({ id: "settings.street1" })}
                   value={field.value}
                   change={(e: { value?: string }) =>
@@ -221,10 +264,9 @@ export function CompanyDetailsTab({
               <Controller
                 name="city"
                 control={control}
-                rules={{ required: formatMessage({ id: "requiredField" }) }}
                 render={({ field }) => (
                   <SyncfusionInput
-                    placeholder={""}
+                    placeholder={formatMessage({ id: "settings.cityPlaceholder" })}
                     label={formatMessage({ id: "settings.city" })}
                     value={field.value}
                     change={(e: { value?: string }) =>
@@ -249,10 +291,9 @@ export function CompanyDetailsTab({
               <Controller
                 name="province"
                 control={control}
-                rules={{ required: formatMessage({ id: "requiredField" }) }}
                 render={({ field }) => (
                   <SyncfusionInput
-                    placeholder={""}
+                    placeholder={formatMessage({ id: "settings.provincePlaceholder" })}
                     label={formatMessage({ id: "settings.province" })}
                     value={field.value}
                     change={(e: { value?: string }) =>
@@ -278,10 +319,9 @@ export function CompanyDetailsTab({
             <Controller
               name="short_address"
               control={control}
-              rules={{ required: formatMessage({ id: "requiredField" }) }}
               render={({ field }) => (
                 <SyncfusionInput
-                  placeholder={""}
+                  placeholder={formatMessage({ id: "settings.shortAddressPlaceholder" })}
                   label={formatMessage({ id: "settings.shortAddress" })}
                   value={field.value}
                   change={(e: { value?: string }) =>

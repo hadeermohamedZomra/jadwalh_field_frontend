@@ -42,6 +42,8 @@ export interface CompanyFormData {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
+  cr_number: string;
+  tax_id: string;
   address_title: string;
   street_1: string;
   city: string;

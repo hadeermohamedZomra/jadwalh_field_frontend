@@ -38,6 +38,8 @@ export default function CompanyProfile({
     phone_national_number:
       companyDetailsData?.company_profile?.phone_national_number ?? "",
     email: companyDetailsData?.company_profile?.email ?? "",
+    cr_number: companyDetailsData?.company_profile?.cr_number ?? "",
+    tax_id: companyDetailsData?.company_profile?.tax_id ?? "",
     address_title: companyDetailsData?.company_profile?.address_title ?? "",
     street_1: companyDetailsData?.company_profile?.street_1 ?? "",
     city: companyDetailsData?.company_profile?.city ?? "",
@@ -95,6 +97,8 @@ export default function CompanyProfile({
         phone_country_code: data.phone_country_code,
         phone_national_number: data.phone_national_number,
         email: data.email,
+        cr_number: data.cr_number,
+        tax_id: data.tax_id,
         address_title: data.address_title,
         street_1: data.street_1,
         city: data.city,

@@ -1,15 +1,13 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useIntl } from "react-intl";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
-import type { CompanyFormData, FormErrors, BusinessHours } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import { BiLoaderAlt } from "react-icons/bi";
 
 export default function SettingsPage() {
   const intl = useIntl();
@@ -116,7 +114,6 @@ export default function SettingsPage() {
               {loading ? (
                 <span className="inline-flex items-center gap-2">
                   <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  <BiLoaderAlt className="w-4 h-4" />
                 </span>
               ) : (
                 intl.formatMessage({ id: "edit" })

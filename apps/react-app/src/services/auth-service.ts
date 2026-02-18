@@ -173,10 +173,10 @@ export const authService = {
     removeAuthTenant()
   },
 
-  async getCurrentUser(): Promise<User> {
-    const { data } = await instance.get<User>('auth/me')
-    return data
-  },
+  // async getCurrentUser(): Promise<User> {
+  //   const { data } = await instance.get<User>('auth/me')
+  //   return data
+  // },
 
   async refreshToken(): Promise<AuthResponse> {
     const { data } = await instance.post<AuthResponse>('auth/refresh')
@@ -203,17 +203,17 @@ export function useLogout() {
   })
 }
 
-export function useCurrentUser() {
-  const token = getAuthToken()
+// export function useCurrentUser() {
+//   const token = getAuthToken()
 
-  return useQuery({
-    queryKey: ['auth', 'currentUser'],
-    queryFn: authService.getCurrentUser,
-    enabled: !!token,
-    retry: false,
-    staleTime: 5 * 60 * 1000,
-  })
-}
+//   return useQuery({
+//     queryKey: ['auth', 'currentUser'],
+//     queryFn: authService.getCurrentUser,
+//     enabled: !!token,
+//     retry: false,
+//     staleTime: 5 * 60 * 1000,
+//   })
+// }
 
 export function useRefreshToken() {
   const queryClient = useQueryClient()
