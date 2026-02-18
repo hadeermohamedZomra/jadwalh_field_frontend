@@ -207,7 +207,6 @@ export function RegisterPersonalInfo() {
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ''}
                       onPhoneNumberChange={numberField.onChange}
-                      countryOptions={countryOptions.length > 0 ? countryOptions : undefined}
                       numberPlaceholder={formatMessage({ id: 'auth.mobileNumber' })}
                       onNumberFocus={() => clearErrors('phone_number')}
                       error={!!errors.phone_number}

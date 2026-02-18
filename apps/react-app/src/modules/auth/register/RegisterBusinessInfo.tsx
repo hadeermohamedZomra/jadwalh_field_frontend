@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
@@ -34,6 +35,10 @@ export function RegisterBusinessInfo() {
     },
   })
   const { control, handleSubmit, formState: { errors, isValid }, setValue, clearErrors } = methods
+
+  useEffect(() => {
+    dispatch(setRegistrationData({ currentStep: 4 }))
+  }, [dispatch])
 
   const onSubmit = (data: FormData) => {
     if (data.industry_id == null) return

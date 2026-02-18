@@ -1,6 +1,6 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
-import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { SyncfusionButton, SyncfusionPillCheckbox, FieldErrorMessage } from '@jadwalh-field/ui'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
@@ -24,6 +24,10 @@ export function RegisterFocus() {
   const enumsData = useSelector(getEnumsData)
   const [selected, setSelected] = useState<string[]>(registration.focusAreas ?? [])
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    dispatch(setRegistrationData({ currentStep: 7 }))
+  }, [dispatch])
 
   const onboardingFocusAreaEnum = enumsData?.enums?.on_boarding_focus_area_enum
   const focusOptions = (onboardingFocusAreaEnum?.length ? onboardingFocusAreaEnum : FALLBACK_FOCUS_OPTIONS).map(

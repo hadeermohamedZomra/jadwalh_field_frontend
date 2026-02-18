@@ -163,21 +163,48 @@ export interface Country {
   country_phone_code_label?: string
 }
 
+/** API response from GET company details (nested structure) */
+export interface CompanyDetailsApiResponse {
+  company_profile: {
+    company_name: string
+    phone_country_code: string
+    phone_national_number: string
+    email: string
+    address_title: string
+    street_1: string
+    city: string
+    province: string
+    short_address: string
+  }
+  regional_settings: {
+    country: string
+    timezone: string
+    date_format: string
+    time_format: string
+    first_day_of_week: string
+  }
+}
+
+/** Flat form data (for form state and submit payload) */
 export interface CompanyFormData {
-  company_name: string
-  phone_code: string
-  phone_number: string
-  email: string
-  address_title: string
-  street_1: string
-  city: string
-  province: string
-  short_address: string
-  country: string
-  timezone: string
-  date_format: string
-  time_format: string
-  first_day_of_week: string
+  company_profile: {
+    company_name: string
+    phone_country_code: string
+    phone_national_number: string
+    email: string
+    address_title: string
+    street_1: string
+    city: string
+    province: string
+    short_address: string
+  }
+  regional_settings: {
+    country: string
+    timezone: string
+    date_format: string
+    time_format: string
+    first_day_of_week: string
+  }
 }
 
 
@@ -226,4 +253,10 @@ export interface AddTeamMemberDto {
   image?: File
 }
 
+
+export interface Timezone {
+  id: number
+  label: string
+  code: string
+}
 

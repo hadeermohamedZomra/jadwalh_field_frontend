@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useDispatch, useSelector } from 'react-redux'
@@ -28,6 +29,10 @@ export function RegisterGoals() {
   const goalOptions = (onboardingGoalEnum?.length ? onboardingGoalEnum : FALLBACK_GOAL_OPTIONS).map(
     (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
   )
+
+  useEffect(() => {
+    dispatch(setRegistrationData({ currentStep: 6 }))
+  }, [dispatch])
 
   const handleSelect = (value: string) => {
     dispatch(setRegistrationData({ primaryGoal: value }))

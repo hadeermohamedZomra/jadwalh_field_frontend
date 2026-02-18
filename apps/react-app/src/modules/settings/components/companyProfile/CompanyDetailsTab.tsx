@@ -8,19 +8,10 @@ import {
   FieldErrorMessage,
   PhoneInput,
 } from "@jadwalh-field/ui";
-import {
-  settingsService,
-  useGetCompanyDetails,
-} from "@/services/settings-service";
-import { useCountries } from "@/services/auth-service";
-import { useQuery } from "@tanstack/react-query";
-
-function toPlusCode(raw: string): string {
-  if (!raw) return "+20";
-  return raw.startsWith("+") ? raw : `+${raw}`;
-}
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useMediaQuery } from "usehooks-ts";
+
+
 
 interface CompanyDetailsTabProps {
   formErrors: FormErrors;
@@ -33,12 +24,6 @@ export function CompanyDetailsTab({
 }: CompanyDetailsTabProps) {
   const { formatMessage } = useIntl();
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const { data: countriesList } = useCountries();
-  const countryOptions =
-    countriesList?.map((c) => ({
-      value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
-      text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
-    })) ?? [];
 
   const {
     control,
@@ -89,11 +74,11 @@ export function CompanyDetailsTab({
           {/* Phone Number */}
           <div>
             <Controller
-              name="phone_code"
+              name="phone_country_code"
               control={control}
               render={({ field: codeField }) => (
                 <Controller
-                  name="phone_number"
+                  name="phone_national_number"
                   control={control}
                   rules={{
                     required: {
@@ -114,10 +99,9 @@ export function CompanyDetailsTab({
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ""}
                       onPhoneNumberChange={numberField.onChange}
-                      countryOptions={countryOptions.length > 0 ? countryOptions : undefined}
                       numberPlaceholder={""}
-                      onNumberFocus={() => clearErrors("phone_number")}
-                      error={!!formErrors.phone_number}
+                      onNumberFocus={() => clearErrors("phone_national_number")}
+                      error={!!formErrors.phone_national_number}
                     />
                   )}
                 />
@@ -125,7 +109,7 @@ export function CompanyDetailsTab({
             />
             <ErrorMessage
               errors={formErrors}
-              name="phone_number"
+              name="phone_national_number"
               render={({ message }) => (
                 <FieldErrorMessage message={message} className="mt-1" />
               )}
