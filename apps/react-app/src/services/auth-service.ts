@@ -146,6 +146,27 @@ export const authService = {
     return data
   },
 
+  /**
+   * Check provisioning status (workspace created or not). Poll after submitBusinessProfile.
+   * GET {{url}}/:tenant/client/provisioning-status
+   * provisioning_status === 3 means ready; redirect to dashboard.
+   */
+  async checkProvisioningStatus(): Promise<{
+    provisioning_status: number
+    provisioning_failed_reason: string | null
+  }> {
+    const tenant = getAuthTenant()
+    if (!tenant) {
+      throw new Error('No tenant found. Complete verify OTP first.')
+    }
+    const url = `${getAuthApiBase()}/${tenant}/client/provisioning-status`
+    const { data } = await instance.get<{
+      provisioning_status: number
+      provisioning_failed_reason: string | null
+    }>(url)
+    return data
+  },
+
   /** Clear token and tenant locally (no logout endpoint). */
   async logout(): Promise<void> {
     removeAuthToken()

@@ -14,7 +14,7 @@ const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/
 
 interface FormData {
   company_name: string
-  industry_id: number | null
+  industry_key: string
   company_website: string
 }
 
@@ -30,7 +30,7 @@ export function RegisterBusinessInfo() {
     mode: 'onChange',
     defaultValues: {
       company_name: registration.companyName,
-      industry_id: registration.industryId,
+      industry_key: registration.industryKey,
       company_website: registration.companyWebsite,
     },
   })
@@ -41,10 +41,10 @@ export function RegisterBusinessInfo() {
   }, [dispatch])
 
   const onSubmit = (data: FormData) => {
-    if (data.industry_id == null) return
+    if (!data.industry_key) return
     dispatch(setRegistrationData({
       companyName: data.company_name,
-      industryId: data.industry_id,
+      industryKey: data.industry_key,
       companyWebsite: data.company_website,
     }))
     // TODO: replace with real API when endpoints are ready
@@ -89,27 +89,27 @@ export function RegisterBusinessInfo() {
 
           <div>
             <Controller
-              name="industry_id"
+              name="industry_key"
               control={control}
               rules={{ required: formatMessage({ id: 'auth.industryRequired' }) }}
               render={({ field }) => (
                 <SyncfusionSelect
-                  dataSource={industryList}
-                  fields={{ text: 'name', value: 'id' }}
+                  dataSource={industryList as any}
+                  fields={{ text: 'name', value: 'key' }}
                   value={field.value ?? undefined}
-                  change={(e: { value?: number }) => {
-                    const v = (e as { value?: number })?.value
-                    field.onChange(v ?? null)
-                    setValue('industry_id', v ?? null)
+                  change={(e: { value?: string }) => {
+                    const v = (e as { value?: string })?.value
+                    field.onChange(v ?? '')
+                    setValue('industry_key', v ?? '')
                   }}
-                  focus={() => clearErrors('industry_id')}
+                  focus={() => clearErrors('industry_key')}
                   placeholder={formatMessage({ id: 'auth.searchByIndustry' })}
                   allowFiltering
-                  error={!!errors.industry_id}
+                  error={!!errors.industry_key}
                 />
               )}
             />
-            <ErrorMessage errors={errors} name="industry_id" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+            <ErrorMessage errors={errors} name="industry_key" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
           </div>
 
           <div>
