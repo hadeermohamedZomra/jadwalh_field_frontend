@@ -1,0 +1,5 @@
+export { ClientsPage } from './ClientsPage'
+export { ClientCard } from './components/ClientCard'
+export { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
+export { ClientsStatsRow } from './components/ClientsStatsRow'
+export type { Client, ClientStatus, ClientsFilters } from './types'

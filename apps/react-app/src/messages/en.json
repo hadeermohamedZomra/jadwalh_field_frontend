@@ -217,5 +217,22 @@
   "settings.lastLogin": "Last login",
   "settings.more": "More",
   "workspace.creating": "Creating your workspace…",
-  "workspace.trustedBy": "Field is trusted by service professionals"
+  "workspace.trustedBy": "Field is trusted by service professionals",
+  "clients.title": "Clients",
+  "clients.newClient": "New Client",
+  "clients.newLeads": "New Leads",
+  "clients.newClients": "New Clients",
+  "clients.totalNewClients": "Total New Clients",
+  "clients.statsSummary": "Clients summary statistics",
+  "clients.allClients": "All Clients",
+  "clients.date": "Date",
+  "clients.status": "Status",
+  "clients.statusAll": "All",
+  "clients.search": "Search…",
+  "clients.lead": "Lead",
+  "clients.client": "Client",
+  "clients.archived": "Archived",
+  "clients.lastActiveAt": "Last active at",
+  "clients.addresses": "{count} addresses",
+  "clients.oneAddress": "1 address"
 }

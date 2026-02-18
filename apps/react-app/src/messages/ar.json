@@ -225,5 +225,22 @@
   "settings.lastLogin": "تاريخ التسجيل الأخير",
   "settings.more": "المزيد",
   "workspace.creating": "جاري انشاء مساحة العمل الخاصة بك …",
-  "workspace.trustedBy": "فيلد موثوق به من قبل المهنيين"
+  "workspace.trustedBy": "فيلد موثوق به من قبل المهنيين",
+  "clients.title": "العملاء",
+  "clients.newClient": "عميل جديد",
+  "clients.newLeads": "العملاء المحتملون الجدد",
+  "clients.newClients": "العملاء الجدد",
+  "clients.totalNewClients": "إجمالي العملاء الجدد",
+  "clients.statsSummary": "ملخص إحصائيات العملاء",
+  "clients.allClients": "جميع العملاء",
+  "clients.date": "التاريخ",
+  "clients.status": "الحالة",
+  "clients.statusAll": "الكل",
+  "clients.search": "بحث…",
+  "clients.lead": "عميل محتمل",
+  "clients.client": "عميل",
+  "clients.archived": "مؤرشف",
+  "clients.lastActiveAt": "آخر نشاط في",
+  "clients.addresses": "{count} عناوين",
+  "clients.oneAddress": "عنوان واحد"
 }
