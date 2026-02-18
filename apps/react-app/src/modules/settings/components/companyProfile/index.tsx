@@ -3,7 +3,6 @@ import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { FormProvider, useForm } from "react-hook-form";
 import {
-  settingsService,
   useGetCompanyDetails,
   useSetCompanyDetails,
 } from "@/services/settings-service";
@@ -16,8 +15,8 @@ import {
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
 import { getBrowserRegion, getBrowserTimezone } from "@jadwalh-field/utils";
-import { SyncfusionButton } from "@jadwalh-field/ui";
-import { useNavigate } from "react-router-dom";
+import { SyncfusionButton, Modal } from "@jadwalh-field/ui";
+import { useNavigate, useBlocker } from "react-router-dom";
 
 type CompanyProfileFormData = CompanyFormData;
 
@@ -25,7 +24,6 @@ export default function CompanyProfile() {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
   const [errors] = useState<FormErrors>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [shortAddressValid, setShortAddressValid] = useState<boolean | null>(
     null,
   );
@@ -58,7 +56,20 @@ export default function CompanyProfile() {
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
-  const { handleSubmit, reset, setError, clearErrors } = methods;
+  const { handleSubmit, reset, setError, clearErrors, formState } = methods;
+  const isDirty = formState.isDirty;
+
+  const blocker = useBlocker(isDirty);
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
 
   useEffect(() => {
     if (!isCompanyDetailsLoading && companyDetailsData) {
@@ -134,47 +145,85 @@ export default function CompanyProfile() {
     async (data: CompanyProfileFormData) => {
       let canSaveShortAddress = shortAddressValid === true;
 
-      if (data.short_address?.trim()) {
-        if (shortAddressValid !== true) {
-          setIsSubmitting(true);
-          try {
-            const { valid } = await settingsService.validateShortAddress(
-              data.short_address.trim(),
-            );
-            canSaveShortAddress = valid;
-            setShortAddressValid(valid);
-            if (!valid) {
-              setError("short_address", {
-                type: "manual",
-                message: formatMessage({
-                  id: "validation.shortAddressInvalid",
-                }),
-              });
-              scrollToFirstError();
-              return;
-            }
-          } catch {
-            setError("short_address", {
-              type: "manual",
-              message: formatMessage({
-                id: "validation.shortAddressInvalid",
-              }),
-            });
-            scrollToFirstError();
-            return;
-          } finally {
-            setIsSubmitting(false);
-          }
-        }
-      }
+      // if (data.short_address?.trim()) {
+      //   if (shortAddressValid !== true) {
+      //     setIsSubmitting(true);
+      //     try {
+      //       const { valid } = await settingsService.validateShortAddress(
+      //         data.short_address.trim(),
+      //       );
+      //       canSaveShortAddress = valid;
+      //       setShortAddressValid(valid);
+      //       if (!valid) {
+      //         setError("short_address", {
+      //           type: "manual",
+      //           message: formatMessage({
+      //             id: "validation.shortAddressInvalid",
+      //           }),
+      //         });
+      //         scrollToFirstError();
+      //         return;
+      //       }
+      //     } catch {
+      //       setError("short_address", {
+      //         type: "manual",
+      //         message: formatMessage({
+      //           id: "validation.shortAddressInvalid",
+      //         }),
+      //       });
+      //       scrollToFirstError();
+      //       return;
+      //     } finally {
+      //       setIsSubmitting(false);
+      //     }
+      //   }
+      // }
 
       await onSubmit(data, canSaveShortAddress);
     },
     [shortAddressValid, setError, formatMessage, onSubmit],
   );
 
+  const handleDiscard = () => {
+    if (blocker.state === "blocked") {
+      blocker.proceed();
+    }
+  };
+
+  const handleStay = () => {
+    if (blocker.state === "blocked") {
+      blocker.reset();
+    }
+  };
+
   return (
     <FormProvider {...methods}>
+      <Modal
+        isOpen={blocker.state === "blocked"}
+        onClose={handleStay}
+        title={formatMessage({ id: "settings.unsavedChangesTitle" })}
+        closeOnBackdropClick={false}
+        buttons={[
+          {
+            click: handleStay,
+            buttonModel: {
+              content: formatMessage({ id: "settings.stay" }),
+            },
+          },
+          {
+            click: handleDiscard,
+            buttonModel: {
+              isPrimary: true,
+              cssClass: "bg-black! text-white! hover:bg-black! hover:text-white!",
+              content: formatMessage({ id: "settings.discardChanges" }),
+            },
+          },
+        ]}
+      >
+        <p className="text-[#374151]">
+          {formatMessage({ id: "settings.unsavedChangesMessage" })}
+        </p>
+      </Modal>
       <form
         id="company-profile-form"
         onSubmit={handleSubmit(submitHandler, scrollToFirstError)}
@@ -196,7 +245,7 @@ export default function CompanyProfile() {
               variant="primary"
               disabled={isSavingCompanyDetails}
             >
-              {isSavingCompanyDetails || isSubmitting
+              {isSavingCompanyDetails
                 ? formatMessage({ id: "loading" })
                 : formatMessage({ id: "settings.saveChanges" })}
             </SyncfusionButton>

@@ -5,11 +5,21 @@ import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
 import { Modal } from '@jadwalh-field/ui'
 import { toast } from 'react-toastify'
 import type { BusinessHours, DaySchedule } from '../../types'
-import { DAY_KEYS, getDayLabels } from '../../constants'
-import { useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { settingsService, useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
 import { dayjs } from '@/utils/date'
 import { useMediaQuery } from 'usehooks-ts'
-import { useAppSelector } from '@/store/hooks'
+
+const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
+const DAY_LABEL_IDS: Record<(typeof DAY_KEYS)[number], string> = {
+  sunday: 'settings.sunday',
+  monday: 'settings.monday',
+  tuesday: 'settings.tuesday',
+  wednesday: 'settings.wednesday',
+  thursday: 'settings.thursday',
+  friday: 'settings.friday',
+  saturday: 'settings.saturday',
+}
 
 const defaultBusinessHours: BusinessHours = {
   sunday: { is_open: 1, start: '09:00', end: '22:00' },
@@ -31,8 +41,6 @@ export function BusinessHoursTab() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours>(defaultBusinessHours)
-  const enums = useAppSelector((state) => state.enumsData.enums)
-  const dayLabels = getDayLabels(enums?.day_enums ?? [])
 
   const { data: businessHoursData } = useGetBusinessHours();
 
@@ -49,8 +57,8 @@ export function BusinessHoursTab() {
     }
   }, [businessHoursData])
 
-  const formatBusinessHours = (day: DaySchedule | undefined): string => {
-    if (!day || !day.is_open) {
+  const formatBusinessHours = (day: DaySchedule): string => {
+    if (!day.is_open) {
       return intl.formatMessage({ id: 'settings.closed' })
     }
     if (day.start && day.end) {
@@ -83,7 +91,6 @@ export function BusinessHoursTab() {
   const handleSaveBusinessHours = () => {
     for (const dayKey of DAY_KEYS) {
       const day = modalBusinessHours[dayKey]
-      if (!day) continue
       if (day.is_open && day.start && day.end) {
         const [startH, startM] = day.start.split(':').map(Number)
         const [endH, endM] = day.end.split(':').map(Number)
@@ -245,7 +252,7 @@ export function BusinessHoursTab() {
                 className={`flex items-center h-[44px] justify-between px-3 py-[10px] ${index < DAY_KEYS.length - 1 ? 'border-b border-[#E5E7EB]' : ''}`}
               >
                 <span className="text-sm text-[#374151] w-1/2">
-                  {dayLabels[dayKey] ?? dayKey}
+                  {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
                 </span>
                 <span className="text-sm text-[#374151] justify-center !text-center w-1/2">
                   {formatBusinessHours(modalBusinessHours[dayKey])}
@@ -257,6 +264,7 @@ export function BusinessHoursTab() {
           {/* Edit Hours Button */}
           <ButtonComponent
             onClick={handleOpenModal}
+            type='button'
             style={{
               backgroundColor: 'white',
               borderRadius: '6px',
@@ -299,7 +307,7 @@ export function BusinessHoursTab() {
           >
             <div className="flex flex-col gap-4">
               {DAY_KEYS.map((dayKey) => {
-                const day = modalBusinessHours[dayKey] ?? { is_open: 0, start: null, end: null }
+                const day = modalBusinessHours[dayKey]
                 return (
                   <div key={dayKey} className="flex items-center gap-4">
                     <div className="flex items-center gap-4">
@@ -315,7 +323,7 @@ export function BusinessHoursTab() {
                         checked={day.is_open === 1}
                       />
                       <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[50px]">
-                        {dayLabels[dayKey] ?? dayKey}
+                        {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
                       </label>
                     </div>
                     <div className="relative flex-1 min-w-0">

@@ -41,8 +41,6 @@ export function RegionalDetails({
   const { data: timezonesList } = useGetTimezone();
   const enums: any = useGetEnums();
 
-  console.log(enums, "enums");
-
   const {
     control,
     formState: { errors: formErrors },

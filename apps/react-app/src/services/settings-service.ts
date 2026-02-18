@@ -10,6 +10,8 @@ import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
 const tenant = getAuthTenant()
+
+console.log(tenant, "tenant");
 const companyProfileUrl = () =>
   `${getApiBase()}/${tenant}/client/settings/show`;
 

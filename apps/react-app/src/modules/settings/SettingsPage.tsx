@@ -8,7 +8,7 @@ import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
 
 import { HiMiniArrowRight } from "react-icons/hi2";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 
@@ -16,37 +16,26 @@ export default function SettingsPage() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
 
-  const [activeTab, setActiveTab] = useState("company-settings");
+  const { tabId: activeTab = "company-settings" } = useParams<{
+    tabId: string;
+  }>();
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [editingMemberId, setEditingMemberId] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
-  const companyProfileSaveRef = useRef<(() => Promise<void>) | null>(null);
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
-
-
-  const handleSaveClick = async () => {
-    setLoading(true);
-    try {
-      if (companyProfileSaveRef.current) {
-        await companyProfileSaveRef.current();
-        return;
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const renderActiveTab = () => {
     switch (activeTab) {
       case "company-settings":
-        return (
-          <CompanyProfile />
-        );
+        return <CompanyProfile />;
       case "business-profile":
+        return <div>business profile</div>; 
       case "products-services":
+        return <div>products services</div>;
       case "custom-fields":
+        return <div>custom fields</div>;
       case "automations":
+        return <div>automations</div>;
       case "manage-team":
         return (
           <TeamManagementList
@@ -57,14 +46,23 @@ export default function SettingsPage() {
           />
         );
       case "work-settings":
+        return <div>work settings</div>;
       case "schedule":
+        return <div>work settings</div>;
       case "location-services":
+        return <div> location </div>;
       case "route-optimization":
+          return <div>route optimization</div>;
       case "job-forms":
+        return <div>job forms</div>;
       case "client-hub":
+        return <div>client hub</div>;
       case "emails-text-messages":
+        return <div>emails text messages</div>;
       case "requests":
+        return <div>requests</div>;
       case "bookings":
+        return <div>bookings</div>;
       case "payment-integrations":
         return (
           <div className="w-full">
@@ -127,13 +125,10 @@ export default function SettingsPage() {
             className={`flex justify-center gap-4 ${isMobile ? "flex-col items-center" : "flex-row"}`}
           >
             {!isMobile ? (
-              <SettingsSidebar
-                activeTab={activeTab}
-                onTabChange={setActiveTab}
-              />
+              <SettingsSidebar />
             ) : (
               <SyncfusionSelect
-                change={(e: any) => setActiveTab(e.value)}
+                change={(e: any) => navigate(`/settings/${e.value}`)}
                 dataSource={[
                   {
                     value: "company-settings",
@@ -216,6 +211,7 @@ export default function SettingsPage() {
                 ]}
                 className="w-full max-w-[70%] bg-white"
                 fields={{ text: "text", value: "value" }}
+                value={activeTab}
               />
             )}
             <div className={`${isMobile ? "w-full" : ""}`}>
