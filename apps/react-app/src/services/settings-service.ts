@@ -9,8 +9,7 @@ import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
-//const tenant = getAuthTenant()
-const tenant = "exampleTenant";
+const tenant = getAuthTenant()
 if (!tenant) {
   throw new Error("No tenant found. Complete verify OTP first.");
 }
