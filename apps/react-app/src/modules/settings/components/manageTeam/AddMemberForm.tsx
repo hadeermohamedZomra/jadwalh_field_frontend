@@ -12,6 +12,7 @@ import {
     useAddTeamMember,
     useEditTeamMember,
     useDeactivateUser,
+    useResendInvitation,
     useGetUserSchedule,
     useUpdateUserSchedule,
 } from "@/services/team-service";
@@ -63,6 +64,7 @@ export function AddMemberForm({
     const addMemberMutation = useAddTeamMember();
     const editMemberMutation = useEditTeamMember();
     const deactivateMutation = useDeactivateUser(onBack);
+    const resendMutation = useResendInvitation();
     const updateScheduleMutation = useUpdateUserSchedule();
 
     const { data: countriesList } = useCountries();
@@ -76,6 +78,7 @@ export function AddMemberForm({
 
     const isEditMode = mode === "edit";
     const isOwner = memberData?.isOwner ?? false;
+    const isInactive = (memberData?.status_key ?? 1) === 0;
 
     const { data: apiSchedule } = useGetUserSchedule(
         isEditMode ? memberData?.id ?? null : null,
@@ -121,6 +124,7 @@ export function AddMemberForm({
         control,
         handleSubmit,
         clearErrors,
+        setError,
         setValue,
         reset,
         formState: { errors, isDirty },
@@ -160,6 +164,42 @@ export function AddMemberForm({
         );
     };
 
+    const handleApiFieldErrors = (error: any) => {
+        const fieldErrors =
+            error?.response?.data?.errors ?? error?.response?.data;
+        if (fieldErrors && typeof fieldErrors === "object") {
+            const fieldMap: Record<
+                string,
+                { field: keyof AddMemberFormData; messageId?: string }
+            > = {
+                email: {
+                    field: "email",
+                    messageId: "addMember.validation.emailExists",
+                },
+                phone_national_number: { field: "phone_number" },
+                phone_number: { field: "phone_number" },
+                first_name: { field: "full_name" },
+                last_name: { field: "full_name" },
+            };
+            for (const [apiField, messages] of Object.entries(fieldErrors)) {
+                const mapping = fieldMap[apiField];
+                if (
+                    mapping &&
+                    Array.isArray(messages) &&
+                    messages.length > 0
+                ) {
+                    setError(mapping.field, {
+                        type: "server",
+                        message: mapping.messageId
+                            ? formatMessage({ id: mapping.messageId })
+                            : messages[0],
+                    });
+                }
+            }
+            scrollToFirstError();
+        }
+    };
+
     const onSubmit = (data: AddMemberFormData) => {
         if (isEditMode && memberData?.id) {
             editMemberMutation.mutate(
@@ -168,6 +208,7 @@ export function AddMemberForm({
                     onSuccess: () => {
                         saveScheduleAndNavigate(memberData.id, schedule, onBack);
                     },
+                    onError: handleApiFieldErrors,
                 },
             );
         } else {
@@ -180,6 +221,7 @@ export function AddMemberForm({
                         onBack();
                     }
                 },
+                onError: handleApiFieldErrors,
             });
         }
     };
@@ -196,6 +238,7 @@ export function AddMemberForm({
                 setPhotoPreview(null);
                 setPhotoError(null);
             },
+            onError: handleApiFieldErrors,
         });
     };
 
@@ -232,6 +275,7 @@ export function AddMemberForm({
                     <FormHeader
                         isEditMode={isEditMode}
                         isOwner={isOwner}
+                        isInactive={isInactive}
                         isMobile={isMobile}
                         isSaving={isSaving}
                         isScheduleModalOpen={isScheduleModalOpen}
@@ -246,6 +290,11 @@ export function AddMemberForm({
                             )()
                         }
                         onDeactivate={() => setIsDeactivateModalOpen(true)}
+                        onResendInvitation={() => {
+                            if (memberData?.id) {
+                                resendMutation.mutate(memberData.id);
+                            }
+                        }}
                     />
 
                     <div className="flex flex-col gap-5 pb-10">

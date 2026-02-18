@@ -31,6 +31,9 @@ export function buildAddDto(data: AddMemberFormData) {
         province: data.province,
         short_address: data.short_address,
         image: data.photo ?? undefined,
+        survey: data.surveys_opt_in ? 1 : 0,
+        reassign_incomplete_invoice_reminders: data.reassign_invoice_reminders ? 1 : 0,
+        invitation_language: data.invitation_language,
     };
 }
 
@@ -52,6 +55,9 @@ export function buildEditDto(
         short_address: data.short_address,
         image: data.photo ?? undefined,
         remove_image: isPhotoRemoved,
+        survey: data.surveys_opt_in ? 1 : 0,
+        reassign_incomplete_invoice_reminders: data.reassign_invoice_reminders ? 1 : 0,
+        invitation_language: data.invitation_language,
     };
 }
 

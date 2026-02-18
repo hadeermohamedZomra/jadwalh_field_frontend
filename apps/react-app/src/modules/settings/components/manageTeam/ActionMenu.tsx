@@ -15,8 +15,8 @@ export default function ActionMenu({ member }: ActionMenuProps) {
     const deactivateMutation = useDeactivateUser();
     const resendMutation = useResendInvitation();
 
-    const isActive = member.status === 1;
-    const isInactive = member.status === 0;
+    const isActive = member.status_key === 1;
+    const isInactive = member.status_key === 0;
     const isPending = !isActive && !isInactive;
 
     const handleDeactivate = (close: () => void) => {

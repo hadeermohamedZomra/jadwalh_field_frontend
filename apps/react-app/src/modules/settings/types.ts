@@ -102,4 +102,5 @@ export interface TeamMemberDetail {
     surveys_opt_in: boolean;
     invitation_language: string;
     isOwner: boolean;
+    status_key: number;
 }

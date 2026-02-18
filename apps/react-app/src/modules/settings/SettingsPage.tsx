@@ -6,7 +6,7 @@ import CompanyProfile from "./components/companyProfile";
 import type { CompanyFormData, FormErrors, BusinessHours, TeamMember, TeamMemberDetail, PermissionLevel } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
-import { useAppSelector } from "@/store/hooks";
+
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
@@ -15,7 +15,7 @@ import { useMediaQuery } from "usehooks-ts";
 export default function SettingsPage() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
-  const enums = useAppSelector((state) => state.enumsData.enums);
+
   const [activeTab, setActiveTab] = useState("company-settings");
   const [isAddingMember, setIsAddingMember] = useState(false);
   const [editingMember, setEditingMember] = useState<TeamMemberDetail | null>(null);
@@ -113,16 +113,9 @@ export default function SettingsPage() {
           <TeamManagementList
             onAddNew={() => setIsAddingMember(true)}
             onEditMember={(member: TeamMember) => {
-              const roleEnums = (enums?.user_role_enums ?? [])
-                .filter((o: { label: string; value: string }) => o.label !== "Account Owner");
-              const validRoleValues = roleEnums.map((o: { value: string }) => o.value);
-              const mappedRole = validRoleValues.includes(member.role)
-                ? (member.role as PermissionLevel)
-                : (roleEnums[0]?.value ?? "") as PermissionLevel;
-
               const detail: TeamMemberDetail = {
                 ...member,
-                isOwner: member.role === "Account owner",
+                isOwner: member.role_value === "Account Owner",
                 full_name: member.full_name,
                 phone_code: member.phone_country_code ?? "+1",
                 phone_number: member.phone_national_number ?? "",
@@ -131,10 +124,10 @@ export default function SettingsPage() {
                 province: member.province ?? "",
                 short_address: member.short_address ?? "",
                 schedule: null,
-                permission_level: mappedRole,
-                reassign_invoice_reminders: false,
-                surveys_opt_in: false,
-                invitation_language: member.invitation_language ?? "en",
+                permission_level: String(member.role_key) as PermissionLevel,
+                reassign_invoice_reminders: !!member.reassign_incomplete_invoice_reminders,
+                surveys_opt_in: !!member.survey,
+                invitation_language: String(member.invitation_language_key),
                 photo_url: member.image_url ?? null,
               };
               setEditingMember(detail);

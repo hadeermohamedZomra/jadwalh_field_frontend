@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useIntl } from "react-intl";
 import { useFormContext } from "react-hook-form";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
@@ -5,11 +6,12 @@ import { SyncfusionCheckbox } from "@jadwalh-field/ui";
 import { useAppSelector } from "@/store/hooks";
 import type { AddMemberFormData, PermissionLevel } from "../../../types";
 
+/** Map role enum *values* (numeric IDs) to description i18n keys */
 const ROLE_DESC_IDS: Record<string, string> = {
-    "Limited Worker": "addMember.limitedWorkerDesc",
-    Worker: "addMember.workerDesc",
-    Dispatcher: "addMember.dispatcherDesc",
-    Manager: "addMember.managerDesc",
+    "2": "addMember.limitedWorkerDesc",
+    "3": "addMember.workerDesc",
+    "4": "addMember.dispatcherDesc",
+    "5": "addMember.managerDesc",
 };
 
 export function PermissionsSection() {
@@ -21,11 +23,17 @@ export function PermissionsSection() {
     const roleOptions: Array<{ label: string; value: string }> = (
         enums?.user_role_enums ?? []
     ).filter(
-        (opt: { label: string; value: string }) => opt.label !== "Account Owner",
+        (opt: { label: string; value: string }) => opt.value !== "1",
     );
 
     const permissionLevel = watch("permission_level");
     const reassignInvoice = watch("reassign_invoice_reminders");
+
+    useEffect(() => {
+        if (!permissionLevel && roleOptions.length > 0) {
+            setPermission(roleOptions[0].value as PermissionLevel);
+        }
+    }, [roleOptions.length]);
 
     const setPermission = (value: PermissionLevel) =>
         setValue("permission_level", value, { shouldDirty: true });
@@ -89,10 +97,10 @@ export function PermissionsSection() {
                                 <span className="text-sm text-[#111827]">
                                     {option.label}
                                 </span>
-                                {ROLE_DESC_IDS[option.label] && (
+                                {ROLE_DESC_IDS[option.value] && (
                                     <span className="text-xs text-[#6B7280] mt-0.5">
                                         {formatMessage({
-                                            id: ROLE_DESC_IDS[option.label],
+                                            id: ROLE_DESC_IDS[option.value],
                                         })}
                                     </span>
                                 )}

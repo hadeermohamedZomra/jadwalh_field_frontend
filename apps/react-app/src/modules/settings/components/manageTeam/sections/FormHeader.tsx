@@ -5,6 +5,7 @@ import { SyncfusionButton } from "@jadwalh-field/ui";
 interface FormHeaderProps {
     isEditMode: boolean;
     isOwner: boolean;
+    isInactive: boolean;
     isMobile: boolean;
     isSaving: boolean;
     isScheduleModalOpen: boolean;
@@ -12,11 +13,13 @@ interface FormHeaderProps {
     onSave: () => void;
     onSaveAndCreate?: () => void;
     onDeactivate: () => void;
+    onResendInvitation?: () => void;
 }
 
 export function FormHeader({
     isEditMode,
     isOwner,
+    isInactive,
     isMobile,
     isSaving,
     isScheduleModalOpen,
@@ -24,6 +27,7 @@ export function FormHeader({
     onSave,
     onSaveAndCreate,
     onDeactivate,
+    onResendInvitation,
 }: FormHeaderProps) {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
@@ -53,7 +57,17 @@ export function FormHeader({
                 <div className="flex gap-2">
                     {isEditMode ? (
                         <>
-                            {!isOwner && (
+                            {!isOwner && isInactive && (
+                                <SyncfusionButton
+                                    variant="outline"
+                                    onClick={onResendInvitation}
+                                >
+                                    {formatMessage({
+                                        id: "settings.resendInvitation",
+                                    })}
+                                </SyncfusionButton>
+                            )}
+                            {!isOwner && !isInactive && (
                                 <SyncfusionButton
                                     variant="outline"
                                     onClick={onDeactivate}

@@ -41,7 +41,7 @@ export default function TeamManagementList({
             }}
         >
             <div>{props.full_name}</div>
-            <div>{props.role}</div>
+            <div>{props.role_value}</div>
         </div>
     );
 
@@ -156,13 +156,13 @@ export default function TeamManagementList({
                                         {member.full_name}
                                     </div>
                                     <div className="text-xs text-[#6B7280] mt-0.5">
-                                        {member.role}
+                                        {member.role_value}
                                     </div>
                                     <div className="text-xs text-[#6B7280] mt-0.5">
                                         {member.email}
                                     </div>
                                     <div className="text-xs text-[#9CA3AF] mt-0.5">
-                                        {member.status_label}
+                                        {member.status_value}
                                     </div>
                                 </div>
                                 <div className="shrink-0">

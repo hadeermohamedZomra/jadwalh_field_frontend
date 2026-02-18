@@ -31,6 +31,9 @@ export const teamService = {
     if (dto.image) {
       formData.append("image", dto.image);
     }
+    formData.append("survey", String(dto.survey));
+    formData.append("reassign_incomplete_invoice_reminders", String(dto.reassign_incomplete_invoice_reminders));
+    formData.append("invitation_language", dto.invitation_language);
 
     const { data } = await instance.post(usersUrl(), formData);
     return data;
@@ -59,6 +62,9 @@ export const teamService = {
     } else if (dto.remove_image) {
       formData.append("remove_image", "1");
     }
+    formData.append("survey", String(dto.survey));
+    formData.append("reassign_incomplete_invoice_reminders", String(dto.reassign_incomplete_invoice_reminders));
+    formData.append("invitation_language", dto.invitation_language);
 
     const { data } = await instance.post(`${usersUrl()}/${id}`, formData);
     return data;
