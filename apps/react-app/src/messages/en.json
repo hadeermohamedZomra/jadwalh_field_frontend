@@ -5,6 +5,7 @@
     "app.welcome": "Welcome",
     "nav.home": "Home",
     "requiredField": "This field is required",
+    "loading": "Loading...",
     "nav.about": "About",
     "nav.contact": "Contact",
     "page.notFound": "Page Not Found",
