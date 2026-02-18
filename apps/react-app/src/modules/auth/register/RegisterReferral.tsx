@@ -25,13 +25,15 @@ interface FormData {
   referral_source: string
 }
 
+const INITIAL_WAIT_MS = 5000
 const POLL_INTERVAL_MS = 2000
 const POLL_MAX_ATTEMPTS = 15
 const POLL_RETRY_ON_FAIL = 3
+const PROVISIONING_STATUS_READY = 3
 
 function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
   return {
-    industry_id: registration.industryId ?? 0,
+    industry_key: registration.industryKey || '',
     company_name: registration.companyName,
     website_url: registration.companyWebsite || '',
     employee_count: Number(registration.companySize) || 0,
@@ -96,14 +98,15 @@ export function RegisterReferral() {
     if (!showLoader) return
 
     let cancelled = false
-    let timeoutId: ReturnType<typeof setTimeout>
+    let initialTimeoutId: ReturnType<typeof setTimeout>
+    let pollTimeoutId: ReturnType<typeof setTimeout>
 
     const poll = async () => {
       if (cancelled) return
       try {
-        const result = await authService.checkWorkspaceStatus()
+        const result = await authService.checkProvisioningStatus()
         if (cancelled) return
-        if (result.is_ready) {
+        if (result.provisioning_status === PROVISIONING_STATUS_READY) {
           dispatch(resetRegistration())
           navigate('/', { replace: true })
           return
@@ -123,13 +126,20 @@ export function RegisterReferral() {
         toast.error(formatMessage({ id: 'auth.errorGeneric' }))
         return
       }
-      timeoutId = setTimeout(poll, POLL_INTERVAL_MS)
+      pollTimeoutId = setTimeout(poll, POLL_INTERVAL_MS)
     }
 
-    timeoutId = setTimeout(poll, POLL_INTERVAL_MS)
+    const startPolling = () => {
+      if (cancelled) return
+      poll()
+    }
+
+    initialTimeoutId = setTimeout(startPolling, INITIAL_WAIT_MS)
+
     return () => {
       cancelled = true
-      clearTimeout(timeoutId)
+      clearTimeout(initialTimeoutId)
+      clearTimeout(pollTimeoutId)
     }
   }, [showLoader, dispatch, navigate, formatMessage])
 

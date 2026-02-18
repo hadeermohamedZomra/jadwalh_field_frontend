@@ -131,7 +131,7 @@ export interface ReferralData {
 
 /** Payload for POST {{url}}/:tenant/client/business-profile (all steps after verify OTP) */
 export interface BusinessProfilePayload {
-  industry_id: number
+  industry_key: string
   company_name: string
   website_url: string
   employee_count: number

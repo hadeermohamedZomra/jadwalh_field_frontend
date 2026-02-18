@@ -14,7 +14,7 @@ export interface RegistrationState {
   email: string
   // Step 3
   companyName: string
-  industryId: number | null
+  industryKey: string
   companyWebsite: string
   // Step 4
   companySize: string
@@ -36,7 +36,7 @@ const initialState: RegistrationState = {
   phoneCode: '+20',
   email: '',
   companyName: '',
-  industryId: null,
+  industryKey: '',
   companyWebsite: '',
   companySize: '',
   yearsInBusiness: '',
