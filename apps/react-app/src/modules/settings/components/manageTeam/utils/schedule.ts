@@ -1,5 +1,6 @@
 import type { MemberSchedule, DaySchedule } from "../../../types";
 import type { ApiScheduleResponse, ApiScheduleWrite } from "@/services/types";
+import { getDayKey } from "@/utils/enum-helpers";
 
 export const DEFAULT_DAY_CLOSED: DaySchedule = {
     is_open: 0,
@@ -21,8 +22,8 @@ export function apiScheduleToLocal(api: ApiScheduleResponse): MemberSchedule {
         saturday: { ...DEFAULT_DAY_CLOSED },
     };
     for (const entry of api) {
-        const key = entry.day as keyof MemberSchedule;
-        if (key in base) {
+        const key = getDayKey(entry.day);
+        if (key) {
             base[key] = {
                 is_open: entry.is_open ? 1 : 0,
                 start: stripSeconds(entry.start),
