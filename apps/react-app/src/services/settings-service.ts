@@ -54,6 +54,15 @@ export const settingsService = {
     );
     return res;
   },
+
+  /** Validate short address against العنوان الوطني (National Address) */
+  async validateShortAddress(address: string): Promise<{ valid: boolean }> {
+    const { data } = await instance.post<{ valid: boolean }>(
+      `${getApiBase()}/${tenant}/client/settings/validate-short-address`,
+      { short_address: address },
+    );
+    return data ?? { valid: false };
+  },
 };
 
 export function useGetCompanyDetails() {
@@ -72,7 +81,7 @@ export function useSetCompanyDetails(
     mutationFn: (data: CompanyFormData) =>
       settingsService.setCompanyDetails(data),
     onSuccess: () => {
-      toast.success(formatMessage({ id: "savedSuccessfully" }));
+      toast.success(formatMessage({ id: "changedSuccessfully" }));
       onSuccess && onSuccess();
     },
     onError: (error: any) => {
@@ -96,7 +105,7 @@ export function useSetBusinessHours(
   return useMutation({
     mutationFn: (data: BusinessHours) => settingsService.setBusinessHours(data),
     onSuccess: () => {
-      toast.success(formatMessage({ id: "savedSuccessfully" }));
+      toast.success(formatMessage({ id: "changedSuccessfully" }));
       onSuccess && onSuccess();
     },
     onError: (error: any) => {

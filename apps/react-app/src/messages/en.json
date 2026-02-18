@@ -1,8 +1,9 @@
 {
     "phoneInvalidFormat": "Phone number format is invalid",
-    "emailInvalidFormat": "Email address format is invalid",
+    "emailInvalidFormat": "Please use a valid email",
     "app.title": "React App",
     "app.welcome": "Welcome",
+    "saveChanges": "Save changes",
     "nav.home": "Home",
     "requiredField": "This field is required",
     "loading": "Loading...",
@@ -11,6 +12,7 @@
     "page.notFound": "Page Not Found",
     "page.settings": "Settings",
     "events": "Events",
+    "changedSuccessfully": "Changes saved successfully.",
     "sidebar.calendar": "Calendar",
     "sidebar.clients": "Clients",
     "sidebar.requests": "Requests",

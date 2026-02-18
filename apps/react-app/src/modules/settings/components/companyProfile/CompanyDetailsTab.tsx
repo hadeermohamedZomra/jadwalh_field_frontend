@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { useIntl } from "react-intl";
+import { FiCheckCircle } from "react-icons/fi";
 import type { CompanyFormData, FormErrors } from "../../types";
 import { Controller, useFormContext } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -6,29 +8,63 @@ import {
   SyncfusionInput,
   FieldErrorMessage,
   PhoneInput,
+  SyncfusionButton,
 } from "@jadwalh-field/ui";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useMediaQuery } from "usehooks-ts";
-
-
+import { settingsService } from "@/services/settings-service";
 
 interface CompanyDetailsTabProps {
   formErrors: FormErrors;
+  shortAddressValid?: boolean | null;
+  onShortAddressValidChange?: (valid: boolean | null) => void;
 }
 
 type CompanyProfileFormData = CompanyFormData;
 
 export function CompanyDetailsTab({
   formErrors: _formErrors,
+  shortAddressValid = null,
+  onShortAddressValidChange,
 }: CompanyDetailsTabProps) {
   const { formatMessage } = useIntl();
   const isMobile = useMediaQuery("(max-width: 1000px)");
+  const [isCheckingAddress, setIsCheckingAddress] = useState(false);
 
   const {
     control,
     clearErrors,
     formState: { errors: formErrors },
+    getValues,
+    setError,
   } = useFormContext<CompanyProfileFormData>();
+
+  const handleCheckAddress = async () => {
+    const address = getValues("short_address")?.trim();
+    if (!address) return;
+    onShortAddressValidChange?.(null);
+    setIsCheckingAddress(true);
+    try {
+      const { valid } = await settingsService.validateShortAddress(address);
+      onShortAddressValidChange?.(valid);
+      if (!valid) {
+        setError("short_address", {
+          type: "manual",
+          message: formatMessage({ id: "validation.shortAddressInvalid" }),
+        });
+      } else {
+        clearErrors("short_address");
+      }
+    } catch {
+      onShortAddressValidChange?.(false);
+      setError("short_address", {
+        type: "manual",
+        message: formatMessage({ id: "validation.shortAddressInvalid" }),
+      });
+    } finally {
+      setIsCheckingAddress(false);
+    }
+  };
 
   return (
     <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}>
@@ -49,7 +85,7 @@ export function CompanyDetailsTab({
               control={control}
               render={({ field }) => (
                 <SyncfusionInput
-                  placeholder={""}
+                  placeholder={formatMessage({ id: "settings.companyNamePlaceholder" })}
                   label={formatMessage({ id: "settings.companyName" })}
                   value={field.value}
                   change={(e: { value?: string }) =>
@@ -316,22 +352,46 @@ export function CompanyDetailsTab({
 
           {/* Short Address */}
           <div>
-            <Controller
-              name="short_address"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionInput
-                  placeholder={formatMessage({ id: "settings.shortAddressPlaceholder" })}
-                  label={formatMessage({ id: "settings.shortAddress" })}
-                  value={field.value}
-                  change={(e: { value?: string }) =>
-                    field.onChange((e as { value?: string })?.value ?? "")
-                  }
-                  focus={() => clearErrors("short_address")}
-                  error={!!formErrors.short_address}
+            <div className="flex gap-2 items-start">
+              <div className="flex-1 min-w-0">
+                <Controller
+                  name="short_address"
+                  control={control}
+                  render={({ field }) => (
+                    <SyncfusionInput
+                      placeholder={formatMessage({ id: "settings.shortAddressPlaceholder" })}
+                      label={formatMessage({ id: "settings.shortAddress" })}
+                      value={field.value}
+                      change={(e: { value?: string }) => {
+                        const val = (e as { value?: string })?.value ?? "";
+                        field.onChange(val);
+                        onShortAddressValidChange?.(null);
+                      }}
+                      focus={() => clearErrors("short_address")}
+                      error={!!formErrors.short_address}
+                    />
+                  )}
+                />
+              </div>
+              <SyncfusionButton
+                type="button"
+                variant="primary"
+                onClick={handleCheckAddress}
+                disabled={isCheckingAddress || !getValues("short_address")?.trim()}
+                style={{ marginTop: 24 }}
+              >
+                {isCheckingAddress
+                  ? formatMessage({ id: "loading" })
+                  : formatMessage({ id: "settings.checkAddress" })}
+              </SyncfusionButton>
+              {shortAddressValid === true && (
+                <FiCheckCircle
+                  className="text-green-500 flex-shrink-0 mt-9"
+                  size={24}
+                  aria-hidden
                 />
               )}
-            />
+            </div>
             <ErrorMessage
               errors={formErrors}
               name="short_address"
