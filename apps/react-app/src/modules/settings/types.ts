@@ -55,3 +55,52 @@ export interface CompanyFormData {
 }
 
 export type { TeamMember } from "@/services/types";
+
+export type PermissionLevel = string;
+
+export interface MemberSchedule {
+    sunday: DaySchedule;
+    monday: DaySchedule;
+    tuesday: DaySchedule;
+    wednesday: DaySchedule;
+    thursday: DaySchedule;
+    friday: DaySchedule;
+    saturday: DaySchedule;
+}
+
+export interface AddMemberFormData {
+    photo: File | null;
+    full_name: string;
+    phone_code: string;
+    phone_number: string;
+    email: string;
+    street_1: string;
+    city: string;
+    province: string;
+    short_address: string;
+    schedule: MemberSchedule;
+    permission_level: PermissionLevel;
+    reassign_invoice_reminders: boolean;
+    surveys_opt_in: boolean;
+    invitation_language: string;
+}
+
+export interface TeamMemberDetail {
+    id: number;
+    full_name: string;
+    email: string;
+    phone_code: string;
+    phone_number: string;
+    photo_url: string | null;
+    street_1: string;
+    city: string;
+    province: string;
+    short_address: string;
+    schedule: MemberSchedule | null;
+    permission_level: PermissionLevel;
+    reassign_invoice_reminders: boolean;
+    surveys_opt_in: boolean;
+    invitation_language: string;
+    isOwner: boolean;
+    status_key: number;
+}

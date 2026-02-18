@@ -3,8 +3,10 @@ import { useIntl } from "react-intl";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
-import type { CompanyFormData, FormErrors, BusinessHours } from "./types";
+import type { CompanyFormData, FormErrors, BusinessHours, TeamMember, TeamMemberDetail, PermissionLevel } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
+import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
+
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
@@ -14,7 +16,10 @@ import { BiLoaderAlt } from "react-icons/bi";
 export default function SettingsPage() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
+
   const [activeTab, setActiveTab] = useState("company-settings");
+  const [isAddingMember, setIsAddingMember] = useState(false);
+  const [editingMember, setEditingMember] = useState<TeamMemberDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const companyProfileSaveRef = useRef<(() => Promise<void>) | null>(null);
   const navigate = useNavigate();
@@ -48,7 +53,31 @@ export default function SettingsPage() {
       case "custom-fields":
       case "automations":
       case "manage-team":
-        return <TeamManagementList />;
+        return (
+          <TeamManagementList
+            onAddNew={() => setIsAddingMember(true)}
+            onEditMember={(member: TeamMember) => {
+              const detail: TeamMemberDetail = {
+                ...member,
+                isOwner: member.role_value === "Account Owner",
+                full_name: member.full_name,
+                phone_code: member.phone_country_code ?? "+1",
+                phone_number: member.phone_national_number ?? "",
+                street_1: member.street_1 ?? "",
+                city: member.city ?? "",
+                province: member.province ?? "",
+                short_address: member.short_address ?? "",
+                schedule: null,
+                permission_level: String(member.role_key) as PermissionLevel,
+                reassign_invoice_reminders: !!member.reassign_incomplete_invoice_reminders,
+                surveys_opt_in: !!member.survey,
+                invitation_language: String(member.invitation_language_key),
+                photo_url: member.image_url ?? null,
+              };
+              setEditingMember(detail);
+            }}
+          />
+        );
       case "work-settings":
       case "schedule":
       case "location-services":
@@ -77,6 +106,21 @@ export default function SettingsPage() {
         return null;
     }
   };
+
+  // When adding or editing a member, render the form full-width (no sidebar)
+  if (isAddingMember) {
+    return <AddMemberForm mode="add" onBack={() => setIsAddingMember(false)} />;
+  }
+
+  if (editingMember) {
+    return (
+      <AddMemberForm
+        mode="edit"
+        memberData={editingMember}
+        onBack={() => setEditingMember(null)}
+      />
+    );
+  }
 
   return (
     <div

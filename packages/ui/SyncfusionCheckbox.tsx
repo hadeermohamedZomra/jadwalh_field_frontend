@@ -17,6 +17,8 @@ export interface SyncfusionCheckboxProps {
   className?: string
   /** Optional id for the input */
   id?: string
+  /** Enable RTL mode */
+  enableRtl?: boolean
 }
 
 /**
@@ -32,6 +34,7 @@ export function SyncfusionCheckbox({
   name,
   className = '',
   id,
+  enableRtl = false,
 }: SyncfusionCheckboxProps) {
   return (
     <div className={`syncfusion-checkbox-wrapper font-sans ${className}`}>
@@ -42,6 +45,7 @@ export function SyncfusionCheckbox({
         label={label}
         checked={checked}
         disabled={disabled}
+        enableRtl={enableRtl}
         change={(e: { checked?: boolean }) => change?.((e as { checked?: boolean })?.checked ?? false)}
         cssClass="syncfusion-checkbox-item"
       />

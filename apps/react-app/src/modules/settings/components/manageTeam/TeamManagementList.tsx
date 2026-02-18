@@ -13,7 +13,15 @@ import { useGetTeamMembers } from "@/services/team-service";
 import type { TeamMember } from "@/services/types";
 import "./teamManagementGrid.css";
 
-export default function TeamManagementList() {
+interface TeamManagementListProps {
+    onAddNew?: () => void;
+    onEditMember?: (member: TeamMember) => void;
+}
+
+export default function TeamManagementList({
+    onAddNew,
+    onEditMember,
+}: TeamManagementListProps) {
     const { formatMessage } = useIntl();
     const isMobile = useMediaQuery("(max-width: 1000px)");
     const [searchQuery, setSearchQuery] = useState("");
@@ -24,24 +32,27 @@ export default function TeamManagementList() {
 
     const teamMembers: TeamMember[] = data?.data ?? [];
 
-    const handleAddNew = () => {
-        // TODO: Implement add new user modal/form
-        console.log("Add new user");
-    };
-
-    const nameTemplate = (props: TeamMember) => (
-        <div>
+    const nameTemplate = (props: any) => (
+        <div
+            className="cursor-pointer"
+            onClick={() => {
+                const member = teamMembers.find((m) => m.id === props.id);
+                if (member) onEditMember?.(member);
+            }}
+        >
             <div>{props.full_name}</div>
-            <div>{props.role}</div>
+            <div>{props.role_value}</div>
         </div>
     );
 
-    const actionsTemplate = (props: TeamMember) => {
-        return <ActionMenu member={props} />;
-    };
+    const actionsTemplate = (props: TeamMember) => (
+        <ActionMenu member={props} />
+    );
 
     return (
-        <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}>
+        <div
+            className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}
+        >
             {/* Title Bar */}
             <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
                 <h2 className="text-lg font-medium text-[#111827] py-[12px]">
@@ -61,7 +72,7 @@ export default function TeamManagementList() {
             {/* Controls */}
             <div className="px-4 py-3 flex flex-row items-center gap-3">
                 <SyncfusionButton
-                    onClick={handleAddNew}
+                    onClick={() => onAddNew?.()}
                     variant="primary"
                     style={{
                         display: "flex",
@@ -107,7 +118,9 @@ export default function TeamManagementList() {
                             <ColumnsDirective>
                                 <ColumnDirective
                                     field="full_name"
-                                    headerText={formatMessage({ id: "settings.name" })}
+                                    headerText={formatMessage({
+                                        id: "settings.name",
+                                    })}
                                     width="150"
                                     template={nameTemplate}
                                 />
@@ -135,20 +148,21 @@ export default function TeamManagementList() {
                         {teamMembers.map((member) => (
                             <div
                                 key={member.id}
-                                className="px-4 py-3 flex items-center justify-between gap-3"
+                                className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
+                                onClick={() => onEditMember?.(member)}
                             >
                                 <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium text-[#111827] truncate">
                                         {member.full_name}
                                     </div>
                                     <div className="text-xs text-[#6B7280] mt-0.5">
-                                        {member.role}
+                                        {member.role_value}
                                     </div>
                                     <div className="text-xs text-[#6B7280] mt-0.5">
                                         {member.email}
                                     </div>
                                     <div className="text-xs text-[#9CA3AF] mt-0.5">
-                                        {member.status_label}
+                                        {member.status_value}
                                     </div>
                                 </div>
                                 <div className="shrink-0">
