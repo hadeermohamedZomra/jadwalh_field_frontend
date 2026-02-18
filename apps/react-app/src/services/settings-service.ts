@@ -10,11 +10,9 @@ import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
 const tenant = getAuthTenant()
-if (!tenant) {
-  throw new Error("No tenant found. Complete verify OTP first.");
-}
 const companyProfileUrl = () =>
   `${getApiBase()}/${tenant}/client/settings/show`;
+
 const businessHoursUrl = () =>
   `${getApiBase()}/${tenant}/client/settings/business-hours`;
 
