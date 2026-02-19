@@ -89,6 +89,7 @@
     "settings.friday": "Friday",
     "settings.saturday": "Saturday",
     "validation.companyNameMin": "Company name must be at least 2 characters",
+    "validation.companyNameMax": "Company name must be at most 100 characters",
     "validation.phoneInvalid": "Please enter a valid phone number",
     "validation.emailInvalid": "Please enter a valid email address",
     "validation.emailFormat": "Please use a valid email",

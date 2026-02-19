@@ -56,9 +56,9 @@ interface SyncfusionInputProps extends Omit<
   id?: string;
   /** Optional label rendered above the input (uses FormLabel). When set, id is used for label association. */
   label?: ReactNode;
-  /** HTML minLength attribute; passed via htmlAttributes. */
+  /** Min length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
   minLength?: number;
-  /** HTML maxLength attribute; passed via htmlAttributes. */
+  /** Max length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
   maxLength?: number;
 }
 
@@ -80,11 +80,11 @@ export function SyncfusionInput({
 }: SyncfusionInputProps) {
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
+  // Exclude minLength/maxLength from htmlAttributes - use react-hook-form rules instead
+  // so validation errors appear below input, not as browser popup
   const htmlAttrs: Record<string, string> = {
     ...props.htmlAttributes,
     ...(id && { id }),
-    ...(minLength != null && { minLength: String(minLength) }),
-    ...(maxLength != null && { maxLength: String(maxLength) }),
   };
 
   return (

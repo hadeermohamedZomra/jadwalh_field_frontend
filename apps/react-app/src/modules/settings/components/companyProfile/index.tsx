@@ -7,6 +7,7 @@ import {
   useSetCompanyDetails,
 } from "@/services/settings-service";
 import { CompanyDetailsTab } from "./CompanyDetailsTab";
+import { CompanyDetailsSkeleton } from "./CompanyDetailsSkeleton";
 import { BusinessHoursTab } from "./BusinessHoursTab";
 import type { CompanyFormData, FormErrors } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
@@ -57,19 +58,19 @@ export default function CompanyProfile() {
     defaultValues,
   });
   const { handleSubmit, reset, setError, clearErrors, formState } = methods;
-  const isDirty = formState.isDirty;
+  const hasDirtyFields = Object.keys(formState.dirtyFields || {}).length > 0;
 
-  const blocker = useBlocker(isDirty);
+  const blocker = useBlocker(hasDirtyFields);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isDirty) {
+      if (hasDirtyFields) {
         e.preventDefault();
       }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isDirty]);
+  }, [hasDirtyFields]);
 
   useEffect(() => {
     if (!isCompanyDetailsLoading && companyDetailsData) {
@@ -131,7 +132,9 @@ export default function CompanyProfile() {
       },
     };
     await saveCompanyDetails(savedData);
+    reset(data);
   };
+
 
   const scrollToFirstError = () => {
     document
@@ -196,6 +199,10 @@ export default function CompanyProfile() {
     }
   };
 
+  if (isCompanyDetailsLoading) {
+    return <CompanyDetailsSkeleton />;
+  }
+
   return (
     <FormProvider {...methods}>
       <Modal
@@ -239,7 +246,7 @@ export default function CompanyProfile() {
             <RegionalDetails formErrors={errors} />
           </div>
           <BusinessHoursTab />
-          <div className="flex justify-end gap-2 mb-4">
+          <div className="flex justify-between mb-4">
             <SyncfusionButton
               type="submit"
               variant="primary"

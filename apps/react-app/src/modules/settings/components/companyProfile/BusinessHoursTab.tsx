@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { ButtonComponent, SwitchComponent } from '@syncfusion/ej2-react-buttons'
 import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
-import { Modal } from '@jadwalh-field/ui'
+import { Modal, FieldErrorMessage } from '@jadwalh-field/ui'
 import { toast } from 'react-toastify'
 import type { BusinessHours, DaySchedule } from '../../types'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { settingsService, useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
+import { useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
 import { dayjs } from '@/utils/date'
 import { useMediaQuery } from 'usehooks-ts'
 
@@ -41,11 +40,13 @@ export function BusinessHoursTab() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours>(defaultBusinessHours)
+  const [dayTimeErrors, setDayTimeErrors] = useState<Set<(typeof DAY_KEYS)[number]>>(new Set())
 
   const { data: businessHoursData } = useGetBusinessHours();
 
   const { mutateAsync: saveBusinessHours } = useSetBusinessHours(
     (error: any) => {
+      console.log(error)
       toast.error(intl.formatMessage({ id: 'settings.businessHoursSaveFailed' }))
     }
   )
@@ -85,10 +86,12 @@ export function BusinessHoursTab() {
   }
 
   const handleCloseModal = () => {
+    setDayTimeErrors(new Set())
     setIsModalOpen(false)
   }
 
   const handleSaveBusinessHours = () => {
+    const errors = new Set<(typeof DAY_KEYS)[number]>()
     for (const dayKey of DAY_KEYS) {
       const day = modalBusinessHours[dayKey]
       if (day.is_open && day.start && day.end) {
@@ -97,22 +100,39 @@ export function BusinessHoursTab() {
         const startMinutes = startH * 60 + startM
         const endMinutes = endH * 60 + endM
         if (endMinutes <= startMinutes) {
-          toast.error(intl.formatMessage({ id: 'validation.endTimeBeforeStart' }))
-          return
+          errors.add(dayKey)
         }
       }
     }
+    if (errors.size > 0) {
+      setDayTimeErrors(errors)
+      return
+    }
+    setDayTimeErrors(new Set())
     saveBusinessHours(modalBusinessHours)
     setIsModalOpen(false)
   }
 
 
   const updateDay = (dayKey: (typeof DAY_KEYS)[number], updates: Partial<DaySchedule>) => {
+    setDayTimeErrors((prev) => {
+      const next = new Set(prev)
+      next.delete(dayKey)
+      return next
+    })
     setModalBusinessHours((prev) => ({
       ...prev,
       [dayKey]: { ...prev[dayKey], ...updates },
     }))
   }
+
+  useEffect(() => {
+    if (dayTimeErrors.size > 0) {
+      document
+        .querySelector('.syncfusion-input-has-error .e-input-group')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [dayTimeErrors])
 
   const timeToDate = (time: string | null) => {
     if (!time) return undefined
@@ -308,50 +328,59 @@ export function BusinessHoursTab() {
             <div className="flex flex-col gap-4">
               {DAY_KEYS.map((dayKey) => {
                 const day = modalBusinessHours[dayKey]
+                const hasError = dayTimeErrors.has(dayKey)
                 return (
-                  <div key={dayKey} className="flex items-center gap-4">
+                  <div key={dayKey} className="flex flex-col gap-1">
                     <div className="flex items-center gap-4">
-                      <SwitchComponent
-                        id={`switch-${dayKey}`}
-                        onChange={(e: any) => {
-                          updateDay(dayKey, {
-                            is_open: e.target.checked ? 1 : 0,
-                            start: e.target.checked ? day.start ?? '09:00' : null,
-                            end: e.target.checked ? day.end ?? '22:00' : null,
-                          })
-                        }}
-                        checked={day.is_open === 1}
-                      />
-                      <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[50px]">
-                        {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
-                      </label>
+                      <div className="flex items-center gap-4">
+                        <SwitchComponent
+                          id={`switch-${dayKey}`}
+                          onChange={(e: any) => {
+                            updateDay(dayKey, {
+                              is_open: e.target.checked ? 1 : 0,
+                              start: e.target.checked ? day.start ?? '09:00' : null,
+                              end: e.target.checked ? day.end ?? '22:00' : null,
+                            })
+                          }}
+                          checked={day.is_open === 1}
+                        />
+                        <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[50px]">
+                          {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
+                        </label>
+                      </div>
+                      <div className={`relative flex-1 min-w-0 ${hasError ? 'syncfusion-input-wrapper syncfusion-input-has-error' : ''}`}>
+                        <TimePickerComponent
+                          value={timeToDate(day.start)}
+                          format="HH:mm"
+                          step={30}
+                          enabled={day.is_open === 1}
+                          placeholder={intl.formatMessage({ id: 'settings.startTime' })}
+                          change={(e: any) => {
+                            updateDay(dayKey, { start: e.value ? dateToTime(e.value) : null })
+                          }}
+                          cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
+                        />
+                      </div>
+                      <div className={`relative flex-1 min-w-0 ${hasError ? 'syncfusion-input-wrapper syncfusion-input-has-error' : ''}`}>
+                        <TimePickerComponent
+                          value={timeToDate(day.end)}
+                          format="HH:mm"
+                          step={30}
+                          enabled={day.is_open === 1}
+                          placeholder={intl.formatMessage({ id: 'settings.endTime' })}
+                          change={(e: any) => {
+                            updateDay(dayKey, { end: e.value ? dateToTime(e.value) : null })
+                          }}
+                          cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
+                        />
+                      </div>
                     </div>
-                    <div className="relative flex-1 min-w-0">
-                      <TimePickerComponent
-                        value={timeToDate(day.start)}
-                        format="HH:mm"
-                        step={30}
-                        enabled={day.is_open === 1}
-                        placeholder={intl.formatMessage({ id: 'settings.startTime' })}
-                        change={(e: any) => {
-                          updateDay(dayKey, { start: e.value ? dateToTime(e.value) : null })
-                        }}
-                        cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
+                    {hasError && (
+                      <FieldErrorMessage
+                        message={intl.formatMessage({ id: 'validation.endTimeBeforeStart' })}
+                        className="mt-1"
                       />
-                    </div>
-                    <div className="relative flex-1 min-w-0">
-                      <TimePickerComponent
-                        value={timeToDate(day.end)}
-                        format="HH:mm"
-                        step={30}
-                        enabled={day.is_open === 1}
-                        placeholder={intl.formatMessage({ id: 'settings.endTime' })}
-                        change={(e: any) => {
-                          updateDay(dayKey, { end: e.value ? dateToTime(e.value) : null })
-                        }}
-                        cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
-                      />
-                    </div>
+                    )}
                   </div>
                 )
               })}

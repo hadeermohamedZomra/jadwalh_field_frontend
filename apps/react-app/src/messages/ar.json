@@ -88,6 +88,7 @@
     "settings.startTime": "وقت البدء",
     "settings.endTime": "وقت الانتهاء",
     "validation.companyNameMin": "يجب أن يكون اسم الشركة حرفين على الأقل",
+    "validation.companyNameMax": "يجب أن يكون اسم الشركة 100 حرف كحد أقصى",
     "validation.phoneInvalid": "يرجى إدخال رقم هاتف صحيح",
     "validation.emailInvalid": "يرجى إدخال بريد إلكتروني صحيح",
     "validation.emailFormat": "برجاء إستخدام بريد إليكتروني صحيح",
@@ -313,5 +314,9 @@
     "editMember.deactivateSuccess": "تم إيقاف المستخدم",
     "editMember.scheduleUpdateFailed": "فشل تحديث الجدول",
     "workspace.creating": "جاري انشاء مساحة العمل الخاصة بك …",
-    "workspace.trustedBy": "فيلد موثوق به من قبل المهنيين"
+    "workspace.trustedBy": "فيلد موثوق به من قبل المهنيين",
+    "validation.textOnly": "يجب أن يكون النص يحتوي على أحرف أو أرقام",
+    "validation.provinceName": " يرجى إدخال اسم محافظة صحيح",
+    "validation.cityName": " يرجى إدخال اسم مدينة صحيح"
+
 }

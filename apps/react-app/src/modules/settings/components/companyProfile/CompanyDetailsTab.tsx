@@ -85,6 +85,16 @@ export function CompanyDetailsTab({
             <Controller
               name="company_name"
               control={control}
+              rules={{
+                minLength: {
+                  value: 2,
+                  message: formatMessage({ id: "validation.companyNameMin" }),
+                },
+                maxLength: {
+                  value: 100,
+                  message: formatMessage({ id: "validation.companyNameMax" }),
+                },
+              }}
               render={({ field }) => (
                 <SyncfusionInput
                   placeholder={formatMessage({
@@ -258,6 +268,12 @@ export function CompanyDetailsTab({
             <Controller
               name="address_title"
               control={control}
+              rules={{
+                minLength: {
+                  value: 5,
+                  message: formatMessage({ id: "validation.streetMin" }),
+                },
+              }}
               render={({ field }) => (
                 <SyncfusionInput
                   label={formatMessage({ id: "settings.addressTitle" })}
@@ -318,6 +334,14 @@ export function CompanyDetailsTab({
               <Controller
                 name="city"
                 control={control}
+                rules={{
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({
+                      id: "validation.cityName",
+                    }),
+                  },
+                }}
                 render={({ field }) => (
                   <SyncfusionInput
                     placeholder={formatMessage({
@@ -351,7 +375,7 @@ export function CompanyDetailsTab({
                   pattern: {
                     value: FORM_REGEX_VALIDATORS.textOnly,
                     message: formatMessage({
-                      id: "validation.textOnly",
+                      id: "validation.provinceName",
                     }),
                   },
                 }}
@@ -387,14 +411,6 @@ export function CompanyDetailsTab({
                 <Controller
                   name="short_address"
                   control={control}
-                  rules={{
-                    pattern: {
-                      value: FORM_REGEX_VALIDATORS.textOnly,
-                      message: formatMessage({
-                        id: "validation.textOnly",
-                      }),
-                    },
-                  }}
                   render={({ field }) => (
                     <SyncfusionInput
                       placeholder={formatMessage({
