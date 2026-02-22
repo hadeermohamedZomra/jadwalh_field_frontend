@@ -27,10 +27,6 @@ export const router = createBrowserRouter([
         index: true,
         element: routeConfig.home.component,
       },
-      {
-        path: routeConfig.clients.path,
-        element: routeConfig.clients.component,
-      },
     ],
   },
   {
@@ -48,6 +44,24 @@ export const router = createBrowserRouter([
       {
         path: ':tabId',
         element: routeConfig.settings.component,
+      },
+    ],
+  },
+  {
+    path: routeConfig.clients.path,
+    element: (
+      <ProtectedRoute>
+        <Layout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: routeConfig.clients.component,
+      },
+      {
+        path: ':clientId',
+        element: routeConfig.clientDetails.component,
       },
     ],
   },

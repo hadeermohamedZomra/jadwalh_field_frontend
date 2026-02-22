@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { FiPlus } from 'react-icons/fi'
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
@@ -66,6 +67,7 @@ const MOCK_CLIENTS: Client[] = [
 
 export function ClientsPage() {
   const intl = useIntl()
+  const navigate = useNavigate()
   const [filters, setFilters] = useState<ClientsFilters>({})
   const [clients] = useState<Client[]>(MOCK_CLIENTS)
 
@@ -92,7 +94,7 @@ export function ClientsPage() {
   }
 
   const handleClientClick = (client: Client) => {
-    // TODO: Navigate to client detail
+    navigate(`/clients/${client.id}`)
   }
 
   return (
@@ -135,15 +137,15 @@ export function ClientsPage() {
       {/* Filter toolbar */}
       <div className="relative">
         <ClientsFilterToolbar
-        totalCount={filteredClients.length}
-        dateValue={filters.date ?? ''}
-        statusValue={filters.status ?? ''}
-        searchValue={filters.search ?? ''}
-        onDateChange={(value) => setFilters((f) => ({ ...f, date: value }))}
-        onStatusChange={(value) =>
-          setFilters((f) => ({ ...f, status: value }))
-        }
-        onSearchChange={(value) => setFilters((f) => ({ ...f, search: value }))}
+          totalCount={filteredClients.length}
+          dateValue={filters.date ?? ''}
+          statusValue={filters.status ?? ''}
+          searchValue={filters.search ?? ''}
+          onDateChange={(value) => setFilters((f) => ({ ...f, date: value }))}
+          onStatusChange={(value) =>
+            setFilters((f) => ({ ...f, status: value }))
+          }
+          onSearchChange={(value) => setFilters((f) => ({ ...f, search: value }))}
         />
       </div>
 

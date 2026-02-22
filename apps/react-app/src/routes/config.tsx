@@ -1,7 +1,7 @@
 import type { RouteConfigMap } from './types'
 import Home from '../pages/Home'
 import { SettingsPage } from '../modules/settings'
-import { ClientsPage } from '../modules/clients'
+import { ClientsPage, ClientDetailsPage } from '../modules/clients'
 import NotFound from '../modules/notFound'
 
 export const routeConfig: RouteConfigMap = {
@@ -20,12 +20,21 @@ export const routeConfig: RouteConfigMap = {
     path: '/clients',
     privileges: true,
     to: () => '/clients',
-    fullTitle: (intl) => [
-      { name: intl.formatMessage({ id: 'clients.title' }) },
-    ],
+    fullTitle: (intl) => [{ name: intl.formatMessage({ id: 'clients.title' }) }],
     title: (intl) => intl.formatMessage({ id: 'clients.title' }),
     sidebarTitle: (intl) => intl.formatMessage({ id: 'sidebar.clients' }),
     sideBarActiveState: 'clients',
+  },
+  clientDetails: {
+    component: <ClientDetailsPage />,
+    path: '/clients/:clientId',
+    privileges: true,
+    to: (id: string) => `/clients/${id}`,
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: 'clients.title' }) },
+      { name: intl.formatMessage({ id: 'client.details.title' }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: 'client.details.title' }),
   },
   settings: {
     component: <SettingsPage />,
