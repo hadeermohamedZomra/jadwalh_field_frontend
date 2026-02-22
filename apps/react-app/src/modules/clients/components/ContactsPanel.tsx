@@ -1,5 +1,6 @@
 import { useIntl } from 'react-intl'
-import { HiOutlineUser, HiOutlineEllipsisHorizontal, HiPlus } from 'react-icons/hi2'
+import { HiOutlineUser, HiOutlineEllipsisHorizontal } from 'react-icons/hi2'
+import { SidePanel } from '@jadwalh-field/ui'
 import type { Contact } from '../types'
 
 interface ContactCardProps {
@@ -35,24 +36,13 @@ export function ContactsPanel({ contacts }: ContactsPanelProps) {
   const intl = useIntl()
 
   return (
-    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
-      <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h3 className="text-lg text-[#111827]">
-          {intl.formatMessage({ id: 'client.details.contacts' })}
-        </h3>
-        <button
-          type="button"
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#111827] border-[0.5px] border-[#3C3C434A]/29 rounded-lg hover:bg-gray-100 transition-colors bg-white cursor-pointer"
-        >
-          <HiPlus className="w-3.5 h-3.5" />
-          {intl.formatMessage({ id: 'client.details.add' })}
-        </button>
-      </div>
-      <div className="flex flex-col gap-2 p-3">
-        {contacts.map((contact) => (
-          <ContactCard key={contact.id} contact={contact} />
-        ))}
-      </div>
-    </div>
+    <SidePanel
+      title={intl.formatMessage({ id: 'client.details.contacts' })}
+      addLabel={intl.formatMessage({ id: 'client.details.add' })}
+    >
+      {contacts.map((contact) => (
+        <ContactCard key={contact.id} contact={contact} />
+      ))}
+    </SidePanel>
   )
 }
