@@ -27,6 +27,18 @@ export const router = createBrowserRouter([
         index: true,
         element: routeConfig.home.component,
       },
+      {
+        path: routeConfig.clients.path,
+        element: routeConfig.clients.component,
+      },
+      {
+        path: 'clients/new',
+        element: routeConfig.clientAdd.component,
+      },
+      {
+        path: 'clients/:clientId/edit',
+        element: routeConfig.clientEdit.component,
+      },
     ],
   },
   {

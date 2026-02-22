@@ -315,10 +315,115 @@ export interface UpdateScheduleDto extends ApiScheduleWrite {
   _method: "put"
 }
 
+// Clients
+export interface ClientCommunicationSettingsApi {
+  outstanding_quote_followups: number
+  overdue_invoice_followups: number
+  upcoming_visit_reminders: number
+  job_closure_followups: number
+}
+
+export interface ClientContactApi {
+  id: number
+  title: string
+  first_name: string
+  last_name: string
+  role: string
+  is_billing_contact: number
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  communication_settings: ClientCommunicationSettingsApi
+}
+
+export interface PropertyAddressApi {
+  id: number
+  title: string
+  short_address: string
+  street_1: string
+  city: string
+  province: string
+}
+
+export interface ClientDetailApi {
+  id: number
+  title: string
+  first_name: string
+  last_name: string
+  company_name: string
+  is_company_account: number
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  lead_source_id: number | null
+  lead_source_name?: string | null
+  communication_settings: ClientCommunicationSettingsApi
+  contacts: ClientContactApi[]
+  addresses: PropertyAddressApi[]
+  status_key?: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface ClientCommunicationSettingsDto {
+  outstanding_quote_followups: number
+  overdue_invoice_followups: number
+  upcoming_visit_reminders: number
+  job_closure_followups: number
+}
+
+export interface ClientContactDto {
+  id?: number
+  title: string
+  first_name: string
+  last_name: string
+  role: string
+  is_billing_contact: number
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  communication_settings: ClientCommunicationSettingsDto
+}
+
+export interface PropertyAddressDto {
+  id?: number
+  title: string
+  short_address: string
+  street_1: string
+  city: string
+  province: string
+}
+
+export interface AddClientDto {
+  title: string
+  first_name: string
+  last_name: string
+  company_name?: string
+  is_company_account: number
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  lead_source_id?: number | null
+  communication_settings: ClientCommunicationSettingsDto
+  contacts: ClientContactDto[]
+  addresses: PropertyAddressDto[]
+}
+
+export interface EditClientDto extends AddClientDto {
+  _method?: "PUT" | "put"
+}
+
+export interface LeadSourceApi {
+  id: number
+  name: string
+}
+
+export interface CreateLeadSourceDto {
+  name: string
+}
 
 export interface Timezone {
   id: number
   label: string
   code: string
 }
-

@@ -1,10 +1,31 @@
 export { ClientsPage } from './ClientsPage'
 export { ClientDetailsPage } from './ClientDetailsPage'
-export { ClientCard } from './components/ClientCard'
 export { ClientInfoCard } from './components/ClientInfoCard'
 export { ClientTabs } from './components/ClientTabs'
-export { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
-export { ClientsStatsRow } from './components/ClientsStatsRow'
 export { ContactsPanel } from './components/ContactsPanel'
 export { NotesPanel } from './components/NotesPanel'
-export type { Client, ClientStatus, ClientsFilters, ClientDetail, ClientTag, Contact, Note } from './types'
+export type { ClientDetail, ClientTag, Contact, Note } from './types'
+export { ClientForm } from './components/clientForm/ClientForm'
+export { ClientCard } from './components/ClientCard'
+export {
+  ContactPreviewCard,
+  type ContactPreviewCardProps,
+} from './components/previews/ContactPreviewCard'
+export {
+  PropertyAddressPreviewCard,
+  type PropertyAddressPreviewCardProps,
+} from './components/previews/PropertyAddressPreviewCard'
+export { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
+export { ClientsStatsRow } from './components/ClientsStatsRow'
+export type {
+  AddressFormData,
+  Client,
+  ClientContact,
+  ClientFormData,
+  ClientsFilters,
+  ClientStatus,
+  ClientTitle,
+  CommunicationSettings,
+  ContactFormData,
+  PropertyAddress,
+} from './types'

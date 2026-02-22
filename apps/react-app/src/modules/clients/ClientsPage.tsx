@@ -90,7 +90,7 @@ export function ClientsPage() {
   }, [clients, filters.search, filters.status])
 
   const handleNewClient = () => {
-    // TODO: Navigate to new client form or open modal
+    navigate('/clients/new')
   }
 
   const handleClientClick = (client: Client) => {

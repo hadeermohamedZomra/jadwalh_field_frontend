@@ -4,6 +4,88 @@ import type { StatusBadgeStatus } from '@jadwalh-field/ui'
 
 export type ClientStatus = StatusBadgeStatus
 
+export type ClientTitle = '' | 'mr' | 'ms' | 'mrs' | 'miss' | 'dr'
+
+export interface CommunicationSettings {
+  outstanding_quote_followups: boolean
+  overdue_invoice_followups: boolean
+  upcoming_visit_reminders: boolean
+  job_closure_followups: boolean
+}
+
+export interface ClientContact {
+  _localId: string
+  id?: number
+  title: ClientTitle
+  first_name: string
+  last_name: string
+  role: string
+  is_billing_contact: boolean
+  phone_code: string
+  phone_number: string
+  email: string
+  communication_settings: CommunicationSettings
+}
+
+export interface PropertyAddress {
+  _localId: string
+  id?: number
+  title: string
+  short_address: string
+  street_1: string
+  city: string
+  province: string
+}
+
+export interface ClientFormData {
+  title: ClientTitle
+  first_name: string
+  last_name: string
+  company_name: string
+  is_company_account: boolean
+  phone_code: string
+  phone_number: string
+  email: string
+  lead_source_id: string
+  communication_settings: CommunicationSettings
+}
+
+export interface ContactFormData {
+  title: ClientTitle
+  first_name: string
+  last_name: string
+  role: string
+  is_billing_contact: boolean
+  phone_code: string
+  phone_number: string
+  email: string
+  communication_settings: CommunicationSettings
+}
+
+export interface AddressFormData {
+  title: string
+  short_address: string
+  street_1: string
+  city: string
+  province: string
+}
+
+export const CLIENT_TITLE_OPTIONS: Array<{ value: ClientTitle; textKey: string }> = [
+  { value: '', textKey: 'addClient.noTitle' },
+  { value: 'mr', textKey: 'addClient.titleMr' },
+  { value: 'ms', textKey: 'addClient.titleMs' },
+  { value: 'mrs', textKey: 'addClient.titleMrs' },
+  { value: 'miss', textKey: 'addClient.titleMiss' },
+  { value: 'dr', textKey: 'addClient.titleDr' },
+]
+
+export const DEFAULT_COMMUNICATION_SETTINGS: CommunicationSettings = {
+  outstanding_quote_followups: false,
+  overdue_invoice_followups: false,
+  upcoming_visit_reminders: false,
+  job_closure_followups: false,
+}
+
 export interface Client {
   id: string
   name: string

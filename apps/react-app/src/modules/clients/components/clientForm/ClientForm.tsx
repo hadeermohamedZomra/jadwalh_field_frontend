@@ -1,0 +1,424 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useIntl } from 'react-intl'
+import { FormProvider, useForm } from 'react-hook-form'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useMediaQuery } from 'usehooks-ts'
+import { Modal } from '@jadwalh-field/ui'
+import { getBrowserDialCode } from '@jadwalh-field/utils'
+import { toast } from 'react-toastify'
+import {
+  useAddClient,
+  useEditClient,
+  useGetClient,
+  useGetLeadSources,
+} from '@/services/client-service'
+import type { ClientDetailApi, LeadSourceApi } from '@/services/types'
+import { setFormErrorsFromBackend } from '@/utils/form-errors'
+import {
+  DEFAULT_COMMUNICATION_SETTINGS,
+  type AddressFormData,
+  type ClientContact,
+  type ClientFormData,
+  type ClientTitle,
+  type ContactFormData,
+  type PropertyAddress,
+} from '../../types'
+import { ClientFormHeader } from './sections/ClientFormHeader'
+import { PrimaryContactSection } from './sections/PrimaryContactSection'
+import { CommunicationSection } from './sections/CommunicationSection'
+import { AdditionalContactsSection } from './sections/AdditionalContactsSection'
+import { PropertyAddressesSection } from './sections/PropertyAddressesSection'
+import { CreateLeadSourcePopup } from './popups/CreateLeadSourcePopup'
+import { DeleteConfirmationPopup } from './popups/DeleteConfirmationPopup'
+import { buildAddDto, buildEditDto } from './utils/form'
+import './clientForm.css'
+
+type DeleteTarget =
+  | { type: 'contact'; item: ClientContact }
+  | { type: 'address'; item: PropertyAddress }
+  | null
+
+const DEFAULT_VALUES: ClientFormData = {
+  title: '',
+  first_name: '',
+  last_name: '',
+  company_name: '',
+  is_company_account: false,
+  phone_code: getBrowserDialCode(),
+  phone_number: '',
+  email: '',
+  lead_source_id: '',
+  communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+}
+
+function mapTitle(value?: string | null): ClientTitle {
+  const normalized = (value ?? '').toLowerCase().replace(/\./g, '')
+  if (
+    normalized === 'mr' ||
+    normalized === 'ms' ||
+    normalized === 'mrs' ||
+    normalized === 'miss' ||
+    normalized === 'dr'
+  ) {
+    return normalized
+  }
+  return ''
+}
+
+function mapBoolean(value: unknown): boolean {
+  if (typeof value === 'boolean') return value
+  return Number(value) === 1
+}
+
+function toCommunicationSettings(value: any) {
+  return {
+    outstanding_quote_followups: mapBoolean(
+      value?.outstanding_quote_followups,
+    ),
+    overdue_invoice_followups: mapBoolean(value?.overdue_invoice_followups),
+    upcoming_visit_reminders: mapBoolean(value?.upcoming_visit_reminders),
+    job_closure_followups: mapBoolean(value?.job_closure_followups),
+  }
+}
+
+function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
+  return {
+    title: mapTitle(data.title),
+    first_name: data.first_name ?? '',
+    last_name: data.last_name ?? '',
+    company_name: data.company_name ?? '',
+    is_company_account: mapBoolean(data.is_company_account),
+    phone_code: data.phone_country_code ?? getBrowserDialCode(),
+    phone_number: data.phone_national_number ?? '',
+    email: data.email ?? '',
+    lead_source_id: data.lead_source_id ? String(data.lead_source_id) : '',
+    communication_settings: toCommunicationSettings(data.communication_settings),
+  }
+}
+
+function mapContactResponse(contact: any): ClientContact {
+  return {
+    _localId: crypto.randomUUID(),
+    id: contact.id,
+    title: mapTitle(contact.title),
+    first_name: contact.first_name ?? '',
+    last_name: contact.last_name ?? '',
+    role: contact.role ?? '',
+    is_billing_contact: mapBoolean(contact.is_billing_contact),
+    phone_code: contact.phone_country_code ?? getBrowserDialCode(),
+    phone_number: contact.phone_national_number ?? '',
+    email: contact.email ?? '',
+    communication_settings: toCommunicationSettings(contact.communication_settings),
+  }
+}
+
+function mapAddressResponse(address: any): PropertyAddress {
+  return {
+    _localId: crypto.randomUUID(),
+    id: address.id,
+    title: address.title ?? '',
+    short_address: address.short_address ?? '',
+    street_1: address.street_1 ?? '',
+    city: address.city ?? '',
+    province: address.province ?? '',
+  }
+}
+
+function serializeContacts(contacts: ClientContact[]) {
+  return JSON.stringify(
+    contacts.map(({ _localId, ...rest }) => rest).sort((a, b) => {
+      const aKey = a.id ?? a.email
+      const bKey = b.id ?? b.email
+      return String(aKey).localeCompare(String(bKey))
+    }),
+  )
+}
+
+function serializeAddresses(addresses: PropertyAddress[]) {
+  return JSON.stringify(
+    addresses.map(({ _localId, ...rest }) => rest).sort((a, b) => {
+      const aKey = a.id ?? a.short_address
+      const bKey = b.id ?? b.short_address
+      return String(aKey).localeCompare(String(bKey))
+    }),
+  )
+}
+
+export function ClientForm() {
+  const { formatMessage, locale } = useIntl()
+  const isRTL = locale === 'ar'
+  const isMobile = useMediaQuery('(max-width: 1000px)')
+  const navigate = useNavigate()
+  const { clientId } = useParams<{ clientId: string }>()
+
+  const parsedClientId = clientId ? Number(clientId) : null
+  const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId)
+
+  const { data: clientData, isLoading: isClientLoading } = useGetClient(
+    isEditMode ? parsedClientId : null,
+  )
+  const { data: leadSourcesResponse = [] } = useGetLeadSources()
+  const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([])
+
+  const addClientMutation = useAddClient()
+  const editClientMutation = useEditClient()
+  const [isFormHydrated, setIsFormHydrated] = useState(!isEditMode)
+
+  const [contacts, setContacts] = useState<ClientContact[]>([])
+  const [addresses, setAddresses] = useState<PropertyAddress[]>([])
+  const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false)
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null)
+  const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false)
+
+  const initialContactsRef = useRef<string>(serializeContacts([]))
+  const initialAddressesRef = useRef<string>(serializeAddresses([]))
+
+  useEffect(() => {
+    setLeadSources(leadSourcesResponse)
+  }, [leadSourcesResponse])
+
+  const methods = useForm<ClientFormData>({
+    defaultValues: DEFAULT_VALUES,
+  })
+
+  const {
+    handleSubmit,
+    reset,
+    setError,
+    setValue,
+    formState: { isDirty },
+  } = methods
+
+  useEffect(() => {
+    if (!clientData || isFormHydrated) return
+
+    const mappedContacts = (clientData.contacts ?? []).map(mapContactResponse)
+    const mappedAddresses = (clientData.addresses ?? []).map(mapAddressResponse)
+
+    reset(mapClientResponseToForm(clientData))
+    setContacts(mappedContacts)
+    setAddresses(mappedAddresses)
+    initialContactsRef.current = serializeContacts(mappedContacts)
+    initialAddressesRef.current = serializeAddresses(mappedAddresses)
+    setIsFormHydrated(true)
+  }, [clientData, isFormHydrated, reset])
+
+  const contactsDirty = useMemo(
+    () => serializeContacts(contacts) !== initialContactsRef.current,
+    [contacts],
+  )
+  const addressesDirty = useMemo(
+    () => serializeAddresses(addresses) !== initialAddressesRef.current,
+    [addresses],
+  )
+
+  const hasUnsavedChanges = isDirty || contactsDirty || addressesDirty
+
+  const scrollToFirstError = () => {
+    setTimeout(() => {
+      document
+        .querySelector(
+          '.syncfusion-input-has-error, .syncfusion-select-has-error',
+        )
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 100)
+  }
+
+  const handleApiFieldErrors = (error: unknown) => {
+    const applied = setFormErrorsFromBackend<ClientFormData>({
+      error,
+      setError,
+      fieldMap: {
+        title: 'title',
+        first_name: 'first_name',
+        last_name: 'last_name',
+        company_name: 'company_name',
+        email: 'email',
+        phone_country_code: 'phone_code',
+        phone_national_number: 'phone_number',
+        phone_number: 'phone_number',
+        lead_source_id: 'lead_source_id',
+      },
+    })
+    if (applied) scrollToFirstError()
+  }
+
+  const handleBack = () => {
+    if (hasUnsavedChanges) {
+      setIsDiscardModalOpen(true)
+      return
+    }
+    navigate('/clients')
+  }
+
+  const onSubmit = (data: ClientFormData) => {
+    if (isEditMode && parsedClientId) {
+      editClientMutation.mutate(
+        { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
+        {
+          onSuccess: () => navigate('/clients'),
+          onError: handleApiFieldErrors,
+        },
+      )
+      return
+    }
+
+    addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
+      onSuccess: () => navigate('/clients'),
+      onError: handleApiFieldErrors,
+    })
+  }
+
+  const onSubmitAndCreateAnother = (data: ClientFormData) => {
+    addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
+      onSuccess: () => {
+        reset(DEFAULT_VALUES)
+        setContacts([])
+        setAddresses([])
+        initialContactsRef.current = serializeContacts([])
+        initialAddressesRef.current = serializeAddresses([])
+        toast.success(
+          formatMessage({ id: 'addClient.clientSavedAndReadyForNext' }),
+        )
+      },
+      onError: handleApiFieldErrors,
+    })
+  }
+
+  const isSaving = addClientMutation.isPending || editClientMutation.isPending
+  const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
+
+  if (isEditMode && isClientLoading) {
+    return (
+      <div
+        className={`min-h-screen bg-[#f5f5f5] ${isRTL ? 'rtl' : 'ltr'} flex items-center justify-center`}
+      >
+        <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#111827] border-t-transparent" />
+      </div>
+    )
+  }
+
+  return (
+    <FormProvider {...methods}>
+      <div
+        className={`min-h-screen bg-[#EEEEEE] ${isRTL ? 'rtl' : 'ltr'} ${isMobile ? 'px-4' : 'px-0'}`}
+      >
+        <div className="w-full flex flex-col items-center">
+          <ClientFormHeader
+            isEditMode={isEditMode}
+            isMobile={isMobile}
+            isSaving={isSaving}
+            onBack={handleBack}
+            onSave={() => handleSubmit(onSubmit, scrollToFirstError)()}
+            onSaveAndCreate={() =>
+              handleSubmit(onSubmitAndCreateAnother, scrollToFirstError)()
+            }
+          />
+
+          <div className="flex flex-col gap-5 pb-10">
+            <div className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}>
+              <PrimaryContactSection />
+            </div>
+
+            <div className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}>
+              <CommunicationSection
+                leadSources={leadSources}
+                onOpenCommunicationSettings={() => {}}
+                onOpenCreateLeadSource={() => setIsCreateLeadSourceOpen(true)}
+              />
+            </div>
+
+            <div className={containerWidth}>
+              <AdditionalContactsSection
+                contacts={contacts}
+                onAdd={() => {}}
+                onEdit={() => {}}
+                onDelete={(contact) => setDeleteTarget({ type: 'contact', item: contact })}
+              />
+            </div>
+
+            <div className={containerWidth}>
+              <PropertyAddressesSection
+                addresses={addresses}
+                onAdd={() => {}}
+                onEdit={() => {}}
+                onDelete={(address) => setDeleteTarget({ type: 'address', item: address })}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <CreateLeadSourcePopup
+        isOpen={isCreateLeadSourceOpen}
+        onClose={() => setIsCreateLeadSourceOpen(false)}
+        onCreated={(source) => {
+          setLeadSources((prev) => {
+            if (prev.some((item) => item.id === source.id)) return prev
+            return [...prev, source]
+          })
+          setValue('lead_source_id', String(source.id), { shouldDirty: true })
+        }}
+      />
+
+      <DeleteConfirmationPopup
+        isOpen={!!deleteTarget}
+        titleKey={
+          deleteTarget?.type === 'contact'
+            ? 'addClient.deleteContactTitle'
+            : 'addClient.deleteAddressTitle'
+        }
+        messageKey={
+          deleteTarget?.type === 'contact'
+            ? 'addClient.deleteContactMessage'
+            : 'addClient.deleteAddressMessage'
+        }
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return
+          if (deleteTarget.type === 'contact') {
+            setContacts((prev) =>
+              prev.filter((item) => item._localId !== deleteTarget.item._localId),
+            )
+          } else {
+            setAddresses((prev) =>
+              prev.filter((item) => item._localId !== deleteTarget.item._localId),
+            )
+          }
+          setDeleteTarget(null)
+        }}
+      />
+
+      <Modal
+        isOpen={isDiscardModalOpen}
+        onClose={() => setIsDiscardModalOpen(false)}
+        title={formatMessage({ id: 'addClient.discardChanges' })}
+        maxWidth="400px"
+        buttons={[
+          {
+            click: () => setIsDiscardModalOpen(false),
+            buttonModel: {
+              content: formatMessage({ id: 'addClient.keepEditing' }),
+            },
+          },
+          {
+            click: () => {
+              setIsDiscardModalOpen(false)
+              navigate('/clients')
+            },
+            buttonModel: {
+              isPrimary: true,
+              content: formatMessage({ id: 'addClient.discard' }),
+              cssClass: 'discard-button',
+            },
+          },
+        ]}
+      >
+        <p className="text-sm text-[#374151]">
+          {formatMessage({ id: 'addClient.discardChangesDesc' })}
+        </p>
+      </Modal>
+
+    </FormProvider>
+  )
+}
