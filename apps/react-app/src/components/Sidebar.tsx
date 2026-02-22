@@ -251,7 +251,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                               to={subItem.path}
                               onClick={handleLinkClick}
                               className={`flex items-center h-[48px] gap-4 py-2 px-6 text-sm no-underline transition-all duration-400 rounded-md ${subItemActive
-                                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
+                                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]`
                                 : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
                                 }`}
                             >
@@ -281,7 +281,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                   to={item.path}
                   onClick={handleLinkClick}
                   className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${itemActive
-                    ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
+                    ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]`
                     : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
                     }`}
                 >

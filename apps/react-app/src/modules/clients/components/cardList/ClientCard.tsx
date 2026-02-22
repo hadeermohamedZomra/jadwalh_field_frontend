@@ -1,7 +1,7 @@
 import { useIntl } from 'react-intl'
 import { FiClock, FiMapPin } from 'react-icons/fi'
 import { StatusBadge } from '@jadwalh-field/ui'
-import type { Client } from '../types'
+import type { Client } from '../../types'
 
 export interface ClientCardProps {
   client: Client
