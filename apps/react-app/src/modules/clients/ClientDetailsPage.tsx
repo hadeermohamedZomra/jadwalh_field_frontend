@@ -70,7 +70,7 @@ export function ClientDetailsPage() {
             ) : (
               <HiMiniArrowLeft className="w-4 h-4" />
             )}
-            <span className="text-lg">
+            <span className="text-lg font-semibold">
               {intl.formatMessage({ id: 'client.details.title' })}
             </span>
           </button>
