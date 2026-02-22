@@ -30,7 +30,7 @@ export function ClientsStatsRow({
 
   return (
     <div
-      className={`relative flex flex-nowrap gap-4 items-stretch overflow-x-auto ${className}`}
+      className={`relative flex flex-wrap gap-4 items-stretch ${className}`}
       role="region"
       aria-label={intl.formatMessage({ id: 'clients.statsSummary' })}
     >

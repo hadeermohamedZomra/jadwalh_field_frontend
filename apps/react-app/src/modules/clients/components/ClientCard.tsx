@@ -36,9 +36,9 @@ export function ClientCard({ client, onClick, className = '' }: ClientCardProps)
       onClick={onClick ? () => onClick(client) : undefined}
       className={`
         relative bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]
-        w-[556px] h-[130px] min-w-[556px] min-h-[130px] max-w-[556px] max-h-[130px]
-        p-4 flex flex-col gap-3 text-left overflow-hidden
-        ${onClick ? 'cursor-pointer hover:bg-gray-50/50' : ''}
+        w-full min-h-[130px]
+        p-4 flex flex-col gap-2 text-left overflow-hidden
+        ${onClick ? 'cursor-pointer' : ''}
         ${className}
       `}
     >
@@ -54,13 +54,13 @@ export function ClientCard({ client, onClick, className = '' }: ClientCardProps)
       </div>
 
       <div className="flex flex-col gap-0.5">
-        <h3 className="font-semibold text-gray-900 truncate">{client.name}</h3>
+        <h3 className="text-sm font-semibold text-gray-900 truncate">{client.name}</h3>
         {client.subtitle && (
-          <p className="text-sm text-gray-500 truncate">{client.subtitle}</p>
+          <p className="text-xs text-gray-500 truncate">{client.subtitle}</p>
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-sm text-gray-500 mt-auto">
+      <div className="flex items-center gap-4 text-xs text-gray-500 mt-auto">
         <span className="flex items-center gap-1.5">
           <FiClock className="flex-shrink-0 text-gray-400" size={14} />
           {client.lastActivityLabel}
