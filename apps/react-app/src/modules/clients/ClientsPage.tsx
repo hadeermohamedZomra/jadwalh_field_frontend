@@ -6,6 +6,7 @@ import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
 import { ClientCard } from "./components/cardList/ClientCard";
 import type { Client, ClientsFilters } from "./types";
+import { useNavigate } from "react-router-dom";
 
 const MOCK_CLIENTS: Client[] = [
   {
@@ -65,9 +66,10 @@ const MOCK_CLIENTS: Client[] = [
 ];
 
 export function ClientsPage() {
-  const intl = useIntl();
-  const [filters, setFilters] = useState<ClientsFilters>({});
-  const [clients] = useState<Client[]>(MOCK_CLIENTS);
+  const intl = useIntl()
+  const navigate = useNavigate()
+  const [filters, setFilters] = useState<ClientsFilters>({})
+  const [clients] = useState<Client[]>(MOCK_CLIENTS)
 
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
@@ -88,12 +90,12 @@ export function ClientsPage() {
   }, [clients, filters.search, filters.status]);
 
   const handleNewClient = () => {
-    // TODO: Navigate to new client form or open modal
-  };
+    navigate('/clients/new')
+  }
 
   const handleClientClick = (client: Client) => {
-    // TODO: Navigate to client detail
-  };
+    navigate(`/clients/${client.id}/edit`)
+  }
 
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
