@@ -52,7 +52,11 @@ interface AddContactFormValues {
   email: string;
 }
 
-export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
+export function AddContactModal({
+  isOpen,
+  onClose,
+  onSave,
+}: AddContactModalProps) {
   const intl = useIntl();
   const { formatMessage } = useIntl();
   const {
@@ -92,27 +96,27 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={intl.formatMessage({ id: "clients.addContact.title" })}
+        title={formatMessage({ id: "clients.addContact.title" })}
         maxWidth="560px"
         buttons={[
           {
             click: onClose,
             buttonModel: {
-              content: intl.formatMessage({ id: "settings.cancel" }),
+              content: formatMessage({ id: "settings.cancel" }),
             },
           },
           {
             click: handleSave,
             buttonModel: {
               isPrimary: true,
-              content: intl.formatMessage({ id: "settings.save" }),
+              content: formatMessage({ id: "settings.save" }),
               cssClass: "contact-save-button",
             },
           },
         ]}
       >
-        <form className="flex flex-col gap-6" onSubmit={handleSave}>
-          <div className="grid gap-4 md:grid-cols-3">
+        <form className="flex flex-col gap-4" onSubmit={handleSave}>
+          <div className="grid gap-2 md:grid-cols-3">
             <Controller
               name="title"
               control={control}
@@ -121,48 +125,48 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                   value ? true : formatMessage({ id: "validation.select" }),
               }}
               render={({ field }) => (
-                <>
+                <div className="flex flex-col gap-1">
                   <SyncfusionSelect
                     label={formatMessage({
                       id: "clients.addContact.titleLabel",
                     })}
-                    placeholder={intl.formatMessage({
+                    placeholder={formatMessage({
                       id: "clients.addContact.titleNone",
                     })}
                     dataSource={[
                       {
                         value: "no_title",
-                        text: intl.formatMessage({
+                        text: formatMessage({
                           id: "clients.addContact.titleNone",
                         }),
                       },
                       {
                         value: "mr",
-                        text: intl.formatMessage({
+                        text: formatMessage({
                           id: "clients.addContact.titleMr",
                         }),
                       },
                       {
                         value: "ms",
-                        text: intl.formatMessage({
+                        text: formatMessage({
                           id: "clients.addContact.titleMs",
                         }),
                       },
                       {
                         value: "mrs",
-                        text: intl.formatMessage({
+                        text: formatMessage({
                           id: "clients.addContact.titleMrs",
                         }),
                       },
                       {
                         value: "miss",
-                        text: intl.formatMessage({
+                        text: formatMessage({
                           id: "clients.addContact.titleMiss",
                         }),
                       },
                       {
                         value: "dr",
-                        text: intl.formatMessage({
+                        text: formatMessage({
                           id: "clients.addContact.titleDr",
                         }),
                       },
@@ -182,7 +186,7 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
-                </>
+                </div>
               )}
             />
             <Controller
@@ -198,12 +202,12 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                 },
               }}
               render={({ field }) => (
-                <>
+                <div className="flex flex-col gap-1">
                   <SyncfusionInput
-                    label={intl.formatMessage({
+                    label={formatMessage({
                       id: "clients.addContact.firstName",
                     })}
-                    placeholder={intl.formatMessage({
+                    placeholder={formatMessage({
                       id: "clients.addContact.firstName",
                     })}
                     value={field.value}
@@ -215,11 +219,11 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                   <ErrorMessage
                     errors={errors}
                     name="first_name"
-                    render={({ message }) => (
+                    render={({ message }) => (  
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
-                </>
+                </div>
               )}
             />
             <Controller
@@ -231,13 +235,13 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                 }),
                 pattern: {
                   value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: intl.formatMessage({ id: "validation.alphaOnly" }),
+                  message: formatMessage({ id: "validation.alphaOnly" }),
                 },
               }}
               render={({ field }) => (
-                <>
+                <div className="flex flex-col gap-1">
                   <SyncfusionInput
-                    label={intl.formatMessage({
+                    label={formatMessage({
                       id: "clients.addContact.lastName",
                     })}
                     placeholder={formatMessage({
@@ -256,7 +260,7 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
-                </>
+                </div>
               )}
             />
           </div>
@@ -268,7 +272,7 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
               required: formatMessage({ id: "validation.roleRequired" }),
             }}
             render={({ field }) => (
-              <>
+              <div className="flex flex-col gap-1">
                 <SyncfusionInput
                   label={formatMessage({ id: "clients.addContact.role" })}
                   placeholder={formatMessage({
@@ -287,31 +291,14 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                     <FieldErrorMessage message={message} className="mt-1" />
                   )}
                 />
-              </>
+              </div>
             )}
           />
           <Controller
             name="billing_contact"
             control={control}
             render={({ field }) => (
-              <label className="flex items-center gap-2 text-sm text-gray-700">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                  checked={field.value}
-                  onChange={(e) => field.onChange(e.target.checked)}
-                />
-                {formatMessage({
-                  id: "clients.addContact.billingContact",
-                })}
-              </label>
-            )}
-          />
-          <Controller
-            name="billing_contact"
-            control={control}
-            render={({ field }) => (
-              <label className="flex items-center gap-2 text-sm text-gray-700">
+              <div className="flex flex-col gap-1">
                 <SyncfusionCheckbox
                   checked={field.value}
                   change={(checked) =>
@@ -323,77 +310,77 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                     id: "clients.addContact.billingContact",
                   })}
                 />
-              </label>
+              </div>
             )}
           />
 
-          <div className="flex flex-col gap-3">
-            <h3 className="text-sm font-semibold text-gray-900">
-              {intl.formatMessage({ id: "clients.addContact.communication" })}
+          <div className="border-b border-[#E5E7EB]" />
+
+          <div className="flex flex-col gap-4">
+            <h3 className="text-lg font-semibold text-[#111827]">
+              {formatMessage({ id: "clients.addContact.communication" })}
             </h3>
-            <div className="grid gap-4 md:grid-cols-[140px_1fr]">
-              <div>
-                <Controller
-                  name="phone_code"
-                  control={control}
-                  render={({ field: codeField }) => (
-                    <Controller
-                      name="phone_number"
-                      control={control}
-                      rules={{
-                        required: formatMessage({
-                          id: "auth.mobileNumberRequired",
-                        }),
-                      }}
-                      render={({ field: numberField }) => (
-                        <PhoneInput
-                          label={formatMessage({ id: "auth.mobileNumber" })}
-                          countryCode={codeField.value ?? "+20"}
-                          onCountryCodeChange={codeField.onChange}
-                          phoneNumber={numberField.value ?? ""}
-                          onPhoneNumberChange={numberField.onChange}
-                          numberPlaceholder={formatMessage({
-                            id: "auth.mobileNumber",
-                          })}
-                          onNumberFocus={() => clearErrors("phone_number")}
-                          error={!!errors.phone_number}
-                        />
-                      )}
-                    />
-                  )}
-                />
-                <ErrorMessage
-                  errors={errors}
-                  name="phone_number"
-                  render={({ message }) => (
-                    <FieldErrorMessage message={message} className="mt-1" />
-                  )}
-                />
-              </div>
+            <div className="flex flex-col gap-1">
+              <Controller
+                name="phone_code"
+                control={control}
+                render={({ field: codeField }) => (
+                  <Controller
+                    name="phone_number"
+                    control={control}
+                    rules={{
+                      required: formatMessage({
+                        id: "auth.mobileNumberRequired",
+                      }),
+                    }}
+                    render={({ field: numberField }) => (
+                      <PhoneInput
+                        label={formatMessage({ id: "auth.mobileNumber" })}
+                        countryCode={codeField.value ?? "+20"}
+                        onCountryCodeChange={codeField.onChange}
+                        phoneNumber={numberField.value ?? ""}
+                        onPhoneNumberChange={numberField.onChange}
+                        numberPlaceholder={formatMessage({
+                          id: "auth.mobileNumber",
+                        })}
+                        onNumberFocus={() => clearErrors("phone_number")}
+                        error={!!errors.phone_number}
+                      />
+                    )}
+                  />
+                )}
+              />
+              <ErrorMessage
+                errors={errors}
+                name="phone_number"
+                render={({ message }) => (
+                  <FieldErrorMessage message={message} className="mt-1" />
+                )}
+              />
             </div>
 
             <Controller
               name="email"
               control={control}
               rules={{
-                required: intl.formatMessage({
+                required: formatMessage({
                   id: "validation.emailRequired",
                 }),
                 pattern: {
                   value: FORM_REGEX_VALIDATORS.validEmail,
-                  message: intl.formatMessage({
+                  message: formatMessage({
                     id: "validation.emailInvalidFormat",
                   }),
                 },
               }}
               render={({ field }) => (
-                <>
+                <div className="flex flex-col gap-1">
                   <SyncfusionInput
                     type="email"
-                    label={intl.formatMessage({
+                    label={formatMessage({
                       id: "clients.addContact.email",
                     })}
-                    placeholder={intl.formatMessage({
+                    placeholder={formatMessage({
                       id: "clients.addContact.email",
                     })}
                     value={field.value}
@@ -409,32 +396,29 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
-                </>
+                </div>
               )}
             />
           </div>
 
+          <div className="border-b border-[#E5E7EB]" />
+
           <div className="flex flex-col gap-4">
-            <h3 className="text-sm font-semibold text-gray-900">
-              {intl.formatMessage({
+            <h3 className="text-lg font-semibold text-[#111827]">
+              {formatMessage({
                 id: "clients.addContact.communicationSettings",
               })}
             </h3>
-            <p className="text-sm text-gray-600">
-              {intl.formatMessage({
-                id: "clients.addContact.communicationSettingsDesc",
-              })}
-            </p>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
               <div className="flex flex-col gap-4">
                 <ToggleRow
-                  label={intl.formatMessage({
+                  label={formatMessage({
                     id: "clients.addContact.outstandingQuote",
                   })}
                   defaultChecked
                 />
                 <ToggleRow
-                  label={intl.formatMessage({
+                  label={formatMessage({
                     id: "clients.addContact.overdueInvoice",
                   })}
                   defaultChecked
@@ -442,28 +426,28 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
               </div>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-gray-600">
-                {intl.formatMessage({
+              <span className="text-[#374151] text-sm">
+                {formatMessage({
                   id: "clients.addContact.quotesInvoices",
                 })}
               </span>
               <button
                 type="button"
-                className="text-indigo-600 hover:text-indigo-700"
+                className="text-[#4F46E5] hover:text-[#4F46E5]"
               >
-                {intl.formatMessage({ id: "clients.addContact.configure" })}
+                {formatMessage({ id: "clients.addContact.configure" })}
               </button>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
               <div className="flex flex-col gap-4">
                 <ToggleRow
-                  label={intl.formatMessage({
+                  label={formatMessage({
                     id: "clients.addContact.assessmentReminders",
                   })}
                   defaultChecked
                 />
                 <ToggleRow
-                  label={intl.formatMessage({
+                  label={formatMessage({
                     id: "clients.addContact.jobClosure",
                   })}
                   defaultChecked
@@ -471,14 +455,14 @@ export function AddContact({ isOpen, onClose, onSave }: AddContactModalProps) {
               </div>
             </div>
             <div className="flex items-center gap-2 text-sm">
-              <span className="text-gray-600">
-                {intl.formatMessage({ id: "clients.addContact.jobsVisits" })}
+              <span className="text-[#374151] text-sm">
+                {formatMessage({ id: "clients.addContact.jobsVisits" })}
               </span>
               <button
                 type="button"
-                className="text-indigo-600 hover:text-indigo-700"
+                className="text-[#4F46E5] hover:text-[#4F46E5]"
               >
-                {intl.formatMessage({ id: "clients.addContact.configure" })}
+                {formatMessage({ id: "clients.addContact.configure" })}
               </button>
             </div>
           </div>

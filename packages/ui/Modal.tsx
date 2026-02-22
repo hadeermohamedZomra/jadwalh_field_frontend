@@ -190,17 +190,21 @@ export function Modal({
           position: fixed !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-header {
-            padding-top: 16px !important;
-            padding-left: 16px !important;
-            padding-right: 16px !important;
+            padding-top: 0 !important;
+            padding-left: 0px !important;
+            padding-right: 0px !important;
+            font-size: 16px !important;
+            font-weight: 600 !important;
+            line-height: 24px !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-closeicon-btn {
             float: ${isRTL ? 'left' : 'right'} !important;
       }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 18px !important;
+          font-size: 16px !important;
           font-weight: 600 !important;
           color: #111827 !important;
+          padding: 16px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
@@ -210,7 +214,8 @@ export function Modal({
           color: #6B7280 !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-content {
-          padding: 20px 24px !important;
+          padding: 16px !important;
+          padding-top: 0px !important;
           max-height: 70vh !important;
           overflow-y: auto !important;
         }
