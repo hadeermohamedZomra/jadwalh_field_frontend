@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
+import { useMediaQuery } from 'usehooks-ts'
+import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare } from 'react-icons/hi2'
 import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
@@ -37,57 +40,62 @@ const mockNotes: Note[] = [
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-interface ClientDetailsPageProps {
-  onBack?: () => void
-}
-
-export function ClientDetailsPage({ onBack: propOnBack }: ClientDetailsPageProps = {}) {
+export function ClientDetailsPage() {
   const navigate = useNavigate()
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
+  const { setHideSidebar } = useLayout()
+  const isMobile = useMediaQuery('(max-width: 1000px)')
+  const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
+  const handleBack = () => navigate('/clients')
 
-const handleBack = propOnBack ?? (() => navigate('/clients'))
+  useEffect(() => {
+    setHideSidebar(true)
+    return () => setHideSidebar(false)
+  }, [setHideSidebar])
 
   return (
-    <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5]">
-      {/* Page header */}
-      <div className="w-full flex items-center justify-between px-6 py-[15px]">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
-        >
-          {isRTL ? (
-            <HiMiniArrowRight className="w-4 h-4" />
-          ) : (
-            <HiMiniArrowLeft className="w-4 h-4" />
-          )}
-          <span className="text-lg">
-            {intl.formatMessage({ id: 'client.details.title' })}
-          </span>
-        </button>
+    <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? 'px-4' : 'px-0'}`}>
+      <div className="w-full flex flex-col items-center">
+        {/* Page header */}
+        <div className={`flex items-center justify-between py-[15px] ${containerWidth}`}>
+          <button
+            type="button"
+            onClick={handleBack}
+            className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
+          >
+            {isRTL ? (
+              <HiMiniArrowRight className="w-4 h-4" />
+            ) : (
+              <HiMiniArrowLeft className="w-4 h-4" />
+            )}
+            <span className="text-lg">
+              {intl.formatMessage({ id: 'client.details.title' })}
+            </span>
+          </button>
 
-        <button
-          type="button"
-          className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#111827] bg-white border-[0.5px] border-[#3C3C434A] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
-        >
-          <HiOutlinePencilSquare className="w-4 h-4" />
-          {intl.formatMessage({ id: 'client.details.edit' })}
-        </button>
-      </div>
-
-      {/* Two-column layout */}
-      <div className="flex gap-4 items-start px-6 pb-10">
-        {/* Left column */}
-        <div className="flex-1 min-w-0 space-y-4">
-          <ClientInfoCard client={mockClient} />
-          <ClientTabs />
+          <button
+            type="button"
+            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#111827] bg-white border-[0.5px] border-[#3C3C434A] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+          >
+            <HiOutlinePencilSquare className="w-4 h-4" />
+            {intl.formatMessage({ id: 'client.details.edit' })}
+          </button>
         </div>
 
-        {/* Right column */}
-        <div className="w-[340px] shrink-0 space-y-4">
-          <ContactsPanel contacts={mockContacts} />
-          <NotesPanel notes={mockNotes} />
+        {/* Two-column layout */}
+        <div className={`flex gap-4 items-start pb-10 ${containerWidth}`}>
+          {/* Left column */}
+          <div className="flex-1 min-w-0 space-y-4">
+            <ClientInfoCard client={mockClient} />
+            <ClientTabs />
+          </div>
+
+          {/* Right column */}
+          <div className="w-[340px] shrink-0 space-y-4">
+            <ContactsPanel contacts={mockContacts} />
+            <NotesPanel notes={mockNotes} />
+          </div>
         </div>
       </div>
     </div>
