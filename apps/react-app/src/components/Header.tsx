@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import { FiSearch, FiShield } from "react-icons/fi";
 import { RxAvatar } from "react-icons/rx";
 import { HiOutlineMenu } from "react-icons/hi";
@@ -6,8 +6,8 @@ import { GoBell } from "react-icons/go";
 import { BsInfoCircle } from "react-icons/bs";
 import { useIntl } from "react-intl";
 import { useLocale } from "../hooks/useLocale";
-import { useCurrentUser } from "../services/auth-service";
 import { useMediaQuery } from "usehooks-ts";
+import { DropdownMenu } from "@jadwalh-field/ui";
 import { useNavigate } from "react-router-dom";
 
 export interface HeaderProps {
@@ -25,29 +25,24 @@ export function Header({
   companyName = "Company Name",
   onSearch,
   onNotificationsClick,
-  onSettingsClick,
-  onUserClick,
   onSupportClick,
   onLogout,
   onMenuClick,
 }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
   const intl = useIntl();
   const { locale, changeLocale } = useLocale();
-  const { data: currentUser } = useCurrentUser();
   const isRTL = intl.locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1024px)");
+
   const navigate = useNavigate();
   // Default user data if not available
-  const user = currentUser || {
+  const user = {
     name: "Nesma Nader",
     email: "cool.cloth1896@fastmail.com",
   };
 
-  // Get user initials
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -57,47 +52,10 @@ export function Header({
       .slice(0, 2);
   };
 
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsUserMenuOpen(false);
-      }
-    };
-
-    if (isUserMenuOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isUserMenuOpen]);
-
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchQuery(value);
     onSearch?.(value);
-  };
-
-  const handleUserClick = () => {
-    setIsUserMenuOpen(!isUserMenuOpen);
-    onUserClick?.();
-  };
-
-  const handleLanguageChange = (newLocale: string) => {
-    changeLocale(newLocale);
-    setIsUserMenuOpen(false);
-  };
-
-  const handleSupportClick = () => {
-    onSupportClick?.();
-    setIsUserMenuOpen(false);
-  };
-
-  const handleLogout = () => {
-    onLogout?.();
-    setIsUserMenuOpen(false);
   };
 
   return (
@@ -116,7 +74,7 @@ export function Header({
           <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 rounded flex items-center justify-center border border-white/20 text-white [&_svg]:w-[18px] [&_svg]:h-[18px]">
             <FiShield />
           </div>
-          <h1 
+          <h1
             className={`${isMobile ? "text-sm" : "text-lg"} font-semibold m-0 leading-7 text-white`}
           >
             {companyName}
@@ -174,20 +132,20 @@ export function Header({
           <BsInfoCircle />
         </button>
         <div className="w-[1px] h-[16px] bg-[#2D2D2D] "></div>
-        <div className="relative" ref={menuRef}>
-          <div
-            onClick={handleUserClick}
-            aria-label="User profile"
-            className="w-[34px] h-[34px] rounded-full  flex items-center justify-center cursor-pointer"
-          >
-            <RxAvatar size={"32px"} />
-          </div>
-
-          {/* User Dropdown Menu */}
-          {isUserMenuOpen && (
+        <DropdownMenu
+          trigger={
             <div
-              className={`absolute ${isRTL ? "left-0" : "right-0"} top-full mt-2 w-64 bg-white rounded-lg shadow-lg z-[2000] overflow-hidden`}
+              aria-label="User profile"
+              className="w-[34px] h-[34px] rounded-full flex items-center justify-center cursor-pointer"
             >
+              <RxAvatar size={"32px"} />
+            </div>
+          }
+          isRTL={isRTL}
+          width={256}
+        >
+          {(close) => (
+            <>
               {/* User Info Section */}
               <div className="p-4 border-b border-gray-200">
                 <div className="flex items-center gap-3">
@@ -210,34 +168,40 @@ export function Header({
               {/* Menu Items */}
               <div className="py-2 px-4">
                 <button
-                  onClick={handleSupportClick}
+                  onClick={() => {
+                    onSupportClick?.();
+                    close();
+                  }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
                   {intl.formatMessage({ id: "header.support" })}
                 </button>
 
                 <button
-                  onClick={() =>
-                    handleLanguageChange(locale === "en" ? "ar" : "en")
-                  }
+                  onClick={() => {
+                    changeLocale(locale === "en" ? "ar" : "en");
+                    close();
+                  }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
                   {intl.locale === "en" ? "العربية" : "English"}
                 </button>
 
-                {/* Separator */}
                 <div className="border-t border-gray-200 my-2"></div>
 
                 <button
-                  onClick={handleLogout}
+                  onClick={() => {
+                    onLogout?.();
+                    close();
+                  }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
                 >
                   {intl.formatMessage({ id: "header.logout" })}
                 </button>
               </div>
-            </div>
+            </>
           )}
-        </div>
+        </DropdownMenu>
       </div>
       {isMobile && isMobileSearchOpen && (
         <div className="absolute left-0 right-0 top-full z-[1001] px-4 pt-2">

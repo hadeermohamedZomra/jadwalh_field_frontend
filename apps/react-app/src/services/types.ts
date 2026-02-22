@@ -131,7 +131,7 @@ export interface ReferralData {
 
 /** Payload for POST {{url}}/:tenant/client/business-profile (all steps after verify OTP) */
 export interface BusinessProfilePayload {
-  industry_id: number
+  industry_key: string
   company_name: string
   website_url: string
   employee_count: number
@@ -170,6 +170,8 @@ export interface CompanyDetailsApiResponse {
     phone_country_code: string
     phone_national_number: string
     email: string
+    cr_number?: string
+    tax_id?: string
     address_title: string
     street_1: string
     city: string
@@ -192,6 +194,8 @@ export interface CompanyFormData {
     phone_country_code: string
     phone_national_number: string
     email: string
+    cr_number: string
+    tax_id: string
     address_title: string
     street_1: string
     city: string
@@ -216,6 +220,99 @@ export interface BusinessHours {
   thursday: { is_open: number, start: string | null, end: string | null }
   friday: { is_open: number, start: string | null, end: string | null }
   saturday: { is_open: number, start: string | null, end: string | null }
+}
+
+// Team management types
+export interface TeamMember {
+  id: number
+  first_name: string
+  last_name: string
+  full_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  image_url: string | null
+  role_key: number
+  role_value: string
+  status_key: number
+  status_value: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string | null
+  invitation_language_key: number
+  invitation_language_value: string
+  survey: number
+  reassign_incomplete_invoice_reminders: number
+  schedules: ApiScheduleDay[]
+}
+
+export interface AddTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
+  survey: number
+  reassign_incomplete_invoice_reminders: number
+  invitation_language: string
+}
+
+export interface EditTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_code: string
+  phone_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
+  remove_image?: boolean
+  survey: number
+  reassign_incomplete_invoice_reminders: number
+  invitation_language: string
+}
+
+// Schedule types (API contract)
+
+// GET response: array of day objects
+export interface ApiScheduleDay {
+  day: string
+  is_open: number
+  start: string | null
+  end: string | null
+}
+
+export type ApiScheduleResponse = ApiScheduleDay[]
+
+// PUT body: keyed object with boolean is_open
+export interface ApiScheduleDayWrite {
+  is_open: boolean
+  start: string | null
+  end: string | null
+}
+
+export interface ApiScheduleWrite {
+  sunday: ApiScheduleDayWrite
+  monday: ApiScheduleDayWrite
+  tuesday: ApiScheduleDayWrite
+  wednesday: ApiScheduleDayWrite
+  thursday: ApiScheduleDayWrite
+  friday: ApiScheduleDayWrite
+  saturday: ApiScheduleDayWrite
+}
+
+export interface UpdateScheduleDto extends ApiScheduleWrite {
+  _method: "put"
 }
 
 

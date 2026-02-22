@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../../packages/ui";
 
 /* Design tokens (from design system) */
 :root {
@@ -91,24 +92,28 @@ body[dir="ltr"] {
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
-    @apply min-h-[34px] h-[34px] px-[14px] py-[5px]  font-sans text-sm shadow-sm;
+    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] font-sans text-sm shadow-sm;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     border-radius: 8px !important;
   }
+
   .syncfusion-btn-wrapper .e-btn:focus,
   .syncfusion-btn-wrapper .e-btn:focus-visible {
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   }
+
   .syncfusion-btn-wrapper .e-btn.e-primary {
     border: 1px solid #060606 !important;
     background: #060606 !important;
     color: white !important;
   }
+
   .syncfusion-btn-wrapper .e-btn.e-outline {
     @apply border border-[#D1D5DB] bg-white text-gray-700;
   }
+
   /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */
   .syncfusion-input-wrapper .e-input-group,
   .syncfusion-select-wrapper .e-input-group {
@@ -121,6 +126,7 @@ body[dir="ltr"] {
     background: #f9fafb !important;
     box-sizing: border-box;
   }
+
   .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
     display: flex !important;
@@ -128,6 +134,7 @@ body[dir="ltr"] {
     min-width: 0;
     align-items: stretch;
   }
+
   .syncfusion-input-wrapper .e-input-group .e-input,
   .syncfusion-select-wrapper .e-input-group .e-input {
     flex: 1 1 0%;
@@ -145,6 +152,7 @@ body[dir="ltr"] {
     box-sizing: border-box;
     outline: none;
   }
+
   /* Focus: black border (main app color) */
   .syncfusion-input-wrapper .e-input-group.e-input-focus,
   .syncfusion-select-wrapper .e-input-group.e-input-focus {
@@ -152,28 +160,34 @@ body[dir="ltr"] {
     background: #f9fafb !important;
     box-shadow: none !important;
   }
+
   .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
   .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input {
     background: #f9fafb !important;
   }
+
   /* Error state: light red border for all inputs/selects */
   .syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group,
   .syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group {
     border-color: #f87171 !important;
   }
+
   .syncfusion-input-wrapper .e-input-group .e-input::placeholder,
   .syncfusion-select-wrapper .e-input-group .e-input::placeholder {
     color: #9ca3af;
   }
+
   /* Force 14px on any native input inside wrappers (fallback) */
   .syncfusion-input-wrapper input,
   .syncfusion-select-wrapper .e-input-group input {
     font-size: 14px !important;
   }
+
   /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg); always LTR in EN/AR */
   .syncfusion-otp-wrapper {
     direction: ltr;
   }
+
   .syncfusion-otp-wrapper .e-otpinput {
     display: flex !important;
     flex-direction: row !important;
@@ -181,6 +195,12 @@ body[dir="ltr"] {
     width: 100% !important;
     direction: ltr !important;
   }
+
+  .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
+    background: #f9fafb !important;
+    border-radius: 20px !important;
+  }
+
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
     flex: 1 !important;
     min-width: 0 !important;
@@ -192,12 +212,14 @@ body[dir="ltr"] {
     font-size: 14px !important;
     text-align: center;
   }
+
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field.e-otp-input-focus,
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field:focus {
     border-color: #060606 !important;
     outline: none !important;
     box-shadow: none !important;
   }
+
   .syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
     border-color: #f87171 !important;
   }
@@ -207,15 +229,18 @@ body[dir="ltr"] {
     display: inline-block;
     line-height: 1;
   }
-  .syncfusion-chip-radio-option .e-radio + label::before,
-  .syncfusion-chip-radio-option .e-radio + label::after {
+
+  .syncfusion-chip-radio-option .e-radio+label::before,
+  .syncfusion-chip-radio-option .e-radio+label::after {
     display: none !important;
   }
-  .syncfusion-chip-radio-option .e-radio + label .e-label {
+
+  .syncfusion-chip-radio-option .e-radio+label .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
-  .syncfusion-chip-radio-option .e-radio + label {
+
+  .syncfusion-chip-radio-option .e-radio+label {
     padding: 10px 16px !important;
     border-radius: 8px !important;
     border: 1px solid #d1d5db !important;
@@ -226,15 +251,18 @@ body[dir="ltr"] {
     min-height: auto !important;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
-  .syncfusion-chip-radio-option .e-radio:checked + label {
+
+  .syncfusion-chip-radio-option .e-radio:checked+label {
     background: #060606 !important;
     border-color: #060606 !important;
     color: white !important;
   }
-  .syncfusion-chip-radio-option .e-radio:checked + label .e-label {
+
+  .syncfusion-chip-radio-option .e-radio:checked+label .e-label {
     color: white !important;
   }
-  .syncfusion-chip-radio-option .e-radio:focus + label {
+
+  .syncfusion-chip-radio-option .e-radio:focus+label {
     outline: none !important;
     box-shadow: none !important;
   }
@@ -244,15 +272,18 @@ body[dir="ltr"] {
     display: inline-block;
     line-height: 1;
   }
-  .syncfusion-pill-radio-option .e-radio + label::before,
-  .syncfusion-pill-radio-option .e-radio + label::after {
+
+  .syncfusion-pill-radio-option .e-radio+label::before,
+  .syncfusion-pill-radio-option .e-radio+label::after {
     display: none !important;
   }
-  .syncfusion-pill-radio-option .e-radio + label .e-label {
+
+  .syncfusion-pill-radio-option .e-radio+label .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
-  .syncfusion-pill-radio-option .e-radio + label {
+
+  .syncfusion-pill-radio-option .e-radio+label {
     padding: 10px 16px !important;
     border-radius: 9999px !important;
     border: 1px solid #e5e7eb !important;
@@ -263,27 +294,33 @@ body[dir="ltr"] {
     min-height: auto !important;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
-  .syncfusion-pill-radio-option .e-radio + label:hover {
+
+  .syncfusion-pill-radio-option .e-radio+label:hover {
     background: #e5e7eb !important;
     border-color: #d1d5db !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label {
     background: #060606 !important;
     border-color: #060606 !important;
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label .e-label {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label .e-label {
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label:hover {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label:hover {
     background: #060606 !important;
     border-color: #060606 !important;
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label:hover .e-label {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label:hover .e-label {
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:focus + label {
+
+  .syncfusion-pill-radio-option .e-radio:focus+label {
     outline: none !important;
     box-shadow: none !important;
   }
@@ -298,13 +335,15 @@ body[dir="ltr"] {
     overflow: visible !important;
     align-items: flex-start;
   }
+
   .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option {
     flex-shrink: 0;
     min-width: 0;
     max-width: 100%;
   }
-  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio + label,
-  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio + label .e-label {
+
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio+label,
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio+label .e-label {
     white-space: nowrap !important;
   }
 
@@ -314,6 +353,7 @@ body[dir="ltr"] {
     min-width: 0;
     max-width: 100%;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper {
     display: inline-flex !important;
     align-items: center !important;
@@ -326,13 +366,16 @@ body[dir="ltr"] {
     white-space: nowrap !important;
     transition: border-color 0.15s, background-color 0.15s;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:hover {
     border-color: #d1d5db !important;
     background: #f9fafb !important;
   }
+
   .syncfusion-pill-checkbox-option .e-frame {
     display: none !important;
   }
+
   .syncfusion-pill-checkbox-option .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
@@ -341,14 +384,17 @@ body[dir="ltr"] {
     font-weight: 500 !important;
     white-space: nowrap !important;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked) {
     background: #dcfce7 !important;
     border-color: #22c55e !important;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked):hover {
     background: #dcfce7 !important;
     border-color: #22c55e !important;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked)::after {
     content: "\2713";
     position: absolute;
@@ -363,7 +409,8 @@ body[dir="ltr"] {
     line-height: 20px;
     text-align: center;
   }
-  .syncfusion-pill-checkbox-option .e-checkbox:focus + .e-frame,
+
+  .syncfusion-pill-checkbox-option .e-checkbox:focus+.e-frame,
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:focus-within {
     outline: none !important;
     box-shadow: none !important;

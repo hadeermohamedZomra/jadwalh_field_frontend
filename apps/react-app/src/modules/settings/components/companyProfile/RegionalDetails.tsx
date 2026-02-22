@@ -41,8 +41,6 @@ export function RegionalDetails({
   const { data: timezonesList } = useGetTimezone();
   const enums: any = useGetEnums();
 
-  console.log(enums, "enums");
-
   const {
     control,
     formState: { errors: formErrors },
@@ -140,7 +138,7 @@ export function RegionalDetails({
                     ? Object.entries(enums.date_format_enums).map(
                         ([text, value]) => ({
                           value: value as string,
-                          text: value as string,
+                          text: text as string,
                         }),
                       )
                     : []
@@ -179,7 +177,7 @@ export function RegionalDetails({
                     ? Object.entries(enums.time_format_enums).map(
                         ([text, value]) => ({
                           value: value as string,
-                          text: value as string,
+                          text: text as string,
                         }),
                       )
                     : []
@@ -192,6 +190,7 @@ export function RegionalDetails({
                 change={(e) => {
                   field.onChange((e as { value?: string })?.value ?? "");
                 }}
+                error={!!formErrors.time_format}
               />
             )}
           />
@@ -214,7 +213,7 @@ export function RegionalDetails({
                 dataSource={
                   typeof enums?.day_enums === "object" &&
                   enums.day_enums !== null
-                    ? Object.entries(enums.day_enums).map(([text, value]) => ({
+                    ? Object.entries(enums.first_day_of_week_enums).map(([text, value]) => ({
                         value: value as string,
                         text,
                       }))
@@ -228,6 +227,7 @@ export function RegionalDetails({
                 change={(e) => {
                   field.onChange((e as { value?: string })?.value ?? "");
                 }}
+                error={!!formErrors.first_day_of_week}
               />
             )}
           />

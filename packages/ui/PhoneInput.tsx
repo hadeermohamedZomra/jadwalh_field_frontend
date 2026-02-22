@@ -1,9 +1,9 @@
 import { SyncfusionInput } from "./SyncfusionInput";
-import { SyncfusionSelect } from "./SyncfusionSelect";
+import { SyncfusionSelect, type SelectOption } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
-import type { SelectOption } from "./SyncfusionSelect";
-import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useCountries } from "@/services/auth-service";
+import ReactCountryFlag from 'react-country-flag';
+
 
 export interface PhoneInputProps {
   /** Selected country code (e.g. "+20") */
@@ -64,15 +64,26 @@ export function PhoneInput({
   onNumberFocus,
 }: PhoneInputProps) {
   const { data: countriesList } = useCountries();
-  function toPlusCode(raw: string): string {
-    if (!raw) return "+20";
-    return raw.startsWith("+") ? raw : `+${raw}`;
+  function toPlusCode(raw: string | number | null | undefined): string {
+    const s = raw != null ? String(raw) : "";
+    if (!s) return "+20";
+    return s.startsWith("+") ? s : `+${s}`;
   }
   const countryOptions =
     countriesList?.map((c) => ({
       value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
-      text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
+      text: `${toPlusCode(c.phone_code)} ${c.name}`,
+      code_alpha_2: c.code_alpha_2 ?? '',
+      name: c.name,
+      phone_code: c.phone_code,
     })) ?? [];
+
+  const countryItemTemplate = (data: { value: string; text: string; code_alpha_2: string; name: string; phone_code: string }) => (
+    <div className="flex items-center gap-2 mt-2 ml-1 min-w-0">
+      <ReactCountryFlag countryCode={data.code_alpha_2 || 'XX'} svg style={{ width: '1.25em', height: '1em', flexShrink: 0 }} />
+      <span className="text-sm leading-none truncate">{data.text}</span>
+    </div>
+  );
   
   return (
     <div className={className}>
@@ -87,6 +98,8 @@ export function PhoneInput({
           <SyncfusionSelect
             value={countryCode}
             dataSource={countryOptions}
+            itemTemplate={countryItemTemplate}
+            valueTemplate={countryItemTemplate}
             change={(e: { value?: string }) =>
               onCountryCodeChange((e as { value?: string })?.value ?? "")
             }

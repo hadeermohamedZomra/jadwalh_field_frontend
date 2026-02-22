@@ -1,0 +1,76 @@
+/** ISO 3166-1 alpha-2 → phone dial code */
+const REGION_TO_DIAL_CODE: Record<string, string> = {
+  SA: "+966", EG: "+20",  AE: "+971", KW: "+965", JO: "+962",
+  BH: "+973", QA: "+974", OM: "+968", IQ: "+964", LB: "+961",
+  SY: "+963", YE: "+967", PS: "+970", LY: "+218", TN: "+216",
+  DZ: "+213", MA: "+212", SD: "+249", TR: "+90",  GB: "+44",
+  DE: "+49",  FR: "+33",  ES: "+34",  IT: "+39",  IN: "+91",
+  PK: "+92",  CN: "+86",  JP: "+81",  KR: "+82",  US: "+1",
+  CA: "+1",   AU: "+61",
+}
+
+/** IANA timezone → ISO 3166-1 alpha-2 */
+const TIMEZONE_TO_REGION: Record<string, string> = {
+  "Asia/Riyadh": "SA",       "Africa/Cairo": "EG",
+  "Asia/Dubai": "AE",        "Asia/Kuwait": "KW",
+  "Asia/Amman": "JO",        "Asia/Bahrain": "BH",
+  "Asia/Qatar": "QA",        "Asia/Muscat": "OM",
+  "Asia/Baghdad": "IQ",      "Asia/Beirut": "LB",
+  "Asia/Damascus": "SY",     "Asia/Aden": "YE",
+  "Asia/Gaza": "PS",         "Asia/Hebron": "PS",
+  "Africa/Tripoli": "LY",    "Africa/Tunis": "TN",
+  "Africa/Algiers": "DZ",    "Africa/Casablanca": "MA",
+  "Africa/Khartoum": "SD",   "Europe/Istanbul": "TR",
+  "Europe/London": "GB",     "Europe/Berlin": "DE",
+  "Europe/Paris": "FR",      "Europe/Madrid": "ES",
+  "Europe/Rome": "IT",       "Asia/Kolkata": "IN",
+  "Asia/Karachi": "PK",      "Asia/Shanghai": "CN",
+  "Asia/Tokyo": "JP",        "Asia/Seoul": "KR",
+  "America/New_York": "US",  "America/Chicago": "US",
+  "America/Denver": "US",    "America/Los_Angeles": "US",
+  "America/Phoenix": "US",   "America/Anchorage": "US",
+  "Pacific/Honolulu": "US",  "America/Toronto": "CA",
+  "America/Vancouver": "CA", "Australia/Sydney": "AU",
+  "Australia/Melbourne": "AU",
+}
+
+/** Detect the browser's ISO region code (lowercase, e.g. "eg", "sa", "us"). */
+function detectBrowserRegion(): string | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const region = TIMEZONE_TO_REGION[tz]
+    if (region) return region.toLowerCase()
+  } catch { /* fallback */ }
+
+  try {
+    for (const lang of navigator.languages) {
+      try {
+        const region = new Intl.Locale(lang).region?.toUpperCase()
+        if (region && REGION_TO_DIAL_CODE[region]) return region.toLowerCase()
+      } catch { /* continue */ }
+    }
+  } catch { /* fallback */ }
+
+  return null
+}
+
+/** Detect the user's phone dial code from browser timezone, with locale as fallback. */
+export function getBrowserDialCode(): string {
+  const region = detectBrowserRegion()
+  if (region) return REGION_TO_DIAL_CODE[region.toUpperCase()] ?? "+1"
+  return "+1"
+}
+
+/** Detect the user's ISO country code from browser timezone (lowercase, e.g. "eg"). */
+export function getBrowserRegion(fallback = "us"): string {
+  return detectBrowserRegion() ?? fallback
+}
+
+/** Detect the user's IANA timezone (e.g. "Africa/Cairo"). */
+export function getBrowserTimezone(fallback = "America/New_York"): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone
+  } catch {
+    return fallback
+  }
+}

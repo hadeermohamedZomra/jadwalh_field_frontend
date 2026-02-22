@@ -146,16 +146,37 @@ export const authService = {
     return data
   },
 
+  /**
+   * Check provisioning status (workspace created or not). Poll after submitBusinessProfile.
+   * GET {{url}}/:tenant/client/provisioning-status
+   * provisioning_status === 3 means ready; redirect to dashboard.
+   */
+  async checkProvisioningStatus(): Promise<{
+    provisioning_status: number
+    provisioning_failed_reason: string | null
+  }> {
+    const tenant = getAuthTenant()
+    if (!tenant) {
+      throw new Error('No tenant found. Complete verify OTP first.')
+    }
+    const url = `${getAuthApiBase()}/${tenant}/client/provisioning-status`
+    const { data } = await instance.get<{
+      provisioning_status: number
+      provisioning_failed_reason: string | null
+    }>(url)
+    return data
+  },
+
   /** Clear token and tenant locally (no logout endpoint). */
   async logout(): Promise<void> {
     removeAuthToken()
     removeAuthTenant()
   },
 
-  async getCurrentUser(): Promise<User> {
-    const { data } = await instance.get<User>('auth/me')
-    return data
-  },
+  // async getCurrentUser(): Promise<User> {
+  //   const { data } = await instance.get<User>('auth/me')
+  //   return data
+  // },
 
   async refreshToken(): Promise<AuthResponse> {
     const { data } = await instance.post<AuthResponse>('auth/refresh')
@@ -182,17 +203,17 @@ export function useLogout() {
   })
 }
 
-export function useCurrentUser() {
-  const token = getAuthToken()
+// export function useCurrentUser() {
+//   const token = getAuthToken()
 
-  return useQuery({
-    queryKey: ['auth', 'currentUser'],
-    queryFn: authService.getCurrentUser,
-    enabled: !!token,
-    retry: false,
-    staleTime: 5 * 60 * 1000,
-  })
-}
+//   return useQuery({
+//     queryKey: ['auth', 'currentUser'],
+//     queryFn: authService.getCurrentUser,
+//     enabled: !!token,
+//     retry: false,
+//     staleTime: 5 * 60 * 1000,
+//   })
+// }
 
 export function useRefreshToken() {
   const queryClient = useQueryClient()

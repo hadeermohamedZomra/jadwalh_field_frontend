@@ -1,5 +1,5 @@
 import { useIntl } from 'react-intl'
-import { useCurrentUser } from '../../../services/auth-service'
+import { Link, useParams } from 'react-router-dom'
 import {
   HiOutlineUserGroup,
   HiOutlineWrench ,
@@ -123,17 +123,12 @@ const getNavigationCategories = (): NavCategory[] => [
   },
 ]
 
-interface SettingsSidebarProps {
-  activeTab?: string
-  onTabChange?: (tabId: string) => void
-}
-
-export function SettingsSidebar({ activeTab = 'company-settings', onTabChange }: SettingsSidebarProps) {
+export function SettingsSidebar() {
   const intl = useIntl()
+  const { tabId: activeTab = 'company-settings' } = useParams<{ tabId: string }>()
   const navigationCategories = getNavigationCategories()
 
-
-  // Update active state based on activeTab prop
+  // Update active state based on current route
   const categoriesWithActiveState = navigationCategories.map((category) => ({
     ...category,
     items: category.items.map((item) => ({
@@ -153,9 +148,9 @@ export function SettingsSidebar({ activeTab = 'company-settings', onTabChange }:
             <ul className={`${categoryIndex < categoriesWithActiveState.length - 1 ? 'border-b border-[#E5E7EB] mb-1' : 'mb-0'}`}>
               {category.items.map((item) => (
                 <li key={item.id}>
-                  <button
-                    onClick={() => onTabChange?.(item.id)}
-                    className={`w-full flex items-center h-[38px] gap-3 px-4  text-sm  text-[#111827] transition-colors relative ${item.isActive
+                  <Link
+                    to={`/settings/${item.id}`}
+                    className={`w-full flex items-center h-[38px] gap-3 px-4 text-sm text-[#111827] transition-colors relative block no-underline ${item.isActive
                       ? 'bg-[#E5E7EB]'
                       : 'bg-white hover:bg-[#E5E7EB]'
                       }`}
@@ -166,7 +161,7 @@ export function SettingsSidebar({ activeTab = 'company-settings', onTabChange }:
                     <span className={`text-sm font-normal text-[#111827] flex-1`}>
                       {intl.formatMessage({ id: item.labelKey })}
                     </span>
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
