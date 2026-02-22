@@ -80,7 +80,7 @@ export function ClientsPage() {
           return false
         }
       }
-      if (filters.status && filters.status !== '') {
+      if (filters.status) {
         if (c.status !== filters.status) return false
       }
       return true
@@ -108,13 +108,16 @@ export function ClientsPage() {
           style={{
             backgroundColor: '#000000',
             color: 'white',
-            borderRadius: '6px',
+            borderRadius: '8px',
             padding: '8px 16px',
             fontSize: '14px',
             fontWeight: '500',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
+            outline: 'none',
+            border: 'none',
+            boxShadow: 'none',
           }}
         >
           <FiPlus size={16} />
@@ -148,7 +151,7 @@ export function ClientsPage() {
       </div>
 
       {/* Client cards */}
-      <div className="relative flex flex-wrap gap-4">
+      <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
         {filteredClients.map((client) => (
           <ClientCard
             key={client.id}

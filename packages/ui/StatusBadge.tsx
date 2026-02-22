@@ -45,10 +45,11 @@ export function StatusBadge({ status, label, className = '' }: StatusBadgeProps)
   return (
     <span
       className={`
-        inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium
+        inline-flex items-center gap-1.5 text-xs font-medium
         ${config.bgClass} ${config.textClass}
         ${className}
       `}
+      style={{ padding: '3px 6px', borderRadius: '6px' }}
       role="status"
     >
       <span
