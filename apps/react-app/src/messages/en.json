@@ -340,5 +340,8 @@
     "client.details.add": "Add",
     "client.details.tabsComingSoon": "Tab content coming soon.",
     "client.details.addNew": "Add new",
-    "client.details.createdOn": "Created on {date}"
+    "client.details.createdOn": "Created on {date}",
+  "client.details.deleteTag.confirm": "Are you sure you want to delete this tag?",
+  "client.details.deleteTag.yes": "Yes",
+  "client.details.deleteTag.no": "Cancel"
 }

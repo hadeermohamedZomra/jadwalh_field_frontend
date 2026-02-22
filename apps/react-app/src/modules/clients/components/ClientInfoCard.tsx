@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { HiPlus } from "react-icons/hi2";
-import { TagBadge } from "@jadwalh-field/ui";
+import { TagBadge, Modal } from "@jadwalh-field/ui";
 import type { ClientDetail } from "../types";
 
 interface ClientInfoCardProps {
@@ -9,6 +10,13 @@ interface ClientInfoCardProps {
 
 export function ClientInfoCard({ client }: ClientInfoCardProps) {
     const intl = useIntl();
+    const [tags, setTags] = useState(client.tags);
+    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+    const handleDeleteConfirm = () => {
+        setTags((prev) => prev.filter((t) => t.id !== pendingDeleteId));
+        setPendingDeleteId(null);
+    };
 
     return (
         <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -19,8 +27,13 @@ export function ClientInfoCard({ client }: ClientInfoCardProps) {
                 <p className="text-sm text-[#6B7280]">{client.company}</p>
             </div>
             <div className="px-6 pb-4 flex items-center gap-2 flex-wrap">
-                {client.tags.map((tag) => (
-                    <TagBadge key={tag.id} label={tag.label} size="sm" />
+                {tags.map((tag) => (
+                    <TagBadge
+                        key={tag.id}
+                        label={tag.label}
+                        size="sm"
+                        onRemove={() => setPendingDeleteId(tag.id)}
+                    />
                 ))}
                 <button
                     type="button"
@@ -30,6 +43,39 @@ export function ClientInfoCard({ client }: ClientInfoCardProps) {
                     {intl.formatMessage({ id: "client.details.addTag" })}
                 </button>
             </div>
+
+            {pendingDeleteId && (
+                <Modal
+                    isOpen={!!pendingDeleteId}
+                    onClose={() => setPendingDeleteId(null)}
+                    maxWidth="400px"
+                    buttons={[
+                        {
+                            click: () => setPendingDeleteId(null),
+                            buttonModel: {
+                                content: intl.formatMessage({
+                                    id: "client.details.deleteTag.no",
+                                }),
+                            },
+                        },
+                        {
+                            click: handleDeleteConfirm,
+                            buttonModel: {
+                                isPrimary: true,
+                                content: intl.formatMessage({
+                                    id: "client.details.deleteTag.yes",
+                                }),
+                            },
+                        },
+                    ]}
+                >
+                    <p className="text-sm text-[#374151]">
+                        {intl.formatMessage({
+                            id: "client.details.deleteTag.confirm",
+                        })}
+                    </p>
+                </Modal>
+            )}
         </div>
     );
 }

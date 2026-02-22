@@ -347,6 +347,8 @@
     "client.details.add": "إضافة",
     "client.details.tabsComingSoon": "محتوى التبويب قريباً.",
     "client.details.addNew": "إضافة جديد",
-    "client.details.createdOn": "أُنشأ {date}"
-
+    "client.details.createdOn": "أُنشأ {date}",
+    "client.details.deleteTag.confirm": "هل تود حذف العلامة ؟",
+    "client.details.deleteTag.yes": "نعم",
+    "client.details.deleteTag.no": "الغاء"
 }

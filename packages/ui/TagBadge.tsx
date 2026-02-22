@@ -40,7 +40,7 @@ const sizeConfig: Record<
         notchLeft: "left-[5px]",
         notchSize: "w-1 h-1",
         clipOffset: "10px",
-        iconSize: "w-2.5 h-2.5",
+        iconSize: "w-3 h-3",
     },
     md: {
         height: "h-7",
@@ -64,13 +64,18 @@ const sizeConfig: Record<
  * // Removable tag, small size
  * <TagBadge label="TypeScript" size="sm" onRemove={() => removeTag("TypeScript")} />
  */
-export function TagBadge({ label, size = "md", onRemove, className }: TagBadgeProps) {
+export function TagBadge({
+    label,
+    size = "md",
+    onRemove,
+    className,
+}: TagBadgeProps) {
     const cfg = sizeConfig[size];
 
     return (
         <div
             className={clsx(
-                "relative inline-flex items-center font-medium transition-colors",
+                "group relative inline-flex items-center font-medium transition-colors",
                 "bg-[#dfddd2] text-gray-700",
                 "hover:bg-[#d6d4c8]",
                 cfg.height,
@@ -95,14 +100,16 @@ export function TagBadge({ label, size = "md", onRemove, className }: TagBadgePr
             <span className="whitespace-nowrap">{label}</span>
 
             {onRemove && (
-                <button
-                    type="button"
-                    onClick={onRemove}
-                    className="ml-1 flex items-center justify-center rounded-full p-0.5 text-cyan-500 hover:text-cyan-700 focus:outline-none focus:ring-2 focus:ring-cyan-400 transition"
-                    aria-label={`Remove ${label}`}
-                >
-                    <HiXMark className={cfg.iconSize} />
-                </button>
+                <span className="inline-flex overflow-hidden max-w-0 group-hover:max-w-[24px] transition-[max-width] duration-150 ease-in-out">
+                    <button
+                        type="button"
+                        onClick={onRemove}
+                        className="ml-1 shrink-0 flex items-center justify-center rounded-full p-0.5 text-[#4F46E5] hover:text-[#3730A3] hover:cursor-pointer transition-all ease-in-out"
+                        aria-label={`Remove ${label}`}
+                    >
+                        <HiXMark className={cfg.iconSize} />
+                    </button>
+                </span>
             )}
         </div>
     );
