@@ -9,17 +9,14 @@ import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
-const tenant = getAuthTenant()
-
-console.log(tenant, "tenant");
 const companyProfileUrl = () =>
-  `${getApiBase()}/${tenant}/client/settings/show`;
+  `${getApiBase()}/${getAuthTenant()}/client/settings/show`;
 
 const businessHoursUrl = () =>
-  `${getApiBase()}/${tenant}/client/settings/business-hours`;
+  `${getApiBase()}/${getAuthTenant()}/client/settings/business-hours`;
 
 const updateCompanyProfileUrl = () =>
-  `${getApiBase()}/${tenant}/client/settings/update`;
+  `${getApiBase()}/${getAuthTenant()}/client/settings/update`;
 
 export const settingsService = {
   async getCompanyDetails(): Promise<CompanyDetailsApiResponse> {
@@ -57,7 +54,7 @@ export const settingsService = {
   /** Validate short address against العنوان الوطني (National Address) */
   async validateShortAddress(address: string): Promise<{ valid: boolean }> {
     const { data } = await instance.post<{ valid: boolean }>(
-      `${getApiBase()}/${tenant}/client/settings/validate-short-address`,
+      `${getApiBase()}/${getAuthTenant()}/client/settings/validate-short-address`,
       { short_address: address },
     );
     return data ?? { valid: false };
@@ -68,6 +65,7 @@ export function useGetCompanyDetails() {
   return useQuery({
     queryKey: ["settings", "company-details"],
     queryFn: () => settingsService.getCompanyDetails(),
+    enabled: !!getAuthTenant(),
   });
 }
 
@@ -93,6 +91,7 @@ export function useGetBusinessHours() {
   return useQuery({
     queryKey: ["settings", "business-hours"],
     queryFn: () => settingsService.getBusinessHours(),
+    enabled: !!getAuthTenant(),
   });
 }
 
