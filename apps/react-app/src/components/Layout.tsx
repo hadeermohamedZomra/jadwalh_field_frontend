@@ -5,12 +5,14 @@ import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useGetEnums } from "@/services/global-service";
 import { useLogout } from "@/services/auth-service";
+import { LayoutProvider, useLayout } from "@/contexts/LayoutContext";
 
-function Layout() {
+function LayoutInner() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { mutate: logout } = useLogout();
+  const { hideSidebar } = useLayout();
   useGetEnums();
 
   const toggleSidebar = () => {
@@ -59,12 +61,14 @@ function Layout() {
             />
           )}
           {/* Sidebar - Fixed on desktop, overlay on mobile */}
-          <div
-            className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] flex-shrink-0 bg-[#E6E6E6] z-10 
-          ${!isRTL ? "left-0 rounded-tl-2xl" : "right-0 rounded-tr-2xl"}`}
-          >
-            <Sidebar isOpen={true} />
-          </div>
+          {!hideSidebar && (
+            <div
+              className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] shrink-0 bg-[#E6E6E6] z-10
+            ${!isRTL ? "left-0 rounded-tl-2xl" : "right-0 rounded-tr-2xl"}`}
+            >
+              <Sidebar isOpen={true} />
+            </div>
+          )}
 
           {/* Mobile Sidebar - Only visible on mobile when open */}
           <div className="lg:hidden">
@@ -74,9 +78,11 @@ function Layout() {
           {/* Main Content - Scrollable */}
           <div
             className={`flex-1 flex flex-col w-full rounded-t-2xl ${
-              !isRTL
-                ? "lg:ml-[256px] rounded-tr-2xl"
-                : "lg:mr-[256px] rounded-tl-2xl"
+              !hideSidebar
+                ? !isRTL
+                  ? "lg:ml-[256px] rounded-tr-2xl"
+                  : "lg:mr-[256px] rounded-tl-2xl"
+                : ""
             }`}
           >
             <main
@@ -90,6 +96,14 @@ function Layout() {
         </div>
       </div>
     </>
+  );
+}
+
+function Layout() {
+  return (
+    <LayoutProvider>
+      <LayoutInner />
+    </LayoutProvider>
   );
 }
 
