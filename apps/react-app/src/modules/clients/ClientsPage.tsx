@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
+import { ClientDetailsPage } from './ClientDetailsPage'
 import { FiPlus } from 'react-icons/fi'
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
 import { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
@@ -67,7 +67,7 @@ const MOCK_CLIENTS: Client[] = [
 
 export function ClientsPage() {
   const intl = useIntl()
-  const navigate = useNavigate()
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null)
   const [filters, setFilters] = useState<ClientsFilters>({})
   const [clients] = useState<Client[]>(MOCK_CLIENTS)
 
@@ -94,7 +94,11 @@ export function ClientsPage() {
   }
 
   const handleClientClick = (client: Client) => {
-    navigate(`/clients/${client.id}`)
+    setSelectedClientId(client.id)
+  }
+
+  if (selectedClientId) {
+    return <ClientDetailsPage onBack={() => setSelectedClientId(null)} />
   }
 
   return (
