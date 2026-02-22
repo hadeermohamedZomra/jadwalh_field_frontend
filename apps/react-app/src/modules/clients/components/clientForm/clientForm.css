@@ -1,0 +1,17 @@
+.delete-confirm-button {
+  background-color: #ef4444 !important;
+  color: #fff !important;
+  border-radius: 6px !important;
+  font-size: 14px !important;
+  height: 30px !important;
+  text-transform: capitalize !important;
+}
+
+.discard-button {
+  background-color: #060606 !important;
+  color: #fff !important;
+  border-radius: 6px !important;
+  font-size: 14px !important;
+  height: 30px !important;
+  text-transform: capitalize !important;
+}

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import { FiPlus } from 'react-icons/fi'
+import { useNavigate } from 'react-router-dom'
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
 import { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
 import { ClientsStatsRow } from './components/ClientsStatsRow'
@@ -66,6 +67,7 @@ const MOCK_CLIENTS: Client[] = [
 
 export function ClientsPage() {
   const intl = useIntl()
+  const navigate = useNavigate()
   const [filters, setFilters] = useState<ClientsFilters>({})
   const [clients] = useState<Client[]>(MOCK_CLIENTS)
 
@@ -88,11 +90,11 @@ export function ClientsPage() {
   }, [clients, filters.search, filters.status])
 
   const handleNewClient = () => {
-    // TODO: Navigate to new client form or open modal
+    navigate('/clients/new')
   }
 
   const handleClientClick = (client: Client) => {
-    // TODO: Navigate to client detail
+    navigate(`/clients/${client.id}/edit`)
   }
 
   return (

@@ -1,0 +1,50 @@
+import { useIntl } from 'react-intl'
+import { SyncfusionButton } from '@jadwalh-field/ui'
+import type { ClientContact } from '../../../types'
+import { ContactPreviewCard } from '../../previews/ContactPreviewCard'
+
+interface AdditionalContactsSectionProps {
+  contacts: ClientContact[]
+  onAdd: () => void
+  onEdit: (contact: ClientContact) => void
+  onDelete: (contact: ClientContact) => void
+}
+
+export function AdditionalContactsSection({
+  contacts,
+  onAdd,
+  onEdit,
+  onDelete,
+}: AdditionalContactsSectionProps) {
+  const { formatMessage } = useIntl()
+
+  return (
+    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
+      <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+        <h2 className="text-lg text-[var(--color-text-primary)]">
+          {formatMessage({ id: 'addClient.additionalContacts' })}
+        </h2>
+        <SyncfusionButton variant="outline" onClick={onAdd}>
+          {formatMessage({ id: 'addClient.addContact' })}
+        </SyncfusionButton>
+      </div>
+
+      {contacts.length === 0 ? (
+        <div className="p-4 text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: 'addClient.noAdditionalContacts' })}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3 p-4">
+          {contacts.map((contact) => (
+            <ContactPreviewCard
+              key={contact._localId}
+              contact={contact}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
