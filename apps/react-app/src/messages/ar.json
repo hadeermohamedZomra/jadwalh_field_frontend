@@ -350,5 +350,12 @@
     "client.details.createdOn": "أُنشأ {date}",
     "client.details.deleteTag.confirm": "هل تود حذف العلامة ؟",
     "client.details.deleteTag.yes": "نعم",
-    "client.details.deleteTag.no": "الغاء"
+    "client.details.deleteTag.no": "الغاء",
+    "client.details.addTag.title": "إضافة علامة",
+    "client.details.addTag.label": "اسم العلامة",
+    "client.details.addTag.placeholder": "أدخل اسم العلامة",
+    "client.details.addTag.required": "اسم العلامة مطلوب",
+    "client.details.addTag.specialChars": "الأحرف الخاصة غير مسموح بها",
+    "client.details.addTag.save": "حفظ",
+    "client.details.addTag.cancel": "الغاء"
 }

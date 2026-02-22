@@ -343,5 +343,12 @@
     "client.details.createdOn": "Created on {date}",
   "client.details.deleteTag.confirm": "Are you sure you want to delete this tag?",
   "client.details.deleteTag.yes": "Yes",
-  "client.details.deleteTag.no": "Cancel"
+  "client.details.deleteTag.no": "Cancel",
+  "client.details.addTag.title": "Add tag",
+  "client.details.addTag.label": "Tag title",
+  "client.details.addTag.placeholder": "Enter tag title",
+  "client.details.addTag.required": "Tag title is required",
+  "client.details.addTag.specialChars": "Special characters aren't allowed",
+  "client.details.addTag.save": "Save",
+  "client.details.addTag.cancel": "Cancel"
 }
