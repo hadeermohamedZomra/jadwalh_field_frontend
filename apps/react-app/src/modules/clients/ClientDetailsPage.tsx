@@ -28,15 +28,20 @@ const mockContacts: Contact[] = [
 const mockNotes: Note[] = [
     {
         id: "1",
-        author: "Emily Brown",
-        preview:
-            "Organize a meeting to discuss milestones Organize a meeting to discuss milestones an...",
+        authorFirstName: "Emily",
+        authorLastName: "Brown",
+        createdAt: "2024-11-15T09:30:00Z",
+        content:
+            "Organize a meeting to discuss milestones and key deliverables for the upcoming project phase. Ensure all stakeholders are aligned on goals and timelines before the kickoff.",
+        linkedTo: { requests: true, quotes: true, jobs: true, invoices: false },
     },
     {
         id: "2",
-        author: "Emily Brown",
-        preview: "Organize a meeting to discuss milestones an...",
-        avatarColors: ["bg-gray-300", "bg-gray-400"],
+        authorFirstName: "Emily",
+        authorLastName: "Brown",
+        createdAt: "2024-11-14T14:00:00Z",
+        content: "Organize a meeting to discuss milestones.",
+        linkedTo: { requests: false, quotes: true, jobs: false, invoices: true },
     },
 ];
 

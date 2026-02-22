@@ -357,5 +357,20 @@
     "client.details.addTag.required": "اسم العلامة مطلوب",
     "client.details.addTag.specialChars": "الأحرف الخاصة غير مسموح بها",
     "client.details.addTag.save": "حفظ",
-    "client.details.addTag.cancel": "الغاء"
+    "client.details.addTag.cancel": "الغاء",
+    "client.details.notes.noteDetails": "تفاصيل الملاحظة",
+    "client.details.notes.placeholder": "تفاصيل الملاحظة",
+    "client.details.notes.required": "تفاصيل الملاحظة مطلوبة",
+    "client.details.notes.dragFiles": "اسحب ملفاتك هنا أو",
+    "client.details.notes.selectFile": "اختر ملف",
+    "client.details.notes.fileSizeLimit": "الملف المرفق يتجاوز الحد المسموح به (2 ميجابايت)",
+    "client.details.notes.filesCountLimit": "الملفات المرفقة تتجاوز الحد المسموح به (5 ملفات)",
+    "client.details.notes.cancel": "الغاء",
+    "client.details.notes.save": "حفظ",
+    "client.details.notes.seeMore": "عرض المزيد",
+    "client.details.notes.edit": "تعديل",
+    "client.details.notes.delete": "حذف",
+    "client.details.notes.deleteConfirm": "هل تود حذف هذة الملاحظة ؟",
+    "client.details.notes.deleteYes": "نعم",
+    "client.details.notes.deleteNo": "الغاء"
 }

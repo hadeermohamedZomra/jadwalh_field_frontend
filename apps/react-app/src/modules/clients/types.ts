@@ -45,9 +45,24 @@ export interface Contact {
   phone: string
 }
 
+export interface NoteImage {
+  id: string
+  url: string
+  name: string
+}
+
 export interface Note {
   id: string
-  author: string
-  preview: string
-  avatarColors?: string[]
+  authorFirstName: string
+  authorLastName: string
+  authorAvatar?: string
+  createdAt: string
+  content: string
+  images?: NoteImage[]
+  linkedTo?: {
+    requests: boolean
+    quotes: boolean
+    jobs: boolean
+    invoices: boolean
+  }
 }

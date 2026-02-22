@@ -350,5 +350,20 @@
   "client.details.addTag.required": "Tag title is required",
   "client.details.addTag.specialChars": "Special characters aren't allowed",
   "client.details.addTag.save": "Save",
-  "client.details.addTag.cancel": "Cancel"
+  "client.details.addTag.cancel": "Cancel",
+  "client.details.notes.noteDetails": "Note details",
+  "client.details.notes.placeholder": "Note details",
+  "client.details.notes.required": "Note details is required",
+  "client.details.notes.dragFiles": "Drag your files here or",
+  "client.details.notes.selectFile": "Select a File",
+  "client.details.notes.fileSizeLimit": "The attached file is exceeding the file limit (2 mb)",
+  "client.details.notes.filesCountLimit": "The attached files are exceeding the files limit (5 files)",
+  "client.details.notes.cancel": "Cancel",
+  "client.details.notes.save": "Save",
+  "client.details.notes.seeMore": "See more",
+  "client.details.notes.edit": "Edit",
+  "client.details.notes.delete": "Delete",
+  "client.details.notes.deleteConfirm": "Are you sure you want to delete this note?",
+  "client.details.notes.deleteYes": "Yes",
+  "client.details.notes.deleteNo": "Cancel"
 }
