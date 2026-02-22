@@ -339,5 +339,6 @@
     "client.details.notes": "Notes",
     "client.details.add": "Add",
     "client.details.tabsComingSoon": "Tab content coming soon.",
-    "client.details.addNew": "Add new"
+    "client.details.addNew": "Add new",
+    "client.details.createdOn": "Created on {date}"
 }

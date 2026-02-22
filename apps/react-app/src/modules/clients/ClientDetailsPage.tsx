@@ -17,6 +17,7 @@ const mockClient: ClientDetail = {
   name: 'Ahmad Mansour',
   company: 'Smart company',
   tags: [{ id: '1', label: 'New client', color: 'bg-teal-700' }],
+  createdAt: '2024-11-15T09:30:00Z',
 }
 
 const mockContacts: Contact[] = [
@@ -25,18 +26,19 @@ const mockContacts: Contact[] = [
 ]
 
 const mockNotes: Note[] = [
-  {
-    id: '1',
-    author: 'Emily Brown',
-    preview: 'Organize a meeting to discuss milestones an...',
-  },
-  {
-    id: '2',
-    author: 'Emily Brown',
-    preview: 'Organize a meeting to discuss milestones an...',
-    avatarColors: ['bg-gray-300', 'bg-gray-400'],
-  },
-]
+    {
+        id: "1",
+        author: "Emily Brown",
+        preview:
+            "Organize a meeting to discuss milestones Organize a meeting to discuss milestones an...",
+    },
+    {
+        id: "2",
+        author: "Emily Brown",
+        preview: "Organize a meeting to discuss milestones an...",
+        avatarColors: ["bg-gray-300", "bg-gray-400"],
+    },
+];
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -47,7 +49,7 @@ export function ClientDetailsPage() {
   const { setHideSidebar } = useLayout()
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
-  const handleBack = () => navigate('/clients')
+  const handleBack = () => navigate(-1)
 
   useEffect(() => {
     setHideSidebar(true)
@@ -97,6 +99,20 @@ export function ClientDetailsPage() {
           <div className="w-[340px] shrink-0 space-y-4">
             <ContactsPanel contacts={mockContacts} />
             <NotesPanel notes={mockNotes} />
+            <p className="text-xs text-[#6B7280] text-center">
+              {intl.formatMessage(
+                { id: "client.details.createdOn" },
+                {
+                  date: intl.formatDate(mockClient.createdAt, {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                }
+              )}
+            </p>
           </div>
         </div>
       </div>

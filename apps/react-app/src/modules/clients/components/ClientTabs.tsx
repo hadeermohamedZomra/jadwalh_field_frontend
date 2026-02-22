@@ -26,8 +26,8 @@ export function ClientTabs() {
                         onClick={() => setActiveTab(i)}
                         className={`shrink-0 px-0 py-4 me-6 text-sm font-medium border-b-2 -mb-px transition-colors bg-transparent cursor-pointer border-x-0 border-t-0 ${
                             activeTab === i
-                                ? "border-b-[#111827] text-[#111827]"
-                                : "border-b-transparent text-[#6B7280] hover:text-[#111827]"
+                                ? "border-b-[#4F46E5] text-[#4F46E5]"
+                                : "border-b-transparent text-[#6B7280] hover:text-[#4F46E5]"
                         }`}
                     >
                         {tab}

@@ -346,6 +346,7 @@
     "client.details.notes": "ملاحظات",
     "client.details.add": "إضافة",
     "client.details.tabsComingSoon": "محتوى التبويب قريباً.",
-    "client.details.addNew": "إضافة جديد"
+    "client.details.addNew": "إضافة جديد",
+    "client.details.createdOn": "أُنشأ {date}"
 
 }
