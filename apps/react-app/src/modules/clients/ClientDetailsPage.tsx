@@ -58,7 +58,8 @@ export function ClientDetailsPage() {
     <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? 'px-4' : 'px-0'}`}>
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
-        <div className={`flex items-center justify-between py-[15px] ${containerWidth}`}>
+        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+          <div className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}>
           <button
             type="button"
             onClick={handleBack}
@@ -81,6 +82,7 @@ export function ClientDetailsPage() {
             <HiOutlinePencilSquare className="w-4 h-4" />
             {intl.formatMessage({ id: 'client.details.edit' })}
           </button>
+          </div>
         </div>
 
         {/* Two-column layout */}
