@@ -1,7 +1,7 @@
 import type { RouteConfigMap } from './types'
 import Home from '../pages/Home'
 import { SettingsPage } from '../modules/settings'
-import { ClientsPage } from '../modules/clients'
+import { ClientForm, ClientsPage } from '../modules/clients'
 import NotFound from '../modules/notFound'
 
 export const routeConfig: RouteConfigMap = {
@@ -24,6 +24,27 @@ export const routeConfig: RouteConfigMap = {
       { name: intl.formatMessage({ id: 'clients.title' }) },
     ],
     title: (intl) => intl.formatMessage({ id: 'clients.title' }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: 'sidebar.clients' }),
+    sideBarActiveState: 'clients',
+  },
+  clientAdd: {
+    component: <ClientForm />,
+    path: '/clients/new',
+    privileges: true,
+    to: () => '/clients/new',
+    fullTitle: (intl) => [{ name: intl.formatMessage({ id: 'addClient.title' }) }],
+    title: (intl) => intl.formatMessage({ id: 'addClient.title' }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: 'sidebar.clients' }),
+    sideBarActiveState: 'clients',
+  },
+  clientEdit: {
+    component: <ClientForm />,
+    path: '/clients/:clientId/edit',
+    privileges: true,
+    to: ({ clientId }: { clientId: string | number }) =>
+      `/clients/${clientId}/edit`,
+    fullTitle: (intl) => [{ name: intl.formatMessage({ id: 'editClient.title' }) }],
+    title: (intl) => intl.formatMessage({ id: 'editClient.title' }),
     sidebarTitle: (intl) => intl.formatMessage({ id: 'sidebar.clients' }),
     sideBarActiveState: 'clients',
   },
