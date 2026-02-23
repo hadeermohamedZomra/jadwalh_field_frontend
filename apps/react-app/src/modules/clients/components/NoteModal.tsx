@@ -125,17 +125,6 @@ export function NoteModal({ isOpen, editNote, onClose, onSave }: NoteModalProps)
 
     return (
         <>
-            <style>{`
-                .note-save-button {
-                    background-color: #000 !important;
-                    color: #fff !important;
-                    border-radius: 8px !important;
-                    padding: 0 16px !important;
-                    height: 36px !important;
-                    font-size: 14px !important;
-                    text-transform: capitalize !important;
-                }
-            `}</style>
             <Modal
                 isOpen={isOpen}
                 onClose={onClose}
@@ -153,7 +142,6 @@ export function NoteModal({ isOpen, editNote, onClose, onSave }: NoteModalProps)
                         buttonModel: {
                             isPrimary: true,
                             content: intl.formatMessage({ id: "client.details.notes.save" }),
-                            cssClass: "note-save-button",
                         },
                     },
                 ]}
