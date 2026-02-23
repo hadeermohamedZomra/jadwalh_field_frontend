@@ -1,4 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit'
+import { getAuthTokenFromStorage, getAuthTenant } from '@jadwalh-field/utils'
 import googleDataReducer from './googleData.slice'
 import registrationReducer, {
   loadRegistrationFromStorage,
@@ -14,6 +15,14 @@ const registrationPreload = (() => {
   return { registration: { ...registrationReducer(undefined, { type: '' }), ...loaded } }
 })()
 
+const authPreload = (() => {
+  if (typeof document === 'undefined') return undefined
+  const token = getAuthTokenFromStorage()
+  const tenant = getAuthTenant()
+  if (!token || !tenant) return undefined
+  return { auth: { token, tenant, user: null } }
+})()
+
 export const store = configureStore({
   reducer: {
     googleData: googleDataReducer,
@@ -21,7 +30,7 @@ export const store = configureStore({
     enumsData: enumsReducer,
     auth: authReducer,
   },
-  preloadedState: registrationPreload,
+  preloadedState: { ...registrationPreload, ...authPreload },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
       serializableCheck: { ignoredActions: [] },
