@@ -22,7 +22,7 @@ export function WorkingHoursSection({
         <>
             <div className="flex items-start justify-between pt-6 px-5 border-t-[0.5px] border-[#3C3C434A]/29 gap-6">
                 <div className="flex flex-col gap-4">
-                    <h2 className="text-sm text-[#111827]">
+                    <h2 className="text-sm font-medium text-[#111827]">
                         {formatMessage({ id: "addMember.workingHours" })}
                     </h2>
                     <p className="text-xs text-[#374151]">
