@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
 import type { ButtonModel } from '@syncfusion/ej2-buttons'
 
-export type SyncfusionButtonVariant = 'primary' | 'outline'
+export type SyncfusionButtonVariant = 'primary' | 'outline' | 'secondary'
 
 export interface SyncfusionButtonProps extends Omit<ButtonModel, 'content' | 'cssClass'> {
   children?: ReactNode
@@ -30,7 +30,7 @@ export function SyncfusionButton({
   style,
   ...rest
 }: SyncfusionButtonProps) {
-  const cssClass = variant === 'primary' ? 'e-primary' : 'e-outline'
+  const cssClass = variant === 'primary' ? 'e-primary' : variant === 'secondary' ? 'e-secondary' : 'e-outline'
 
   return (
     <span

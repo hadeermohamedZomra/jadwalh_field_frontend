@@ -75,6 +75,10 @@ export const router = createBrowserRouter([
         path: ':clientId',
         element: routeConfig.clientDetails.component,
       },
+      {
+        path: ':clientId/properties/:propertyId',
+        element: routeConfig.propertyDetails.component,
+      },
     ],
   },
   /* Auth routes – outside protected layer (no token required) */
