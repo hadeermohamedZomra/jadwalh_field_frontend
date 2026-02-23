@@ -1,18 +1,21 @@
-import type { ReactNode } from 'react'
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
-import type { ButtonModel } from '@syncfusion/ej2-buttons'
+import type { ReactNode } from "react";
+import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import type { ButtonModel } from "@syncfusion/ej2-buttons";
 
-export type SyncfusionButtonVariant = 'primary' | 'outline' | 'secondary'
+export type SyncfusionButtonVariant = "primary" | "outline" | "secondary";
 
-export interface SyncfusionButtonProps extends Omit<ButtonModel, 'content' | 'cssClass'> {
-  children?: ReactNode
-  variant?: SyncfusionButtonVariant
-  fullWidth?: boolean
-  disabled?: boolean
-  onClick?: (e: unknown) => void
-  type?: 'button' | 'submit' | 'reset'
-  className?: string
-  style?: React.CSSProperties
+export interface SyncfusionButtonProps extends Omit<
+  ButtonModel,
+  "content" | "cssClass"
+> {
+  children?: ReactNode;
+  variant?: SyncfusionButtonVariant;
+  fullWidth?: boolean;
+  disabled?: boolean;
+  onClick?: (e: unknown) => void;
+  type?: "button" | "submit" | "reset";
+  className?: string;
+  style?: React.CSSProperties;
 }
 
 /**
@@ -21,20 +24,25 @@ export interface SyncfusionButtonProps extends Omit<ButtonModel, 'content' | 'cs
  */
 export function SyncfusionButton({
   children,
-  variant = 'primary',
+  variant = "primary",
   fullWidth = false,
   disabled = false,
   onClick,
-  type = 'button',
-  className = '',
+  type = "button",
+  className = "",
   style,
   ...rest
 }: SyncfusionButtonProps) {
-  const cssClass = variant === 'primary' ? 'e-primary' : variant === 'secondary' ? 'e-secondary' : 'e-outline'
+  const cssClass =
+    variant === "primary"
+      ? "e-primary"
+      : variant === "secondary"
+        ? "e-secondary"
+        : "e-outline";
 
   return (
     <span
-      className={`syncfusion-btn-wrapper inline-block font-sans ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`syncfusion-btn-wrapper inline-block  ${fullWidth ? "w-full" : ""} ${className}`}
     >
       <ButtonComponent
         {...rest}
@@ -42,10 +50,10 @@ export function SyncfusionButton({
         disabled={disabled}
         cssClass={cssClass}
         onClick={onClick}
-        style={{ ...style, ...(fullWidth ? { width: '100%' } : {}) }}
+        style={{ ...style, ...(fullWidth ? { width: "100%" } : {}) }}
       >
         {children}
       </ButtonComponent>
     </span>
-  )
+  );
 }

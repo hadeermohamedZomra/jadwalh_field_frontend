@@ -89,7 +89,7 @@ export function SyncfusionInput({
 
   return (
     <div
-      className={`syncfusion-input-wrapper flex flex-col font-sans ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
+      className={`syncfusion-input-wrapper flex flex-col  ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
     >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <TextBoxComponent

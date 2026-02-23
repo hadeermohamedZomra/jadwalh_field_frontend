@@ -24,7 +24,7 @@ export const theme = {
     },
   },
   fonts: {
-    sans: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    sans: '"Baloo Bhaijaan 2", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
     mono: 'Menlo, Monaco, "Courier New", monospace',
   },
   fontSizes: {

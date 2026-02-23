@@ -1,9 +1,10 @@
 @import "tailwindcss";
+@import "../../../packages/fonts/fonts.css";
 @source "../../../packages/ui";
 
 /* Design tokens (from design system) */
 :root {
-  --font-inter: 'Inter', sans-serif;
+  --font-inter: 'Baloo Bhaijaan 2', sans-serif;
   --color-border: #d1d5db;
   --color-border-focus: #060606;
   --color-text-primary: #111827;
@@ -59,6 +60,14 @@ body {
   color: #374151;
 }
 
+body * {
+  font-family: inherit;
+}
+
+::placeholder {
+  font-family: var(--font-inter);
+}
+
 html[dir="rtl"] {
   direction: rtl;
 }
@@ -91,10 +100,16 @@ body[dir="ltr"] {
   text-align: left;
 }
 
+.e-grid,
+.e-grid * {
+  font-family: var(--font-inter);
+}
+
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
-    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] font-sans text-sm shadow-sm;
+    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] text-sm shadow-sm;
+    font-family: var(--font-inter) !important;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     border-radius: 8px !important;
@@ -228,6 +243,7 @@ body[dir="ltr"] {
   .syncfusion-input-wrapper .e-input-group .e-input::placeholder,
   .syncfusion-select-wrapper .e-input-group .e-input::placeholder {
     color: #9ca3af;
+    font-family: var(--font-inter);
   }
 
   /* Force 14px on any native input inside wrappers (fallback) */
@@ -237,13 +253,15 @@ body[dir="ltr"] {
   }
 
   /* Checkbox: gap between checkbox and label */
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label{
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
     margin-right: 12px !important;
     margin-left: 0px !important;
+
     &[dir="rtl"] {
       margin-right: 12px !important;
       margin-left: 0px !important;
     }
+
     &[dir="ltr"] {
       margin-left: 12px !important;
       margin-right: 0px !important;

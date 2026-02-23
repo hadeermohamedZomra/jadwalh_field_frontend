@@ -1,22 +1,22 @@
-import { OtpInputComponent } from '@syncfusion/ej2-react-inputs'
+import { OtpInputComponent } from "@syncfusion/ej2-react-inputs";
 
 export interface SyncfusionOtpInputProps {
   /** Number of digits */
-  length?: number
+  length?: number;
   /** Current value (string of digits) */
-  value: string
+  value: string;
   /** Called when value changes */
-  onChange: (value: string) => void
+  onChange: (value: string) => void;
   /** Placeholder character for empty digit (single char used for all) */
-  placeholder?: string
+  placeholder?: string;
   /** Wrapper class name */
-  className?: string
+  className?: string;
   /** Accessible label for the group */
-  'aria-label'?: string
+  "aria-label"?: string;
   /** When true, shows error border (red). Use with form validation. */
-  error?: boolean
+  error?: boolean;
   /** Called when any OTP digit receives focus (e.g. to clear field error). */
-  onFocus?: () => void
+  onFocus?: () => void;
 }
 
 /**
@@ -28,16 +28,19 @@ export function SyncfusionOtpInput({
   length = 3,
   value,
   onChange,
-  placeholder = '_',
-  className = '',
-  'aria-label': ariaLabel = 'Verification code',
+  placeholder = "_",
+  className = "",
+  "aria-label": ariaLabel = "Verification code",
   error = false,
   onFocus,
 }: SyncfusionOtpInputProps) {
-  const ariaLabels = Array.from({ length }, (_, i) => `${ariaLabel} ${i + 1}`)
+  const ariaLabels = Array.from({ length }, (_, i) => `${ariaLabel} ${i + 1}`);
 
   return (
-    <div className={`syncfusion-otp-wrapper flex flex-col gap-1 font-sans ${error ? 'syncfusion-otp-has-error' : ''} ${className}`} dir="ltr">
+    <div
+      className={`syncfusion-otp-wrapper flex flex-col gap-1  ${error ? "syncfusion-otp-has-error" : ""} ${className}`}
+      dir="ltr"
+    >
       <OtpInputComponent
         length={length}
         value={value}
@@ -45,17 +48,17 @@ export function SyncfusionOtpInput({
         stylingMode="Outlined"
         type="Number"
         valueChanged={(e: { value?: string | number }) => {
-          const v = e?.value
-          onChange(String(v ?? ''))
+          const v = e?.value;
+          onChange(String(v ?? ""));
         }}
         input={(e: { value?: string | number }) => {
-          const v = e?.value
-          onChange(String(v ?? ''))
+          const v = e?.value;
+          onChange(String(v ?? ""));
         }}
         focus={onFocus}
         cssClass="e-outline"
         ariaLabels={ariaLabels}
       />
     </div>
-  )
+  );
 }

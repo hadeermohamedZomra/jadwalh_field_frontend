@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
-import { toast } from 'react-toastify'
-import { getAuthTenant } from '@jadwalh-field/utils'
-import instance, { getApiBase } from '../lib/axios-instance'
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
+import { toast } from "react-toastify";
+import { getAuthTenant } from "@jadwalh-field/utils";
+import instance, { getApiBase } from "../lib/axios-instance";
 import type {
   AddClientDto,
   ClientDetailApi,
@@ -10,148 +10,200 @@ import type {
   EditClientDto,
   LeadSourceApi,
   PaginatedResponse,
-} from './types'
+  User,
+  ProfileDataApi
+} from "./types";
 
-const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`
-const leadSourcesUrl = () => `${getApiBase()}/${getAuthTenant()}/client/lead-sources`
+const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`;
+const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client`;
+const leadSourcesUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/client/lead-sources`;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
-  { id: -1, name: 'Existing client' },
-  { id: -2, name: 'Facebook' },
-  { id: -3, name: 'Flyer' },
-  { id: -4, name: 'Google' },
-  { id: -5, name: 'Instagram' },
-]
+  { id: -1, name: "Existing client" },
+  { id: -2, name: "Facebook" },
+  { id: -3, name: "Flyer" },
+  { id: -4, name: "Google" },
+  { id: -5, name: "Instagram" },
+];
 
 function normalizeLeadSourcePayload(payload: any): LeadSourceApi[] {
-  if (Array.isArray(payload)) return payload
-  if (Array.isArray(payload?.data)) return payload.data
-  if (Array.isArray(payload?.data?.data)) return payload.data.data
-  return []
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.data)) return payload.data;
+  if (Array.isArray(payload?.data?.data)) return payload.data.data;
+  return [];
 }
 
 export const clientService = {
-  async getClients(params?: { page?: number; limit?: number; search?: string }) {
-    const { data } = await instance.get<PaginatedResponse<ClientDetailApi>>(clientsUrl(), {
-      params,
-    })
-    return data
+  async getClients(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  }) {
+    const { data } = await instance.get<PaginatedResponse<ClientDetailApi>>(
+      clientsUrl(),
+      {
+        params,
+      },
+    );
+    return data;
   },
 
   async getClient(id: number) {
-    const { data } = await instance.get<{ data: ClientDetailApi }>(`${clientsUrl()}/${id}`)
-    return data.data
+    const { data } = await instance.get<{ data: ClientDetailApi }>(
+      `${clientsUrl()}/${id}`,
+    );
+    return data.data;
+  },
+
+  async getProfileData() {
+    const { data } = await instance.get<{ data: ProfileDataApi }>(
+      `${clientUrl()}/profile`,
+    );
+    return data.data;
   },
 
   async addClient(dto: AddClientDto) {
-    const { data } = await instance.post(clientsUrl(), dto)
-    return data
+    const { data } = await instance.post(clientsUrl(), dto);
+    return data;
   },
 
   async editClient(id: number, dto: EditClientDto) {
-    const { data } = await instance.post(`${clientsUrl()}/${id}?_method=PUT`, dto)
-    return data
+    const { data } = await instance.post(
+      `${clientsUrl()}/${id}?_method=PUT`,
+      dto,
+    );
+    return data;
   },
 
   async getLeadSources() {
     try {
-      const { data } = await instance.get<{ data: LeadSourceApi[] } | LeadSourceApi[]>(leadSourcesUrl())
-      const sources = normalizeLeadSourcePayload(data)
-      return sources.length > 0 ? sources : LEAD_SOURCE_FALLBACK
+      const { data } = await instance.get<
+        { data: LeadSourceApi[] } | LeadSourceApi[]
+      >(leadSourcesUrl());
+      const sources = normalizeLeadSourcePayload(data);
+      return sources.length > 0 ? sources : LEAD_SOURCE_FALLBACK;
     } catch {
-      return LEAD_SOURCE_FALLBACK
+      return LEAD_SOURCE_FALLBACK;
     }
   },
 
   async createLeadSource(dto: CreateLeadSourceDto) {
-    const { data } = await instance.post<{ data: LeadSourceApi } | LeadSourceApi>(leadSourcesUrl(), dto)
-    return (data as any)?.data ?? data
+    const { data } = await instance.post<
+      { data: LeadSourceApi } | LeadSourceApi
+    >(leadSourcesUrl(), dto);
+    return (data as any)?.data ?? data;
   },
 
   async deleteLeadSource(id: number) {
-    const { data } = await instance.delete(`${leadSourcesUrl()}/${id}`)
-    return data
+    const { data } = await instance.delete(`${leadSourcesUrl()}/${id}`);
+    return data;
   },
-}
+};
 
-export function useGetClients(params?: { page?: number; limit?: number; search?: string }) {
+export function useGetClients(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+}) {
   return useQuery({
-    queryKey: ['clients', params],
+    queryKey: ["clients", params],
     queryFn: () => clientService.getClients(params),
     enabled: !!getAuthTenant(),
-  })
+  });
 }
 
 export function useGetClient(id: number | null) {
   return useQuery({
-    queryKey: ['clients', id],
+    queryKey: ["clients", id],
     queryFn: () => clientService.getClient(id!),
     enabled: !!id && !!getAuthTenant(),
-  })
+  });
 }
 
-export function useAddClient(onSuccess?: (response: any) => void, onError?: (error: any) => void) {
-  const { formatMessage } = useIntl()
-  const queryClient = useQueryClient()
+export function useAddClient(
+  onSuccess?: (response: any) => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (dto: AddClientDto) => clientService.addClient(dto),
     onSuccess: (response) => {
-      toast.success(formatMessage({ id: 'addClient.clientSavedSuccess' }))
-      queryClient.invalidateQueries({ queryKey: ['clients'] })
-      onSuccess?.(response)
+      toast.success(formatMessage({ id: "addClient.clientSavedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.(response);
     },
     onError: (error: any) => onError?.(error),
-  })
+  });
 }
 
-export function useEditClient(onSuccess?: (response: any) => void, onError?: (error: any) => void) {
-  const { formatMessage } = useIntl()
-  const queryClient = useQueryClient()
+export function useEditClient(
+  onSuccess?: (response: any) => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: EditClientDto }) =>
       clientService.editClient(id, dto),
     onSuccess: (response, variables) => {
-      toast.success(formatMessage({ id: 'editClient.clientUpdatedSuccess' }))
-      queryClient.invalidateQueries({ queryKey: ['clients'] })
-      queryClient.invalidateQueries({ queryKey: ['clients', variables.id] })
-      onSuccess?.(response)
+      toast.success(formatMessage({ id: "editClient.clientUpdatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["clients", variables.id] });
+      onSuccess?.(response);
     },
     onError: (error: any) => onError?.(error),
-  })
+  });
 }
 
 export function useGetLeadSources() {
   return useQuery({
-    queryKey: ['client-lead-sources'],
+    queryKey: ["client-lead-sources"],
     queryFn: () => clientService.getLeadSources(),
     enabled: !!getAuthTenant(),
-  })
+  });
 }
 
-export function useCreateLeadSource(onSuccess?: (source: LeadSourceApi) => void, onError?: (error: any) => void) {
-  const queryClient = useQueryClient()
+export function useCreateLeadSource(
+  onSuccess?: (source: LeadSourceApi) => void,
+  onError?: (error: any) => void,
+) {
+  const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (dto: CreateLeadSourceDto) => clientService.createLeadSource(dto),
+    mutationFn: (dto: CreateLeadSourceDto) =>
+      clientService.createLeadSource(dto),
     onSuccess: (source) => {
-      queryClient.invalidateQueries({ queryKey: ['client-lead-sources'] })
-      onSuccess?.(source)
+      queryClient.invalidateQueries({ queryKey: ["client-lead-sources"] });
+      onSuccess?.(source);
     },
     onError: (error: any) => onError?.(error),
-  })
+  });
 }
 
-export function useDeleteLeadSource(onSuccess?: () => void, onError?: (error: any) => void) {
-  const queryClient = useQueryClient()
+export function useDeleteLeadSource(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number) => clientService.deleteLeadSource(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['client-lead-sources'] })
-      onSuccess?.()
+      queryClient.invalidateQueries({ queryKey: ["client-lead-sources"] });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
-  })
+  });
+}
+
+export function useGetProfileData() {
+  return useQuery({
+    queryKey: ["profile-data"],
+    queryFn: () => clientService.getProfileData(),
+    enabled: !!getAuthTenant(),
+  });
 }

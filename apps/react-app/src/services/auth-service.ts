@@ -173,10 +173,10 @@ export const authService = {
     removeAuthTenant()
   },
 
-  // async getCurrentUser(): Promise<User> {
-  //   const { data } = await instance.get<User>('auth/me')
-  //   return data
-  // },
+  async getCurrentUser(): Promise<User> {
+    const { data } = await instance.get<User>('auth/me')
+    return data
+  },
 
   async refreshToken(): Promise<AuthResponse> {
     const { data } = await instance.post<AuthResponse>('auth/refresh')

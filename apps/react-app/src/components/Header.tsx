@@ -9,6 +9,7 @@ import { useLocale } from "../hooks/useLocale";
 import { useMediaQuery } from "usehooks-ts";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { useNavigate } from "react-router-dom";
+import { useGetProfileData } from "@/services/client-service";
 
 export interface HeaderProps {
   companyName?: string;
@@ -35,13 +36,10 @@ export function Header({
   const { locale, changeLocale } = useLocale();
   const isRTL = intl.locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1024px)");
-
+  const { data: profileData } = useGetProfileData();
   const navigate = useNavigate();
-  // Default user data if not available
-  const user = {
-    name: "Nesma Nader",
-    email: "cool.cloth1896@fastmail.com",
-  };
+
+  console.log(profileData);
 
   const getInitials = (name: string) => {
     return name
@@ -77,7 +75,7 @@ export function Header({
           <h1
             className={`${isMobile ? "text-sm" : "text-lg"} font-semibold m-0 leading-7 text-white`}
           >
-            {companyName}
+            {profileData?.company_name}
           </h1>
         </div>
       </div>
@@ -149,17 +147,25 @@ export function Header({
               {/* User Info Section */}
               <div className="p-4 border-b border-gray-200">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0">
-                    <span className="text-gray-700 font-semibold text-sm">
-                      {getInitials(user.name)}
-                    </span>
-                  </div>
+                  {profileData?.image_url ? (
+                    <img
+                      src={profileData.image_url}
+                      alt="Profile"
+                      className="w-10 h-10 rounded-full"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center flex-shrink-0">
+                      <span className="text-gray-700 font-semibold text-sm">
+                        {getInitials(profileData?.full_name ?? "")}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex-1 min-w-0">
                     <p className="text-gray-900 font-medium text-sm truncate">
-                      {user.name}
+                      {profileData?.full_name}
                     </p>
                     <p className="text-gray-500 text-xs truncate">
-                      {user.email}
+                      {profileData?.email}
                     </p>
                   </div>
                 </div>

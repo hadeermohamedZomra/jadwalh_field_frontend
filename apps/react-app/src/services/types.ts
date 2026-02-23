@@ -427,3 +427,12 @@ export interface Timezone {
   label: string
   code: string
 }
+
+
+export interface ProfileDataApi {
+  id: number
+  full_name: string
+  email: string
+  company_name: string
+  image_url: string | null
+}

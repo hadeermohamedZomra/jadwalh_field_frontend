@@ -1,24 +1,24 @@
-import { CheckBoxComponent } from '@syncfusion/ej2-react-buttons'
+import { CheckBoxComponent } from "@syncfusion/ej2-react-buttons";
 
 export interface SyncfusionCheckboxProps {
   /** Checked state */
-  checked?: boolean
+  checked?: boolean;
   /** Called when checked state changes */
-  change?: (checked: boolean) => void
+  change?: (checked: boolean) => void;
   /** Label text (optional) */
-  label?: string
+  label?: string;
   /** Disabled state */
-  disabled?: boolean
+  disabled?: boolean;
   /** Value for form submission */
-  value?: string
+  value?: string;
   /** Name for form submission */
-  name?: string
+  name?: string;
   /** Optional class name for the wrapper */
-  className?: string
+  className?: string;
   /** Optional id for the input */
-  id?: string
+  id?: string;
   /** Enable RTL mode */
-  enableRtl?: boolean
+  enableRtl?: boolean;
 }
 
 /**
@@ -28,16 +28,16 @@ export interface SyncfusionCheckboxProps {
 export function SyncfusionCheckbox({
   checked = false,
   change,
-  label = '',
+  label = "",
   disabled = false,
   value,
   name,
-  className = '',
+  className = "",
   id,
   enableRtl = false,
 }: SyncfusionCheckboxProps) {
   return (
-    <div className={`syncfusion-checkbox-wrapper font-sans ${className}`}>
+    <div className={`syncfusion-checkbox-wrapper  ${className}`}>
       <CheckBoxComponent
         id={id}
         name={name}
@@ -46,9 +46,11 @@ export function SyncfusionCheckbox({
         checked={checked}
         disabled={disabled}
         enableRtl={enableRtl}
-        change={(e: { checked?: boolean }) => change?.((e as { checked?: boolean })?.checked ?? false)}
+        change={(e: { checked?: boolean }) =>
+          change?.((e as { checked?: boolean })?.checked ?? false)
+        }
         cssClass="syncfusion-checkbox-item"
       />
     </div>
-  )
+  );
 }

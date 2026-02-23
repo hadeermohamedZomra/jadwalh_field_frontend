@@ -42,7 +42,7 @@ export function SyncfusionSelect({
   ...props
 }: SyncfusionSelectProps) {
   return (
-    <div className={`syncfusion-select-wrapper w-full  font-sans ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
+    <div className={`syncfusion-select-wrapper w-full ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <DropDownListComponent
         {...props}
