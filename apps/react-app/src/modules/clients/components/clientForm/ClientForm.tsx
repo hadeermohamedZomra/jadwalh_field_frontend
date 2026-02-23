@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { Modal } from "@jadwalh-field/ui";
+import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { toast } from "react-toastify";
 import {
@@ -29,7 +29,6 @@ import { CommunicationSection } from "./sections/CommunicationSection";
 import { AdditionalContactsSection } from "./sections/AdditionalContactsSection";
 import { PropertyAddressesSection } from "./sections/PropertyAddressesSection";
 import { CreateLeadSourcePopup } from "./popups/CreateLeadSourcePopup";
-import { DeleteConfirmationPopup } from "./popups/DeleteConfirmationPopup";
 import { buildAddDto, buildEditDto } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
@@ -385,18 +384,22 @@ export function ClientForm() {
         }}
       />
 
-      <DeleteConfirmationPopup
+      <DeleteConfirmationModal
         isOpen={!!deleteTarget}
-        titleKey={
-          deleteTarget?.type === "contact"
-            ? "addClient.deleteContactTitle"
-            : "addClient.deleteAddressTitle"
-        }
-        messageKey={
-          deleteTarget?.type === "contact"
+        title={formatMessage({
+          id:
+            deleteTarget?.type === "contact"
+              ? "addClient.deleteContactTitle"
+              : "addClient.deleteAddressTitle",
+        })}
+        message={formatMessage({
+          id:
+            deleteTarget?.type === "contact"
             ? "addClient.deleteContactMessage"
-            : "addClient.deleteAddressMessage"
-        }
+            : "addClient.deleteAddressMessage",
+        })}
+        cancelLabel={formatMessage({ id: "settings.cancel" })}
+        confirmLabel={formatMessage({ id: "addClient.yes" })}
         onClose={() => setDeleteTarget(null)}
         onConfirm={() => {
           if (!deleteTarget) return;
@@ -450,13 +453,39 @@ export function ClientForm() {
       <AddContactModal
         isOpen={isAddContactModalOpen}
         onClose={() => setIsAddContactModalOpen(false)}
-        onSave={() => {}}
+        onSave={(data) => {
+          const contact: ClientContact = {
+            _localId: crypto.randomUUID(),
+            title: mapTitle(data.title),
+            first_name: data.first_name ?? "",
+            last_name: data.last_name ?? "",
+            role: data.role ?? "",
+            is_billing_contact: data.billing_contact ?? false,
+            phone_code: data.phone_code ?? getBrowserDialCode(),
+            phone_number: data.phone_number ?? "",
+            email: data.email ?? "",
+            communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+          };
+          setContacts((prev) => [...prev, contact]);
+          setIsAddContactModalOpen(false);
+        }}
       />
 
       <AddPropertyModal
         isOpen={isAddAddressModalOpen}
         onClose={() => setIsAddAddressModalOpen(false)}
-        onSave={() => {}}
+        onSave={(data) => {
+          const address: PropertyAddress = {
+            _localId: crypto.randomUUID(),
+            title: data.title ?? "",
+            short_address: data.short_address ?? "",
+            street_1: data.street_1 ?? "",
+            city: data.city ?? "",
+            province: data.province ?? "",
+          };
+          setAddresses((prev) => [...prev, address]);
+          setIsAddAddressModalOpen(false);
+        }}
       />
     </FormProvider>
   );

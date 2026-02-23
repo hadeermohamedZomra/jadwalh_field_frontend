@@ -2,6 +2,8 @@
 export { SyncfusionInput } from './SyncfusionInput'
 export { SyncfusionSelect } from './SyncfusionSelect'
 export { Modal } from './Modal'
+export { DeleteConfirmationModal } from './DeleteConfirmationModal'
+export type { DeleteConfirmationModalProps } from './DeleteConfirmationModal'
 export { SyncfusionButton } from './SyncfusionButton'
 export { SyncfusionOtpInput } from './SyncfusionOtpInput'
 export { PhoneInput } from './PhoneInput'
