@@ -15,6 +15,7 @@ import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 
 export const router = createBrowserRouter([
+  /* Main app layout: Header + Sidebar + content (same as Settings pattern) */
   {
     path: '/',
     element: (
@@ -27,8 +28,9 @@ export const router = createBrowserRouter([
         index: true,
         element: routeConfig.home.component,
       },
+      /* Client routes: use relative paths (no leading slash) so matching works. Static before dynamic. */
       {
-        path: routeConfig.clients.path,
+        path: 'clients',
         element: routeConfig.clients.component,
       },
       {
@@ -38,6 +40,14 @@ export const router = createBrowserRouter([
       {
         path: 'clients/:clientId/edit',
         element: routeConfig.clientEdit.component,
+      },
+      {
+        path: 'clients/:clientId/properties/:propertyId',
+        element: routeConfig.propertyDetails.component,
+      },
+      {
+        path: 'clients/:clientId',
+        element: routeConfig.clientDetails.component,
       },
     ],
   },
@@ -56,28 +66,6 @@ export const router = createBrowserRouter([
       {
         path: ':tabId',
         element: routeConfig.settings.component,
-      },
-    ],
-  },
-  {
-    path: routeConfig.clients.path,
-    element: (
-      <ProtectedRoute>
-        <Layout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: routeConfig.clients.component,
-      },
-      {
-        path: ':clientId',
-        element: routeConfig.clientDetails.component,
-      },
-      {
-        path: ':clientId/properties/:propertyId',
-        element: routeConfig.propertyDetails.component,
       },
     ],
   },
