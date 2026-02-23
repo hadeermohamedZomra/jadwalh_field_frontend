@@ -110,7 +110,7 @@ export default function SettingsPage() {
           >
             <div
               className="flex gap-2 items-center cursor-pointer"
-              onClick={() => navigate("/home")}
+              onClick={() => navigate("/")}
             >
               <HiMiniArrowRight className="w-4 h-4" />
               <p className="text-lg font-medium text-[#111827]">

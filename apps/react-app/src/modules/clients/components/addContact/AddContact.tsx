@@ -11,6 +11,8 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
+import { setValue } from "@syncfusion/ej2-base";
+
 interface ToggleRowProps {
   label: string;
   defaultChecked?: boolean;
@@ -56,13 +58,13 @@ export function AddContactModal({
   onClose,
   onSave,
 }: AddContactModalProps) {
+  const intl = useIntl();
   const { formatMessage } = useIntl();
   const {
     control,
     clearErrors,
     setValue,
     handleSubmit,
-    reset,
     formState: { errors },
   } = useForm<AddContactFormValues>({
     defaultValues: {
@@ -86,7 +88,21 @@ export function AddContactModal({
         onClose={onClose}
         title={formatMessage({ id: "clients.addContact.title" })}
         maxWidth="560px"
-        closeButtonLabel={formatMessage({ id: 'settings.cancel' })}
+        buttons={[
+          {
+            click: () => onClose(),
+            buttonModel: {
+              content: formatMessage({ id: "settings.cancel" }),
+            },
+          },
+          {
+            click: () => handleSave(),
+            buttonModel: {
+              isPrimary: true,
+              content: formatMessage({ id: "settings.save" }),
+            },
+          },
+        ]}
       >
         <form className="flex flex-col gap-4" onSubmit={handleSave}>
           <div className="grid gap-2 md:grid-cols-3">
@@ -438,19 +454,6 @@ export function AddContactModal({
                 {formatMessage({ id: "clients.addContact.configure" })}
               </button>
             </div>
-          </div>
-
-          <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex justify-end gap-3">
-            <SyncfusionButton type="button" variant="outline" onClick={() => {
-              onClose();
-              clearErrors();
-              reset();
-            }}>
-              {formatMessage({ id: "settings.cancel" })}
-            </SyncfusionButton>
-            <SyncfusionButton type="submit" variant="primary">
-              {formatMessage({ id: "settings.save" })}
-            </SyncfusionButton>
           </div>
         </form>
       </Modal>
