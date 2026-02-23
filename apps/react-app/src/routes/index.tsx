@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import SettingsLayout from '../components/SettingsLayout'
 import { ProtectedRoute } from '../components/ProtectedRoute'
+import { AuthRoute } from '../components/AuthRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
 import { LoginOptions } from '../modules/auth/LoginOptions'
@@ -69,20 +70,28 @@ export const router = createBrowserRouter([
       },
     ],
   },
-  /* Auth routes – outside protected layer (no token required) */
+  /* Auth routes – redirect to app if already authenticated */
   {
     path: '/login',
-    element: <AuthLayout />,
+    element: (
+      <AuthRoute>
+        <AuthLayout />
+      </AuthRoute>
+    ),
     children: [
       { index: true, element: <LoginOptions isRegister={false} /> },
       { path: 'email', element: <LoginEmail /> },
       { path: 'verify-email', element: <ConfirmEmail isRegister={false} /> },
     ],
   },
-  /* Registration flow – outside protected layer */
+  /* Registration flow – redirect to app if already authenticated */
   {
     path: '/register',
-    element: <AuthLayout />,
+    element: (
+      <AuthRoute>
+        <AuthLayout />
+      </AuthRoute>
+    ),
     children: [
       { index: true, element: <LoginOptions isRegister /> },
       { path: 'email', element: <RegisterPersonalInfo /> },
