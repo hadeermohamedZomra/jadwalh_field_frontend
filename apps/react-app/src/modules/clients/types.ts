@@ -148,3 +148,16 @@ export interface Note {
     invoices: boolean
   }
 }
+
+// ─── Property detail types ────────────────────────────────────────────────────
+
+export interface PropertyDetail {
+  id: string
+  title: string
+  short_address: string
+  street_1: string
+  city: string
+  province: string
+  tags: ClientTag[]
+  createdAt: string
+}

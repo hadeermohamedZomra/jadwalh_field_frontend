@@ -1,5 +1,6 @@
 export { ClientsPage } from './ClientsPage'
 export { ClientDetailsPage } from './ClientDetailsPage'
+export { PropertyDetailsPage } from './PropertyDetailsPage'
 export { ClientInfoCard } from './components/ClientInfoCard'
 export { ClientTabs } from './components/ClientTabs'
 export { ContactsPanel } from './components/ContactsPanel'
