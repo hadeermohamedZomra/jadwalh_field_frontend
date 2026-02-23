@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { FormProvider, useForm } from "react-hook-form";
@@ -57,24 +57,37 @@ export default function CompanyProfile() {
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
-  const { handleSubmit, reset, setError, clearErrors, formState } = methods;
-  const hasDirtyFields = Object.keys(formState.dirtyFields || {}).length > 0;
+  const { handleSubmit, reset, setError, clearErrors, getValues } = methods;
+  const pristineValuesRef = useRef<string>("");
+  const [formReady, setFormReady] = useState(false);
 
-  const blocker = useBlocker(hasDirtyFields);
+  const hasUnsavedChanges = useCallback(() => {
+    if (!formReady) return false;
+    if (pristineValuesRef.current === "") return false;
+    const current = JSON.stringify(getValues());
+    return current !== pristineValuesRef.current;
+  }, [formReady, getValues]);
+
+  const blocker = useBlocker(hasUnsavedChanges);
 
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (hasDirtyFields) {
+      if (hasUnsavedChanges()) {
         e.preventDefault();
       }
     };
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasDirtyFields]);
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     if (!isCompanyDetailsLoading && companyDetailsData) {
-      reset(defaultValues);
+      const vals = defaultValues;
+      reset(vals);
+      pristineValuesRef.current = JSON.stringify(vals);
+      setFormReady(true);
+    } else {
+      setFormReady(false);
     }
   }, [companyDetailsData, isCompanyDetailsLoading, reset]);
 
@@ -133,6 +146,7 @@ export default function CompanyProfile() {
     };
     await saveCompanyDetails(savedData);
     reset(data);
+    pristineValuesRef.current = JSON.stringify(data);
   };
 
 

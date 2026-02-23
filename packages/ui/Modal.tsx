@@ -50,6 +50,7 @@ export function Modal({
   title,
   children,
   buttons,
+  footer,
   maxWidth = '600px',
   closeOnBackdropClick = true,
   className = '',
@@ -251,7 +252,7 @@ export function Modal({
         isModal={true}
         allowDragging={false}
         close={onClose}
-        buttons={buttons}
+        buttons={footer ? undefined : buttons}
         beforeClose={handleBeforeClose}
         created={handleCreated}
         open={handleOpen}
@@ -262,6 +263,11 @@ export function Modal({
       >
         <div className={`${contentClassName}`} >
           {children}
+          {footer != null && (
+            <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex justify-end gap-3">
+              {footer}
+            </div>
+          )}
         </div>
       </DialogComponent>
     </>

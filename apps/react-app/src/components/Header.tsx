@@ -204,24 +204,30 @@ export function Header({
         </DropdownMenu>
       </div>
       {isMobile && isMobileSearchOpen && (
-        <div className="absolute left-0 right-0 top-full z-[1001] px-4 pt-2">
-          <div className="relative">
-            <div
-              className={`absolute ${isRTL ? "right-4" : "left-4"} top-1/2 -translate-y-1/2 text-white pointer-events-none flex items-center text-base`}
-            >
-              <FiSearch />
+        <>
+          <div
+            className="fixed inset-0 z-[999]"
+            onClick={() => setIsMobileSearchOpen(false)}
+            aria-hidden
+          />
+          <div className="absolute left-0 right-0 top-full z-[1001] px-4 pt-2">
+            <div className="relative bg-black">
+              <div
+                className={`absolute ${isRTL ? "right-4" : "left-4"} top-1/2 -translate-y-1/2 text-white pointer-events-none flex items-center text-base`}
+              >
+                <FiSearch />
+              </div>
+              <input
+                type="text"
+                placeholder={intl.formatMessage({ id: "header.search" })}
+                value={searchQuery}
+                onChange={handleSearchChange}
+                autoFocus
+                className={`w-full bg-black border border-gray-700 rounded-md ${isRTL ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 text-white text-sm h-[38px] focus:outline-none focus:border-gray-600 focus:bg-black placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
+              />
             </div>
-            <input
-              type="text"
-              placeholder={intl.formatMessage({ id: "header.search" })}
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onBlur={() => setIsMobileSearchOpen(false)}
-              autoFocus
-              className={`w-full bg-black border border-gray-700 rounded-md ${isRTL ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 text-white text-sm h-[38px] focus:outline-none focus:border-gray-600 focus:bg-black placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
-            />
           </div>
-        </div>
+        </>
       )}
     </header>
   );
