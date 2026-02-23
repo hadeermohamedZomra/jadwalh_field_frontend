@@ -77,7 +77,6 @@ export function ClientInfoCard({ client }: ClientInfoCardProps) {
                     <TagBadge
                         key={tag.id}
                         label={tag.label}
-                        size="sm"
                         onRemove={() => setPendingDeleteId(tag.id)}
                     />
                 ))}
