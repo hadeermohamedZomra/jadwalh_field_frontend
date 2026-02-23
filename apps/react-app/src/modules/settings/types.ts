@@ -71,7 +71,7 @@ export interface MemberSchedule {
 }
 
 export interface AddMemberFormData {
-    photo: File | null;
+    image: File | null;
     full_name: string;
     phone_code: string;
     phone_number: string;
