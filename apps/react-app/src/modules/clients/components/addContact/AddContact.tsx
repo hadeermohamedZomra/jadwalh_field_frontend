@@ -82,17 +82,6 @@ export function AddContactModal({
 
   return (
     <>
-      <style>{`
-        .contact-save-button {
-          background-color: #000 !important;
-          color: #fff !important;
-          border-radius: 8px !important;
-          padding: 0 16px !important;
-          height: 36px !important;
-          font-size: 14px !important;
-          text-transform: capitalize !important;
-        }
-      `}</style>
       <Modal
         isOpen={isOpen}
         onClose={onClose}
@@ -110,7 +99,6 @@ export function AddContactModal({
             buttonModel: {
               isPrimary: true,
               content: formatMessage({ id: "settings.save" }),
-              cssClass: "contact-save-button",
             },
           },
         ]}

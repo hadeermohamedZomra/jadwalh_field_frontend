@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { DropdownMenu } from "@jadwalh-field/ui";
 import type { Note } from "../types";
 
 export interface NoteCardProps {
@@ -12,9 +13,7 @@ export interface NoteCardProps {
 export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
     const intl = useIntl();
     const contentRef = useRef<HTMLParagraphElement>(null);
-    const menuRef = useRef<HTMLDivElement>(null);
     const [isOverflowing, setIsOverflowing] = useState(false);
-    const [showMenu, setShowMenu] = useState(false);
 
     useEffect(() => {
         const el = contentRef.current;
@@ -22,17 +21,6 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             setIsOverflowing(el.scrollHeight > el.clientHeight);
         }
     }, [note.content]);
-
-    useEffect(() => {
-        if (!showMenu) return;
-        const handleClickOutside = (e: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-                setShowMenu(false);
-            }
-        };
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [showMenu]);
 
     const authorName = `${note.authorFirstName} ${note.authorLastName}`;
     const formattedDate = intl.formatDate(note.createdAt, {
@@ -45,7 +33,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
 
     return (
         <div className="px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
-            {/* Header row — matches ContactCard layout */}
+            {/* Header row */}
             <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -67,45 +55,37 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                     </p>
                 </div>
 
-                {/* Ellipsis menu */}
-                <div className="relative shrink-0" ref={menuRef}>
-                    <button
-                        type="button"
-                        onClick={() => setShowMenu((prev) => !prev)}
-                        className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
-                        aria-label="More options"
-                    >
-                        <HiOutlineEllipsisHorizontal className="w-5 h-5" />
-                    </button>
-                    {showMenu && (
-                        <div className="absolute end-0 top-full mt-1 w-32 bg-white border border-[#E5E7EB] rounded-lg shadow-lg z-10 py-1">
+                <DropdownMenu
+                    width={128}
+                    trigger={
+                        <button
+                            type="button"
+                            className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
+                            aria-label="More options"
+                        >
+                            <HiOutlineEllipsisHorizontal className="w-5 h-5" />
+                        </button>
+                    }
+                >
+                    {(close) => (
+                        <>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    onEdit(note);
-                                    setShowMenu(false);
-                                }}
+                                onClick={() => { onEdit(note); close(); }}
                                 className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                             >
-                                {intl.formatMessage({
-                                    id: "client.details.notes.edit",
-                                })}
+                                {intl.formatMessage({ id: "client.details.notes.edit" })}
                             </button>
                             <button
                                 type="button"
-                                onClick={() => {
-                                    onDelete(note.id);
-                                    setShowMenu(false);
-                                }}
+                                onClick={() => { onDelete(note.id); close(); }}
                                 className="w-full text-start px-3 py-1.5 text-sm text-red-500 hover:bg-red-50 bg-transparent border-none cursor-pointer"
                             >
-                                {intl.formatMessage({
-                                    id: "client.details.notes.delete",
-                                })}
+                                {intl.formatMessage({ id: "client.details.notes.delete" })}
                             </button>
-                        </div>
+                        </>
                     )}
-                </div>
+                </DropdownMenu>
             </div>
 
             {/* Content */}

@@ -106,10 +106,16 @@ body[dir="ltr"] {
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   }
 
-  .syncfusion-btn-wrapper .e-btn.e-primary {
+  .syncfusion-btn-wrapper .e-btn.e-primary,
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
     border: 1px solid #060606 !important;
     background: #060606 !important;
     color: white !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-outline {
