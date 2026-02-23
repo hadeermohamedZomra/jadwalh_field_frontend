@@ -3,6 +3,7 @@ import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
+import { useLayout } from "@/contexts/LayoutContext";
 import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { toast } from "react-toastify";
@@ -158,6 +159,12 @@ export function ClientForm() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const navigate = useNavigate();
   const { clientId } = useParams<{ clientId: string }>();
+  const { setHideSidebar } = useLayout();
+
+  useEffect(() => {
+    setHideSidebar(true);
+    return () => setHideSidebar(false);
+  }, [setHideSidebar]);
 
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
