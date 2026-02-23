@@ -1,13 +1,17 @@
 import { useIntl } from "react-intl";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
-import { SidePanel } from "@jadwalh-field/ui";
+import { SidePanel, DropdownMenu } from "@jadwalh-field/ui";
 import type { Contact } from "../types";
 
 interface ContactCardProps {
     contact: Contact;
+    onEdit?: (contact: Contact) => void;
+    onDelete?: (id: string) => void;
 }
 
-function ContactCard({ contact }: ContactCardProps) {
+function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
+    const intl = useIntl();
+
     return (
         <div className="flex items-center gap-3 px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
             <div className="flex-1 min-w-0">
@@ -19,13 +23,37 @@ function ContactCard({ contact }: ContactCardProps) {
                     {contact.phone}
                 </p>
             </div>
-            <button
-                type="button"
-                className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer shrink-0"
-                aria-label="More options"
+            <DropdownMenu
+                width={128}
+                trigger={
+                    <button
+                        type="button"
+                        className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer shrink-0"
+                        aria-label="More options"
+                    >
+                        <HiOutlineEllipsisHorizontal className="w-5 h-5" />
+                    </button>
+                }
             >
-                <HiOutlineEllipsisHorizontal className="w-5 h-5" />
-            </button>
+                {(close) => (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => { onEdit?.(contact); close(); }}
+                            className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                        >
+                            {intl.formatMessage({ id: "client.details.notes.edit" })}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => { onDelete?.(contact.id); close(); }}
+                            className="w-full text-start px-3 py-1.5 text-sm text-red-500 hover:bg-red-50 bg-transparent border-none cursor-pointer"
+                        >
+                            {intl.formatMessage({ id: "client.details.notes.delete" })}
+                        </button>
+                    </>
+                )}
+            </DropdownMenu>
         </div>
     );
 }
@@ -33,9 +61,11 @@ function ContactCard({ contact }: ContactCardProps) {
 interface ContactsPanelProps {
     contacts: Contact[];
     onAdd?: () => void;
+    onEdit?: (contact: Contact) => void;
+    onDelete?: (id: string) => void;
 }
 
-export function ContactsPanel({ contacts, onAdd }: ContactsPanelProps) {
+export function ContactsPanel({ contacts, onAdd, onEdit, onDelete }: ContactsPanelProps) {
     const intl = useIntl();
 
     return (
@@ -45,7 +75,12 @@ export function ContactsPanel({ contacts, onAdd }: ContactsPanelProps) {
             onAdd={onAdd}
         >
             {contacts.map((contact) => (
-                <ContactCard key={contact.id} contact={contact} />
+                <ContactCard
+                    key={contact.id}
+                    contact={contact}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                />
             ))}
         </SidePanel>
     );
