@@ -4,6 +4,7 @@ import { useIntl } from 'react-intl'
 import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineMapPin } from 'react-icons/hi2'
+import { SyncfusionButton } from '@jadwalh-field/ui'
 import { ContactsPanel } from './components/ContactsPanel'
 import { LocationPanel } from './components/LocationPanel'
 import { AddContactModal } from './components/addContact/AddContact'
@@ -67,21 +68,21 @@ export function PropertyDetailsPage() {
             </button>
 
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-[#111827] rounded-lg hover:bg-[#1f2937] transition-colors cursor-pointer border-none"
-              >
-                <HiOutlineMapPin className="w-4 h-4" />
-                {intl.formatMessage({ id: 'property.details.showOnMap' })}
-              </button>
-              <button
-                type="button"
+              <SyncfusionButton variant="primary">
+                <span className="flex items-center gap-2">
+                  <HiOutlineMapPin className="w-4 h-4" />
+                  {intl.formatMessage({ id: 'property.details.showOnMap' })}
+                </span>
+              </SyncfusionButton>
+              <SyncfusionButton
+                variant="secondary"
                 onClick={() => navigate(`/clients/${clientId}/properties/${mockProperty.id}/edit`)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#111827] bg-white border-[0.5px] border-[#3C3C434A] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
               >
-                <HiOutlinePencilSquare className="w-4 h-4" />
-                {intl.formatMessage({ id: 'client.details.edit' })}
-              </button>
+                <span className="flex items-center gap-2">
+                  <HiOutlinePencilSquare className="w-4 h-4" />
+                  {intl.formatMessage({ id: 'client.details.edit' })}
+                </span>
+              </SyncfusionButton>
             </div>
           </div>
         </div>
