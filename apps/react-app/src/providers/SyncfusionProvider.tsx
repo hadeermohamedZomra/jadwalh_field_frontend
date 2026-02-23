@@ -13,7 +13,7 @@ import '@syncfusion/ej2-grids/styles/tailwind.css'
 import '@syncfusion/ej2-react-popups/styles/tailwind.css'
 
 // Register Syncfusion license key
-registerLicense('Ngo9BigBOggjHTQxAR8/V1JGaF5cXGpCf1FpRmJGdld5fUVHYVZUTXxaS00DNHVRdkdlWX1edXRUQmdZU0R+VkNWYEs=')
+registerLicense('Ngo9BigBOggjHTQxAR8/V1JGaF5cXGpCf1FpRmJGdld5fUVHYVZUTXxaS00DNHVRdkdlWX1cc3RTRGVdVkxzX0dWYEs=')
 
 interface SyncfusionProviderProps {
   children: ReactNode
