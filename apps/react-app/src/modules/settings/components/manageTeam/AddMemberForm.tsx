@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
+import { useNavigate, useParams } from "react-router-dom";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
@@ -48,22 +49,17 @@ import type {
 import { setFormErrorsFromBackend } from "@/utils/form-errors";
 import "./addMemberForm.css";
 
-interface AddMemberFormProps {
-    onBack: () => void;
-    mode?: "add" | "edit";
-    memberId?: number | null;
-}
-
-export function AddMemberForm({
-    onBack,
-    mode = "add",
-    memberId = null,
-}: AddMemberFormProps) {
+export function AddMemberForm() {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
     const isMobile = useMediaQuery("(max-width: 1000px)");
+    const navigate = useNavigate();
+    const { memberId: memberIdParam } = useParams<{ memberId?: string }>();
 
-    const isEditMode = mode === "edit";
+    const memberId = memberIdParam ? parseInt(memberIdParam, 10) : null;
+    const isEditMode = !!memberId;
+
+    const goBack = () => navigate("/settings/manage-team");
 
     const { data: memberData, isLoading: isMemberLoading } = useGetTeamMember(
         isEditMode ? memberId : null,
@@ -71,7 +67,7 @@ export function AddMemberForm({
 
     const addMemberMutation = useAddTeamMember();
     const editMemberMutation = useEditTeamMember();
-    const deactivateMutation = useDeactivateUser(onBack);
+    const deactivateMutation = useDeactivateUser(goBack);
     const resendMutation = useResendInvitation();
     const updateScheduleMutation = useUpdateUserSchedule();
 
@@ -97,13 +93,12 @@ export function AddMemberForm({
     const [photoPreview, setPhotoPreview] = useState<string | null>(null);
     const [photoError, setPhotoError] = useState<string | null>(null);
     const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
-    const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
     const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
     const [isFormHydrated, setIsFormHydrated] = useState(!isEditMode);
 
     const methods = useForm<AddMemberFormData>({
         defaultValues: {
-            photo: null,
+            image: null,
             full_name: "",
             phone_code: defaultCountryCode,
             phone_number: "",
@@ -127,7 +122,7 @@ export function AddMemberForm({
         setError,
         setValue,
         reset,
-        formState: { errors, isDirty },
+        formState: { errors },
     } = methods;
 
     // Hydrate form with fetched member data (including schedule)
@@ -139,7 +134,7 @@ export function AddMemberForm({
                 : DEFAULT_MEMBER_SCHEDULE;
 
             reset({
-                photo: null,
+                image: null,
                 full_name: memberData.full_name ?? "",
                 phone_code: memberData.phone_country_code ?? defaultCountryCode,
                 phone_number: memberData.phone_national_number ?? "",
@@ -178,11 +173,7 @@ export function AddMemberForm({
     };
 
     const handleBackClick = () => {
-        if (isDirty) {
-            setIsDiscardModalOpen(true);
-        } else {
-            onBack();
-        }
+        goBack();
     };
 
     const saveScheduleAndNavigate = (
@@ -201,6 +192,7 @@ export function AddMemberForm({
             error,
             setError,
             fieldMap: {
+                image: "image",
                 email: "email",
                 phone_national_number: "phone_number",
                 phone_number: "phone_number",
@@ -217,7 +209,7 @@ export function AddMemberForm({
                 { id: memberId, dto: buildEditDto(data, isPhotoRemoved) },
                 {
                     onSuccess: () => {
-                        saveScheduleAndNavigate(memberId, schedule, onBack);
+                        saveScheduleAndNavigate(memberId, schedule, goBack);
                     },
                     onError: handleApiFieldErrors,
                 },
@@ -227,9 +219,9 @@ export function AddMemberForm({
                 onSuccess: (response: any) => {
                     const newId = response?.data?.id;
                     if (newId) {
-                        saveScheduleAndNavigate(newId, schedule, onBack);
+                        saveScheduleAndNavigate(newId, schedule, goBack);
                     } else {
-                        onBack();
+                        goBack();
                     }
                 },
                 onError: handleApiFieldErrors,
@@ -569,14 +561,8 @@ export function AddMemberForm({
             )}
 
             <ConfirmationModals
-                isDiscardOpen={isDiscardModalOpen}
                 isDeactivateOpen={isDeactivateModalOpen}
                 isDeactivating={deactivateMutation.isPending}
-                onDiscardClose={() => setIsDiscardModalOpen(false)}
-                onDiscardConfirm={() => {
-                    setIsDiscardModalOpen(false);
-                    onBack();
-                }}
                 onDeactivateClose={() => setIsDeactivateModalOpen(false)}
                 onDeactivateConfirm={handleDeactivate}
             />

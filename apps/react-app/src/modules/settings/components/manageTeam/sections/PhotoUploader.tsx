@@ -21,8 +21,16 @@ export function PhotoUploader({
     onPhotoError,
 }: PhotoUploaderProps) {
     const { formatMessage } = useIntl();
-    const { setValue } = useFormContext<AddMemberFormData>();
+    const {
+        register,
+        setValue,
+        clearErrors,
+        formState: { errors },
+    } = useFormContext<AddMemberFormData>();
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Register the field so setError/clearErrors work reliably with handleSubmit.
+    register("image");
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -33,7 +41,8 @@ export function PhotoUploader({
             return;
         }
 
-        setValue("photo", file, { shouldDirty: true });
+        clearErrors("image");
+        setValue("image", file, { shouldDirty: true });
         const reader = new FileReader();
         reader.onload = (ev) =>
             onPhotoChange(file, ev.target?.result as string);
@@ -41,7 +50,8 @@ export function PhotoUploader({
     };
 
     const handleRemove = () => {
-        setValue("photo", null, { shouldDirty: true });
+        clearErrors("image");
+        setValue("image", null, { shouldDirty: true });
         if (fileInputRef.current) fileInputRef.current.value = "";
         onPhotoRemove();
     };
@@ -97,9 +107,9 @@ export function PhotoUploader({
                     <p className="text-xs text-[#6B7280]">
                         {formatMessage({ id: "addMember.photoMaxSize" })}
                     </p>
-                    {photoError && (
+                    {(errors.image?.message || photoError) && (
                         <FieldErrorMessage
-                            message={photoError}
+                            message={(errors.image?.message as string) ?? photoError!}
                             className="mt-0"
                         />
                     )}

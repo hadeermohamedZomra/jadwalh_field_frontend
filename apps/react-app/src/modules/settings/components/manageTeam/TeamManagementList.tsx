@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
+import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import {
     GridComponent,
@@ -13,17 +14,10 @@ import { useGetTeamMembers } from "@/services/team-service";
 import type { TeamMember } from "@/services/types";
 import "./teamManagementGrid.css";
 
-interface TeamManagementListProps {
-    onAddNew?: () => void;
-    onEditMember?: (member: TeamMember) => void;
-}
-
-export default function TeamManagementList({
-    onAddNew,
-    onEditMember,
-}: TeamManagementListProps) {
+export default function TeamManagementList() {
     const { formatMessage } = useIntl();
     const isMobile = useMediaQuery("(max-width: 1000px)");
+    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState("");
 
     const { data, isLoading } = useGetTeamMembers({
@@ -35,10 +29,7 @@ export default function TeamManagementList({
     const nameTemplate = (props: any) => (
         <div
             className="cursor-pointer"
-            onClick={() => {
-                const member = teamMembers.find((m) => m.id === props.id);
-                if (member) onEditMember?.(member);
-            }}
+            onClick={() => navigate(`/settings/manage-team/${props.id}/edit`)}
         >
             <div>{props.full_name}</div>
             <div>{props.role_value}</div>
@@ -72,7 +63,7 @@ export default function TeamManagementList({
             {/* Controls */}
             <div className="px-4 py-3 flex flex-row items-center gap-3">
                 <SyncfusionButton
-                    onClick={() => onAddNew?.()}
+                    onClick={() => navigate("/settings/manage-team/new")}
                     variant="primary"
                     style={{
                         display: "flex",
@@ -149,7 +140,7 @@ export default function TeamManagementList({
                             <div
                                 key={member.id}
                                 className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
-                                onClick={() => onEditMember?.(member)}
+                                onClick={() => navigate(`/settings/manage-team/${member.id}/edit`)}
                             >
                                 <div className="min-w-0 flex-1">
                                     <div className="text-sm font-medium text-[#111827] truncate">

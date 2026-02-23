@@ -19,6 +19,9 @@ interface SetFormErrorsFromBackendParams<TFieldValues extends FieldValues> {
   setError: UseFormSetError<TFieldValues>
   keyPrefixesToStrip?: string[]
   fieldMap?: Partial<Record<string, Path<TFieldValues>>>
+  /** When true, API fields not present in fieldMap are silently ignored instead
+   *  of being set on a phantom form field (which would block handleSubmit). */
+  skipUnmappedFields?: boolean
 }
 
 function getFirstErrorMessage(value: string | string[] | undefined): string | undefined {
@@ -42,6 +45,7 @@ export function setFormErrorsFromBackend<TFieldValues extends FieldValues>({
   setError,
   keyPrefixesToStrip = [],
   fieldMap = {},
+  skipUnmappedFields = false,
 }: SetFormErrorsFromBackendParams<TFieldValues>): boolean {
   const e = error as BackendErrorResponse
   const apiErrors = e?.response?.data?.errors
@@ -54,12 +58,16 @@ export function setFormErrorsFromBackend<TFieldValues extends FieldValues>({
     if (!message) return
 
     const normalizedField = normalizeFieldKey(field, keyPrefixesToStrip)
-    const mappedField = fieldMap[field] ?? fieldMap[normalizedField] ?? normalizedField
+    const mappedField = fieldMap[field] ?? fieldMap[normalizedField]
 
-    setError(mappedField as Path<TFieldValues>, {
-      type: 'server',
-      message,
-    })
+    if (mappedField === undefined) {
+      if (skipUnmappedFields) return
+      // Fallback: use the raw field name (preserves existing behaviour for
+      // callers that rely on direct API-field → form-field name matching).
+      setError(normalizedField as Path<TFieldValues>, { type: 'server', message })
+    } else {
+      setError(mappedField, { type: 'server', message })
+    }
     hasAppliedError = true
   })
 
