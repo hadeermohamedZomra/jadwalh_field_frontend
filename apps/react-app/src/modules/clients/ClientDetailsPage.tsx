@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
@@ -49,6 +49,7 @@ const mockNotes: Note[] = [
 
 export function ClientDetailsPage() {
   const navigate = useNavigate()
+  const { clientId } = useParams<{ clientId: string }>()
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const { setHideSidebar } = useLayout()
@@ -84,6 +85,7 @@ export function ClientDetailsPage() {
 
           <button
             type="button"
+            onClick={() => navigate(`/clients/${clientId}/edit`)}
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-[#111827] bg-white border-[0.5px] border-[#3C3C434A] rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
           >
             <HiOutlinePencilSquare className="w-4 h-4" />
