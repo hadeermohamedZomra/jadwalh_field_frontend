@@ -10,9 +10,9 @@ import { useMediaQuery } from "usehooks-ts";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { useNavigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
+import Logo from "@/assets/svg/logo.svg?react";
 
 export interface HeaderProps {
-  companyName?: string;
   onSearch?: (query: string) => void;
   onNotificationsClick?: () => void;
   onSettingsClick?: () => void;
@@ -23,7 +23,6 @@ export interface HeaderProps {
 }
 
 export function Header({
-  companyName = "Company Name",
   onSearch,
   onNotificationsClick,
   onSupportClick,
@@ -68,16 +67,19 @@ export function Header({
           <HiOutlineMenu />
         </button>
 
-        <div className="flex items-center gap-4" onClick={() => navigate("/")}>
-          <div className="w-8 h-8 bg-gradient-to-br from-amber-500 to-orange-500 rounded flex items-center justify-center border border-white/20 text-white [&_svg]:w-[18px] [&_svg]:h-[18px]">
-            <FiShield />
-          </div>
-          <h1
-            className={`${isMobile ? "text-sm" : "text-lg"} font-semibold m-0 leading-7 text-white`}
+        {!isMobile && (
+          <div
+            className="flex items-center cursor-pointer gap-4"
+            onClick={() => navigate("/")}
           >
-            {profileData?.company_name}
-          </h1>
-        </div>
+            <Logo />
+            <h1
+              className={`text-lg min-w-0 truncate font-semibold m-0 leading-7 text-white`}
+            >
+              {profileData?.company_name}
+            </h1>
+          </div>
+        )}
       </div>
 
       <div className={`flex items-center gap-2`}>
@@ -112,6 +114,8 @@ export function Header({
             </button>
           </div>
         )}
+
+        {isMobile && <div className="w-[1px] h-[16px] bg-[#2D2D2D]"></div>}
 
         <button
           onClick={onNotificationsClick}

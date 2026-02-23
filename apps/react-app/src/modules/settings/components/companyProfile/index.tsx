@@ -57,16 +57,12 @@ export default function CompanyProfile() {
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
-  const { handleSubmit, reset, setError, clearErrors, getValues } = methods;
-  const pristineValuesRef = useRef<string>("");
+  const { handleSubmit, reset, setError, clearErrors, formState } = methods;
   const [formReady, setFormReady] = useState(false);
 
   const hasUnsavedChanges = useCallback(() => {
-    if (!formReady) return false;
-    if (pristineValuesRef.current === "") return false;
-    const current = JSON.stringify(getValues());
-    return current !== pristineValuesRef.current;
-  }, [formReady, getValues]);
+    return formReady && formState.isDirty;
+  }, [formReady, formState.isDirty]);
 
   const blocker = useBlocker(hasUnsavedChanges);
 
@@ -84,7 +80,6 @@ export default function CompanyProfile() {
     if (!isCompanyDetailsLoading && companyDetailsData) {
       const vals = defaultValues;
       reset(vals);
-      pristineValuesRef.current = JSON.stringify(vals);
       setFormReady(true);
     } else {
       setFormReady(false);
@@ -146,7 +141,6 @@ export default function CompanyProfile() {
     };
     await saveCompanyDetails(savedData);
     reset(data);
-    pristineValuesRef.current = JSON.stringify(data);
   };
 
 
