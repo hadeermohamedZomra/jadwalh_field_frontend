@@ -80,10 +80,10 @@ export const CLIENT_TITLE_OPTIONS: Array<{ value: ClientTitle; textKey: string }
 ]
 
 export const DEFAULT_COMMUNICATION_SETTINGS: CommunicationSettings = {
-  outstanding_quote_followups: false,
-  overdue_invoice_followups: false,
-  upcoming_visit_reminders: false,
-  job_closure_followups: false,
+  outstanding_quote_followups: true,
+  overdue_invoice_followups: true,
+  upcoming_visit_reminders: true,
+  job_closure_followups: true,
 }
 
 export interface Client {
