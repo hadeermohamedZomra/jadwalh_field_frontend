@@ -68,12 +68,12 @@ export function PropertyDetailsPage() {
             </button>
 
             <div className="flex items-center gap-3">
-              {/* <SyncfusionButton variant="primary">
+              <SyncfusionButton variant="primary" disabled>
                 <span className="flex items-center gap-2">
                   <HiOutlineMapPin className="w-4 h-4" />
                   {intl.formatMessage({ id: 'property.details.showOnMap' })}
                 </span>
-              </SyncfusionButton> */}
+              </SyncfusionButton>
               <SyncfusionButton
                 variant="secondary"
                 onClick={() => navigate(`/clients/${clientId}/properties/${mockProperty.id}/edit`)}
