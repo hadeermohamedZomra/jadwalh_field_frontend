@@ -22,6 +22,8 @@ export interface ModalProps {
   contentClassName?: string
   /** Buttons for the modal */
   buttons?: ButtonPropsModel[]
+  /** Accessible label for the close icon button (e.g. "Close" / "إغلاق") */
+  closeButtonLabel?: string
 }
 
 /**
@@ -54,6 +56,7 @@ export function Modal({
   closeOnBackdropClick = true,
   className = '',
   contentClassName = '',
+  closeButtonLabel,
 }: ModalProps) {
   // Detect RTL from document direction (set by IntlProvider)
   const [isRTL, setIsRTL] = useState(() => {
@@ -96,6 +99,20 @@ export function Modal({
     .filter(Boolean)
     .join(' ')
     .trim()
+
+  // Set aria-label on close icon for accessibility when closeButtonLabel is provided
+  useEffect(() => {
+    if (!isOpen || !closeButtonLabel || typeof document === 'undefined') return
+    const setCloseLabel = () => {
+      const closeBtn = document.querySelector('.e-dialog.custom-modal-dialog .e-dlg-closeicon-btn') as HTMLElement
+      if (closeBtn) {
+        closeBtn.setAttribute('aria-label', closeButtonLabel)
+      }
+    }
+    setCloseLabel()
+    const t = setTimeout(setCloseLabel, 100)
+    return () => clearTimeout(t)
+  }, [isOpen, closeButtonLabel])
 
   const dialogRef = useRef<DialogComponent>(null)
 

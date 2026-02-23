@@ -28,6 +28,7 @@ import { PrimaryContactSection } from "./sections/PrimaryContactSection";
 import { CommunicationSection } from "./sections/CommunicationSection";
 import { AdditionalContactsSection } from "./sections/AdditionalContactsSection";
 import { PropertyAddressesSection } from "./sections/PropertyAddressesSection";
+import { CommunicationSettingsPopup } from "./popups/CommunicationSettingsPopup";
 import { CreateLeadSourcePopup } from "./popups/CreateLeadSourcePopup";
 import { buildAddDto, buildEditDto } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
@@ -176,6 +177,7 @@ export function ClientForm() {
   const [contacts, setContacts] = useState<ClientContact[]>([]);
   const [addresses, setAddresses] = useState<PropertyAddress[]>([]);
   const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false);
+  const [isCommunicationSettingsOpen, setIsCommunicationSettingsOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
 
@@ -195,8 +197,11 @@ export function ClientForm() {
     reset,
     setError,
     setValue,
+    watch,
     formState: { isDirty },
   } = methods;
+
+  const communicationSettings = watch("communication_settings");
 
   useEffect(() => {
     if (!clientData || isFormHydrated) return;
@@ -338,7 +343,7 @@ export function ClientForm() {
             >
               <CommunicationSection
                 leadSources={leadSources}
-                onOpenCommunicationSettings={() => {}}
+                onOpenCommunicationSettings={() => setIsCommunicationSettingsOpen(true)}
                 onOpenCreateLeadSource={() => setIsCreateLeadSourceOpen(true)}
               />
             </div>
@@ -371,6 +376,16 @@ export function ClientForm() {
           </div>
         </div>
       </div>
+
+      <CommunicationSettingsPopup
+        isOpen={isCommunicationSettingsOpen}
+        value={communicationSettings ?? DEFAULT_COMMUNICATION_SETTINGS}
+        onSave={(value) => {
+          setValue("communication_settings", value, { shouldDirty: true });
+          setIsCommunicationSettingsOpen(false);
+        }}
+        onClose={() => setIsCommunicationSettingsOpen(false)}
+      />
 
       <CreateLeadSourcePopup
         isOpen={isCreateLeadSourceOpen}
