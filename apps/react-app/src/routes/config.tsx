@@ -1,7 +1,7 @@
 import type { RouteConfigMap } from "./types";
 import Home from "../pages/Home";
 import { SettingsPage } from "../modules/settings";
-import { ClientsPage, ClientDetailsPage, ClientForm } from "../modules/clients";
+import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
 import NotFound from "../modules/notFound";
 
 export const routeConfig: RouteConfigMap = {
@@ -49,6 +49,19 @@ export const routeConfig: RouteConfigMap = {
             { name: intl.formatMessage({ id: "client.details.title" }) },
         ],
         title: (intl) => intl.formatMessage({ id: "client.details.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.clients" }),
+        sideBarActiveState: "clients",
+    },
+    propertyDetails: {
+        component: <PropertyDetailsPage />,
+        path: "/clients/:clientId/properties/:propertyId",
+        privileges: true,
+        to: ({ clientId, propertyId }: { clientId: string | number; propertyId: string | number }) =>
+            `/clients/${clientId}/properties/${propertyId}`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "property.details.title" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "property.details.title" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.clients" }),
         sideBarActiveState: "clients",
     },
