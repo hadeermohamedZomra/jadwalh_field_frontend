@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMediaQuery } from 'usehooks-ts'
@@ -8,6 +8,7 @@ import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
 import { ContactsPanel } from './components/ContactsPanel'
 import { NotesPanel } from './components/NotesPanel'
+import { AddContactModal } from './components/addContact/AddContact'
 import type { ClientDetail, Contact, Note } from './types'
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
@@ -52,6 +53,7 @@ export function ClientDetailsPage() {
   const { clientId } = useParams<{ clientId: string }>()
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
+  const [isAddContactOpen, setIsAddContactOpen] = useState(false)
   const { setHideSidebar } = useLayout()
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
@@ -104,7 +106,7 @@ export function ClientDetailsPage() {
 
           {/* Right column */}
           <div className="w-[340px] shrink-0 space-y-4">
-            <ContactsPanel contacts={mockContacts} />
+            <ContactsPanel contacts={mockContacts} onAdd={() => setIsAddContactOpen(true)} />
             <NotesPanel notes={mockNotes} />
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
@@ -123,6 +125,10 @@ export function ClientDetailsPage() {
           </div>
         </div>
       </div>
+    <AddContactModal
+        isOpen={isAddContactOpen}
+        onClose={() => setIsAddContactOpen(false)}
+      />
     </div>
   )
 }

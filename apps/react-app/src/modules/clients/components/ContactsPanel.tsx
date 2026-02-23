@@ -32,15 +32,17 @@ function ContactCard({ contact }: ContactCardProps) {
 
 interface ContactsPanelProps {
     contacts: Contact[];
+    onAdd?: () => void;
 }
 
-export function ContactsPanel({ contacts }: ContactsPanelProps) {
+export function ContactsPanel({ contacts, onAdd }: ContactsPanelProps) {
     const intl = useIntl();
 
     return (
         <SidePanel
             title={intl.formatMessage({ id: "client.details.contacts" })}
             addLabel={intl.formatMessage({ id: "client.details.add" })}
+            onAdd={onAdd}
         >
             {contacts.map((contact) => (
                 <ContactCard key={contact.id} contact={contact} />
