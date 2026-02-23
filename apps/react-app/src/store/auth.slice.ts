@@ -40,6 +40,7 @@ export const { setAuth, setUser, clearAuth } = authSlice.actions
 export const selectAuthToken = (state: RootState) => state.auth.token
 export const selectAuthTenant = (state: RootState) => state.auth.tenant
 export const selectAuthUser = (state: RootState) => state.auth.user
-export const selectIsAuthenticated = (state: RootState) => !!state.auth.token
+export const selectIsAuthenticated = (state: RootState) =>
+  !!state.auth.token && !!state.auth.tenant
 
 export default authSlice.reducer
