@@ -1,11 +1,7 @@
-import { useState, useRef } from "react";
 import { useIntl } from "react-intl";
-import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
-import type { TeamMember } from "./types";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
-import { AddMemberForm } from "./components/manageTeam/AddMemberForm";
 
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -19,8 +15,6 @@ export default function SettingsPage() {
   const { tabId: activeTab = "company-settings" } = useParams<{
     tabId: string;
   }>();
-  const [isAddingMember, setIsAddingMember] = useState(false);
-  const [editingMemberId, setEditingMemberId] = useState<number | null>(null);
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
 
@@ -37,14 +31,7 @@ export default function SettingsPage() {
       case "automations":
         return <div>automations</div>;
       case "manage-team":
-        return (
-          <TeamManagementList
-            onAddNew={() => setIsAddingMember(true)}
-            onEditMember={(member: TeamMember) => {
-              setEditingMemberId(member.id);
-            }}
-          />
-        );
+        return <TeamManagementList />;
       case "work-settings":
         return <div>work settings</div>;
       case "schedule":
@@ -82,21 +69,6 @@ export default function SettingsPage() {
         return null;
     }
   };
-
-  // When adding or editing a member, render the form full-width (no sidebar)
-  if (isAddingMember) {
-    return <AddMemberForm mode="add" onBack={() => setIsAddingMember(false)} />;
-  }
-
-  if (editingMemberId) {
-    return (
-      <AddMemberForm
-        mode="edit"
-        memberId={editingMemberId}
-        onBack={() => setEditingMemberId(null)}
-      />
-    );
-  }
 
   return (
     <div

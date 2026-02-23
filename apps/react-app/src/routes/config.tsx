@@ -2,6 +2,7 @@ import type { RouteConfigMap } from "./types";
 import Home from "../pages/Home";
 import { SettingsPage } from "../modules/settings";
 import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
+import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 
 export const routeConfig: RouteConfigMap = {
@@ -77,6 +78,29 @@ export const routeConfig: RouteConfigMap = {
         title: (intl) => intl.formatMessage({ id: "editClient.title" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.clients" }),
         sideBarActiveState: "clients",
+    },
+    manageTeamAdd: {
+        component: <AddMemberForm />,
+        path: "/settings/manage-team/new",
+        privileges: true,
+        to: () => "/settings/manage-team/new",
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "addMember.title" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "addMember.title" }),
+        sideBarActiveState: "settings",
+    },
+    manageTeamEdit: {
+        component: <AddMemberForm />,
+        path: "/settings/manage-team/:memberId/edit",
+        privileges: true,
+        to: ({ memberId }: { memberId: string | number }) =>
+            `/settings/manage-team/${memberId}/edit`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "editMember.title" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "editMember.title" }),
+        sideBarActiveState: "settings",
     },
     settings: {
         component: <SettingsPage />,

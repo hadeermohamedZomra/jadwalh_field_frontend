@@ -63,6 +63,15 @@ export const router = createBrowserRouter([
         index: true,
         element: <Navigate to="/settings/company-settings" replace />,
       },
+      /* Static manage-team routes must come before the :tabId catch-all */
+      {
+        path: 'manage-team/new',
+        element: routeConfig.manageTeamAdd.component,
+      },
+      {
+        path: 'manage-team/:memberId/edit',
+        element: routeConfig.manageTeamEdit.component,
+      },
       {
         path: ':tabId',
         element: routeConfig.settings.component,

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
+import { useNavigate, useParams } from "react-router-dom";
 import { useForm, Controller, FormProvider } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
@@ -48,22 +49,17 @@ import type {
 import { setFormErrorsFromBackend } from "@/utils/form-errors";
 import "./addMemberForm.css";
 
-interface AddMemberFormProps {
-    onBack: () => void;
-    mode?: "add" | "edit";
-    memberId?: number | null;
-}
-
-export function AddMemberForm({
-    onBack,
-    mode = "add",
-    memberId = null,
-}: AddMemberFormProps) {
+export function AddMemberForm() {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
     const isMobile = useMediaQuery("(max-width: 1000px)");
+    const navigate = useNavigate();
+    const { memberId: memberIdParam } = useParams<{ memberId?: string }>();
 
-    const isEditMode = mode === "edit";
+    const memberId = memberIdParam ? parseInt(memberIdParam, 10) : null;
+    const isEditMode = !!memberId;
+
+    const goBack = () => navigate("/settings/manage-team");
 
     const { data: memberData, isLoading: isMemberLoading } = useGetTeamMember(
         isEditMode ? memberId : null,
@@ -71,7 +67,7 @@ export function AddMemberForm({
 
     const addMemberMutation = useAddTeamMember();
     const editMemberMutation = useEditTeamMember();
-    const deactivateMutation = useDeactivateUser(onBack);
+    const deactivateMutation = useDeactivateUser(goBack);
     const resendMutation = useResendInvitation();
     const updateScheduleMutation = useUpdateUserSchedule();
 
@@ -177,7 +173,7 @@ export function AddMemberForm({
     };
 
     const handleBackClick = () => {
-        onBack();
+        goBack();
     };
 
     const saveScheduleAndNavigate = (
@@ -213,7 +209,7 @@ export function AddMemberForm({
                 { id: memberId, dto: buildEditDto(data, isPhotoRemoved) },
                 {
                     onSuccess: () => {
-                        saveScheduleAndNavigate(memberId, schedule, onBack);
+                        saveScheduleAndNavigate(memberId, schedule, goBack);
                     },
                     onError: handleApiFieldErrors,
                 },
@@ -223,9 +219,9 @@ export function AddMemberForm({
                 onSuccess: (response: any) => {
                     const newId = response?.data?.id;
                     if (newId) {
-                        saveScheduleAndNavigate(newId, schedule, onBack);
+                        saveScheduleAndNavigate(newId, schedule, goBack);
                     } else {
-                        onBack();
+                        goBack();
                     }
                 },
                 onError: handleApiFieldErrors,
