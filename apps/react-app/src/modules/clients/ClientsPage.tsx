@@ -1,69 +1,69 @@
-import { useState, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useIntl } from 'react-intl'
-import { FiPlus } from 'react-icons/fi'
-import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
-import { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
-import { ClientsStatsRow } from './components/ClientsStatsRow'
-import { ClientCard } from './components/ClientCard'
-import type { Client, ClientsFilters } from './types'
+import { useState, useMemo } from "react";
+import { useIntl } from "react-intl";
+import { FiPlus } from "react-icons/fi";
+import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar";
+import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
+import { ClientCard } from "./components/cardList/ClientCard";
+import type { Client, ClientsFilters } from "./types";
+import { useNavigate } from "react-router-dom";
 
 const MOCK_CLIENTS: Client[] = [
   {
-    id: '1',
-    name: 'Alice Johnson',
-    subtitle: 'Sales holdings',
-    status: 'lead',
-    lastActiveAt: '2024-05-01',
-    lastActivityLabel: '1 Minute ago',
+    id: "1",
+    name: "Alice Johnson",
+    subtitle: "Sales holdings",
+    status: "lead",
+    lastActiveAt: "2024-05-01",
+    lastActivityLabel: "1 Minute ago",
     addressCount: 3,
   },
   {
-    id: '2',
-    name: 'Bob Smith',
-    subtitle: 'Property management',
-    status: 'client',
-    lastActiveAt: '2024-05-02',
-    lastActivityLabel: '2 Hours ago',
+    id: "2",
+    name: "Bob Smith",
+    subtitle: "Property management",
+    status: "client",
+    lastActiveAt: "2024-05-02",
+    lastActivityLabel: "2 Hours ago",
     addressCount: 1,
   },
   {
-    id: '3',
-    name: 'Carol Williams',
-    subtitle: 'Retail',
-    status: 'archived',
-    lastActiveAt: '2024-04-15',
-    lastActivityLabel: '2 Weeks ago',
+    id: "3",
+    name: "Carol Williams",
+    subtitle: "Retail",
+    status: "archived",
+    lastActiveAt: "2024-04-15",
+    lastActivityLabel: "2 Weeks ago",
     addressCount: 2,
   },
   {
-    id: '4',
-    name: 'David Brown',
-    subtitle: 'Construction',
-    status: 'lead',
-    lastActiveAt: '2024-05-03',
-    lastActivityLabel: '5 Minutes ago',
+    id: "4",
+    name: "David Brown",
+    subtitle: "Construction",
+    status: "lead",
+    lastActiveAt: "2024-05-03",
+    lastActivityLabel: "5 Minutes ago",
     addressCount: 4,
   },
   {
-    id: '5',
-    name: 'Eve Davis',
-    subtitle: 'Landscaping',
-    status: 'client',
-    lastActiveAt: '2024-05-01',
-    lastActivityLabel: '1 Day ago',
+    id: "5",
+    name: "Eve Davis",
+    subtitle: "Landscaping",
+    status: "client",
+    lastActiveAt: "2024-05-01",
+    lastActivityLabel: "1 Day ago",
     addressCount: 1,
   },
   {
-    id: '6',
-    name: 'Frank Miller',
-    subtitle: 'Maintenance',
-    status: 'client',
-    lastActiveAt: '2024-04-28',
-    lastActivityLabel: '3 Days ago',
+    id: "6",
+    name: "Frank Miller",
+    subtitle: "Maintenance",
+    status: "client",
+    lastActiveAt: "2024-04-28",
+    lastActivityLabel: "3 Days ago",
     addressCount: 2,
   },
-]
+];
 
 export function ClientsPage() {
   const intl = useIntl()
@@ -74,20 +74,20 @@ export function ClientsPage() {
   const filteredClients = useMemo(() => {
     return clients.filter((c) => {
       if (filters.search?.trim()) {
-        const q = filters.search.toLowerCase()
+        const q = filters.search.toLowerCase();
         if (
           !c.name.toLowerCase().includes(q) &&
-          !(c.subtitle?.toLowerCase().includes(q))
+          !c.subtitle?.toLowerCase().includes(q)
         ) {
-          return false
+          return false;
         }
       }
       if (filters.status) {
-        if (c.status !== filters.status) return false
+        if (c.status !== filters.status) return false;
       }
-      return true
-    })
-  }, [clients, filters.search, filters.status])
+      return true;
+    });
+  }, [clients, filters.search, filters.status]);
 
   const handleNewClient = () => {
     navigate('/clients/new')
@@ -102,28 +102,28 @@ export function ClientsPage() {
       {/* Page header */}
       <div className="relative flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
         <h1 className="text-2xl font-bold text-gray-900">
-          {intl.formatMessage({ id: 'clients.title' })}
+          {intl.formatMessage({ id: "clients.title" })}
         </h1>
         <ButtonComponent
           onClick={handleNewClient}
           cssClass="e-primary"
           style={{
-            backgroundColor: '#000000',
-            color: 'white',
-            borderRadius: '8px',
-            padding: '8px 16px',
-            fontSize: '14px',
-            fontWeight: '500',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            outline: 'none',
-            border: 'none',
-            boxShadow: 'none',
+            backgroundColor: "#000000",
+            color: "white",
+            borderRadius: "8px",
+            padding: "8px 16px",
+            fontSize: "14px",
+            fontWeight: "500",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            outline: "none",
+            border: "none",
+            boxShadow: "none",
           }}
         >
           <FiPlus size={16} />
-          {intl.formatMessage({ id: 'clients.newClient' })}
+          {intl.formatMessage({ id: "clients.newClient" })}
         </ButtonComponent>
       </div>
 
@@ -141,14 +141,16 @@ export function ClientsPage() {
       <div className="relative">
         <ClientsFilterToolbar
           totalCount={filteredClients.length}
-          dateValue={filters.date ?? ''}
-          statusValue={filters.status ?? ''}
-          searchValue={filters.search ?? ''}
+          dateValue={filters.date ?? ""}
+          statusValue={filters.status ?? ""}
+          searchValue={filters.search ?? ""}
           onDateChange={(value) => setFilters((f) => ({ ...f, date: value }))}
           onStatusChange={(value) =>
             setFilters((f) => ({ ...f, status: value }))
           }
-          onSearchChange={(value) => setFilters((f) => ({ ...f, search: value }))}
+          onSearchChange={(value) =>
+            setFilters((f) => ({ ...f, search: value }))
+          }
         />
       </div>
 
@@ -163,5 +165,5 @@ export function ClientsPage() {
         ))}
       </div>
     </div>
-  )
+  );
 }

@@ -6,7 +6,7 @@ export { ContactsPanel } from './components/ContactsPanel'
 export { NotesPanel } from './components/NotesPanel'
 export type { ClientDetail, ClientTag, Contact, Note } from './types'
 export { ClientForm } from './components/clientForm/ClientForm'
-export { ClientCard } from './components/ClientCard'
+export { ClientCard } from './components/cardList/ClientCard'
 export {
   ContactPreviewCard,
   type ContactPreviewCardProps,
@@ -15,8 +15,8 @@ export {
   PropertyAddressPreviewCard,
   type PropertyAddressPreviewCardProps,
 } from './components/previews/PropertyAddressPreviewCard'
-export { ClientsFilterToolbar } from './components/ClientsFilterToolbar'
-export { ClientsStatsRow } from './components/ClientsStatsRow'
+export { ClientsFilterToolbar } from './components/cardList/ClientsFilterToolbar'
+export { ClientsStatsRow } from './components/cardList/ClientsStatsRow'
 export type {
   AddressFormData,
   Client,

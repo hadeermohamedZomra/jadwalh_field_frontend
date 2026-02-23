@@ -185,6 +185,20 @@ body[dir="ltr"] {
     font-size: 14px !important;
   }
 
+  /* Checkbox: gap between checkbox and label */
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label{
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+    &[dir="rtl"] {
+      margin-right: 12px !important;
+      margin-left: 0px !important;
+    }
+    &[dir="ltr"] {
+      margin-left: 12px !important;
+      margin-right: 0px !important;
+    }
+  }
+
   /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border) */
   .filter-datepicker-wrapper .e-input-group,
   .filter-datepicker-wrapper .e-input-group.e-control-wrapper {
@@ -482,5 +496,16 @@ body[dir="ltr"] {
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:focus-within {
     outline: none !important;
     box-shadow: none !important;
+  }
+
+  /* Modal save button (AddContact, etc.) */
+  .contact-save-button {
+    background-color: #000 !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    padding: 0 16px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
   }
 }

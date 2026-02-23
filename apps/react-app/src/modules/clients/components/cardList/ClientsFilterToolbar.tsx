@@ -1,7 +1,7 @@
 import { useIntl } from 'react-intl'
 import { FilterSelect, FilterSearchInput, FilterDatePicker } from '@jadwalh-field/ui'
 import type { FilterSelectOption } from '@jadwalh-field/ui'
-import type { ClientStatus } from '../types'
+import type { ClientStatus } from '../../types'
 
 export interface ClientsFilterToolbarProps {
   totalCount: number
