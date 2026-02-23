@@ -1,5 +1,7 @@
 import type { StatusBadgeStatus } from '@jadwalh-field/ui'
 
+// ─── Client list types ────────────────────────────────────────────────────────
+
 export type ClientStatus = StatusBadgeStatus
 
 export type ClientTitle = '' | 'mr' | 'ms' | 'mrs' | 'miss' | 'dr'
@@ -101,4 +103,48 @@ export interface ClientsFilters {
   date?: string
   status?: ClientStatus | ''
   search?: string
+}
+
+// ─── Client detail types ──────────────────────────────────────────────────────
+
+export interface ClientTag {
+  id: string
+  label: string
+  color: string
+}
+
+export interface ClientDetail {
+  id: string
+  name: string
+  company: string
+  tags: ClientTag[]
+  createdAt: string
+}
+
+export interface Contact {
+  id: string
+  name: string
+  phone: string
+}
+
+export interface NoteImage {
+  id: string
+  url: string
+  name: string
+}
+
+export interface Note {
+  id: string
+  authorFirstName: string
+  authorLastName: string
+  authorAvatar?: string
+  createdAt: string
+  content: string
+  images?: NoteImage[]
+  linkedTo?: {
+    requests: boolean
+    quotes: boolean
+    jobs: boolean
+    invoices: boolean
+  }
 }

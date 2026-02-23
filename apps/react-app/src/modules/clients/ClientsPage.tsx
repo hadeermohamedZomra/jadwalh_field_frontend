@@ -94,7 +94,7 @@ export function ClientsPage() {
   }
 
   const handleClientClick = (client: Client) => {
-    navigate(`/clients/${client.id}/edit`)
+    navigate(`/clients/${client.id}`)
   }
 
   return (
