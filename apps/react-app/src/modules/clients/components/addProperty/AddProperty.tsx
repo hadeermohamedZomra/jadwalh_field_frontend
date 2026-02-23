@@ -93,45 +93,32 @@ export function AddPropertyModal({
   };
 
   return (
-    <>
-      <style>{`
-        .property-save-button {
-          background-color: #000 !important;
-          color: #fff !important;
-          border-radius: 4px !important;
-          padding: 0 12px !important;
-          height: 30px !important;
-          font-size: 14px !important;
-          text-transform: capitalize !important;      
-        }
-      `}</style>
-      <Modal
-        isOpen={isOpen}
-        onClose={onClose}
-        title={formatMessage({
-          id:
-            mode === "edit"
-              ? "clients.addProperty.editTitle"
-              : "clients.addProperty.addTitle",
-        })}
-        maxWidth="640px"
-        buttons={[
-          {
-            click: onClose,
-            buttonModel: {
-              content: formatMessage({ id: "settings.cancel" }),
-            },
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={formatMessage({
+        id:
+          mode === "edit"
+            ? "clients.addProperty.editTitle"
+            : "clients.addProperty.addTitle",
+      })}
+      maxWidth="640px"
+      buttons={[
+        {
+          click: onClose,
+          buttonModel: {
+            content: formatMessage({ id: "settings.cancel" }),
           },
-          {
-            click: handleSave,
-            buttonModel: {
-              isPrimary: true,
-              content: formatMessage({ id: "save" }),
-              cssClass: "property-save-button",
-            },
+        },
+        {
+          click: handleSave,
+          buttonModel: {
+            isPrimary: true,
+            content: formatMessage({ id: "save" }),
           },
-        ]}
-      >
+        },
+      ]}
+    >
         <form className="flex flex-col gap-5" onSubmit={handleSave}>
           <Controller
             name="title"
@@ -338,6 +325,5 @@ export function AddPropertyModal({
           </div>
         </form>
       </Modal>
-    </>
   );
 }

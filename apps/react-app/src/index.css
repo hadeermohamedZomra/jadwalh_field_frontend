@@ -118,6 +118,36 @@ body[dir="ltr"] {
     padding: 0 16px !important;
   }
 
+  /* Modal footer: non-primary (Cancel) – match SyncfusionButton outline/secondary */
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary) {
+    border: 0.5px solid rgba(60, 60, 67, 0.29) !important;
+    background: #ffffff !important;
+    color: #374151 !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+    font-family: inherit !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary):hover {
+    background: #f9fafb !important;
+  }
+
+  /* Modal footer: base for all buttons (match .syncfusion-btn-wrapper .e-btn) */
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn {
+    min-height: 34px !important;
+    outline: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus,
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus-visible {
+    outline: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+
   .syncfusion-btn-wrapper .e-btn.e-outline {
     @apply border border-[#D1D5DB] bg-white text-gray-700;
   }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { toast } from 'react-toastify'
 import { SwitchComponent } from '@syncfusion/ej2-react-buttons'
-import { Modal, SyncfusionButton } from '@jadwalh-field/ui'
+import { Modal } from '@jadwalh-field/ui'
 import type { CommunicationSettings } from '../../../types'
 
 interface CommunicationSettingsPopupProps {
@@ -18,7 +18,7 @@ export function CommunicationSettingsPopup({
   onSave,
   onClose,
 }: CommunicationSettingsPopupProps) {
-  const { formatMessage, locale } = useIntl()
+  const { formatMessage } = useIntl()
   const [localSettings, setLocalSettings] = useState<CommunicationSettings>(value)
 
   useEffect(() => {
@@ -34,6 +34,16 @@ export function CommunicationSettingsPopup({
 
   if (!isOpen) return null
 
+  const handleSave = () => {
+    if (!navigator.onLine) {
+      toast.error(formatMessage({ id: 'addClient.communicationSettingsOffline' }))
+      return
+    }
+    onSave(localSettings)
+    toast.success(formatMessage({ id: 'addClient.communicationSettingsSaved' }))
+    onClose()
+  }
+
   return (
     <Modal
       isOpen={isOpen}
@@ -41,6 +51,21 @@ export function CommunicationSettingsPopup({
       title={formatMessage({ id: 'addClient.communicationSettingsTitle' })}
       maxWidth="560px"
       closeButtonLabel={formatMessage({ id: 'addClient.modalClose' })}
+      buttons={[
+        {
+          click: onClose,
+          buttonModel: {
+            content: formatMessage({ id: 'settings.cancel' }),
+          },
+        },
+        {
+          click: handleSave,
+          buttonModel: {
+            isPrimary: true,
+            content: formatMessage({ id: 'settings.save' }),
+          },
+        },
+      ]}
     >
       <div className="flex flex-col gap-4">
         <p className="text-sm text-[#6B7280]">
@@ -138,30 +163,6 @@ export function CommunicationSettingsPopup({
             />
           </label>
         </div>
-      </div>
-
-      <div
-        className="flex justify-end gap-3 mt-6 pt-4 border-t border-[#E5E7EB]"
-        dir={locale === 'ar' ? 'rtl' : 'ltr'}
-      >
-        <SyncfusionButton variant="outline" type="button" onClick={onClose}>
-          {formatMessage({ id: 'settings.cancel' })}
-        </SyncfusionButton>
-        <SyncfusionButton
-          variant="primary"
-          type="button"
-          onClick={() => {
-            if (!navigator.onLine) {
-              toast.error(formatMessage({ id: 'addClient.communicationSettingsOffline' }))
-              return
-            }
-            onSave(localSettings)
-            toast.success(formatMessage({ id: 'addClient.communicationSettingsSaved' }))
-            onClose()
-          }}
-        >
-          {formatMessage({ id: 'settings.save' })}
-        </SyncfusionButton>
       </div>
     </Modal>
   )
