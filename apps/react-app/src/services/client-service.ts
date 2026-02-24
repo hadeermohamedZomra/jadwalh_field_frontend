@@ -242,61 +242,63 @@ export function useGetProfileData() {
   });
 }
 
-export function useAddContact(onError?: (error: any) => void, onSuccess?: () => void,) {
+export function useAddContact(onError?: (error: any) => void, onSuccess?: (data: Contact) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (dto: Contact) => clientService.addContact(dto),
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
-      onSuccess?.();
+      onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useEditContact(onError?: (error: any) => void, onSuccess?: () => void,) {
+export function useEditContact(onError?: (error: any) => void, onSuccess?: (data: Contact) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: Contact }) =>
       clientService.editContact(id, dto),
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
-      onSuccess?.();
+      onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useAddPropertyAddress(onError?: (error: any) => void, onSuccess?: () => void,) {
+export function useAddPropertyAddress(onError?: (error: any) => void, onSuccess?: (data: PropertyAddress) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (dto: PropertyAddress) => clientService.addPropertyAddress(dto),
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success(formatMessage({ id: "addPropertyAddress.propertyAddressAddedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["propertyAddresses"] });
+      onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
   });
 } 
 
-export function useEditPropertyAddress(onError?: (error: any) => void, onSuccess?: () => void,) {
+export function useEditPropertyAddress(onError?: (error: any) => void, onSuccess?: (data: PropertyAddress) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: PropertyAddress }) =>
       clientService.editPropertyAddress(id, dto),
-    onSuccess: () => {
+    onSuccess: (data) => {
       toast.success(formatMessage({ id: "editPropertyAddress.propertyAddressUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["propertyAddresses"] });
+      onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
   });

@@ -75,8 +75,11 @@ export function AddPropertyModal({
     (error: any) => {
       return handleApiFieldErrors(error);
     },
-    () => {
+    (data: PropertyAddress) => {
       onClose?.();
+      if (onSave) {
+        onSave(data as PropertyAddress);
+      }
     },
   );
 
@@ -84,8 +87,11 @@ export function AddPropertyModal({
     (error: any) => {
       return handleApiFieldErrors(error);
     },
-    () => {
-      onClose?.();
+    (data: PropertyAddress) => {
+      onClose();
+      if (onSave) {
+        onSave(data as PropertyAddress);
+      }
     },
   );
 

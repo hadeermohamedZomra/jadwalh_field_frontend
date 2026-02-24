@@ -122,7 +122,10 @@ export function AddContactModal({
     (error: any) => {
       return handleApiFieldErrors(error);
     },
-    () => {
+    (data: Contact) => {
+      if (onSave) {
+        onSave(data as Contact);
+      }
       onClose();
     },
   );
@@ -131,8 +134,11 @@ export function AddContactModal({
     (error: any) => {
       return handleApiFieldErrors(error);
     },
-    () => {
+    (data: Contact) => {
       onClose();
+      if (onSave) {
+        onSave(data as Contact);
+      }
     },
   );
 
