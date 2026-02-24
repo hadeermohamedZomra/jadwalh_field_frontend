@@ -49,14 +49,16 @@ export interface AddContactModalProps {
   onSave?: (data: Contact) => void;
   isEditMode?: boolean;
   initialValues?: Contact;
+  isSaveInFront?: boolean;
 }
 
 export function AddContactModal({
   isOpen,
   onClose,
+  isSaveInFront = false,
   onSave,
   isEditMode = false,
-  initialValues,
+  initialValues, 
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
@@ -75,7 +77,7 @@ export function AddContactModal({
       first_name: "",
       last_name: "",
       role: "",
-      phone_country_code: "+1",
+      phone_country_code: "",
       phone_national_number: "",
       email: "",
       outstanding_quote_follow_ups: false,
@@ -143,8 +145,8 @@ export function AddContactModal({
   );
 
   const handleSave = handleSubmit(async (data) => {
-    if (onSave) {
-      onSave(data as Contact);
+    if (isSaveInFront) {
+      onSave?.(data as Contact);
       return;
     }
     if (isEditMode) {
