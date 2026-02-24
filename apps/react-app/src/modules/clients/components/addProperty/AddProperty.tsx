@@ -13,10 +13,11 @@ import { setFormErrorsFromBackend } from "@/utils/form-errors";
 export interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave?: (data: PropertyAddress) => void;
+  onSave: (data: PropertyAddress) => void;
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   onValidateShortAddress?: (value: string) => Promise<boolean>;
+  isSaveInFront: boolean;
 }
 
 export function AddPropertyModal({
@@ -25,6 +26,7 @@ export function AddPropertyModal({
   onSave,
   isEditMode = false,
   initialValues,
+  isSaveInFront = false,
   onValidateShortAddress,
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
@@ -75,8 +77,11 @@ export function AddPropertyModal({
     (error: any) => {
       return handleApiFieldErrors(error);
     },
-    () => {
+    (data: PropertyAddress) => {
       onClose?.();
+      if (onSave) {
+        onSave(data as PropertyAddress);
+      }
     },
   );
 
@@ -84,16 +89,18 @@ export function AddPropertyModal({
     (error: any) => {
       return handleApiFieldErrors(error);
     },
-    () => {
-      onClose?.();
+    (data: PropertyAddress) => {
+      onClose();
+      onSave(data as PropertyAddress);
     },
   );
 
   const handleSave = handleSubmit((data) => {
-    if (onSave) {
+    if (isSaveInFront) {
       onSave(data as PropertyAddress);
       return;
     }
+
     if (isEditMode) {
       editPropertyAddress({
         id: initialValues?.id as number,
@@ -149,10 +156,9 @@ export function AddPropertyModal({
       isOpen={isOpen}
       onClose={onClose}
       title={formatMessage({
-        id:
-          isEditMode
-            ? "clients.addProperty.editTitle"
-            : "clients.addProperty.addTitle",
+        id: isEditMode
+          ? "clients.addProperty.editTitle"
+          : "clients.addProperty.addTitle",
       })}
       maxWidth="640px"
       buttons={[
