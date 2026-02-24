@@ -108,9 +108,8 @@ function mapContactResponse(contact: any): ClientContact {
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
-    is_billing_contact: mapBoolean(contact.is_billing_contact),
-    phone_code: contact.phone_country_code ?? getBrowserDialCode(),
-    phone_number: contact.phone_national_number ?? "",
+    phone_country_code: contact.phone_country_code ?? getBrowserDialCode(),
+    phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
     communication_settings: toCommunicationSettings(
       contact.communication_settings,
@@ -124,7 +123,7 @@ function mapAddressResponse(address: any): PropertyAddress {
     id: address.id,
     title: address.title ?? "",
     short_address: address.short_address ?? "",
-    street: address.street ?? "",
+    street1: address.street ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
   };
@@ -488,9 +487,8 @@ export function ClientForm() {
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",
-            is_billing_contact: data.billing_contact ?? false,
-            phone_code: data.phone_code ?? getBrowserDialCode(),
-            phone_number: data.phone_number ?? "",
+            phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+            phone_national_number: data.phone_national_number ?? "",
             email: data.email ?? "",
             communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
           };
@@ -507,7 +505,7 @@ export function ClientForm() {
             _localId: crypto.randomUUID(),
             title: data.title ?? "",
             short_address: data.short_address ?? "",
-            street_1: data.street_1 ?? "",
+            street1: data.street1 ?? "",
             city: data.city ?? "",
             province: data.province ?? "",
           };
