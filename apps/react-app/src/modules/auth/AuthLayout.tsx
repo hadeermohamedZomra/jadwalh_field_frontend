@@ -2,8 +2,9 @@ import { Outlet } from "react-router-dom";
 import { useEffect } from "react";
 import Cookies from "js-cookie";
 import { COOKIES_KEYS } from "@/constants/globalConstants";
-import { useDispatch } from "react-redux";
-import { setLang } from "@/store/lang.slice";
+import { useDispatch, useSelector } from "react-redux";
+import { getLangState, setLang } from "@/store/lang.slice";
+import { DropdownMenu } from "@jadwalh-field/ui";
 
 /**
  * Two-column auth layout matching Jadwalh main app.
@@ -13,10 +14,16 @@ import { setLang } from "@/store/lang.slice";
 export function AuthLayout() {
   const getLangSelected = Cookies.get(COOKIES_KEYS.Language);
   const dispatch = useDispatch();
-  console.log(getLangSelected);
+  const { lang } = useSelector(getLangState);
+  const isRTL = lang === "ar";
+
   useEffect(() => {
     dispatch(setLang({ lang: getLangSelected || "ar" }));
-  }, [getLangSelected]);
+  }, [getLangSelected, dispatch]);
+
+  const otherLang = lang === "en" ? "ar" : "en";
+  const currentLabel = lang === "en" ? "English" : "العربية";
+  const otherLabel = lang === "en" ? "العربية" : "English";
 
   return (
     <div className="min-h-screen bg-[#f4f4f4] flex flex-col">
@@ -24,6 +31,50 @@ export function AuthLayout() {
         <div className="flex flex-1 flex-col md:flex-row md:min-h-0">
           {/* Form column: logical start (left in LTR, right in RTL) */}
           <div className="flex-1 flex flex-col w-full md:max-w-[460px] md:min-w-0 bg-white md:rounded-tr-2xl md:rounded-tl-none rtl:md:rounded-tl-2xl rtl:md:rounded-tr-none overflow-y-auto overflow-x-hidden">
+            {/* Language switch at top: right for Arabic, left for English (start = right in RTL, left in LTR) */}
+            <div className="flex px-4 pt-4 md:px-10 md:pt-6 justify-start">
+              <DropdownMenu
+                className="shadow-none! border border-[#d1d5db] rounded"
+                trigger={
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 rounded border border-[#d1d5db] bg-[#f9fafb] px-3 py-2 text-sm font-medium text-gray-700 hover:bg-[#f3f4f6] focus:outline-none focus:ring-0 min-h-[34px]"
+                    aria-label={currentLabel}
+                  >
+                    {isRTL ? (
+                      <>
+                        <span aria-hidden>{currentLabel}</span>
+                        <svg className="h-4 w-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="h-4 w-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        </svg>
+                        <span aria-hidden>{currentLabel}</span>
+                      </>
+                    )}
+                  </button>
+                }
+                isRTL={isRTL}
+                width={108}
+              >
+                {(close) => (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch(setLang({ lang: otherLang }));
+                      close();
+                    }}
+                    className={`w-full cursor-pointer py-2.5 px-3 text-sm text-[#111827] hover:bg-gray-100 transition-colors whitespace-nowrap ${isRTL ? "text-right" : "text-left"}`}
+                  >
+                    {otherLabel}
+                  </button>
+                )}
+              </DropdownMenu>
+            </div>
             {/* Logo on mobile only */}
             <div className="flex justify-center py-6 md:hidden">
               <div className="text-xl font-semibold text-gray-800">Field</div>
