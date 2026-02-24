@@ -123,7 +123,7 @@ function mapAddressResponse(address: any): PropertyAddress {
     id: address.id,
     title: address.title ?? "",
     short_address: address.short_address ?? "",
-    street1: address.street ?? "",
+    street: address.street ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
   };
@@ -192,7 +192,7 @@ export function ClientForm() {
   const initialContactsRef = useRef<string>(serializeContacts([]));
   const initialAddressesRef = useRef<string>(serializeAddresses([]));
   const [isClientValidationPopupOpen, setIsClientValidationPopupOpen] =
-    useState(false);
+    useState(true);
 
   useEffect(() => {
     setLeadSources(leadSourcesResponse);
@@ -505,7 +505,7 @@ export function ClientForm() {
             _localId: crypto.randomUUID(),
             title: data.title ?? "",
             short_address: data.short_address ?? "",
-            street1: data.street1 ?? "",
+            street: data.street ?? "",
             city: data.city ?? "",
             province: data.province ?? "",
           };

@@ -39,7 +39,7 @@ export function ClientValidationPopup({
 
   return (
     <Modal
-      isOpen={true}
+      isOpen={isOpen}
       onClose={onClose}
       title={formatMessage({ id: "addClient.duplicatePopupTitle" })}
       maxWidth="520px"
