@@ -432,7 +432,7 @@ export interface PropertyAddressDto {
   id?: number
   title: string
   short_address: string
-  street_1: string
+  street: string
   city: string
   province: string
 }
@@ -473,9 +473,23 @@ export interface Timezone {
 
 
 export interface ProfileDataApi {
-  id: number
   full_name: string
   email: string
   company_name: string
   image_url: string | null
+}
+
+export interface Contact {
+  id?: number
+  title: string
+  first_name: string
+  last_name: string
+  role: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  job_closure_follow_ups: boolean
 }

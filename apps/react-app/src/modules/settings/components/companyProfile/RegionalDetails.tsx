@@ -8,23 +8,7 @@ import { useMediaQuery } from "usehooks-ts";
 import { useCountries } from "@/services/auth-service";
 import { useGetTimezone, useGetEnums } from "@/services/global-service";
 
-const dateFormatOptions = [
-  { value: "MMM D, YYYY", text: "Jan 31, 2026" },
-  { value: "DD/MM/YYYY", text: "31/01/2026" },
-  { value: "YYYY-MM-DD", text: "2026-01-31" },
-  { value: "MM/DD/YYYY", text: "01/31/2026" },
-];
 
-const timeFormatOptions = [
-  { value: "12", text: "12 Hour (1:30PM)" },
-  { value: "24", text: "24 Hour (13:30)" },
-];
-
-const firstDayOptions = [
-  { value: "0", text: "Sunday" },
-  { value: "1", text: "Monday" },
-  { value: "6", text: "Saturday" },
-];
 
 interface RegionalDetailsProps {
   formErrors: FormErrors;

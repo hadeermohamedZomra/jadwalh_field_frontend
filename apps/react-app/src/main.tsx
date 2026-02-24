@@ -6,6 +6,14 @@ import './index.css'
 import { router } from './routes'
 import { Providers } from './providers'
 
+const storedLang = typeof window !== 'undefined' ? localStorage.getItem('lang') : null
+if (typeof document !== 'undefined' && storedLang) {
+  const dir = storedLang === 'ar' ? 'rtl' : 'ltr'
+  document.documentElement.dir = dir
+  document.documentElement.lang = storedLang
+  document.body.dir = dir
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Providers>

@@ -1,4 +1,9 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet } from "react-router-dom";
+import { useEffect } from "react";
+import Cookies from "js-cookie";
+import { COOKIES_KEYS } from "@/constants/globalConstants";
+import { useDispatch } from "react-redux";
+import { setLang } from "@/store/lang.slice";
 
 /**
  * Two-column auth layout matching Jadwalh main app.
@@ -6,6 +11,13 @@ import { Outlet } from 'react-router-dom'
  * Single column on mobile with logo above form.
  */
 export function AuthLayout() {
+  const getLangSelected = Cookies.get(COOKIES_KEYS.Language);
+  const dispatch = useDispatch();
+  console.log(getLangSelected);
+  useEffect(() => {
+    dispatch(setLang({ lang: getLangSelected || "ar" }));
+  }, [getLangSelected]);
+
   return (
     <div className="min-h-screen bg-[#f4f4f4] flex flex-col">
       <main className="flex-1 flex flex-col md:min-h-[90vh] md:bg-[#e6e6e6]">
@@ -37,5 +49,5 @@ export function AuthLayout() {
         </div>
       </main>
     </div>
-  )
+  );
 }

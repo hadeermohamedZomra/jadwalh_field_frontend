@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   Modal,
   SyncfusionButton,
@@ -11,14 +12,19 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
-import { setValue } from "@syncfusion/ej2-base";
+import { useGetEnums } from "@/services/global-service";
+import { useMediaQuery } from "usehooks-ts";
+import { useAddContact, useEditContact } from "@/services/client-service";
+import type { Contact } from "@/services/types";
+import { setFormErrorsFromBackend } from "@/utils/form-errors";
 
 interface ToggleRowProps {
   label: string;
   defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
 }
 
-function ToggleRow({ label, defaultChecked = true }: ToggleRowProps) {
+function ToggleRow({ label, defaultChecked = true, onChange }: ToggleRowProps) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span className="text-sm text-gray-700">{label}</span>
@@ -27,6 +33,7 @@ function ToggleRow({ label, defaultChecked = true }: ToggleRowProps) {
           type="checkbox"
           className="sr-only peer"
           defaultChecked={defaultChecked}
+          onChange={(e) => onChange?.(e.target.checked)}
         />
         <div className="relative h-6 w-11 rounded-full bg-gray-200 transition-colors peer-checked:bg-indigo-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500/40">
           <div className="absolute left-[2px] top-0.5 h-5 w-5 rounded-full border border-gray-300 bg-white transition-transform peer-checked:translate-x-full peer-checked:border-white" />
@@ -39,47 +46,110 @@ function ToggleRow({ label, defaultChecked = true }: ToggleRowProps) {
 export interface AddContactModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave?: (data: AddContactFormValues) => void;
-}
-
-interface AddContactFormValues {
-  title: string;
-  first_name: string;
-  last_name: string;
-  role: string;
-  billing_contact: boolean;
-  phone_code: string;
-  phone_number: string;
-  email: string;
+  onSave?: (data: Contact) => void;
+  isEditMode?: boolean;
+  initialValues?: Contact;
 }
 
 export function AddContactModal({
   isOpen,
   onClose,
   onSave,
+  isEditMode = false,
+  initialValues,
 }: AddContactModalProps) {
-  const intl = useIntl();
   const { formatMessage } = useIntl();
+  const enums: any = useGetEnums();
+  const isMobile = useMediaQuery("(max-width: 768px)");
   const {
     control,
     clearErrors,
+    setError,
     setValue,
+    reset,
     handleSubmit,
     formState: { errors },
-  } = useForm<AddContactFormValues>({
+  } = useForm<Contact>({
     defaultValues: {
       title: "no_title",
       first_name: "",
       last_name: "",
       role: "",
-      billing_contact: false,
-      phone_code: "+1",
-      phone_number: "",
+      phone_country_code: "+1",
+      phone_national_number: "",
       email: "",
+      outstanding_quote_follow_ups: false,
+      overdue_invoice_follow_ups: false,
+      upcoming_assessment_or_visit_reminders: false,
+      job_closure_follow_ups: false,
     },
   });
 
-  const handleSave = handleSubmit((data) => onSave?.(data));
+  const scrollToFirstError = () => {
+    setTimeout(() => {
+      document
+        .querySelector(
+          ".syncfusion-input-has-error, .syncfusion-select-has-error",
+        )
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
+
+  useEffect(() => {
+    if (initialValues) {
+      reset(initialValues);
+    }
+  }, [initialValues]);
+
+  const handleApiFieldErrors = (error: unknown) => {
+    const applied = setFormErrorsFromBackend<Contact>({
+      error,
+      setError,
+      fieldMap: {
+        title: "title",
+        first_name: "first_name",
+        last_name: "last_name",
+        role: "role",
+        email: "email",
+        phone_country_code: "phone_country_code",
+        phone_national_number: "phone_national_number",
+      },
+    });
+    if (applied) scrollToFirstError();
+  };
+
+  const { mutateAsync: addContact } = useAddContact(
+    (error: any) => {
+      return handleApiFieldErrors(error);
+    },
+    () => {
+      onClose();
+    },
+  );
+
+  const { mutateAsync: editContact } = useEditContact(
+    (error: any) => {
+      return handleApiFieldErrors(error);
+    },
+    () => {
+      onClose();
+    },
+  );
+
+  const handleSave = handleSubmit(async (data) => {
+    if (onSave) {
+      onSave(data as Contact);
+      return;
+    }
+    if (isEditMode) {
+      await editContact({
+        id: initialValues?.id as number,
+        dto: data as Contact,
+      });
+    } else {
+      await addContact(data as Contact);
+    }
+  });
 
   return (
     <>
@@ -114,7 +184,9 @@ export function AddContactModal({
                   value ? true : formatMessage({ id: "validation.select" }),
               }}
               render={({ field }) => (
-                <div className="flex flex-col gap-1">
+                <div
+                  className={`flex flex-col gap-1 ${!isMobile ? "w-[117px]" : "w-full"}`}
+                >
                   <SyncfusionSelect
                     label={formatMessage({
                       id: "clients.addContact.titleLabel",
@@ -122,44 +194,17 @@ export function AddContactModal({
                     placeholder={formatMessage({
                       id: "clients.addContact.titleNone",
                     })}
-                    dataSource={[
-                      {
-                        value: "no_title",
-                        text: formatMessage({
-                          id: "clients.addContact.titleNone",
-                        }),
-                      },
-                      {
-                        value: "mr",
-                        text: formatMessage({
-                          id: "clients.addContact.titleMr",
-                        }),
-                      },
-                      {
-                        value: "ms",
-                        text: formatMessage({
-                          id: "clients.addContact.titleMs",
-                        }),
-                      },
-                      {
-                        value: "mrs",
-                        text: formatMessage({
-                          id: "clients.addContact.titleMrs",
-                        }),
-                      },
-                      {
-                        value: "miss",
-                        text: formatMessage({
-                          id: "clients.addContact.titleMiss",
-                        }),
-                      },
-                      {
-                        value: "dr",
-                        text: formatMessage({
-                          id: "clients.addContact.titleDr",
-                        }),
-                      },
-                    ]}
+                    dataSource={
+                      typeof enums?.title_enums === "object" &&
+                      enums.title_enums !== null
+                        ? Object.entries(enums.title_enums).map(
+                            ([text, value]) => ({
+                              value: value as string,
+                              text: text as string,
+                            }),
+                          )
+                        : []
+                    }
                     value={field.value ?? "no_title"}
                     change={(e: { value?: string }) =>
                       field.onChange(
@@ -208,7 +253,7 @@ export function AddContactModal({
                   <ErrorMessage
                     errors={errors}
                     name="first_name"
-                    render={({ message }) => (  
+                    render={({ message }) => (
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
@@ -283,7 +328,7 @@ export function AddContactModal({
               </div>
             )}
           />
-          <Controller
+          {/* <Controller
             name="billing_contact"
             control={control}
             render={({ field }) => (
@@ -301,7 +346,7 @@ export function AddContactModal({
                 />
               </div>
             )}
-          />
+          /> */}
 
           <div className="border-b border-[#E5E7EB]" />
 
@@ -311,11 +356,11 @@ export function AddContactModal({
             </h3>
             <div className="flex flex-col gap-1">
               <Controller
-                name="phone_code"
+                name="phone_country_code"
                 control={control}
                 render={({ field: codeField }) => (
                   <Controller
-                    name="phone_number"
+                    name="phone_national_number"
                     control={control}
                     rules={{
                       required: formatMessage({
@@ -332,8 +377,10 @@ export function AddContactModal({
                         numberPlaceholder={formatMessage({
                           id: "auth.mobileNumber",
                         })}
-                        onNumberFocus={() => clearErrors("phone_number")}
-                        error={!!errors.phone_number}
+                        onNumberFocus={() =>
+                          clearErrors("phone_national_number")
+                        }
+                        error={!!errors.phone_national_number}
                       />
                     )}
                   />
@@ -341,7 +388,7 @@ export function AddContactModal({
               />
               <ErrorMessage
                 errors={errors}
-                name="phone_number"
+                name="phone_national_number"
                 render={({ message }) => (
                   <FieldErrorMessage message={message} className="mt-1" />
                 )}
@@ -401,6 +448,9 @@ export function AddContactModal({
             <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
               <div className="flex flex-col gap-4">
                 <ToggleRow
+                  onChange={(checked) =>
+                    setValue("outstanding_quote_follow_ups", checked)
+                  }
                   label={formatMessage({
                     id: "clients.addContact.outstandingQuote",
                   })}
@@ -411,6 +461,9 @@ export function AddContactModal({
                     id: "clients.addContact.overdueInvoice",
                   })}
                   defaultChecked
+                  onChange={(checked) =>
+                    setValue("overdue_invoice_follow_ups", checked)
+                  }
                 />
               </div>
             </div>
@@ -433,12 +486,18 @@ export function AddContactModal({
                   label={formatMessage({
                     id: "clients.addContact.assessmentReminders",
                   })}
+                  onChange={(checked) =>
+                    setValue("upcoming_assessment_or_visit_reminders", checked)
+                  }
                   defaultChecked
                 />
                 <ToggleRow
                   label={formatMessage({
                     id: "clients.addContact.jobClosure",
                   })}
+                  onChange={(checked) =>
+                    setValue("job_closure_follow_ups", checked)
+                  }
                   defaultChecked
                 />
               </div>

@@ -1,16 +1,18 @@
-import React, { useState } from "react";
-import { FiSearch, FiShield } from "react-icons/fi";
+import React, { useEffect, useState } from "react";
+import { FiSearch } from "react-icons/fi";
 import { RxAvatar } from "react-icons/rx";
 import { HiOutlineMenu } from "react-icons/hi";
 import { GoBell } from "react-icons/go";
 import { BsInfoCircle } from "react-icons/bs";
 import { useIntl } from "react-intl";
-import { useLocale } from "../hooks/useLocale";
 import { useMediaQuery } from "usehooks-ts";
+import { useDispatch, useSelector } from "react-redux";
+import { getLangState, setLang } from "@/store/lang.slice";
 import { DropdownMenu } from "@jadwalh-field/ui";
+import Logo from "@/assets/svg/logo.svg?react";
 import { useNavigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
-import Logo from "@/assets/svg/logo.svg?react";
+import { getProfileData, setProfile } from "@/store/profile.slice";
 
 export interface HeaderProps {
   onSearch?: (query: string) => void;
@@ -32,13 +34,19 @@ export function Header({
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const intl = useIntl();
-  const { locale, changeLocale } = useLocale();
+  const { lang } = useSelector(getLangState);
   const isRTL = intl.locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1024px)");
   const { data: profileData } = useGetProfileData();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const profile = useSelector(getProfileData);
 
-  console.log(profileData);
+  useEffect(() => {
+    if (profileData) {
+      dispatch(setProfile(profileData));
+    }
+  }, [profileData]);
 
   const getInitials = (name: string) => {
     return name
@@ -189,7 +197,7 @@ export function Header({
 
                 <button
                   onClick={() => {
-                    changeLocale(locale === "en" ? "ar" : "en");
+                    dispatch(setLang({ lang: lang === "en" ? "ar" : "en" }));
                     close();
                   }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"
