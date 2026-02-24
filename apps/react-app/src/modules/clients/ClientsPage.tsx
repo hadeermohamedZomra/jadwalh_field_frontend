@@ -1,106 +1,123 @@
-import { useState, useMemo } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { FiPlus } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import { useSelector } from "react-redux";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar";
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
 import { ClientCard } from "./components/cardList/ClientCard";
 import type { Client, ClientsFilters } from "./types";
-import { useNavigate } from "react-router-dom";
+import { useGetClientsInfinite } from "@/services/client-service";
+import { getEnumsData } from "@/store/enums.slice";
+import type { FilterSelectOption } from "@jadwalh-field/ui";
+import { mapClientListItemToClient } from "./utils/clientListMapper";
 
-const MOCK_CLIENTS: Client[] = [
-  {
-    id: "1",
-    name: "Alice Johnson",
-    subtitle: "Sales holdings",
-    status: "lead",
-    lastActiveAt: "2024-05-01",
-    lastActivityLabel: "1 Minute ago",
-    addressCount: 3,
-  },
-  {
-    id: "2",
-    name: "Bob Smith",
-    subtitle: "Property management",
-    status: "client",
-    lastActiveAt: "2024-05-02",
-    lastActivityLabel: "2 Hours ago",
-    addressCount: 1,
-  },
-  {
-    id: "3",
-    name: "Carol Williams",
-    subtitle: "Retail",
-    status: "archived",
-    lastActiveAt: "2024-04-15",
-    lastActivityLabel: "2 Weeks ago",
-    addressCount: 2,
-  },
-  {
-    id: "4",
-    name: "David Brown",
-    subtitle: "Construction",
-    status: "lead",
-    lastActiveAt: "2024-05-03",
-    lastActivityLabel: "5 Minutes ago",
-    addressCount: 4,
-  },
-  {
-    id: "5",
-    name: "Eve Davis",
-    subtitle: "Landscaping",
-    status: "client",
-    lastActiveAt: "2024-05-01",
-    lastActivityLabel: "1 Day ago",
-    addressCount: 1,
-  },
-  {
-    id: "6",
-    name: "Frank Miller",
-    subtitle: "Maintenance",
-    status: "client",
-    lastActiveAt: "2024-04-28",
-    lastActivityLabel: "3 Days ago",
-    addressCount: 2,
-  },
+const SEARCH_PARAM_SEARCH = "search";
+const SEARCH_PARAM_DATE = "date";
+const SEARCH_PARAM_STATUS = "status";
+
+const DEFAULT_STATUS_OPTIONS: FilterSelectOption[] = [
+  { value: "", label: "All" },
+  { value: "1", label: "Lead" },
+  { value: "2", label: "Active" },
+  { value: "3", label: "Archived" },
 ];
 
 export function ClientsPage() {
-  const intl = useIntl()
-  const navigate = useNavigate()
-  const [filters, setFilters] = useState<ClientsFilters>({})
-  const [clients] = useState<Client[]>(MOCK_CLIENTS)
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const filteredClients = useMemo(() => {
-    return clients.filter((c) => {
-      if (filters.search?.trim()) {
-        const q = filters.search.toLowerCase();
-        if (
-          !c.name.toLowerCase().includes(q) &&
-          !c.subtitle?.toLowerCase().includes(q)
-        ) {
-          return false;
-        }
-      }
-      if (filters.status) {
-        if (c.status !== filters.status) return false;
-      }
-      return true;
-    });
-  }, [clients, filters.search, filters.status]);
+  const filters: ClientsFilters = useMemo(() => ({
+    search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
+    date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
+    status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
+  }), [searchParams]);
+
+  const paramByFilterKey: Record<keyof ClientsFilters, string> = useMemo(
+    () => ({
+      search: SEARCH_PARAM_SEARCH,
+      date: SEARCH_PARAM_DATE,
+      status: SEARCH_PARAM_STATUS,
+    }),
+    []
+  );
+
+  const updateFilter = (key: keyof ClientsFilters, value: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      const param = paramByFilterKey[key];
+      if (value === undefined || value === "") next.delete(param);
+      else next.set(param, value);
+      return next;
+    }, { replace: true });
+  };
+
+  const enumsData = useSelector(getEnumsData);
+  const statusOptions: FilterSelectOption[] = useMemo(() => {
+    const raw = enumsData?.enums?.client_status_enums;
+    if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_STATUS_OPTIONS;
+    return [{ value: "", label: intl.formatMessage({ id: "clients.statusAll" }) }, ...raw];
+  }, [enumsData?.enums?.client_status_enums, intl]);
+
+  const apiParams = useMemo(() => {
+    const status =
+      filters.status !== undefined && filters.status !== ""
+        ? [Number(filters.status)]
+        : undefined;
+    if (status !== undefined && Number.isNaN(status[0])) return {};
+    return {
+      search: filters.search?.trim() || undefined,
+      date: filters.date || undefined,
+      status,
+    };
+  }, [filters.search, filters.date, filters.status]);
+
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    isError,
+  } = useGetClientsInfinite(apiParams);
+
+  const clients: Client[] = useMemo(() => {
+    if (!data?.pages) return [];
+    return data.pages.flatMap((page) =>
+      page.data.map(mapClientListItemToClient)
+    );
+  }, [data?.pages]);
+
+  const stats = data?.pages?.[0]?.stats;
+  const totalCount = data?.pages?.[0]?.meta?.total ?? clients.length;
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) fetchNextPage();
+      },
+      { rootMargin: "100px", threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const handleNewClient = () => {
-    navigate('/clients/new')
-  }
+    navigate("/clients/new");
+  };
 
   const handleClientClick = (client: Client) => {
-    navigate(`/clients/${client.id}`)
-  }
+    navigate(`/clients/${client.id}`);
+  };
 
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
-      {/* Page header */}
-      <div className="relative flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
+      <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
         <h1 className="text-2xl font-bold text-gray-900">
           {intl.formatMessage({ id: "clients.title" })}
         </h1>
@@ -127,43 +144,52 @@ export function ClientsPage() {
         </ButtonComponent>
       </div>
 
-      {/* Stats row */}
       <ClientsStatsRow
-        newLeadsCount={244}
-        newClientsCount={21}
-        totalNewClientsCount={43}
-        newLeadsChange="+2%"
-        newClientsChange="+2%"
-        totalNewClientsChange="+2%"
+        newLeadsCount={stats?.lead ?? 0}
+        newClientsCount={stats?.not_lead ?? 0}
+        totalNewClientsCount={stats?.all ?? 0}
       />
 
-      {/* Filter toolbar */}
       <div className="relative">
         <ClientsFilterToolbar
-          totalCount={filteredClients.length}
+          totalCount={totalCount}
           dateValue={filters.date ?? ""}
           statusValue={filters.status ?? ""}
           searchValue={filters.search ?? ""}
-          onDateChange={(value) => setFilters((f) => ({ ...f, date: value }))}
-          onStatusChange={(value) =>
-            setFilters((f) => ({ ...f, status: value }))
-          }
-          onSearchChange={(value) =>
-            setFilters((f) => ({ ...f, search: value }))
-          }
+          statusOptions={statusOptions}
+          onDateChange={(value) => updateFilter("date", value)}
+          onStatusChange={(value) => updateFilter("status", value)}
+          onSearchChange={(value) => updateFilter("search", value)}
         />
       </div>
 
-      {/* Client cards */}
-      <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
-        {filteredClients.map((client) => (
-          <ClientCard
-            key={client.id}
-            client={client}
-            onClick={handleClientClick}
-          />
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "loading" })}
+        </div>
+      ) : isError ? (
+        <div className="px-4 py-8 text-center text-sm text-red-600">
+          {intl.formatMessage({ id: "auth.errorGeneric" })}
+        </div>
+      ) : (
+        <>
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
+            {clients.map((client) => (
+              <ClientCard
+                key={client.id}
+                client={client}
+                onClick={handleClientClick}
+              />
+            ))}
+          </div>
+          <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+          {isFetchingNextPage && (
+            <div className="py-4 text-center text-sm text-[#6B7280]">
+              {intl.formatMessage({ id: "loading" })}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

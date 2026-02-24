@@ -17,10 +17,11 @@ export function createAxiosInstance(config: AxiosInstanceConfig): AxiosInstance 
     baseURL: config.baseURL,
   })
 
+  // Attach auth token by default to any request when it exists
   instance.interceptors.request.use((requestConfig: InternalAxiosRequestConfig) => {
     const token = getAuthToken()
     if (token) {
-      requestConfig.headers['Authorization'] = `Bearer ${token}`
+      requestConfig.headers.set('Authorization', `Bearer ${token}`)
     }
     requestConfig.headers['Access-Control-Allow-Credentials'] = 'true'
     requestConfig.headers['Access-Control-Allow-Origin'] = '*'
