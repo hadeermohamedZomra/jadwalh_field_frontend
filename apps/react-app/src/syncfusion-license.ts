@@ -5,4 +5,4 @@
  */
 import { registerLicense } from '@syncfusion/ej2-base'
 
-registerLicense('Ngo9BigBOggjHTQxAR8/V1JGaF5cXGpCf1FpRmJGdld5fUVHYVZUTXxaS00DNHVRdkdlWX1cc3RTRGVdVkxzX0dWYEs=')
+registerLicense('Ngo9BigBOggjHTQxAR8/V1JGaF5cXGpCfUxwWmFZfVhgd19FZ1ZSRmYuP1ZhSXxVdkdhXX9YdXFRQGZcWUV9XEA=')
