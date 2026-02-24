@@ -1,6 +1,6 @@
 import { IntlProvider } from 'react-intl'
 import type { ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import enMessages from '../messages/en.json'
 import arMessages from '../messages/ar.json'
 import { setDayjsLocale } from '../utils/date'
@@ -21,13 +21,13 @@ interface AppIntlProviderProps {
 
 export function AppIntlProvider({ children, locale: propLocale }: AppIntlProviderProps) {
   // Get locale from localStorage or use prop or default
-  const storedLocale = typeof window !== 'undefined' ? localStorage.getItem('locale') : null
+  const storedLocale = typeof window !== 'undefined' ? localStorage.getItem('lang') : null
   const locale = propLocale || storedLocale || defaultLocale
   const localeMessages = messages[locale as keyof typeof messages] || messages.en
   const isRTL = locale === 'ar'
 
   // Sync dayjs locale with app locale and set document direction
-  useEffect(() => {
+  useLayoutEffect(() => {
     setDayjsLocale(locale as 'en' | 'ar')
     // Set HTML and body dir attribute for RTL support
     if (typeof document !== 'undefined') {
@@ -35,6 +35,7 @@ export function AppIntlProvider({ children, locale: propLocale }: AppIntlProvide
       document.documentElement.dir = dir
       document.documentElement.lang = locale
       document.body.dir = dir
+      localStorage.setItem('lang', locale)
       // Also set on root element
       const root = document.getElementById('root')
       if (root) {

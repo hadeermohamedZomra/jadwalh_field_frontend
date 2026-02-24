@@ -32,7 +32,7 @@ export interface PropertyAddress {
   id?: number
   title: string
   short_address: string
-  street_1: string
+  street: string
   city: string
   province: string
 }

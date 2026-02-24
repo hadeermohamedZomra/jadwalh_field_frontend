@@ -123,7 +123,7 @@ function mapAddressResponse(address: any): PropertyAddress {
     id: address.id,
     title: address.title ?? "",
     short_address: address.short_address ?? "",
-    street_1: address.street_1 ?? "",
+    street: address.street ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
   };

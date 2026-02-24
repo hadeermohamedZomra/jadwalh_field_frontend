@@ -8,6 +8,8 @@ import registrationReducer, {
 } from './registration.slice'
 import enumsReducer from './enums.slice'
 import authReducer from './auth.slice'
+import langReducer from './lang.slice'
+import profileReducer from './profile.slice'
 
 const registrationPreload = (() => {
   const loaded = loadRegistrationFromStorage()
@@ -29,6 +31,8 @@ export const store = configureStore({
     registration: registrationReducer,
     enumsData: enumsReducer,
     auth: authReducer,
+    lang: langReducer,
+    profile: profileReducer,
   },
   preloadedState: { ...registrationPreload, ...authPreload },
   middleware: (getDefaultMiddleware) =>
