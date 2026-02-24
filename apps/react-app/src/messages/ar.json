@@ -497,7 +497,11 @@
   "addClient.overdueInvoiceFollowups": "Ù…ØªØ§Ø¨Ø¹Ø© Ø§Ù„ÙÙˆØ§ØªÙŠØ± Ø§Ù„Ù…ØªØ£Ø®Ø±Ø©",
   "addClient.upcomingAssessmentOrVisitReminders": "ØªØ°ÙƒÙŠØ±Ø§Øª Ø§Ù„ØªÙ‚ÙŠÙŠÙ… Ø£Ùˆ Ø§Ù„Ø²ÙŠØ§Ø±Ø© Ø§Ù„Ù‚Ø§Ø¯Ù…Ø©",
   "addClient.jobClosureFollowups": "Ù…ØªØ§Ø¨Ø¹Ø© Ø¥ØºÙ„Ø§Ù‚ Ø§Ù„Ù…Ù‡Ø§Ù…",
-  "addClient.modalClose": "Ø¥ØºÙ„Ø§Ù‚",
+  "addClient.modalClose": "Ø¥ØºÙ„Ø§Ù‚",  "addClient.duplicatePopupTitle": "Possible duplicate client Úãíá ãßÑÑ",
+  "addClient.duplicatePopupDescription": "You have existing clients with a similar first and last name, company name, email, or phone number. áÏíß ÚãáÇÁ ÍÇáíæä íÍãáæä ÇÓãğÇ ÃæáğÇ æÇÓã ÚÇÆáÉ ãÔÇÈåíä¡ Ãæ ÇÓã ÔÑßÉ ãÔÇÈå¡ Ãæ ÈÑíÏğÇ ÅáßÊÑæäíğÇ ãÔÇÈåğÇ¡ Çæ ÑŞã åÇÊİ ãÔÇÈåÇğ",
+  "addClient.duplicateClientCardLabel": "İÊÍ ÇáÚãíá {name}",
+  "addClient.duplicateCancel": "ÅáÛÇÁ",
+  "addClient.duplicateSaveAnyway": "ÍİÙ Úáì Ãí ÍÇá",
   "addClient.communicationSettingsSaved": "ØªÙ… ØªØ­Ø¯ÙŠØ« Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„ØªÙˆØ§ØµÙ„",
   "addClient.communicationSettingsOffline": "Ø£Ù†Øª ØºÙŠØ± Ù…ØªØµÙ„ Ø¨Ø§Ù„Ø¥Ù†ØªØ±Ù†Øª. ÙŠØ±Ø¬Ù‰ Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø§ØªØµØ§Ù„ ÙˆØ§Ù„Ù…Ø­Ø§ÙˆÙ„Ø© Ù…Ø±Ø© Ø£Ø®Ø±Ù‰.",
   "addClient.createLeadSourceTitle": "Ø¥Ù†Ø´Ø§Ø¡ Ù…ØµØ¯Ø± Ø¹Ù…ÙŠÙ„",
@@ -545,3 +549,4 @@
   "addClient.street1LabelCompact": "Ø§Ù„Ø´Ø§Ø±Ø¹1",
   "addClient.billingContact": "ØªØ¹ÙŠÙŠÙ† ÙƒØ¬Ù‡Ø© Ø§ØªØµØ§Ù„ Ù„Ù„ÙÙˆØ§ØªÙŠØ±"
 }
+

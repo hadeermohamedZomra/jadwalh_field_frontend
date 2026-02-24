@@ -35,6 +35,7 @@ import { buildAddDto, buildEditDto } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import "./clientForm.css";
+import { ClientValidationPopup } from "./popups/ClientValidationPopup";
 
 type DeleteTarget =
   | { type: "contact"; item: ClientContact }
@@ -184,12 +185,15 @@ export function ClientForm() {
   const [contacts, setContacts] = useState<ClientContact[]>([]);
   const [addresses, setAddresses] = useState<PropertyAddress[]>([]);
   const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false);
-  const [isCommunicationSettingsOpen, setIsCommunicationSettingsOpen] = useState(false);
+  const [isCommunicationSettingsOpen, setIsCommunicationSettingsOpen] =
+    useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
 
   const initialContactsRef = useRef<string>(serializeContacts([]));
   const initialAddressesRef = useRef<string>(serializeAddresses([]));
+  const [isClientValidationPopupOpen, setIsClientValidationPopupOpen] =
+    useState(false);
 
   useEffect(() => {
     setLeadSources(leadSourcesResponse);
@@ -350,7 +354,9 @@ export function ClientForm() {
             >
               <CommunicationSection
                 leadSources={leadSources}
-                onOpenCommunicationSettings={() => setIsCommunicationSettingsOpen(true)}
+                onOpenCommunicationSettings={() =>
+                  setIsCommunicationSettingsOpen(true)
+                }
                 onOpenCreateLeadSource={() => setIsCreateLeadSourceOpen(true)}
               />
             </div>
@@ -417,8 +423,8 @@ export function ClientForm() {
         message={formatMessage({
           id:
             deleteTarget?.type === "contact"
-            ? "addClient.deleteContactMessage"
-            : "addClient.deleteAddressMessage",
+              ? "addClient.deleteContactMessage"
+              : "addClient.deleteAddressMessage",
         })}
         cancelLabel={formatMessage({ id: "settings.cancel" })}
         confirmLabel={formatMessage({ id: "addClient.yes" })}
@@ -507,6 +513,23 @@ export function ClientForm() {
           };
           setAddresses((prev) => [...prev, address]);
           setIsAddAddressModalOpen(false);
+        }}
+        isSaveInFront={true}
+      />
+      <ClientValidationPopup
+        isOpen={isClientValidationPopupOpen}
+        onClose={() => setIsClientValidationPopupOpen(false)}
+        clients={[
+          {
+            id: "1",
+            name: "John Doe",
+            email: "john.doe@example.com",
+            phone: "1234567890",
+          },
+        ]}
+        onSaveAnyway={() => {
+          handleSubmit(onSubmit, scrollToFirstError)();
+          setIsClientValidationPopupOpen(false);
         }}
       />
     </FormProvider>
