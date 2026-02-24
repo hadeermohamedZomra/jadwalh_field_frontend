@@ -176,6 +176,20 @@ export function ClientForm() {
   const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
   const [isAddContactModalOpen, setIsAddContactModalOpen] = useState(false);
   const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
+  const [duplicateClients, setDuplicateClients] = useState<any[]>([
+    {
+      id: "1",
+      name: "John Doe",
+      email: "john.doe@example.com",
+      phone: "1234567890",
+    },
+    {
+      id: "2",
+      name: "Jane Doe",
+      email: "jane.doe@example.com",
+      phone: "1234567890",
+    },
+  ]);
 
   const addClientMutation = useAddClient();
   const editClientMutation = useEditClient();
@@ -192,7 +206,7 @@ export function ClientForm() {
   const initialContactsRef = useRef<string>(serializeContacts([]));
   const initialAddressesRef = useRef<string>(serializeAddresses([]));
   const [isClientValidationPopupOpen, setIsClientValidationPopupOpen] =
-    useState(true);
+    useState(false);
 
   useEffect(() => {
     setLeadSources(leadSourcesResponse);
@@ -282,7 +296,14 @@ export function ClientForm() {
       editClientMutation.mutate(
         { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
         {
-          onSuccess: () => navigate("/clients"),
+          onSuccess: (response) => {
+            if (response.data.clients.length > 0) {
+              setDuplicateClients(response.data.clients);
+              setIsClientValidationPopupOpen(true);
+            } else {
+              navigate("/clients");
+            }
+          },
           onError: handleApiFieldErrors,
         },
       );
@@ -517,14 +538,7 @@ export function ClientForm() {
       <ClientValidationPopup
         isOpen={isClientValidationPopupOpen}
         onClose={() => setIsClientValidationPopupOpen(false)}
-        clients={[
-          {
-            id: "1",
-            name: "John Doe",
-            email: "john.doe@example.com",
-            phone: "1234567890",
-          },
-        ]}
+        clients={duplicateClients}
         onSaveAnyway={() => {
           handleSubmit(onSubmit, scrollToFirstError)();
           setIsClientValidationPopupOpen(false);

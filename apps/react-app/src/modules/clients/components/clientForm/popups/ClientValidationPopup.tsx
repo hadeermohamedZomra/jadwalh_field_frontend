@@ -68,19 +68,9 @@ export function ClientValidationPopup({
         <ul className="flex flex-col gap-2">
           {clients.map((client) => {
             const contactLine = buildContactLine(client);
-            const isClickable = !!onOpenClient || !!client.profile_url;
             const handleOpen = () => {
-              if (onOpenClient) {
-                navigate(`/clients/${client.id}`);
-                return;
-              }
-              if (client.profile_url) {
-                window.open(
-                  client.profile_url,
-                  "_blank",
-                  "noopener,noreferrer",
-                );
-              }
+              window.open(`/clients/${client.id}`, "_blank", "noopener,noreferrer");
+              return;
             };
 
             return (
