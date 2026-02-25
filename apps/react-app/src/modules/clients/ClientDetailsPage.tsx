@@ -99,15 +99,15 @@ export function ClientDetailsPage() {
         </div>
 
         {/* Two-column layout */}
-        <div className={`flex gap-4 items-start pb-10 ${containerWidth}`}>
+        <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
           {/* Left column */}
-          <div className="flex-1 min-w-0 space-y-4">
+          <div className={`${isMobile ? 'w-full' : 'flex-1'} min-w-0 space-y-4`}>
             <ClientInfoCard client={mockClient} />
             <ClientTabs />
           </div>
 
           {/* Right column */}
-          <div className="w-[340px] shrink-0 space-y-4">
+          <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
             <ContactsPanel contacts={mockContacts} onAdd={() => setIsAddContactOpen(true)} />
             <NotesPanel notes={mockNotes} />
             <p className="text-xs text-[#6B7280] text-center">
