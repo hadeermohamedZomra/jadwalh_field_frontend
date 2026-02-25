@@ -100,7 +100,8 @@ export interface Client {
 
 export interface ClientsFilters {
   date?: string
-  status?: ClientStatus | ''
+  /** Status filter: '' for all, or client_status_enum key as string (e.g. "1", "2") */
+  status?: string
   search?: string
 }
 
