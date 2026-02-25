@@ -5,12 +5,14 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare } from 'react-icons/hi2'
 import { SyncfusionButton } from '@jadwalh-field/ui'
+import { useAddContactInClient, useEditContactInClient } from '@/services/client-service'
+import type { Contact as ContactPayload } from '@/services/types'
 import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
 import { ContactsPanel } from './components/ContactsPanel'
 import { NotesPanel } from './components/NotesPanel'
 import { AddContactModal } from './components/addContact/AddContact'
-import type { ClientDetail, Contact, Note } from './types'
+import type { ClientDetail, Contact as UiContact, Note } from './types'
 
 // ─── Mock data ────────────────────────────────────────────────────────────────
 
@@ -22,7 +24,7 @@ const mockClient: ClientDetail = {
   createdAt: '2024-11-15T09:30:00Z',
 }
 
-const mockContacts: Contact[] = [
+const mockContacts: UiContact[] = [
   { id: '1', name: 'Mohamed Ali', phone: '+966 212312322' },
   { id: '2', name: 'Mohamed Ali', phone: '+966 212312322' },
 ]
@@ -55,9 +57,46 @@ export function ClientDetailsPage() {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const [isAddContactOpen, setIsAddContactOpen] = useState(false)
+  const [editingContactId, setEditingContactId] = useState<number | null>(null)
   const { setHideSidebar } = useLayout()
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
+  const numericClientId = clientId ? Number(clientId) : null
+
+  const addContactMutation = useAddContactInClient(
+    undefined,
+    () => {
+      setIsAddContactOpen(false)
+      setEditingContactId(null)
+    },
+  )
+
+  const editContactMutation = useEditContactInClient(
+    undefined,
+    () => {
+      setIsAddContactOpen(false)
+      setEditingContactId(null)
+    },
+  )
+
+  const handleSaveContact = (data: ContactPayload) => {
+    if (!numericClientId) return
+
+    if (editingContactId) {
+      editContactMutation.mutate({
+        client_id: numericClientId,
+        contact_id: editingContactId,
+        dto: data,
+      })
+      return
+    }
+
+    addContactMutation.mutate({
+      client_id: numericClientId,
+      dto: data,
+    })
+  }
+
   const handleBack = () => navigate(-1)
 
   useEffect(() => {
@@ -108,7 +147,17 @@ export function ClientDetailsPage() {
 
           {/* Right column */}
           <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
-            <ContactsPanel contacts={mockContacts} onAdd={() => setIsAddContactOpen(true)} />
+            <ContactsPanel
+              contacts={mockContacts}
+              onAdd={() => {
+                setEditingContactId(null)
+                setIsAddContactOpen(true)
+              }}
+              onEdit={(contact) => {
+                setEditingContactId(Number(contact.id))
+                setIsAddContactOpen(true)
+              }}
+            />
             <NotesPanel notes={mockNotes} />
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
@@ -129,7 +178,12 @@ export function ClientDetailsPage() {
       </div>
     <AddContactModal
         isOpen={isAddContactOpen}
-        onClose={() => setIsAddContactOpen(false)}
+        onClose={() => {
+          setIsAddContactOpen(false)
+          setEditingContactId(null)
+        }}
+        onSave={handleSaveContact}
+        isEditMode={editingContactId !== null}
       />
     </div>
   )
