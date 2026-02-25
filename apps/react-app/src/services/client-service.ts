@@ -19,7 +19,7 @@ import type { PropertyAddress } from "@/modules/clients/types";
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client`;
 const leadSourcesUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/lead-sources`;
+  `${getApiBase()}/${getAuthTenant()}/client/lead-source`;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
   { id: -1, name: "Existing client" },
@@ -254,7 +254,7 @@ export function useGetProfileData() {
   return useQuery({
     queryKey: ["profile-data"],
     queryFn: () => clientService.getProfileData(),
-    enabled: false, // Profile endpoint disabled for now
+    enabled: !!getAuthTenant()
   });
 }
 
