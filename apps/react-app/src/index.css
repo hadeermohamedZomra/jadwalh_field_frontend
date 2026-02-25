@@ -312,6 +312,7 @@ body[dir="ltr"] {
     box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05) !important;
     box-sizing: border-box;
     padding: 0 !important;
+    overflow: hidden;
   }
 
   .filter-datepicker-wrapper .e-input-group .e-input,
@@ -331,6 +332,18 @@ body[dir="ltr"] {
     color: #374151 !important;
     outline: none;
     box-sizing: border-box;
+  }
+
+  /* RTL: input on the right (round right corners), icon on the left (round left corners) — prevents border overhang in Arabic */
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group .e-input,
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input {
+    border-radius: 0 8px 8px 0 !important;
+    padding: 0 12px 0 4px !important;
+  }
+
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group .e-input-group-icon,
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon {
+    border-radius: 8px 0 0 8px !important;
   }
 
   .filter-datepicker-wrapper .e-input-group .e-input::placeholder,

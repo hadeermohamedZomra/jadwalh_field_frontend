@@ -1,23 +1,23 @@
 import { useIntl } from 'react-intl'
-import { FilterSelect, FilterSearchInput, FilterDatePicker } from '@jadwalh-field/ui'
-import type { FilterSelectOption } from '@jadwalh-field/ui'
+import { FilterMultiselect, FilterSearchInput, FilterDatePicker } from '@jadwalh-field/ui'
+import type { FilterMultiselectOption } from '@jadwalh-field/ui'
 export interface ClientsFilterToolbarProps {
   totalCount: number
   dateValue?: string
-  /** Status filter value: '' for all, or client_status_enum key as string */
-  statusValue?: string
+  /** Status filter: array of client_status_enum ids (empty = all) */
+  statusValue?: string[]
   searchValue?: string
   onDateChange?: (value: string) => void
-  onStatusChange?: (value: string) => void
+  onStatusChange?: (value: string[]) => void
   onSearchChange?: (value: string) => void
-  statusOptions?: FilterSelectOption[]
+  statusOptions?: FilterMultiselectOption[]
   className?: string
 }
 
 export function ClientsFilterToolbar({
   totalCount,
   dateValue = '',
-  statusValue = '',
+  statusValue = [],
   searchValue = '',
   onDateChange,
   onStatusChange,
@@ -27,11 +27,10 @@ export function ClientsFilterToolbar({
 }: ClientsFilterToolbarProps) {
   const intl = useIntl()
 
-  const defaultStatusOptions: FilterSelectOption[] = [
-    { value: '', label: intl.formatMessage({ id: 'clients.statusAll' }) },
-    { value: 'lead', label: intl.formatMessage({ id: 'clients.lead' }) },
-    { value: 'client', label: intl.formatMessage({ id: 'clients.client' }) },
-    { value: 'archived', label: intl.formatMessage({ id: 'clients.archived' }) },
+  const defaultStatusOptions: FilterMultiselectOption[] = [
+    { value: '1', label: intl.formatMessage({ id: 'clients.lead' }) },
+    { value: '2', label: intl.formatMessage({ id: 'clients.client' }) },
+    { value: '3', label: intl.formatMessage({ id: 'clients.archived' }) },
   ]
 
   const resolvedStatusOptions = statusOptions ?? defaultStatusOptions
@@ -49,9 +48,9 @@ export function ClientsFilterToolbar({
           onChange={(value) => onDateChange?.(value)}
           placeholder={intl.formatMessage({ id: 'clients.date' })}
         />
-        <FilterSelect
+        <FilterMultiselect
           options={resolvedStatusOptions}
-          value={statusValue}
+          value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: 'clients.status' })}
         />
