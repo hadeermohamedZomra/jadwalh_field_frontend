@@ -325,43 +325,88 @@ export interface UpdateScheduleDto extends ApiScheduleWrite {
   _method: "put"
 }
 
+// Clients list (GET .../client/clients paginated response)
+export interface ClientListItemApi {
+  id: number
+  status_key: number
+  status_value: string
+  first_name: string
+  last_name: string
+  company_name: string | null
+  number_of_addresses: number
+  created_at: string
+}
+
+export interface ClientsListMeta {
+  current_page: number
+  from: number
+  last_page: number
+  links: Array<{ url: string | null; label: string; page: number | null; active: boolean }>
+  path: string
+  per_page: number
+  to: number
+  total: number
+}
+
+export interface ClientsListLinks {
+  first: string
+  last: string
+  prev: string | null
+  next: string | null
+}
+
+export interface ClientsListStats {
+  lead: number
+  not_lead: number
+  all: number
+}
+
+export interface ClientsListResponse {
+  data: ClientListItemApi[]
+  links: ClientsListLinks
+  meta: ClientsListMeta
+  stats: ClientsListStats
+}
+
 // Clients
 export interface ClientCommunicationSettingsApi {
-  outstanding_quote_followups: number
-  overdue_invoice_followups: number
-  upcoming_visit_reminders: number
-  job_closure_followups: number
+  outstanding_quote_follow_ups: number
+  overdue_invoice_follow_ups: number
+  upcoming_assessment_or_visit_reminders: number
+  job_closure_follow_ups: number
 }
 
 export interface ClientContactApi {
   id: number
-  title: string
+  title: number
   first_name: string
   last_name: string
   role: string
-  is_billing_contact: number
   phone_country_code: string
   phone_national_number: string
   email: string
-  communication_settings: ClientCommunicationSettingsApi
+  job_closure_follow_ups: number
+  upcoming_assessment_or_visit_reminders: number
+  outstanding_quote_follow_ups: number
+  overdue_invoice_follow_ups: number
 }
 
 export interface PropertyAddressApi {
   id: number
   title: string
   short_address: string
-  street_1: string
+  street: string
   city: string
   province: string
 }
 
 export interface ClientDetailApi {
   id: number
-  title: string
+  title: number | string
   first_name: string
   last_name: string
   company_name: string
-  is_company_account: number
+  is_company: number | boolean
   email: string
   phone_country_code: string
   phone_national_number: string
@@ -376,23 +421,25 @@ export interface ClientDetailApi {
 }
 
 export interface ClientCommunicationSettingsDto {
-  outstanding_quote_followups: number
-  overdue_invoice_followups: number
-  upcoming_visit_reminders: number
-  job_closure_followups: number
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  job_closure_follow_ups: boolean
 }
 
 export interface ClientContactDto {
   id?: number
-  title: string
+  title: number
   first_name: string
   last_name: string
   role: string
-  is_billing_contact: number
   phone_country_code: string
   phone_national_number: string
   email: string
-  communication_settings: ClientCommunicationSettingsDto
+  job_closure_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
 }
 
 export interface PropertyAddressDto {
@@ -405,16 +452,20 @@ export interface PropertyAddressDto {
 }
 
 export interface AddClientDto {
-  title: string
+  title: number
   first_name: string
   last_name: string
-  company_name?: string
-  is_company_account: number
+  company_name?: string | null
+  is_company: boolean
   phone_country_code: string
   phone_national_number: string
   email: string
-  lead_source_id?: number | null
-  communication_settings: ClientCommunicationSettingsDto
+  lead_source_id: number
+  /** API expects these four at root level, not nested */
+  job_closure_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
   contacts: ClientContactDto[]
   addresses: PropertyAddressDto[]
 }
@@ -448,7 +499,7 @@ export interface ProfileDataApi {
 
 export interface Contact {
   id?: number
-  title: string
+  title: number | string
   first_name: string
   last_name: string
   role: string

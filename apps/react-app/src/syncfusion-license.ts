@@ -6,5 +6,5 @@
 import { registerLicense } from "@syncfusion/ej2-base";
 
 registerLicense(
-  "Ngo9BigBOggjHTQxAR8/V1JGaF5cXGpCfUxwWmFZfVhgd19FZ1ZSRmYuP1ZhSXxVdkdhXX9YdXFRQGZcWUV9XEA=",
+"Ngo9BigBOggjGyl/VkR+XU9Ff1RDX3xKf0x/TGpQb19xflBPallYVBYiSV9jS3hTdEdmWXZfcnZcR2lfUE91XQ=="
 );

@@ -9,6 +9,7 @@ import type {
 import type {
   AddClientDto,
   ClientCommunicationSettingsDto,
+  ClientContactDto,
   EditClientDto,
   PropertyAddressDto,
 } from '@/services/types'
@@ -35,49 +36,45 @@ export function maxLengthChangeHandler(
   }
 }
 
-function toNumberBoolean(value: boolean): number {
-  return value ? 1 : 0
-}
-
-function normalizeTitle(title: string): string {
-  return title || ''
-}
-
-function normalizeLeadSourceId(value: string): number | null {
-  if (!value) return null
+function normalizeTitleToNumber(value: string | number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
   const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function normalizeLeadSourceId(value: string): number {
+  if (!value) return 0
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : 0
 }
 
 function communicationToDto(
   communication: CommunicationSettings,
 ): ClientCommunicationSettingsDto {
   return {
-    outstanding_quote_followups: toNumberBoolean(
-      communication.outstanding_quote_followups,
-    ),
-    overdue_invoice_followups: toNumberBoolean(
-      communication.overdue_invoice_followups,
-    ),
-    upcoming_visit_reminders: toNumberBoolean(
-      communication.upcoming_visit_reminders,
-    ),
-    job_closure_followups: toNumberBoolean(communication.job_closure_followups),
+    outstanding_quote_follow_ups: communication.outstanding_quote_follow_ups,
+    overdue_invoice_follow_ups: communication.overdue_invoice_follow_ups,
+    upcoming_assessment_or_visit_reminders:
+      communication.upcoming_assessment_or_visit_reminders,
+    job_closure_follow_ups: communication.job_closure_follow_ups,
   }
 }
 
-function mapContactsToDto(contacts: ClientContact[]) {
+function mapContactsToDto(contacts: ClientContact[]): ClientContactDto[] {
   return contacts.map((contact) => ({
     id: contact.id,
-    title: normalizeTitle(contact.title),
+    title: normalizeTitleToNumber(contact.title),
     first_name: contact.first_name,
     last_name: contact.last_name,
     role: contact.role,
-    is_billing_contact: toNumberBoolean(contact.is_billing_contact),
-    phone_country_code: contact.phone_code,
-    phone_national_number: contact.phone_number,
+    phone_country_code: contact.phone_country_code,
+    phone_national_number: contact.phone_national_number,
     email: contact.email,
-    communication_settings: communicationToDto(contact.communication_settings),
+    job_closure_follow_ups: contact.job_closure_follow_ups,
+    upcoming_assessment_or_visit_reminders:
+      contact.upcoming_assessment_or_visit_reminders,
+    outstanding_quote_follow_ups: contact.outstanding_quote_follow_ups,
+    overdue_invoice_follow_ups: contact.overdue_invoice_follow_ups,
   }))
 }
 
@@ -86,7 +83,7 @@ function mapAddressesToDto(addresses: PropertyAddress[]): PropertyAddressDto[] {
     id: address.id,
     title: address.title,
     short_address: address.short_address,
-    street_1: address.street_1,
+    street: address.street,
     city: address.city,
     province: address.province,
   }))
@@ -97,17 +94,26 @@ export function buildAddDto(
   contacts: ClientContact[],
   addresses: PropertyAddress[],
 ): AddClientDto {
+  const comm = formData.communication_settings ?? {
+    outstanding_quote_follow_ups: true,
+    overdue_invoice_follow_ups: true,
+    upcoming_assessment_or_visit_reminders: true,
+    job_closure_follow_ups: true,
+  }
   return {
-    title: normalizeTitle(formData.title),
+    title: normalizeTitleToNumber(formData.title),
     first_name: formData.first_name,
     last_name: formData.last_name,
-    company_name: formData.company_name || undefined,
-    is_company_account: toNumberBoolean(formData.is_company_account),
-    phone_country_code: formData.phone_code,
-    phone_national_number: formData.phone_number,
+    company_name: formData.is_company ? formData.company_name || null : null,
+    is_company: formData.is_company,
+    phone_country_code: formData.phone_country_code,
+    phone_national_number: formData.phone_national_number,
     email: formData.email,
     lead_source_id: normalizeLeadSourceId(formData.lead_source_id),
-    communication_settings: communicationToDto(formData.communication_settings),
+    job_closure_follow_ups: comm.job_closure_follow_ups,
+    upcoming_assessment_or_visit_reminders: comm.upcoming_assessment_or_visit_reminders,
+    outstanding_quote_follow_ups: comm.outstanding_quote_follow_ups,
+    overdue_invoice_follow_ups: comm.overdue_invoice_follow_ups,
     contacts: mapContactsToDto(contacts),
     addresses: mapAddressesToDto(addresses),
   }
@@ -130,11 +136,14 @@ export function normalizeContactFormData(contact: ClientContact): ContactFormDat
     first_name: contact.first_name,
     last_name: contact.last_name,
     role: contact.role,
-    is_billing_contact: contact.is_billing_contact,
-    phone_code: contact.phone_code,
-    phone_number: contact.phone_number,
+    phone_country_code: contact.phone_country_code,
+    phone_national_number: contact.phone_national_number,
     email: contact.email,
-    communication_settings: contact.communication_settings,
+    job_closure_follow_ups: contact.job_closure_follow_ups,
+    upcoming_assessment_or_visit_reminders:
+      contact.upcoming_assessment_or_visit_reminders,
+    outstanding_quote_follow_ups: contact.outstanding_quote_follow_ups,
+    overdue_invoice_follow_ups: contact.overdue_invoice_follow_ups,
   }
 }
 
@@ -142,7 +151,7 @@ export function normalizeAddressFormData(address: PropertyAddress): AddressFormD
   return {
     title: address.title,
     short_address: address.short_address,
-    street_1: address.street_1,
+    street: address.street,
     city: address.city,
     province: address.province,
   }

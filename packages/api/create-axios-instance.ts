@@ -17,17 +17,19 @@ export function createAxiosInstance(config: AxiosInstanceConfig): AxiosInstance 
     baseURL: config.baseURL,
   })
 
+  // Attach auth token by default to any request when it exists
   instance.interceptors.request.use((requestConfig: InternalAxiosRequestConfig) => {
     const token = getAuthToken()
     if (token) {
-      requestConfig.headers['Authorization'] = `Bearer ${token}`
+      requestConfig.headers.set('Authorization', `Bearer ${token}`)
     }
     requestConfig.headers['Access-Control-Allow-Credentials'] = 'true'
     requestConfig.headers['Access-Control-Allow-Origin'] = '*'
 
-    // Lang header for all requests (locale from app, fallback to document or 'en')
+    // Send selected language with every request (matches IntlProvider: localStorage 'lang', then document.lang, then 'en')
     if (typeof window !== 'undefined') {
       const lang =
+        localStorage.getItem('lang') ??
         localStorage.getItem('locale') ??
         document.documentElement?.getAttribute?.('lang') ??
         'en'

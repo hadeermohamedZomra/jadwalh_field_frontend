@@ -86,7 +86,7 @@ export function PropertyAddressPreviewCard({
           {formatMessage({ id: 'addClient.street1LabelCompact' })}
         </p>
         <p className="text-[14px] leading-[20px] text-[var(--color-text-primary)] truncate">
-          {address.street_1 || '-'}
+          {address.street || '-'}
         </p>
       </div>
 
