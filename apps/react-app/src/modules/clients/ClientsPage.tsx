@@ -10,15 +10,14 @@ import { ClientCard } from "./components/cardList/ClientCard";
 import type { Client, ClientsFilters } from "./types";
 import { useGetClientsInfinite } from "@/services/client-service";
 import { getEnumsData } from "@/store/enums.slice";
-import type { FilterSelectOption } from "@jadwalh-field/ui";
+import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
 
-const DEFAULT_STATUS_OPTIONS: FilterSelectOption[] = [
-  { value: "", label: "All" },
+const DEFAULT_STATUS_OPTIONS: FilterMultiselectOption[] = [
   { value: "1", label: "Lead" },
   { value: "2", label: "Active" },
   { value: "3", label: "Archived" },
@@ -30,48 +29,48 @@ export function ClientsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const filters: ClientsFilters = useMemo(() => ({
-    search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
-    date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
-    status: searchParams.get(SEARCH_PARAM_STATUS) ?? "",
-  }), [searchParams]);
-
-  const paramByFilterKey: Record<keyof ClientsFilters, string> = useMemo(
+  const filters: ClientsFilters = useMemo(
     () => ({
-      search: SEARCH_PARAM_SEARCH,
-      date: SEARCH_PARAM_DATE,
-      status: SEARCH_PARAM_STATUS,
+      search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
+      date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
+      status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
     }),
-    []
+    [searchParams]
   );
 
-  const updateFilter = (key: keyof ClientsFilters, value: string) => {
+  const updateFilter = (key: keyof ClientsFilters, value: string | string[]) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      const param = paramByFilterKey[key];
-      if (value === undefined || value === "") next.delete(param);
-      else next.set(param, value);
+      if (key === "status") {
+        next.delete(SEARCH_PARAM_STATUS);
+        const arr = value as string[];
+        arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
+      } else {
+        const param = key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
+        const str = value as string;
+        if (str === undefined || str === "") next.delete(param);
+        else next.set(param, str);
+      }
       return next;
     }, { replace: true });
   };
 
   const enumsData = useSelector(getEnumsData);
-  const statusOptions: FilterSelectOption[] = useMemo(() => {
+  const statusOptions: FilterMultiselectOption[] = useMemo(() => {
     const raw = enumsData?.enums?.client_status_enums;
     if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_STATUS_OPTIONS;
-    return [{ value: "", label: intl.formatMessage({ id: "clients.statusAll" }) }, ...raw];
-  }, [enumsData?.enums?.client_status_enums, intl]);
+    return raw.filter((o: { value: string }) => o.value !== "");
+  }, [enumsData?.enums?.client_status_enums]);
 
   const apiParams = useMemo(() => {
-    const status =
-      filters.status !== undefined && filters.status !== ""
-        ? [Number(filters.status)]
+    const statusIds =
+      Array.isArray(filters.status) && filters.status.length > 0
+        ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
         : undefined;
-    if (status !== undefined && Number.isNaN(status[0])) return {};
     return {
       search: filters.search?.trim() || undefined,
       date: filters.date || undefined,
-      status,
+      status: statusIds?.length ? statusIds : undefined,
     };
   }, [filters.search, filters.date, filters.status]);
 
@@ -154,7 +153,7 @@ export function ClientsPage() {
         <ClientsFilterToolbar
           totalCount={totalCount}
           dateValue={filters.date ?? ""}
-          statusValue={filters.status ?? ""}
+          statusValue={filters.status ?? []}
           searchValue={filters.search ?? ""}
           statusOptions={statusOptions}
           onDateChange={(value) => updateFilter("date", value)}

@@ -94,6 +94,12 @@ export function buildAddDto(
   contacts: ClientContact[],
   addresses: PropertyAddress[],
 ): AddClientDto {
+  const comm = formData.communication_settings ?? {
+    outstanding_quote_follow_ups: true,
+    overdue_invoice_follow_ups: true,
+    upcoming_assessment_or_visit_reminders: true,
+    job_closure_follow_ups: true,
+  }
   return {
     title: normalizeTitleToNumber(formData.title),
     first_name: formData.first_name,
@@ -104,7 +110,10 @@ export function buildAddDto(
     phone_national_number: formData.phone_national_number,
     email: formData.email,
     lead_source_id: normalizeLeadSourceId(formData.lead_source_id),
-    communication_settings: communicationToDto(formData.communication_settings),
+    job_closure_follow_ups: comm.job_closure_follow_ups,
+    upcoming_assessment_or_visit_reminders: comm.upcoming_assessment_or_visit_reminders,
+    outstanding_quote_follow_ups: comm.outstanding_quote_follow_ups,
+    overdue_invoice_follow_ups: comm.overdue_invoice_follow_ups,
     contacts: mapContactsToDto(contacts),
     addresses: mapAddressesToDto(addresses),
   }

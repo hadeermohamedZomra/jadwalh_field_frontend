@@ -451,7 +451,11 @@ export interface AddClientDto {
   phone_national_number: string
   email: string
   lead_source_id: number
-  communication_settings: ClientCommunicationSettingsDto
+  /** API expects these four at root level, not nested */
+  job_closure_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
   contacts: ClientContactDto[]
   addresses: PropertyAddressDto[]
 }

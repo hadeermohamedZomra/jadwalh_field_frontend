@@ -88,17 +88,19 @@ export interface Client {
   /** Subtitle or role (e.g. "Sales holdings") */
   subtitle?: string
   status: ClientStatus
-  /** Last activity timestamp for "Last active at" and relative time */
+  /** Status id from API (client_status_enum) */
+  statusKey: number
+  /** Status label from API (e.g. "Lead", "Active", "Archived") */
+  statusLabel: string
+  /** Created-at date used for "Last active at" display */
   lastActiveAt: string
-  /** Relative time label (e.g. "1 Minute ago") */
-  lastActivityLabel: string
   addressCount: number
 }
 
 export interface ClientsFilters {
   date?: string
-  /** Status filter: '' for all, or client_status_enum key as string (e.g. "1", "2") */
-  status?: string
+  /** Status filter: array of client_status_enum ids (empty = all) */
+  status?: string[]
   search?: string
 }
 
