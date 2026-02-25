@@ -1,0 +1,156 @@
+import { useIntl } from 'react-intl'
+import { Controller, useFormContext } from 'react-hook-form'
+import { ErrorMessage } from '@hookform/error-message'
+import { FieldErrorMessage, PhoneInput, SyncfusionInput, SyncfusionSelect } from '@jadwalh-field/ui'
+import { FORM_REGEX_VALIDATORS } from '@/constants/FormConstants'
+import { getBrowserDialCode } from '@jadwalh-field/utils'
+import type { LeadSourceApi } from '@/services/types'
+import type { ClientFormData } from '../../../types'
+import { syncfusionChangeHandler } from '../utils/form'
+
+const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
+
+interface CommunicationSectionProps {
+  leadSources: LeadSourceApi[]
+  onOpenCommunicationSettings: () => void
+  onOpenCreateLeadSource: () => void
+}
+
+export function CommunicationSection({
+  leadSources,
+  onOpenCommunicationSettings,
+  onOpenCreateLeadSource,
+}: CommunicationSectionProps) {
+  const { formatMessage } = useIntl()
+  const {
+    control,
+    clearErrors,
+    formState: { errors },
+  } = useFormContext<ClientFormData>()
+
+  return (
+    <>
+      <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+        <h2 className="text-lg text-[#111827] py-3">
+          {formatMessage({ id: 'addClient.communicationSection' })}
+        </h2>
+      </div>
+
+      <div className="p-4 flex flex-col gap-5">
+        <div>
+          <Controller
+            name="phone_code"
+            control={control}
+            render={({ field: codeField }) => (
+              <Controller
+                name="phone_number"
+                control={control}
+                rules={{
+                  required: formatMessage({ id: 'addClient.validation.phoneRequired' }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.numbersOnly,
+                    message: formatMessage({ id: 'addClient.validation.phoneDigitsOnly' }),
+                  },
+                  validate: (value) =>
+                    (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
+                      ? true
+                      : formatMessage({ id: 'addClient.validation.phoneLength' }),
+                }}
+                render={({ field: numberField }) => (
+                  <PhoneInput
+                    label={formatMessage({ id: 'addClient.phoneNumber' })}
+                    countryCode={codeField.value ?? getBrowserDialCode()}
+                    onCountryCodeChange={codeField.onChange}
+                    phoneNumber={numberField.value ?? ''}
+                    onPhoneNumberChange={numberField.onChange}
+                    numberPlaceholder={formatMessage({ id: 'addClient.phoneNumberPlaceholder' })}
+                    onNumberFocus={() => clearErrors('phone_number')}
+                    error={!!errors.phone_number}
+                  />
+                )}
+              />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="phone_number"
+            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
+          />
+        </div>
+
+        <div>
+          <Controller
+            name="email"
+            control={control}
+            rules={{
+              required: formatMessage({ id: 'addClient.validation.emailRequired' }),
+              pattern: {
+                value: FORM_REGEX_VALIDATORS.validEmail,
+                message: formatMessage({ id: 'addClient.validation.emailInvalid' }),
+              },
+            }}
+            render={({ field }) => (
+              <SyncfusionInput
+                type="email"
+                id="client-email"
+                label={formatMessage({ id: 'addClient.email' })}
+                placeholder={formatMessage({ id: 'addClient.emailPlaceholder' })}
+                value={field.value}
+                change={syncfusionChangeHandler(field.onChange)}
+                focus={() => clearErrors('email')}
+                error={!!errors.email}
+              />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="email"
+            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
+          />
+        </div>
+
+        <div>
+          <Controller
+            name="lead_source_id"
+            control={control}
+            render={({ field }) => (
+              <SyncfusionSelect
+                id="client-lead-source"
+                dataSource={[
+                  ...leadSources.map((item) => ({
+                    value: String(item.id),
+                    text: item.name,
+                  })),
+                  {
+                    value: CREATE_LEAD_SOURCE_VALUE,
+                    text: formatMessage({ id: 'addClient.createNewLeadSource' }),
+                  },
+                ]}
+                fields={{ text: 'text', value: 'value' }}
+                label={formatMessage({ id: 'addClient.leadSource' })}
+                placeholder={formatMessage({ id: 'addClient.leadSourcePlaceholder' })}
+                value={field.value}
+                change={(e: { value?: string }) => {
+                  const selected = (e as { value?: string })?.value ?? ''
+                  if (selected === CREATE_LEAD_SOURCE_VALUE) {
+                    onOpenCreateLeadSource()
+                    return
+                  }
+                  field.onChange(selected)
+                }}
+              />
+            )}
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenCommunicationSettings}
+          className="text-start text-sm text-[#111827] underline cursor-pointer"
+        >
+          {formatMessage({ id: 'addClient.communicationSettingsLink' })}
+        </button>
+      </div>
+    </>
+  )
+}

@@ -1,25 +1,25 @@
-import { RadioButtonComponent } from '@syncfusion/ej2-react-buttons'
+import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 
 export interface ChipRadioOption {
-  value: string
-  label: string
+  value: string;
+  label: string;
 }
 
 export interface SyncfusionChipRadioProps {
   /** Name for the radio group (same for all options) */
-  name: string
+  name: string;
   /** Currently selected value */
-  value: string
+  value: string;
   /** Options to display as chips */
-  options: ChipRadioOption[]
+  options: ChipRadioOption[];
   /** Called when selection changes. Pass the new value to your form. */
-  change?: (value: string) => void
+  change?: (value: string) => void;
   /** Optional focus handler (e.g. to clear field errors) */
-  onFocus?: () => void
+  onFocus?: () => void;
   /** Disabled state */
-  disabled?: boolean
+  disabled?: boolean;
   /** Optional class name for the group wrapper */
-  className?: string
+  className?: string;
 }
 
 /**
@@ -34,11 +34,11 @@ export function SyncfusionChipRadio({
   change,
   onFocus,
   disabled = false,
-  className = '',
+  className = "",
 }: SyncfusionChipRadioProps) {
   return (
     <div
-      className={`syncfusion-chip-radio-group flex flex-wrap gap-2 font-sans ${className}`}
+      className={`syncfusion-chip-radio-group flex flex-wrap gap-2  ${className}`}
       onFocus={onFocus}
       role="radiogroup"
     >
@@ -50,11 +50,13 @@ export function SyncfusionChipRadio({
             label={option.label}
             checked={value === option.value}
             disabled={disabled}
-            change={(e: { value?: string }) => change?.((e as { value?: string })?.value ?? '')}
+            change={(e: { value?: string }) =>
+              change?.((e as { value?: string })?.value ?? "")
+            }
             cssClass="syncfusion-chip-radio-item"
           />
         </div>
       ))}
     </div>
-  )
+  );
 }

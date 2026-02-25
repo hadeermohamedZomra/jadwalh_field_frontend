@@ -1,0 +1,379 @@
+name: frontend-field-actions
+
+on:
+  push:
+    branches:
+      - dev
+      - staging
+      - demo
+      - main
+
+concurrency: frontend-field-actions
+
+env:
+  SLACK_WEBHOOK: https://hooks.slack.com/services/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
+  COMMIT_SHA: ${{ github.sha }}
+  APP_PORT_DEV: "8002"
+  APP_PORT_STG: "8001"
+  APP_PORT_DEMO: "8000"
+  APP_PORT_PROD: "8000"
+  DOCKER_IMAGE_DEV: "jadwalh-field-fe-dev"
+  DOCKER_IMAGE_STG: "jadwalh-field-fe-stg"
+  DOCKER_IMAGE_DEMO: "jadwalh-field-fe-demo"
+  DOCKER_IMAGE_PROD: "jadwalh-field-fe-prod"
+  APP_NAME_DEV: "jadwalh-field-fe-dev"
+  APP_NAME_STG: "jadwalh-field-fe-stg"
+  APP_NAME_DEMO: "jadwalh-field-fe-demo"
+  APP_NAME_PROD: "jadwalh-field-fe-prod"
+  APP_NETWORK_DEV: "field-network-dev"
+  APP_NETWORK_STG: "field-network-staging"
+  APP_NETWORK_DEMO: "field-network-demo"
+  APP_NETWORK_PROD: "field-network"
+  DOCKER_BUILDKIT: 1
+  COMPOSE_DOCKER_CLI_BUILD: 1
+
+jobs:
+  setting-vars:
+    outputs:
+      RUNS_ON: ${{ steps.setvars.outputs.RUNS_ON }}
+      DOCKER_IMAGE: ${{ steps.setvars.outputs.DOCKER_IMAGE }}
+      APP_NAME: ${{ steps.setvars.outputs.APP_NAME }}
+      APP_PORT: ${{ steps.setvars.outputs.APP_PORT }}
+      ENV_FILE: ${{ steps.setvars.outputs.ENV_FILE }}
+      CACHE_TAG: ${{ steps.setvars.outputs.CACHE_TAG }}
+      CACHE_DIR: ${{ steps.setvars.outputs.CACHE_DIR }}
+      APP_NETWORK: ${{ steps.setvars.outputs.APP_NETWORK }}
+      BUILDER_NAME: ${{ steps.setvars.outputs.BUILDER_NAME }}
+
+    runs-on: ubuntu-latest
+    name: Setting variables for frontend-field actions
+    steps:
+      - name: Setting variables for frontend-field actions
+        id: setvars
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/dev" ]; then
+            echo "RUNS_ON=runners-grp-field-dev" >> "$GITHUB_OUTPUT"
+            echo "APP_PORT=$APP_PORT_DEV" >> "$GITHUB_OUTPUT"
+            echo "DOCKER_IMAGE=$DOCKER_IMAGE_DEV:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "APP_NAME=$APP_NAME_DEV" >> "$GITHUB_OUTPUT"
+            echo "ENV_FILE=.env-field-fe-dev" >> "$GITHUB_OUTPUT"
+            echo "CACHE_TAG=$DOCKER_IMAGE_DEV:latest" >> "$GITHUB_OUTPUT"
+            echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-dev" >> "$GITHUB_OUTPUT"
+            echo "APP_NETWORK=$APP_NETWORK_DEV" >> "$GITHUB_OUTPUT"
+            echo "BUILDER_NAME=builder-frontend-field-dev" >> "$GITHUB_OUTPUT"
+
+          elif [ "${{ github.ref }}" = "refs/heads/staging" ]; then
+            echo "RUNS_ON=runners-grp-field-dev" >> "$GITHUB_OUTPUT"
+            echo "APP_PORT=$APP_PORT_STG" >> "$GITHUB_OUTPUT"
+            echo "DOCKER_IMAGE=$DOCKER_IMAGE_STG:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "APP_NAME=$APP_NAME_STG" >> "$GITHUB_OUTPUT"
+            echo "ENV_FILE=.env-field-fe-stg" >> "$GITHUB_OUTPUT"
+            echo "CACHE_TAG=$DOCKER_IMAGE_STG:latest" >> "$GITHUB_OUTPUT"
+            echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-staging" >> "$GITHUB_OUTPUT"
+            echo "APP_NETWORK=$APP_NETWORK_STG" >> "$GITHUB_OUTPUT"
+            echo "BUILDER_NAME=builder-frontend-field-staging" >> "$GITHUB_OUTPUT"
+
+          elif [ "${{ github.ref }}" = "refs/heads/demo" ]; then
+            echo "RUNS_ON=runners-grp-field-dev" >> "$GITHUB_OUTPUT"
+            echo "APP_PORT=$APP_PORT_DEMO" >> "$GITHUB_OUTPUT"
+            echo "DOCKER_IMAGE=$DOCKER_IMAGE_DEMO:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "APP_NAME=$APP_NAME_DEMO" >> "$GITHUB_OUTPUT"
+            echo "ENV_FILE=.env-field-fe-demo" >> "$GITHUB_OUTPUT"
+            echo "CACHE_TAG=$DOCKER_IMAGE_DEMO:latest" >> "$GITHUB_OUTPUT"
+            echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-demo" >> "$GITHUB_OUTPUT"
+            echo "APP_NETWORK=$APP_NETWORK_DEMO" >> "$GITHUB_OUTPUT"
+            echo "BUILDER_NAME=builder-frontend-field-demo" >> "$GITHUB_OUTPUT"
+
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "RUNS_ON=runners-grp-field-prod" >> "$GITHUB_OUTPUT"
+            echo "APP_PORT=$APP_PORT_PROD" >> "$GITHUB_OUTPUT"
+            echo "DOCKER_IMAGE=$DOCKER_IMAGE_PROD:${COMMIT_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "APP_NAME=$APP_NAME_PROD" >> "$GITHUB_OUTPUT"
+            echo "ENV_FILE=.env-field-fe-main" >> "$GITHUB_OUTPUT"
+            echo "CACHE_TAG=$DOCKER_IMAGE_PROD:latest" >> "$GITHUB_OUTPUT"
+            echo "CACHE_DIR=/home/runner/.buildx-cache/frontend-field-main" >> "$GITHUB_OUTPUT"
+            echo "APP_NETWORK=$APP_NETWORK_PROD" >> "$GITHUB_OUTPUT"
+            echo "BUILDER_NAME=builder-frontend-field-main" >> "$GITHUB_OUTPUT"
+          fi
+
+  Build-and-deploy:
+    needs: [setting-vars]
+    name: Build and deploy docker image
+    runs-on:
+      group: ${{ needs.setting-vars.outputs.RUNS_ON }}
+    env:
+      DOCKER_IMAGE: ${{ needs.setting-vars.outputs.DOCKER_IMAGE }}
+      CACHE_TAG: ${{ needs.setting-vars.outputs.CACHE_TAG }}
+      CACHE_DIR: ${{ needs.setting-vars.outputs.CACHE_DIR }}
+      APP_NETWORK: ${{ needs.setting-vars.outputs.APP_NETWORK }}
+      APP_NAME: ${{ needs.setting-vars.outputs.APP_NAME }}
+      APP_PORT: ${{ needs.setting-vars.outputs.APP_PORT }}
+      ENV_FILE: ${{ needs.setting-vars.outputs.ENV_FILE }}
+      BUILDER_NAME: ${{ needs.setting-vars.outputs.BUILDER_NAME }}
+      DOCKER_BUILDKIT: 1
+      BUILDKIT_STEP_LOG_MAX_SIZE: 50000000
+      BUILDKIT_STEP_LOG_MAX_SPEED: 100000000
+      BUILDKIT_CONNECT_RETRY_MAX: 10
+      BUILDKIT_CONNECT_RETRY_DELAY: 5s
+
+    steps:
+      - name: Checkout Frontend - ${{ github.ref_name }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Docker Buildx
+        run: |
+          echo "Setting up Buildx builder: $BUILDER_NAME"
+          
+          if docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1; then
+            echo "Builder $BUILDER_NAME exists."
+          else
+            echo "Builder $BUILDER_NAME does not exist. Creating..."
+            docker buildx create --name "$BUILDER_NAME" --use --driver docker-container \
+              --driver-opt network=host \
+              --driver-opt env.BUILDKIT_STEP_LOG_MAX_SIZE=50000000 \
+              --driver-opt env.BUILDKIT_STEP_LOG_MAX_SPEED=100000000 \
+              --driver-opt env.BUILDKIT_CONNECT_RETRY_MAX=10 \
+              --driver-opt env.BUILDKIT_CONNECT_RETRY_DELAY=5s
+          fi
+          
+          docker buildx use "$BUILDER_NAME"
+          
+          echo "Bootstrapping builder..."
+          docker buildx inspect --bootstrap
+          
+          echo "Buildx setup complete. Active builder:"
+          docker buildx ls
+
+      - name: Ensure cache directory exists
+        run: |
+          mkdir -p "$CACHE_DIR"
+          chmod -R 755 "$(dirname "$CACHE_DIR")" 2>/dev/null || true
+          chmod -R 777 "$CACHE_DIR"
+          if [ -f "$CACHE_DIR/index.json" ]; then
+            FILE_SIZE=$(stat -c%s "$CACHE_DIR/index.json" 2>/dev/null || echo "0")
+            if [ ! -s "$CACHE_DIR/index.json" ] || [ "${FILE_SIZE:-0}" -lt 10 ]; then
+              echo "Cache index.json missing or empty (${FILE_SIZE:-0} bytes), removing..."
+              rm -f "$CACHE_DIR/index.json"
+            fi
+          fi
+          echo "Cache dir: $CACHE_DIR (exists: $(test -d "$CACHE_DIR" && echo yes || echo no))"
+
+      - name: Copy environment file
+        run: |
+          if [ -f "${{ needs.setting-vars.outputs.ENV_FILE }}" ]; then
+            cp "${{ needs.setting-vars.outputs.ENV_FILE }}" .env
+          else
+            echo "No env file found (${{ needs.setting-vars.outputs.ENV_FILE }}), skipping copy"
+            touch .env
+          fi
+
+      - name: Build docker image with cache (attempt 1)
+        id: build_attempt_1
+        continue-on-error: true
+        timeout-minutes: 60
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/frontend/Dockerfile
+          push: false
+          load: true
+          tags: ${{ needs.setting-vars.outputs.DOCKER_IMAGE }}
+          builder: ${{ env.BUILDER_NAME }}
+          cache-from: type=local,src=${{ env.CACHE_DIR }}
+          cache-to: type=local,dest=${{ env.CACHE_DIR }},mode=max
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+          platforms: linux/amd64
+          no-cache: false
+
+      - name: Clear builder and local cache after failure (retry without cache)
+        if: steps.build_attempt_1.outcome == 'failure'
+        run: |
+          echo "[WARNING] Build attempt 1 failed, clearing builder and cache for retry..."
+          docker buildx stop "$BUILDER_NAME" 2>/dev/null || true
+          BUILDER_CONTAINER=$(docker ps -a --filter "name=buildx_buildkit_$BUILDER_NAME" --format "{{.Names}}" | head -n1 || echo "")
+          if [ -n "$BUILDER_CONTAINER" ]; then
+            echo "Removing builder container: $BUILDER_CONTAINER"
+            docker rm -f "$BUILDER_CONTAINER" 2>/dev/null || true
+          fi
+          if [ -d "$CACHE_DIR" ]; then
+            echo "Clearing local cache dir: $CACHE_DIR"
+            rm -rf "${CACHE_DIR:?}"/* 2>/dev/null || true
+            rm -f "${CACHE_DIR:?}"/.* 2>/dev/null || true
+            mkdir -p "$CACHE_DIR"
+            chmod -R 777 "$CACHE_DIR"
+          fi
+          echo "Restarting builder..."
+          docker buildx inspect "$BUILDER_NAME" --bootstrap 2>/dev/null || true
+          echo "[SUCCESS] Builder and cache cleared, will retry with no-cache"
+
+      - name: Build docker image with cache (attempt 2)
+        id: build_attempt_2
+        if: steps.build_attempt_1.outcome == 'failure'
+        continue-on-error: true
+        timeout-minutes: 60
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/frontend/Dockerfile
+          push: false
+          load: true
+          tags: ${{ needs.setting-vars.outputs.DOCKER_IMAGE }}
+          builder: ${{ env.BUILDER_NAME }}
+          cache-to: type=local,dest=${{ env.CACHE_DIR }},mode=max
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+          platforms: linux/amd64
+          no-cache: true
+
+      - name: Build docker image without cache (fallback)
+        id: build
+        if: steps.build_attempt_1.outcome == 'failure' && steps.build_attempt_2.outcome == 'failure'
+        timeout-minutes: 90
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: .docker/frontend/Dockerfile
+          push: false
+          load: true
+          tags: ${{ needs.setting-vars.outputs.DOCKER_IMAGE }}
+          builder: ${{ env.BUILDER_NAME }}
+          build-args: |
+            BUILDKIT_INLINE_CACHE=1
+          platforms: linux/amd64
+          no-cache: true
+        continue-on-error: false
+
+      - name: Verify build succeeded
+        id: verify_build
+        if: always()
+        run: |
+          ATTEMPT1="${{ steps.build_attempt_1.outcome }}"
+          ATTEMPT2="${{ steps.build_attempt_2.outcome }}"
+          FALLBACK="${{ steps.build.outcome }}"
+          
+          if [ "$ATTEMPT1" = "success" ] || [ "$ATTEMPT2" = "success" ] || [ "$FALLBACK" = "success" ]; then
+            echo "build_succeeded=true" >> $GITHUB_OUTPUT
+            echo "Build succeeded in one of the attempts"
+            exit 0
+          else
+            echo "build_succeeded=false" >> $GITHUB_OUTPUT
+            echo "All build attempts failed"
+            echo "Attempt 1: $ATTEMPT1"
+            echo "Attempt 2: $ATTEMPT2"
+            echo "Fallback: $FALLBACK"
+            exit 1
+          fi
+
+      - name: Build time summary
+        if: always()
+        run: |
+          echo "Build attempt 1 status: ${{ steps.build_attempt_1.outcome }}"
+          echo "Build attempt 2 status: ${{ steps.build_attempt_2.outcome }}"
+          echo "Final build status: ${{ steps.build.outcome }}"
+          echo "Cache dir: $CACHE_DIR"
+          echo "Cache size: $(du -sh "$CACHE_DIR" 2>/dev/null || echo 'N/A')"
+          echo "Docker system info:"
+          docker system df || true
+          echo "Docker buildx info:"
+          docker buildx ls || true
+
+      - name: Tag image as latest for cache
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          docker tag ${{ needs.setting-vars.outputs.DOCKER_IMAGE }} ${{ needs.setting-vars.outputs.CACHE_TAG }}
+
+      - name: Generate nginx htpasswd file
+        run: |
+          ENV_FILE="${{ env.ENV_FILE }}"
+          if [ ! -f "$ENV_FILE" ]; then
+            ENV_FILE=".env"
+          fi
+          if [ ! -f "$ENV_FILE" ]; then
+            echo "No env file found, skipping .htpasswd file generation"
+            exit 0
+          fi
+          HTTP_AUTH_USERNAME=$(grep -E "^HTTP_AUTH_USERNAME=" "$ENV_FILE" | cut -d '=' -f2 | tr -d '"' | tr -d "'" || echo "")
+          HTTP_AUTH_PASSWORD=$(grep -E "^HTTP_AUTH_PASSWORD=" "$ENV_FILE" | cut -d '=' -f2 | tr -d '"' | tr -d "'" || echo "")
+          if [ -z "$HTTP_AUTH_USERNAME" ] || [ -z "$HTTP_AUTH_PASSWORD" ]; then
+            echo "HTTP_AUTH_USERNAME or HTTP_AUTH_PASSWORD not set, skipping .htpasswd"
+            exit 0
+          fi
+          HTPASSWD_FILE="/etc/nginx/.htpasswd"
+          echo "Generating .htpasswd file for user: $HTTP_AUTH_USERNAME"
+          echo "$HTTP_AUTH_PASSWORD" | sudo htpasswd -ci "$HTPASSWD_FILE" "$HTTP_AUTH_USERNAME"
+          echo "🔒 .htpasswd file created"
+
+      - name: Stop and remove old container
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          docker rm -f $(docker ps -aq --filter name=$APP_NAME) || true
+
+      - name: Ensure Docker network exists
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          if ! docker network inspect "$APP_NETWORK" >/dev/null 2>&1; then
+            echo "Creating Docker network: $APP_NETWORK"
+            docker network create "$APP_NETWORK"
+          else
+            echo "Docker network $APP_NETWORK already exists"
+          fi
+
+      - name: Deploy docker image
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          if [ ! -f .env ]; then
+            touch .env
+          fi
+          docker run -d \
+            -p $APP_PORT:80 \
+            --restart on-failure \
+            --name $APP_NAME \
+            --network $APP_NETWORK \
+            --env-file .env \
+            $DOCKER_IMAGE
+
+      - name: Health check
+        if: steps.verify_build.outcome == 'success'
+        run: |
+          sleep 5
+          if ! docker ps | grep -q $APP_NAME; then
+            echo "Container failed to start!"
+            docker logs $APP_NAME || true
+            exit 1
+          fi
+          echo "✅ Container $APP_NAME is running successfully"
+
+  notify-slack:
+    needs: [setting-vars, Build-and-deploy]
+    runs-on:
+      group: ${{ needs.setting-vars.outputs.RUNS_ON }}
+    if: always()
+    steps:
+      - name: Send Slack notification
+        env:
+          BRANCH: ${{ github.ref_name }}
+          APP_NAME: ${{ needs.setting-vars.outputs.APP_NAME }}
+          DOCKER_IMAGE: ${{ needs.setting-vars.outputs.DOCKER_IMAGE }}
+          APP_PORT: ${{ needs.setting-vars.outputs.APP_PORT }}
+          APP_NETWORK: ${{ needs.setting-vars.outputs.APP_NETWORK }}
+          STATUS: ${{ job.status }}
+        run: |
+          if [ "$STATUS" = "success" ]; then
+            EMOJI="✅"
+            TEXT="Frontend Successfully deployed!"
+          else
+            EMOJI="❌"
+            TEXT="Frontend Deployment failed!"
+          fi
+
+          curl -X POST -H 'Content-type: application/json' "$SLACK_WEBHOOK" --data @- <<EOF
+          {
+            "channel": "#jadwalh_runners",
+            "username": "Deployment Bot",
+            "text": "${EMOJI} ${TEXT}\n\n*Application*: \`$APP_NAME\`\n*Branch*: \`$BRANCH\`\n*Image*: \`$DOCKER_IMAGE\`\n*Port*: \`$APP_PORT\`\n*Network*: \`$APP_NETWORK\`\n*Commit*: \`${{ github.sha }}\`\n*Status*: \`$STATUS\`",
+            "icon_emoji": ":rocket:"
+          }
+          EOF

@@ -1,19 +1,19 @@
-import { CheckBoxComponent } from '@syncfusion/ej2-react-buttons'
-import type { ChipRadioOption } from './SyncfusionChipRadio'
+import { CheckBoxComponent } from "@syncfusion/ej2-react-buttons";
+import type { ChipRadioOption } from "./SyncfusionChipRadio";
 
 export interface SyncfusionPillCheckboxProps {
   /** Currently selected values (option.value) */
-  value: string[]
+  value: string[];
   /** Options to display as pills (multi-select) */
-  options: ChipRadioOption[]
+  options: ChipRadioOption[];
   /** Called when selection changes. Pass the new array of selected values. */
-  change?: (value: string[]) => void
+  change?: (value: string[]) => void;
   /** Optional focus handler (e.g. to clear field errors) */
-  onFocus?: () => void
+  onFocus?: () => void;
   /** Disabled state */
-  disabled?: boolean
+  disabled?: boolean;
   /** Optional class name for the group wrapper */
-  className?: string
+  className?: string;
 }
 
 /**
@@ -27,18 +27,26 @@ export function SyncfusionPillCheckbox({
   change,
   onFocus,
   disabled = false,
-  className = '',
+  className = "",
 }: SyncfusionPillCheckboxProps) {
   const toggle = (optionValue: string, checked: boolean) => {
     const next = checked
       ? [...value, optionValue]
-      : value.filter((v) => v !== optionValue)
-    change?.(next)
-  }
+      : value.filter((v) => v !== optionValue);
+    change?.(next);
+  };
 
   return (
     <div
-      className={`syncfusion-pill-checkbox-group flex flex-wrap gap-2 font-sans ${className}`}
+      className={`syncfusion-pill-checkbox-group flex flex-wrap gap-2  ${className}`}
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        minWidth: 0,
+        width: "100%",
+        maxWidth: "100%",
+        boxSizing: "border-box",
+      }}
       onFocus={onFocus}
       role="group"
       aria-label="Select all that apply"
@@ -50,11 +58,16 @@ export function SyncfusionPillCheckbox({
             label={option.label}
             checked={value.includes(option.value)}
             disabled={disabled}
-            change={(e: { checked?: boolean }) => toggle(option.value, (e as { checked?: boolean })?.checked ?? false)}
+            change={(e: { checked?: boolean }) =>
+              toggle(
+                option.value,
+                (e as { checked?: boolean })?.checked ?? false,
+              )
+            }
             cssClass="syncfusion-pill-checkbox-item"
           />
         </div>
       ))}
     </div>
-  )
+  );
 }

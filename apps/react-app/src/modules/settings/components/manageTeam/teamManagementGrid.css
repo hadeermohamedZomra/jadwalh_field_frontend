@@ -1,0 +1,95 @@
+.team-management-grid {
+    border: none !important;
+}
+
+.team-management-grid .e-gridheader {
+    border-bottom: none !important;
+}
+
+.team-management-grid .e-gridheader .e-headercelldiv {
+    height: 40px !important;
+    line-height: 40px !important;
+    padding: 0 16px !important;
+    overflow: visible !important;
+    text-overflow: unset !important;
+}
+
+.team-management-grid .e-gridheader .e-headercelldiv .e-headertext {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 18px !important;
+    color: #6b7280 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+}
+
+.team-management-grid .e-gridheader .e-headercell {
+    height: 40px !important;
+    padding: 0 !important;
+    background-color: #f9fafb !important;
+}
+
+.team-management-grid .e-row {
+    height: 64px !important;
+}
+
+.team-management-grid .e-row td {
+    height: 64px !important;
+    padding: 0 16px !important;
+    vertical-align: middle !important;
+    border-color: transparent !important;
+}
+
+.team-management-grid .e-row td div {
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    color: #374151 !important;
+}
+
+.team-management-grid .e-gridcontent {
+    overflow-y: auto !important;
+}
+
+.team-management-grid .e-pager {
+    display: none !important;
+}
+
+.team-management-grid .e-gridcontent .e-content {
+    overflow: hidden !important;
+}
+
+.team-management-grid .e-rowcell {
+    overflow: hidden !important;
+}
+
+/* Remove blue focus/selection highlights — use black to match app theme */
+.team-management-grid .e-rowcell:focus,
+.team-management-grid .e-rowcell.e-focused {
+    outline: none !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+}
+
+.team-management-grid .e-row:hover td {
+    background-color: #f9fafb !important;
+}
+
+.team-management-grid .e-selectionbackground {
+    background-color: #f3f4f6 !important;
+}
+
+.team-management-grid .e-headercell:focus,
+.team-management-grid .e-headercell.e-focused {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.team-management-grid:focus,
+.team-management-grid *:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+.team-management-grid .e-rowcell.e-cellselectionbackground {
+    background-color: #f3f4f6 !important;
+}

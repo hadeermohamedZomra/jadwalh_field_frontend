@@ -1,5 +1,8 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout'
+import SettingsLayout from '../components/SettingsLayout'
+import { ProtectedRoute } from '../components/ProtectedRoute'
+import { AuthRoute } from '../components/AuthRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
 import { LoginOptions } from '../modules/auth/LoginOptions'
@@ -13,28 +16,91 @@ import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 
 export const router = createBrowserRouter([
+  /* Main app layout: Header + Sidebar + content (same as Settings pattern) */
   {
     path: '/',
-    element: <Layout />,
+    element: (
+      <ProtectedRoute>
+        <Layout />
+      </ProtectedRoute>
+    ),
     children: [
       {
         index: true,
         element: routeConfig.home.component,
       },
+      /* Client routes: use relative paths (no leading slash) so matching works. Static before dynamic. */
+      {
+        path: 'clients',
+        element: routeConfig.clients.component,
+      },
+      {
+        path: 'clients/new',
+        element: routeConfig.clientAdd.component,
+      },
+      {
+        path: 'clients/:clientId/edit',
+        element: routeConfig.clientEdit.component,
+      },
+      {
+        path: 'clients/:clientId/properties/:propertyId',
+        element: routeConfig.propertyDetails.component,
+      },
+      {
+        path: 'clients/:clientId',
+        element: routeConfig.clientDetails.component,
+      },
     ],
   },
   {
+    path: routeConfig.settings.path,
+    element: (
+      <ProtectedRoute>
+        <SettingsLayout />
+      </ProtectedRoute>
+    ),
+    children: [
+      {
+        index: true,
+        element: <Navigate to="/settings/company-settings" replace />,
+      },
+      /* Static manage-team routes must come before the :tabId catch-all */
+      {
+        path: 'manage-team/new',
+        element: routeConfig.manageTeamAdd.component,
+      },
+      {
+        path: 'manage-team/:memberId/edit',
+        element: routeConfig.manageTeamEdit.component,
+      },
+      {
+        path: ':tabId',
+        element: routeConfig.settings.component,
+      },
+    ],
+  },
+  /* Auth routes – redirect to app if already authenticated */
+  {
     path: '/login',
-    element: <AuthLayout />,
+    element: (
+      <AuthRoute>
+        <AuthLayout />
+      </AuthRoute>
+    ),
     children: [
       { index: true, element: <LoginOptions isRegister={false} /> },
       { path: 'email', element: <LoginEmail /> },
       { path: 'verify-email', element: <ConfirmEmail isRegister={false} /> },
     ],
   },
+  /* Registration flow – redirect to app if already authenticated */
   {
     path: '/register',
-    element: <AuthLayout />,
+    element: (
+      <AuthRoute>
+        <AuthLayout />
+      </AuthRoute>
+    ),
     children: [
       { index: true, element: <LoginOptions isRegister /> },
       { path: 'email', element: <RegisterPersonalInfo /> },

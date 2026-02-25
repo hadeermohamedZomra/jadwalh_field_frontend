@@ -5,6 +5,7 @@ import { useDispatch } from 'react-redux'
 import { authService } from '../services/auth-service'
 import type { GoogleAuthInputs, GoogleLoginInputs } from '../services/types'
 import { setGoogleData } from '../store/googleData.slice'
+import { setAuth } from '../store/auth.slice'
 
 function preserveSearchParams(path: string, search?: string): string {
   const params = search || (typeof window !== 'undefined' ? window.location.search : '')
@@ -62,6 +63,8 @@ export function useGoogleAuth(
       return authService.loginWithGoogle({ email: data.email, google_id: data.google_id })
     },
     onSuccess: (data) => {
+      const tenant = data.user?.tenants?.[0]?.tenant ?? null
+      dispatch(setAuth({ token: data.token, tenant }))
       if (typeof window !== 'undefined') {
         window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
       }
@@ -88,8 +91,21 @@ export function useGoogleAuth(
       if (typeof window !== 'undefined') {
         window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
       }
-      const err = error as { response?: { data?: { errors?: { email?: string[] } } } }
-      const msg = err?.response?.data?.errors?.email?.[0] ?? 'An error occurred'
+      const err = error as {
+        response?: {
+          data?: {
+            message?: string
+            error?: string
+            errors?: { email?: string[] }
+          }
+        }
+      }
+      const data = err?.response?.data
+      const msg =
+        data?.message ??
+        data?.error ??
+        data?.errors?.email?.[0] ??
+        'An error occurred'
       setErrorMessage(msg)
       setError(true)
     },
@@ -108,6 +124,9 @@ export function useGoogleAuth(
         const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
         const clientSecret = import.meta.env.VITE_GOOGLE_CLIENT_SECRET
         if (!clientId || !clientSecret) {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
+          }
           setErrorMessage('Google OAuth is not configured')
           setError(true)
           return
@@ -127,6 +146,9 @@ export function useGoogleAuth(
         const tokenData = await tokenResponse.json()
         const accessToken = tokenData.access_token
         if (!accessToken) {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
+          }
           setErrorMessage(tokenData.error_description || 'Failed to get token')
           setError(true)
           return
@@ -136,37 +158,40 @@ export function useGoogleAuth(
           headers: { Authorization: `Bearer ${accessToken}` },
         })
         const userInfo = await userInfoResponse.json()
-        if (userInfo?.email) {
-          if (isRegister) {
-            dispatch(
-              setGoogleData({
-                email: userInfo.email,
-                access_token: accessToken,
-                expire_token: tokenData.expires_in,
-                refresh_token: tokenData.refresh_token,
-                google_id: userInfo.sub,
-                first_name: userInfo.given_name,
-                last_name: userInfo.family_name,
-              })
-            )
-            navigateWithSavedParams('/register/email')
-          } else {
-            await mutateAsync({
-              email: userInfo.email,
-              access_token: accessToken,
-              expire_token: tokenData.expires_in,
-              refresh_token: tokenData.refresh_token,
-              google_id: userInfo.sub,
-              first_name: userInfo.given_name,
-              last_name: userInfo.family_name,
-            })
+        if (!userInfo?.email) {
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({ path: GOOGLE_REDIRECT_URI }, '', GOOGLE_REDIRECT_URI)
           }
+          setErrorMessage('Could not get email from Google. Please try again.')
+          setError(true)
+          return
+        }
+        const payload = {
+          email: userInfo.email,
+          access_token: accessToken,
+          expire_token: tokenData.expires_in,
+          refresh_token: tokenData.refresh_token,
+          google_id: userInfo.sub,
+          first_name: userInfo.given_name ?? '',
+          last_name: userInfo.family_name ?? '',
+        }
+        if (isRegister) {
+          // Mirror main-app: only store Google data and redirect to signup form
+          // so user can enter phone number; do NOT call registerWithGoogle here
+          dispatch(setGoogleData(payload))
+          navigateWithSavedParams('/register/email')
+        } else {
+          await mutateAsync({
+            ...payload,
+            email: userInfo.email,
+            google_id: userInfo.sub,
+          })
         }
       }
 
       fetchTokens()
     }
-  }, [GOOGLE_REDIRECT_URI, isRegister, dispatch])
+  }, [isRegister, dispatch, navigate])
 
   return { handleGoogleAuth }
 }

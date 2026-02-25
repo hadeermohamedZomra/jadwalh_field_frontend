@@ -12,9 +12,13 @@ import {
   HiOutlineBanknotes,
   HiOutlinePuzzlePiece,
   HiOutlineXMark,
-  HiOutlineCalendar
+  HiOutlineCalendar,
 } from "react-icons/hi2";
 import { IoChevronDown } from "react-icons/io5";
+import logoImg from "@/assets/svg/logo.svg?url";
+import { useNavigate } from "react-router-dom";
+import { useGetProfileData } from "@/services/client-service";
+import { useMediaQuery } from "usehooks-ts";
 
 interface NavItemConfig {
   id: string;
@@ -114,9 +118,12 @@ interface SidebarProps {
 export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const intl = useIntl();
   const location = useLocation();
-  const isRTL = intl.locale === 'ar';
+  const isRTL = intl.locale === "ar";
+  const isMobile = useMediaQuery("(max-width: 1024px)");
+  const { data: profileData } = useGetProfileData();
+  const navigate = useNavigate();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set()
+    new Set(),
   );
 
   const toggleSection = (sectionId: string) => {
@@ -152,34 +159,57 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
   // Calculate transform for mobile sidebar
   const getTransform = () => {
-    if (!onClose) return 'translateX(104%)'; // Desktop sidebar
-    if (isOpen) return 'translateX(104%)'; // Open state
+    if (!onClose) return "translateX(0)"; // Desktop sidebar
+    if (isOpen) return "translateX(0)"; // Open state
     // Closed state - slide off-screen based on RTL
-    return isRTL ? 'translateX(300%)' : 'translateX(-100%)';
+    return isRTL ? "translateX(100%)" : "translateX(-100%)";
   };
 
   return (
     <>
+      <style>{`
+        .thin-scrollbar::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb {
+          background: #D1D5DB;
+          border-radius: 3px;
+        }
+        .thin-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: #9CA3AF;
+        }
+        /* Firefox */
+        .thin-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: #D1D5DB transparent;
+        }
+      `}</style>
 
       <aside
         className={`
-          fixed lg:relative
-          top-16 lg:top-0
-          ${isRTL ? 'right-0' : 'left-0'}
-          h-[calc(100vh)] lg:h-full
+          fixed
+          top-16
+          ${isRTL ? "right-0" : "left-0"}
+          h-[calc(100vh-4rem)]
           w-[256px] max-w-[80vw]
           bg-[#E6E6E6] 
           flex flex-col z-[100]
           transition-transform duration-400 ease-in-out
-          rounded-tr-2xl
+          ${!isRTL ? "rounded-tl-2xl" : "rounded-tr-2xl"}
         `}
         style={{
-          transform: onClose ? getTransform() : 'translateX(0)',
+          transform: onClose ? getTransform() : "translateX(0)",
         }}
       >
         {/* Mobile Close Button */}
         {onClose && (
-          <div className={`flex ${isRTL ? 'justify-start' : 'justify-end'} px-4 pt-2 lg:hidden`}>
+          <div
+            className={`flex ${isRTL ? "justify-start" : "justify-end"} px-4 pt-2 lg:hidden`}
+          >
             <button
               onClick={onClose}
               aria-label="Close menu"
@@ -190,10 +220,28 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           </div>
         )}
 
-        <ul className="list-none px-[12px] py-[16px] m-0 flex-1 overflow-y-auto">
+        {isMobile && (
+          <div
+            className="flex items-center cursor-pointer gap-3 px-4 pb-3 w-full justify-center mt-2"
+            onClick={() => navigate("/")}
+          >
+            <img
+              src={logoImg}
+              alt=""
+              className="w-8 h-8 object-contain flex-shrink-0"
+            />
+            <h1
+              className={`text-sm font-semibold m-0 leading-7 text-[#111827] truncate min-w-0`}
+            >
+              {profileData?.company_name}
+            </h1>
+          </div>
+        )}
+
+        <ul className="list-none px-[12px] py-[16px] m-0 flex-1 overflow-y-auto thin-scrollbar">
           {navItems.map((item) => {
             // Add separator above Marketing section
-            const showSeparator = item.id === 'marketing';
+            const showSeparator = item.id === "marketing";
 
             if (item.subItems && item.subItems.length > 0) {
               const isExpanded = isSectionExpanded(item.id);
@@ -214,14 +262,17 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                       {intl.formatMessage({ id: item.labelKey })}
                     </span>
                     <span
-                      className={`flex items-center justify-center ml-auto text-base transition-transform duration-400 [&_svg]:w-4 [&_svg]:h-4 ${isExpanded ? "rotate-180" : "rotate-0"
-                        }`}
+                      className={`flex items-center justify-center ml-auto text-base transition-transform duration-400 [&_svg]:w-4 [&_svg]:h-4 ${
+                        isExpanded ? "rotate-180" : "rotate-0"
+                      }`}
                     >
                       <IoChevronDown className="text-[#111827]" />
                     </span>
                   </div>
                   {isExpanded && (
-                    <ul className={`list-none py-1 m-0 ${isRTL ? 'pr-8' : 'pl-8'}`}>
+                    <ul
+                      className={`list-none py-1 m-0 ${isRTL ? "pr-8" : "pl-8"}`}
+                    >
                       {item.subItems.map((subItem) => {
                         const subItemActive = isActive(subItem.path);
                         return (
@@ -229,10 +280,11 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                             <Link
                               to={subItem.path}
                               onClick={handleLinkClick}
-                              className={`flex items-center h-[48px] gap-4 py-2 px-6 text-sm no-underline transition-all duration-400 rounded-md ${subItemActive
-                                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
-                                : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-                                }`}
+                              className={`flex items-center h-[48px] gap-4 py-2 px-6 text-sm no-underline transition-all duration-400 rounded-md ${
+                                subItemActive
+                                  ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]`
+                                  : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+                              }`}
                             >
                               <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
                                 {subItem.icon}
@@ -259,10 +311,11 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                 <Link
                   to={item.path}
                   onClick={handleLinkClick}
-                  className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${itemActive
-                    ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
-                    : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-                    }`}
+                  className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${
+                    itemActive
+                      ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]`
+                      : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+                  }`}
                 >
                   <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
                     {item.icon}
@@ -281,10 +334,11 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           <Link
             to="/settings"
             onClick={handleLinkClick}
-            className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${settingsActive
-              ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827] ${isRTL ? 'border-l-[8px]' : 'border-r-[8px]'}`
-              : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-              }`}
+            className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${
+              settingsActive
+                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]'}`
+                : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+            }`}
           >
             <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
               <SlSettings />

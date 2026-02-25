@@ -1,8 +1,17 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useGoogleAuth } from '../../hooks/useGoogleAuth'
 import { SyncfusionButton } from '@jadwalh-field/ui'
+import { loadRegistrationFromStorage } from '../../store/registration.slice'
+
+const REGISTER_STEP_ROUTES: Record<number, string> = {
+  4: '/register/business',
+  5: '/register/company-size',
+  6: '/register/goals',
+  7: '/register/focus',
+  8: '/register/referral',
+}
 
 interface LoginOptionsProps {
   isRegister: boolean
@@ -15,8 +24,22 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
   const [errorMessage, setErrorMessage] = useState('')
   const { handleGoogleAuth } = useGoogleAuth(isRegister, setError, setErrorMessage)
 
+  useEffect(() => {
+    if (!isRegister) return
+    const progress = loadRegistrationFromStorage()
+    if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
+      const route = REGISTER_STEP_ROUTES[progress.currentStep]
+      if (route) navigate(route, { replace: true })
+    }
+  }, [isRegister, navigate])
+
   const loginPath = '/login'
   const registerPath = '/register'
+
+  const clearError = () => {
+    setError(false)
+    setErrorMessage('')
+  }
 
   return (
     <div className="flex flex-col gap-6 w-full text-start">
@@ -30,30 +53,19 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
       </p>
 
       {error && (
-        <div className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-          <p>
-            {errorMessage}{' '}
-            <button
-              type="button"
-              className="text-[#060606] font-medium hover:underline"
-              onClick={() => {
-                setError(false)
-                navigate(isRegister ? loginPath : registerPath)
-              }}
-            >
-              {isRegister
-                ? formatMessage({ id: 'auth.logInHere' })
-                : formatMessage({ id: 'auth.registerHere' })}
-            </button>
-          </p>
-        </div>
+        <p className="text-sm text-red-600" role="alert">
+          {errorMessage}
+        </p>
       )}
 
       <div className="flex flex-col gap-3">
         <SyncfusionButton
           variant="primary"
           fullWidth
-          onClick={handleGoogleAuth}
+          onClick={() => {
+            clearError()
+            handleGoogleAuth()
+          }}
         >
           {isRegister
             ? formatMessage({ id: 'auth.signUpWithGoogle' })
@@ -62,7 +74,10 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
         <SyncfusionButton
           variant="outline"
           fullWidth
-          onClick={() => navigate(isRegister ? `${registerPath}/email` : `${loginPath}/email`)}
+          onClick={() => {
+            clearError()
+            navigate(isRegister ? `${registerPath}/email` : `${loginPath}/email`)
+          }}
         >
           {isRegister
             ? formatMessage({ id: 'auth.signUpWithEmail' })
@@ -80,14 +95,22 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
         {isRegister ? (
           <>
             {formatMessage({ id: 'auth.alreadyHaveAccount' })}{' '}
-            <Link to={loginPath} className="text-[#060606] font-medium hover:underline">
+            <Link
+              to={loginPath}
+              className="text-[#060606] font-medium hover:underline"
+              onClick={clearError}
+            >
               {formatMessage({ id: 'auth.logInHere' })}
             </Link>
           </>
         ) : (
           <>
             {formatMessage({ id: 'auth.dontHaveAccount' })}{' '}
-            <Link to={registerPath} className="text-[#060606] font-medium hover:underline">
+            <Link
+              to={registerPath}
+              className="text-[#060606] font-medium hover:underline"
+              onClick={clearError}
+            >
               {formatMessage({ id: 'auth.registerHere' })}
             </Link>
           </>

@@ -28,11 +28,13 @@ export interface ApiError {
   status?: number
 }
 
-// User types
+// User types (profile from auth/me may include first_name, last_name)
 export interface User {
   id: number
   name: string
   email: string
+  first_name?: string
+  last_name?: string
   created_at?: string
   updated_at?: string
 }
@@ -73,6 +75,15 @@ export interface SignInInputs {
   last_name?: string
 }
 
+/** Payload for {{url}}/:connection/client/signup */
+export interface SignupPayload {
+  first_name: string
+  last_name: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+}
+
 export interface VerifyOtpInputs {
   phone?: string
   email?: string
@@ -84,16 +95,14 @@ export interface GoogleLoginInputs {
   google_id: string
 }
 
+/** Same field names as SignupPayload for first_name, last_name, email, phone. */
 export interface GoogleAuthInputs {
   first_name: string
   last_name: string
   email: string
   google_id: string
-  access_token: string
-  refresh_token: string
-  expire_token: string
-  phone_code?: string
-  phone_number?: string
+  phone_country_code?: string
+  phone_national_number?: string
 }
 
 // Registration step update payloads (PUT after initial POST)
@@ -120,8 +129,367 @@ export interface ReferralData {
   referral_source: string
 }
 
+/** Payload for POST {{url}}/:tenant/client/business-profile (all steps after verify OTP) */
+export interface BusinessProfilePayload {
+  industry_key: string
+  company_name: string
+  website_url: string
+  employee_count: number
+  business_years: number
+  onboarding_goal: number
+  onboarding_focus_areas: number[]
+  acquisition_source: number
+}
+
 export interface Industry {
   id: number
   name: string
+  code?: string
+  sort_order?: number
+  is_active?: number
+  /** Optional display label (e.g. localized); use for step 4 title when present */
+  label?: string
+}
+
+/** Country from system/client/countries (for phone code dropdown, same pattern as industries). */
+export interface Country {
+  id: number
+  name: string
+  /** Phone dial code e.g. "966" or "+966" */
+  phone_code: string
+  /** ISO 3166-1 alpha-2 e.g. "SA" */
+  code_alpha_2?: string
+  /** Optional display label e.g. "+966" */
+  country_phone_code_label?: string
+}
+
+/** API response from GET company details (nested structure) */
+export interface CompanyDetailsApiResponse {
+  company_profile: {
+    company_name: string
+    phone_country_code: string
+    phone_national_number: string
+    email: string
+    cr_number?: string
+    tax_id?: string
+    address_title: string
+    street_1: string
+    city: string
+    province: string
+    short_address: string
+  }
+  regional_settings: {
+    country: string
+    timezone: string
+    date_format: string
+    time_format: string
+    first_day_of_week: string
+  }
+}
+
+/** Flat form data (for form state and submit payload) */
+export interface CompanyFormData {
+  company_profile: {
+    company_name: string
+    phone_country_code: string
+    phone_national_number: string
+    email: string
+    cr_number: string
+    tax_id: string
+    address_title: string
+    street_1: string
+    city: string
+    province: string
+    short_address: string
+  }
+  regional_settings: {
+    country: string
+    timezone: string
+    date_format: string
+    time_format: string
+    first_day_of_week: string
+  }
+}
+
+
+export interface BusinessHours {
+  sunday: { is_open: number, start: string | null, end: string | null }
+  monday: { is_open: number, start: string | null, end: string | null }
+  tuesday: { is_open: number, start: string | null, end: string | null }
+  wednesday: { is_open: number, start: string | null, end: string | null }
+  thursday: { is_open: number, start: string | null, end: string | null }
+  friday: { is_open: number, start: string | null, end: string | null }
+  saturday: { is_open: number, start: string | null, end: string | null }
+}
+
+// Team management types
+export interface TeamMember {
+  id: number
+  first_name: string
+  last_name: string
+  full_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  image_url: string | null
+  role_key: number
+  role_value: string
+  status_key: number
+  status_value: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string | null
+  invitation_language_key: number
+  invitation_language_value: string
+  survey: number
+  reassign_incomplete_invoice_reminders: number
+  schedules: ApiScheduleDay[]
+}
+
+export interface AddTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
+  survey: number
+  reassign_incomplete_invoice_reminders: number
+  invitation_language: string
+}
+
+export interface EditTeamMemberDto {
+  first_name: string
+  last_name: string
+  email: string
+  phone_code: string
+  phone_number: string
+  role: string
+  street_1: string
+  city: string
+  province: string
+  short_address: string
+  image?: File
+  remove_image?: boolean
+  survey: number
+  reassign_incomplete_invoice_reminders: number
+  invitation_language: string
+}
+
+// Schedule types (API contract)
+
+// GET response: array of day objects
+export interface ApiScheduleDay {
+  day: string
+  is_open: number
+  start: string | null
+  end: string | null
+}
+
+export type ApiScheduleResponse = ApiScheduleDay[]
+
+// PUT body: keyed object with boolean is_open
+export interface ApiScheduleDayWrite {
+  is_open: boolean
+  start: string | null
+  end: string | null
+}
+
+export interface ApiScheduleWrite {
+  sunday: ApiScheduleDayWrite
+  monday: ApiScheduleDayWrite
+  tuesday: ApiScheduleDayWrite
+  wednesday: ApiScheduleDayWrite
+  thursday: ApiScheduleDayWrite
+  friday: ApiScheduleDayWrite
+  saturday: ApiScheduleDayWrite
+}
+
+export interface UpdateScheduleDto extends ApiScheduleWrite {
+  _method: "put"
+}
+
+// Clients list (GET .../client/clients paginated response)
+export interface ClientListItemApi {
+  id: number
+  status_key: number
+  status_value: string
+  first_name: string
+  last_name: string
+  company_name: string | null
+  number_of_addresses: number
+  created_at: string
+}
+
+export interface ClientsListMeta {
+  current_page: number
+  from: number
+  last_page: number
+  links: Array<{ url: string | null; label: string; page: number | null; active: boolean }>
+  path: string
+  per_page: number
+  to: number
+  total: number
+}
+
+export interface ClientsListLinks {
+  first: string
+  last: string
+  prev: string | null
+  next: string | null
+}
+
+export interface ClientsListStats {
+  lead: number
+  not_lead: number
+  all: number
+}
+
+export interface ClientsListResponse {
+  data: ClientListItemApi[]
+  links: ClientsListLinks
+  meta: ClientsListMeta
+  stats: ClientsListStats
+}
+
+// Clients
+export interface ClientCommunicationSettingsApi {
+  outstanding_quote_followups: number
+  overdue_invoice_followups: number
+  upcoming_visit_reminders: number
+  job_closure_followups: number
+}
+
+export interface ClientContactApi {
+  id: number
+  title: string
+  first_name: string
+  last_name: string
+  role: string
+  is_billing_contact: number
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  communication_settings: ClientCommunicationSettingsApi
+}
+
+export interface PropertyAddressApi {
+  id: number
+  title: string
+  short_address: string
+  street_1: string
+  city: string
+  province: string
+}
+
+export interface ClientDetailApi {
+  id: number
+  title: string
+  first_name: string
+  last_name: string
+  company_name: string
+  is_company_account: number
+  email: string
+  phone_country_code: string
+  phone_national_number: string
+  lead_source_id: number | null
+  lead_source_name?: string | null
+  communication_settings: ClientCommunicationSettingsApi
+  contacts: ClientContactApi[]
+  addresses: PropertyAddressApi[]
+  status_key?: number
+  created_at?: string
+  updated_at?: string
+}
+
+export interface ClientCommunicationSettingsDto {
+  outstanding_quote_followups: number
+  overdue_invoice_followups: number
+  upcoming_visit_reminders: number
+  job_closure_followups: number
+}
+
+export interface ClientContactDto {
+  id?: number
+  title: string
+  first_name: string
+  last_name: string
+  role: string
+  is_billing_contact: number
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  communication_settings: ClientCommunicationSettingsDto
+}
+
+export interface PropertyAddressDto {
+  id?: number
+  title: string
+  short_address: string
+  street: string
+  city: string
+  province: string
+}
+
+export interface AddClientDto {
+  title: string
+  first_name: string
+  last_name: string
+  company_name?: string
+  is_company_account: number
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  lead_source_id?: number | null
+  communication_settings: ClientCommunicationSettingsDto
+  contacts: ClientContactDto[]
+  addresses: PropertyAddressDto[]
+}
+
+export interface EditClientDto extends AddClientDto {
+  _method?: "PUT" | "put"
+}
+
+export interface LeadSourceApi {
+  id: number
+  name: string
+}
+
+export interface CreateLeadSourceDto {
+  name: string
+}
+
+export interface Timezone {
+  id: number
+  label: string
   code: string
+}
+
+
+export interface ProfileDataApi {
+  full_name: string
+  email: string
+  company_name: string
+  image_url: string | null
+}
+
+export interface Contact {
+  id?: number
+  title: string
+  first_name: string
+  last_name: string
+  role: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  job_closure_follow_ups: boolean
 }

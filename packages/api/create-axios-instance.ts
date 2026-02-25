@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios'
 import { toast } from 'react-toastify'
-import { getAuthToken, removeAuthToken } from '@jadwalh-field/utils'
+import { getAuthToken, removeAuthToken, removeAuthTenant } from '@jadwalh-field/utils'
 
 export interface AxiosInstanceConfig {
   baseURL: string
@@ -17,20 +17,22 @@ export function createAxiosInstance(config: AxiosInstanceConfig): AxiosInstance 
     baseURL: config.baseURL,
   })
 
+  // Attach auth token by default to any request when it exists
   instance.interceptors.request.use((requestConfig: InternalAxiosRequestConfig) => {
     const token = getAuthToken()
     if (token) {
-      requestConfig.headers['Authorization'] = `Bearer ${token}`
+      requestConfig.headers.set('Authorization', `Bearer ${token}`)
     }
     requestConfig.headers['Access-Control-Allow-Credentials'] = 'true'
     requestConfig.headers['Access-Control-Allow-Origin'] = '*'
 
-    // Get language from localStorage (client-side only)
+    // Lang header for all requests (locale from app, fallback to document or 'en')
     if (typeof window !== 'undefined') {
-      const lang = localStorage.getItem('lang')
-      if (lang) {
-        requestConfig.headers['Accept-Language'] = lang
-      }
+      const lang =
+        localStorage.getItem('locale') ??
+        document.documentElement?.getAttribute?.('lang') ??
+        'en'
+      requestConfig.headers['Accept-Language'] = lang
     }
 
     return requestConfig
@@ -60,6 +62,7 @@ export function createAxiosInstance(config: AxiosInstanceConfig): AxiosInstance 
             toast.error(error.response.data.message)
           }
           removeAuthToken()
+          removeAuthTenant()
           if (config.onUnauthorized) {
             config.onUnauthorized()
           } else {

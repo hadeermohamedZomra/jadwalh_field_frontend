@@ -49,10 +49,10 @@ export const authService = {
   /**
    * Get current user
    */
-  async getCurrentUser() {
-    const { data } = await instance.get('/auth/me')
-    return data
-  },
+  // async getCurrentUser() {
+  //   const { data } = await instance.get('/auth/me')
+  //   return data
+  // },
 
   /**
    * Refresh token

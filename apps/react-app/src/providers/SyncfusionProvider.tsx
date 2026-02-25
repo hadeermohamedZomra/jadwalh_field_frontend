@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { registerLicense } from '@syncfusion/ej2-base'
+// License is registered in main.tsx before any Syncfusion components load
 import '@syncfusion/ej2-base/styles/tailwind.css'
 import '@syncfusion/ej2-buttons/styles/tailwind.css'
 import '@syncfusion/ej2-calendars/styles/tailwind.css'
@@ -11,9 +11,6 @@ import '@syncfusion/ej2-popups/styles/tailwind.css'
 import '@syncfusion/ej2-splitbuttons/styles/tailwind.css'
 import '@syncfusion/ej2-grids/styles/tailwind.css'
 import '@syncfusion/ej2-react-popups/styles/tailwind.css'
-
-// Register Syncfusion license key
-registerLicense('Ngo9BigBOggjHTQxAR8/V1JGaF5cXGpCf1FpRmJGdld5fUVHYVZUTXxaS00DNHVRdkdlWX1edXRUQmdZU0R+VkNWYEs=')
 
 interface SyncfusionProviderProps {
   children: ReactNode

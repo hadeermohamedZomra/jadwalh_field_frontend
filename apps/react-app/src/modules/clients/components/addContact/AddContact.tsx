@@ -1,0 +1,478 @@
+import { useEffect } from "react";
+import {
+  Modal,
+  SyncfusionButton,
+  SyncfusionInput,
+  SyncfusionSelect,
+  FieldErrorMessage,
+  PhoneInput,
+  SyncfusionCheckbox,
+} from "@jadwalh-field/ui";
+import { useIntl } from "react-intl";
+import { Controller, useForm } from "react-hook-form";
+import { ErrorMessage } from "@hookform/error-message";
+import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
+import { useGetEnums } from "@/services/global-service";
+import { useMediaQuery } from "usehooks-ts";
+import type { Contact } from "@/services/types";
+
+interface ToggleRowProps {
+  label: string;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+}
+
+function ToggleRow({ label, defaultChecked = true, onChange }: ToggleRowProps) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <span className="text-sm text-gray-700">{label}</span>
+      <label className="relative inline-flex items-center cursor-pointer">
+        <input
+          type="checkbox"
+          className="sr-only peer"
+          defaultChecked={defaultChecked}
+          onChange={(e) => onChange?.(e.target.checked)}
+        />
+        <div className="relative h-6 w-11 rounded-full bg-gray-200 transition-colors peer-checked:bg-indigo-600 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500/40">
+          <div className="absolute left-[2px] top-0.5 h-5 w-5 rounded-full border border-gray-300 bg-white transition-transform peer-checked:translate-x-full peer-checked:border-white" />
+        </div>
+      </label>
+    </div>
+  );
+}
+
+export interface AddContactModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave?: (data: Contact) => void;
+  isEditMode?: boolean;
+  initialValues?: Contact;
+}
+
+export function AddContactModal({
+  isOpen,
+  onClose,
+  onSave,
+  initialValues,
+}: AddContactModalProps) {
+  const { formatMessage } = useIntl();
+  const enums: any = useGetEnums();
+  const isMobile = useMediaQuery("(max-width: 768px)");
+  const {
+    control,
+    clearErrors,
+    setError,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<Contact>({
+    defaultValues: {
+      title: "no_title",
+      first_name: "",
+      last_name: "",
+      role: "",
+      phone_country_code: "",
+      phone_national_number: "",
+      email: "",
+      outstanding_quote_follow_ups: false,
+      overdue_invoice_follow_ups: false,
+      upcoming_assessment_or_visit_reminders: false,
+      job_closure_follow_ups: false,
+    },
+  });
+
+  const scrollToFirstError = () => {
+    setTimeout(() => {
+      document
+        .querySelector(
+          ".syncfusion-input-has-error, .syncfusion-select-has-error",
+        )
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
+
+  useEffect(() => {
+    if (initialValues) {
+      reset(initialValues);
+    }
+  }, [initialValues]);
+
+  const handleSave = handleSubmit(async (data) => {
+    if (onSave) {
+      onSave?.(data as Contact);
+      return;
+    }
+  });
+
+  return (
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={formatMessage({ id: "clients.addContact.title" })}
+        maxWidth="560px"
+        buttons={[
+          {
+            click: () => onClose(),
+            buttonModel: {
+              content: formatMessage({ id: "settings.cancel" }),
+            },
+          },
+          {
+            click: () => handleSave(),
+            buttonModel: {
+              isPrimary: true,
+              content: formatMessage({ id: "settings.save" }),
+            },
+          },
+        ]}
+      >
+        <form className="flex flex-col gap-4" onSubmit={handleSave}>
+          <div className="flex gap-2">
+            <Controller
+              name="title"
+              control={control}
+              rules={{
+                validate: (value) =>
+                  value ? true : formatMessage({ id: "validation.select" }),
+              }}
+              render={({ field }) => (
+                <div
+                  className={`flex flex-col gap-1 ${!isMobile ? "w-[117px]" : "w-full"}`}
+                >
+                  <SyncfusionSelect
+                    label={formatMessage({
+                      id: "clients.addContact.titleLabel",
+                    })}
+                    placeholder={formatMessage({
+                      id: "clients.addContact.titleNone",
+                    })}
+                    dataSource={
+                      typeof enums?.title_enums === "object" &&
+                      enums.title_enums !== null
+                        ? Object.entries(enums.title_enums).map(
+                            ([text, value]) => ({
+                              value: value as string,
+                              text: text as string,
+                            }),
+                          )
+                        : []
+                    }
+                    value={field.value ?? "no_title"}
+                    change={(e: { value?: string }) =>
+                      field.onChange(
+                        (e as { value?: string })?.value ?? "no_title",
+                      )
+                    }
+                    error={!!errors.title}
+                  />
+                  <ErrorMessage
+                    errors={errors}
+                    name="title"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-1" />
+                    )}
+                  />
+                </div>
+              )}
+            />
+            <div className="flex w-full gap-2">
+              <Controller
+                name="first_name"
+                control={control}
+                rules={{
+                  required: formatMessage({
+                    id: "validation.firstNameRequired",
+                  }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({ id: "validation.alphaOnly" }),
+                  },
+                }}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-1">
+                    <SyncfusionInput
+                      label={formatMessage({
+                        id: "clients.addContact.firstName",
+                      })}
+                      placeholder={formatMessage({
+                        id: "clients.addContact.firstName",
+                      })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                      error={!!errors.first_name}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="first_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                )}
+              />
+
+              <Controller
+                name="last_name"
+                control={control}
+                rules={{
+                  required: formatMessage({
+                    id: "validation.lastNameRequired",
+                  }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({ id: "validation.alphaOnly" }),
+                  },
+                }}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-1">
+                    <SyncfusionInput
+                      label={formatMessage({
+                        id: "clients.addContact.lastName",
+                      })}
+                      placeholder={formatMessage({
+                        id: "clients.addContact.lastName",
+                      })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                      error={!!errors.last_name}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="last_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                )}
+              />
+            </div>
+          </div>
+
+          <Controller
+            name="role"
+            control={control}
+            rules={{
+              required: formatMessage({ id: "validation.roleRequired" }),
+            }}
+            render={({ field }) => (
+              <div className="flex flex-col gap-1">
+                <SyncfusionInput
+                  label={formatMessage({ id: "clients.addContact.role" })}
+                  placeholder={formatMessage({
+                    id: "clients.addContact.role",
+                  })}
+                  value={field.value}
+                  change={(e: { value?: string }) =>
+                    field.onChange((e as { value?: string })?.value ?? "")
+                  }
+                  error={!!errors.role}
+                />
+                <ErrorMessage
+                  errors={errors}
+                  name="role"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-1" />
+                  )}
+                />
+              </div>
+            )}
+          />
+          {/* <Controller
+            name="billing_contact"
+            control={control}
+            render={({ field }) => (
+              <div className="flex flex-col gap-1">
+                <SyncfusionCheckbox
+                  checked={field.value}
+                  change={(checked) =>
+                    setValue("billing_contact", checked, {
+                      shouldDirty: true,
+                    })
+                  }
+                  label={formatMessage({
+                    id: "clients.addContact.billingContact",
+                  })}
+                />
+              </div>
+            )}
+          /> */}
+
+          <div className="border-b border-[#E5E7EB]" />
+
+          <div className="flex flex-col gap-4">
+            <h3 className="text-lg font-semibold text-[#111827]">
+              {formatMessage({ id: "clients.addContact.communication" })}
+            </h3>
+            <div className="flex flex-col gap-1">
+              <Controller
+                name="phone_country_code"
+                control={control}
+                render={({ field: codeField }) => (
+                  <Controller
+                    name="phone_national_number"
+                    control={control}
+                    rules={{
+                      required: formatMessage({
+                        id: "auth.mobileNumberRequired",
+                      }),
+                    }}
+                    render={({ field: numberField }) => (
+                      <PhoneInput
+                        label={formatMessage({ id: "auth.mobileNumber" })}
+                        countryCode={codeField.value ?? "+20"}
+                        onCountryCodeChange={codeField.onChange}
+                        phoneNumber={numberField.value ?? ""}
+                        onPhoneNumberChange={numberField.onChange}
+                        numberPlaceholder={formatMessage({
+                          id: "auth.mobileNumber",
+                        })}
+                        onNumberFocus={() =>
+                          clearErrors("phone_national_number")
+                        }
+                        error={!!errors.phone_national_number}
+                      />
+                    )}
+                  />
+                )}
+              />
+              <ErrorMessage
+                errors={errors}
+                name="phone_national_number"
+                render={({ message }) => (
+                  <FieldErrorMessage message={message} className="mt-1" />
+                )}
+              />
+            </div>
+
+            <Controller
+              name="email"
+              control={control}
+              rules={{
+                required: formatMessage({
+                  id: "validation.emailRequired",
+                }),
+                pattern: {
+                  value: FORM_REGEX_VALIDATORS.validEmail,
+                  message: formatMessage({
+                    id: "validation.emailInvalidFormat",
+                  }),
+                },
+              }}
+              render={({ field }) => (
+                <div className="flex flex-col gap-1">
+                  <SyncfusionInput
+                    type="email"
+                    label={formatMessage({
+                      id: "clients.addContact.email",
+                    })}
+                    placeholder={formatMessage({
+                      id: "clients.addContact.email",
+                    })}
+                    value={field.value}
+                    change={(e: { value?: string }) =>
+                      field.onChange((e as { value?: string })?.value ?? "")
+                    }
+                    error={!!errors.email}
+                  />
+                  <ErrorMessage
+                    errors={errors}
+                    name="email"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-1" />
+                    )}
+                  />
+                </div>
+              )}
+            />
+          </div>
+
+          <div className="border-b border-[#E5E7EB]" />
+
+          <div className="flex flex-col gap-4">
+            <h3 className="text-lg font-semibold text-[#111827]">
+              {formatMessage({
+                id: "clients.addContact.communicationSettings",
+              })}
+            </h3>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+              <div className="flex flex-col gap-4">
+                <ToggleRow
+                  onChange={(checked) =>
+                    setValue("outstanding_quote_follow_ups", checked)
+                  }
+                  label={formatMessage({
+                    id: "clients.addContact.outstandingQuote",
+                  })}
+                  defaultChecked
+                />
+                <ToggleRow
+                  label={formatMessage({
+                    id: "clients.addContact.overdueInvoice",
+                  })}
+                  defaultChecked
+                  onChange={(checked) =>
+                    setValue("overdue_invoice_follow_ups", checked)
+                  }
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-[#374151] text-sm">
+                {formatMessage({
+                  id: "clients.addContact.quotesInvoices",
+                })}
+              </span>
+              <button
+                type="button"
+                className="text-[#4F46E5] hover:text-[#4F46E5]"
+              >
+                {formatMessage({ id: "clients.addContact.configure" })}
+              </button>
+            </div>
+            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+              <div className="flex flex-col gap-4">
+                <ToggleRow
+                  label={formatMessage({
+                    id: "clients.addContact.assessmentReminders",
+                  })}
+                  onChange={(checked) =>
+                    setValue("upcoming_assessment_or_visit_reminders", checked)
+                  }
+                  defaultChecked
+                />
+                <ToggleRow
+                  label={formatMessage({
+                    id: "clients.addContact.jobClosure",
+                  })}
+                  onChange={(checked) =>
+                    setValue("job_closure_follow_ups", checked)
+                  }
+                  defaultChecked
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-[#374151] text-sm">
+                {formatMessage({ id: "clients.addContact.jobsVisits" })}
+              </span>
+              <button
+                type="button"
+                className="text-[#4F46E5] hover:text-[#4F46E5]"
+              >
+                {formatMessage({ id: "clients.addContact.configure" })}
+              </button>
+            </div>
+          </div>
+        </form>
+      </Modal>
+    </>
+  );
+}

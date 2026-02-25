@@ -1,23 +1,65 @@
-import { useId, type ReactNode } from 'react'
-import { TextBoxComponent } from '@syncfusion/ej2-react-inputs'
-import type { TextBoxModel } from '@syncfusion/ej2-inputs'
-import { FormLabel } from './FormLabel'
+import { useId, type ReactNode } from "react";
+import { TextBoxComponent } from "@syncfusion/ej2-react-inputs";
+import type { TextBoxModel } from "@syncfusion/ej2-inputs";
+import { FormLabel } from "./FormLabel";
 
-interface SyncfusionInputProps extends Omit<TextBoxModel, 'value' | 'placeholder' | 'floatLabelType' | 'change' | 'enabled'> {
-  className?: string
-  fullWidth?: boolean
-  placeholder?: string
-  value?: string | number
-  floatLabelType?: 'Auto' | 'Always' | 'Never'
-  type?: 'text' | 'password' | 'email' | 'number' | 'tel' | 'url' | 'search' | 'date' | 'time' | 'datetime-local' | 'month' | 'week' | 'color' | 'file' | 'range' | 'textarea' | 'select' | 'checkbox' | 'radio' | 'submit' | 'reset' | 'button' | 'image' | 'hidden' | 'datetime' | 'email' | 'month' | 'number' | 'password' | 'search' | 'tel' | 'text' | 'time' | 'url' | 'week'
-  change?: (args: any) => void
-  disabled?: boolean
+interface SyncfusionInputProps extends Omit<
+  TextBoxModel,
+  "value" | "placeholder" | "floatLabelType" | "change" | "enabled"
+> {
+  className?: string;
+  fullWidth?: boolean;
+  placeholder?: string;
+  value?: string | number;
+  floatLabelType?: "Auto" | "Always" | "Never";
+  type?:
+    | "text"
+    | "password"
+    | "email"
+    | "number"
+    | "tel"
+    | "url"
+    | "search"
+    | "date"
+    | "time"
+    | "datetime-local"
+    | "month"
+    | "week"
+    | "color"
+    | "file"
+    | "range"
+    | "textarea"
+    | "select"
+    | "checkbox"
+    | "radio"
+    | "submit"
+    | "reset"
+    | "button"
+    | "image"
+    | "hidden"
+    | "datetime"
+    | "email"
+    | "month"
+    | "number"
+    | "password"
+    | "search"
+    | "tel"
+    | "text"
+    | "time"
+    | "url"
+    | "week";
+  change?: (args: any) => void;
+  disabled?: boolean;
   /** When true, shows error border (red). Use with form validation. */
-  error?: boolean
+  error?: boolean;
   /** Input id for accessibility. When label is set, used for FormLabel htmlFor; auto-generated if not provided. */
-  id?: string
+  id?: string;
   /** Optional label rendered above the input (uses FormLabel). When set, id is used for label association. */
-  label?: ReactNode
+  label?: ReactNode;
+  /** Min length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
+  minLength?: number;
+  /** Max length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
+  maxLength?: number;
 }
 
 /**
@@ -25,28 +67,40 @@ interface SyncfusionInputProps extends Omit<TextBoxModel, 'value' | 'placeholder
  * Overrides in app CSS via .syncfusion-input-wrapper.
  */
 export function SyncfusionInput({
-  className = '',
+  className = "",
   fullWidth = true,
-  type = 'text',
+  type = "text",
   disabled = false,
   error = false,
   id: idProp,
   label,
+  minLength,
+  maxLength,
   ...props
 }: SyncfusionInputProps) {
-  const generatedId = useId()
-  const id = idProp ?? (label != null ? generatedId : undefined)
+  const generatedId = useId();
+  const id = idProp ?? (label != null ? generatedId : undefined);
+  // Exclude minLength/maxLength from htmlAttributes - use react-hook-form rules instead
+  // so validation errors appear below input, not as browser popup
+  const htmlAttrs: Record<string, string> = {
+    ...props.htmlAttributes,
+    ...(id && { id }),
+  };
 
   return (
-    <div className={`syncfusion-input-wrapper font-sans ${fullWidth ? 'w-full' : ''} ${error ? 'syncfusion-input-has-error' : ''} ${className}`}>
+    <div
+      className={`syncfusion-input-wrapper flex flex-col  ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
+    >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <TextBoxComponent
         {...props}
         cssClass="e-outline"
         type={type}
         enabled={!disabled}
-        htmlAttributes={id ? { id, ...props.htmlAttributes } : props.htmlAttributes}
+        htmlAttributes={
+          Object.keys(htmlAttrs).length > 0 ? htmlAttrs : undefined
+        }
       />
     </div>
-  )
+  );
 }

@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useIntl } from 'react-intl'
+import { useMediaQuery } from 'usehooks-ts'
+import { useLayout } from '@/contexts/LayoutContext'
+import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare } from 'react-icons/hi2'
+import { SyncfusionButton } from '@jadwalh-field/ui'
+import { ClientInfoCard } from './components/ClientInfoCard'
+import { ClientTabs } from './components/ClientTabs'
+import { ContactsPanel } from './components/ContactsPanel'
+import { NotesPanel } from './components/NotesPanel'
+import { AddContactModal } from './components/addContact/AddContact'
+import type { ClientDetail, Contact, Note } from './types'
+
+// ─── Mock data ────────────────────────────────────────────────────────────────
+
+const mockClient: ClientDetail = {
+  id: '1',
+  name: 'Ahmad Mansour',
+  company: 'Smart company',
+  tags: [{ id: '1', label: 'New client', color: 'bg-teal-700' }],
+  createdAt: '2024-11-15T09:30:00Z',
+}
+
+const mockContacts: Contact[] = [
+  { id: '1', name: 'Mohamed Ali', phone: '+966 212312322' },
+  { id: '2', name: 'Mohamed Ali', phone: '+966 212312322' },
+]
+
+const mockNotes: Note[] = [
+    {
+        id: "1",
+        authorFirstName: "Emily",
+        authorLastName: "Brown",
+        createdAt: "2024-11-15T09:30:00Z",
+        content:
+            "Organize a meeting to discuss milestones and key deliverables for the upcoming project phase. Ensure all stakeholders are aligned on goals and timelines before the kickoff.",
+        linkedTo: { requests: true, quotes: true, jobs: true, invoices: false },
+    },
+    {
+        id: "2",
+        authorFirstName: "Emily",
+        authorLastName: "Brown",
+        createdAt: "2024-11-14T14:00:00Z",
+        content: "Organize a meeting to discuss milestones.",
+        linkedTo: { requests: false, quotes: true, jobs: false, invoices: true },
+    },
+];
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export function ClientDetailsPage() {
+  const navigate = useNavigate()
+  const { clientId } = useParams<{ clientId: string }>()
+  const intl = useIntl()
+  const isRTL = intl.locale === 'ar'
+  const [isAddContactOpen, setIsAddContactOpen] = useState(false)
+  const { setHideSidebar } = useLayout()
+  const isMobile = useMediaQuery('(max-width: 1000px)')
+  const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
+  const handleBack = () => navigate(-1)
+
+  useEffect(() => {
+    setHideSidebar(true)
+    return () => setHideSidebar(false)
+  }, [setHideSidebar])
+
+  return (
+    <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? 'px-4' : 'px-0'}`}>
+      <div className="w-full flex flex-col items-center">
+        {/* Page header */}
+        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+          <div className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}>
+          <button
+            type="button"
+            onClick={handleBack}
+            className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
+          >
+            {isRTL ? (
+              <HiMiniArrowRight className="w-4 h-4" />
+            ) : (
+              <HiMiniArrowLeft className="w-4 h-4" />
+            )}
+            <span className="text-lg font-semibold">
+              {intl.formatMessage({ id: 'client.details.title' })}
+            </span>
+          </button>
+
+          <SyncfusionButton
+            variant="secondary"
+            onClick={() => navigate(`/clients/${clientId}/edit`)}
+          >
+            <span className="flex items-center gap-2">
+              <HiOutlinePencilSquare className="w-4 h-4" />
+              {intl.formatMessage({ id: 'client.details.edit' })}
+            </span>
+          </SyncfusionButton>
+          </div>
+        </div>
+
+        {/* Two-column layout */}
+        <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
+          {/* Left column */}
+          <div className={`${isMobile ? 'w-full' : 'flex-1'} min-w-0 space-y-4`}>
+            <ClientInfoCard client={mockClient} />
+            <ClientTabs />
+          </div>
+
+          {/* Right column */}
+          <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
+            <ContactsPanel contacts={mockContacts} onAdd={() => setIsAddContactOpen(true)} />
+            <NotesPanel notes={mockNotes} />
+            <p className="text-xs text-[#6B7280] text-center">
+              {intl.formatMessage(
+                { id: "client.details.createdOn" },
+                {
+                  date: intl.formatDate(mockClient.createdAt, {
+                    year: "numeric",
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  }),
+                }
+              )}
+            </p>
+          </div>
+        </div>
+      </div>
+    <AddContactModal
+        isOpen={isAddContactOpen}
+        onClose={() => setIsAddContactOpen(false)}
+      />
+    </div>
+  )
+}

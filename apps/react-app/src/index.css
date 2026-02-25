@@ -1,10 +1,14 @@
 @import "tailwindcss";
+@import "../../../packages/fonts/fonts.css";
+@source "../../../packages/ui";
 
 /* Design tokens (from design system) */
 :root {
-  --font-inter: 'Inter', sans-serif;
+  --font-inter: 'Baloo Bhaijaan 2', sans-serif;
   --color-border: #d1d5db;
   --color-border-focus: #060606;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6b7280;
   --color-text-label: #374151;
   --color-bg-input: #f9fafb;
   --color-bg-primary: #060606;
@@ -56,6 +60,14 @@ body {
   color: #374151;
 }
 
+body * {
+  font-family: inherit;
+}
+
+::placeholder {
+  font-family: var(--font-inter);
+}
+
 html[dir="rtl"] {
   direction: rtl;
 }
@@ -88,27 +100,110 @@ body[dir="ltr"] {
   text-align: left;
 }
 
+.e-grid,
+.e-grid * {
+  font-family: var(--font-inter);
+}
+
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
-    @apply min-h-[34px] h-[34px] px-[14px] py-[5px]  font-sans text-sm shadow-sm;
+    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] text-sm shadow-sm;
+    font-family: var(--font-inter) !important;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     border-radius: 8px !important;
   }
+
   .syncfusion-btn-wrapper .e-btn:focus,
   .syncfusion-btn-wrapper .e-btn:focus-visible {
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   }
-  .syncfusion-btn-wrapper .e-btn.e-primary {
+
+  .syncfusion-btn-wrapper .e-btn.e-primary,
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
     border: 1px solid #060606 !important;
     background: #060606 !important;
     color: white !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
   }
+
+  .custom-modal-dialog * {
+    font-family: inherit !important;
+  }
+
+  /* Compact primary: same look as primary but reduced height and padding */
+  .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
+    height: 30px !important;
+    min-height: 30px !important;
+    width: 106px !important;
+    padding: 0 10px !important;
+  }
+
+  /* Compact input: reduce height to 30px */
+  .syncfusion-input-wrapper.input-compact .e-input-group {
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+  .syncfusion-input-wrapper.input-compact .e-input-group .e-input {
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+
+  /* Modal footer: non-primary (Cancel) – match SyncfusionButton outline/secondary */
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary) {
+    border: 0.5px solid rgba(60, 60, 67, 0.29) !important;
+    background: #ffffff !important;
+    color: #374151 !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+    font-family: inherit !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary):hover {
+    background: #f9fafb !important;
+  }
+
+  /* Modal footer: base for all buttons (match .syncfusion-btn-wrapper .e-btn) */
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn {
+    min-height: 34px !important;
+    outline: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus,
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus-visible {
+    outline: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+
   .syncfusion-btn-wrapper .e-btn.e-outline {
     @apply border border-[#D1D5DB] bg-white text-gray-700;
   }
+
+  .syncfusion-btn-wrapper .e-btn.e-secondary {
+    border: 0.5px solid #3C3C434A !important;
+    background: #ffffff !important;
+    color: #374151 !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-secondary:hover {
+    background: #f9fafb !important;
+  }
+
   /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */
   .syncfusion-input-wrapper .e-input-group,
   .syncfusion-select-wrapper .e-input-group {
@@ -121,6 +216,7 @@ body[dir="ltr"] {
     background: #f9fafb !important;
     box-sizing: border-box;
   }
+
   .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
     display: flex !important;
@@ -128,6 +224,7 @@ body[dir="ltr"] {
     min-width: 0;
     align-items: stretch;
   }
+
   .syncfusion-input-wrapper .e-input-group .e-input,
   .syncfusion-select-wrapper .e-input-group .e-input {
     flex: 1 1 0%;
@@ -145,6 +242,7 @@ body[dir="ltr"] {
     box-sizing: border-box;
     outline: none;
   }
+
   /* Focus: black border (main app color) */
   .syncfusion-input-wrapper .e-input-group.e-input-focus,
   .syncfusion-select-wrapper .e-input-group.e-input-focus {
@@ -152,30 +250,132 @@ body[dir="ltr"] {
     background: #f9fafb !important;
     box-shadow: none !important;
   }
+
   .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
   .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input {
     background: #f9fafb !important;
   }
+
   /* Error state: light red border for all inputs/selects */
   .syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group,
   .syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group {
     border-color: #f87171 !important;
   }
+
   .syncfusion-input-wrapper .e-input-group .e-input::placeholder,
   .syncfusion-select-wrapper .e-input-group .e-input::placeholder {
     color: #9ca3af;
+    font-family: var(--font-inter);
   }
+
   /* Force 14px on any native input inside wrappers (fallback) */
   .syncfusion-input-wrapper input,
   .syncfusion-select-wrapper .e-input-group input {
     font-size: 14px !important;
   }
-  /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg) */
+
+  /* Checkbox: gap between checkbox and label */
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+
+    &[dir="rtl"] {
+      margin-right: 12px !important;
+      margin-left: 0px !important;
+    }
+
+    &[dir="ltr"] {
+      margin-left: 12px !important;
+      margin-right: 0px !important;
+    }
+  }
+
+  /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border); width fits content only */
+  .filter-datepicker-wrapper .e-input-group,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: fit-content !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    border: 1px solid #d1d5db !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05) !important;
+    box-sizing: border-box;
+    padding: 0 !important;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input {
+    flex: 0 0 auto !important;
+    width: 12ch !important;
+    min-width: 12ch !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 4px 0 12px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 8px 0 0 8px !important;
+    background: #ffffff !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: #374151 !important;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input::placeholder,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input::placeholder {
+    color: #9ca3af;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input-group-icon,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon {
+    min-height: 28px !important;
+    height: 28px !important;
+    width: 32px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 8px 8px 0 !important;
+    background: #ffffff !important;
+    color: #9ca3af !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input-group-icon:hover,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon:hover {
+    background: #f9fafb !important;
+    color: #374151 !important;
+  }
+
+  .filter-datepicker-wrapper .e-input-group.e-input-focus,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper.e-input-focus {
+    border-color: #060606 !important;
+    box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05) !important;
+  }
+
+  /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg); always LTR in EN/AR */
+  .syncfusion-otp-wrapper {
+    direction: ltr;
+  }
+
   .syncfusion-otp-wrapper .e-otpinput {
     display: flex !important;
+    flex-direction: row !important;
     gap: 8px;
     width: 100% !important;
+    direction: ltr !important;
   }
+
+  .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
+    background: #f9fafb !important;
+    border-radius: 20px !important;
+  }
+
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
     flex: 1 !important;
     min-width: 0 !important;
@@ -187,12 +387,14 @@ body[dir="ltr"] {
     font-size: 14px !important;
     text-align: center;
   }
+
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field.e-otp-input-focus,
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field:focus {
     border-color: #060606 !important;
     outline: none !important;
     box-shadow: none !important;
   }
+
   .syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
     border-color: #f87171 !important;
   }
@@ -202,15 +404,18 @@ body[dir="ltr"] {
     display: inline-block;
     line-height: 1;
   }
-  .syncfusion-chip-radio-option .e-radio + label::before,
-  .syncfusion-chip-radio-option .e-radio + label::after {
+
+  .syncfusion-chip-radio-option .e-radio+label::before,
+  .syncfusion-chip-radio-option .e-radio+label::after {
     display: none !important;
   }
-  .syncfusion-chip-radio-option .e-radio + label .e-label {
+
+  .syncfusion-chip-radio-option .e-radio+label .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
-  .syncfusion-chip-radio-option .e-radio + label {
+
+  .syncfusion-chip-radio-option .e-radio+label {
     padding: 10px 16px !important;
     border-radius: 8px !important;
     border: 1px solid #d1d5db !important;
@@ -221,15 +426,18 @@ body[dir="ltr"] {
     min-height: auto !important;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
-  .syncfusion-chip-radio-option .e-radio:checked + label {
+
+  .syncfusion-chip-radio-option .e-radio:checked+label {
     background: #060606 !important;
     border-color: #060606 !important;
     color: white !important;
   }
-  .syncfusion-chip-radio-option .e-radio:checked + label .e-label {
+
+  .syncfusion-chip-radio-option .e-radio:checked+label .e-label {
     color: white !important;
   }
-  .syncfusion-chip-radio-option .e-radio:focus + label {
+
+  .syncfusion-chip-radio-option .e-radio:focus+label {
     outline: none !important;
     box-shadow: none !important;
   }
@@ -239,15 +447,18 @@ body[dir="ltr"] {
     display: inline-block;
     line-height: 1;
   }
-  .syncfusion-pill-radio-option .e-radio + label::before,
-  .syncfusion-pill-radio-option .e-radio + label::after {
+
+  .syncfusion-pill-radio-option .e-radio+label::before,
+  .syncfusion-pill-radio-option .e-radio+label::after {
     display: none !important;
   }
-  .syncfusion-pill-radio-option .e-radio + label .e-label {
+
+  .syncfusion-pill-radio-option .e-radio+label .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
   }
-  .syncfusion-pill-radio-option .e-radio + label {
+
+  .syncfusion-pill-radio-option .e-radio+label {
     padding: 10px 16px !important;
     border-radius: 9999px !important;
     border: 1px solid #e5e7eb !important;
@@ -258,32 +469,66 @@ body[dir="ltr"] {
     min-height: auto !important;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
-  .syncfusion-pill-radio-option .e-radio + label:hover {
+
+  .syncfusion-pill-radio-option .e-radio+label:hover {
     background: #e5e7eb !important;
     border-color: #d1d5db !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label {
     background: #060606 !important;
     border-color: #060606 !important;
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label .e-label {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label .e-label {
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label:hover {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label:hover {
     background: #060606 !important;
     border-color: #060606 !important;
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:checked + label:hover .e-label {
+
+  .syncfusion-pill-radio-option .e-radio:checked+label:hover .e-label {
     color: white !important;
   }
-  .syncfusion-pill-radio-option .e-radio:focus + label {
+
+  .syncfusion-pill-radio-option .e-radio:focus+label {
     outline: none !important;
     box-shadow: none !important;
   }
 
+  /* Pill radio: group wraps within container width; each option stays one line; allow height to grow when wrapped */
+  .syncfusion-pill-radio-single-line.syncfusion-pill-radio-group {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+    align-items: flex-start;
+  }
+
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio+label,
+  .syncfusion-pill-radio-single-line .syncfusion-pill-radio-option .e-radio+label .e-label {
+    white-space: nowrap !important;
+  }
+
   /* Syncfusion pill checkbox: hide box, style as pills; selected = light green + checkmark circle */
+  .syncfusion-pill-checkbox-option {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper {
     display: inline-flex !important;
     align-items: center !important;
@@ -293,30 +538,38 @@ body[dir="ltr"] {
     background: white !important;
     min-height: auto !important;
     position: relative !important;
+    white-space: nowrap !important;
     transition: border-color 0.15s, background-color 0.15s;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:hover {
     border-color: #d1d5db !important;
     background: #f9fafb !important;
   }
+
   .syncfusion-pill-checkbox-option .e-frame {
     display: none !important;
   }
+
   .syncfusion-pill-checkbox-option .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
     color: #374151 !important;
     font-size: 14px !important;
     font-weight: 500 !important;
+    white-space: nowrap !important;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked) {
     background: #dcfce7 !important;
     border-color: #22c55e !important;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked):hover {
     background: #dcfce7 !important;
     border-color: #22c55e !important;
   }
+
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked)::after {
     content: "\2713";
     position: absolute;
@@ -331,9 +584,21 @@ body[dir="ltr"] {
     line-height: 20px;
     text-align: center;
   }
-  .syncfusion-pill-checkbox-option .e-checkbox:focus + .e-frame,
+
+  .syncfusion-pill-checkbox-option .e-checkbox:focus+.e-frame,
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:focus-within {
     outline: none !important;
     box-shadow: none !important;
+  }
+
+  /* Modal save button (AddContact, etc.) */
+  .contact-save-button {
+    background-color: #000 !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    padding: 0 16px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
   }
 }

@@ -2,13 +2,24 @@ import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMutation } from '@tanstack/react-query'
+import { useDispatch } from 'react-redux'
 import { ErrorMessage } from '@hookform/error-message'
 import { authService } from '../../services/auth-service'
 import type { VerifyOtpInputs } from '../../services/types'
 import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import { RegisterStepper } from './register/RegisterStepper'
 import { AuthBackButton } from './AuthBackButton'
+import { setAuth } from '../../store/auth.slice'
+import { loadRegistrationFromStorage } from '../../store/registration.slice'
 import { useEffect, useState } from 'react'
+
+const STEP_ROUTES: Record<number, string> = {
+  4: '/register/business',
+  5: '/register/company-size',
+  6: '/register/goals',
+  7: '/register/focus',
+  8: '/register/referral',
+}
 
 interface ConfirmEmailProps {
   isRegister: boolean
@@ -20,6 +31,7 @@ interface OtpForm {
 
 export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const { formatMessage } = useIntl()
   const [email, setEmail] = useState('')
 
@@ -28,22 +40,33 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
     if (stored) setEmail(stored)
   }, [])
 
-  const methods = useForm<OtpForm>({ mode: 'onChange', defaultValues: { otp: '' } })
+  const methods = useForm<OtpForm>({ mode: 'onSubmit', defaultValues: { otp: '' } })
   const { control, handleSubmit, formState: { errors, isValid }, setError, clearErrors } = methods
 
   const { mutateAsync: verify, isPending } = useMutation({
     mutationFn: (data: VerifyOtpInputs) => authService.verifyOtp(data),
     onSuccess: (data) => {
+      const tenant = data.user?.tenants?.[0]?.tenant ?? null
+      dispatch(setAuth({ token: data.token, tenant }))
       if (data.redirect_to === 3 && data.data?.invitation_code) {
         navigate(`/i/${data.data.invitation_code}`)
         return
+      }
+      const progress = loadRegistrationFromStorage()
+      if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
+        const route = STEP_ROUTES[progress.currentStep]
+        if (route) {
+          navigate(route)
+          return
+        }
       }
       if (isRegister) navigate('/register/business')
       else navigate('/')
     },
     onError: (err: unknown) => {
-      const e = err as { response?: { data?: { errors?: { otp?: string[] }; error?: string } } }
-      const msg = e?.response?.data?.errors?.otp?.[0] ?? e?.response?.data?.error ?? formatMessage({ id: 'auth.errorGeneric' })
+      const e = err as { response?: { data?: { errors?: { otp?: string[]; code?: string[] }; error?: string } } }
+      const errs = e?.response?.data?.errors
+      const msg = errs?.otp?.[0] ?? errs?.code?.[0] ?? e?.response?.data?.error ?? formatMessage({ id: 'auth.errorGeneric' })
       setError('otp', { message: msg })
     },
   })
@@ -58,9 +81,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
   })
 
   const onSubmit = (data: OtpForm) => {
-    // TODO: replace with real API when endpoints are ready
-    if (isRegister) navigate('/register/business')
-    else navigate('/')
+    verify({ email: email!, otp: data.otp })
   }
 
   if (!email) {
@@ -126,7 +147,6 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
                   }}
                   onFocus={() => clearErrors('otp')}
                   placeholder="_"
-                  dir="ltr"
                   error={!!errors.otp}
                   aria-label={formatMessage({ id: 'auth.enterOTPText' }, { email: '' })}
                   className="w-full"

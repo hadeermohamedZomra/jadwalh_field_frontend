@@ -1,70 +1,150 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, FormProvider, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
-import { useDispatch } from 'react-redux'
+import { useDispatch, useSelector } from 'react-redux'
+import { useMutation } from '@tanstack/react-query'
+import { toast } from 'react-toastify'
 import { SyncfusionButton, SyncfusionSelect } from '@jadwalh-field/ui'
-import { setRegistrationData } from '../../../store/registration.slice'
+import { authService } from '../../../services/auth-service'
+import type { BusinessProfilePayload } from '../../../services/types'
+import { getRegistration, setRegistrationData, resetRegistration } from '../../../store/registration.slice'
+import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
+import { WorkspaceLoader } from '../../../components/WorkspaceLoader'
 
-const REFERRAL_OPTIONS = [
-  { value: 'social_networks', text: 'Social networks' },
-  { value: 'google', text: 'Google' },
-  { value: 'friend', text: 'Friend' },
+/** Fallback when acquisition_source_enum is not yet loaded */
+const FALLBACK_REFERRAL_OPTIONS = [
+  { value: 'social_networks', label: 'Social networks' },
+  { value: 'google', label: 'Google' },
+  { value: 'friend', label: 'Friend' },
 ]
 
 interface FormData {
   referral_source: string
 }
 
-const REDIRECT_DELAY_MS = 5000
+const INITIAL_WAIT_MS = 5000
+const POLL_INTERVAL_MS = 2000
+const POLL_MAX_ATTEMPTS = 15
+const POLL_RETRY_ON_FAIL = 3
+const PROVISIONING_STATUS_READY = 3
+
+function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
+  return {
+    industry_key: registration.industryKey || '',
+    company_name: registration.companyName,
+    website_url: registration.companyWebsite || '',
+    employee_count: Number(registration.companySize) || 0,
+    business_years: Number(registration.yearsInBusiness) || 0,
+    onboarding_goal: Number(registration.primaryGoal) || 0,
+    onboarding_focus_areas: (registration.focusAreas ?? []).map((x) => Number(x)).filter((n) => !Number.isNaN(n)),
+    acquisition_source: Number(registration.referralSource) || 0,
+  }
+}
 
 export function RegisterReferral() {
   const navigate = useNavigate()
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
-  const [showSuccess, setShowSuccess] = useState(false)
+  const registration = useSelector(getRegistration)
+  const enumsData = useSelector(getEnumsData)
+  const [showLoader, setShowLoader] = useState(false)
+  const pollAttempts = useRef(0)
+  const pollFailCount = useRef(0)
+
+  useEffect(() => {
+    dispatch(setRegistrationData({ currentStep: 8 }))
+  }, [dispatch])
+
+  const acquisitionSourceEnum = enumsData?.enums?.acquisition_source_enum
+  const referralOptions = (acquisitionSourceEnum?.length ? acquisitionSourceEnum : FALLBACK_REFERRAL_OPTIONS).map(
+    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
+  )
 
   const methods = useForm<FormData>({
     mode: 'onChange',
-    defaultValues: { referral_source: '' },
+    defaultValues: { referral_source: registration.referralSource || '' },
   })
   const { control, handleSubmit, formState: { isValid } } = methods
 
+  const { mutateAsync: submitProfile, isPending } = useMutation({
+    mutationFn: (payload: BusinessProfilePayload) => authService.submitBusinessProfile(payload),
+    onSuccess: () => {
+      setShowLoader(true)
+      pollAttempts.current = 0
+      pollFailCount.current = 0
+    },
+    onError: (err: unknown) => {
+      const e = err as Error & { response?: { data?: { message?: string; error?: string } } }
+      const msg =
+        e?.response?.data?.message ??
+        e?.response?.data?.error ??
+        e?.message ??
+        formatMessage({ id: 'auth.errorGeneric' })
+      toast.error(msg)
+    },
+  })
+
   const onSubmit = (data: FormData) => {
-    dispatch(setRegistrationData({ referralSource: data.referral_source || 'other' }))
-    // TODO: replace with real API when endpoints are ready
-    setShowSuccess(true)
+    const referralSource = data.referral_source || 'other'
+    dispatch(setRegistrationData({ referralSource }))
+    const payload = registrationToPayload({ ...registration, referralSource })
+    submitProfile(payload)
   }
 
   useEffect(() => {
-    if (!showSuccess) return
-    const timer = setTimeout(() => navigate('/'), REDIRECT_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [showSuccess, navigate])
+    if (!showLoader) return
 
-  const options = REFERRAL_OPTIONS.map((o) => ({
-    ...o,
-    text: formatMessage({ id: `auth.referral.${o.value}` }, { defaultMessage: o.text }),
-  }))
+    let cancelled = false
+    let initialTimeoutId: ReturnType<typeof setTimeout>
+    let pollTimeoutId: ReturnType<typeof setTimeout>
 
-  if (showSuccess) {
-    return (
-      <div className="flex flex-col gap-6 w-full text-start">
-        <div className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold text-gray-900">
-            {formatMessage({ id: 'auth.registrationSuccessTitle' })}
-          </h2>
-          <p className="text-sm text-gray-600">
-            {formatMessage({ id: 'auth.registrationSuccessMessage' })}
-          </p>
-          <p className="text-sm text-gray-500">
-            {formatMessage({ id: 'auth.redirectingToDashboard' }, { seconds: REDIRECT_DELAY_MS / 1000 })}
-          </p>
-        </div>
-      </div>
-    )
+    const poll = async () => {
+      if (cancelled) return
+      try {
+        const result = await authService.checkProvisioningStatus()
+        if (cancelled) return
+        if (result.provisioning_status === PROVISIONING_STATUS_READY) {
+          dispatch(resetRegistration())
+          navigate('/', { replace: true })
+          return
+        }
+      } catch {
+        if (cancelled) return
+        pollFailCount.current += 1
+        if (pollFailCount.current >= POLL_RETRY_ON_FAIL) {
+          setShowLoader(false)
+          toast.error(formatMessage({ id: 'auth.errorGeneric' }))
+          return
+        }
+      }
+      pollAttempts.current += 1
+      if (pollAttempts.current >= POLL_MAX_ATTEMPTS) {
+        setShowLoader(false)
+        toast.error(formatMessage({ id: 'auth.errorGeneric' }))
+        return
+      }
+      pollTimeoutId = setTimeout(poll, POLL_INTERVAL_MS)
+    }
+
+    const startPolling = () => {
+      if (cancelled) return
+      poll()
+    }
+
+    initialTimeoutId = setTimeout(startPolling, INITIAL_WAIT_MS)
+
+    return () => {
+      cancelled = true
+      clearTimeout(initialTimeoutId)
+      clearTimeout(pollTimeoutId)
+    }
+  }, [showLoader, dispatch, navigate, formatMessage])
+
+  if (showLoader) {
+    return <WorkspaceLoader />
   }
 
   return (
@@ -88,8 +168,8 @@ export function RegisterReferral() {
             rules={{ required: formatMessage({ id: 'auth.referralRequired' }) }}
             render={({ field }) => (
               <SyncfusionSelect
-                dataSource={options}
-                fields={{ text: 'text', value: 'value' }}
+                dataSource={referralOptions}
+                fields={{ text: 'label', value: 'value' }}
                 value={field.value}
                 change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
                 placeholder={formatMessage({ id: 'auth.howDidYouHear' })}
@@ -101,9 +181,9 @@ export function RegisterReferral() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid}
+            disabled={!isValid || isPending}
           >
-            {formatMessage({ id: 'auth.finish' })}
+            {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.finish' })}
           </SyncfusionButton>
         </form>
       </FormProvider>
