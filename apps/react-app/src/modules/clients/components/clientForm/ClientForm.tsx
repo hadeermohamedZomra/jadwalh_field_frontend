@@ -17,11 +17,9 @@ import type { ClientDetailApi, LeadSourceApi } from "@/services/types";
 import { setFormErrorsFromBackend } from "@/utils/form-errors";
 import {
   DEFAULT_COMMUNICATION_SETTINGS,
-  type AddressFormData,
   type ClientContact,
   type ClientFormData,
   type ClientTitle,
-  type ContactFormData,
   type PropertyAddress,
 } from "../../types";
 import { ClientFormHeader } from "./sections/ClientFormHeader";
@@ -43,30 +41,22 @@ type DeleteTarget =
   | null;
 
 const DEFAULT_VALUES: ClientFormData = {
-  title: "",
+  title: 0,
   first_name: "",
   last_name: "",
   company_name: "",
-  is_company_account: false,
-  phone_code: getBrowserDialCode(),
-  phone_number: "",
+  is_company: false,
+  phone_country_code: getBrowserDialCode(),
+  phone_national_number: "",
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
 };
 
-function mapTitle(value?: string | null): ClientTitle {
-  const normalized = (value ?? "").toLowerCase().replace(/\./g, "");
-  if (
-    normalized === "mr" ||
-    normalized === "ms" ||
-    normalized === "mrs" ||
-    normalized === "miss" ||
-    normalized === "dr"
-  ) {
-    return normalized;
-  }
-  return "";
+function mapTitle(value?: string | number | null): ClientTitle {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 function mapBoolean(value: unknown): boolean {
@@ -76,24 +66,37 @@ function mapBoolean(value: unknown): boolean {
 
 function toCommunicationSettings(value: any) {
   return {
-    outstanding_quote_followups: mapBoolean(value?.outstanding_quote_followups),
-    overdue_invoice_followups: mapBoolean(value?.overdue_invoice_followups),
-    upcoming_visit_reminders: mapBoolean(value?.upcoming_visit_reminders),
-    job_closure_followups: mapBoolean(value?.job_closure_followups),
+    outstanding_quote_follow_ups: mapBoolean(
+      value?.outstanding_quote_follow_ups ?? value?.outstanding_quote_followups,
+    ),
+    overdue_invoice_follow_ups: mapBoolean(
+      value?.overdue_invoice_follow_ups ?? value?.overdue_invoice_followups,
+    ),
+    upcoming_assessment_or_visit_reminders: mapBoolean(
+      value?.upcoming_assessment_or_visit_reminders ??
+        value?.upcoming_visit_reminders,
+    ),
+    job_closure_follow_ups: mapBoolean(
+      value?.job_closure_follow_ups ?? value?.job_closure_followups,
+    ),
   };
 }
 
 function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
+  const isCompany =
+    typeof (data as any).is_company !== "undefined"
+      ? mapBoolean((data as any).is_company)
+      : mapBoolean((data as any).is_company_account);
   return {
     title: mapTitle(data.title),
     first_name: data.first_name ?? "",
     last_name: data.last_name ?? "",
     company_name: data.company_name ?? "",
-    is_company_account: mapBoolean(data.is_company_account),
-    phone_code: data.phone_country_code ?? getBrowserDialCode(),
-    phone_number: data.phone_national_number ?? "",
+    is_company: isCompany,
+    phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+    phone_national_number: data.phone_national_number ?? "",
     email: data.email ?? "",
-    lead_source_id: data.lead_source_id ? String(data.lead_source_id) : "",
+    lead_source_id: data.lead_source_id != null ? String(data.lead_source_id) : "",
     communication_settings: toCommunicationSettings(
       data.communication_settings,
     ),
@@ -101,6 +104,23 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
 }
 
 function mapContactResponse(contact: any): ClientContact {
+  const comm = contact.communication_settings
+    ? toCommunicationSettings(contact.communication_settings)
+    : {
+        outstanding_quote_follow_ups: mapBoolean(
+          contact.outstanding_quote_follow_ups ?? contact.outstanding_quote_followups,
+        ),
+        overdue_invoice_follow_ups: mapBoolean(
+          contact.overdue_invoice_follow_ups ?? contact.overdue_invoice_followups,
+        ),
+        upcoming_assessment_or_visit_reminders: mapBoolean(
+          contact.upcoming_assessment_or_visit_reminders ??
+            contact.upcoming_visit_reminders,
+        ),
+        job_closure_follow_ups: mapBoolean(
+          contact.job_closure_follow_ups ?? contact.job_closure_followups,
+        ),
+      };
   return {
     _localId: crypto.randomUUID(),
     id: contact.id,
@@ -111,9 +131,11 @@ function mapContactResponse(contact: any): ClientContact {
     phone_country_code: contact.phone_country_code ?? getBrowserDialCode(),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
-    communication_settings: toCommunicationSettings(
-      contact.communication_settings,
-    ),
+    job_closure_follow_ups: comm.job_closure_follow_ups,
+    upcoming_assessment_or_visit_reminders:
+      comm.upcoming_assessment_or_visit_reminders,
+    outstanding_quote_follow_ups: comm.outstanding_quote_follow_ups,
+    overdue_invoice_follow_ups: comm.overdue_invoice_follow_ups,
   };
 }
 
@@ -123,7 +145,7 @@ function mapAddressResponse(address: any): PropertyAddress {
     id: address.id,
     title: address.title ?? "",
     short_address: address.short_address ?? "",
-    street: address.street ?? "",
+    street: address.street ?? address.street_1 ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
   };
@@ -176,6 +198,8 @@ export function ClientForm() {
   const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
   const [isAddContactModalOpen, setIsAddContactModalOpen] = useState(false);
   const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
+  const [editingContact, setEditingContact] = useState<ClientContact | null>(null);
+  const [editingAddress, setEditingAddress] = useState<PropertyAddress | null>(null);
   const [duplicateClients, setDuplicateClients] = useState<any[]>([
     {
       id: "1",
@@ -274,9 +298,8 @@ export function ClientForm() {
         last_name: "last_name",
         company_name: "company_name",
         email: "email",
-        phone_country_code: "phone_code",
-        phone_national_number: "phone_number",
-        phone_number: "phone_number",
+        phone_country_code: "phone_country_code",
+        phone_national_number: "phone_national_number",
         lead_source_id: "lead_source_id",
       },
     });
@@ -385,9 +408,13 @@ export function ClientForm() {
               <AdditionalContactsSection
                 contacts={contacts}
                 onAdd={() => {
+                  setEditingContact(null);
                   setIsAddContactModalOpen(true);
                 }}
-                onEdit={() => {}}
+                onEdit={(contact) => {
+                  setEditingContact(contact);
+                  setIsAddContactModalOpen(true);
+                }}
                 onDelete={(contact) =>
                   setDeleteTarget({ type: "contact", item: contact })
                 }
@@ -398,9 +425,13 @@ export function ClientForm() {
               <PropertyAddressesSection
                 addresses={addresses}
                 onAdd={() => {
+                  setEditingAddress(null);
                   setIsAddAddressModalOpen(true);
                 }}
-                onEdit={() => {}}
+                onEdit={(address) => {
+                  setEditingAddress(address);
+                  setIsAddAddressModalOpen(true);
+                }}
                 onDelete={(address) =>
                   setDeleteTarget({ type: "address", item: address })
                 }
@@ -500,10 +531,35 @@ export function ClientForm() {
 
       <AddContactModal
         isOpen={isAddContactModalOpen}
-        onClose={() => setIsAddContactModalOpen(false)}
+        onClose={() => {
+          setIsAddContactModalOpen(false);
+          setEditingContact(null);
+        }}
+        isEditMode={!!editingContact}
+        initialValues={
+          editingContact
+            ? {
+                id: editingContact.id,
+                title: editingContact.title,
+                first_name: editingContact.first_name,
+                last_name: editingContact.last_name,
+                role: editingContact.role,
+                phone_country_code: editingContact.phone_country_code,
+                phone_national_number: editingContact.phone_national_number,
+                email: editingContact.email,
+                outstanding_quote_follow_ups: editingContact.outstanding_quote_follow_ups,
+                overdue_invoice_follow_ups: editingContact.overdue_invoice_follow_ups,
+                upcoming_assessment_or_visit_reminders:
+                  editingContact.upcoming_assessment_or_visit_reminders,
+                job_closure_follow_ups: editingContact.job_closure_follow_ups,
+              }
+            : undefined
+        }
+        isSaveInFront={true}
         onSave={(data) => {
           const contact: ClientContact = {
-            _localId: crypto.randomUUID(),
+            _localId: editingContact?._localId ?? crypto.randomUUID(),
+            id: editingContact?.id ?? data.id,
             title: mapTitle(data.title),
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
@@ -511,27 +567,56 @@ export function ClientForm() {
             phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
             phone_national_number: data.phone_national_number ?? "",
             email: data.email ?? "",
-            communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+            job_closure_follow_ups: data.job_closure_follow_ups ?? true,
+            upcoming_assessment_or_visit_reminders:
+              data.upcoming_assessment_or_visit_reminders ?? true,
+            outstanding_quote_follow_ups:
+              data.outstanding_quote_follow_ups ?? true,
+            overdue_invoice_follow_ups: data.overdue_invoice_follow_ups ?? true,
           };
-          setContacts((prev) => [...prev, contact]);
+          if (editingContact) {
+            setContacts((prev) =>
+              prev.map((c) =>
+                c._localId === editingContact._localId ? contact : c,
+              ),
+            );
+          } else {
+            setContacts((prev) => [...prev, contact]);
+          }
           setIsAddContactModalOpen(false);
+          setEditingContact(null);
         }}
       />
 
       <AddPropertyModal
         isOpen={isAddAddressModalOpen}
-        onClose={() => setIsAddAddressModalOpen(false)}
+        onClose={() => {
+          setIsAddAddressModalOpen(false);
+          setEditingAddress(null);
+        }}
+        isEditMode={!!editingAddress}
+        initialValues={editingAddress ?? undefined}
         onSave={(data) => {
           const address: PropertyAddress = {
-            _localId: crypto.randomUUID(),
+            _localId: editingAddress?._localId ?? crypto.randomUUID(),
+            id: editingAddress?.id ?? data.id,
             title: data.title ?? "",
             short_address: data.short_address ?? "",
             street: data.street ?? "",
             city: data.city ?? "",
             province: data.province ?? "",
           };
-          setAddresses((prev) => [...prev, address]);
+          if (editingAddress) {
+            setAddresses((prev) =>
+              prev.map((a) =>
+                a._localId === editingAddress._localId ? address : a,
+              ),
+            );
+          } else {
+            setAddresses((prev) => [...prev, address]);
+          }
           setIsAddAddressModalOpen(false);
+          setEditingAddress(null);
         }}
         isSaveInFront={true}
       />

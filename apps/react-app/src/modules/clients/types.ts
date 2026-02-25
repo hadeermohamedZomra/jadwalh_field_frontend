@@ -4,13 +4,14 @@ import type { StatusBadgeStatus } from '@jadwalh-field/ui'
 
 export type ClientStatus = StatusBadgeStatus
 
-export type ClientTitle = '' | 'mr' | 'ms' | 'mrs' | 'miss' | 'dr'
+/** Integer from title_enums (useGetEnums()). 0 = NO_TITLE, 1 = MR, etc. */
+export type ClientTitle = number
 
 export interface CommunicationSettings {
-  outstanding_quote_followups: boolean
-  overdue_invoice_followups: boolean
-  upcoming_visit_reminders: boolean
-  job_closure_followups: boolean
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  job_closure_follow_ups: boolean
 }
 
 export interface ClientContact {
@@ -23,7 +24,10 @@ export interface ClientContact {
   phone_country_code: string
   phone_national_number: string
   email: string
-  communication_settings: CommunicationSettings
+  job_closure_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
 }
 
 export interface PropertyAddress {
@@ -41,9 +45,9 @@ export interface ClientFormData {
   first_name: string
   last_name: string
   company_name: string
-  is_company_account: boolean
-  phone_code: string
-  phone_number: string
+  is_company: boolean
+  phone_country_code: string
+  phone_national_number: string
   email: string
   lead_source_id: string
   communication_settings: CommunicationSettings
@@ -54,35 +58,28 @@ export interface ContactFormData {
   first_name: string
   last_name: string
   role: string
-  is_billing_contact: boolean
-  phone_code: string
-  phone_number: string
+  phone_country_code: string
+  phone_national_number: string
   email: string
-  communication_settings: CommunicationSettings
+  job_closure_follow_ups: boolean
+  upcoming_assessment_or_visit_reminders: boolean
+  outstanding_quote_follow_ups: boolean
+  overdue_invoice_follow_ups: boolean
 }
 
 export interface AddressFormData {
   title: string
   short_address: string
-  street_1: string
+  street: string
   city: string
   province: string
 }
 
-export const CLIENT_TITLE_OPTIONS: Array<{ value: ClientTitle; textKey: string }> = [
-  { value: '', textKey: 'addClient.noTitle' },
-  { value: 'mr', textKey: 'addClient.titleMr' },
-  { value: 'ms', textKey: 'addClient.titleMs' },
-  { value: 'mrs', textKey: 'addClient.titleMrs' },
-  { value: 'miss', textKey: 'addClient.titleMiss' },
-  { value: 'dr', textKey: 'addClient.titleDr' },
-]
-
 export const DEFAULT_COMMUNICATION_SETTINGS: CommunicationSettings = {
-  outstanding_quote_followups: true,
-  overdue_invoice_followups: true,
-  upcoming_visit_reminders: true,
-  job_closure_followups: true,
+  outstanding_quote_follow_ups: true,
+  overdue_invoice_follow_ups: true,
+  upcoming_assessment_or_visit_reminders: true,
+  job_closure_follow_ups: true,
 }
 
 export interface Client {

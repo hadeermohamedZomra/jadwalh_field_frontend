@@ -92,10 +92,10 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.outstandingQuoteFollowups' })}
             </span>
             <SwitchComponent
-              checked={localSettings.outstanding_quote_followups}
+              checked={localSettings.outstanding_quote_follow_ups}
               change={(e: any) =>
                 updateSetting(
-                  'outstanding_quote_followups',
+                  'outstanding_quote_follow_ups',
                   !!(e?.target?.checked ?? e?.checked),
                 )
               }
@@ -107,10 +107,10 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.overdueInvoiceFollowups' })}
             </span>
             <SwitchComponent
-              checked={localSettings.overdue_invoice_followups}
+              checked={localSettings.overdue_invoice_follow_ups}
               change={(e: any) =>
                 updateSetting(
-                  'overdue_invoice_followups',
+                  'overdue_invoice_follow_ups',
                   !!(e?.target?.checked ?? e?.checked),
                 )
               }
@@ -138,10 +138,10 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.upcomingAssessmentOrVisitReminders' })}
             </span>
             <SwitchComponent
-              checked={localSettings.upcoming_visit_reminders}
+              checked={localSettings.upcoming_assessment_or_visit_reminders}
               change={(e: any) =>
                 updateSetting(
-                  'upcoming_visit_reminders',
+                  'upcoming_assessment_or_visit_reminders',
                   !!(e?.target?.checked ?? e?.checked),
                 )
               }
@@ -153,10 +153,10 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.jobClosureFollowups' })}
             </span>
             <SwitchComponent
-              checked={localSettings.job_closure_followups}
+              checked={localSettings.job_closure_follow_ups}
               change={(e: any) =>
                 updateSetting(
-                  'job_closure_followups',
+                  'job_closure_follow_ups',
                   !!(e?.target?.checked ?? e?.checked),
                 )
               }
