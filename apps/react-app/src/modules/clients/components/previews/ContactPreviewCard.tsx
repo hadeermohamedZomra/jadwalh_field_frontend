@@ -32,7 +32,7 @@ export function ContactPreviewCard({
           </p>
         </div>
         <p className="text-[14px] font-medium text-[var(--color-text-primary)] truncate mt-1">
-          {[contact.phone_code, contact.phone_number].filter(Boolean).join(' ') || '-'}
+          {[contact.phone_country_code, contact.phone_national_number].filter(Boolean).join(' ') || '-'}
         </p>
       </div>
 
