@@ -13,9 +13,7 @@ import { ErrorMessage } from "@hookform/error-message";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
 import { useMediaQuery } from "usehooks-ts";
-import { useAddContact, useEditContact } from "@/services/client-service";
 import type { Contact } from "@/services/types";
-import { setFormErrorsFromBackend } from "@/utils/form-errors";
 
 export interface AddContactModalProps {
   isOpen: boolean;
@@ -23,16 +21,13 @@ export interface AddContactModalProps {
   onSave?: (data: Contact) => void;
   isEditMode?: boolean;
   initialValues?: Contact;
-  isSaveInFront?: boolean;
 }
 
 export function AddContactModal({
   isOpen,
   onClose,
-  isSaveInFront = false,
   onSave,
-  isEditMode = false,
-  initialValues, 
+  initialValues,
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
@@ -91,59 +86,10 @@ export function AddContactModal({
     }
   }, [isOpen, initialValues, reset]);
 
-  const handleApiFieldErrors = (error: unknown) => {
-    const applied = setFormErrorsFromBackend<Contact>({
-      error,
-      setError,
-      fieldMap: {
-        title: "title",
-        first_name: "first_name",
-        last_name: "last_name",
-        role: "role",
-        email: "email",
-        phone_country_code: "phone_country_code",
-        phone_national_number: "phone_national_number",
-      },
-    });
-    if (applied) scrollToFirstError();
-  };
-
-  const { mutateAsync: addContact } = useAddContact(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: Contact) => {
-      if (onSave) {
-        onSave(data as Contact);
-      }
-      onClose();
-    },
-  );
-
-  const { mutateAsync: editContact } = useEditContact(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: Contact) => {
-      onClose();
-      if (onSave) {
-        onSave(data as Contact);
-      }
-    },
-  );
-
   const handleSave = handleSubmit(async (data) => {
-    if (isSaveInFront) {
+    if (onSave) {
       onSave?.(data as Contact);
       return;
-    }
-    if (isEditMode) {
-      await editContact({
-        id: initialValues?.id as number,
-        dto: data as Contact,
-      });
-    } else {
-      await addContact(data as Contact);
     }
   });
 
@@ -171,7 +117,7 @@ export function AddContactModal({
         ]}
       >
         <form className="flex flex-col gap-4" onSubmit={handleSave}>
-          <div className="grid gap-2 md:grid-cols-3">
+          <div className="flex gap-2">
             <Controller
               name="title"
               control={control}
@@ -223,80 +169,83 @@ export function AddContactModal({
                 </div>
               )}
             />
-            <Controller
-              name="first_name"
-              control={control}
-              rules={{
-                required: formatMessage({
-                  id: "validation.firstNameRequired",
-                }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: formatMessage({ id: "validation.alphaOnly" }),
-                },
-              }}
-              render={({ field }) => (
-                <div className="flex flex-col gap-1">
-                  <SyncfusionInput
-                    label={formatMessage({
-                      id: "clients.addContact.firstName",
-                    })}
-                    placeholder={formatMessage({
-                      id: "clients.addContact.firstName",
-                    })}
-                    value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
-                    error={!!errors.first_name}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="first_name"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
-                </div>
-              )}
-            />
-            <Controller
-              name="last_name"
-              control={control}
-              rules={{
-                required: formatMessage({
-                  id: "validation.lastNameRequired",
-                }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: formatMessage({ id: "validation.alphaOnly" }),
-                },
-              }}
-              render={({ field }) => (
-                <div className="flex flex-col gap-1">
-                  <SyncfusionInput
-                    label={formatMessage({
-                      id: "clients.addContact.lastName",
-                    })}
-                    placeholder={formatMessage({
-                      id: "clients.addContact.lastName",
-                    })}
-                    value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
-                    error={!!errors.last_name}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="last_name"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
-                </div>
-              )}
-            />
+            <div className="flex w-full gap-2">
+              <Controller
+                name="first_name"
+                control={control}
+                rules={{
+                  required: formatMessage({
+                    id: "validation.firstNameRequired",
+                  }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({ id: "validation.alphaOnly" }),
+                  },
+                }}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-1">
+                    <SyncfusionInput
+                      label={formatMessage({
+                        id: "clients.addContact.firstName",
+                      })}
+                      placeholder={formatMessage({
+                        id: "clients.addContact.firstName",
+                      })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                      error={!!errors.first_name}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="first_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                )}
+              />
+
+              <Controller
+                name="last_name"
+                control={control}
+                rules={{
+                  required: formatMessage({
+                    id: "validation.lastNameRequired",
+                  }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({ id: "validation.alphaOnly" }),
+                  },
+                }}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-1">
+                    <SyncfusionInput
+                      label={formatMessage({
+                        id: "clients.addContact.lastName",
+                      })}
+                      placeholder={formatMessage({
+                        id: "clients.addContact.lastName",
+                      })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                      error={!!errors.last_name}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="last_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                )}
+              />
+            </div>
           </div>
 
           <Controller

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
@@ -6,6 +6,7 @@ import instance, { getApiBase } from "../lib/axios-instance";
 import type {
   AddClientDto,
   ClientDetailApi,
+  ClientsListResponse,
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,
@@ -18,7 +19,7 @@ import type { PropertyAddress } from "@/modules/clients/types";
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client`;
 const leadSourcesUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/lead-sources`;
+  `${getApiBase()}/${getAuthTenant()}/client/lead-source`;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
   { id: -1, name: "Existing client" },
@@ -35,18 +36,21 @@ function normalizeLeadSourcePayload(payload: any): LeadSourceApi[] {
   return [];
 }
 
+export interface GetClientsParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  date?: string;
+  status?: number[];
+}
+
 export const clientService = {
-  async getClients(params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-  }) {
-    const { data } = await instance.get<PaginatedResponse<ClientDetailApi>>(
-      clientsUrl(),
-      {
-        params,
-      },
-    );
+  async getClients(params?: GetClientsParams) {
+    const { data } = await instance.get<ClientsListResponse>(clientsUrl(), {
+      params: params?.status?.length
+        ? { ...params, status: params.status }
+        : params,
+    });
     return data;
   },
 
@@ -101,32 +105,34 @@ export const clientService = {
     return data;
   },
 
-  async addContact(dto: Contact) {
-    const { data } = await instance.post(`${clientUrl()}/contacts`, dto);
+  async addContactInClient(id: number, dto: Contact) {
+    const { data } = await instance.post(`${clientsUrl()}/${id}/contacts`, dto);
     return data;
   },
 
-  async editContact(id: number, dto: Contact) {
+  async editContactInClient(client_id: number, contact_id: number, dto: Contact) {
     const { data } = await instance.post(
-      `${clientUrl()}/contacts/${id}?_method=PUT`,
+      `${clientsUrl()}/${client_id}/contacts/${contact_id}?_method=PUT`,
       dto,
     );
     return data;
   },
 
-  async deleteContact(id: number) {
-    const { data } = await instance.delete(`${clientUrl()}/contacts/${id}`);
+  async deleteContactInClient(id: number) {
+    const { data } = await instance.delete(`${clientsUrl()}/contacts/${id}`);
     return data;
   },
 
-  async addPropertyAddress(dto: PropertyAddress) {
-    const { data } = await instance.post(`${clientUrl()}/addresses`, dto);
+
+
+  async addPropertyAddress(id: number, dto: PropertyAddress) {
+    const { data } = await instance.post(`${clientsUrl()}/${id}/contacts`, dto);
     return data;
   },
 
-  async editPropertyAddress(id: number, dto: PropertyAddress) {
+  async editPropertyAddress(client_id: number, address_id: number, contact_id: number, dto: PropertyAddress) {
     const { data } = await instance.post(
-      `${clientUrl()}/addresses/${id}?_method=PUT`,
+      `${clientsUrl()}/${client_id}/addresses/${address_id}/contacts/${contact_id}?_method=PUT`,
       dto,
     );
     return data;
@@ -135,14 +141,24 @@ export const clientService = {
 
 };
 
-export function useGetClients(params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-}) {
+export function useGetClients(params?: GetClientsParams) {
   return useQuery({
     queryKey: ["clients", params],
     queryFn: () => clientService.getClients(params),
+    enabled: !!getAuthTenant(),
+  });
+}
+
+export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
+  return useInfiniteQuery({
+    queryKey: ["clients", "infinite", params],
+    queryFn: ({ pageParam }) =>
+      clientService.getClients({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const { current_page, last_page } = lastPage.meta;
+      return current_page < last_page ? current_page + 1 : undefined;
+    },
     enabled: !!getAuthTenant(),
   });
 }
@@ -238,16 +254,16 @@ export function useGetProfileData() {
   return useQuery({
     queryKey: ["profile-data"],
     queryFn: () => clientService.getProfileData(),
-    enabled: !!getAuthTenant(),
+    enabled: !!getAuthTenant()
   });
 }
 
-export function useAddContact(onError?: (error: any) => void, onSuccess?: (data: Contact) => void,) {
+export function useAddContactInClient(onError?: (error: any) => void, onSuccess?: (data: Contact) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (dto: Contact) => clientService.addContact(dto),
+    mutationFn: ({ client_id, dto }: { client_id: number; dto: Contact }) => clientService.addContactInClient(client_id, dto),
     onSuccess: (data) => {
       toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
@@ -257,13 +273,13 @@ export function useAddContact(onError?: (error: any) => void, onSuccess?: (data:
   });
 }
 
-export function useEditContact(onError?: (error: any) => void, onSuccess?: (data: Contact) => void,) {
+export function useEditContactInClient(onError?: (error: any) => void, onSuccess?: (data: Contact) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, dto }: { id: number; dto: Contact }) =>
-      clientService.editContact(id, dto),
+    mutationFn: ({ client_id, contact_id, dto }: { client_id: number; contact_id: number; dto: Contact }) =>
+      clientService.editContactInClient(client_id, contact_id, dto),
     onSuccess: (data) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["contacts"] });
@@ -278,7 +294,7 @@ export function useAddPropertyAddress(onError?: (error: any) => void, onSuccess?
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (dto: PropertyAddress) => clientService.addPropertyAddress(dto),
+    mutationFn: ({ client_id, dto }: { client_id: number; dto: PropertyAddress }) => clientService.addPropertyAddress(client_id, dto),
     onSuccess: (data) => {
       toast.success(formatMessage({ id: "addPropertyAddress.propertyAddressAddedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["propertyAddresses"] });
@@ -293,8 +309,8 @@ export function useEditPropertyAddress(onError?: (error: any) => void, onSuccess
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, dto }: { id: number; dto: PropertyAddress }) =>
-      clientService.editPropertyAddress(id, dto),
+    mutationFn: ({ client_id, address_id, contact_id, dto }: { client_id: number; address_id: number; contact_id: number; dto: PropertyAddress }) =>
+      clientService.editPropertyAddress(client_id, address_id, contact_id, dto),
     onSuccess: (data) => {
       toast.success(formatMessage({ id: "editPropertyAddress.propertyAddressUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["propertyAddresses"] });
