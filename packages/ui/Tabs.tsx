@@ -58,7 +58,7 @@ export function Tabs({ tabs, activeTab: controlledTab, onTabChange }: TabsProps)
           </button>
         ))}
       </div>
-      <div className="p-4">{tabs[activeTab]?.content}</div>
+      <div className="p-3">{tabs[activeTab]?.content}</div>
     </div>
   )
 }

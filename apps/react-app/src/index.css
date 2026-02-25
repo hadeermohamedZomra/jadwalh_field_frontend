@@ -133,6 +133,24 @@ body[dir="ltr"] {
     padding: 0 16px !important;
   }
 
+  /* Compact primary: same look as primary but reduced height and padding */
+  .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
+    height: 30px !important;
+    min-height: 30px !important;
+    width: 106px !important;
+    padding: 0 10px !important;
+  }
+
+  /* Compact input: reduce height to 30px */
+  .syncfusion-input-wrapper.input-compact .e-input-group {
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+  .syncfusion-input-wrapper.input-compact .e-input-group .e-input {
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+
   /* Modal footer: non-primary (Cancel) – match SyncfusionButton outline/secondary */
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary) {
     border: 0.5px solid rgba(60, 60, 67, 0.29) !important;
