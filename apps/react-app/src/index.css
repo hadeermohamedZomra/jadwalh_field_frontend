@@ -286,11 +286,12 @@ body[dir="ltr"] {
     }
   }
 
-  /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border) */
+  /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border); width fits content only */
   .filter-datepicker-wrapper .e-input-group,
   .filter-datepicker-wrapper .e-input-group.e-control-wrapper {
-    display: flex !important;
+    display: inline-flex !important;
     align-items: center !important;
+    width: fit-content !important;
     min-height: 30px !important;
     height: 30px !important;
     border: 1px solid #d1d5db !important;
@@ -303,8 +304,9 @@ body[dir="ltr"] {
 
   .filter-datepicker-wrapper .e-input-group .e-input,
   .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input {
-    flex: 1 1 0% !important;
-    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    width: 12ch !important;
+    min-width: 12ch !important;
     min-height: 28px !important;
     height: 28px !important;
     padding: 0 4px 0 12px !important;

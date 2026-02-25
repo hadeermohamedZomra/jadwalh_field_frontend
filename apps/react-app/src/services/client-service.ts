@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, useInfiniteQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
@@ -6,6 +6,7 @@ import instance, { getApiBase } from "../lib/axios-instance";
 import type {
   AddClientDto,
   ClientDetailApi,
+  ClientsListResponse,
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,
@@ -35,18 +36,21 @@ function normalizeLeadSourcePayload(payload: any): LeadSourceApi[] {
   return [];
 }
 
+export interface GetClientsParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  date?: string;
+  status?: number[];
+}
+
 export const clientService = {
-  async getClients(params?: {
-    page?: number;
-    limit?: number;
-    search?: string;
-  }) {
-    const { data } = await instance.get<PaginatedResponse<ClientDetailApi>>(
-      clientsUrl(),
-      {
-        params,
-      },
-    );
+  async getClients(params?: GetClientsParams) {
+    const { data } = await instance.get<ClientsListResponse>(clientsUrl(), {
+      params: params?.status?.length
+        ? { ...params, status: params.status }
+        : params,
+    });
     return data;
   },
 
@@ -137,14 +141,24 @@ export const clientService = {
 
 };
 
-export function useGetClients(params?: {
-  page?: number;
-  limit?: number;
-  search?: string;
-}) {
+export function useGetClients(params?: GetClientsParams) {
   return useQuery({
     queryKey: ["clients", params],
     queryFn: () => clientService.getClients(params),
+    enabled: !!getAuthTenant(),
+  });
+}
+
+export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
+  return useInfiniteQuery({
+    queryKey: ["clients", "infinite", params],
+    queryFn: ({ pageParam }) =>
+      clientService.getClients({ ...params, page: pageParam }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const { current_page, last_page } = lastPage.meta;
+      return current_page < last_page ? current_page + 1 : undefined;
+    },
     enabled: !!getAuthTenant(),
   });
 }
@@ -240,7 +254,7 @@ export function useGetProfileData() {
   return useQuery({
     queryKey: ["profile-data"],
     queryFn: () => clientService.getProfileData(),
-    enabled: !!getAuthTenant(),
+    enabled: false, // Profile endpoint disabled for now
   });
 }
 
