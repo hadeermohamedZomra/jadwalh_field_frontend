@@ -84,6 +84,16 @@ export interface SignupPayload {
   email: string
 }
 
+/** Payload for POST {{url}}/:tenant/client/users/accept-invitation */
+export interface AcceptInvitationPayload {
+  first_name: string
+  last_name: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  token: string
+}
+
 export interface VerifyOtpInputs {
   phone?: string
   email?: string
