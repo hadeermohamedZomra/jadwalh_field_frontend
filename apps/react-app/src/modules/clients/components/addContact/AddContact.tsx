@@ -14,9 +14,7 @@ import { ErrorMessage } from "@hookform/error-message";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
 import { useMediaQuery } from "usehooks-ts";
-import { useAddContact, useEditContact } from "@/services/client-service";
 import type { Contact } from "@/services/types";
-import { setFormErrorsFromBackend } from "@/utils/form-errors";
 
 interface ToggleRowProps {
   label: string;
@@ -49,15 +47,12 @@ export interface AddContactModalProps {
   onSave?: (data: Contact) => void;
   isEditMode?: boolean;
   initialValues?: Contact;
-  isSaveInFront?: boolean;
 }
 
 export function AddContactModal({
   isOpen,
   onClose,
-  isSaveInFront = false,
   onSave,
-  isEditMode = false,
   initialValues, 
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
@@ -103,59 +98,11 @@ export function AddContactModal({
     }
   }, [initialValues]);
 
-  const handleApiFieldErrors = (error: unknown) => {
-    const applied = setFormErrorsFromBackend<Contact>({
-      error,
-      setError,
-      fieldMap: {
-        title: "title",
-        first_name: "first_name",
-        last_name: "last_name",
-        role: "role",
-        email: "email",
-        phone_country_code: "phone_country_code",
-        phone_national_number: "phone_national_number",
-      },
-    });
-    if (applied) scrollToFirstError();
-  };
-
-  const { mutateAsync: addContact } = useAddContact(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: Contact) => {
-      if (onSave) {
-        onSave(data as Contact);
-      }
-      onClose();
-    },
-  );
-
-  const { mutateAsync: editContact } = useEditContact(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: Contact) => {
-      onClose();
-      if (onSave) {
-        onSave(data as Contact);
-      }
-    },
-  );
 
   const handleSave = handleSubmit(async (data) => {
-    if (isSaveInFront) {
+    if (onSave) {
       onSave?.(data as Contact);
       return;
-    }
-    if (isEditMode) {
-      await editContact({
-        id: initialValues?.id as number,
-        dto: data as Contact,
-      });
-    } else {
-      await addContact(data as Contact);
     }
   });
 
