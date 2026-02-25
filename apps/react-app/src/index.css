@@ -133,6 +133,10 @@ body[dir="ltr"] {
     padding: 0 16px !important;
   }
 
+  .custom-modal-dialog * {
+    font-family: inherit !important;
+  }
+
   /* Compact primary: same look as primary but reduced height and padding */
   .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
     height: 30px !important;
