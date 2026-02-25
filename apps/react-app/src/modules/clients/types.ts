@@ -20,15 +20,14 @@ export interface ClientContact {
   first_name: string
   last_name: string
   role: string
-  is_billing_contact: boolean
-  phone_code: string
-  phone_number: string
+  phone_country_code: string
+  phone_national_number: string
   email: string
   communication_settings: CommunicationSettings
 }
 
 export interface PropertyAddress {
-  _localId: string
+  _localId?: string
   id?: number
   title: string
   short_address: string

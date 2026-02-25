@@ -419,6 +419,11 @@
     "addClient.upcomingAssessmentOrVisitReminders": "Upcoming assessment or visit reminders",
     "addClient.jobClosureFollowups": "Job closure follow-ups",
     "addClient.modalClose": "Close",
+    "addClient.duplicatePopupTitle": "Possible duplicate client",
+    "addClient.duplicatePopupDescription": "You have existing clients with a similar first and last name, company name, email, or phone number.",
+    "addClient.duplicateClientCardLabel": "Open client {name}",
+    "addClient.duplicateCancel": "Cancel",
+    "addClient.duplicateSaveAnyway": "Save anyway",
     "addClient.communicationSettingsSaved": "Communication settings updated",
     "addClient.communicationSettingsOffline": "You are offline. Please check your connection and try again.",
     "addClient.createLeadSourceTitle": "Create lead source",
@@ -532,3 +537,5 @@
   "validation.maxLength100": "Maximum length is 100 characters",
   "validation.maxLength500": "Maximum length is 500 characters"
 }
+
+

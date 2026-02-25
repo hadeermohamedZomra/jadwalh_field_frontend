@@ -35,6 +35,7 @@ import { buildAddDto, buildEditDto } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import "./clientForm.css";
+import { ClientValidationPopup } from "./popups/ClientValidationPopup";
 
 type DeleteTarget =
   | { type: "contact"; item: ClientContact }
@@ -107,9 +108,8 @@ function mapContactResponse(contact: any): ClientContact {
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
-    is_billing_contact: mapBoolean(contact.is_billing_contact),
-    phone_code: contact.phone_country_code ?? getBrowserDialCode(),
-    phone_number: contact.phone_national_number ?? "",
+    phone_country_code: contact.phone_country_code ?? getBrowserDialCode(),
+    phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
     communication_settings: toCommunicationSettings(
       contact.communication_settings,
@@ -176,6 +176,20 @@ export function ClientForm() {
   const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
   const [isAddContactModalOpen, setIsAddContactModalOpen] = useState(false);
   const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
+  const [duplicateClients, setDuplicateClients] = useState<any[]>([
+    {
+      id: "1",
+      name: "John Doe",
+      email: "john.doe@example.com",
+      phone: "1234567890",
+    },
+    {
+      id: "2",
+      name: "Jane Doe",
+      email: "jane.doe@example.com",
+      phone: "1234567890",
+    },
+  ]);
 
   const addClientMutation = useAddClient();
   const editClientMutation = useEditClient();
@@ -184,12 +198,15 @@ export function ClientForm() {
   const [contacts, setContacts] = useState<ClientContact[]>([]);
   const [addresses, setAddresses] = useState<PropertyAddress[]>([]);
   const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false);
-  const [isCommunicationSettingsOpen, setIsCommunicationSettingsOpen] = useState(false);
+  const [isCommunicationSettingsOpen, setIsCommunicationSettingsOpen] =
+    useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
   const [isDiscardModalOpen, setIsDiscardModalOpen] = useState(false);
 
   const initialContactsRef = useRef<string>(serializeContacts([]));
   const initialAddressesRef = useRef<string>(serializeAddresses([]));
+  const [isClientValidationPopupOpen, setIsClientValidationPopupOpen] =
+    useState(false);
 
   useEffect(() => {
     setLeadSources(leadSourcesResponse);
@@ -279,7 +296,14 @@ export function ClientForm() {
       editClientMutation.mutate(
         { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
         {
-          onSuccess: () => navigate("/clients"),
+          onSuccess: (response) => {
+            if (response.data.clients.length > 0) {
+              setDuplicateClients(response.data.clients);
+              setIsClientValidationPopupOpen(true);
+            } else {
+              navigate("/clients");
+            }
+          },
           onError: handleApiFieldErrors,
         },
       );
@@ -350,7 +374,9 @@ export function ClientForm() {
             >
               <CommunicationSection
                 leadSources={leadSources}
-                onOpenCommunicationSettings={() => setIsCommunicationSettingsOpen(true)}
+                onOpenCommunicationSettings={() =>
+                  setIsCommunicationSettingsOpen(true)
+                }
                 onOpenCreateLeadSource={() => setIsCreateLeadSourceOpen(true)}
               />
             </div>
@@ -417,8 +443,8 @@ export function ClientForm() {
         message={formatMessage({
           id:
             deleteTarget?.type === "contact"
-            ? "addClient.deleteContactMessage"
-            : "addClient.deleteAddressMessage",
+              ? "addClient.deleteContactMessage"
+              : "addClient.deleteAddressMessage",
         })}
         cancelLabel={formatMessage({ id: "settings.cancel" })}
         confirmLabel={formatMessage({ id: "addClient.yes" })}
@@ -482,9 +508,8 @@ export function ClientForm() {
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",
-            is_billing_contact: data.billing_contact ?? false,
-            phone_code: data.phone_code ?? getBrowserDialCode(),
-            phone_number: data.phone_number ?? "",
+            phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+            phone_national_number: data.phone_national_number ?? "",
             email: data.email ?? "",
             communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
           };
@@ -501,12 +526,22 @@ export function ClientForm() {
             _localId: crypto.randomUUID(),
             title: data.title ?? "",
             short_address: data.short_address ?? "",
-            street_1: data.street_1 ?? "",
+            street: data.street ?? "",
             city: data.city ?? "",
             province: data.province ?? "",
           };
           setAddresses((prev) => [...prev, address]);
           setIsAddAddressModalOpen(false);
+        }}
+        isSaveInFront={true}
+      />
+      <ClientValidationPopup
+        isOpen={isClientValidationPopupOpen}
+        onClose={() => setIsClientValidationPopupOpen(false)}
+        clients={duplicateClients}
+        onSaveAnyway={() => {
+          handleSubmit(onSubmit, scrollToFirstError)();
+          setIsClientValidationPopupOpen(false);
         }}
       />
     </FormProvider>
