@@ -53,7 +53,7 @@ export function AddContactModal({
   isOpen,
   onClose,
   onSave,
-  initialValues, 
+  initialValues,
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
@@ -98,7 +98,6 @@ export function AddContactModal({
     }
   }, [initialValues]);
 
-
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
       onSave?.(data as Contact);
@@ -130,7 +129,7 @@ export function AddContactModal({
         ]}
       >
         <form className="flex flex-col gap-4" onSubmit={handleSave}>
-          <div className="grid gap-2 md:grid-cols-3">
+          <div className="flex gap-2">
             <Controller
               name="title"
               control={control}
@@ -178,80 +177,83 @@ export function AddContactModal({
                 </div>
               )}
             />
-            <Controller
-              name="first_name"
-              control={control}
-              rules={{
-                required: formatMessage({
-                  id: "validation.firstNameRequired",
-                }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: formatMessage({ id: "validation.alphaOnly" }),
-                },
-              }}
-              render={({ field }) => (
-                <div className="flex flex-col gap-1">
-                  <SyncfusionInput
-                    label={formatMessage({
-                      id: "clients.addContact.firstName",
-                    })}
-                    placeholder={formatMessage({
-                      id: "clients.addContact.firstName",
-                    })}
-                    value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
-                    error={!!errors.first_name}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="first_name"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
-                </div>
-              )}
-            />
-            <Controller
-              name="last_name"
-              control={control}
-              rules={{
-                required: formatMessage({
-                  id: "validation.lastNameRequired",
-                }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: formatMessage({ id: "validation.alphaOnly" }),
-                },
-              }}
-              render={({ field }) => (
-                <div className="flex flex-col gap-1">
-                  <SyncfusionInput
-                    label={formatMessage({
-                      id: "clients.addContact.lastName",
-                    })}
-                    placeholder={formatMessage({
-                      id: "clients.addContact.lastName",
-                    })}
-                    value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
-                    error={!!errors.last_name}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="last_name"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
-                </div>
-              )}
-            />
+            <div className="flex w-full gap-2">
+              <Controller
+                name="first_name"
+                control={control}
+                rules={{
+                  required: formatMessage({
+                    id: "validation.firstNameRequired",
+                  }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({ id: "validation.alphaOnly" }),
+                  },
+                }}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-1">
+                    <SyncfusionInput
+                      label={formatMessage({
+                        id: "clients.addContact.firstName",
+                      })}
+                      placeholder={formatMessage({
+                        id: "clients.addContact.firstName",
+                      })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                      error={!!errors.first_name}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="first_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                )}
+              />
+
+              <Controller
+                name="last_name"
+                control={control}
+                rules={{
+                  required: formatMessage({
+                    id: "validation.lastNameRequired",
+                  }),
+                  pattern: {
+                    value: FORM_REGEX_VALIDATORS.textOnly,
+                    message: formatMessage({ id: "validation.alphaOnly" }),
+                  },
+                }}
+                render={({ field }) => (
+                  <div className="flex flex-col gap-1">
+                    <SyncfusionInput
+                      label={formatMessage({
+                        id: "clients.addContact.lastName",
+                      })}
+                      placeholder={formatMessage({
+                        id: "clients.addContact.lastName",
+                      })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                      error={!!errors.last_name}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="last_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                )}
+              />
+            </div>
           </div>
 
           <Controller

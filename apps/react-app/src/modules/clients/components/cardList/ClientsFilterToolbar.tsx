@@ -1,15 +1,14 @@
 import { useIntl } from 'react-intl'
 import { FilterSelect, FilterSearchInput, FilterDatePicker } from '@jadwalh-field/ui'
 import type { FilterSelectOption } from '@jadwalh-field/ui'
-import type { ClientStatus } from '../../types'
-
 export interface ClientsFilterToolbarProps {
   totalCount: number
   dateValue?: string
-  statusValue?: ClientStatus | ''
+  /** Status filter value: '' for all, or client_status_enum key as string */
+  statusValue?: string
   searchValue?: string
   onDateChange?: (value: string) => void
-  onStatusChange?: (value: ClientStatus | '') => void
+  onStatusChange?: (value: string) => void
   onSearchChange?: (value: string) => void
   statusOptions?: FilterSelectOption[]
   className?: string
@@ -53,7 +52,7 @@ export function ClientsFilterToolbar({
         <FilterSelect
           options={resolvedStatusOptions}
           value={statusValue}
-          onChange={(value) => onStatusChange?.(value as ClientStatus | '')}
+          onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: 'clients.status' })}
         />
         <FilterSearchInput
