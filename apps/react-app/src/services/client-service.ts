@@ -16,7 +16,7 @@ import type {
 import type { PropertyAddress } from "@/modules/clients/types";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`;
-const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client/`;
+const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client`;
 const leadSourcesUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/client/lead-sources`;
 
