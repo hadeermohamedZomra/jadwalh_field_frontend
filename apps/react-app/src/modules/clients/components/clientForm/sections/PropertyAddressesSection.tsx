@@ -8,6 +8,8 @@ interface PropertyAddressesSectionProps {
   onAdd: () => void
   onEdit: (address: PropertyAddress) => void
   onDelete: (address: PropertyAddress) => void
+  /** Map of address index -> field errors (message strings) */
+  addressErrors?: Map<number, Record<string, string>>
 }
 
 export function PropertyAddressesSection({
@@ -15,6 +17,7 @@ export function PropertyAddressesSection({
   onAdd,
   onEdit,
   onDelete,
+  addressErrors = new Map(),
 }: PropertyAddressesSectionProps) {
   const { formatMessage } = useIntl()
 
@@ -35,12 +38,13 @@ export function PropertyAddressesSection({
         </div>
       ) : (
         <div className="flex flex-col gap-3 p-4">
-          {addresses.map((address) => (
+          {addresses.map((address, index) => (
             <PropertyAddressPreviewCard
               key={address._localId}
               address={address}
               onEdit={onEdit}
               onDelete={onDelete}
+              errors={Object.values(addressErrors.get(index) ?? {})}
             />
           ))}
         </div>

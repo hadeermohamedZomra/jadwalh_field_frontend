@@ -59,8 +59,6 @@ export function AddContactModal({
     },
   });
 
-  
-
   const scrollToFirstError = () => {
     setTimeout(() => {
       document
@@ -103,6 +101,15 @@ export function AddContactModal({
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
       onSave?.(data as Contact);
+      reset({
+        title: 0,
+        first_name: "",
+        last_name: "",
+        role: "",
+        phone_country_code: "",
+        phone_national_number: "",
+        email: "",
+      });
       return;
     }
   });

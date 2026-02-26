@@ -7,6 +7,8 @@ export interface PropertyAddressPreviewCardProps {
   address: PropertyAddress
   onEdit?: (address: PropertyAddress) => void
   onDelete?: (address: PropertyAddress) => void
+  /** Validation errors for this address (shown below the card) */
+  errors?: string[]
   className?: string
 }
 
@@ -14,6 +16,7 @@ export function PropertyAddressPreviewCard({
   address,
   onEdit,
   onDelete,
+  errors = [],
   className = '',
 }: PropertyAddressPreviewCardProps) {
   const { formatMessage, locale } = useIntl()
@@ -21,9 +24,10 @@ export function PropertyAddressPreviewCard({
   const hasActions = !!onEdit || !!onDelete
 
   return (
-    <div
-      className={`rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 flex flex-col gap-3 ${className}`}
-    >
+    <div className="flex flex-col gap-1">
+      <div
+        className={`rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 flex flex-col gap-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
+      >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[14px] leading-[20px] text-[var(--color-text-primary)] truncate">
@@ -116,6 +120,17 @@ export function PropertyAddressPreviewCard({
           </p>
         </div>
       </div>
+      </div>
+      {errors.length > 0 && (
+        <ul className="address-preview-error list-none p-0 m-0 text-xs text-red-600 flex flex-col gap-0.5" role="alert">
+          {errors.map((msg, i) => (
+            <li key={i} className="flex items-start gap-1">
+              <span aria-hidden>•</span>
+              <span>{msg}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

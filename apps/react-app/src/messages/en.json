@@ -446,6 +446,8 @@
     "addClient.edit": "Edit",
     "addClient.delete": "Delete",
     "addClient.yes": "Yes",
+    "addClient.contactValidationErrors": "Please fix the following contact errors:",
+    "addClient.contactNumber": "Contact",
     "addClient.deleteContactTitle": "Delete contact?",
     "addClient.deleteContactMessage": "This contact will be removed from the client.",
     "addClient.deleteAddressTitle": "Delete address?",

@@ -525,6 +525,8 @@
   "addClient.edit": "تعديل",
   "addClient.delete": "حذف",
   "addClient.yes": "نعم",
+  "addClient.contactValidationErrors": "يرجى إصلاح أخطاء جهات الاتصال التالية:",
+  "addClient.contactNumber": "جهة الاتصال",
   "addClient.deleteContactTitle": "حذف جهة الاتصال؟",
   "addClient.deleteContactMessage": "سيتم حذف جهة الاتصال هذه من العميل.",
   "addClient.deleteAddressTitle": "حذف العنوان؟",

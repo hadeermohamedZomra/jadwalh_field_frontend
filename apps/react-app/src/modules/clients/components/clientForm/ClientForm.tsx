@@ -14,7 +14,11 @@ import {
   useGetLeadSources,
 } from "@/services/client-service";
 import type { ClientDetailApi, LeadSourceApi } from "@/services/types";
-import { setFormErrorsFromBackend } from "@/utils/form-errors";
+import {
+  setFormErrorsFromBackend,
+  extractContactErrorsFromBackend,
+  extractAddressErrorsFromBackend,
+} from "@/utils/form-errors";
 import {
   DEFAULT_COMMUNICATION_SETTINGS,
   type ClientContact,
@@ -231,6 +235,12 @@ export function ClientForm() {
   const initialAddressesRef = useRef<string>(serializeAddresses([]));
   const [isClientValidationPopupOpen, setIsClientValidationPopupOpen] =
     useState(false);
+  const [contactErrors, setContactErrors] = useState<
+    Map<number, Record<string, string>>
+  >(new Map());
+  const [addressErrors, setAddressErrors] = useState<
+    Map<number, Record<string, string>>
+  >(new Map());
 
   useEffect(() => {
     setLeadSources(leadSourcesResponse);
@@ -282,16 +292,22 @@ export function ClientForm() {
     setTimeout(() => {
       document
         .querySelector(
-          ".syncfusion-input-has-error, .syncfusion-select-has-error",
+          ".syncfusion-input-has-error, .syncfusion-select-has-error, .contact-preview-error, .address-preview-error",
         )
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 100);
   };
 
   const handleApiFieldErrors = (error: unknown) => {
+    const contactErrs = extractContactErrorsFromBackend(error);
+    const addressErrs = extractAddressErrorsFromBackend(error);
+    setContactErrors(contactErrs);
+    setAddressErrors(addressErrs);
+
     const applied = setFormErrorsFromBackend<ClientFormData>({
       error,
       setError,
+      skipUnmappedFields: true,
       fieldMap: {
         title: "title",
         first_name: "first_name",
@@ -303,7 +319,7 @@ export function ClientForm() {
         lead_source_id: "lead_source_id",
       },
     });
-    if (applied) scrollToFirstError();
+    if (applied || contactErrs.size > 0 || addressErrs.size > 0) scrollToFirstError();
   };
 
   const handleBack = () => {
@@ -320,6 +336,8 @@ export function ClientForm() {
         { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
         {
           onSuccess: (response) => {
+            setContactErrors(new Map());
+            setAddressErrors(new Map());
             if (response.data.clients.length > 0) {
               setDuplicateClients(response.data.clients);
               setIsClientValidationPopupOpen(true);
@@ -334,7 +352,11 @@ export function ClientForm() {
     }
 
     addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
-      onSuccess: () => navigate("/clients"),
+      onSuccess: () => {
+        setContactErrors(new Map());
+        setAddressErrors(new Map());
+        navigate("/clients");
+      },
       onError: handleApiFieldErrors,
     });
   };
@@ -342,6 +364,8 @@ export function ClientForm() {
   const onSubmitAndCreateAnother = (data: ClientFormData) => {
     addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
       onSuccess: () => {
+        setContactErrors(new Map());
+        setAddressErrors(new Map());
         reset(DEFAULT_VALUES);
         setContacts([]);
         setAddresses([]);
@@ -418,6 +442,7 @@ export function ClientForm() {
                 onDelete={(contact) =>
                   setDeleteTarget({ type: "contact", item: contact })
                 }
+                contactErrors={contactErrors}
               />
             </div>
 
@@ -435,6 +460,7 @@ export function ClientForm() {
                 onDelete={(address) =>
                   setDeleteTarget({ type: "address", item: address })
                 }
+                addressErrors={addressErrors}
               />
             </div>
           </div>
@@ -555,7 +581,6 @@ export function ClientForm() {
               }
             : undefined
         }
-        isSaveInFront={true}
         onSave={(data) => {
           const contact: ClientContact = {
             _localId: editingContact?._localId ?? crypto.randomUUID(),

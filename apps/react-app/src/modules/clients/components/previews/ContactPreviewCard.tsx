@@ -7,6 +7,8 @@ export interface ContactPreviewCardProps {
   contact: ClientContact
   onEdit?: (contact: ClientContact) => void
   onDelete?: (contact: ClientContact) => void
+  /** Validation errors for this contact (shown below the card) */
+  errors?: string[]
   className?: string
 }
 
@@ -14,6 +16,7 @@ export function ContactPreviewCard({
   contact,
   onEdit,
   onDelete,
+  errors = [],
   className = '',
 }: ContactPreviewCardProps) {
   const { formatMessage, locale } = useIntl()
@@ -21,22 +24,23 @@ export function ContactPreviewCard({
   const hasActions = !!onEdit || !!onDelete
 
   return (
-    <div
-      className={`rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 flex items-start justify-between gap-3 ${className}`}
-    >
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <FiUser className="w-4 h-4 text-[var(--color-text-secondary)] shrink-0" />
-          <p className="text-[12px] leading-[18px] text-[var(--color-text-secondary)] truncate">
-            {[contact.first_name, contact.last_name].filter(Boolean).join(' ')}
+    <div className="flex flex-col gap-1">
+      <div
+        className={`rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 flex items-start justify-between gap-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2 min-w-0">
+            <FiUser className="w-4 h-4 text-[var(--color-text-secondary)] shrink-0" />
+            <p className="text-[12px] leading-[18px] text-[var(--color-text-secondary)] truncate">
+              {[contact.first_name, contact.last_name].filter(Boolean).join(' ')}
+            </p>
+          </div>
+          <p className="text-[14px] font-medium text-[var(--color-text-primary)] truncate mt-1">
+            {[contact.phone_country_code, contact.phone_national_number].filter(Boolean).join(' ') || '-'}
           </p>
         </div>
-        <p className="text-[14px] font-medium text-[var(--color-text-primary)] truncate mt-1">
-          {[contact.phone_country_code, contact.phone_national_number].filter(Boolean).join(' ') || '-'}
-        </p>
-      </div>
 
-      {hasActions && (
+        {hasActions && (
         <DropdownMenu
           width={150}
           isRTL={isRTL}
@@ -82,6 +86,17 @@ export function ContactPreviewCard({
             </div>
           )}
         </DropdownMenu>
+      )}
+      </div>
+      {errors.length > 0 && (
+        <ul className="contact-preview-error list-none p-0 m-0 text-xs text-red-600 flex flex-col gap-0.5" role="alert">
+          {errors.map((msg, i) => (
+            <li key={i} className="flex items-start gap-1">
+              <span aria-hidden>•</span>
+              <span>{msg}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )

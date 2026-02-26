@@ -2,6 +2,7 @@ import { SyncfusionInput } from "./SyncfusionInput";
 import { SyncfusionSelect, type SelectOption } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
 import { useCountries } from "@/services/auth-service";
+import { getBrowserDialCode } from "@jadwalh-field/utils";
 import ReactCountryFlag from 'react-country-flag';
 
 
@@ -78,6 +79,8 @@ export function PhoneInput({
       phone_code: c.phone_code,
     })) ?? [];
 
+  const effectiveCountryCode = countryCode?.trim() || getBrowserDialCode();
+
   const countryItemTemplate = (data: { value: string; text: string; code_alpha_2: string; name: string; phone_code: string }) => (
     <div className="flex items-center gap-2 mt-2 ml-1 min-w-0">
       <ReactCountryFlag countryCode={data.code_alpha_2 || 'XX'} svg style={{ width: '1.25em', height: '1em', flexShrink: 0 }} />
@@ -96,7 +99,7 @@ export function PhoneInput({
       >
         <div style={{ width: 140, minWidth: 140 }}>
           <SyncfusionSelect
-            value={countryCode}
+            value={effectiveCountryCode}
             dataSource={countryOptions}
             itemTemplate={countryItemTemplate}
             valueTemplate={countryItemTemplate}
