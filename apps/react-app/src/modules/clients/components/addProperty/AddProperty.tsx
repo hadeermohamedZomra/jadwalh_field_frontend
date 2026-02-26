@@ -17,6 +17,7 @@ export interface AddPropertyModalProps {
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   onValidateShortAddress?: (value: string) => Promise<boolean>;
+  /** When true, only call onSave (form state) — no API. Used by add/edit client form. */
   isSaveInFront: boolean;
 }
 
@@ -96,11 +97,13 @@ export function AddPropertyModal({
   );
 
   const handleSave = handleSubmit((data) => {
+    // Form-only (e.g. add/edit client): pass data to parent, no API call
     if (isSaveInFront) {
       onSave(data as PropertyAddress);
       return;
     }
 
+    // API path (e.g. client details properties tab)
     if (isEditMode) {
       editPropertyAddress({
         id: initialValues?.id as number,

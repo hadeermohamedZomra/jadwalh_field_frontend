@@ -10,6 +10,7 @@ import {
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
+import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
 import { useMediaQuery } from "usehooks-ts";
@@ -18,6 +19,7 @@ import type { Contact } from "@/services/types";
 export interface AddContactModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Called with form data only — no API; used by add/edit client form. */
   onSave?: (data: Contact) => void;
   isEditMode?: boolean;
   initialValues?: Contact;
@@ -29,6 +31,7 @@ export function AddContactModal({
   isOpen,
   onClose,
   onSave,
+  isEditMode: _isEditMode = false,
   initialValues,
   externalErrors,
 }: AddContactModalProps) {
@@ -39,7 +42,6 @@ export function AddContactModal({
     control,
     clearErrors,
     setError,
-    setValue,
     reset,
     handleSubmit,
     formState: { errors },
@@ -80,7 +82,7 @@ export function AddContactModal({
         first_name: "",
         last_name: "",
         role: "",
-        phone_country_code: "",
+        phone_country_code: getBrowserDialCode(),
         phone_national_number: "",
         email: "",
         outstanding_quote_follow_ups: true,
@@ -100,10 +102,10 @@ export function AddContactModal({
     }
   }, [externalErrors, setError]);
 
+  // Form-only: pass data to parent (no API); used by add/edit client form.
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
-      onSave?.(data as Contact);
-      return;
+      onSave(data as Contact);
     }
   });
 
@@ -333,7 +335,7 @@ export function AddContactModal({
                     render={({ field: numberField }) => (
                       <PhoneInput
                         label={formatMessage({ id: "auth.mobileNumber" })}
-                        countryCode={codeField.value ?? "+20"}
+                        countryCode={codeField.value || getBrowserDialCode()}
                         onCountryCodeChange={codeField.onChange}
                         phoneNumber={numberField.value ?? ""}
                         onPhoneNumberChange={numberField.onChange}

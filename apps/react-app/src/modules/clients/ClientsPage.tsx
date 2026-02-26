@@ -7,6 +7,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar";
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
 import { ClientCard } from "./components/cardList/ClientCard";
+import { ClientsListSkeleton } from "./components/cardList/ClientsListSkeleton";
 import type { Client, ClientsFilters } from "./types";
 import { useGetClientsInfinite } from "@/services/client-service";
 import { getEnumsData } from "@/store/enums.slice";
@@ -143,49 +144,65 @@ export function ClientsPage() {
         </ButtonComponent>
       </div>
 
-      <ClientsStatsRow
-        newLeadsCount={stats?.lead ?? 0}
-        newClientsCount={stats?.not_lead ?? 0}
-        totalNewClientsCount={stats?.all ?? 0}
-      />
-
-      <div className="relative">
-        <ClientsFilterToolbar
-          totalCount={totalCount}
-          dateValue={filters.date ?? ""}
-          statusValue={filters.status ?? []}
-          searchValue={filters.search ?? ""}
-          statusOptions={statusOptions}
-          onDateChange={(value) => updateFilter("date", value)}
-          onStatusChange={(value) => updateFilter("status", value)}
-          onSearchChange={(value) => updateFilter("search", value)}
-        />
-      </div>
-
       {isLoading ? (
-        <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
-          {intl.formatMessage({ id: "loading" })}
-        </div>
-      ) : isError ? (
+        <ClientsListSkeleton />
+      ) : (
+        <>
+          <ClientsStatsRow
+            newLeadsCount={stats?.lead ?? 0}
+            newClientsCount={stats?.not_lead ?? 0}
+            totalNewClientsCount={stats?.all ?? 0}
+          />
+
+          <div className="relative">
+            <ClientsFilterToolbar
+              totalCount={totalCount}
+              dateValue={filters.date ?? ""}
+              statusValue={filters.status ?? []}
+              searchValue={filters.search ?? ""}
+              statusOptions={statusOptions}
+              onDateChange={(value) => updateFilter("date", value)}
+              onStatusChange={(value) => updateFilter("status", value)}
+              onSearchChange={(value) => updateFilter("search", value)}
+            />
+          </div>
+        </>
+      )}
+
+      {!isLoading && isError && (
         <div className="px-4 py-8 text-center text-sm text-red-600">
           {intl.formatMessage({ id: "auth.errorGeneric" })}
         </div>
-      ) : (
+      )}
+      {!isLoading && !isError && (
         <>
-          <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
-            {clients.map((client) => (
-              <ClientCard
-                key={client.id}
-                client={client}
-                onClick={handleClientClick}
-              />
-            ))}
-          </div>
-          <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
-          {isFetchingNextPage && (
-            <div className="py-4 text-center text-sm text-[#6B7280]">
-              {intl.formatMessage({ id: "loading" })}
+          {clients.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+              <p className="text-base font-medium text-gray-700">
+                {intl.formatMessage({ id: "clients.emptyState" })}
+              </p>
+              <p className="mt-2 max-w-md text-sm text-gray-500">
+                {intl.formatMessage({ id: "clients.emptyStateHint" })}
+              </p>
             </div>
+          ) : (
+            <>
+              <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
+                {clients.map((client) => (
+                  <ClientCard
+                    key={client.id}
+                    client={client}
+                    onClick={handleClientClick}
+                  />
+                ))}
+              </div>
+              <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+              {isFetchingNextPage && (
+                <div className="py-4 text-center text-sm text-[#6B7280]">
+                  {intl.formatMessage({ id: "loading" })}
+                </div>
+              )}
+            </>
           )}
         </>
       )}

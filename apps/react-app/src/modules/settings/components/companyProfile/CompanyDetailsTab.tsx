@@ -10,6 +10,7 @@ import {
   PhoneInput,
   SyncfusionButton,
 } from "@jadwalh-field/ui";
+import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useMediaQuery } from "usehooks-ts";
 import { settingsService } from "@/services/settings-service";
@@ -199,7 +200,7 @@ export function CompanyDetailsTab({
                   render={({ field: numberField }) => (
                     <PhoneInput
                       label={formatMessage({ id: "settings.phoneNumber" })}
-                      countryCode={codeField.value ?? "+20"}
+                      countryCode={codeField.value || getBrowserDialCode()}
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ""}
                       onPhoneNumberChange={numberField.onChange}

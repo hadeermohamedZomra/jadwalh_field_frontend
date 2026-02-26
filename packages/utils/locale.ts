@@ -54,7 +54,12 @@ function detectBrowserRegion(): string | null {
   return null
 }
 
-/** Detect the user's phone dial code from browser timezone, with locale as fallback. */
+/**
+ * Detect the user's phone dial code from browser location data:
+ * 1. Timezone (Intl.DateTimeFormat().resolvedOptions().timeZone) → region → dial code
+ * 2. Locale (navigator.languages / Intl.Locale region) → dial code
+ * Use this as the default country code for phone inputs so the dropdown matches the user's location.
+ */
 export function getBrowserDialCode(): string {
   const region = detectBrowserRegion()
   if (region) return REGION_TO_DIAL_CODE[region.toUpperCase()] ?? "+1"
