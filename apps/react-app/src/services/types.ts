@@ -390,6 +390,34 @@ export interface PropertyAddressApi {
   province: string
 }
 
+export interface TagApi {
+  id: number
+  name: string
+  color?: string
+}
+
+export interface NoteImageApi {
+  id: number
+  url: string
+  name: string
+}
+
+export interface NoteApi {
+  id: number
+  content: string
+  created_at: string
+  author_first_name: string
+  author_last_name: string
+  author_avatar?: string | null
+  images?: NoteImageApi[]
+  linked_to?: {
+    requests: boolean
+    quotes: boolean
+    jobs: boolean
+    invoices: boolean
+  }
+}
+
 export interface ClientDetailApi {
   id: number
   title: number | string
@@ -405,6 +433,8 @@ export interface ClientDetailApi {
   communication_settings: ClientCommunicationSettingsApi
   contacts: ClientContactApi[]
   addresses: PropertyAddressApi[]
+  tags?: TagApi[]
+  notes?: NoteApi[]
   status_key?: number
   created_at?: string
   updated_at?: string

@@ -61,6 +61,13 @@ export const clientService = {
     return data.data;
   },
 
+  async getClientView(id: number) {
+    const { data } = await instance.get<{ data: ClientDetailApi }>(
+      `${clientsUrl()}/view/${id}`,
+    );
+    return data.data;
+  },
+
   async getProfileData() {
     const { data } = await instance.get<{ data: ProfileDataApi }>(
       `${clientUrl()}/profile`,
@@ -111,15 +118,15 @@ export const clientService = {
   },
 
   async editContactInClient(client_id: number, contact_id: number, dto: Contact) {
-    const { data } = await instance.post(
-      `${clientsUrl()}/${client_id}/contacts/${contact_id}?_method=PUT`,
+    const { data } = await instance.put(
+      `${clientsUrl()}/${client_id}/contacts/${contact_id}`,
       dto,
     );
     return data;
   },
 
-  async deleteContactInClient(id: number) {
-    const { data } = await instance.delete(`${clientsUrl()}/contacts/${id}`);
+  async deleteContactInClient(client_id: number, contact_id: number) {
+    const { data } = await instance.delete(`${clientsUrl()}/${client_id}/contacts/${contact_id}`);
     return data;
   },
 
@@ -167,6 +174,14 @@ export function useGetClient(id: number | null) {
   return useQuery({
     queryKey: ["clients", id],
     queryFn: () => clientService.getClient(id!),
+    enabled: !!id && !!getAuthTenant(),
+  });
+}
+
+export function useGetClientView(id: number | null) {
+  return useQuery({
+    queryKey: ["clients", "view", id],
+    queryFn: () => clientService.getClientView(id!),
     enabled: !!id && !!getAuthTenant(),
   });
 }
@@ -264,9 +279,9 @@ export function useAddContactInClient(onError?: (error: any) => void, onSuccess?
 
   return useMutation({
     mutationFn: ({ client_id, dto }: { client_id: number; dto: Contact }) => clientService.addContactInClient(client_id, dto),
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
       onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
@@ -280,10 +295,26 @@ export function useEditContactInClient(onError?: (error: any) => void, onSuccess
   return useMutation({
     mutationFn: ({ client_id, contact_id, dto }: { client_id: number; contact_id: number; dto: Contact }) =>
       clientService.editContactInClient(client_id, contact_id, dto),
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["contacts"] });
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
       onSuccess?.(data);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useDeleteContactInClient(onError?: (error: any) => void, onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ client_id, contact_id }: { client_id: number; contact_id: number }) =>
+      clientService.deleteContactInClient(client_id, contact_id),
+    onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "deleteContact.contactDeletedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });

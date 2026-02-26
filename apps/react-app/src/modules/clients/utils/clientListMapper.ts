@@ -1,5 +1,5 @@
-import type { ClientListItemApi } from "@/services/types";
-import type { Client } from "../types";
+import type { ClientContactApi, ClientDetailApi, ClientListItemApi, Contact as ContactPayload, NoteApi, TagApi } from "@/services/types";
+import type { Client, ClientDetail, Contact, Note } from "../types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
 /** Map API status_key to badge status for client list colors. */
@@ -25,5 +25,53 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
     statusLabel: item.status_value?.trim() || "—",
     lastActiveAt: item.created_at ?? '',
     addressCount: item.number_of_addresses,
+  };
+}
+
+export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDetail {
+  return {
+    id: String(api.id),
+    name: [api.first_name, api.last_name].filter(Boolean).join(" "),
+    company: api.company_name ?? '',
+    tags: (api.tags ?? []).map((t: TagApi) => ({ id: String(t.id), label: t.name, color: t.color ?? '' })),
+    createdAt: api.created_at ?? '',
+  };
+}
+
+export function mapClientContactApiToContact(c: ClientContactApi): Contact {
+  return {
+    id: String(c.id),
+    name: [c.first_name, c.last_name].filter(Boolean).join(" "),
+    phone: `+${c.phone_country_code}${c.phone_national_number}`,
+  };
+}
+
+export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayload {
+  return {
+    id: c.id,
+    title: c.title,
+    first_name: c.first_name,
+    last_name: c.last_name,
+    role: c.role,
+    phone_country_code: c.phone_country_code,
+    phone_national_number: c.phone_national_number,
+    email: c.email,
+    outstanding_quote_follow_ups: Boolean(c.outstanding_quote_follow_ups),
+    overdue_invoice_follow_ups: Boolean(c.overdue_invoice_follow_ups),
+    upcoming_assessment_or_visit_reminders: Boolean(c.upcoming_assessment_or_visit_reminders),
+    job_closure_follow_ups: Boolean(c.job_closure_follow_ups),
+  };
+}
+
+export function mapNoteApiToNote(n: NoteApi): Note {
+  return {
+    id: String(n.id),
+    authorFirstName: n.author_first_name,
+    authorLastName: n.author_last_name,
+    authorAvatar: n.author_avatar ?? undefined,
+    createdAt: n.created_at,
+    content: n.content,
+    images: n.images?.map((img) => ({ id: String(img.id), url: img.url, name: img.name })),
+    linkedTo: n.linked_to,
   };
 }
