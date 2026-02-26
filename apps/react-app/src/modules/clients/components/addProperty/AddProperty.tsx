@@ -3,12 +3,7 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { useEffect, useState } from "react";
-import {
-  useAddPropertyAddress,
-  useEditPropertyAddress,
-} from "@/services/client-service";
 import type { PropertyAddress } from "../..";
-import { setFormErrorsFromBackend } from "@/utils/form-errors";
 
 export interface AddPropertyModalProps {
   isOpen: boolean;
@@ -17,7 +12,6 @@ export interface AddPropertyModalProps {
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   onValidateShortAddress?: (value: string) => Promise<boolean>;
-  isSaveInFront: boolean;
 }
 
 export function AddPropertyModal({
@@ -26,7 +20,6 @@ export function AddPropertyModal({
   onSave,
   isEditMode = false,
   initialValues,
-  isSaveInFront = false,
   onValidateShortAddress,
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
@@ -50,65 +43,8 @@ export function AddPropertyModal({
     },
   });
 
-  const handleApiFieldErrors = (error: unknown) => {
-    const applied = setFormErrorsFromBackend<PropertyAddress>({
-      error,
-      setError,
-      fieldMap: {
-        title: "title",
-        short_address: "short_address",
-        street: "street",
-        city: "city",
-        province: "province",
-      },
-    });
-    if (applied) {
-      setTimeout(() => {
-        document
-          .querySelector(
-            ".syncfusion-input-has-error, .syncfusion-select-has-error",
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 100);
-    }
-  };
-
-  const { mutateAsync: addPropertyAddress } = useAddPropertyAddress(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: PropertyAddress) => {
-      onClose?.();
-      if (onSave) {
-        onSave(data as PropertyAddress);
-      }
-    },
-  );
-
-  const { mutateAsync: editPropertyAddress } = useEditPropertyAddress(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: PropertyAddress) => {
-      onClose();
-      onSave(data as PropertyAddress);
-    },
-  );
-
   const handleSave = handleSubmit((data) => {
-    if (isSaveInFront) {
-      onSave(data as PropertyAddress);
-      return;
-    }
-
-    if (isEditMode) {
-      editPropertyAddress({
-        id: initialValues?.id as number,
-        dto: data as PropertyAddress,
-      });
-    } else {
-      addPropertyAddress(data as PropertyAddress);
-    }
+    onSave(data as PropertyAddress);
   });
 
   useEffect(() => {

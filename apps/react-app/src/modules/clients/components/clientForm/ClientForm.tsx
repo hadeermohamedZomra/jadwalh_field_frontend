@@ -643,7 +643,6 @@ export function ClientForm() {
           setIsAddAddressModalOpen(false);
           setEditingAddress(null);
         }}
-        isSaveInFront={true}
       />
       <ClientValidationPopup
         isOpen={isClientValidationPopupOpen}
