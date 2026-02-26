@@ -39,11 +39,11 @@ export function CommunicationSection({
       <div className="p-4 flex flex-col gap-5">
         <div>
           <Controller
-            name="phone_code"
+            name="phone_country_code"
             control={control}
             render={({ field: codeField }) => (
               <Controller
-                name="phone_number"
+                name="phone_national_number"
                 control={control}
                 rules={{
                   required: formatMessage({ id: 'addClient.validation.phoneRequired' }),
@@ -52,7 +52,7 @@ export function CommunicationSection({
                     message: formatMessage({ id: 'addClient.validation.phoneDigitsOnly' }),
                   },
                   validate: (value) =>
-                    (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
+                    (value?.length ?? 0) >= 8 && (value?.length ?? 0) <= 15
                       ? true
                       : formatMessage({ id: 'addClient.validation.phoneLength' }),
                 }}
@@ -64,8 +64,8 @@ export function CommunicationSection({
                     phoneNumber={numberField.value ?? ''}
                     onPhoneNumberChange={numberField.onChange}
                     numberPlaceholder={formatMessage({ id: 'addClient.phoneNumberPlaceholder' })}
-                    onNumberFocus={() => clearErrors('phone_number')}
-                    error={!!errors.phone_number}
+                    onNumberFocus={() => clearErrors('phone_national_number')}
+                    error={!!errors.phone_national_number}
                   />
                 )}
               />
@@ -73,7 +73,7 @@ export function CommunicationSection({
           />
           <ErrorMessage
             errors={errors}
-            name="phone_number"
+            name="phone_national_number"
             render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
           />
         </div>
@@ -113,6 +113,13 @@ export function CommunicationSection({
           <Controller
             name="lead_source_id"
             control={control}
+            rules={{
+              required: formatMessage({ id: 'validation.fieldRequired' }),
+              validate: (value) =>
+                value && value !== ''
+                  ? true
+                  : formatMessage({ id: 'validation.fieldRequired' }),
+            }}
             render={({ field }) => (
               <SyncfusionSelect
                 id="client-lead-source"
@@ -138,8 +145,14 @@ export function CommunicationSection({
                   }
                   field.onChange(selected)
                 }}
+                error={!!errors.lead_source_id}
               />
             )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="lead_source_id"
+            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
           />
         </div>
 

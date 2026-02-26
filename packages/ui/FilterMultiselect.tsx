@@ -1,0 +1,117 @@
+import { useState, useRef, useEffect } from 'react'
+import { FiChevronDown } from 'react-icons/fi'
+
+export interface FilterMultiselectOption {
+  value: string
+  label: string
+}
+
+export interface FilterMultiselectProps {
+  options: FilterMultiselectOption[]
+  value: string[]
+  onChange: (value: string[]) => void
+  placeholder?: string
+  className?: string
+}
+
+/**
+ * Filter dropdown with multi-selection (checkboxes).
+ * Styled to match FilterSelect: 30px height, same border/radius/shadow.
+ * Pass array of option values (ids) as value; onChange receives array of selected ids.
+ */
+export function FilterMultiselect({
+  options,
+  value,
+  onChange,
+  placeholder = 'Select',
+  className = '',
+}: FilterMultiselectProps) {
+  const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+
+  const selectedSet = new Set(value)
+  const selectedLabels = options
+    .filter((o) => selectedSet.has(o.value))
+    .map((o) => o.label)
+  const displayText =
+    selectedLabels.length === 0
+      ? placeholder
+      : selectedLabels.length <= 2
+        ? selectedLabels.join(', ')
+        : `${selectedLabels.length} selected`
+
+  const toggleOption = (optionValue: string) => {
+    const next = selectedSet.has(optionValue)
+      ? value.filter((v) => v !== optionValue)
+      : [...value, optionValue]
+    onChange(next)
+  }
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  return (
+    <div ref={containerRef} className={`relative inline-block ${className}`}>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-max min-w-[120px] max-w-full bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+      >
+        <span className="truncate min-w-0">{displayText}</span>
+        <FiChevronDown
+          size={14}
+          className={`text-gray-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+          aria-hidden
+        />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          aria-multiselectable="true"
+          className="absolute z-50 top-full mt-1 min-w-full bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_4px_6px_-2px_rgba(0,0,0,0.05),0px_10px_15px_-3px_rgba(0,0,0,0.1)] py-1 overflow-hidden max-h-[240px] overflow-y-auto"
+        >
+          {options.map((option) => {
+            const isSelected = selectedSet.has(option.value)
+            return (
+              <li
+                key={option.value}
+                role="option"
+                aria-selected={isSelected}
+                onClick={() => toggleOption(option.value)}
+                className="px-3 py-1.5 text-sm cursor-pointer select-none hover:bg-gray-50 flex items-center gap-2"
+              >
+                <span
+                  className={`inline-flex h-4 w-4 shrink-0 rounded border items-center justify-center ${
+                    isSelected
+                      ? 'bg-gray-900 border-gray-900'
+                      : 'border-[#D1D5DB] bg-white'
+                  }`}
+                  aria-hidden
+                >
+                  {isSelected && (
+                    <svg width="10" height="8" viewBox="0 0 10 8" fill="none" className="text-white">
+                      <path d="M1 4l2.5 2.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </span>
+                <span className={isSelected ? 'font-medium text-gray-900' : 'text-gray-700'}>
+                  {option.label}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

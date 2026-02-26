@@ -133,6 +133,17 @@ body[dir="ltr"] {
     padding: 0 16px !important;
   }
 
+  /* Use inherit for text; exclude icon elements so Syncfusion e-icons font works */
+  .custom-modal-dialog *:not(.e-icons):not(.e-btn-icon):not([class*="e-icon"]) {
+    font-family: inherit !important;
+  }
+
+  /* Ensure modal close icon uses Syncfusion icon font (was showing as square) */
+  .custom-modal-dialog .e-icon-dlg-close,
+  .custom-modal-dialog .e-btn-icon.e-icon-dlg-close {
+    font-family: "e-icons" !important;
+  }
+
   /* Compact primary: same look as primary but reduced height and padding */
   .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
     height: 30px !important;
@@ -146,6 +157,7 @@ body[dir="ltr"] {
     height: 30px !important;
     min-height: 30px !important;
   }
+
   .syncfusion-input-wrapper.input-compact .e-input-group .e-input {
     height: 28px !important;
     min-height: 28px !important;
@@ -300,6 +312,7 @@ body[dir="ltr"] {
     box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05) !important;
     box-sizing: border-box;
     padding: 0 !important;
+    overflow: hidden;
   }
 
   .filter-datepicker-wrapper .e-input-group .e-input,
@@ -319,6 +332,18 @@ body[dir="ltr"] {
     color: #374151 !important;
     outline: none;
     box-sizing: border-box;
+  }
+
+  /* RTL: input on the right (round right corners), icon on the left (round left corners) — prevents border overhang in Arabic */
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group .e-input,
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input {
+    border-radius: 0 8px 8px 0 !important;
+    padding: 0 12px 0 4px !important;
+  }
+
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group .e-input-group-icon,
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon {
+    border-radius: 8px 0 0 8px !important;
   }
 
   .filter-datepicker-wrapper .e-input-group .e-input::placeholder,

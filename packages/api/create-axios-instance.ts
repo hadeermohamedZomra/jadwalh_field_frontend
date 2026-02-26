@@ -26,9 +26,10 @@ export function createAxiosInstance(config: AxiosInstanceConfig): AxiosInstance 
     requestConfig.headers['Access-Control-Allow-Credentials'] = 'true'
     requestConfig.headers['Access-Control-Allow-Origin'] = '*'
 
-    // Lang header for all requests (locale from app, fallback to document or 'en')
+    // Send selected language with every request (matches IntlProvider: localStorage 'lang', then document.lang, then 'en')
     if (typeof window !== 'undefined') {
       const lang =
+        localStorage.getItem('lang') ??
         localStorage.getItem('locale') ??
         document.documentElement?.getAttribute?.('lang') ??
         'en'

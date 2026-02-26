@@ -8,21 +8,18 @@ import {
   SyncfusionSelect,
 } from '@jadwalh-field/ui'
 import { FORM_REGEX_VALIDATORS } from '@/constants/FormConstants'
-import {
-  CLIENT_TITLE_OPTIONS,
-  type ClientFormData,
-  type ClientTitle,
-} from '../../../types'
+import { useGetEnums } from '@/services/global-service'
+import type { ClientFormData, ClientTitle } from '../../../types'
 import {
   MAX_COMPANY_NAME_LENGTH,
   MAX_NAME_LENGTH,
   maxLengthChangeHandler,
-  syncfusionChangeHandler,
 } from '../utils/form'
 
 export function PrimaryContactSection() {
   const { formatMessage, locale } = useIntl()
   const isRTL = locale === 'ar'
+  const enums: any = useGetEnums()
   const {
     control,
     clearErrors,
@@ -31,7 +28,15 @@ export function PrimaryContactSection() {
     formState: { errors },
   } = useFormContext<ClientFormData>()
 
-  const isCompanyAccount = watch('is_company_account')
+  const isCompany = watch('is_company')
+
+  const titleOptions =
+    typeof enums?.title_enums === 'object' && enums.title_enums !== null
+      ? Object.entries(enums.title_enums).map(([text, value]) => ({
+          value: value as number,
+          text: text as string,
+        }))
+      : []
 
   return (
     <>
@@ -53,15 +58,16 @@ export function PrimaryContactSection() {
               render={({ field }) => (
                 <SyncfusionSelect
                   id="client-title"
-                  dataSource={CLIENT_TITLE_OPTIONS.map((option) => ({
-                    value: option.value,
-                    text: formatMessage({ id: option.textKey }),
-                  }))}
+                  dataSource={titleOptions}
                   fields={{ text: 'text', value: 'value' }}
                   label={formatMessage({ id: 'addClient.titleLabel' })}
                   value={field.value}
                   change={(e: { value?: ClientTitle }) =>
-                    field.onChange((e as { value?: ClientTitle })?.value ?? '')
+                    field.onChange(
+                      typeof (e as { value?: ClientTitle })?.value === 'number'
+                        ? (e as { value?: ClientTitle }).value
+                        : 0,
+                    )
                   }
                   error={!!errors.title}
                 />
@@ -147,8 +153,8 @@ export function PrimaryContactSection() {
             control={control}
             rules={{
               validate: (value) =>
-                !isCompanyAccount ||
-                value.trim().length > 0 ||
+                !isCompany ||
+                (value?.trim().length ?? 0) > 0 ||
                 formatMessage({ id: 'addClient.validation.companyRequired' }),
             }}
             render={({ field }) => (
@@ -171,9 +177,9 @@ export function PrimaryContactSection() {
         </div>
 
         <SyncfusionCheckbox
-          checked={isCompanyAccount}
+          checked={isCompany}
           change={(checked) =>
-            setValue('is_company_account', checked, {
+            setValue('is_company', checked, {
               shouldDirty: true,
               shouldTouch: true,
               shouldValidate: true,
