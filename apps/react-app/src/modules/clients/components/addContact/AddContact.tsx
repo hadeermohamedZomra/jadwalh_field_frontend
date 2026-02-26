@@ -21,6 +21,8 @@ export interface AddContactModalProps {
   onSave?: (data: Contact) => void;
   isEditMode?: boolean;
   initialValues?: Contact;
+  /** Errors from parent (e.g. API validation); key = field name, value = error message */
+  externalErrors?: Record<string, string>;
 }
 
 export function AddContactModal({
@@ -28,6 +30,7 @@ export function AddContactModal({
   onClose,
   onSave,
   initialValues,
+  externalErrors,
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
@@ -55,6 +58,8 @@ export function AddContactModal({
       job_closure_follow_ups: true,
     },
   });
+
+  
 
   const scrollToFirstError = () => {
     setTimeout(() => {
@@ -85,6 +90,15 @@ export function AddContactModal({
       });
     }
   }, [isOpen, initialValues, reset]);
+
+  useEffect(() => {
+    if (externalErrors && Object.keys(externalErrors).length > 0) {
+      Object.entries(externalErrors).forEach(([field, message]) => {
+        setError(field as keyof Contact, { type: "server", message });
+      });
+      scrollToFirstError();
+    }
+  }, [externalErrors, setError]);
 
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
