@@ -100,7 +100,6 @@ export function AcceptInvitation() {
                     label={formatMessage({ id: 'auth.firstName' })}
                     placeholder={formatMessage({ id: 'auth.firstName' })}
                     value={field.value}
-                    disabled
                     change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
                     focus={() => clearErrors('first_name')}
                     error={!!errors.first_name}
@@ -120,7 +119,6 @@ export function AcceptInvitation() {
                     label={formatMessage({ id: 'auth.lastName' })}
                     placeholder={formatMessage({ id: 'auth.lastName' })}
                     value={field.value}
-                    disabled
                     change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
                     focus={() => clearErrors('last_name')}
                     error={!!errors.last_name}
