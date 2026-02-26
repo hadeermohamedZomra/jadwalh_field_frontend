@@ -378,26 +378,31 @@ export interface ClientCommunicationSettingsApi {
 
 export interface ClientContactApi {
   id: number
-  title: number
+  title?: number
   first_name: string
   last_name: string
   role: string
   phone_country_code: string
   phone_national_number: string
-  email: string
-  job_closure_follow_ups: number
-  upcoming_assessment_or_visit_reminders: number
-  outstanding_quote_follow_ups: number
-  overdue_invoice_follow_ups: number
+  email?: string
+  job_closure_follow_ups?: number
+  upcoming_assessment_or_visit_reminders?: number
+  outstanding_quote_follow_ups?: number
+  overdue_invoice_follow_ups?: number
 }
 
 export interface PropertyAddressApi {
   id: number
   title: string
-  short_address: string
+  short_address?: string
   street: string
   city: string
   province: string
+}
+
+export interface PropertyAddressDetailApi extends PropertyAddressApi {
+  contacts: ClientContactApi[]
+  created_at?: string
 }
 
 export interface ClientDetailApi {

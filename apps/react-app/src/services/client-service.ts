@@ -10,9 +10,10 @@ import type {
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,
-  PaginatedResponse,
   Contact,
   ProfileDataApi,
+  PropertyAddressDetailApi,
+  PropertyAddressApi,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
 
@@ -125,19 +126,62 @@ export const clientService = {
 
 
 
-  async addPropertyAddress(id: number, dto: PropertyAddress) {
-    const { data } = await instance.post(`${clientsUrl()}/${id}/contacts`, dto);
+  async getPropertyAddresses(clientId: number) {
+    const { data } = await instance.get<[{ data: PropertyAddressApi[] }]>(
+      `${clientsUrl()}/${clientId}/addresses`,
+    );
+    return data[0]?.data ?? [];
+  },
+
+  async addPropertyAddress(clientId: number, dto: PropertyAddress) {
+    const { data } = await instance.post(`${clientsUrl()}/${clientId}/addresses`, dto);
     return data;
   },
 
-  async editPropertyAddress(client_id: number, address_id: number, contact_id: number, dto: PropertyAddress) {
-    const { data } = await instance.post(
-      `${clientsUrl()}/${client_id}/addresses/${address_id}/contacts/${contact_id}?_method=PUT`,
+  async editPropertyAddress(clientId: number, addressId: number, dto: PropertyAddress) {
+    const { data } = await instance.put(
+      `${clientsUrl()}/${clientId}/addresses/${addressId}`,
       dto,
     );
     return data;
   },
 
+  async getPropertyAddress(clientId: number, addressId: number) {
+    const { data } = await instance.get(
+      `${clientsUrl()}/${clientId}/addresses/${addressId}`,
+    );
+    return data as PropertyAddressDetailApi;
+  },
+
+  async addContactToAddress(clientId: number, addressId: number, dto: Contact) {
+    const { data } = await instance.post(
+      `${clientsUrl()}/${clientId}/addresses/${addressId}/contacts`,
+      dto,
+    );
+    return data;
+  },
+
+  async editContactInAddress(clientId: number, addressId: number, contactId: number, dto: Contact) {
+    const { data } = await instance.post(
+      `${clientsUrl()}/${clientId}/addresses/${addressId}/contacts/${contactId}?_method=PUT`,
+      dto,
+    );
+    return data;
+  },
+
+  async deleteContactFromAddress(clientId: number, addressId: number, contactId: number) {
+    const { data } = await instance.delete(
+      `${clientsUrl()}/${clientId}/addresses/${addressId}/contacts/${contactId}`,
+    );
+    return data;
+  },
+
+  async deletePropertyAddress(clientId: number, addressId: number) {
+    const { data } = await instance.delete(
+      `${clientsUrl()}/${clientId}/addresses/${addressId}`,
+    );
+    return data;
+  },
 
 };
 
@@ -294,27 +338,115 @@ export function useAddPropertyAddress(onError?: (error: any) => void, onSuccess?
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ client_id, dto }: { client_id: number; dto: PropertyAddress }) => clientService.addPropertyAddress(client_id, dto),
-    onSuccess: (data) => {
+    mutationFn: ({ clientId, dto }: { clientId: number; dto: PropertyAddress }) => clientService.addPropertyAddress(clientId, dto),
+    onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "addPropertyAddress.propertyAddressAddedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["propertyAddresses"] });
+      queryClient.invalidateQueries({ queryKey: ["property-addresses", variables.clientId] });
       onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
   });
-} 
+}
 
 export function useEditPropertyAddress(onError?: (error: any) => void, onSuccess?: (data: PropertyAddress) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ client_id, address_id, contact_id, dto }: { client_id: number; address_id: number; contact_id: number; dto: PropertyAddress }) =>
-      clientService.editPropertyAddress(client_id, address_id, contact_id, dto),
-    onSuccess: (data) => {
+    mutationFn: ({ clientId, addressId, dto }: { clientId: number; addressId: number; dto: PropertyAddress }) =>
+      clientService.editPropertyAddress(clientId, addressId, dto),
+    onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editPropertyAddress.propertyAddressUpdatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["propertyAddresses"] });
+      queryClient.invalidateQueries({ queryKey: ["clients", variables.clientId] });
       onSuccess?.(data);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useGetPropertyAddresses(clientId: number | null) {
+  return useQuery({
+    queryKey: ["property-addresses", clientId],
+    queryFn: () => clientService.getPropertyAddresses(clientId!),
+    enabled: !!clientId && !!getAuthTenant(),
+  });
+}
+
+export function useGetPropertyAddress(clientId: number | null, addressId: number | null) {
+  return useQuery({
+    queryKey: ["property-address", clientId, addressId],
+    queryFn: () => clientService.getPropertyAddress(clientId!, addressId!),
+    enabled: !!clientId && !!addressId && !!getAuthTenant(),
+  });
+}
+
+export function useAddContactToAddress(
+  onError?: (error: any) => void,
+  onSuccess?: (data: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, addressId, dto }: { clientId: number; addressId: number; dto: Contact }) =>
+      clientService.addContactToAddress(clientId, addressId, dto),
+    onSuccess: (data, variables) => {
+      toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["property-address", variables.clientId, variables.addressId] });
+      onSuccess?.(data);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useEditContactInAddress(
+  onError?: (error: any) => void,
+  onSuccess?: (data: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, addressId, contactId, dto }: { clientId: number; addressId: number; contactId: number; dto: Contact }) =>
+      clientService.editContactInAddress(clientId, addressId, contactId, dto),
+    onSuccess: (data, variables) => {
+      toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["property-address", variables.clientId, variables.addressId] });
+      onSuccess?.(data);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useDeletePropertyAddress(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, addressId }: { clientId: number; addressId: number }) =>
+      clientService.deletePropertyAddress(clientId, addressId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["property-addresses", variables.clientId] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useDeleteContactFromAddress(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, addressId, contactId }: { clientId: number; addressId: number; contactId: number }) =>
+      clientService.deleteContactFromAddress(clientId, addressId, contactId),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["property-address", variables.clientId, variables.addressId] });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });

@@ -74,14 +74,20 @@ export function ContactsPanel({ contacts, onAdd, onEdit, onDelete }: ContactsPan
             addLabel={intl.formatMessage({ id: "client.details.add" })}
             onAdd={onAdd}
         >
-            {contacts.map((contact) => (
-                <ContactCard
-                    key={contact.id}
-                    contact={contact}
-                    onEdit={onEdit}
-                    onDelete={onDelete}
-                />
-            ))}
+            {contacts.length === 0 ? (
+                <p className="text-sm text-[#6B7280] text-center py-2">
+                    {intl.formatMessage({ id: "property.details.noContacts" })}
+                </p>
+            ) : (
+                contacts.map((contact) => (
+                    <ContactCard
+                        key={contact.id}
+                        contact={contact}
+                        onEdit={onEdit}
+                        onDelete={onDelete}
+                    />
+                ))
+            )}
         </SidePanel>
     );
 }
