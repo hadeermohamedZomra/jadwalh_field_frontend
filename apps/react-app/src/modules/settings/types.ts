@@ -3,6 +3,7 @@ export interface NavItem {
   labelKey: string;
   icon: React.ReactNode;
   isActive?: boolean;
+  visible?: boolean;
 }
 
 export interface NavCategory {

@@ -500,6 +500,8 @@ export interface ProfileDataApi {
   email: string
   company_name: string
   image_url: string | null
+  permissions: string[]
+  features_flags: Record<string, boolean>
 }
 
 export interface Contact {

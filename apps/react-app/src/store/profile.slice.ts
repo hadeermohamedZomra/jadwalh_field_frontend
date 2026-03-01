@@ -7,6 +7,8 @@ const initialState: ProfileDataApi = {
   email: '',
   company_name: '',
   image_url: '',
+  permissions: [],
+  features_flags: {} as Record<string, boolean>,
 };
 
 const profileSlice = createSlice({
@@ -23,5 +25,8 @@ const profileSlice = createSlice({
 export const { setProfile, reset } = profileSlice.actions;
 
 export const getProfileData = (state: RootState) => state.profile;
+export const getPermissions = (state: RootState) => state.profile.permissions;
+export const getFeatureFlags = (state: RootState) => state.profile.features_flags;
+
 
 export default profileSlice.reducer;
