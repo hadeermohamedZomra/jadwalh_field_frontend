@@ -1,4 +1,4 @@
-import type { ClientContactApi, ClientDetailApi, ClientListItemApi, Contact as ContactPayload, NoteApi, TagApi, PropertyAddressApi } from "@/services/types";
+import type { ClientContactApi, ClientDetailApi, ClientViewApi, ClientListItemApi, Contact as ContactPayload, NoteApi, PropertyAddressApi } from "@/services/types";
 import type { Client, ClientDetail, Contact, Note,PropertyDetail } from "../types";
 import type { Contact as ContactDto } from "@/services/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
@@ -72,8 +72,18 @@ export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDe
     id: String(api.id),
     name: [api.first_name, api.last_name].filter(Boolean).join(" "),
     company: api.company_name ?? '',
-    tags: (api.tags ?? []).map((t: TagApi) => ({ id: String(t.id), label: t.name, color: t.color ?? '' })),
+    tags: (api.tags ?? []).map((t) => ({ id: String(t.id), label: t.name })),
     createdAt: api.created_at ?? '',
+  };
+}
+
+export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail {
+  return {
+    id: String(api.id),
+    name: [api.first_name, api.last_name].filter(Boolean).join(" "),
+    company: api.company_name ?? '',
+    tags: (api.tags ?? []).map((label, i) => ({ id: String(i), label })),
+    createdAt: '',
   };
 }
 
@@ -88,13 +98,13 @@ export function mapClientContactApiToContact(c: ClientContactApi): Contact {
 export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayload {
   return {
     id: c.id,
-    title: c.title,
+    title: c.title ?? 0,
     first_name: c.first_name,
     last_name: c.last_name,
-    role: c.role,
+    role: c.role ?? '',
     phone_country_code: c.phone_country_code,
     phone_national_number: c.phone_national_number,
-    email: c.email,
+    email: c.email ?? '',
     outstanding_quote_follow_ups: Boolean(c.outstanding_quote_follow_ups),
     overdue_invoice_follow_ups: Boolean(c.overdue_invoice_follow_ups),
     upcoming_assessment_or_visit_reminders: Boolean(c.upcoming_assessment_or_visit_reminders),
@@ -105,12 +115,11 @@ export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayloa
 export function mapNoteApiToNote(n: NoteApi): Note {
   return {
     id: String(n.id),
-    authorFirstName: n.author_first_name,
-    authorLastName: n.author_last_name,
-    authorAvatar: n.author_avatar ?? undefined,
+    authorFirstName: n.created_by.first_name,
+    authorLastName: n.created_by.last_name,
+    authorAvatar: n.created_by.image_url ?? undefined,
     createdAt: n.created_at,
-    content: n.content,
-    images: n.images?.map((img) => ({ id: String(img.id), url: img.url, name: img.name })),
-    linkedTo: n.linked_to,
+    content: n.details,
+    images: n.images?.map((img) => ({ id: String(img.id ?? ''), url: img.url ?? '', name: img.name ?? '' })),
   };
 }

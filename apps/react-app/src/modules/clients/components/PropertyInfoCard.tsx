@@ -23,7 +23,7 @@ export function PropertyInfoCard({ property }: PropertyInfoCardProps) {
     const handleAddTagSave = (tagTitle: string) => {
         setTags((prev) => [
             ...prev,
-            { id: `tag-${Date.now()}`, label: tagTitle, color: "" },
+            { id: `tag-${Date.now()}`, label: tagTitle },
         ]);
     };
 

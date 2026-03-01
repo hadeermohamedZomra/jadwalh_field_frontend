@@ -405,6 +405,45 @@ export interface PropertyAddressDetailApi extends PropertyAddressApi {
   created_at?: string
 }
 
+export interface TagApi {
+  id: number
+  name: string
+}
+
+export interface NoteApi {
+  id: number
+  created_by: {
+    first_name: string
+    last_name: string
+    image_url: string | null
+  }
+  details: string
+  images: Array<{ id?: number; url?: string; name?: string }>
+  created_at: string
+}
+
+/** Simplified contact shape returned by the view endpoint */
+export interface ClientViewContactApi {
+  id: number
+  title?: number
+  first_name: string
+  last_name: string
+  phone_country_code: string
+  phone_national_number: string
+}
+
+/** Response shape from GET .../clients/view/:id */
+export interface ClientViewApi {
+  id: number
+  title: number
+  first_name: string
+  last_name: string
+  company_name: string | null
+  tags: string[]
+  contacts: ClientViewContactApi[]
+  notes: NoteApi[]
+}
+
 export interface ClientDetailApi {
   id: number
   title: number | string

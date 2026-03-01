@@ -6,6 +6,7 @@ import instance, { getApiBase } from "../lib/axios-instance";
 import type {
   AddClientDto,
   ClientDetailApi,
+  ClientViewApi,
   ClientsListResponse,
   CreateLeadSourceDto,
   EditClientDto,
@@ -63,7 +64,7 @@ export const clientService = {
   },
 
   async getClientView(id: number) {
-    const { data } = await instance.get<{ data: ClientDetailApi }>(
+    const { data } = await instance.get<{ data: ClientViewApi }>(
       `${clientsUrl()}/view/${id}`,
     );
     return data.data;
@@ -132,6 +133,11 @@ export const clientService = {
   },
 
 
+
+  async updateClientTags(clientId: number, tags: string[]) {
+    const { data } = await instance.put(`${clientsUrl()}/${clientId}/tags`, { tags });
+    return data;
+  },
 
   async getPropertyAddresses(clientId: number) {
     const { data } = await instance.get<[{ data: PropertyAddressApi[] }]>(
@@ -358,6 +364,25 @@ export function useDeleteContactInClient(onError?: (error: any) => void, onSucce
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "deleteContact.contactDeletedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useUpdateClientTags(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, tags }: { clientId: number; tags: string[] }) =>
+      clientService.updateClientTags(clientId, tags),
+    onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "updateTags.tagsUpdatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

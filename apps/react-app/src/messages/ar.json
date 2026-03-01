@@ -403,6 +403,7 @@
   "client.details.placeholder": "صفحة تفاصيل العميل: {id}",
   "client.details.edit": "تعديل",
   "client.details.addTag": "إضافة وسم",
+  "updateTags.tagsUpdatedSuccess": "تم تحديث الوسوم بنجاح",
   "client.details.contacts": "جهات الاتصال",
   "client.details.notes": "ملاحظات",
   "client.details.add": "إضافة",

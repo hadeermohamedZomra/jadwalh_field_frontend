@@ -7,7 +7,7 @@ import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare } from 'react-
 import { SyncfusionButton } from '@jadwalh-field/ui'
 import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView } from '@/services/client-service'
 import type { Contact as ContactPayload } from '@/services/types'
-import { mapClientContactApiToContact, mapClientContactApiToPayload, mapClientDetailApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
+import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
 
 import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
@@ -31,8 +31,12 @@ export function ClientDetailsPage() {
 
   const { data: clientData } = useGetClientView(numericClientId)
 
-  const client = clientData ? mapClientDetailApiToClientDetail(clientData) : undefined
-  const contacts = (clientData?.contacts ?? []).map(mapClientContactApiToContact)
+  const client = clientData ? mapClientViewApiToClientDetail(clientData) : undefined
+  const contacts = (clientData?.contacts ?? []).map((c) => ({
+    id: String(c.id),
+    name: [c.first_name, c.last_name].filter(Boolean).join(' '),
+    phone: `+${c.phone_country_code}${c.phone_national_number}`,
+  }))
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote)
 
   const addContactMutation = useAddContactInClient(
@@ -62,7 +66,18 @@ export function ClientDetailsPage() {
     ? clientData?.contacts.find((c) => c.id === editingContactId)
     : undefined
 
-  const editingContactValues = editingContact ? mapClientContactApiToPayload(editingContact) : undefined
+  const editingContactValues = editingContact
+    ? mapClientContactApiToPayload({
+        ...editingContact,
+        title: editingContact.title ?? 0,
+        role: '',
+        email: '',
+        outstanding_quote_follow_ups: 0,
+        overdue_invoice_follow_ups: 0,
+        upcoming_assessment_or_visit_reminders: 0,
+        job_closure_follow_ups: 0,
+      })
+    : undefined
 
   const handleSaveContact = (data: ContactPayload) => {
     if (!numericClientId) return
@@ -126,7 +141,7 @@ export function ClientDetailsPage() {
         <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
           {/* Left column */}
           <div className={`${isMobile ? 'w-full' : 'flex-1'} min-w-0 space-y-4`}>
-            {client && <ClientInfoCard client={client} />}
+            {client && numericClientId && <ClientInfoCard client={client} clientId={numericClientId} />}
             <ClientTabs />
           </div>
 

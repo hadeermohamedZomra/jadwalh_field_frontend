@@ -311,6 +311,7 @@
     "client.details.placeholder": "Client details page for ID: {id}",
     "client.details.edit": "Edit",
     "client.details.addTag": "add tag",
+    "updateTags.tagsUpdatedSuccess": "Tags updated successfully",
     "client.details.contacts": "Contacts",
     "client.details.notes": "Notes",
     "client.details.add": "Add",
