@@ -147,12 +147,12 @@ export function PropertyDetailsPage() {
         </div>
 
         {/* Two-column layout */}
-        <div className={`flex gap-4 items-start pb-10 ${containerWidth}`}>
+        <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
           {/* Left column — empty, reserved for future content */}
-          <div className="flex-1 min-w-0" />
+          {!isMobile && <div className="flex-1 min-w-0" />}
 
           {/* Right column */}
-          <div className="w-[340px] shrink-0 space-y-4">
+          <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
             <ContactsPanel
               contacts={contacts}
               onAdd={() => setIsContactModalOpen(true)}
