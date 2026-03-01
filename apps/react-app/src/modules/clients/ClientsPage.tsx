@@ -6,11 +6,11 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar";
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
-import { ClientCard } from "./components/cardList/ClientCard";
 import { ClientsListSkeleton } from "./components/cardList/ClientsListSkeleton";
 import type { Client, ClientsFilters } from "./types";
 import { useGetClientsInfinite } from "@/services/client-service";
 import { getEnumsData } from "@/store/enums.slice";
+import { ListingItemCard } from "@jadwalh-field/ui";
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 
@@ -189,10 +189,21 @@ export function ClientsPage() {
             <>
               <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
                 {clients.map((client) => (
-                  <ClientCard
+                  <ListingItemCard
                     key={client.id}
-                    client={client}
-                    onClick={handleClientClick}
+                    variant="client"
+                    status={client.status}
+                    statusLabel={client.statusLabel}
+                    lastActiveAt={client.lastActiveAt}
+                    lastActiveLabel={intl.formatMessage({ id: "clients.lastActiveAt" })}
+                    name={client.name}
+                    subtitle={client.subtitle}
+                    addressLabel={
+                      client.addressCount === 1
+                        ? intl.formatMessage({ id: "clients.oneAddress" })
+                        : intl.formatMessage({ id: "clients.addresses" }, { count: client.addressCount })
+                    }
+                    onClick={() => handleClientClick(client)}
                   />
                 ))}
               </div>
