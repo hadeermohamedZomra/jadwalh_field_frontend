@@ -8,12 +8,14 @@ import { SyncfusionButton } from '@jadwalh-field/ui'
 import { ContactsPanel } from './components/ContactsPanel'
 import { LocationPanel } from './components/LocationPanel'
 import { AddContactModal } from './components/addContact/AddContact'
+import { AddPropertyModal } from './components/addProperty/AddProperty'
 import type { Contact, PropertyDetail } from './types'
 import {
   useGetPropertyAddress,
   useAddContactToAddress,
   useEditContactInAddress,
   useDeleteContactFromAddress,
+  useEditPropertyAddress,
 } from '@/services/client-service'
 import type { Contact as ContactDto } from '@/services/types'
 import {
@@ -31,6 +33,7 @@ export function PropertyDetailsPage() {
   const isRTL = intl.locale === 'ar'
   const [isContactModalOpen, setIsContactModalOpen] = useState(false)
   const [editingContactId, setEditingContactId] = useState<number | null>(null)
+  const [isEditPropertyModalOpen, setIsEditPropertyModalOpen] = useState(false)
   const { setHideSidebar } = useLayout()
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
@@ -44,6 +47,7 @@ export function PropertyDetailsPage() {
   const addContact = useAddContactToAddress()
   const editContact = useEditContactInAddress()
   const deleteContact = useDeleteContactFromAddress()
+  const editPropertyAddress = useEditPropertyAddress()
 
   const property: PropertyDetail | null = addressData ? mapApiPropertyToUi(addressData) : null
   const contacts: Contact[] = addressData?.contacts?.map(mapApiContactToUi) ?? []
@@ -87,6 +91,14 @@ export function PropertyDetailsPage() {
   const handleDeleteContact = (contactId: string) => {
     if (!clientIdNum || !propertyIdNum) return
     deleteContact.mutate({ clientId: clientIdNum, addressId: propertyIdNum, contactId: Number(contactId) })
+  }
+
+  const handleSaveProperty = (dto: { title: string; short_address: string; street: string; city: string; province: string }) => {
+    if (!clientIdNum || !propertyIdNum) return
+    editPropertyAddress.mutate(
+      { clientId: clientIdNum, addressId: propertyIdNum, dto },
+      { onSuccess: () => setIsEditPropertyModalOpen(false) },
+    )
   }
 
   if (isLoading) {
@@ -135,7 +147,7 @@ export function PropertyDetailsPage() {
               </SyncfusionButton>
               <SyncfusionButton
                 variant="secondary"
-                onClick={() => navigate(`/clients/${clientId}/properties/${property.id}/edit`)}
+                onClick={() => setIsEditPropertyModalOpen(true)}
               >
                 <span className="flex items-center gap-2">
                   <HiOutlinePencilSquare className="w-4 h-4" />
@@ -147,12 +159,12 @@ export function PropertyDetailsPage() {
         </div>
 
         {/* Two-column layout */}
-        <div className={`flex gap-4 items-start pb-10 ${containerWidth}`}>
+        <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
           {/* Left column — empty, reserved for future content */}
-          <div className="flex-1 min-w-0" />
+          {!isMobile && <div className="flex-1 min-w-0" />}
 
           {/* Right column */}
-          <div className="w-[340px] shrink-0 space-y-4">
+          <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
             <ContactsPanel
               contacts={contacts}
               onAdd={() => setIsContactModalOpen(true)}
@@ -172,6 +184,21 @@ export function PropertyDetailsPage() {
         isSubmitting={addContact.isPending || editContact.isPending}
         isEditMode={editingContactId != null}
         initialValues={editingApiContact ? mapAddressContactToFormValues(editingApiContact) : undefined}
+      />
+
+      <AddPropertyModal
+        isOpen={isEditPropertyModalOpen}
+        onClose={() => setIsEditPropertyModalOpen(false)}
+        onSave={handleSaveProperty}
+        isEditMode
+        initialValues={{
+          id: Number(property.id),
+          title: property.title,
+          short_address: property.short_address,
+          street: property.street_1,
+          city: property.city,
+          province: property.province,
+        }}
       />
     </div>
   )
