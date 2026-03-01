@@ -1,7 +1,9 @@
 import { useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
+import { getProfileData } from "@/store/profile.slice";
 import type { Note } from "../types";
 
 export interface NoteCardProps {
@@ -12,8 +14,11 @@ export interface NoteCardProps {
 
 export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
     const intl = useIntl();
+    const profile = useSelector(getProfileData);
     const contentRef = useRef<HTMLParagraphElement>(null);
     const [isOverflowing, setIsOverflowing] = useState(false);
+
+    const avatarUrl = profile?.image_url || undefined;
 
     useEffect(() => {
         const el = contentRef.current;
@@ -37,9 +42,9 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                        {note.authorAvatar ? (
+                        {avatarUrl ? (
                             <img
-                                src={note.authorAvatar}
+                                src={avatarUrl}
                                 alt={authorName}
                                 className="w-4 h-4 rounded-full object-cover shrink-0"
                             />

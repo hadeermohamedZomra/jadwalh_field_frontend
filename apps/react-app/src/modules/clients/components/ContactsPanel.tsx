@@ -11,6 +11,11 @@ interface ContactCardProps {
 
 function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
     const intl = useIntl();
+    const isRtl = intl.locale === "ar";
+    const displayPhone =
+        isRtl && contact.phone.startsWith("+")
+            ? contact.phone.slice(1) + "+"
+            : contact.phone;
 
     return (
         <div className="flex items-center gap-3 px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -20,7 +25,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
                     <p className="text-sm text-[#6B7280]">{contact.name}</p>
                 </div>
                 <p className="text-sm font-medium text-[#111827] mt-0.5">
-                    {contact.phone}
+                    {displayPhone}
                 </p>
             </div>
             <DropdownMenu

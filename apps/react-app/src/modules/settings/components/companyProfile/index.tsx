@@ -22,6 +22,8 @@ import {
 } from "@jadwalh-field/utils";
 import { SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { useNavigate, useBlocker } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { getPermissions } from "@/store/profile.slice";
 
 type CompanyProfileFormData = CompanyFormData;
 
@@ -34,6 +36,7 @@ export default function CompanyProfile() {
   );
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
+  const permissions = useSelector(getPermissions);
 
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
@@ -148,7 +151,6 @@ export default function CompanyProfile() {
     reset(data);
   };
 
-
   const scrollToFirstError = () => {
     document
       .querySelector(
@@ -217,69 +219,76 @@ export default function CompanyProfile() {
   }
 
   return (
-    <FormProvider {...methods}>
-      <Modal
-        isOpen={blocker.state === "blocked"}
-        onClose={handleStay}
-        title={formatMessage({ id: "settings.unsavedChangesTitle" })}
-        closeOnBackdropClick={false}
-        buttons={[
-          {
-            click: handleStay,
-            buttonModel: {
-              content: formatMessage({ id: "settings.stay" }),
+    Array.isArray(permissions) &&
+    permissions.includes("settings.show") && (
+      <FormProvider {...methods}>
+        <Modal
+          isOpen={blocker.state === "blocked"}
+          onClose={handleStay}
+          title={formatMessage({ id: "settings.unsavedChangesTitle" })}
+          closeOnBackdropClick={false}
+          buttons={[
+            {
+              click: handleStay,
+              buttonModel: {
+                content: formatMessage({ id: "settings.stay" }),
+              },
             },
-          },
-          {
-            click: handleDiscard,
-            buttonModel: {
-              isPrimary: true,
-              cssClass: "bg-black! text-white! hover:bg-black! hover:text-white!",
-              content: formatMessage({ id: "settings.discardChanges" }),
+            {
+              click: handleDiscard,
+              buttonModel: {
+                isPrimary: true,
+                cssClass:
+                  "bg-black! text-white! hover:bg-black! hover:text-white!",
+                content: formatMessage({ id: "settings.discardChanges" }),
+              },
             },
-          },
-        ]}
-      >
-        <p className="text-[#374151]">
-          {formatMessage({ id: "settings.unsavedChangesMessage" })}
-        </p>
-      </Modal>
-      <form
-        id="company-profile-form"
-        onSubmit={handleSubmit(submitHandler, scrollToFirstError)}
-        autoComplete="off"
-      >
-        <div className="flex gap-5 flex-col">
+          ]}
+        >
+          <p className="text-[#374151]">
+            {formatMessage({ id: "settings.unsavedChangesMessage" })}
+          </p>
+        </Modal>
+        <form
+          id="company-profile-form"
+          onSubmit={handleSubmit(submitHandler, scrollToFirstError)}
+          autoComplete="off"
+        >
           <div className="flex gap-5 flex-col">
-            <CompanyDetailsTab
-              formErrors={errors}
-              shortAddressValid={shortAddressValid}
-              onShortAddressValidChange={setShortAddressValid}
-            />
-            <RegionalDetails formErrors={errors} />
+            <div className="flex gap-5 flex-col">
+              <CompanyDetailsTab
+                formErrors={errors}
+                shortAddressValid={shortAddressValid}
+                onShortAddressValidChange={setShortAddressValid}
+              />
+              <RegionalDetails formErrors={errors} />
+            </div>
+            <BusinessHoursTab />
+            <div className="flex justify-between mb-4">
+              {Array.isArray(permissions) &&
+                permissions.includes("settings.update") && (
+                  <SyncfusionButton
+                    type="submit"
+                    variant="primary"
+                    disabled={isSavingCompanyDetails}
+                  >
+                    {isSavingCompanyDetails
+                      ? formatMessage({ id: "loading" })
+                      : formatMessage({ id: "settings.saveChanges" })}
+                  </SyncfusionButton>
+                )}
+              <SyncfusionButton
+                type="button"
+                variant="outline"
+                onClick={() => navigate("/home")}
+                disabled={isSavingCompanyDetails}
+              >
+                {formatMessage({ id: "settings.cancel" })}
+              </SyncfusionButton>
+            </div>
           </div>
-          <BusinessHoursTab />
-          <div className="flex justify-between mb-4">
-            <SyncfusionButton
-              type="submit"
-              variant="primary"
-              disabled={isSavingCompanyDetails}
-            >
-              {isSavingCompanyDetails
-                ? formatMessage({ id: "loading" })
-                : formatMessage({ id: "settings.saveChanges" })}
-            </SyncfusionButton>
-            <SyncfusionButton
-              type="button"
-              variant="outline"
-              onClick={() => navigate("/home")}
-              disabled={isSavingCompanyDetails}
-            >
-              {formatMessage({ id: "settings.cancel" })}
-            </SyncfusionButton>
-          </div>
-        </div>
-      </form>
-    </FormProvider>
+        </form>
+      </FormProvider>
+    )
   );
 }

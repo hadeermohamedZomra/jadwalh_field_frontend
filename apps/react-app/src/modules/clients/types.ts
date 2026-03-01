@@ -109,7 +109,6 @@ export interface ClientsFilters {
 export interface ClientTag {
   id: string
   label: string
-  color: string
 }
 
 export interface ClientDetail {

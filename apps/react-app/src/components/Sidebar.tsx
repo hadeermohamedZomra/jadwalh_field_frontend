@@ -19,96 +19,25 @@ import logoImg from "@/assets/svg/logo.svg?url";
 import { useNavigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
 import { useMediaQuery } from "usehooks-ts";
+import { useSelector } from "react-redux";
+import { getFeatureFlags } from "@/store/profile.slice";
 
 interface NavItemConfig {
   id: string;
   labelKey: string;
   icon: React.ReactNode;
   path: string;
+  visible: boolean;
   subItems?: Array<{
     id: string;
     labelKey: string;
     icon: React.ReactNode;
     path: string;
+    visible?: boolean;
   }>;
 }
 
-const navItems: NavItemConfig[] = [
-  {
-    id: "calendar",
-    labelKey: "sidebar.calendar",
-    icon: <HiOutlineCalendar color="#0D2B46" />,
-    path: "/calendar",
-  },
-  {
-    id: "clients",
-    labelKey: "sidebar.clients",
-    icon: <HiOutlineUserGroup color="#0D2B46" />,
-    path: "/clients",
-  },
-  {
-    id: "requests",
-    labelKey: "sidebar.requests",
-    icon: <HiOutlineInboxArrowDown color="#0D2B46" />,
-    path: "/requests",
-  },
-  {
-    id: "jobs",
-    labelKey: "sidebar.jobs",
-    icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
-    path: "/jobs",
-  },
-  {
-    id: "invoices",
-    labelKey: "sidebar.invoices",
-    icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
-    path: "/invoices",
-  },
-  {
-    id: "marketing",
-    labelKey: "sidebar.marketing",
-    icon: <HiOutlineMegaphone color="#0D2B46" />,
-    path: "/marketing",
-    subItems: [
-      {
-        id: "insights",
-        labelKey: "sidebar.insights",
-        icon: <HiOutlineChartBar color="#0D2B46" />,
-        path: "/marketing/insights",
-      },
-      {
-        id: "expenses",
-        labelKey: "sidebar.expenses",
-        icon: <HiOutlineBanknotes color="#0D2B46" />,
-        path: "/marketing/expenses",
-      },
-      {
-        id: "apps",
-        labelKey: "sidebar.apps",
-        icon: <HiOutlinePuzzlePiece color="#0D2B46" />,
-        path: "/marketing/apps",
-      },
-    ],
-  },
-  {
-    id: "insights",
-    labelKey: "sidebar.insights",
-    icon: <HiOutlineChartBar color="#0D2B46" />,
-    path: "/insights",
-  },
-  {
-    id: "expenses",
-    labelKey: "sidebar.expenses",
-    icon: <HiOutlineBanknotes color="#0D2B46" />,
-    path: "/expenses",
-  },
-  {
-    id: "apps",
-    labelKey: "sidebar.apps",
-    icon: <HiOutlinePuzzlePiece color="#0D2B46" />,
-    path: "/apps",
-  },
-];
+
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -116,6 +45,98 @@ interface SidebarProps {
 }
 
 export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
+  const featureFlags = useSelector(getFeatureFlags);
+  const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
+
+  const navItems: NavItemConfig[] = [
+    {
+      id: "calendar",
+      labelKey: "sidebar.calendar",
+      icon: <HiOutlineCalendar color="#0D2B46" />,
+      path: "/calendar",
+      visible: isFeatureEnabled("calendar"),
+    },
+    {
+      id: "clients",
+      labelKey: "sidebar.clients",
+      icon: <HiOutlineUserGroup color="#0D2B46" />,
+      path: "/clients",
+      visible: isFeatureEnabled("clients"),
+    },
+    {
+      id: "requests",
+      labelKey: "sidebar.requests",
+      icon: <HiOutlineInboxArrowDown color="#0D2B46" />,
+      path: "/requests",
+      visible: isFeatureEnabled("requests"),
+    },
+    {
+      id: "jobs",
+      labelKey: "sidebar.jobs",
+      icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
+      path: "/jobs",
+      visible: isFeatureEnabled("jobs"),
+    },
+    {
+      id: "invoices",
+      labelKey: "sidebar.invoices",
+      icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
+      path: "/invoices",
+      visible: isFeatureEnabled("invoices"),
+    },
+    {
+      id: "marketing",
+      labelKey: "sidebar.marketing",
+      icon: <HiOutlineMegaphone color="#0D2B46" />,
+      path: "/marketing",
+      visible: isFeatureEnabled("marketing"),
+      subItems: [
+        {
+          id: "insights",
+          labelKey: "sidebar.insights",
+          icon: <HiOutlineChartBar color="#0D2B46" />,
+          path: "/marketing/insights",
+          visible: isFeatureEnabled("insights"),
+        },
+        {
+          id: "expenses",
+          labelKey: "sidebar.expenses",
+          icon: <HiOutlineBanknotes color="#0D2B46" />,
+          path: "/marketing/expenses",
+          visible: isFeatureEnabled("expenses"),
+        },
+        {
+          id: "apps",
+          labelKey: "sidebar.apps",
+          icon: <HiOutlinePuzzlePiece color="#0D2B46" />,
+          path: "/marketing/apps",
+          visible: isFeatureEnabled("apps"),
+        },
+      ],
+    },
+    {
+      id: "insights",
+      labelKey: "sidebar.insights",
+      icon: <HiOutlineChartBar color="#0D2B46" />,
+      path: "/insights",
+      visible: isFeatureEnabled("insights"),
+    },
+    {
+      id: "expenses",
+      labelKey: "sidebar.expenses",
+      icon: <HiOutlineBanknotes color="#0D2B46" />,
+      path: "/expenses",
+      visible: isFeatureEnabled("expenses"),
+    },
+    {
+      id: "apps",
+      labelKey: "sidebar.apps",
+      icon: <HiOutlinePuzzlePiece color="#0D2B46" />,
+      path: "/apps",
+      visible: isFeatureEnabled("apps"),
+    },
+  ];
+
   const intl = useIntl();
   const location = useLocation();
   const isRTL = intl.locale === "ar";
@@ -240,6 +261,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
         <ul className="list-none px-[12px] py-[16px] m-0 flex-1 overflow-y-auto thin-scrollbar">
           {navItems.map((item) => {
+            if (!item.visible) return null;
             // Add separator above Marketing section
             const showSeparator = item.id === "marketing";
 

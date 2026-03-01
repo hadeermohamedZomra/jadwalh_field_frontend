@@ -8,6 +8,8 @@ import type { BusinessHours, DaySchedule } from '../../types'
 import { useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
 import { dayjs } from '@/utils/date'
 import { useMediaQuery } from 'usehooks-ts'
+import { useSelector } from 'react-redux'
+import { getPermissions } from '@/store/profile.slice'
 
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 const DAY_LABEL_IDS: Record<(typeof DAY_KEYS)[number], string> = {
@@ -37,6 +39,7 @@ interface BusinessHoursTabProps {
 export function BusinessHoursTab() {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
+  const permissions = useSelector(getPermissions);
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours>(defaultBusinessHours)
@@ -142,6 +145,8 @@ export function BusinessHoursTab() {
   const dateToTime = (date: Date) => dayjs(date).format('HH:mm')
 
   return (
+    Array.isArray(permissions) &&
+    permissions.includes("business-hours.show") && (
     <>
       <style>{`
         .custom-modal-dialog .e-input-group {
@@ -315,14 +320,16 @@ export function BusinessHoursTab() {
                   content: intl.formatMessage({ id: 'settings.cancel' }),
                 },
               },
-              {
-                click: () => handleSaveBusinessHours(),
-                buttonModel: {
-                  isPrimary: true,
-                  content: intl.formatMessage({ id: 'settings.save' }),
-                  cssClass: 'save-button',
-                },
-              },
+              ...(permissions.includes("business-hours.update")
+                ? [{
+                    click: () => handleSaveBusinessHours(),
+                    buttonModel: {
+                      isPrimary: true,
+                      content: intl.formatMessage({ id: 'settings.save' }),
+                      cssClass: 'save-button',
+                    },
+                  }]
+                : []),
             ]}
           >
             <div className="flex flex-col gap-4">
@@ -389,5 +396,6 @@ export function BusinessHoursTab() {
         )}
       </div>
     </>
+    )
   )
 }

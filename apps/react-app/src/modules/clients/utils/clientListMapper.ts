@@ -1,6 +1,6 @@
-import type { ClientListItemApi, ClientContactApi, PropertyAddressApi } from "@/services/types";
+import type { ClientContactApi, ClientDetailApi, ClientViewApi, ClientListItemApi, Contact as ContactPayload, NoteApi, PropertyAddressApi } from "@/services/types";
+import type { Client, ClientDetail, Contact, Note,PropertyDetail } from "../types";
 import type { Contact as ContactDto } from "@/services/types";
-import type { Client, Contact, PropertyDetail } from "../types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
 /** Map API status_key to badge status for client list colors. */
@@ -64,5 +64,62 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
     statusLabel: item.status_value?.trim() || "—",
     lastActiveAt: item.created_at ?? '',
     addressCount: item.number_of_addresses,
+  };
+}
+
+export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDetail {
+  return {
+    id: String(api.id),
+    name: [api.first_name, api.last_name].filter(Boolean).join(" "),
+    company: api.company_name ?? '',
+    tags: (api.tags ?? []).map((t) => ({ id: String(t.id), label: t.name })),
+    createdAt: api.created_at ?? '',
+  };
+}
+
+export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail {
+  return {
+    id: String(api.id),
+    name: [api.first_name, api.last_name].filter(Boolean).join(" "),
+    company: api.company_name ?? '',
+    tags: (api.tags ?? []).map((label, i) => ({ id: String(i), label })),
+    createdAt: '',
+  };
+}
+
+export function mapClientContactApiToContact(c: ClientContactApi): Contact {
+  return {
+    id: String(c.id),
+    name: [c.first_name, c.last_name].filter(Boolean).join(" "),
+    phone: `+${c.phone_country_code}${c.phone_national_number}`,
+  };
+}
+
+export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayload {
+  return {
+    id: c.id,
+    title: c.title ?? 0,
+    first_name: c.first_name,
+    last_name: c.last_name,
+    role: c.role ?? '',
+    phone_country_code: c.phone_country_code,
+    phone_national_number: c.phone_national_number,
+    email: c.email ?? '',
+    outstanding_quote_follow_ups: Boolean(c.outstanding_quote_follow_ups),
+    overdue_invoice_follow_ups: Boolean(c.overdue_invoice_follow_ups),
+    upcoming_assessment_or_visit_reminders: Boolean(c.upcoming_assessment_or_visit_reminders),
+    job_closure_follow_ups: Boolean(c.job_closure_follow_ups),
+  };
+}
+
+export function mapNoteApiToNote(n: NoteApi): Note {
+  return {
+    id: String(n.id),
+    authorFirstName: n.created_by.first_name,
+    authorLastName: n.created_by.last_name,
+    authorAvatar: n.created_by.image_url ?? undefined,
+    createdAt: n.created_at,
+    content: n.details,
+    images: n.images?.map((img) => ({ id: String(img.id ?? ''), url: img.url ?? '', name: img.name ?? '' })),
   };
 }

@@ -1,30 +1,42 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { HiPlus } from "react-icons/hi2";
 import { TagBadge, Modal } from "@jadwalh-field/ui";
 import { AddTagModal } from "./addTag/AddTag";
+import { useUpdateClientTags } from "@/services/client-service";
 import type { ClientDetail } from "../types";
 
 interface ClientInfoCardProps {
     client: ClientDetail;
+    clientId: number;
 }
 
-export function ClientInfoCard({ client }: ClientInfoCardProps) {
+export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     const intl = useIntl();
     const [tags, setTags] = useState(client.tags);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
     const [showAddTagModal, setShowAddTagModal] = useState(false);
 
+    useEffect(() => {
+        setTags(client.tags);
+    }, [client.tags]);
+
+    const updateTagsMutation = useUpdateClientTags();
+
     const handleDeleteConfirm = () => {
-        setTags((prev) => prev.filter((t) => t.id !== pendingDeleteId));
+        const next = tags.filter((t) => t.id !== pendingDeleteId);
+        setTags(next);
         setPendingDeleteId(null);
+        updateTagsMutation.mutate({ clientId, tags: next.map((t) => t.label) });
     };
 
     const handleAddTagSave = (tagTitle: string) => {
-        setTags((prev) => [
-            ...prev,
-            { id: `tag-${Date.now()}`, label: tagTitle, color: "" },
-        ]);
+        const next = [...tags, { id: String(tags.length), label: tagTitle }];
+        setTags(next);
+        updateTagsMutation.mutate(
+            { clientId, tags: next.map((t) => t.label) },
+            { onSuccess: () => setShowAddTagModal(false) },
+        );
     };
 
     return (

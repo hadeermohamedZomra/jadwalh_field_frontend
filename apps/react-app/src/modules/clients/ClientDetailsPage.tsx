@@ -5,47 +5,15 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare } from 'react-icons/hi2'
 import { SyncfusionButton } from '@jadwalh-field/ui'
+import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView } from '@/services/client-service'
+import type { Contact as ContactPayload } from '@/services/types'
+import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
+
 import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
 import { ContactsPanel } from './components/ContactsPanel'
 import { NotesPanel } from './components/NotesPanel'
 import { AddContactModal } from './components/addContact/AddContact'
-import type { ClientDetail, Contact, Note } from './types'
-
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const mockClient: ClientDetail = {
-  id: '1',
-  name: 'Ahmad Mansour',
-  company: 'Smart company',
-  tags: [{ id: '1', label: 'New client', color: 'bg-teal-700' }],
-  createdAt: '2024-11-15T09:30:00Z',
-}
-
-const mockContacts: Contact[] = [
-  { id: '1', name: 'Mohamed Ali', phone: '+966 212312322' },
-  { id: '2', name: 'Mohamed Ali', phone: '+966 212312322' },
-]
-
-const mockNotes: Note[] = [
-    {
-        id: "1",
-        authorFirstName: "Emily",
-        authorLastName: "Brown",
-        createdAt: "2024-11-15T09:30:00Z",
-        content:
-            "Organize a meeting to discuss milestones and key deliverables for the upcoming project phase. Ensure all stakeholders are aligned on goals and timelines before the kickoff.",
-        linkedTo: { requests: true, quotes: true, jobs: true, invoices: false },
-    },
-    {
-        id: "2",
-        authorFirstName: "Emily",
-        authorLastName: "Brown",
-        createdAt: "2024-11-14T14:00:00Z",
-        content: "Organize a meeting to discuss milestones.",
-        linkedTo: { requests: false, quotes: true, jobs: false, invoices: true },
-    },
-];
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -55,9 +23,80 @@ export function ClientDetailsPage() {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const [isAddContactOpen, setIsAddContactOpen] = useState(false)
+  const [editingContactId, setEditingContactId] = useState<number | null>(null)
   const { setHideSidebar } = useLayout()
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
+  const numericClientId = clientId ? Number(clientId) : null
+
+  const { data: clientData } = useGetClientView(numericClientId)
+
+  const client = clientData ? mapClientViewApiToClientDetail(clientData) : undefined
+  const contacts = (clientData?.contacts ?? []).map((c) => ({
+    id: String(c.id),
+    name: [c.first_name, c.last_name].filter(Boolean).join(' '),
+    phone: `+${c.phone_country_code}${c.phone_national_number}`,
+  }))
+  const notes = (clientData?.notes ?? []).map(mapNoteApiToNote)
+
+  const addContactMutation = useAddContactInClient(
+    undefined,
+    () => {
+      setIsAddContactOpen(false)
+      setEditingContactId(null)
+    },
+  )
+
+  const editContactMutation = useEditContactInClient(
+    undefined,
+    () => {
+      setIsAddContactOpen(false)
+      setEditingContactId(null)
+    },
+  )
+
+  const deleteContactMutation = useDeleteContactInClient()
+
+  const handleDeleteContact = (contactId: string) => {
+    if (!numericClientId) return
+    deleteContactMutation.mutate({ client_id: numericClientId, contact_id: Number(contactId) })
+  }
+
+  const editingContact = editingContactId
+    ? clientData?.contacts.find((c) => c.id === editingContactId)
+    : undefined
+
+  const editingContactValues = editingContact
+    ? mapClientContactApiToPayload({
+        ...editingContact,
+        title: editingContact.title ?? 0,
+        role: '',
+        email: '',
+        outstanding_quote_follow_ups: 0,
+        overdue_invoice_follow_ups: 0,
+        upcoming_assessment_or_visit_reminders: 0,
+        job_closure_follow_ups: 0,
+      })
+    : undefined
+
+  const handleSaveContact = (data: ContactPayload) => {
+    if (!numericClientId) return
+
+    if (editingContactId) {
+      editContactMutation.mutate({
+        client_id: numericClientId,
+        contact_id: editingContactId,
+        dto: data,
+      })
+      return
+    }
+
+    addContactMutation.mutate({
+      client_id: numericClientId,
+      dto: data,
+    })
+  }
+
   const handleBack = () => navigate(-1)
 
   useEffect(() => {
@@ -102,19 +141,30 @@ export function ClientDetailsPage() {
         <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
           {/* Left column */}
           <div className={`${isMobile ? 'w-full' : 'flex-1'} min-w-0 space-y-4`}>
-            <ClientInfoCard client={mockClient} />
+            {client && numericClientId && <ClientInfoCard client={client} clientId={numericClientId} />}
             <ClientTabs />
           </div>
 
           {/* Right column */}
           <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
-            <ContactsPanel contacts={mockContacts} onAdd={() => setIsAddContactOpen(true)} />
-            <NotesPanel notes={mockNotes} />
+            <ContactsPanel
+              contacts={contacts}
+              onAdd={() => {
+                setEditingContactId(null)
+                setIsAddContactOpen(true)
+              }}
+              onEdit={(contact) => {
+                setEditingContactId(Number(contact.id))
+                setIsAddContactOpen(true)
+              }}
+              onDelete={handleDeleteContact}
+            />
+            {numericClientId && <NotesPanel notes={notes} clientId={numericClientId} />}
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
                 { id: "client.details.createdOn" },
                 {
-                  date: intl.formatDate(mockClient.createdAt, {
+                  date: intl.formatDate(client?.createdAt, {
                     year: "numeric",
                     month: "short",
                     day: "numeric",
@@ -129,7 +179,13 @@ export function ClientDetailsPage() {
       </div>
     <AddContactModal
         isOpen={isAddContactOpen}
-        onClose={() => setIsAddContactOpen(false)}
+        onClose={() => {
+          setIsAddContactOpen(false)
+          setEditingContactId(null)
+        }}
+        onSave={handleSaveContact}
+        initialValues={editingContactValues}
+        isEditMode={editingContactId !== null}
       />
     </div>
   )

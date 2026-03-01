@@ -1,14 +1,14 @@
-import { useIntl } from 'react-intl'
-import { HiMiniArrowRight, HiMiniArrowLeft } from 'react-icons/hi2'
-import { SyncfusionButton } from '@jadwalh-field/ui'
+import { useIntl } from "react-intl";
+import { HiMiniArrowRight, HiMiniArrowLeft } from "react-icons/hi2";
+import { SyncfusionButton } from "@jadwalh-field/ui";
 
 interface ClientFormHeaderProps {
-  isEditMode: boolean
-  isMobile: boolean
-  isSaving: boolean
-  onBack: () => void
-  onSave: () => void
-  onSaveAndCreate?: () => void
+  isEditMode: boolean;
+  isMobile: boolean;
+  isSaving: boolean;
+  onBack: () => void;
+  onSave: () => void;
+  onSaveAndCreate?: () => void;
 }
 
 export function ClientFormHeader({
@@ -19,8 +19,8 @@ export function ClientFormHeader({
   onSave,
   onSaveAndCreate,
 }: ClientFormHeaderProps) {
-  const { formatMessage, locale } = useIntl()
-  const isRTL = locale === 'ar'
+  const { formatMessage, locale } = useIntl();
+  const isRTL = locale === "ar";
 
   // Layout main has p-6 (24px). -mt-2 compensates so header top is 16px from main top; mb-7 = 28px to form.
   return (
@@ -34,16 +34,29 @@ export function ClientFormHeader({
           )}
           <p className="text-[18px] leading-[28px] text-[#111827] font-semibold">
             {formatMessage({
-              id: isEditMode ? 'editClient.title' : 'addClient.title',
+              id: isEditMode ? "editClient.title" : "addClient.title",
             })}
           </p>
         </div>
 
         <div className="flex gap-2">
           {isEditMode ? (
-            <SyncfusionButton variant="primary" onClick={onSave} disabled={isSaving}>
-              {formatMessage({ id: 'editClient.update' })}
-            </SyncfusionButton>
+            <>
+              <SyncfusionButton
+                variant="primary"
+                onClick={onSave}
+                disabled={isSaving}
+              >
+                {formatMessage({ id: "editClient.update" })}
+              </SyncfusionButton>
+              <SyncfusionButton
+                variant="outline"
+                onClick={() => onBack()}
+                disabled={isSaving}
+              >
+                {formatMessage({ id: "cancel" })}
+              </SyncfusionButton>
+            </>
           ) : (
             <>
               <SyncfusionButton
@@ -51,15 +64,19 @@ export function ClientFormHeader({
                 onClick={onSaveAndCreate}
                 disabled={isSaving}
               >
-                {formatMessage({ id: 'addClient.saveAndCreateAnother' })}
+                {formatMessage({ id: "addClient.saveAndCreateAnother" })}
               </SyncfusionButton>
-              <SyncfusionButton variant="primary" onClick={onSave} disabled={isSaving}>
-                {formatMessage({ id: 'addClient.saveClient' })}
+              <SyncfusionButton
+                variant="primary"
+                onClick={onSave}
+                disabled={isSaving}
+              >
+                {formatMessage({ id: "addClient.saveClient" })}
               </SyncfusionButton>
             </>
           )}
         </div>
       </div>
     </div>
-  )
+  );
 }

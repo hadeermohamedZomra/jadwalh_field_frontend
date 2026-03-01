@@ -14,6 +14,8 @@ import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useMediaQuery } from "usehooks-ts";
 import { settingsService } from "@/services/settings-service";
+import { useSelector } from "react-redux";
+import { getPermissions } from "@/store/profile.slice";
 
 interface CompanyDetailsTabProps {
   formErrors: FormErrors;
@@ -39,6 +41,7 @@ export function CompanyDetailsTab({
     getValues,
     setError,
   } = useFormContext<CompanyProfileFormData>();
+  const permissions = useSelector(getPermissions);
 
   const handleCheckAddress = async () => {
     const address = getValues("short_address")?.trim();

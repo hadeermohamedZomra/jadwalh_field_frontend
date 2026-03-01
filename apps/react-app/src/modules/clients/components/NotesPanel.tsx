@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { SidePanel, Modal } from "@jadwalh-field/ui";
-import type { Note, NoteImage } from "../types";
+import { useAddNote, useEditNote, useDeleteNote } from "@/services/client-service";
+import type { Note } from "../types";
 import { NoteCard } from "./NoteCard";
 import { NoteModal, type NoteFormData } from "./NoteModal";
 
@@ -9,14 +10,34 @@ import { NoteModal, type NoteFormData } from "./NoteModal";
 
 interface NotesPanelProps {
     notes: Note[];
+    clientId: number;
 }
 
-export function NotesPanel({ notes: initialNotes }: NotesPanelProps) {
+export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     const intl = useIntl();
     const [notes, setNotes] = useState(initialNotes);
     const [showNoteModal, setShowNoteModal] = useState(false);
     const [editingNote, setEditingNote] = useState<Note | null>(null);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+    // Sync local state when parent re-fetches after mutation
+    useEffect(() => {
+        setNotes(initialNotes);
+    }, [initialNotes]);
+
+    const addNoteMutation = useAddNote(undefined, () => {
+        setShowNoteModal(false);
+        setEditingNote(null);
+    });
+
+    const editNoteMutation = useEditNote(undefined, () => {
+        setShowNoteModal(false);
+        setEditingNote(null);
+    });
+
+    const deleteNoteMutation = useDeleteNote(undefined, () => {
+        setPendingDeleteId(null);
+    });
 
     const handleAdd = () => {
         setEditingNote(null);
@@ -34,42 +55,30 @@ export function NotesPanel({ notes: initialNotes }: NotesPanelProps) {
     };
 
     const handleNoteSave = (data: NoteFormData, noteId?: string) => {
-        const newImages: NoteImage[] = data.newImageItems.map((item, i) => ({
-            id: `img-${Date.now()}-${i}`,
-            url: item.url,
-            name: item.file.name,
-        }));
+        const images = data.newImageItems.map((item) => item.file);
 
         if (noteId) {
-            setNotes((prev) =>
-                prev.map((n) =>
-                    n.id === noteId
-                        ? {
-                              ...n,
-                              content: data.content,
-                              images: [...data.existingImages, ...newImages],
-                          }
-                        : n
-                )
-            );
-        } else {
-            const newNote: Note = {
-                id: `note-${Date.now()}`,
-                authorFirstName: "Current",
-                authorLastName: "User",
-                createdAt: new Date().toISOString(),
-                content: data.content,
-                images: newImages,
-            };
-            setNotes((prev) => [newNote, ...prev]);
-        }
+            const originalImages = editingNote?.images ?? [];
+            const keptIds = new Set(data.existingImages.map((img) => img.id));
+            const deleteImageIds = originalImages
+                .filter((img) => !keptIds.has(img.id))
+                .map((img) => img.id);
 
-        handleModalClose();
+            editNoteMutation.mutate({
+                clientId,
+                noteId: Number(noteId),
+                details: data.content,
+                newImages: images,
+                deleteImageIds,
+            });
+        } else {
+            addNoteMutation.mutate({ clientId, details: data.content, images });
+        }
     };
 
     const handleDeleteConfirm = () => {
-        setNotes((prev) => prev.filter((n) => n.id !== pendingDeleteId));
-        setPendingDeleteId(null);
+        if (!pendingDeleteId) return;
+        deleteNoteMutation.mutate({ clientId, noteId: Number(pendingDeleteId) });
     };
 
     return (
@@ -79,14 +88,20 @@ export function NotesPanel({ notes: initialNotes }: NotesPanelProps) {
                 addLabel={intl.formatMessage({ id: "client.details.add" })}
                 onAdd={handleAdd}
             >
-                {notes.map((note) => (
-                    <NoteCard
-                        key={note.id}
-                        note={note}
-                        onEdit={handleEdit}
-                        onDelete={(id) => setPendingDeleteId(id)}
-                    />
-                ))}
+                {notes.length === 0 ? (
+                    <p className="text-sm text-[#6B7280] text-center py-2">
+                        {intl.formatMessage({ id: "client.details.noNotes" })}
+                    </p>
+                ) : (
+                    notes.map((note) => (
+                        <NoteCard
+                            key={note.id}
+                            note={note}
+                            onEdit={handleEdit}
+                            onDelete={(id) => setPendingDeleteId(id)}
+                        />
+                    ))
+                )}
             </SidePanel>
 
             <NoteModal
@@ -94,6 +109,7 @@ export function NotesPanel({ notes: initialNotes }: NotesPanelProps) {
                 editNote={editingNote}
                 onClose={handleModalClose}
                 onSave={handleNoteSave}
+                isSubmitting={editingNote ? editNoteMutation.isPending : addNoteMutation.isPending}
             />
 
             {pendingDeleteId && (
