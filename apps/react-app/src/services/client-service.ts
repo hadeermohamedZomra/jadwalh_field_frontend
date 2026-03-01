@@ -628,6 +628,9 @@ export function useEditPropertyAddress(
         queryKey: ["property-addresses", variables.clientId],
       });
       queryClient.invalidateQueries({
+        queryKey: ["property-address", variables.clientId, variables.addressId],
+      });
+      queryClient.invalidateQueries({
         queryKey: ["clients", variables.clientId],
       });
       onSuccess?.(data);
