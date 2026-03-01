@@ -1,0 +1,27 @@
+import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+
+export interface Request {
+  id: string;
+  /** Request title / service name */
+  title: string;
+  /** Client or contact name */
+  clientName: string;
+  /** Company name if it exists */
+  companyName?: string;
+  /** Location of the request (e.g. address or area) */
+  location?: string;
+  status: StatusBadgeStatus;
+  /** Status id for filtering (e.g. 1 = Pending, 2 = In Progress, 3 = Completed) */
+  statusKey: number;
+  statusLabel: string;
+  /** Created or updated date (used for filtering, not shown on card) */
+  createdAt: string;
+  /** Optional service type or category (for filtering) */
+  serviceType?: string;
+}
+
+export interface RequestsFilters {
+  date?: string;
+  status?: string[];
+  search?: string;
+}
