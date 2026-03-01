@@ -74,14 +74,14 @@ export function Modal({
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
           font-size: 18px !important;
           font-weight: 600 !important;
-          color: #111827 !important;
+          color: var(--color-text-primary) !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
           font-size: 18px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close:hover {
-          color: #6B7280 !important;
+          color: var(--color-text-secondary) !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-content {
           padding: 20px 24px !important;

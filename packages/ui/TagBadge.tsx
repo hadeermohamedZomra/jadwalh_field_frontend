@@ -50,7 +50,7 @@ export function TagBadge({ label, onRemove, className }: TagBadgeProps) {
                         <button
                             type="button"
                             onClick={onRemove}
-                            className="ms-1 shrink-0 flex items-center justify-center rounded-full p-0.5 text-[#4F46E5] hover:text-[#3730A3] hover:cursor-pointer transition-all ease-in-out"
+                            className="ms-1 shrink-0 flex items-center justify-center rounded-full p-0.5 text-accent hover:opacity-80 hover:cursor-pointer transition-all ease-in-out"
                             aria-label={`Remove ${label}`}
                         >
                             <HiXMark className="w-3 h-3" />

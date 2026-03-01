@@ -46,7 +46,7 @@ export function FilterSelect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 h-[30px] bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
+        className="inline-flex items-center gap-1.5 px-3 h-[30px] bg-background border border-border rounded-lg shadow-sm text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -61,7 +61,7 @@ export function FilterSelect({
       {open && (
         <ul
           role="listbox"
-          className="absolute z-50 top-full mt-1 min-w-full bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_4px_6px_-2px_rgba(0,0,0,0.05),0px_10px_15px_-3px_rgba(0,0,0,0.1)] py-1 overflow-hidden"
+          className="absolute z-50 top-full mt-1 min-w-full bg-background border border-border rounded-lg shadow-md py-1 overflow-hidden"
         >
           {options.map((option) => (
             <li

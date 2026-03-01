@@ -1,0 +1,13 @@
+/**
+ * Syncfusion modal/dialog overrides (font inheritance, close icon).
+ */
+@layer components {
+  .custom-modal-dialog *:not(.e-icons):not(.e-btn-icon):not([class*="e-icon"]) {
+    font-family: inherit !important;
+  }
+
+  .custom-modal-dialog .e-icon-dlg-close,
+  .custom-modal-dialog .e-btn-icon.e-icon-dlg-close {
+    font-family: "e-icons" !important;
+  }
+}

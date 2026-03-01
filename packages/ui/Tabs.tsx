@@ -41,8 +41,8 @@ export function Tabs({ tabs, activeTab: controlledTab, onTabChange }: TabsProps)
   }
 
   return (
-    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden">
-      <div className="flex border-b-[0.5px] border-[#3C3C434A] px-4 bg-[#F9FAFB]">
+    <div className="w-full bg-background rounded-lg border-[0.5px] border-border-subtle overflow-hidden">
+      <div className="flex border-b-[0.5px] border-border-subtle px-4 bg-input">
         {tabs.map((tab, i) => (
           <button
             key={tab.label}
@@ -50,8 +50,8 @@ export function Tabs({ tabs, activeTab: controlledTab, onTabChange }: TabsProps)
             onClick={() => handleTabChange(i)}
             className={`shrink-0 px-0 py-4 me-6 text-sm font-medium border-b-2 -mb-px transition-colors bg-transparent cursor-pointer border-x-0 border-t-0 ${
               activeTab === i
-                ? 'border-b-[#4F46E5] text-[#4F46E5]'
-                : 'border-b-transparent text-[#6B7280] hover:text-[#4F46E5]'
+                ? 'border-b-foreground text-foreground'
+                : 'border-b-transparent text-muted hover:text-foreground'
             }`}
           >
             {tab.label}

@@ -1,0 +1,95 @@
+/**
+ * Syncfusion button overrides (primary, secondary, outline, modal footer).
+ * Uses design tokens where possible; !important only where Syncfusion specificity requires.
+ */
+@layer components {
+  .syncfusion-btn-wrapper .e-btn {
+    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] text-sm shadow-sm;
+    font-family: var(--font-inter) !important;
+    outline: none !important;
+    box-shadow: var(--shadow-sm);
+    border-radius: 8px !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn:focus,
+  .syncfusion-btn-wrapper .e-btn:focus-visible {
+    outline: none !important;
+    box-shadow: var(--shadow-sm) !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-primary,
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
+    border: 1px solid var(--color-primary) !important;
+    background: var(--color-primary) !important;
+    color: white !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+  }
+
+  .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
+    height: 30px !important;
+    min-height: 30px !important;
+    width: 106px !important;
+    padding: 0 10px !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary) {
+    border: 0.5px solid var(--color-border-subtle) !important;
+    background: var(--color-background) !important;
+    color: var(--color-label) !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+    font-family: inherit !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary):hover {
+    background: var(--color-input) !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn {
+    min-height: 34px !important;
+    outline: none !important;
+    box-shadow: var(--shadow-sm) !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus,
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus-visible {
+    outline: none !important;
+    box-shadow: var(--shadow-sm) !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-outline {
+    @apply border border-border bg-background text-gray-700;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-secondary {
+    border: 0.5px solid var(--color-border-subtle) !important;
+    background: var(--color-background) !important;
+    color: var(--color-label) !important;
+    border-radius: 8px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-secondary:hover {
+    background: var(--color-input) !important;
+  }
+
+  .contact-save-button {
+    background-color: var(--color-primary) !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    padding: 0 16px !important;
+    height: 36px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+  }
+}
