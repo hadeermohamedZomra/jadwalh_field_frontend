@@ -182,7 +182,21 @@ export const clientService = {
     const { data } = await instance.get<
       { data?: PropertyAddressApi[] } | PropertyAddressApi[]
     >(`${clientsUrl()}/${clientId}/addresses`);
-    const list = Array.isArray(data) ? data : (data as any)?.data;
+    let list: PropertyAddressApi[] | undefined;
+    if (Array.isArray(data)) {
+      const first = data[0] as unknown;
+      if (
+        first &&
+        typeof first === "object" &&
+        Array.isArray((first as { data?: PropertyAddressApi[] }).data)
+      ) {
+        list = (first as { data: PropertyAddressApi[] }).data;
+      } else {
+        list = data as PropertyAddressApi[];
+      }
+    } else {
+      list = (data as { data?: PropertyAddressApi[] })?.data;
+    }
     return Array.isArray(list) ? list : [];
   },
 
