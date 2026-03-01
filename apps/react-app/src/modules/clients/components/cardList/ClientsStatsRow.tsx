@@ -1,5 +1,5 @@
 import { useIntl } from 'react-intl'
-import { StatsCard } from '@jadwalh-field/ui'
+import { StatusMetricCard } from '@jadwalh-field/ui'
 
 export interface ClientsStatsRowProps {
   newLeadsCount?: number
@@ -34,21 +34,21 @@ export function ClientsStatsRow({
       role="region"
       aria-label={intl.formatMessage({ id: 'clients.statsSummary' })}
     >
-      <StatsCard
+      <StatusMetricCard
         title={intl.formatMessage({ id: 'clients.newLeads' })}
         value={newLeadsCount}
         percentageChange={newLeadsChange}
         showArrow
         onClick={onNewLeadsClick}
       />
-      <StatsCard
+      <StatusMetricCard
         title={intl.formatMessage({ id: 'clients.newClients' })}
         value={newClientsCount}
         percentageChange={newClientsChange}
         showArrow
         onClick={onNewClientsClick}
       />
-      <StatsCard
+      <StatusMetricCard
         title={intl.formatMessage({ id: 'clients.totalNewClients' })}
         value={totalNewClientsCount}
         percentageChange={totalNewClientsChange}

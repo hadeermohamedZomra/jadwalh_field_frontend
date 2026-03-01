@@ -34,7 +34,7 @@ export function StatsCard({
       onClick={onClick}
       style={{
         width: 288,
-        height: 132,
+        minHeight: 132,
         position: 'relative',
         background: '#FFFFFF',
         borderRadius: 16,
@@ -60,7 +60,7 @@ export function StatsCard({
         <span
           style={{
             fontFamily: 'Inter, sans-serif',
-            fontWeight: 400,
+            fontWeight: 500,
             fontSize: 16,
             lineHeight: '24px',
             color: '#374151',
