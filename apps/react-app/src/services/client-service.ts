@@ -74,11 +74,11 @@ export const clientService = {
     return data;
   },
 
+  /**
+   * Update client. Endpoint: PUT {{url}}/:tenant/client/clients/:id (e.g. .../client/clients/501)
+   */
   async editClient(id: number, dto: EditClientDto) {
-    const { data } = await instance.post(
-      `${clientsUrl()}/${id}?_method=PUT`,
-      dto,
-    );
+    const { data } = await instance.put(`${clientsUrl()}/${id}`, dto);
     return data;
   },
 
@@ -119,18 +119,20 @@ export const clientService = {
     return data;
   },
 
-  async deleteContactInClient(id: number) {
-    const { data } = await instance.delete(`${clientsUrl()}/contacts/${id}`);
+  /** DELETE {{url}}/:tenant/client/clients/:client/contacts/:contact */
+  async deleteContactInClient(client_id: number, contact_id: number) {
+    const { data } = await instance.delete(
+      `${clientsUrl()}/${client_id}/contacts/${contact_id}`,
+    );
     return data;
   },
 
-
-
   async getPropertyAddresses(clientId: number) {
-    const { data } = await instance.get<[{ data: PropertyAddressApi[] }]>(
+    const { data } = await instance.get<{ data?: PropertyAddressApi[] } | PropertyAddressApi[]>(
       `${clientsUrl()}/${clientId}/addresses`,
     );
-    return data[0]?.data ?? [];
+    const list = Array.isArray(data) ? data : (data as any)?.data;
+    return Array.isArray(list) ? list : [];
   },
 
   async addPropertyAddress(clientId: number, dto: PropertyAddress) {
@@ -183,6 +185,20 @@ export const clientService = {
     return data;
   },
 
+  async getContacts(client_id: number) {
+    const { data } = await instance.get(
+      `${clientsUrl()}/${client_id}/contacts`,
+    );
+    const list = Array.isArray(data) ? data : (data as any)?.data;
+    return Array.isArray(list) ? list : [];
+  },
+
+  async getContact(client_id: number, contact_id: number) {
+    const { data } = await instance.get(
+      `${clientsUrl()}/${client_id}/contacts/${contact_id}`,
+    );
+    return (data as any)?.data ?? data ?? {};
+  },
 };
 
 export function useGetClients(params?: GetClientsParams) {
@@ -212,6 +228,29 @@ export function useGetClient(id: number | null) {
     queryKey: ["clients", id],
     queryFn: () => clientService.getClient(id!),
     enabled: !!id && !!getAuthTenant(),
+  });
+}
+
+export function useGetContacts(client_id: number | null) {
+  return useQuery({
+    queryKey: ["clients", client_id, "contacts"],
+    queryFn: () => clientService.getContacts(client_id!),
+    enabled: !!client_id && !!getAuthTenant(),
+  });
+}
+
+export function useGetContact(
+  client_id: number | null,
+  contact_id: number | null,
+) {
+  return useQuery({
+    queryKey: ["clients", client_id, "contacts", contact_id],
+    queryFn: () =>
+      clientService.getContact(client_id!, contact_id!),
+    enabled:
+      !!client_id &&
+      !!contact_id &&
+      !!getAuthTenant(),
   });
 }
 
@@ -333,6 +372,22 @@ export function useEditContactInClient(onError?: (error: any) => void, onSuccess
   });
 }
 
+export function useDeleteContactInClient(onError?: (error: any) => void, onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ client_id, contact_id }: { client_id: number; contact_id: number }) =>
+      clientService.deleteContactInClient(client_id, contact_id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "addClient.contactRemoved" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
 export function useAddPropertyAddress(onError?: (error: any) => void, onSuccess?: (data: PropertyAddress) => void,) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
@@ -357,6 +412,7 @@ export function useEditPropertyAddress(onError?: (error: any) => void, onSuccess
       clientService.editPropertyAddress(clientId, addressId, dto),
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editPropertyAddress.propertyAddressUpdatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["property-addresses", variables.clientId] });
       queryClient.invalidateQueries({ queryKey: ["clients", variables.clientId] });
       onSuccess?.(data);
     },

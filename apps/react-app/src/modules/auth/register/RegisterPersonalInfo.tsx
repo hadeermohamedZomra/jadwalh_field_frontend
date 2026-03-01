@@ -7,6 +7,7 @@ import { ErrorMessage } from '@hookform/error-message'
 import { Link } from 'react-router-dom'
 import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import type { SignInInputs } from '../../../services/types'
+import { getBrowserDialCode } from '@jadwalh-field/utils'
 import { authService, useCountries } from '../../../services/auth-service'
 import { getGoogleData, resetGoogleData } from '../../../store/googleData.slice'
 import { setRegistrationData } from '../../../store/registration.slice'
@@ -18,7 +19,7 @@ const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** Normalize phone code to +prefix (e.g. "966" -> "+966"). */
 function toPlusCode(raw: string): string {
-  if (!raw) return '+20'
+  if (!raw) return getBrowserDialCode()
   return raw.startsWith('+') ? raw : `+${raw}`
 }
 
@@ -40,7 +41,7 @@ export function RegisterPersonalInfo() {
       first_name: googleData?.first_name ?? '',
       last_name: googleData?.last_name ?? '',
       email: googleData?.email ?? '',
-      phone_code: '+20',
+      phone_code: getBrowserDialCode(),
       phone_number: '',
     },
   })
@@ -86,7 +87,7 @@ export function RegisterPersonalInfo() {
     onSuccess: (data, variables) => {
       const tenant = data.user?.tenants?.[0]?.tenant ?? null
       dispatch(setAuth({ token: data.token, tenant }))
-      const code = variables.phone_country_code ?? '+20'
+      const code = variables.phone_country_code ?? getBrowserDialCode()
       dispatch(
         setRegistrationData({
           firstName: variables.first_name ?? '',
@@ -124,7 +125,7 @@ export function RegisterPersonalInfo() {
         last_name: googleData.last_name ?? data.last_name ?? '',
         email: googleData.email,
         google_id: googleData.google_id!,
-        phone_country_code: data.phone_code ?? '+20',
+        phone_country_code: data.phone_code ?? getBrowserDialCode(),
         phone_national_number: data.phone_number ?? '',
       })
       return
@@ -132,7 +133,7 @@ export function RegisterPersonalInfo() {
     signUp({
       first_name: data.first_name!,
       last_name: data.last_name!,
-      phone_country_code: data.phone_code ?? '+20',
+      phone_country_code: data.phone_code ?? getBrowserDialCode(),
       phone_national_number: data.phone_number ?? '',
       email: data.email!,
     })
@@ -203,7 +204,7 @@ export function RegisterPersonalInfo() {
                   render={({ field: numberField }) => (
                     <PhoneInput
                       label={formatMessage({ id: 'auth.mobileNumber' })}
-                      countryCode={codeField.value ?? '+20'}
+                      countryCode={codeField.value || getBrowserDialCode()}
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ''}
                       onPhoneNumberChange={numberField.onChange}

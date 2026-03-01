@@ -15,7 +15,11 @@ import {
   getBackendErrorMessage,
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
-import { getBrowserRegion, getBrowserTimezone } from "@jadwalh-field/utils";
+import {
+  getBrowserDialCode,
+  getBrowserRegion,
+  getBrowserTimezone,
+} from "@jadwalh-field/utils";
 import { SyncfusionButton, Modal } from "@jadwalh-field/ui";
 import { useNavigate, useBlocker } from "react-router-dom";
 
@@ -34,7 +38,8 @@ export default function CompanyProfile() {
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
     phone_country_code:
-      companyDetailsData?.company_profile?.phone_country_code ?? "+20",
+      companyDetailsData?.company_profile?.phone_country_code ??
+      getBrowserDialCode(),
     phone_national_number:
       companyDetailsData?.company_profile?.phone_national_number ?? "",
     email: companyDetailsData?.company_profile?.email ?? "",

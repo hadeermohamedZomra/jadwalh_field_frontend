@@ -10,6 +10,7 @@ import {
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
+import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
 import { useMediaQuery } from "usehooks-ts";
@@ -18,7 +19,15 @@ import type { Contact } from "@/services/types";
 export interface AddContactModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /**
+   * When submitViaApi is false (default): called with form data; parent adds contact to client form state (add/edit client).
+   * When submitViaApi is true: called with form data; parent submits contact via API (e.g. add contact to address).
+   */
   onSave?: (data: Contact) => void;
+  /** When true, contact is submitted through API by the parent (e.g. PropertyDetailsPage). When false, data is added to form only (ClientForm). */
+  submitViaApi?: boolean;
+  /** When submitViaApi is true, pass mutation pending state so the modal can show loading and disable Save. */
+  isSubmitting?: boolean;
   isEditMode?: boolean;
   initialValues?: Contact;
   /** Errors from parent (e.g. API validation); key = field name, value = error message */
@@ -29,6 +38,9 @@ export function AddContactModal({
   isOpen,
   onClose,
   onSave,
+  submitViaApi = false,
+  isSubmitting = false,
+  isEditMode: _isEditMode = false,
   initialValues,
   externalErrors,
 }: AddContactModalProps) {
@@ -39,7 +51,6 @@ export function AddContactModal({
     control,
     clearErrors,
     setError,
-    setValue,
     reset,
     handleSubmit,
     formState: { errors },
@@ -78,7 +89,7 @@ export function AddContactModal({
         first_name: "",
         last_name: "",
         role: "",
-        phone_country_code: "",
+        phone_country_code: getBrowserDialCode(),
         phone_national_number: "",
         email: "",
         outstanding_quote_follow_ups: true,
@@ -98,19 +109,21 @@ export function AddContactModal({
     }
   }, [externalErrors, setError]);
 
+  // When submitViaApi is false: parent adds to form (ClientForm). When true: parent submits via API (e.g. PropertyDetailsPage).
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
-      onSave?.(data as Contact);
-      reset({
-        title: 0,
-        first_name: "",
-        last_name: "",
-        role: "",
-        phone_country_code: "",
-        phone_national_number: "",
-        email: "",
-      });
-      return;
+      onSave(data as Contact);
+      if (!submitViaApi) {
+        reset({
+          title: 0,
+          first_name: "",
+          last_name: "",
+          role: "",
+          phone_country_code: "",
+          phone_national_number: "",
+          email: "",
+        });
+      }
     }
   });
 
@@ -132,7 +145,10 @@ export function AddContactModal({
             click: () => handleSave(),
             buttonModel: {
               isPrimary: true,
-              content: formatMessage({ id: "settings.save" }),
+              content: isSubmitting
+                ? formatMessage({ id: "loading" })
+                : formatMessage({ id: "settings.save" }),
+              disabled: isSubmitting,
             },
           },
         ]}
@@ -340,7 +356,7 @@ export function AddContactModal({
                     render={({ field: numberField }) => (
                       <PhoneInput
                         label={formatMessage({ id: "auth.mobileNumber" })}
-                        countryCode={codeField.value ?? "+20"}
+                        countryCode={codeField.value || getBrowserDialCode()}
                         onCountryCodeChange={codeField.onChange}
                         phoneNumber={numberField.value ?? ""}
                         onPhoneNumberChange={numberField.onChange}

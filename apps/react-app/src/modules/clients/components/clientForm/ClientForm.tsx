@@ -26,6 +26,7 @@ import {
   type ClientTitle,
   type PropertyAddress,
 } from "../../types";
+import { ClientFormSkeleton } from "./ClientFormSkeleton";
 import { ClientFormHeader } from "./sections/ClientFormHeader";
 import { PrimaryContactSection } from "./sections/PrimaryContactSection";
 import { CommunicationSection } from "./sections/CommunicationSection";
@@ -68,6 +69,15 @@ function mapBoolean(value: unknown): boolean {
   return Number(value) === 1;
 }
 
+/** Normalize phone country code to +XX format so it matches PhoneInput dropdown options. */
+function normalizePhoneCountryCode(
+  value: string | null | undefined
+): string {
+  const s = value != null ? String(value).trim() : "";
+  if (!s) return getBrowserDialCode();
+  return s.startsWith("+") ? s : `+${s}`;
+}
+
 function toCommunicationSettings(value: any) {
   return {
     outstanding_quote_follow_ups: mapBoolean(
@@ -97,7 +107,7 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     last_name: data.last_name ?? "",
     company_name: data.company_name ?? "",
     is_company: isCompany,
-    phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+    phone_country_code: normalizePhoneCountryCode(data.phone_country_code),
     phone_national_number: data.phone_national_number ?? "",
     email: data.email ?? "",
     lead_source_id: data.lead_source_id != null ? String(data.lead_source_id) : "",
@@ -132,7 +142,7 @@ function mapContactResponse(contact: any): ClientContact {
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
-    phone_country_code: contact.phone_country_code ?? getBrowserDialCode(),
+    phone_country_code: normalizePhoneCountryCode(contact.phone_country_code),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
     job_closure_follow_ups: comm.job_closure_follow_ups,
@@ -247,7 +257,10 @@ export function ClientForm() {
   }, [leadSourcesResponse]);
 
   const methods = useForm<ClientFormData>({
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: {
+      ...DEFAULT_VALUES,
+      phone_country_code: getBrowserDialCode(), // Always use browser location when form mounts
+    },
   });
 
   const {
@@ -338,8 +351,9 @@ export function ClientForm() {
           onSuccess: (response) => {
             setContactErrors(new Map());
             setAddressErrors(new Map());
-            if (response.data.clients.length > 0) {
-              setDuplicateClients(response.data.clients);
+            const duplicateList = response?.data?.clients;
+            if (Array.isArray(duplicateList) && duplicateList.length > 0) {
+              setDuplicateClients(duplicateList);
               setIsClientValidationPopupOpen(true);
             } else {
               navigate("/clients");
@@ -366,7 +380,10 @@ export function ClientForm() {
       onSuccess: () => {
         setContactErrors(new Map());
         setAddressErrors(new Map());
-        reset(DEFAULT_VALUES);
+        reset({
+          ...DEFAULT_VALUES,
+          phone_country_code: getBrowserDialCode(),
+        });
         setContacts([]);
         setAddresses([]);
         initialContactsRef.current = serializeContacts([]);
@@ -382,14 +399,8 @@ export function ClientForm() {
   const isSaving = addClientMutation.isPending || editClientMutation.isPending;
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
-  if (isEditMode && isClientLoading) {
-    return (
-      <div
-        className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} flex items-center justify-center`}
-      >
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#111827] border-t-transparent" />
-      </div>
-    );
+  if (isEditMode && (isClientLoading || !isFormHydrated)) {
+    return <ClientFormSkeleton />;
   }
 
   return (
@@ -555,6 +566,7 @@ export function ClientForm() {
         </p>
       </Modal>
 
+      {/* Add/Edit contact: form-only, no API — data is passed to form state and submitted with client (add or edit). */}
       <AddContactModal
         isOpen={isAddContactModalOpen}
         onClose={() => {
@@ -589,7 +601,7 @@ export function ClientForm() {
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",
-            phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+            phone_country_code: normalizePhoneCountryCode(data.phone_country_code),
             phone_national_number: data.phone_national_number ?? "",
             email: data.email ?? "",
             job_closure_follow_ups: data.job_closure_follow_ups ?? true,
@@ -613,6 +625,7 @@ export function ClientForm() {
         }}
       />
 
+      {/* Add/Edit property: form-only, no API — isSaveInFront so data is passed to form state and submitted with client (add or edit). */}
       <AddPropertyModal
         isOpen={isAddAddressModalOpen}
         onClose={() => {
@@ -621,6 +634,7 @@ export function ClientForm() {
         }}
         isEditMode={!!editingAddress}
         initialValues={editingAddress ?? undefined}
+        isSaveInFront={true}
         onSave={(data) => {
           const address: PropertyAddress = {
             _localId: editingAddress?._localId ?? crypto.randomUUID(),
