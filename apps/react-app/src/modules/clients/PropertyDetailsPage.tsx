@@ -9,42 +9,101 @@ import { ContactsPanel } from './components/ContactsPanel'
 import { LocationPanel } from './components/LocationPanel'
 import { AddContactModal } from './components/addContact/AddContact'
 import type { Contact, PropertyDetail } from './types'
-
-// ─── Mock data ────────────────────────────────────────────────────────────────
-
-const mockProperty: PropertyDetail = {
-  id: '1',
-  title: 'Main Office Building',
-  short_address: 'MOB-001',
-  street_1: '123 King Fahd Road',
-  city: 'Riyadh',
-  province: 'Riyadh Province',
-  tags: [{ id: '1', label: 'Commercial', color: 'bg-blue-700' }],
-  createdAt: '2024-11-15T09:30:00Z',
-}
-
-const mockContacts: Contact[] = [
-  { id: '1', name: 'Mohamed Ali', phone: '+966 212312322' },
-  { id: '2', name: 'Sara Ahmed', phone: '+966 212312323' },
-]
+import {
+  useGetPropertyAddress,
+  useAddContactToAddress,
+  useEditContactInAddress,
+  useDeleteContactFromAddress,
+} from '@/services/client-service'
+import type { Contact as ContactDto } from '@/services/types'
+import {
+  mapApiContactToUi,
+  mapApiPropertyToUi,
+  mapAddressContactToFormValues,
+} from './utils/clientListMapper'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export function PropertyDetailsPage() {
   const navigate = useNavigate()
-  const { clientId } = useParams<{ clientId: string; propertyId: string }>()
+  const { clientId, propertyId } = useParams<{ clientId: string; propertyId: string }>()
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
-  const [isAddContactOpen, setIsAddContactOpen] = useState(false)
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false)
+  const [editingContactId, setEditingContactId] = useState<number | null>(null)
   const { setHideSidebar } = useLayout()
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
   const handleBack = () => navigate(-1)
 
+  const clientIdNum = Number(clientId) || null
+  const propertyIdNum = Number(propertyId) || null
+
+  const { data: addressData, isLoading } = useGetPropertyAddress(clientIdNum, propertyIdNum)
+
+  const addContact = useAddContactToAddress()
+  const editContact = useEditContactInAddress()
+  const deleteContact = useDeleteContactFromAddress()
+
+  const property: PropertyDetail | null = addressData ? mapApiPropertyToUi(addressData) : null
+  const contacts: Contact[] = addressData?.contacts?.map(mapApiContactToUi) ?? []
+
+  const editingApiContact = editingContactId != null
+    ? addressData?.contacts?.find(c => c.id === editingContactId) ?? null
+    : null
+
   useEffect(() => {
     setHideSidebar(true)
     return () => setHideSidebar(false)
   }, [setHideSidebar])
+
+  const closeModal = () => {
+    setIsContactModalOpen(false)
+    setEditingContactId(null)
+  }
+
+  const handleSaveContact = (dto: ContactDto) => {
+    if (!clientIdNum || !propertyIdNum) return
+    if (editingContactId != null) {
+      editContact.mutate(
+        { clientId: clientIdNum, addressId: propertyIdNum, contactId: editingContactId, dto },
+        { onSuccess: closeModal },
+      )
+    } else {
+      addContact.mutate(
+        { clientId: clientIdNum, addressId: propertyIdNum, dto },
+        { onSuccess: closeModal },
+      )
+    }
+  }
+
+  const handleEditContact = (contact: Contact) => {
+    const apiContact = addressData?.contacts?.find(c => String(c.id) === contact.id)
+    if (!apiContact) return
+    setEditingContactId(apiContact.id)
+    setIsContactModalOpen(true)
+  }
+
+  const handleDeleteContact = (contactId: string) => {
+    if (!clientIdNum || !propertyIdNum) return
+    deleteContact.mutate({ clientId: clientIdNum, addressId: propertyIdNum, contactId: Number(contactId) })
+  }
+
+  if (isLoading) {
+    return (
+      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
+        <span className="text-sm text-[#6B7280]">{intl.formatMessage({ id: 'loading' })}</span>
+      </div>
+    )
+  }
+
+  if (!property) {
+    return (
+      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
+        <span className="text-sm text-[#6B7280]">{intl.formatMessage({ id: 'property.details.notFound' })}</span>
+      </div>
+    )
+  }
 
   return (
     <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? 'px-4' : 'px-0'}`}>
@@ -63,7 +122,7 @@ export function PropertyDetailsPage() {
                 <HiMiniArrowLeft className="w-4 h-4" />
               )}
               <span className="text-lg font-semibold">
-                {mockProperty.title}
+                {property.title}
               </span>
             </button>
 
@@ -76,7 +135,7 @@ export function PropertyDetailsPage() {
               </SyncfusionButton>
               <SyncfusionButton
                 variant="secondary"
-                onClick={() => navigate(`/clients/${clientId}/properties/${mockProperty.id}/edit`)}
+                onClick={() => navigate(`/clients/${clientId}/properties/${property.id}/edit`)}
               >
                 <span className="flex items-center gap-2">
                   <HiOutlinePencilSquare className="w-4 h-4" />
@@ -94,15 +153,23 @@ export function PropertyDetailsPage() {
 
           {/* Right column */}
           <div className="w-[340px] shrink-0 space-y-4">
-            <ContactsPanel contacts={mockContacts} onAdd={() => setIsAddContactOpen(true)} />
-            <LocationPanel property={mockProperty} />
+            <ContactsPanel
+              contacts={contacts}
+              onAdd={() => setIsContactModalOpen(true)}
+              onEdit={handleEditContact}
+              onDelete={handleDeleteContact}
+            />
+            <LocationPanel property={property} />
           </div>
         </div>
       </div>
 
       <AddContactModal
-        isOpen={isAddContactOpen}
-        onClose={() => setIsAddContactOpen(false)}
+        isOpen={isContactModalOpen}
+        onClose={closeModal}
+        onSave={handleSaveContact}
+        isEditMode={editingContactId != null}
+        initialValues={editingApiContact ? mapAddressContactToFormValues(editingApiContact) : undefined}
       />
     </div>
   )

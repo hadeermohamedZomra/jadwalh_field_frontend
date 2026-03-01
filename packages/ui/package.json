@@ -5,6 +5,7 @@
   "types": "./index.ts",
   "private": true,
   "dependencies": {
+    "@jadwalh-field/utils": "*",
     "@syncfusion/ej2-react-buttons": "^32.1.24",
     "@syncfusion/ej2-react-calendars": "^32.2.5",
     "@syncfusion/ej2-react-dropdowns": "^32.1.24",

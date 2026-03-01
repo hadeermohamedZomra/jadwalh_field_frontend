@@ -1,8 +1,8 @@
 import { BsInfoCircle } from 'react-icons/bs'
 
 export interface FieldErrorMessageProps {
-  /** Error message text */
-  message: React.ReactNode
+  /** Error message text or array of messages (rendered as ul/li) */
+  message: React.ReactNode | React.ReactNode[]
   /** Optional class name for the wrapper (e.g. mt-1, text-center) */
   className?: string
   /** Optional role for accessibility (e.g. alert) */
@@ -13,17 +13,22 @@ const errorRed = '#dc2626' // red-600, so error message is always visibly red
 
 /**
  * Displays a validation error message with a circular "i" icon in red.
- * Use with react-hook-form ErrorMessage render prop.
+ * Uses ul/li for valid list structure. Use with react-hook-form ErrorMessage render prop.
  */
 export function FieldErrorMessage({ message, className = '', role }: FieldErrorMessageProps) {
+  const items = Array.isArray(message) ? message : [message]
   return (
-    <p
-      className={`text-xs flex items-center gap-1 ${className}`}
+    <ul
+      className={`text-xs list-none p-0 m-0 flex flex-col gap-0.5 ${className}`}
       style={{ color: errorRed }}
       role={role}
     >
-      <BsInfoCircle className="shrink-0 size-3.5" style={{ color: errorRed }} aria-hidden />
-      {message}
-    </p>
+      {items.map((item, i) => (
+        <li key={i} className="flex items-center gap-1">
+          <BsInfoCircle className="shrink-0 size-3.5" style={{ color: errorRed }} aria-hidden />
+          {item}
+        </li>
+      ))}
+    </ul>
   )
 }

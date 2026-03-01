@@ -84,6 +84,16 @@ export interface SignupPayload {
   email: string
 }
 
+/** Payload for POST {{url}}/:tenant/client/users/accept-invitation */
+export interface AcceptInvitationPayload {
+  first_name: string
+  last_name: string
+  phone_country_code: string
+  phone_national_number: string
+  email: string
+  token: string
+}
+
 export interface VerifyOtpInputs {
   phone?: string
   email?: string
@@ -368,54 +378,31 @@ export interface ClientCommunicationSettingsApi {
 
 export interface ClientContactApi {
   id: number
-  title: number
+  title?: number
   first_name: string
   last_name: string
   role: string
   phone_country_code: string
   phone_national_number: string
-  email: string
-  job_closure_follow_ups: number
-  upcoming_assessment_or_visit_reminders: number
-  outstanding_quote_follow_ups: number
-  overdue_invoice_follow_ups: number
+  email?: string
+  job_closure_follow_ups?: number
+  upcoming_assessment_or_visit_reminders?: number
+  outstanding_quote_follow_ups?: number
+  overdue_invoice_follow_ups?: number
 }
 
 export interface PropertyAddressApi {
   id: number
   title: string
-  short_address: string
+  short_address?: string
   street: string
   city: string
   province: string
 }
 
-export interface TagApi {
-  id: number
-  name: string
-  color?: string
-}
-
-export interface NoteImageApi {
-  id: number
-  url: string
-  name: string
-}
-
-export interface NoteApi {
-  id: number
-  content: string
-  created_at: string
-  author_first_name: string
-  author_last_name: string
-  author_avatar?: string | null
-  images?: NoteImageApi[]
-  linked_to?: {
-    requests: boolean
-    quotes: boolean
-    jobs: boolean
-    invoices: boolean
-  }
+export interface PropertyAddressDetailApi extends PropertyAddressApi {
+  contacts: ClientContactApi[]
+  created_at?: string
 }
 
 export interface ClientDetailApi {
