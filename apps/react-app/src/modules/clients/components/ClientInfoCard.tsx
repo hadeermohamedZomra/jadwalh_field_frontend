@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import { HiPlus } from "react-icons/hi2";
 import { TagBadge, Modal } from "@jadwalh-field/ui";
@@ -17,6 +17,10 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
     const [showAddTagModal, setShowAddTagModal] = useState(false);
 
+    useEffect(() => {
+        setTags(client.tags);
+    }, [client.tags]);
+
     const updateTagsMutation = useUpdateClientTags();
 
     const handleDeleteConfirm = () => {
@@ -29,7 +33,10 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     const handleAddTagSave = (tagTitle: string) => {
         const next = [...tags, { id: String(tags.length), label: tagTitle }];
         setTags(next);
-        updateTagsMutation.mutate({ clientId, tags: next.map((t) => t.label) });
+        updateTagsMutation.mutate(
+            { clientId, tags: next.map((t) => t.label) },
+            { onSuccess: () => setShowAddTagModal(false) },
+        );
     };
 
     return (
