@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../../../packages/fonts/fonts.css";
+@source "../../../packages/ui";
 
 :root {
   --background: #ffffff;
@@ -7,10 +8,33 @@
   --font-inter: 'Baloo Bhaijaan 2', sans-serif;
 }
 
+/* Tailwind theme: same semantic tokens as react-app for shared @jadwalh-field/ui */
 @theme inline {
+  --font-sans: var(--font-inter);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --: var(--font-inter);
+  --color-primary: #060606;
+  --color-primary-foreground: #fff;
+  --color-muted: #6b7280;
+  --color-label: #374151;
+  --color-border: #d1d5db;
+  --color-border-subtle: rgba(60, 60, 67, 0.29);
+  --color-border-focus: #060606;
+  --color-input: #f9fafb;
+  --color-accent: #4f46e5;
+  --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+}
+
+/* Legacy tokens for shared UI that uses var(--color-text-primary) etc. */
+:root {
+  --color-text-primary: var(--color-foreground);
+  --color-text-secondary: var(--color-muted);
+  --color-text-label: var(--color-label);
+  --color-bg-input: var(--color-input);
+  --color-bg-primary: var(--color-primary);
+  --color-bg-secondary: var(--color-background);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,5 +47,5 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--);
+  font-family: var(--font-sans);
 }

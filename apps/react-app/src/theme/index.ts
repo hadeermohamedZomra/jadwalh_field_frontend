@@ -1,6 +1,10 @@
+/**
+ * Styled-components theme. Kept in sync with :root CSS variables in src/index.css
+ * so Tailwind (var(--color-*)) and styled-components share the same design tokens.
+ */
 export const theme = {
   colors: {
-    primary: '#2563eb',
+    primary: '#060606',
     secondary: '#64748b',
     success: '#10b981',
     danger: '#ef4444',

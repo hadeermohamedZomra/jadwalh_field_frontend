@@ -40,8 +40,8 @@ export function PrimaryContactSection() {
 
   return (
     <>
-      <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg text-[#111827] py-3">
+      <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+        <h2 className="text-lg text-[var(--color-text-primary)] py-3">
           {formatMessage({ id: 'addClient.primaryContactDetails' })}
         </h2>
       </div>

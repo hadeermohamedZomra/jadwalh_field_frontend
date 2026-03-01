@@ -73,7 +73,7 @@ export function DeleteConfirmationModal({
           },
         ]}
       >
-        <p className="text-sm text-[#374151]">{message}</p>
+        <p className="text-sm text-label">{message}</p>
       </Modal>
     </>
   )
