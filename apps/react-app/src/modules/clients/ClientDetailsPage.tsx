@@ -159,7 +159,7 @@ export function ClientDetailsPage() {
               }}
               onDelete={handleDeleteContact}
             />
-            <NotesPanel notes={notes} />
+            {numericClientId && <NotesPanel notes={notes} clientId={numericClientId} />}
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
                 { id: "client.details.createdOn" },

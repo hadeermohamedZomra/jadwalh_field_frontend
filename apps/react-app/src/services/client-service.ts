@@ -134,6 +134,40 @@ export const clientService = {
 
 
 
+  async addNote(clientId: number, details: string, images: File[]) {
+    const formData = new FormData();
+    formData.append("details", details);
+    images.forEach((file, i) => formData.append(`images[${i}]`, file));
+    const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes`, formData);
+    return data;
+  },
+
+  async editNote(
+    clientId: number,
+    noteId: number,
+    details: string,
+    newImages: File[],
+    deleteImageIds: string[],
+  ) {
+    if (newImages.length > 0 || deleteImageIds.length > 0) {
+      const formData = new FormData();
+      formData.append("_method", "PUT");
+      formData.append("details", details);
+      newImages.forEach((file, i) => formData.append(`images[${i}]`, file));
+      deleteImageIds.forEach((id, i) => formData.append(`delete_images[${i}]`, id));
+      const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes/${noteId}`, formData);
+      return data;
+    } else {
+      const { data } = await instance.put(`${clientsUrl()}/${clientId}/notes/${noteId}`, { details });
+      return data;
+    }
+  },
+
+  async deleteNote(clientId: number, noteId: number) {
+    const { data } = await instance.delete(`${clientsUrl()}/${clientId}/notes/${noteId}`);
+    return data;
+  },
+
   async updateClientTags(clientId: number, tags: string[]) {
     const { data } = await instance.put(`${clientsUrl()}/${clientId}/tags`, { tags });
     return data;
@@ -382,6 +416,65 @@ export function useUpdateClientTags(
       clientService.updateClientTags(clientId, tags),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "updateTags.tagsUpdatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useAddNote(onError?: (error: any) => void, onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, details, images }: { clientId: number; details: string; images: File[] }) =>
+      clientService.addNote(clientId, details, images),
+    onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "notes.addedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useEditNote(onError?: (error: any) => void, onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      clientId,
+      noteId,
+      details,
+      newImages,
+      deleteImageIds,
+    }: {
+      clientId: number;
+      noteId: number;
+      details: string;
+      newImages: File[];
+      deleteImageIds: string[];
+    }) => clientService.editNote(clientId, noteId, details, newImages, deleteImageIds),
+    onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "notes.updatedSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useDeleteNote(onError?: (error: any) => void, onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ clientId, noteId }: { clientId: number; noteId: number }) =>
+      clientService.deleteNote(clientId, noteId),
+    onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "notes.deletedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
       onSuccess?.();
     },
