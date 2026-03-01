@@ -40,6 +40,10 @@ export const router = createBrowserRouter([
         element: routeConfig.requests.component,
       },
       {
+        path: 'requests/new',
+        element: routeConfig.requestAdd.component,
+      },
+      {
         path: 'clients/new',
         element: routeConfig.clientAdd.component,
       },
