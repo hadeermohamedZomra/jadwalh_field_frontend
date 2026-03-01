@@ -7,7 +7,6 @@ export { ContactsPanel } from './components/ContactsPanel'
 export { NotesPanel } from './components/NotesPanel'
 export type { ClientDetail, ClientTag, Contact, Note } from './types'
 export { ClientForm } from './components/clientForm/ClientForm'
-export { ClientCard } from './components/cardList/ClientCard'
 export {
   ContactPreviewCard,
   type ContactPreviewCardProps,

@@ -62,7 +62,7 @@ export function FilterMultiselect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-max min-w-[120px] max-w-full bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
+        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-max min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -78,7 +78,7 @@ export function FilterMultiselect({
         <ul
           role="listbox"
           aria-multiselectable="true"
-          className="absolute z-50 top-full mt-1 min-w-full bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_4px_6px_-2px_rgba(0,0,0,0.05),0px_10px_15px_-3px_rgba(0,0,0,0.1)] py-1 overflow-hidden max-h-[240px] overflow-y-auto"
+          className="absolute z-50 top-full mt-1 min-w-full bg-background border border-border rounded-lg shadow-md py-1 overflow-hidden max-h-[240px] overflow-y-auto"
         >
           {options.map((option) => {
             const isSelected = selectedSet.has(option.value)
@@ -94,7 +94,7 @@ export function FilterMultiselect({
                   className={`inline-flex h-4 w-4 shrink-0 rounded border items-center justify-center ${
                     isSelected
                       ? 'bg-gray-900 border-gray-900'
-                      : 'border-[#D1D5DB] bg-white'
+                      : 'border-border bg-background'
                   }`}
                   aria-hidden
                 >

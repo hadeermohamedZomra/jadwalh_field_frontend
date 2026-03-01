@@ -1,0 +1,71 @@
+import { useIntl } from "react-intl";
+import {
+  FilterMultiselect,
+  FilterSearchInput,
+  FilterDatePicker,
+} from "@jadwalh-field/ui";
+import type { FilterMultiselectOption } from "@jadwalh-field/ui";
+
+export interface RequestsFilterToolbarProps {
+  totalCount: number;
+  dateValue?: string;
+  statusValue?: string[];
+  searchValue?: string;
+  onDateChange?: (value: string) => void;
+  onStatusChange?: (value: string[]) => void;
+  onSearchChange?: (value: string) => void;
+  statusOptions?: FilterMultiselectOption[];
+  className?: string;
+}
+
+const DEFAULT_STATUS_OPTIONS: FilterMultiselectOption[] = [
+  { value: "1", label: "Pending" },
+  { value: "2", label: "In Progress" },
+  { value: "3", label: "Completed" },
+];
+
+export function RequestsFilterToolbar({
+  totalCount,
+  dateValue = "",
+  statusValue = [],
+  searchValue = "",
+  onDateChange,
+  onStatusChange,
+  onSearchChange,
+  statusOptions,
+  className = "",
+}: RequestsFilterToolbarProps) {
+  const intl = useIntl();
+  const resolvedStatusOptions = statusOptions ?? DEFAULT_STATUS_OPTIONS;
+
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-4 ${className}`}
+    >
+      <h2 className="text-sm font-medium text-gray-700">
+        {intl.formatMessage({ id: "requests.allRequests" })}{" "}
+        <span className="text-gray-500">({totalCount})</span>
+      </h2>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterDatePicker
+          value={dateValue}
+          onChange={(value) => onDateChange?.(value)}
+          placeholder={intl.formatMessage({ id: "requests.date" })}
+        />
+        <FilterMultiselect
+          options={resolvedStatusOptions}
+          value={statusValue ?? []}
+          onChange={(value) => onStatusChange?.(value)}
+          placeholder={intl.formatMessage({ id: "requests.status" })}
+        />
+        <FilterSearchInput
+          value={searchValue}
+          onChange={(value) => onSearchChange?.(value)}
+          placeholder={intl.formatMessage({ id: "requests.search" })}
+          className="w-[240px]"
+        />
+      </div>
+    </div>
+  );
+}

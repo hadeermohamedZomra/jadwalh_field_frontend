@@ -2,19 +2,35 @@
 @import "../../../packages/fonts/fonts.css";
 @source "../../../packages/ui";
 
-/* Design tokens (from design system) */
-:root {
-  --font-inter: 'Baloo Bhaijaan 2', sans-serif;
+/* Tailwind theme: design tokens as utility classes (text-foreground, bg-primary, border-border, etc.) */
+@theme {
+  --font-sans: 'Baloo Bhaijaan 2', sans-serif;
+  --color-primary: #060606;
+  --color-primary-foreground: #fff;
+  --color-foreground: #111827;
+  --color-muted: #6b7280;
+  --color-label: #374151;
   --color-border: #d1d5db;
+  --color-border-subtle: rgba(60, 60, 67, 0.29);
   --color-border-focus: #060606;
-  --color-text-primary: #111827;
-  --color-text-secondary: #6b7280;
-  --color-text-label: #374151;
-  --color-bg-input: #f9fafb;
-  --color-bg-primary: #060606;
-  --color-bg-secondary: #ffffff;
-  --radius-s: 4px;
+  --color-input: #f9fafb;
+  --color-background: #ffffff;
+  --color-accent: #4f46e5;
+  --radius-sm: 4px;
+  --radius-md: 8px;
   --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+}
+
+/* Legacy tokens for Syncfusion and raw CSS (var(--color-*)); prefer Tailwind classes elsewhere */
+:root {
+  --font-inter: var(--font-sans);
+  --color-text-primary: var(--color-foreground);
+  --color-text-secondary: var(--color-muted);
+  --color-text-label: var(--color-label);
+  --color-bg-input: var(--color-input);
+  --color-bg-primary: var(--color-primary);
+  --color-bg-secondary: var(--color-background);
+  --radius-s: var(--radius-sm);
   --input-height: 34px;
   --button-height: 34px;
 }
@@ -55,9 +71,9 @@ body {
   margin: 0;
   min-height: 100vh;
   width: 100%;
-  font-family: var(--font-inter);
-  background: #f9fafb;
-  color: #374151;
+  font-family: var(--font-sans);
+  background: var(--color-input);
+  color: var(--color-label);
 }
 
 body * {

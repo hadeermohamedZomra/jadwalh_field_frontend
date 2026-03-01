@@ -25,7 +25,7 @@ export function FilterSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full h-[30px] bg-white border border-[#D1D5DB] rounded-lg shadow-[0px_1px_2px_0px_rgba(0,0,0,0.05)] pl-3 pr-9 text-sm text-gray-700 placeholder:text-gray-400 outline-none focus:border-gray-900 transition-colors"
+        className="w-full h-[30px] bg-background border border-border rounded-lg shadow-sm pl-3 pr-9 text-sm text-gray-700 placeholder:text-gray-400 outline-none focus:border-border-focus transition-colors"
       />
       <FiSearch
         className="absolute end-3 text-gray-400 pointer-events-none shrink-0"

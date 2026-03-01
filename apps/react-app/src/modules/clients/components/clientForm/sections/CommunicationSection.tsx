@@ -114,11 +114,11 @@ export function CommunicationSection({
             name="lead_source_id"
             control={control}
             rules={{
-              required: formatMessage({ id: 'validation.fieldRequired' }),
+              required: formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
               validate: (value) =>
                 value && value !== ''
                   ? true
-                  : formatMessage({ id: 'validation.fieldRequired' }),
+                  : formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
             }}
             render={({ field }) => (
               <SyncfusionSelect

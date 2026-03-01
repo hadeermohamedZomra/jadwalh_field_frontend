@@ -33,12 +33,12 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     };
 
     return (
-        <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
-            <div className="flex flex-col px-6 py-3 rounded-t-lg bg-[#F9FAFB]">
-                <h2 className="text-lg text-[#111827] font-semibold">
+        <div className="w-full bg-[var(--color-bg-input)] rounded-lg border-[0.5px] border-[var(--color-border-subtle)]">
+            <div className="flex flex-col px-6 py-3 rounded-t-lg bg-[var(--color-bg-input)]">
+                <h2 className="text-lg text-[var(--color-text-primary)] font-semibold">
                     {client.name}
                 </h2>
-                <p className="text-sm text-[#6B7280]">{client.company}</p>
+                <p className="text-sm text-[var(--color-text-secondary)]">{client.company}</p>
             </div>
             <div className="px-6 pb-4 flex items-center gap-2 flex-wrap">
                 {tags.map((tag) => (
@@ -83,7 +83,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                         },
                     ]}
                 >
-                    <p className="text-sm text-[#374151]">
+                    <p className="text-sm text-[var(--color-text-label)]">
                         {intl.formatMessage({
                             id: "client.details.deleteTag.confirm",
                         })}

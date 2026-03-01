@@ -10,6 +10,7 @@ import type {
   AddClientDto,
   ClientCommunicationSettingsDto,
   ClientContactDto,
+  Contact,
   EditClientDto,
   PropertyAddressDto,
 } from '@/services/types'
@@ -61,7 +62,12 @@ function communicationToDto(
 }
 
 function mapContactsToDto(contacts: ClientContact[]): ClientContactDto[] {
-  return contacts.map((contact) => ({
+  return contacts.map((c) => mapContactToDto(c))
+}
+
+/** Map a single contact for add/edit contact API (POST/PUT .../contacts). */
+export function mapContactToContactApi(contact: ClientContact): Contact {
+  return {
     id: contact.id,
     title: normalizeTitleToNumber(contact.title),
     first_name: contact.first_name,
@@ -75,7 +81,11 @@ function mapContactsToDto(contacts: ClientContact[]): ClientContactDto[] {
       contact.upcoming_assessment_or_visit_reminders,
     outstanding_quote_follow_ups: contact.outstanding_quote_follow_ups,
     overdue_invoice_follow_ups: contact.overdue_invoice_follow_ups,
-  }))
+  }
+}
+
+function mapContactToDto(contact: ClientContact): ClientContactDto {
+  return mapContactToContactApi(contact) as ClientContactDto
 }
 
 function mapAddressesToDto(addresses: PropertyAddress[]): PropertyAddressDto[] {

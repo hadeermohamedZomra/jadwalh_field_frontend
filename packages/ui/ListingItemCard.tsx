@@ -1,0 +1,136 @@
+import { FiMapPin } from 'react-icons/fi'
+import { StatusBadge } from './StatusBadge'
+import type { StatusBadgeStatus } from './StatusBadge'
+
+/** Parse date: supports DD/MM/YYYY and ISO strings */
+function parseDate(dateStr: string): Date | null {
+  const s = String(dateStr).trim()
+  if (!s) return null
+  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s)
+  if (dmy) {
+    const [, day, month, year] = dmy
+    const d = new Date(Number(year), Number(month) - 1, Number(day))
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+  const d = new Date(s)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+function formatLastActiveDate(dateStr: string): string {
+  if (dateStr == null || String(dateStr).trim() === '') return '—'
+  try {
+    const d = parseDate(dateStr)
+    if (!d) return '—'
+    return d.toLocaleDateString('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric',
+    })
+  } catch {
+    return '—'
+  }
+}
+
+/** Shared props for both variants */
+interface ListingItemCardBase {
+  status: StatusBadgeStatus
+  statusLabel: string
+  lastActiveAt: string
+  /** Resolved label for "Last active at" (caller provides i18n string) */
+  lastActiveLabel: string
+  onClick?: () => void
+  className?: string
+}
+
+/** Client list item: name, optional subtitle, address label */
+export interface ListingItemCardClientProps extends ListingItemCardBase {
+  variant: 'client'
+  name: string
+  subtitle?: string
+  addressLabel: string
+}
+
+/** Request list item: client name, optional company, request title, optional location */
+export interface ListingItemCardRequestProps extends ListingItemCardBase {
+  variant: 'request'
+  clientName: string
+  companyName?: string
+  requestTitle: string
+  location?: string
+}
+
+export type ListingItemCardProps = ListingItemCardClientProps | ListingItemCardRequestProps
+
+/**
+ * Unified listing item card for clients and requests.
+ * Use variant 'client' or 'request' with the corresponding props for type-safe usage.
+ */
+export function ListingItemCard(props: ListingItemCardProps) {
+  const {
+    variant,
+    status,
+    statusLabel,
+    lastActiveAt,
+    lastActiveLabel,
+    onClick,
+    className = '',
+  } = props
+
+  const formattedDate = formatLastActiveDate(lastActiveAt)
+
+  return (
+    <article
+      role={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={`
+        relative bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]
+        w-full min-h-[140px]
+        p-4 flex flex-col gap-2 text-left overflow-hidden
+        ${onClick ? 'cursor-pointer' : ''}
+        ${className}
+      `}
+    >
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <StatusBadge status={status} label={statusLabel} />
+        <span className="text-xs text-gray-500 shrink-0">
+          {lastActiveLabel} {formattedDate}
+        </span>
+      </div>
+
+      {variant === 'client' ? (
+        <>
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-sm font-semibold text-gray-900 truncate">{props.name}</h3>
+            {props.subtitle && (
+              <p className="text-xs text-gray-500 truncate">{props.subtitle}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-4 text-xs text-gray-500 mt-auto">
+            <span className="flex items-center gap-1.5">
+              <FiMapPin className="shrink-0 text-gray-400" size={14} />
+              {props.addressLabel}
+            </span>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+            <h3 className="text-base font-semibold text-gray-900 truncate">
+              {props.clientName}
+            </h3>
+            {props.companyName && (
+              <p className="text-sm text-gray-600 truncate">{props.companyName}</p>
+            )}
+            <p className="text-sm text-gray-500 truncate">{props.requestTitle}</p>
+          </div>
+          {props.location && (
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-auto shrink-0">
+              <FiMapPin className="shrink-0 text-gray-400" size={14} />
+              <span className="truncate">{props.location}</span>
+            </div>
+          )}
+        </>
+      )}
+    </article>
+  )
+}

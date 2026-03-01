@@ -12,6 +12,7 @@ import {
   useEditClient,
   useGetClient,
   useGetLeadSources,
+  useValidateClient,
 } from "@/services/client-service";
 import type { ClientDetailApi, LeadSourceApi } from "@/services/types";
 import {
@@ -26,6 +27,7 @@ import {
   type ClientTitle,
   type PropertyAddress,
 } from "../../types";
+import { ClientFormSkeleton } from "./ClientFormSkeleton";
 import { ClientFormHeader } from "./sections/ClientFormHeader";
 import { PrimaryContactSection } from "./sections/PrimaryContactSection";
 import { CommunicationSection } from "./sections/CommunicationSection";
@@ -68,6 +70,13 @@ function mapBoolean(value: unknown): boolean {
   return Number(value) === 1;
 }
 
+/** Normalize phone country code to +XX format so it matches PhoneInput dropdown options. */
+function normalizePhoneCountryCode(value: string | null | undefined): string {
+  const s = value != null ? String(value).trim() : "";
+  if (!s) return getBrowserDialCode();
+  return s.startsWith("+") ? s : `+${s}`;
+}
+
 function toCommunicationSettings(value: any) {
   return {
     outstanding_quote_follow_ups: mapBoolean(
@@ -97,10 +106,11 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     last_name: data.last_name ?? "",
     company_name: data.company_name ?? "",
     is_company: isCompany,
-    phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+    phone_country_code: normalizePhoneCountryCode(data.phone_country_code),
     phone_national_number: data.phone_national_number ?? "",
     email: data.email ?? "",
-    lead_source_id: data.lead_source_id != null ? String(data.lead_source_id) : "",
+    lead_source_id:
+      data.lead_source_id != null ? String(data.lead_source_id) : "",
     communication_settings: toCommunicationSettings(
       data.communication_settings,
     ),
@@ -112,10 +122,12 @@ function mapContactResponse(contact: any): ClientContact {
     ? toCommunicationSettings(contact.communication_settings)
     : {
         outstanding_quote_follow_ups: mapBoolean(
-          contact.outstanding_quote_follow_ups ?? contact.outstanding_quote_followups,
+          contact.outstanding_quote_follow_ups ??
+            contact.outstanding_quote_followups,
         ),
         overdue_invoice_follow_ups: mapBoolean(
-          contact.overdue_invoice_follow_ups ?? contact.overdue_invoice_followups,
+          contact.overdue_invoice_follow_ups ??
+            contact.overdue_invoice_followups,
         ),
         upcoming_assessment_or_visit_reminders: mapBoolean(
           contact.upcoming_assessment_or_visit_reminders ??
@@ -132,7 +144,7 @@ function mapContactResponse(contact: any): ClientContact {
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
-    phone_country_code: contact.phone_country_code ?? getBrowserDialCode(),
+    phone_country_code: normalizePhoneCountryCode(contact.phone_country_code),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
     job_closure_follow_ups: comm.job_closure_follow_ups,
@@ -202,8 +214,12 @@ export function ClientForm() {
   const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
   const [isAddContactModalOpen, setIsAddContactModalOpen] = useState(false);
   const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
-  const [editingContact, setEditingContact] = useState<ClientContact | null>(null);
-  const [editingAddress, setEditingAddress] = useState<PropertyAddress | null>(null);
+  const [editingContact, setEditingContact] = useState<ClientContact | null>(
+    null,
+  );
+  const [editingAddress, setEditingAddress] = useState<PropertyAddress | null>(
+    null,
+  );
   const [duplicateClients, setDuplicateClients] = useState<any[]>([
     {
       id: "1",
@@ -221,6 +237,7 @@ export function ClientForm() {
 
   const addClientMutation = useAddClient();
   const editClientMutation = useEditClient();
+  const validateClientMutation = useValidateClient();
   const [isFormHydrated, setIsFormHydrated] = useState(!isEditMode);
 
   const [contacts, setContacts] = useState<ClientContact[]>([]);
@@ -247,7 +264,10 @@ export function ClientForm() {
   }, [leadSourcesResponse]);
 
   const methods = useForm<ClientFormData>({
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: {
+      ...DEFAULT_VALUES,
+      phone_country_code: getBrowserDialCode(), // Always use browser location when form mounts
+    },
   });
 
   const {
@@ -319,7 +339,8 @@ export function ClientForm() {
         lead_source_id: "lead_source_id",
       },
     });
-    if (applied || contactErrs.size > 0 || addressErrs.size > 0) scrollToFirstError();
+    if (applied || contactErrs.size > 0 || addressErrs.size > 0)
+      scrollToFirstError();
   };
 
   const handleBack = () => {
@@ -330,66 +351,125 @@ export function ClientForm() {
     navigate("/clients");
   };
 
-  const onSubmit = (data: ClientFormData) => {
-    if (isEditMode && parsedClientId) {
-      editClientMutation.mutate(
-        { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
-        {
-          onSuccess: (response) => {
+  const onSubmit = (data: ClientFormData, saveAnyway: boolean = false) => {
+    const comparedData = {
+      first_name: data.first_name,
+      last_name: data.last_name,
+      title: data.title,
+      email: data.email,
+      phone_country_code: data.phone_country_code,
+      phone_national_number: data.phone_national_number,
+      company_name: data.company_name,
+    };
+
+    const runAddOrEdit = () => {
+      if (isEditMode && parsedClientId) {
+        editClientMutation.mutate(
+          { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
+          {
+            onSuccess: () => {
+              setContactErrors(new Map());
+              setAddressErrors(new Map());
+              navigate("/clients");
+            },
+            onError: handleApiFieldErrors,
+          },
+        );
+      } else {
+        addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
+          onSuccess: () => {
             setContactErrors(new Map());
             setAddressErrors(new Map());
-            if (response.data.clients.length > 0) {
-              setDuplicateClients(response.data.clients);
-              setIsClientValidationPopupOpen(true);
-            } else {
-              navigate("/clients");
-            }
+            navigate("/clients");
           },
           onError: handleApiFieldErrors,
-        },
-      );
+        });
+      }
+    };
+
+    if (saveAnyway) {
+      runAddOrEdit();
       return;
     }
 
-    addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
-      onSuccess: () => {
-        setContactErrors(new Map());
-        setAddressErrors(new Map());
-        navigate("/clients");
+    validateClientMutation.mutate(comparedData as any, {
+      onSuccess: (response: any) => {
+        if (response.matches.length > 0) {
+          setDuplicateClients(response.matches);
+          setIsClientValidationPopupOpen(true);
+          return;
+        }
+        runAddOrEdit();
       },
-      onError: handleApiFieldErrors,
+      onError: (error: any) => {
+        handleApiFieldErrors(error);
+      },
     });
   };
 
-  const onSubmitAndCreateAnother = (data: ClientFormData) => {
-    addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
-      onSuccess: () => {
-        setContactErrors(new Map());
-        setAddressErrors(new Map());
-        reset(DEFAULT_VALUES);
-        setContacts([]);
-        setAddresses([]);
-        initialContactsRef.current = serializeContacts([]);
-        initialAddressesRef.current = serializeAddresses([]);
-        toast.success(
-          formatMessage({ id: "addClient.clientSavedAndReadyForNext" }),
-        );
+  const onSubmitAndCreateAnother = (
+    data: ClientFormData,
+    saveAnyway: boolean = false,
+  ) => {
+    const comparedData = {
+      first_name: data.first_name,
+      last_name: data.last_name,
+      title: data.title,
+      email: data.email,
+      phone_country_code: data.phone_country_code,
+      phone_national_number: data.phone_national_number,
+      company_name: data.company_name,
+    };
+
+    const runAdd = () => {
+      addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
+        onSuccess: () => {
+          setContactErrors(new Map());
+          setAddressErrors(new Map());
+          reset({
+            ...DEFAULT_VALUES,
+            phone_country_code: getBrowserDialCode(),
+          });
+          setContacts([]);
+          setAddresses([]);
+          initialContactsRef.current = serializeContacts([]);
+          initialAddressesRef.current = serializeAddresses([]);
+          toast.success(
+            formatMessage({ id: "addClient.clientSavedAndReadyForNext" }),
+          );
+        },
+        onError: handleApiFieldErrors,
+      });
+    };
+
+    if (saveAnyway) {
+      runAdd();
+      return;
+    }
+
+    validateClientMutation.mutate(comparedData as any, {
+      onSuccess: (response: any) => {
+        if (response.matches.length > 0) {
+          setDuplicateClients(response.matches);
+          setIsClientValidationPopupOpen(true);
+          return;
+        }
+        runAdd();
       },
-      onError: handleApiFieldErrors,
+      onError: (error: any) => {
+        handleApiFieldErrors(error);
+      },
     });
   };
 
-  const isSaving = addClientMutation.isPending || editClientMutation.isPending;
+  const isSaving =
+    validateClientMutation.isPending ||
+    addClientMutation.isPending ||
+    editClientMutation.isPending;
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
-  if (isEditMode && isClientLoading) {
-    return (
-      <div
-        className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} flex items-center justify-center`}
-      >
-        <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#111827] border-t-transparent" />
-      </div>
-    );
+  if (isEditMode && (isClientLoading || !isFormHydrated)) {
+    return <ClientFormSkeleton />;
   }
 
   return (
@@ -403,9 +483,17 @@ export function ClientForm() {
             isMobile={isMobile}
             isSaving={isSaving}
             onBack={handleBack}
-            onSave={() => handleSubmit(onSubmit, scrollToFirstError)()}
+            onSave={() =>
+              handleSubmit(
+                (data) => onSubmit(data, false),
+                scrollToFirstError,
+              )()
+            }
             onSaveAndCreate={() =>
-              handleSubmit(onSubmitAndCreateAnother, scrollToFirstError)()
+              handleSubmit(
+                (data) => onSubmitAndCreateAnother(data, false),
+                scrollToFirstError,
+              )()
             }
           />
 
@@ -555,6 +643,7 @@ export function ClientForm() {
         </p>
       </Modal>
 
+      {/* Add/Edit contact: form-only, no API — data is passed to form state and submitted with client (add or edit). */}
       <AddContactModal
         isOpen={isAddContactModalOpen}
         onClose={() => {
@@ -573,8 +662,10 @@ export function ClientForm() {
                 phone_country_code: editingContact.phone_country_code,
                 phone_national_number: editingContact.phone_national_number,
                 email: editingContact.email,
-                outstanding_quote_follow_ups: editingContact.outstanding_quote_follow_ups,
-                overdue_invoice_follow_ups: editingContact.overdue_invoice_follow_ups,
+                outstanding_quote_follow_ups:
+                  editingContact.outstanding_quote_follow_ups,
+                overdue_invoice_follow_ups:
+                  editingContact.overdue_invoice_follow_ups,
                 upcoming_assessment_or_visit_reminders:
                   editingContact.upcoming_assessment_or_visit_reminders,
                 job_closure_follow_ups: editingContact.job_closure_follow_ups,
@@ -589,7 +680,9 @@ export function ClientForm() {
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",
-            phone_country_code: data.phone_country_code ?? getBrowserDialCode(),
+            phone_country_code: normalizePhoneCountryCode(
+              data.phone_country_code,
+            ),
             phone_national_number: data.phone_national_number ?? "",
             email: data.email ?? "",
             job_closure_follow_ups: data.job_closure_follow_ups ?? true,
@@ -613,6 +706,7 @@ export function ClientForm() {
         }}
       />
 
+      {/* Add/Edit property: form-only, no API — isSaveInFront so data is passed to form state and submitted with client (add or edit). */}
       <AddPropertyModal
         isOpen={isAddAddressModalOpen}
         onClose={() => {
@@ -621,6 +715,7 @@ export function ClientForm() {
         }}
         isEditMode={!!editingAddress}
         initialValues={editingAddress ?? undefined}
+        isSaveInFront={true}
         onSave={(data) => {
           const address: PropertyAddress = {
             _localId: editingAddress?._localId ?? crypto.randomUUID(),
@@ -649,7 +744,7 @@ export function ClientForm() {
         onClose={() => setIsClientValidationPopupOpen(false)}
         clients={duplicateClients}
         onSaveAnyway={() => {
-          handleSubmit(onSubmit, scrollToFirstError)();
+          handleSubmit((data) => onSubmit(data, true), scrollToFirstError)();
           setIsClientValidationPopupOpen(false);
         }}
       />

@@ -1,0 +1,202 @@
+/**
+ * Syncfusion input/select/datepicker/OTP overrides.
+ * Uses design tokens; !important only where needed to override Syncfusion layout.
+ */
+@layer components {
+  .syncfusion-input-wrapper .e-input-group,
+  .syncfusion-select-wrapper .e-input-group {
+    display: flex !important;
+    align-items: stretch !important;
+    min-height: var(--input-height) !important;
+    height: var(--input-height) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: var(--radius-sm);
+    background: var(--color-input) !important;
+    box-sizing: border-box;
+  }
+
+  .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
+  .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
+    display: flex !important;
+    flex: 1 1 0%;
+    min-width: 0;
+    align-items: stretch;
+  }
+
+  .syncfusion-input-wrapper .e-input-group .e-input,
+  .syncfusion-select-wrapper .e-input-group .e-input {
+    flex: 1 1 0%;
+    min-width: 0;
+    min-height: 32px !important;
+    height: 32px !important;
+    padding: 0 12px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: var(--radius-sm);
+    background: var(--color-input) !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    text-indent: 0 !important;
+    box-sizing: border-box;
+    outline: none;
+  }
+
+  .syncfusion-input-wrapper .e-input-group.e-input-focus,
+  .syncfusion-select-wrapper .e-input-group.e-input-focus {
+    border-color: var(--color-border-focus) !important;
+    background: var(--color-input) !important;
+    box-shadow: none !important;
+  }
+
+  .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
+  .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input {
+    background: var(--color-input) !important;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-has-error .e-input-group,
+  .syncfusion-select-wrapper.syncfusion-select-has-error .e-input-group {
+    border-color: #f87171 !important;
+  }
+
+  .syncfusion-input-wrapper .e-input-group .e-input::placeholder,
+  .syncfusion-select-wrapper .e-input-group .e-input::placeholder {
+    color: #9ca3af;
+    font-family: var(--font-inter);
+  }
+
+  .syncfusion-input-wrapper input,
+  .syncfusion-select-wrapper .e-input-group input {
+    font-size: 14px !important;
+  }
+
+  .syncfusion-input-wrapper.input-compact .e-input-group {
+    height: 30px !important;
+    min-height: 30px !important;
+  }
+
+  .syncfusion-input-wrapper.input-compact .e-input-group .e-input {
+    height: 28px !important;
+    min-height: 28px !important;
+  }
+
+  /* Filter datepicker */
+  .filter-datepicker-wrapper .e-input-group,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    width: fit-content !important;
+    min-height: 30px !important;
+    height: 30px !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 8px !important;
+    background: var(--color-background) !important;
+    box-shadow: var(--shadow-sm) !important;
+    box-sizing: border-box;
+    padding: 0 !important;
+    overflow: hidden;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input {
+    flex: 0 0 auto !important;
+    width: 12ch !important;
+    min-width: 12ch !important;
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 4px 0 12px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 8px 0 0 8px !important;
+    background: var(--color-background) !important;
+    font-size: 14px !important;
+    line-height: 20px !important;
+    color: var(--color-label) !important;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group .e-input,
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input {
+    border-radius: 0 8px 8px 0 !important;
+    padding: 0 12px 0 4px !important;
+  }
+
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group .e-input-group-icon,
+  [dir="rtl"] .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon {
+    border-radius: 8px 0 0 8px !important;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input::placeholder,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input::placeholder {
+    color: #9ca3af;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input-group-icon,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon {
+    min-height: 28px !important;
+    height: 28px !important;
+    width: 32px !important;
+    padding: 0 8px !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 8px 8px 0 !important;
+    background: var(--color-background) !important;
+    color: #9ca3af !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .filter-datepicker-wrapper .e-input-group .e-input-group-icon:hover,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input-group-icon:hover {
+    background: var(--color-input) !important;
+    color: var(--color-label) !important;
+  }
+
+  .filter-datepicker-wrapper .e-input-group.e-input-focus,
+  .filter-datepicker-wrapper .e-input-group.e-control-wrapper.e-input-focus {
+    border-color: var(--color-border-focus) !important;
+    box-shadow: var(--shadow-sm) !important;
+  }
+
+  .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
+    background: var(--color-input) !important;
+    border-radius: 20px !important;
+  }
+
+  /* OTP input */
+  .syncfusion-otp-wrapper {
+    direction: ltr;
+  }
+
+  .syncfusion-otp-wrapper .e-otpinput {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 8px;
+    width: 100% !important;
+    direction: ltr !important;
+  }
+
+  .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
+    flex: 1 !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: 44px !important;
+    border-radius: var(--radius-sm) !important;
+    border: 1px solid var(--color-border) !important;
+    background: var(--color-input) !important;
+    font-size: 14px !important;
+    text-align: center;
+  }
+
+  .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field.e-otp-input-focus,
+  .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field:focus {
+    border-color: var(--color-border-focus) !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .syncfusion-otp-wrapper.syncfusion-otp-has-error .e-otpinput.e-outline .e-otp-input-field {
+    border-color: #f87171 !important;
+  }
+}

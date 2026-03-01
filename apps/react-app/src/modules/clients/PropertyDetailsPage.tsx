@@ -168,6 +168,8 @@ export function PropertyDetailsPage() {
         isOpen={isContactModalOpen}
         onClose={closeModal}
         onSave={handleSaveContact}
+        submitViaApi
+        isSubmitting={addContact.isPending || editContact.isPending}
         isEditMode={editingContactId != null}
         initialValues={editingApiContact ? mapAddressContactToFormValues(editingApiContact) : undefined}
       />
