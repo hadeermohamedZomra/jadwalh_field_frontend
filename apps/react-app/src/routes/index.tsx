@@ -14,6 +14,7 @@ import { RegisterCompanySize } from '../modules/auth/register/RegisterCompanySiz
 import { RegisterGoals } from '../modules/auth/register/RegisterGoals'
 import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
+import { AcceptInvitation } from '../modules/auth/AcceptInvitation'
 
 export const router = createBrowserRouter([
   /* Main app layout: Header + Sidebar + content (same as Settings pattern) */
@@ -110,6 +111,14 @@ export const router = createBrowserRouter([
       { path: 'goals', element: <RegisterGoals /> },
       { path: 'focus', element: <RegisterFocus /> },
       { path: 'referral', element: <RegisterReferral /> },
+    ],
+  },
+  /* Accept invitation – no AuthRoute so link works for anyone */
+  {
+    path: '/accept-invitation',
+    element: <AuthLayout />,
+    children: [
+      { index: true, element: <AcceptInvitation /> },
     ],
   },
   {

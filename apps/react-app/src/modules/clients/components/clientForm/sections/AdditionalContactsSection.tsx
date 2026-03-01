@@ -8,6 +8,8 @@ interface AdditionalContactsSectionProps {
   onAdd: () => void
   onEdit: (contact: ClientContact) => void
   onDelete: (contact: ClientContact) => void
+  /** Map of contact index -> field errors (message strings) */
+  contactErrors?: Map<number, Record<string, string>>
 }
 
 export function AdditionalContactsSection({
@@ -15,6 +17,7 @@ export function AdditionalContactsSection({
   onAdd,
   onEdit,
   onDelete,
+  contactErrors = new Map(),
 }: AdditionalContactsSectionProps) {
   const { formatMessage } = useIntl()
 
@@ -35,12 +38,13 @@ export function AdditionalContactsSection({
         </div>
       ) : (
         <div className="flex flex-col gap-3 p-4">
-          {contacts.map((contact) => (
+          {contacts.map((contact, index) => (
             <ContactPreviewCard
               key={contact._localId}
               contact={contact}
               onEdit={onEdit}
               onDelete={onDelete}
+              errors={Object.values(contactErrors.get(index) ?? {})}
             />
           ))}
         </div>

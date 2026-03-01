@@ -3,12 +3,7 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { useEffect, useState } from "react";
-import {
-  useAddPropertyAddress,
-  useEditPropertyAddress,
-} from "@/services/client-service";
 import type { PropertyAddress } from "../..";
-import { setFormErrorsFromBackend } from "@/utils/form-errors";
 
 export interface AddPropertyModalProps {
   isOpen: boolean;
@@ -16,9 +11,9 @@ export interface AddPropertyModalProps {
   onSave: (data: PropertyAddress) => void;
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
+  /** When true, data is added to client form state only (add/edit client). When false, parent typically submits via API (e.g. PropertiesTabContent). */
+  isSaveInFront?: boolean;
   onValidateShortAddress?: (value: string) => Promise<boolean>;
-  /** When true, only call onSave (form state) — no API. Used by add/edit client form. */
-  isSaveInFront: boolean;
 }
 
 export function AddPropertyModal({
@@ -27,7 +22,7 @@ export function AddPropertyModal({
   onSave,
   isEditMode = false,
   initialValues,
-  isSaveInFront = false,
+  isSaveInFront: _isSaveInFront,
   onValidateShortAddress,
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
@@ -51,67 +46,8 @@ export function AddPropertyModal({
     },
   });
 
-  const handleApiFieldErrors = (error: unknown) => {
-    const applied = setFormErrorsFromBackend<PropertyAddress>({
-      error,
-      setError,
-      fieldMap: {
-        title: "title",
-        short_address: "short_address",
-        street: "street",
-        city: "city",
-        province: "province",
-      },
-    });
-    if (applied) {
-      setTimeout(() => {
-        document
-          .querySelector(
-            ".syncfusion-input-has-error, .syncfusion-select-has-error",
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 100);
-    }
-  };
-
-  const { mutateAsync: addPropertyAddress } = useAddPropertyAddress(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: PropertyAddress) => {
-      onClose?.();
-      if (onSave) {
-        onSave(data as PropertyAddress);
-      }
-    },
-  );
-
-  const { mutateAsync: editPropertyAddress } = useEditPropertyAddress(
-    (error: any) => {
-      return handleApiFieldErrors(error);
-    },
-    (data: PropertyAddress) => {
-      onClose();
-      onSave(data as PropertyAddress);
-    },
-  );
-
   const handleSave = handleSubmit((data) => {
-    // Form-only (e.g. add/edit client): pass data to parent, no API call
-    if (isSaveInFront) {
-      onSave(data as PropertyAddress);
-      return;
-    }
-
-    // API path (e.g. client details properties tab)
-    if (isEditMode) {
-      editPropertyAddress({
-        id: initialValues?.id as number,
-        dto: data as PropertyAddress,
-      });
-    } else {
-      addPropertyAddress(data as PropertyAddress);
-    }
+    onSave(data as PropertyAddress);
   });
 
   useEffect(() => {

@@ -19,8 +19,15 @@ import type { Contact } from "@/services/types";
 export interface AddContactModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Called with form data only — no API; used by add/edit client form. */
+  /**
+   * When submitViaApi is false (default): called with form data; parent adds contact to client form state (add/edit client).
+   * When submitViaApi is true: called with form data; parent submits contact via API (e.g. add contact to address).
+   */
   onSave?: (data: Contact) => void;
+  /** When true, contact is submitted through API by the parent (e.g. PropertyDetailsPage). When false, data is added to form only (ClientForm). */
+  submitViaApi?: boolean;
+  /** When submitViaApi is true, pass mutation pending state so the modal can show loading and disable Save. */
+  isSubmitting?: boolean;
   isEditMode?: boolean;
   initialValues?: Contact;
   /** Errors from parent (e.g. API validation); key = field name, value = error message */
@@ -31,6 +38,8 @@ export function AddContactModal({
   isOpen,
   onClose,
   onSave,
+  submitViaApi = false,
+  isSubmitting = false,
   isEditMode: _isEditMode = false,
   initialValues,
   externalErrors,
@@ -60,8 +69,6 @@ export function AddContactModal({
       job_closure_follow_ups: true,
     },
   });
-
-  
 
   const scrollToFirstError = () => {
     setTimeout(() => {
@@ -102,10 +109,21 @@ export function AddContactModal({
     }
   }, [externalErrors, setError]);
 
-  // Form-only: pass data to parent (no API); used by add/edit client form.
+  // When submitViaApi is false: parent adds to form (ClientForm). When true: parent submits via API (e.g. PropertyDetailsPage).
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
       onSave(data as Contact);
+      if (!submitViaApi) {
+        reset({
+          title: 0,
+          first_name: "",
+          last_name: "",
+          role: "",
+          phone_country_code: "",
+          phone_national_number: "",
+          email: "",
+        });
+      }
     }
   });
 
@@ -127,7 +145,10 @@ export function AddContactModal({
             click: () => handleSave(),
             buttonModel: {
               isPrimary: true,
-              content: formatMessage({ id: "settings.save" }),
+              content: isSubmitting
+                ? formatMessage({ id: "loading" })
+                : formatMessage({ id: "settings.save" }),
+              disabled: isSubmitting,
             },
           },
         ]}

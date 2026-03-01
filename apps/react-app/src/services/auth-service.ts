@@ -13,6 +13,7 @@ import { setAuthToken, getAuthToken, setAuthTenant, getAuthTenant, removeAuthTok
 import type {
   SignInInputs,
   SignupPayload,
+  AcceptInvitationPayload,
   VerifyOtpInputs,
   GoogleAuthInputs,
   GoogleLoginInputs,
@@ -90,6 +91,15 @@ export const authService = {
     const { data: res } = await instance.post<AuthResponse>(url, data)
     if (res.token) setAuthToken(res.token)
     const tenant = res.user?.tenants?.[0]?.tenant
+    if (tenant) setAuthTenant(tenant)
+    return res
+  },
+
+  /** Accept invitation - POST {{url}}/:tenant/client/users/accept-invitation */
+  async acceptInvitation(tenant: string, data: AcceptInvitationPayload): Promise<AuthResponse> {
+    const url = `${getAuthApiBase()}/${tenant}/client/users/accept-invitation`
+    const { data: res } = await instance.post<AuthResponse>(url, data)
+    if (res.token) setAuthToken(res.token)
     if (tenant) setAuthTenant(tenant)
     return res
   },

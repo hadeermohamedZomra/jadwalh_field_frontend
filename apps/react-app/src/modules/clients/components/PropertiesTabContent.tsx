@@ -10,31 +10,14 @@ import {
 } from "@jadwalh-field/ui";
 import type { PropertyDetail } from "../types";
 import { AddPropertyModal } from "./addProperty/AddProperty";
-
-// ─── Mock properties ──────────────────────────────────────────────────────────
-
-const mockProperties: PropertyDetail[] = [
-    {
-        id: "1",
-        title: "Main Office Building",
-        short_address: "MOB-001",
-        street_1: "123 King Fahd Road",
-        city: "Riyadh",
-        province: "Riyadh Province",
-        tags: [],
-        createdAt: "2024-11-15T09:30:00Z",
-    },
-    {
-        id: "2",
-        title: "Warehouse A",
-        short_address: "WHA-002",
-        street_1: "45 Industrial Ave",
-        city: "Jeddah",
-        province: "Makkah Province",
-        tags: [],
-        createdAt: "2024-10-01T08:00:00Z",
-    },
-];
+import {
+    useGetPropertyAddresses,
+    useAddPropertyAddress,
+    useEditPropertyAddress,
+    useDeletePropertyAddress,
+} from "@/services/client-service";
+import type { PropertyAddress } from "..";
+import { mapApiPropertyToUi } from "../utils/clientListMapper";
 
 // ─── PropertiesTabContent ─────────────────────────────────────────────────────
 
@@ -44,16 +27,19 @@ export function PropertiesTabContent() {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
 
+    const clientIdNum = Number(clientId) || null;
+
+    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum);
+    const properties = rawAddresses.map(mapApiPropertyToUi);
+
+    const { mutate: addAddress } = useAddPropertyAddress();
+    const { mutate: editAddress } = useEditPropertyAddress();
+    const { mutate: deleteAddress } = useDeletePropertyAddress();
+
     const [searchQuery, setSearchQuery] = useState("");
-    const [properties, setProperties] =
-        useState<PropertyDetail[]>(mockProperties);
-    const [editProperty, setEditProperty] = useState<PropertyDetail | null>(
-        null,
-    );
-    const [deleteProperty, setDeleteProperty] = useState<PropertyDetail | null>(
-        null,
-    );
+    const [editProperty, setEditProperty] = useState<PropertyDetail | null>(null);
     const [isAddOpen, setIsAddOpen] = useState(false);
+    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
     const filtered = properties.filter((p) => {
         if (!searchQuery.trim()) return true;
@@ -65,11 +51,37 @@ export function PropertiesTabContent() {
         );
     });
 
-    const handleDeleteConfirm = () => {
-        if (!deleteProperty) return;
-        setProperties((prev) => prev.filter((p) => p.id !== deleteProperty.id));
-        setDeleteProperty(null);
+    const handleAdd = (data: PropertyAddress) => {
+        if (!clientIdNum) return;
+        addAddress(
+            { clientId: clientIdNum, dto: data },
+            { onSuccess: () => setIsAddOpen(false) },
+        );
     };
+
+    const handleEdit = (data: PropertyAddress) => {
+        if (!clientIdNum || !editProperty) return;
+        editAddress(
+            { clientId: clientIdNum, addressId: Number(editProperty.id), dto: data },
+            { onSuccess: () => setEditProperty(null) },
+        );
+    };
+
+    const handleDeleteConfirm = () => {
+        if (!clientIdNum || !pendingDeleteId) return;
+        deleteAddress(
+            { clientId: clientIdNum, addressId: Number(pendingDeleteId) },
+            { onSuccess: () => setPendingDeleteId(null) },
+        );
+    };
+
+    if (isLoading) {
+        return (
+            <p className="text-sm text-[#6B7280] text-center py-4">
+                {formatMessage({ id: "loading" })}
+            </p>
+        );
+    }
 
     return (
         <div className="flex flex-col gap-3">
@@ -163,13 +175,13 @@ export function PropertiesTabContent() {
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            setDeleteProperty(property);
+                                            setPendingDeleteId(property.id);
                                             close();
                                         }}
-                                        className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-gray-50 cursor-pointer"
+                                        className="w-full text-start px-4 py-2 text-sm text-red-500 hover:bg-red-50 cursor-pointer"
                                     >
                                         {formatMessage({
-                                            id: "addClient.delete",
+                                            id: "client.details.notes.delete",
                                         })}
                                     </button>
                                 </div>
@@ -183,16 +195,43 @@ export function PropertiesTabContent() {
             <AddPropertyModal
                 isOpen={isAddOpen}
                 onClose={() => setIsAddOpen(false)}
-                onSave={() => setIsAddOpen(false)}
-                isSaveInFront={false}
+                onSave={handleAdd}
             />
+
+            {/* Delete confirmation modal */}
+            {pendingDeleteId && (
+                <Modal
+                    isOpen={!!pendingDeleteId}
+                    onClose={() => setPendingDeleteId(null)}
+                    maxWidth="400px"
+                    buttons={[
+                        {
+                            click: () => setPendingDeleteId(null),
+                            buttonModel: {
+                                content: formatMessage({ id: "property.details.deleteAddress.cancel" }),
+                            },
+                        },
+                        {
+                            click: handleDeleteConfirm,
+                            buttonModel: {
+                                isPrimary: true,
+                                content: formatMessage({ id: "property.details.deleteAddress.yes" }),
+                            },
+                        },
+                    ]}
+                >
+                    <p className="text-sm text-[#374151]">
+                        {formatMessage({ id: "property.details.deleteAddress.confirm" })}
+                    </p>
+                </Modal>
+            )}
 
             {/* Edit property modal */}
             {editProperty && (
                 <AddPropertyModal
                     isOpen={!!editProperty}
                     onClose={() => setEditProperty(null)}
-                    onSave={() => setEditProperty(null)}
+                    onSave={handleEdit}
                     isEditMode={true}
                     initialValues={{
                         id: Number(editProperty.id),
@@ -202,40 +241,8 @@ export function PropertiesTabContent() {
                         city: editProperty.city,
                         province: editProperty.province,
                     }}
-                    isSaveInFront={false}
                 />
             )}
-
-            {/* Delete confirmation modal */}
-            <Modal
-                isOpen={!!deleteProperty}
-                onClose={() => setDeleteProperty(null)}
-                title={formatMessage({
-                    id: "property.details.deleteAddress.confirm",
-                })}
-                maxWidth="400px"
-                buttons={[
-                    {
-                        click: () => setDeleteProperty(null),
-                        buttonModel: {
-                            content: formatMessage({
-                                id: "property.details.deleteAddress.cancel",
-                            }),
-                        },
-                    },
-                    {
-                        click: handleDeleteConfirm,
-                        buttonModel: {
-                            isPrimary: true,
-                            content: formatMessage({
-                                id: "property.details.deleteAddress.yes",
-                            }),
-                        },
-                    },
-                ]}
-            >
-                <></>
-            </Modal>
         </div>
     );
 }

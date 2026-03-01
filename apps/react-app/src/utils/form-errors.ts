@@ -81,3 +81,82 @@ export function getBackendErrorMessage(error: unknown): string | undefined {
   const e = error as BackendErrorResponse
   return e?.response?.data?.message ?? e?.response?.data?.error
 }
+
+/** Matches contact.0.title, contacts.0.first_name, etc. */
+const CONTACT_ERROR_KEY_REGEX = /^contacts?\.(\d+)\.(.+)$/
+
+/**
+ * Extracts contact validation errors (e.g. contact.0.title, contacts.1.email).
+ * Returns Map: contactIndex -> { field -> message }.
+ */
+export function extractContactErrorsFromBackend(error: unknown): Map<
+  number,
+  Record<string, string>
+> {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') return new Map()
+
+  const byIndex = new Map<number, Record<string, string>>()
+
+  Object.entries(apiErrors).forEach(([field, value]) => {
+    const message = Array.isArray(value) ? value[0] : value
+    if (!message || typeof message !== 'string') return
+
+    const match = field.match(CONTACT_ERROR_KEY_REGEX)
+    if (!match) return
+
+    const index = parseInt(match[1], 10)
+    const fieldName = match[2]
+    if (!Number.isFinite(index)) return
+
+    const existing = byIndex.get(index) ?? {}
+    existing[fieldName] = message
+    byIndex.set(index, existing)
+  })
+
+  return byIndex
+}
+
+/**
+ * Returns true if the given field key is a contact error (contact.N.field).
+ */
+export function isContactErrorKey(field: string): boolean {
+  return CONTACT_ERROR_KEY_REGEX.test(field)
+}
+
+/** Matches address.0.street, addresses.0.city, etc. */
+const ADDRESS_ERROR_KEY_REGEX = /^address(?:es)?\.(\d+)\.(.+)$/
+
+/**
+ * Extracts address validation errors (e.g. address.0.street, addresses.1.city).
+ * Returns Map: addressIndex -> { field -> message }.
+ */
+export function extractAddressErrorsFromBackend(error: unknown): Map<
+  number,
+  Record<string, string>
+> {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') return new Map()
+
+  const byIndex = new Map<number, Record<string, string>>()
+
+  Object.entries(apiErrors).forEach(([field, value]) => {
+    const message = Array.isArray(value) ? value[0] : value
+    if (!message || typeof message !== 'string') return
+
+    const match = field.match(ADDRESS_ERROR_KEY_REGEX)
+    if (!match) return
+
+    const index = parseInt(match[1], 10)
+    const fieldName = match[2]
+    if (!Number.isFinite(index)) return
+
+    const existing = byIndex.get(index) ?? {}
+    existing[fieldName] = message
+    byIndex.set(index, existing)
+  })
+
+  return byIndex
+}
