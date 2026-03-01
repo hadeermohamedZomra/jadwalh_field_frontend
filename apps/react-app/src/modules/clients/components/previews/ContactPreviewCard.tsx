@@ -26,7 +26,7 @@ export function ContactPreviewCard({
   return (
     <div className="flex flex-col gap-1">
       <div
-        className={`rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 flex items-start justify-between gap-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
+        className={`rounded-lg border-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] p-3 flex items-start justify-between gap-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">

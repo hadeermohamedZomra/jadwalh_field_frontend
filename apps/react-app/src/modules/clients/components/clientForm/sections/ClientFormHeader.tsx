@@ -22,21 +22,17 @@ export function ClientFormHeader({
   const { formatMessage, locale } = useIntl();
   const isRTL = locale === "ar";
 
+  // Layout main has p-6 (24px). -mt-2 compensates so header top is 16px from main top; mb-7 = 28px to form.
   return (
-    <div className="w-full flex items-center justify-center py-[15px]">
-      <div
-        className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[960px]"}`}
-      >
-        <div
-          className="flex gap-2 items-center cursor-pointer"
-          onClick={onBack}
-        >
+    <div className="w-full flex items-center justify-center -mt-2 mb-7">
+      <div className={`flex items-center justify-between ${isMobile ? 'w-full' : 'w-[960px]'}`}>
+        <div className="flex gap-2 items-center cursor-pointer" onClick={onBack}>
           {isRTL ? (
             <HiMiniArrowRight className="w-4 h-4" />
           ) : (
             <HiMiniArrowLeft className="w-4 h-4" />
           )}
-          <p className="text-lg text-[#111827]">
+          <p className="text-[18px] leading-[28px] text-[#111827] font-semibold">
             {formatMessage({
               id: isEditMode ? "editClient.title" : "addClient.title",
             })}

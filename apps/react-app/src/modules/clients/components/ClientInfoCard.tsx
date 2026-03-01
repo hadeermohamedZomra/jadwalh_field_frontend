@@ -40,8 +40,8 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     };
 
     return (
-        <div className="w-full bg-[var(--color-bg-input)] rounded-lg border-[0.5px] border-[var(--color-border-subtle)]">
-            <div className="flex flex-col px-6 py-3 rounded-t-lg bg-[var(--color-bg-input)]">
+        <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
+            <div className="flex flex-col px-6 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
                 <h2 className="text-lg text-[var(--color-text-primary)] font-semibold">
                     {client.name}
                 </h2>
