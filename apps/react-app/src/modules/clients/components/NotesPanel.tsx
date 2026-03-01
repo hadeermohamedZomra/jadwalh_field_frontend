@@ -88,14 +88,20 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
                 addLabel={intl.formatMessage({ id: "client.details.add" })}
                 onAdd={handleAdd}
             >
-                {notes.map((note) => (
-                    <NoteCard
-                        key={note.id}
-                        note={note}
-                        onEdit={handleEdit}
-                        onDelete={(id) => setPendingDeleteId(id)}
-                    />
-                ))}
+                {notes.length === 0 ? (
+                    <p className="text-sm text-[#6B7280] text-center py-2">
+                        {intl.formatMessage({ id: "client.details.noNotes" })}
+                    </p>
+                ) : (
+                    notes.map((note) => (
+                        <NoteCard
+                            key={note.id}
+                            note={note}
+                            onEdit={handleEdit}
+                            onDelete={(id) => setPendingDeleteId(id)}
+                        />
+                    ))
+                )}
             </SidePanel>
 
             <NoteModal

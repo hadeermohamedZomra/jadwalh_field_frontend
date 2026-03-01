@@ -461,6 +461,7 @@
   "client.details.notes.deleteConfirm": "هل تود حذف هذة الملاحظة ؟",
   "client.details.notes.deleteYes": "نعم",
   "client.details.notes.deleteNo": "الغاء",
+  "client.details.noNotes": "لا توجد ملاحظات مضافة بعد",
   "property.details.title": "تفاصيل العقار",
   "property.details.showOnMap": "عرض على الخريطة",
   "property.details.location": "الموقع",

@@ -369,6 +369,7 @@
     "client.details.notes.deleteConfirm": "Are you sure you want to delete this note?",
     "client.details.notes.deleteYes": "Yes",
     "client.details.notes.deleteNo": "Cancel",
+    "client.details.noNotes": "No notes added yet",
     "property.details.title": "Property details",
     "property.details.showOnMap": "Show on map",
     "property.details.location": "Location",
