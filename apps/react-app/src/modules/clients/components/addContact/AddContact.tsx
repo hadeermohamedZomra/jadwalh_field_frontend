@@ -356,7 +356,7 @@ export function AddContactModal({
                     render={({ field: numberField }) => (
                       <PhoneInput
                         label={formatMessage({ id: "auth.mobileNumber" })}
-                        countryCode={codeField.value || getBrowserDialCode()}
+                        countryCode={codeField.value ?? getBrowserDialCode()}
                         onCountryCodeChange={codeField.onChange}
                         phoneNumber={numberField.value ?? ""}
                         onPhoneNumberChange={numberField.onChange}
