@@ -27,7 +27,6 @@ export function AddTagModal({ isOpen, onClose, onSave }: AddTagModalProps) {
 
     const handleSave = handleSubmit((data) => {
         onSave(data.tagTitle.trim());
-        onClose();
     });
 
     return (
@@ -52,7 +51,7 @@ export function AddTagModal({ isOpen, onClose, onSave }: AddTagModalProps) {
                 },
             ]}
         >
-            <form className="flex flex-col gap-4" onSubmit={handleSave}>
+            <div className="flex flex-col gap-4">
                 <Controller
                     name="tagTitle"
                     control={control}
@@ -69,9 +68,8 @@ export function AddTagModal({ isOpen, onClose, onSave }: AddTagModalProps) {
                                 label={intl.formatMessage({ id: "client.details.addTag.label" })}
                                 placeholder={intl.formatMessage({ id: "client.details.addTag.placeholder" })}
                                 value={field.value}
-                                change={(e: { value?: string }) =>
-                                    field.onChange((e as { value?: string })?.value ?? "")
-                                }
+                                change={(e: any) => field.onChange(e?.value ?? "")}
+                                input={(e: any) => field.onChange(e?.value ?? "")}
                                 error={!!errors.tagTitle}
                                 htmlAttributes={{ maxlength: "20" }}
                             />
@@ -85,7 +83,7 @@ export function AddTagModal({ isOpen, onClose, onSave }: AddTagModalProps) {
                         </div>
                     )}
                 />
-            </form>
+            </div>
         </Modal>
     );
 }
