@@ -113,7 +113,7 @@ export function PropertiesTabContent() {
                                 {property.title}
                             </p>
                             <p className="text-xs text-[#374151] truncate h-4.5">
-                                {[property.street_1, property.city]
+                                {[property.street_1, property.city, property.province]
                                     .filter(Boolean)
                                     .join(", ")}
                             </p>
