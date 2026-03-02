@@ -5,6 +5,8 @@ import { RouterProvider } from 'react-router-dom'
 import './index.css'
 import { router } from './routes'
 import { Providers } from './providers'
+import { registerLicense } from "@syncfusion/ej2-base";
+
 
 const storedLang = typeof window !== 'undefined' ? localStorage.getItem('lang') : null
 if (typeof document !== 'undefined' && storedLang) {
@@ -13,6 +15,11 @@ if (typeof document !== 'undefined' && storedLang) {
   document.documentElement.lang = storedLang
   document.body.dir = dir
 }
+
+registerLicense(
+  "Ngo9BigBOggjGyl/VkR+XU9Ff1RDX3xKf0x/TGpQb19xflBPallYVBYiSV9jS3hTdEdmWXZfcnZcR2lfUE91XQ==",
+);
+
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
