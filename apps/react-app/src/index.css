@@ -298,6 +298,16 @@ body[dir="ltr"] {
     font-size: 14px !important;
   }
 
+  /* Prevent iOS/mobile browser auto-zoom on input focus (requires font-size >= 16px) */
+  @media screen and (max-width: 767px) {
+    .syncfusion-input-wrapper .e-input-group .e-input,
+    .syncfusion-select-wrapper .e-input-group .e-input,
+    .syncfusion-input-wrapper input,
+    .syncfusion-select-wrapper .e-input-group input {
+      font-size: 16px !important;
+    }
+  }
+
   /* Checkbox: gap between checkbox and label */
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
     margin-right: 12px !important;
