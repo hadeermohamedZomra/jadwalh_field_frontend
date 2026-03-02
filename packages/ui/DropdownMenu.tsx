@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode } from "react"
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
 type Align = "left" | "right"
@@ -9,6 +9,7 @@ export interface DropdownMenuProps {
     align?: Align
     isRTL?: boolean
     width?: number
+    matchTriggerWidth?: boolean
     className?: string
 }
 
@@ -17,13 +18,15 @@ export function DropdownMenu({
     children,
     align,
     isRTL = false,
-    width = 200,
+    width,
+    matchTriggerWidth = false,
     className = "",
 }: DropdownMenuProps) {
     const resolvedAlign = align ?? (isRTL ? "left" : "right")
 
     const [isOpen, setIsOpen] = useState(false)
-    const [menuPos, setMenuPos] = useState({ top: 0, left: 0 })
+    const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 0 })
+    const triggerRectRef = useRef<DOMRect | null>(null)
     const triggerRef = useRef<HTMLDivElement>(null)
     const menuRef = useRef<HTMLDivElement>(null)
 
@@ -45,6 +48,21 @@ export function DropdownMenu({
             document.removeEventListener("mousedown", handleClickOutside)
     }, [isOpen])
 
+    // Runs after the menu renders but before browser paint — no visible flash.
+    useLayoutEffect(() => {
+        if (!isOpen || !menuRef.current || !triggerRectRef.current) return
+        const rect = triggerRectRef.current
+        const actualWidth = matchTriggerWidth
+            ? rect.width
+            : (width ?? menuRef.current.offsetWidth)
+        const rawLeft =
+            resolvedAlign === "left"
+                ? rect.left
+                : rect.right - actualWidth
+        const clampedLeft = Math.max(8, Math.min(rawLeft, window.innerWidth - actualWidth - 8))
+        setMenuPos({ top: rect.bottom + 4, left: clampedLeft, width: actualWidth })
+    }, [isOpen, resolvedAlign, width, matchTriggerWidth])
+
     const toggle = useCallback(() => {
         if (isOpen) {
             setIsOpen(false)
@@ -52,16 +70,10 @@ export function DropdownMenu({
         }
         const rect = triggerRef.current?.getBoundingClientRect()
         if (!rect) return
-
-        setMenuPos({
-            top: rect.bottom + 4,
-            left:
-                resolvedAlign === "left"
-                    ? rect.left
-                    : rect.right - width,
-        })
+        triggerRectRef.current = rect
+        setMenuPos({ top: rect.bottom + 4, left: rect.left, width: 0 })
         setIsOpen(true)
-    }, [isOpen, resolvedAlign, width])
+    }, [isOpen])
 
     const close = useCallback(() => setIsOpen(false), [])
 
@@ -83,7 +95,7 @@ export function DropdownMenu({
                         style={{
                             top: menuPos.top,
                             left: menuPos.left,
-                            width,
+                            width: menuPos.width || (width ?? "max-content"),
                         }}
                     >
                         {children(close)}
