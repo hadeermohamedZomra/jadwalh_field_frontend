@@ -6,6 +6,7 @@ import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import type { Note, NoteImage } from "../types";
+import { ImageLightbox } from "./ImageLightbox";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,13 @@ export function NoteModal({
         Array<{ file: File; url: string }>
     >([]);
     const [fileError, setFileError] = useState("");
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+    // Unified list for lightbox: existing first, then new
+    const allLightboxImages = [
+        ...existingImages.map((img) => ({ url: img.url })),
+        ...newImageItems.map((item) => ({ url: item.url })),
+    ];
 
     // Track the previous isOpen so we only reset on genuine open/close transitions,
     // not on unrelated re-renders (e.g. when the mutation fires and reset's ref changes).
@@ -288,18 +296,22 @@ export function NoteModal({
                             {/* Image thumbnails */}
                             {hasImages && (
                                 <div className="flex gap-2 mt-2 flex-wrap">
-                                    {existingImages.map((img) => (
+                                    {existingImages.map((img, i) => (
                                         <div key={img.id} className="relative">
-                                            <img
-                                                src={img.url}
-                                                alt={img.name}
-                                                className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-                                            />
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    removeExistingImage(img.id)
-                                                }
+                                                onClick={() => setLightboxIndex(i)}
+                                                className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
+                                            >
+                                                <img
+                                                    src={img.url}
+                                                    alt=""
+                                                    className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
+                                                />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => removeExistingImage(img.id)}
                                                 className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center cursor-pointer border-none leading-none"
                                             >
                                                 ×
@@ -308,16 +320,20 @@ export function NoteModal({
                                     ))}
                                     {newImageItems.map((item, i) => (
                                         <div key={i} className="relative">
-                                            <img
-                                                src={item.url}
-                                                alt={item.file.name}
-                                                className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-                                            />
                                             <button
                                                 type="button"
-                                                onClick={() =>
-                                                    removeNewImage(i)
-                                                }
+                                                onClick={() => setLightboxIndex(existingImages.length + i)}
+                                                className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
+                                            >
+                                                <img
+                                                    src={item.url}
+                                                    alt=""
+                                                    className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
+                                                />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => removeNewImage(i)}
                                                 className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center cursor-pointer border-none leading-none"
                                             >
                                                 ×
@@ -355,5 +371,17 @@ export function NoteModal({
         </div>
     );
 
-    return createPortal(dialog, document.body);
+    return (
+        <>
+            {createPortal(dialog, document.body)}
+            {lightboxIndex !== null && (
+                <ImageLightbox
+                    images={allLightboxImages}
+                    index={lightboxIndex}
+                    onClose={() => setLightboxIndex(null)}
+                    onChange={setLightboxIndex}
+                />
+            )}
+        </>
+    );
 }
