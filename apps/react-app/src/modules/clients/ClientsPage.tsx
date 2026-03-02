@@ -69,7 +69,7 @@ export function ClientsPage() {
         ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
         : undefined;
     return {
-      search: filters.search?.trim() || undefined,
+      search: (filters.search?.trim().length ?? 0) >= 3 ? filters.search!.trim() : undefined,
       date: filters.date || undefined,
       status: statusIds?.length ? statusIds : undefined,
     };
