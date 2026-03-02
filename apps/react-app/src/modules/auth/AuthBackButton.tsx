@@ -8,13 +8,15 @@ interface AuthBackButtonProps {
   to: string
   /** Optional class name for the wrapper */
   className?: string
+  /** Optional callback invoked before navigating */
+  onClick?: () => void
 }
 
 /**
  * Back button with arrow: left in LTR (English), right in RTL (Arabic).
  * Same bordered style as cancel/outline button. Renders on the same line as the step title, before it.
  */
-export function AuthBackButton({ to, className = '' }: AuthBackButtonProps) {
+export function AuthBackButton({ to, className = '', onClick }: AuthBackButtonProps) {
   const navigate = useNavigate()
   const { formatMessage, locale } = useIntl()
   const isRTL = locale === 'ar'
@@ -23,7 +25,7 @@ export function AuthBackButton({ to, className = '' }: AuthBackButtonProps) {
     <SyncfusionButton
       type="button"
       variant="outline"
-      onClick={() => navigate(to)}
+      onClick={() => { onClick?.(); navigate(to) }}
       className={`shrink-0 ${className}`}
       aria-label={formatMessage({ id: 'auth.back' })}
     >

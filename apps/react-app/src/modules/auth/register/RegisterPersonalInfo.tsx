@@ -143,7 +143,7 @@ export function RegisterPersonalInfo() {
     <div className="flex flex-col gap-6 w-full text-start">
       <RegisterStepper currentStep={1} />
       <div className="flex items-center gap-3">
-        <AuthBackButton to="/register" />
+        <AuthBackButton to="/register" onClick={() => dispatch(resetGoogleData())} />
         <h2 className="text-xl font-semibold text-gray-900 min-w-0">
           {formatMessage({ id: 'auth.createNewAccount' })}
         </h2>
