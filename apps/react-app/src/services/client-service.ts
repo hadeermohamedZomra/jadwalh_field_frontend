@@ -3,6 +3,7 @@ import {
   useQuery,
   useQueryClient,
   useInfiniteQuery,
+  keepPreviousData,
 } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
@@ -309,6 +310,7 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
       return current_page < last_page ? current_page + 1 : undefined;
     },
     enabled: !!getAuthTenant(),
+    placeholderData: keepPreviousData,
   });
 }
 
