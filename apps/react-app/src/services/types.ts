@@ -543,6 +543,7 @@ export interface ProfileDataApi {
   image_url: string | null
   permissions: string[]
   features_flags: Record<string, boolean>
+  provisioning_status: number
 }
 
 export interface Contact {

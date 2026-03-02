@@ -1,150 +1,179 @@
-import { useEffect, useRef, useState } from 'react'
-import { useForm, FormProvider, Controller } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
-import { useIntl } from 'react-intl'
-import { useDispatch, useSelector } from 'react-redux'
-import { useMutation } from '@tanstack/react-query'
-import { toast } from 'react-toastify'
-import { SyncfusionButton, SyncfusionSelect } from '@jadwalh-field/ui'
-import { authService } from '../../../services/auth-service'
-import type { BusinessProfilePayload } from '../../../services/types'
-import { getRegistration, setRegistrationData, resetRegistration } from '../../../store/registration.slice'
-import { getEnumsData } from '../../../store/enums.slice'
-import { RegisterStepper } from './RegisterStepper'
-import { AuthBackButton } from '../AuthBackButton'
-import { WorkspaceLoader } from '../../../components/WorkspaceLoader'
+import { useEffect, useRef, useState } from "react";
+import { useForm, FormProvider, Controller } from "react-hook-form";
+import { useNavigate } from "react-router-dom";
+import { useIntl } from "react-intl";
+import { useDispatch, useSelector } from "react-redux";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { SyncfusionButton, SyncfusionSelect } from "@jadwalh-field/ui";
+import { authService } from "../../../services/auth-service";
+import type { BusinessProfilePayload } from "../../../services/types";
+import {
+  getRegistration,
+  setRegistrationData,
+  resetRegistration,
+} from "../../../store/registration.slice";
+import { getEnumsData } from "../../../store/enums.slice";
+import { RegisterStepper } from "./RegisterStepper";
+import { AuthBackButton } from "../AuthBackButton";
+import { WorkspaceLoader } from "../../../components/WorkspaceLoader";
 
 /** Fallback when acquisition_source_enum is not yet loaded */
 const FALLBACK_REFERRAL_OPTIONS = [
-  { value: 'social_networks', label: 'Social networks' },
-  { value: 'google', label: 'Google' },
-  { value: 'friend', label: 'Friend' },
-]
+  { value: "social_networks", label: "Social networks" },
+  { value: "google", label: "Google" },
+  { value: "friend", label: "Friend" },
+];
 
 interface FormData {
-  referral_source: string
+  referral_source: string;
 }
 
-const INITIAL_WAIT_MS = 5000
-const POLL_INTERVAL_MS = 2000
-const POLL_MAX_ATTEMPTS = 15
-const POLL_RETRY_ON_FAIL = 3
-const PROVISIONING_STATUS_READY = 3
+const INITIAL_WAIT_MS = 5000;
+const POLL_INTERVAL_MS = 2000;
+const POLL_MAX_ATTEMPTS = 15;
+const POLL_RETRY_ON_FAIL = 3;
+const PROVISIONING_STATUS_READY = 3;
 
-function registrationToPayload(registration: ReturnType<typeof getRegistration>): BusinessProfilePayload {
+function registrationToPayload(
+  registration: ReturnType<typeof getRegistration>,
+): BusinessProfilePayload {
   return {
-    industry_key: registration.industryKey || '',
+    industry_key: registration.industryKey || "",
     company_name: registration.companyName,
-    website_url: registration.companyWebsite || '',
+    website_url: registration.companyWebsite || "",
     employee_count: Number(registration.companySize) || 0,
     business_years: Number(registration.yearsInBusiness) || 0,
     onboarding_goal: Number(registration.primaryGoal) || 0,
-    onboarding_focus_areas: (registration.focusAreas ?? []).map((x) => Number(x)).filter((n) => !Number.isNaN(n)),
+    onboarding_focus_areas: (registration.focusAreas ?? [])
+      .map((x) => Number(x))
+      .filter((n) => !Number.isNaN(n)),
     acquisition_source: Number(registration.referralSource) || 0,
-  }
+  };
 }
 
 export function RegisterReferral() {
-  const navigate = useNavigate()
-  const { formatMessage } = useIntl()
-  const dispatch = useDispatch()
-  const registration = useSelector(getRegistration)
-  const enumsData = useSelector(getEnumsData)
-  const [showLoader, setShowLoader] = useState(false)
-  const pollAttempts = useRef(0)
-  const pollFailCount = useRef(0)
+  const navigate = useNavigate();
+  const { formatMessage } = useIntl();
+  const dispatch = useDispatch();
+  const registration = useSelector(getRegistration);
+  const enumsData = useSelector(getEnumsData);
+  const [showLoader, setShowLoader] = useState(false);
+  const pollAttempts = useRef(0);
+  const pollFailCount = useRef(0);
+  const showLoaderPage = new URLSearchParams(window.location.search).get(
+    "showLoaderPage",
+  );
 
   useEffect(() => {
-    dispatch(setRegistrationData({ currentStep: 8 }))
-  }, [dispatch])
+    dispatch(setRegistrationData({ currentStep: 8 }));
+  }, [dispatch]);
 
-  const acquisitionSourceEnum = enumsData?.enums?.acquisition_source_enum
-  const referralOptions = (acquisitionSourceEnum?.length ? acquisitionSourceEnum : FALLBACK_REFERRAL_OPTIONS).map(
-    (item: { value: string; label: string }) => ({ value: item.value, label: item.label }),
-  )
+  const acquisitionSourceEnum = enumsData?.enums?.acquisition_source_enum;
+  const referralOptions = (
+    acquisitionSourceEnum?.length
+      ? acquisitionSourceEnum
+      : FALLBACK_REFERRAL_OPTIONS
+  ).map((item: { value: string; label: string }) => ({
+    value: item.value,
+    label: item.label,
+  }));
 
   const methods = useForm<FormData>({
-    mode: 'onChange',
-    defaultValues: { referral_source: registration.referralSource || '' },
-  })
-  const { control, handleSubmit, formState: { isValid } } = methods
+    mode: "onChange",
+    defaultValues: { referral_source: registration.referralSource || "" },
+  });
+  const {
+    control,
+    handleSubmit,
+    formState: { isValid },
+  } = methods;
 
   const { mutateAsync: submitProfile, isPending } = useMutation({
-    mutationFn: (payload: BusinessProfilePayload) => authService.submitBusinessProfile(payload),
+    mutationFn: (payload: BusinessProfilePayload) =>
+      authService.submitBusinessProfile(payload),
     onSuccess: () => {
-      setShowLoader(true)
-      pollAttempts.current = 0
-      pollFailCount.current = 0
+      setShowLoader(true);
+      pollAttempts.current = 0;
+      pollFailCount.current = 0;
     },
     onError: (err: unknown) => {
-      const e = err as Error & { response?: { data?: { message?: string; error?: string } } }
+      const e = err as Error & {
+        response?: { data?: { message?: string; error?: string } };
+      };
       const msg =
         e?.response?.data?.message ??
         e?.response?.data?.error ??
         e?.message ??
-        formatMessage({ id: 'auth.errorGeneric' })
-      toast.error(msg)
+        formatMessage({ id: "auth.errorGeneric" });
+      toast.error(msg);
     },
-  })
+  });
 
   const onSubmit = (data: FormData) => {
-    const referralSource = data.referral_source || 'other'
-    dispatch(setRegistrationData({ referralSource }))
-    const payload = registrationToPayload({ ...registration, referralSource })
-    submitProfile(payload)
-  }
+    const referralSource = data.referral_source || "other";
+    dispatch(setRegistrationData({ referralSource }));
+    const payload = registrationToPayload({ ...registration, referralSource });
+    submitProfile(payload);
+  };
 
   useEffect(() => {
-    if (!showLoader) return
+    if (showLoaderPage === "true") {
+      setShowLoader(true);
+    }
+  }, [showLoaderPage]);
 
-    let cancelled = false
-    let initialTimeoutId: ReturnType<typeof setTimeout>
-    let pollTimeoutId: ReturnType<typeof setTimeout>
+  useEffect(() => {
+    if (!showLoader) return;
+
+    let cancelled = false;
+    let initialTimeoutId: ReturnType<typeof setTimeout>;
+    let pollTimeoutId: ReturnType<typeof setTimeout>;
 
     const poll = async () => {
-      if (cancelled) return
+      if (cancelled) return;
       try {
-        const result = await authService.checkProvisioningStatus()
-        if (cancelled) return
+        const result = await authService.checkProvisioningStatus();
+        if (cancelled) return;
         if (result.provisioning_status === PROVISIONING_STATUS_READY) {
-          dispatch(resetRegistration())
-          navigate('/', { replace: true })
-          return
+          dispatch(resetRegistration());
+          navigate("/", { replace: true });
+          return;
         }
       } catch {
-        if (cancelled) return
-        pollFailCount.current += 1
+        if (cancelled) return;
+        pollFailCount.current += 1;
         if (pollFailCount.current >= POLL_RETRY_ON_FAIL) {
-          setShowLoader(false)
-          toast.error(formatMessage({ id: 'auth.errorGeneric' }))
-          return
+          setShowLoader(false);
+          toast.error(formatMessage({ id: "auth.errorGeneric" }));
+          return;
         }
       }
-      pollAttempts.current += 1
+      pollAttempts.current += 1;
       if (pollAttempts.current >= POLL_MAX_ATTEMPTS) {
-        setShowLoader(false)
-        toast.error(formatMessage({ id: 'auth.errorGeneric' }))
-        return
+        setShowLoader(false);
+        toast.error(formatMessage({ id: "auth.errorGeneric" }));
+        return;
       }
-      pollTimeoutId = setTimeout(poll, POLL_INTERVAL_MS)
-    }
+      pollTimeoutId = setTimeout(poll, POLL_INTERVAL_MS);
+    };
 
     const startPolling = () => {
-      if (cancelled) return
-      poll()
-    }
+      if (cancelled) return;
+      poll();
+    };
 
-    initialTimeoutId = setTimeout(startPolling, INITIAL_WAIT_MS)
+    initialTimeoutId = setTimeout(startPolling, INITIAL_WAIT_MS);
 
     return () => {
-      cancelled = true
-      clearTimeout(initialTimeoutId)
-      clearTimeout(pollTimeoutId)
-    }
-  }, [showLoader, dispatch, navigate, formatMessage])
+      cancelled = true;
+      clearTimeout(initialTimeoutId);
+      clearTimeout(pollTimeoutId);
+    };
+  }, [showLoader, dispatch, navigate, formatMessage]);
 
-  if (showLoader) {
-    return <WorkspaceLoader />
+  if (showLoader || showLoaderPage === "true") {
+    return <WorkspaceLoader />;
   }
 
   return (
@@ -153,11 +182,11 @@ export function RegisterReferral() {
       <div className="flex items-center gap-3">
         <AuthBackButton to="/register/focus" />
         <h2 className="text-xl font-semibold text-gray-900 min-w-0">
-          {formatMessage({ id: 'auth.referralTitle' })}
+          {formatMessage({ id: "auth.referralTitle" })}
         </h2>
       </div>
       <p className="text-sm text-gray-600">
-        {formatMessage({ id: 'auth.referralDescription' })}
+        {formatMessage({ id: "auth.referralDescription" })}
       </p>
 
       <FormProvider {...methods}>
@@ -165,14 +194,16 @@ export function RegisterReferral() {
           <Controller
             name="referral_source"
             control={control}
-            rules={{ required: formatMessage({ id: 'auth.referralRequired' }) }}
+            rules={{ required: formatMessage({ id: "auth.referralRequired" }) }}
             render={({ field }) => (
               <SyncfusionSelect
                 dataSource={referralOptions}
-                fields={{ text: 'label', value: 'value' }}
+                fields={{ text: "label", value: "value" }}
                 value={field.value}
-                change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
-                placeholder={formatMessage({ id: 'auth.howDidYouHear' })}
+                change={(e: { value?: string }) =>
+                  field.onChange((e as { value?: string })?.value ?? "")
+                }
+                placeholder={formatMessage({ id: "auth.howDidYouHear" })}
               />
             )}
           />
@@ -183,10 +214,12 @@ export function RegisterReferral() {
             style={{ minWidth: 120 }}
             disabled={!isValid || isPending}
           >
-            {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.finish' })}
+            {isPending
+              ? formatMessage({ id: "auth.sendingCode" })
+              : formatMessage({ id: "auth.finish" })}
           </SyncfusionButton>
         </form>
       </FormProvider>
     </div>
-  )
+  );
 }

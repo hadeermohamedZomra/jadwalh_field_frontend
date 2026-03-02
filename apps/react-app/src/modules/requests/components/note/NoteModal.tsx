@@ -81,27 +81,27 @@ export default function NoteModal({
   const [uploadProgress, setUploadProgress] = useState<UploadProgressMap>({});
   const uploadTimerRef = useRef<number | null>(null);
 
-//   useEffect(() => {
-//     if (isOpen) {
-//       setIsAddNoteOpen(true);
-//       reset({ content: editNote?.content ?? "" });
-//       setExistingImages(editNote?.images ?? []);
-//       setFileError("");
-//       setRejectedFiles([]);
-//       setUploadProgress({});
-//     } else {
-//       setIsAddNoteOpen(false);
-//       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-//       objectUrlsRef.current = [];
-//       setNewImageItems([]);
-//       setRejectedFiles([]);
-//       setUploadProgress({});
-//       if (uploadTimerRef.current) {
-//         window.clearInterval(uploadTimerRef.current);
-//         uploadTimerRef.current = null;
-//       }
-//     }
-//   }, [editNote, isOpen, reset]);
+  //   useEffect(() => {
+  //     if (isOpen) {
+  //       setIsAddNoteOpen(true);
+  //       reset({ content: editNote?.content ?? "" });
+  //       setExistingImages(editNote?.images ?? []);
+  //       setFileError("");
+  //       setRejectedFiles([]);
+  //       setUploadProgress({});
+  //     } else {
+  //       setIsAddNoteOpen(false);
+  //       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+  //       objectUrlsRef.current = [];
+  //       setNewImageItems([]);
+  //       setRejectedFiles([]);
+  //       setUploadProgress({});
+  //       if (uploadTimerRef.current) {
+  //         window.clearInterval(uploadTimerRef.current);
+  //         uploadTimerRef.current = null;
+  //       }
+  //     }
+  //   }, [editNote, isOpen, reset]);
 
   useEffect(() => {
     return () => {

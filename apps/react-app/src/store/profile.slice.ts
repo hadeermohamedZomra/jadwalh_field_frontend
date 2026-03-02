@@ -9,6 +9,7 @@ const initialState: ProfileDataApi = {
   image_url: '',
   permissions: [],
   features_flags: {} as Record<string, boolean>,
+  provisioning_status: 0 as number,
 };
 
 const profileSlice = createSlice({
