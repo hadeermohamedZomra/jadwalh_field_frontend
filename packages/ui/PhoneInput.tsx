@@ -3,7 +3,7 @@ import { SyncfusionInput } from "./SyncfusionInput";
 import { SyncfusionSelect, type SelectOption } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
 import { useCountries } from "@/services/auth-service";
-import { getBrowserDialCode } from "@jadwalh-field/utils";
+import { getBrowserDialCode, getBrowserRegion } from "@jadwalh-field/utils";
 import ReactCountryFlag from 'react-country-flag';
 
 function toPlusCode(raw: string | number | null | undefined): string {
@@ -91,8 +91,9 @@ export function PhoneInput({
   // Track the selected country by alpha-2 internally.
   // A ref mirrors state so the effect can read the latest value without
   // adding it to deps (which would cause re-sync after every user selection).
-  const [selectedAlpha2, setSelectedAlpha2] = useState<string>('');
-  const selectedAlpha2Ref = useRef('');
+  const browserAlpha2 = getBrowserRegion('').toUpperCase();
+  const [selectedAlpha2, setSelectedAlpha2] = useState<string>(browserAlpha2);
+  const selectedAlpha2Ref = useRef(browserAlpha2);
 
   useEffect(() => {
     if (!countriesList?.length) return;
