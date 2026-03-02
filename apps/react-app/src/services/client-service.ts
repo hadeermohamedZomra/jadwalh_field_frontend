@@ -647,6 +647,7 @@ export function useGetPropertyAddresses(clientId: number | null, search?: string
     queryKey: ["property-addresses", clientId, searchParam],
     queryFn: () => clientService.getPropertyAddresses(clientId!, searchParam ? { search: searchParam } : undefined),
     enabled: !!clientId && !!getAuthTenant(),
+    placeholderData: keepPreviousData,
   });
 }
 
