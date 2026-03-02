@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
-import { SidePanel, DropdownMenu } from "@jadwalh-field/ui";
+import { SidePanel, DropdownMenu, Modal } from "@jadwalh-field/ui";
 import type { Contact } from "../types";
 
 interface ContactCardProps {
@@ -72,27 +73,63 @@ interface ContactsPanelProps {
 
 export function ContactsPanel({ contacts, onAdd, onEdit, onDelete }: ContactsPanelProps) {
     const intl = useIntl();
+    const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+    const handleDeleteConfirm = () => {
+        if (!pendingDeleteId) return;
+        onDelete?.(pendingDeleteId);
+        setPendingDeleteId(null);
+    };
 
     return (
-        <SidePanel
-            title={intl.formatMessage({ id: "client.details.contacts" })}
-            addLabel={intl.formatMessage({ id: "client.details.add" })}
-            onAdd={onAdd}
-        >
-            {contacts.length === 0 ? (
-                <p className="text-sm text-[#6B7280] text-center py-2">
-                    {intl.formatMessage({ id: "property.details.noContacts" })}
-                </p>
-            ) : (
-                contacts.map((contact) => (
-                    <ContactCard
-                        key={contact.id}
-                        contact={contact}
-                        onEdit={onEdit}
-                        onDelete={onDelete}
-                    />
-                ))
+        <>
+            <SidePanel
+                title={intl.formatMessage({ id: "client.details.contacts" })}
+                addLabel={intl.formatMessage({ id: "client.details.add" })}
+                onAdd={onAdd}
+            >
+                {contacts.length === 0 ? (
+                    <p className="text-sm text-[#6B7280] text-center py-2">
+                        {intl.formatMessage({ id: "property.details.noContacts" })}
+                    </p>
+                ) : (
+                    contacts.map((contact) => (
+                        <ContactCard
+                            key={contact.id}
+                            contact={contact}
+                            onEdit={onEdit}
+                            onDelete={(id) => setPendingDeleteId(id)}
+                        />
+                    ))
+                )}
+            </SidePanel>
+
+            {pendingDeleteId && (
+                <Modal
+                    isOpen={!!pendingDeleteId}
+                    onClose={() => setPendingDeleteId(null)}
+                    maxWidth="400px"
+                    buttons={[
+                        {
+                            click: () => setPendingDeleteId(null),
+                            buttonModel: {
+                                content: intl.formatMessage({ id: "client.details.notes.deleteNo" }),
+                            },
+                        },
+                        {
+                            click: handleDeleteConfirm,
+                            buttonModel: {
+                                isPrimary: true,
+                                content: intl.formatMessage({ id: "client.details.notes.deleteYes" }),
+                            },
+                        },
+                    ]}
+                >
+                    <p className="text-sm text-label">
+                        {intl.formatMessage({ id: "addClient.deleteContactMessage" })}
+                    </p>
+                </Modal>
             )}
-        </SidePanel>
+        </>
     );
 }

@@ -624,6 +624,7 @@
   "editClient.clientUpdatedSuccess": "تم تحديث العميل بنجاح",
   "addContact.contactAddedSuccess": "تمت إضافة جهة الاتصال بنجاح",
   "editContact.contactUpdatedSuccess": "تم تحديث جهة الاتصال بنجاح",
+  "deleteContact.contactDeletedSuccess": "تم حذف جهة الاتصال بنجاح",
   "addPropertyAddress.propertyAddressAddedSuccess": "تمت إضافة عنوان العقار بنجاح",
   "editPropertyAddress.propertyAddressUpdatedSuccess": "تم تحديث عنوان العقار بنجاح",
   "addClient.addressTitleFallback": "عنوان العنوان",
