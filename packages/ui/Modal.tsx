@@ -236,6 +236,7 @@ export function Modal({
           padding-top: 0px !important;
           max-height: 70vh !important;
           overflow-y: auto !important;
+          pointer-events: auto !important;
         }
           .e-dialog .e-footer-content {
             text-align: ${!isRTL ? 'right' : 'left'} !important;

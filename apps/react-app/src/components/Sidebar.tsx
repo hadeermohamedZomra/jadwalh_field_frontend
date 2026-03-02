@@ -37,8 +37,6 @@ interface NavItemConfig {
   }>;
 }
 
-
-
 interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
@@ -68,7 +66,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.requests",
       icon: <HiOutlineInboxArrowDown color="#0D2B46" />,
       path: "/requests",
-      visible: isFeatureEnabled("requests"),
+      visible: true || isFeatureEnabled("requests"),
     },
     {
       id: "jobs",
