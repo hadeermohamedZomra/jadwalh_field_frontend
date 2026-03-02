@@ -10,6 +10,7 @@
     "@syncfusion/ej2-react-calendars": "32.1.25",
     "@syncfusion/ej2-react-dropdowns": "32.1.25",
     "@syncfusion/ej2-react-inputs": "32.1.24",
+    "@syncfusion/ej2-react-popups": "32.1.25",
     "react-icons": "^5.5.0"
   },
   "devDependencies": {
