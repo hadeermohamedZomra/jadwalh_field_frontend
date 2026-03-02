@@ -178,10 +178,10 @@ export const clientService = {
     return data;
   },
 
-  async getPropertyAddresses(clientId: number) {
+  async getPropertyAddresses(clientId: number, params?: { search?: string }) {
     const { data } = await instance.get<
       { data?: PropertyAddressApi[] } | PropertyAddressApi[]
-    >(`${clientsUrl()}/${clientId}/addresses`);
+    >(`${clientsUrl()}/${clientId}/addresses`, { params });
     let list: PropertyAddressApi[] | undefined;
     if (Array.isArray(data)) {
       const first = data[0] as unknown;
@@ -639,10 +639,11 @@ export function useEditPropertyAddress(
   });
 }
 
-export function useGetPropertyAddresses(clientId: number | null) {
+export function useGetPropertyAddresses(clientId: number | null, search?: string) {
+  const searchParam = search && search.trim().length >= 3 ? search.trim() : undefined;
   return useQuery({
-    queryKey: ["property-addresses", clientId],
-    queryFn: () => clientService.getPropertyAddresses(clientId!),
+    queryKey: ["property-addresses", clientId, searchParam],
+    queryFn: () => clientService.getPropertyAddresses(clientId!, searchParam ? { search: searchParam } : undefined),
     enabled: !!clientId && !!getAuthTenant(),
   });
 }
