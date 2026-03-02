@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { OtpInputComponent } from "@syncfusion/ej2-react-inputs";
 
 export interface SyncfusionOtpInputProps {
@@ -34,10 +35,19 @@ export function SyncfusionOtpInput({
   error = false,
   onFocus,
 }: SyncfusionOtpInputProps) {
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const ariaLabels = Array.from({ length }, (_, i) => `${ariaLabel} ${i + 1}`);
+
+  useEffect(() => {
+    wrapperRef.current?.querySelectorAll<HTMLInputElement>("input").forEach((input) => {
+      input.setAttribute("inputmode", "numeric");
+      input.setAttribute("pattern", "[0-9]*");
+    });
+  }, []);
 
   return (
     <div
+      ref={wrapperRef}
       className={`syncfusion-otp-wrapper flex flex-col gap-1  ${error ? "syncfusion-otp-has-error" : ""} ${className}`}
       dir="ltr"
     >
