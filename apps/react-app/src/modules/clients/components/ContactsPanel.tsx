@@ -55,7 +55,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
                         <button
                             type="button"
                             onClick={() => { onDelete?.(contact.id); close(); }}
-                            className="w-full text-start px-3 py-1.5 text-sm text-red-500 hover:bg-red-50 bg-transparent border-none cursor-pointer"
+                            className="w-full text-start px-3 py-1.5 text-sm text-[#374151]  bg-transparent border-none cursor-pointer"
                         >
                             {intl.formatMessage({ id: "client.details.notes.delete" })}
                         </button>

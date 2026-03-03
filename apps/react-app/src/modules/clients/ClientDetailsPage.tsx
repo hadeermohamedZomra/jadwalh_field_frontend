@@ -36,7 +36,7 @@ export function ClientDetailsPage() {
     id: String(c.id),
     name: [c.first_name, c.last_name].filter(Boolean).join(' '),
     phone: `+${c.phone_country_code}${c.phone_national_number}`,
-    title: c.title_value || undefined,
+    title: c.title_key !== 0 ? c.title_value : undefined,
   }))
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote)
 
@@ -70,7 +70,7 @@ export function ClientDetailsPage() {
   const editingContactValues = editingContact
     ? mapClientContactApiToPayload({
         ...editingContact,
-        title: editingContact.title ?? 0,
+        title: editingContact.title_key ?? 0,
         role: '',
         email: '',
         outstanding_quote_follow_ups: 0,

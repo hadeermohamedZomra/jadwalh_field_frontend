@@ -154,7 +154,7 @@ export function AddContactModal({
         ]}
       >
         <form className="flex flex-col gap-4" onSubmit={handleSave}>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-col gap-2 md:flex-row">
             <Controller
               name="title"
               control={control}
@@ -206,7 +206,7 @@ export function AddContactModal({
                 </div>
               )}
             />
-            <div className="flex w-full gap-2">
+            <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-2">
               <Controller
                 name="first_name"
                 control={control}
@@ -219,8 +219,8 @@ export function AddContactModal({
                     message: formatMessage({ id: "validation.alphaOnly" }),
                   },
                 }}
-                render={({ field }) => (
-                  <div className="flex flex-col gap-1">
+render={({ field }) => (
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <SyncfusionInput
                       label={formatMessage({
                         id: "clients.addContact.firstName",
@@ -257,8 +257,8 @@ export function AddContactModal({
                     message: formatMessage({ id: "validation.alphaOnly" }),
                   },
                 }}
-                render={({ field }) => (
-                  <div className="flex flex-col gap-1">
+render={({ field }) => (
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <SyncfusionInput
                       label={formatMessage({
                         id: "clients.addContact.lastName",
