@@ -200,6 +200,7 @@
     "auth.enterOTPText": "We sent a code to {email}",
     "auth.resendCodeText": "Didn't receive the code?",
     "auth.resendCodeLink": "Resend code",
+    "auth.resendCodeCompleted": "The code has been sent successfully",
     "auth.invalidOTP": "Please enter a valid 3-digit code",
     "auth.otpRequired": "Please enter the verification code we sent to your email",
     "auth.otpInvalid": "The code should be 3 digits. Please check and try again",
