@@ -40,11 +40,13 @@ export function Header({
   const { data: profileData } = useGetProfileData();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const profile = useSelector(getProfileData);
 
   useEffect(() => {
     if (profileData) {
       dispatch(setProfile(profileData));
+      if (profileData.provisioning_status !== 3) {
+        navigate("/register/referral?showLoaderPage=true");
+      }
     }
   }, [profileData]);
 

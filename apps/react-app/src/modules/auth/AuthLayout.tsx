@@ -59,7 +59,7 @@ export function AuthLayout() {
                   </button>
                 }
                 isRTL={isRTL}
-                width={108}
+                matchTriggerWidth
               >
                 {(close) => (
                   <button

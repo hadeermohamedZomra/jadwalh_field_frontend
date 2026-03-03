@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
+import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlineEllipsisVertical } from "react-icons/hi2";
 import { FiCalendar, FiFileText } from "react-icons/fi";
 import {
   SyncfusionButton,
@@ -11,8 +11,10 @@ import {
   SyncfusionSelect,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
+import NoteModal from "./note/NoteModal";
 import { ErrorMessage } from "@hookform/error-message";
 import { useLayout } from "@/contexts/LayoutContext";
+import type { NoteFormData, RequestNote } from "./note/NoteModal";
 
 const MAX_IMAGES = 3;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
@@ -48,7 +50,11 @@ export function AddRequestForm() {
   const navigate = useNavigate();
   const { setHideSidebar } = useLayout();
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const noteObjectUrlsRef = useRef<string[]>([]);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [editNote, setEditNote] = useState<RequestNote | null>(null);
+  const [notes, setNotes] = useState<RequestNote[]>([]);
+  const [openNoteMenuId, setOpenNoteMenuId] = useState<string | null>(null);
   const [imageFiles, setImageFiles] = useState<Array<{ file: File; url: string }>>([]);
   const [fileError, setFileError] = useState("");
   const objectUrlsRef = useRef<string[]>([]);
@@ -80,8 +86,50 @@ export function AddRequestForm() {
   useEffect(() => {
     return () => {
       objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      noteObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
   }, []);
+
+  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
+    const imageUrls: { id: string; url: string; name: string }[] = [
+      ...data.existingImages,
+      ...data.newImageItems.map((item, i) => {
+        const url = URL.createObjectURL(item.file);
+        noteObjectUrlsRef.current.push(url);
+        return { id: `new-${noteId ?? "add"}-${i}`, url, name: item.file.name };
+      }),
+    ];
+    const note: RequestNote = {
+      id: noteId ?? crypto.randomUUID(),
+      content: data.content.trim(),
+      images: imageUrls.length > 0 ? imageUrls : undefined,
+    };
+    if (noteId) {
+      setNotes((prev) => prev.map((n) => (n.id === noteId ? note : n)));
+    } else {
+      setNotes((prev) => [...prev, note]);
+    }
+    setEditNote(null);
+    setIsNoteModalOpen(false);
+  };
+
+  const handleNoteEdit = (note: RequestNote) => {
+    setEditNote(note);
+    setIsNoteModalOpen(true);
+  };
+
+  const handleNoteDelete = (id: string) => {
+    const note = notes.find((n) => n.id === id);
+    if (note?.images) {
+      note.images.forEach((img) => {
+        if (img.url.startsWith("blob:")) {
+          URL.revokeObjectURL(img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter((u) => u !== img.url);
+        }
+      });
+    }
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+  };
 
   const addFiles = (files: File[]) => {
     const imageFilesList = files.filter((f) => f.type.startsWith("image/"));
@@ -184,18 +232,15 @@ export function AddRequestForm() {
               </SyncfusionButton>
               <SyncfusionButton
                 variant="primary"
-                onClick={handleSubmit(onSubmit)}
+                onClick={(e: unknown) => handleSubmit(onSubmit)(e as React.BaseSyntheticEvent)}
               >
                 {formatMessage({ id: "addRequest.saveRequest" })}
               </SyncfusionButton>
-            </div>
+            </div>  
           </div>
         </div>
 
-        <form
-          className="flex flex-col gap-5 pb-10"
-          onSubmit={handleSubmit(onSubmit)}
-        >
+        <form className="flex flex-col gap-5 pb-10" onSubmit={handleSubmit(onSubmit)}>
           {/* Request details */}
           <div
             className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
@@ -285,7 +330,7 @@ export function AddRequestForm() {
                   id="request-registered-at"
                   label={formatMessage({ id: "addRequest.registeredAt" })}
                   value={registeredAt}
-                  enabled={false}
+                  disabled={false}
                 />
               </div>
             </div>
@@ -400,7 +445,14 @@ export function AddRequestForm() {
               <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
                 {formatMessage({ id: "addRequest.visitsHint" })}
               </p>
-              <SyncfusionButton type="button" variant="primary">
+              <SyncfusionButton
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  setEditNote(null);
+                  setIsNoteModalOpen(true);
+                }}
+              >
                 <span className="flex items-center gap-2">
                   <span>+</span>
                   {formatMessage({ id: "addRequest.addVisit" })}
@@ -418,21 +470,137 @@ export function AddRequestForm() {
                 {formatMessage({ id: "addRequest.notes" })}
               </h2>
             </div>
-            <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
-              <FiFileText className="w-10 h-10 text-[var(--color-text-muted)]" />
-              <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
-                {formatMessage({ id: "addRequest.notesHint" })}
-              </p>
-              <SyncfusionButton type="button" variant="primary">
-                <span className="flex items-center gap-2">
-                  <span>+</span>
-                  {formatMessage({ id: "addRequest.addNote" })}
-                </span>
-              </SyncfusionButton>
-            </div>
+            {notes.length === 0 ? (
+              /* State 1: No notes - empty state */
+              <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
+                <FiFileText className="w-10 h-10 text-[var(--color-text-muted)]" />
+                <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
+                  {formatMessage({ id: "addRequest.notesHint" })}
+                </p>
+                <SyncfusionButton
+                  type="button"
+                  variant="primary"
+                  onClick={() => {
+                    setEditNote(null);
+                    setIsNoteModalOpen(true);
+                  }}
+                >
+                  <span className="flex items-center gap-2">
+                    <span>+</span>
+                    {formatMessage({ id: "addRequest.addNote" })}
+                  </span>
+                </SyncfusionButton>
+              </div>
+            ) : (
+              /* State 2: Notes exist - card layout matching design */
+              <div className="p-4 flex flex-col gap-4">
+                <ul className="flex flex-col gap-3 list-none m-0 p-0">
+                  {notes.map((note) => (
+                    <li
+                      key={note.id}
+                      className="flex items-start justify-between gap-3 p-4 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] shadow-sm"
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-[var(--color-text-primary)] leading-relaxed">
+                          {note.content}
+                        </p>
+                        {note.images && note.images.length > 0 && (
+                          <div className="flex gap-2 mt-3 flex-wrap">
+                            {note.images.map((img) => (
+                              <div
+                                key={img.id}
+                                className="w-14 h-14 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] overflow-hidden flex-shrink-0"
+                              >
+                                {img.url.startsWith("blob:") || img.url.startsWith("http") ? (
+                                  <img
+                                    src={img.url}
+                                    alt={img.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <FiFileText className="w-6 h-6 text-[var(--color-text-muted)]" />
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="relative flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenNoteMenuId((prev) => (prev === note.id ? null : note.id))
+                          }
+                          className="p-1.5 rounded hover:bg-[#E5E7EB] text-[var(--color-text-secondary)]"
+                          aria-label={formatMessage({ id: "addRequest.addNote" })}
+                        >
+                          <HiOutlineEllipsisVertical className="w-4 h-4" />
+                        </button>
+                        {openNoteMenuId === note.id && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-10"
+                              onClick={() => setOpenNoteMenuId(null)}
+                              aria-hidden="true"
+                            />
+                            <div
+                              className="absolute end-0 top-full mt-1 z-20 min-w-[120px] py-1 rounded-md border border-[#E5E7EB] bg-white shadow-lg"
+                              role="menu"
+                            >
+                              <button
+                                type="button"
+                                className="w-full px-3 py-2 text-left text-sm text-[var(--color-text-primary)] hover:bg-[#F9FAFB]"
+                                onClick={() => {
+                                  handleNoteEdit(note);
+                                  setOpenNoteMenuId(null);
+                                }}
+                              >
+                                {formatMessage({ id: "client.details.notes.edit" })}
+                              </button>
+                              <button
+                                type="button"
+                                className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                                onClick={() => {
+                                  handleNoteDelete(note.id);
+                                  setOpenNoteMenuId(null);
+                                }}
+                              >
+                                {formatMessage({ id: "client.details.notes.delete" })}
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditNote(null);
+                    setIsNoteModalOpen(true);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] text-sm font-medium text-[var(--color-text-primary)] hover:bg-[#E5E7EB] transition-colors"
+                >
+                  <span className="text-base leading-none">+</span>
+                  {formatMessage({ id: "addRequest.addNewNote" })}
+                </button>
+              </div>
+            )}
           </div>
         </form>
       </div>
+      <NoteModal
+        isOpen={isNoteModalOpen}
+        editNote={editNote}
+        onClose={() => {
+          setEditNote(null);
+          setIsNoteModalOpen(false);
+        }}
+        onSave={handleNoteSave}
+      />
     </div>
   );
 }
