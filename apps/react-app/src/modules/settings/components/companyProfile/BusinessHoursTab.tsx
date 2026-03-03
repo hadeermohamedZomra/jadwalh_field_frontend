@@ -293,7 +293,8 @@ export function BusinessHoursTab() {
             style={{
               backgroundColor: 'white',
               borderRadius: '6px',
-              padding: '10px 20px',
+              height: '30px',
+              padding: '0 20px',
               fontSize: '14px',
               width: '100%',
               color: '#374151',
