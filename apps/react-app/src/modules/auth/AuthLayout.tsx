@@ -1,6 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { useEffect } from "react";
 import Cookies from "js-cookie";
+import { useQueryClient } from "@tanstack/react-query";
 import { COOKIES_KEYS } from "@/constants/globalConstants";
 import { useDispatch, useSelector } from "react-redux";
 import { getLangState, setLang } from "@/store/lang.slice";
@@ -14,6 +15,7 @@ import { DropdownMenu } from "@jadwalh-field/ui";
 export function AuthLayout() {
   const getLangSelected = Cookies.get(COOKIES_KEYS.Language);
   const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const { lang } = useSelector(getLangState);
   const isRTL = lang === "ar";
 
@@ -44,14 +46,36 @@ export function AuthLayout() {
                     {isRTL ? (
                       <>
                         <span aria-hidden>{currentLabel}</span>
-                        <svg className="h-4 w-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        <svg
+                          className="h-4 w-4 text-gray-500 shrink-0"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 9l-7 7-7-7"
+                          />
                         </svg>
                       </>
                     ) : (
                       <>
-                        <svg className="h-4 w-4 text-gray-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                        <svg
+                          className="h-4 w-4 text-gray-500 shrink-0"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                          aria-hidden
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M19 9l-7 7-7-7"
+                          />
                         </svg>
                         <span aria-hidden>{currentLabel}</span>
                       </>
@@ -65,7 +89,10 @@ export function AuthLayout() {
                   <button
                     type="button"
                     onClick={() => {
+                      localStorage.setItem('lang', otherLang);
+                      Cookies.set(COOKIES_KEYS.Language, otherLang, { sameSite: 'Lax' });
                       dispatch(setLang({ lang: otherLang }));
+                      queryClient.invalidateQueries();
                       close();
                     }}
                     className={`w-full cursor-pointer py-2.5 px-3 text-sm text-[#111827] hover:bg-gray-100 transition-colors whitespace-nowrap ${isRTL ? "text-right" : "text-left"}`}

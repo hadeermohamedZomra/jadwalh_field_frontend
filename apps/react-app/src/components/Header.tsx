@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import Cookies from "js-cookie";
+import { COOKIES_KEYS } from "@/constants/globalConstants";
 import { FiSearch } from "react-icons/fi";
 import { RxAvatar } from "react-icons/rx";
 import { HiOutlineMenu } from "react-icons/hi";
@@ -6,6 +8,7 @@ import { GoBell } from "react-icons/go";
 import { BsInfoCircle } from "react-icons/bs";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
+import { useQueryClient } from "@tanstack/react-query";
 import { useDispatch, useSelector } from "react-redux";
 import { getLangState, setLang } from "@/store/lang.slice";
 import { DropdownMenu } from "@jadwalh-field/ui";
@@ -34,6 +37,7 @@ export function Header({
   const [searchQuery, setSearchQuery] = useState("");
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const { lang } = useSelector(getLangState);
   const isRTL = intl.locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1024px)");
@@ -199,7 +203,11 @@ export function Header({
 
                 <button
                   onClick={() => {
-                    dispatch(setLang({ lang: lang === "en" ? "ar" : "en" }));
+                    const newLang = lang === "en" ? "ar" : "en";
+                    localStorage.setItem('lang', newLang);
+                    Cookies.set(COOKIES_KEYS.Language, newLang, { sameSite: 'Lax' });
+                    dispatch(setLang({ lang: newLang }));
+                    queryClient.invalidateQueries();
                     close();
                   }}
                   className="w-full cursor-pointer py-2 text-left text-sm text-[#111827] hover:bg-white transition-colors"

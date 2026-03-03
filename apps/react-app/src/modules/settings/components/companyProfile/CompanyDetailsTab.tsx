@@ -241,7 +241,7 @@ export function CompanyDetailsTab({
               }}
               render={({ field }) => (
                 <SyncfusionInput
-                  type="email"
+                  type="text"
                   label={formatMessage({ id: "settings.email" })}
                   placeholder={formatMessage({
                     id: "settings.emailPlaceholder",
@@ -315,9 +315,10 @@ export function CompanyDetailsTab({
                   })}
                   label={formatMessage({ id: "settings.street1" })}
                   value={field.value}
-                  change={(e: { value?: string }) =>
-                    field.onChange((e as { value?: string })?.value ?? "")
-                  }
+                  change={(e: { value?: string }) => {
+                    field.onChange((e as { value?: string })?.value ?? "");
+                    clearErrors("street_1");
+                  }}
                   focus={() => clearErrors("street_1")}
                   error={!!formErrors.street_1}
                 />
@@ -353,9 +354,10 @@ export function CompanyDetailsTab({
                     })}
                     label={formatMessage({ id: "settings.city" })}
                     value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
+                    change={(e: { value?: string }) => {
+                      field.onChange((e as { value?: string })?.value ?? "");
+                      clearErrors("city");
+                    }}
                     focus={() => clearErrors("city")}
                     error={!!formErrors.city}
                   />
@@ -390,9 +392,10 @@ export function CompanyDetailsTab({
                     })}
                     label={formatMessage({ id: "settings.province" })}
                     value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
+                    change={(e: { value?: string }) => {
+                      field.onChange((e as { value?: string })?.value ?? "");
+                      clearErrors("province");
+                    }}
                     focus={() => clearErrors("province")}
                     error={!!formErrors.province}
                   />
@@ -426,6 +429,7 @@ export function CompanyDetailsTab({
                         const val = (e as { value?: string })?.value ?? "";
                         field.onChange(val);
                         onShortAddressValidChange?.(null);
+                        clearErrors("short_address");
                       }}
                       focus={() => clearErrors("short_address")}
                       error={!!formErrors.short_address}
