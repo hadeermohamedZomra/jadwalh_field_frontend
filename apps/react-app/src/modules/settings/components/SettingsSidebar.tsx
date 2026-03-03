@@ -37,31 +37,31 @@ export function SettingsSidebar() {
         {
           id: "company-settings",
           labelKey: "settings.sidebar.companySettings",
-          icon: <HiOutlineBuildingOffice2 size={20} />,
+          icon: <HiOutlineBuildingOffice2 size={16} />,
           visible: true,
         },
         {
           id: "business-profile",
           labelKey: "settings.sidebar.businessProfile",
-          icon: <HiOutlineDesktopComputer size={20} />,
+          icon: <HiOutlineDesktopComputer size={16} />,
           visible: isFeatureEnabled("business-profile"),
         },
         {
           id: "products-services",
           labelKey: "settings.sidebar.productsServices",
-          icon: <HiOutlineSquaresPlus size={20} />,
+          icon: <HiOutlineSquaresPlus size={16} />,
           visible: isFeatureEnabled("products-services"),
         },
         {
           id: "custom-fields",
           labelKey: "settings.sidebar.customFields",
-          icon: <HiOutlineCommandLine size={20} />,
+          icon: <HiOutlineCommandLine size={16} />,
           visible: isFeatureEnabled("custom-fields"),
         },
         {
           id: "automations",
           labelKey: "settings.sidebar.automations",
-          icon: <HiArrowPath size={20} />,
+          icon: <HiArrowPath size={16} />,
           visible: isFeatureEnabled("automations"),
         },
       ],
@@ -72,37 +72,37 @@ export function SettingsSidebar() {
         {
           id: "manage-team",
           labelKey: "settings.sidebar.manageTeam",
-          icon: <HiOutlineUserGroup size={20} />,
+          icon: <HiOutlineUserGroup size={16} />,
           visible: isFeatureEnabled("users"),
         },
         {
           id: "work-settings",
           labelKey: "settings.sidebar.workSettings",
-          icon: <HiOutlineWrench size={20} />,
+          icon: <HiOutlineWrench size={16} />,
           visible: isFeatureEnabled("work-settings"),
         },
         {
           id: "schedule",
           labelKey: "settings.sidebar.schedule",
-          icon: <HiOutlineCalendar size={20} />,
+          icon: <HiOutlineCalendar size={16} />,
           visible: isFeatureEnabled("schedule"),
         },
         {
           id: "location-services",
           labelKey: "settings.sidebar.locationServices",
-          icon: <HiOutlineMapPin size={20} />,
+          icon: <HiOutlineMapPin size={16} />,
           visible: isFeatureEnabled("location-services"),
         },
         {
           id: "route-optimization",
           labelKey: "settings.sidebar.routeOptimization",
-          icon: <HiArrowsPointingIn size={20} />,
+          icon: <HiArrowsPointingIn size={16} />,
           visible: isFeatureEnabled("route-optimization"),
         },
         {
           id: "job-forms",
           labelKey: "settings.sidebar.jobForms",
-          icon: <HiOutlineDocumentChartBar size={20} />,
+          icon: <HiOutlineDocumentChartBar size={16} />,
           visible: isFeatureEnabled("job-forms"),
         },
       ],
@@ -113,25 +113,25 @@ export function SettingsSidebar() {
         {
           id: "client-hub",
           labelKey: "settings.sidebar.clientHub",
-          icon: <HiOutlineUserCircle size={20} />,
+          icon: <HiOutlineUserCircle size={16} />,
           visible: isFeatureEnabled("client-hub"),
         },
         {
           id: "emails-text-messages",
           labelKey: "settings.sidebar.emailsTextMessages",
-          icon: <HiAtSymbol size={20} />,
+          icon: <HiAtSymbol size={16} />,
           visible: isFeatureEnabled("emails-text-messages"),
         },
         {
           id: "requests",
           labelKey: "settings.sidebar.requests",
-          icon: <HiOutlineChatBubbleBottomCenterText size={20} />,
+          icon: <HiOutlineChatBubbleBottomCenterText size={16} />,
           visible: isFeatureEnabled("requests"),
         },
         {
           id: "bookings",
           labelKey: "settings.sidebar.bookings",
-          icon: <HiOutlineTicket size={20} />,
+          icon: <HiOutlineTicket size={16} />,
           visible: isFeatureEnabled("bookings"),
         },
       ],
@@ -142,7 +142,7 @@ export function SettingsSidebar() {
         {
           id: "payment-integrations",
           labelKey: "settings.sidebar.paymentIntegrations",
-          icon: <HiOutlinePuzzlePiece size={20} />,
+          icon: <HiOutlinePuzzlePiece size={16} />,
           visible: isFeatureEnabled("payment-integrations"),
         },
       ],
@@ -190,7 +190,7 @@ export function SettingsSidebar() {
                           }`}
                         >
                           <span
-                            className={`flex items-center  text-[#111827] justify-center flex-shrink-0 w-5 h-5`}
+                            className={`flex items-center text-[#111827] justify-center flex-shrink-0 w-4 h-4`}
                           >
                             {item.icon}
                           </span>
