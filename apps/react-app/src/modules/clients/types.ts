@@ -123,6 +123,7 @@ export interface Contact {
   id: string
   name: string
   phone: string
+  title?: string
 }
 
 export interface NoteImage {

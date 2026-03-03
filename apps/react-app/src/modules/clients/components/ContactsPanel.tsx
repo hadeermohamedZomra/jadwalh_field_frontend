@@ -23,7 +23,9 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
             <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                     <HiOutlineUser className="w-4 h-4 text-[#6B7280]" />
-                    <p className="text-sm text-[#6B7280]">{contact.name}</p>
+                    <p className="text-sm text-[#6B7280]">
+                        {[contact.title, contact.name].filter(Boolean).join(' ')}
+                    </p>
                 </div>
                 <p className="text-sm font-medium text-[#111827] mt-0.5">
                     {displayPhone}

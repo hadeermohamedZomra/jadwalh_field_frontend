@@ -425,7 +425,8 @@ export interface NoteApi {
 /** Simplified contact shape returned by the view endpoint */
 export interface ClientViewContactApi {
   id: number
-  title?: number
+  title_key?: number
+  title_value?: string
   first_name: string
   last_name: string
   phone_country_code: string
