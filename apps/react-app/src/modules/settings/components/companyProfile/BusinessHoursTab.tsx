@@ -258,14 +258,14 @@ export function BusinessHoursTab() {
           text-transform: capitalize !important;
         }
       `}</style>
-      <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}>
+      <div className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg ring-[0.5px] ring-[#3C3C434A]`}>
         <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
           <h2 className={`text-lg font-medium text-[#111827] py-[12px]`}>
             {intl.formatMessage({ id: 'settings.businessHours' })}
           </h2>
         </div>
         <div className="p-4 flex flex-col gap-5">
-          <p className={`text-sm text-[#374151]`}>
+          <p className={`text-xs text-[#374151]`}>
             {intl.formatMessage({ id: 'settings.businessHoursDescription' })}
           </p>
 
@@ -293,7 +293,8 @@ export function BusinessHoursTab() {
             style={{
               backgroundColor: 'white',
               borderRadius: '6px',
-              padding: '10px 20px',
+              height: '30px',
+              padding: '0 20px',
               fontSize: '14px',
               width: '100%',
               color: '#374151',

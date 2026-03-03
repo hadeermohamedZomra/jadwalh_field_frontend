@@ -18,7 +18,7 @@ export function FormLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className={`block font-medium leading-5 text-foreground mb-1 ${className}`}
+      className={`block font-medium leading-5 text-label mb-1 ${className}`}
       style={{ fontSize: 14 }}
     >
       {children}
