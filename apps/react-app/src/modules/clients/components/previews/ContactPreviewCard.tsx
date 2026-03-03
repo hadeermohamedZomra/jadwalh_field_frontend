@@ -91,7 +91,6 @@ export function ContactPreviewCard({
           )}
         </DropdownMenu>
       )}
-      </div>
       {errors.length > 0 && (
         <ul className="contact-preview-error list-none p-0 m-0 text-xs text-red-600 flex flex-col gap-0.5" role="alert">
           {errors.map((msg, i) => (
