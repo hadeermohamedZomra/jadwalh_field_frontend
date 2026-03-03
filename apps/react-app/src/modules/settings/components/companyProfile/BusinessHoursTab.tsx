@@ -265,7 +265,7 @@ export function BusinessHoursTab() {
           </h2>
         </div>
         <div className="p-4 flex flex-col gap-5">
-          <p className={`text-sm text-[#374151]`}>
+          <p className={`text-xs text-[#374151]`}>
             {intl.formatMessage({ id: 'settings.businessHoursDescription' })}
           </p>
 
