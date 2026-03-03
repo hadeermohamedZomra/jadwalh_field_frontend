@@ -89,7 +89,11 @@ export function useGoogleAuth(
         navigateWithSavedParams('/register/email')
         return
       }
-      if (data.redirect_to === 2 && data.data?.email) {
+      if (!data.token) {
+        const emailToUse = data.data?.email ?? pendingPayloadRef.current?.email ?? ''
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('email', emailToUse)
+        }
         navigateWithSavedParams('/login/verify-email')
         return
       }

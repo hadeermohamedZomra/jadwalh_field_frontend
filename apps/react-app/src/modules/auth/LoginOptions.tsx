@@ -48,7 +48,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
 
   const handleCreateAccount = () => {
     if (accountNotFoundPayload) {
-      dispatch(setGoogleData(accountNotFoundPayload))
+      dispatch(setGoogleData({ ...accountNotFoundPayload, expire_token: String(accountNotFoundPayload.expire_token) }))
     }
     navigate('/register')
   }
