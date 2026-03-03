@@ -48,9 +48,10 @@ export interface AuthResponse {
 
 // Service functions - email signup/login/verify use VITE_API_URL + /:connection/client
 export const authService = {
-  /** Send or resend OTP for email login - POST {{url}}/:connection/client/send */
-  async signIn(_type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
-    const url = `${getAuthApiBase()}/system/client/send`
+  /** Send or resend OTP for email login - POST {{url}}/:connection/client/send or .../resend */
+  async signIn(type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
+    const path = type === 'resend' ? 'resend' : 'send'
+    const url = `${getAuthApiBase()}/system/client/${path}`
     const { data: res } = await instance.post<{ message?: string }>(url, { email: data.email })
     return res
   },

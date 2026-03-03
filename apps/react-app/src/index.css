@@ -129,6 +129,7 @@ body[dir="ltr"] {
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     border-radius: 8px !important;
+    cursor: pointer !important;
   }
 
   .syncfusion-btn-wrapper .e-btn:focus,
@@ -226,6 +227,37 @@ body[dir="ltr"] {
 
   .syncfusion-btn-wrapper .e-btn.e-secondary:hover {
     background: #f9fafb !important;
+  }
+
+  /* Disabled state: gray look + not-allowed cursor */
+  .syncfusion-btn-wrapper .e-btn:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-primary:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-primary.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-outline:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-outline.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-secondary:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-secondary.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
   }
 
   /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */
