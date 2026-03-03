@@ -148,6 +148,7 @@ export default function CompanyProfile() {
       },
     };
     await saveCompanyDetails(savedData);
+    window.location.reload();
     reset(data);
   };
 
@@ -196,6 +197,7 @@ export default function CompanyProfile() {
       //     }
       //   }
       // }
+      debugger;
 
       await onSubmit(data, canSaveShortAddress);
     },
