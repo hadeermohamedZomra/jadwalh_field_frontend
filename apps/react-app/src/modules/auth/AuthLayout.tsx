@@ -20,7 +20,8 @@ export function AuthLayout() {
   const isRTL = lang === "ar";
 
   useEffect(() => {
-    dispatch(setLang({ lang: getLangSelected || "ar" }));
+    const storedLang = localStorage.getItem('lang');
+    dispatch(setLang({ lang: getLangSelected || storedLang || "ar" }));
   }, [getLangSelected, dispatch]);
 
   const otherLang = lang === "en" ? "ar" : "en";

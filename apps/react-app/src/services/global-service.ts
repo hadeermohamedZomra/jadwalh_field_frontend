@@ -3,7 +3,8 @@ import { setEnums } from "@/store/enums.slice";
 import type { Timezone } from "./types";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { getLangState } from "@/store/lang.slice";
 
 function getAuthApiBase(): string {
   const base = import.meta.env.VITE_API_URL ?? "";
@@ -27,9 +28,10 @@ export const globalService = {
 
 export const useGetEnums = () => {
   const dispatch = useDispatch();
+  const { lang } = useSelector(getLangState);
 
   const { data: enumsData } = useQuery({
-    queryKey: ["enums"],
+    queryKey: ["enums", lang],
     queryFn: () => globalService.getEnums(),
     staleTime: Infinity,
   });

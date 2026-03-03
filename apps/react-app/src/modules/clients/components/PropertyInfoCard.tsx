@@ -25,6 +25,7 @@ export function PropertyInfoCard({ property }: PropertyInfoCardProps) {
             ...prev,
             { id: `tag-${Date.now()}`, label: tagTitle },
         ]);
+        setShowAddTagModal(false);
     };
 
     const addressLine = [property.street_1, property.city, property.province]

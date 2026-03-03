@@ -548,6 +548,7 @@
     "editClient.clientUpdatedSuccess": "Client updated successfully",
     "addContact.contactAddedSuccess": "Contact added successfully",
     "editContact.contactUpdatedSuccess": "Contact updated successfully",
+    "deleteContact.contactDeletedSuccess": "Contact deleted successfully",
     "addPropertyAddress.propertyAddressAddedSuccess": "Property address added successfully",
     "editPropertyAddress.propertyAddressUpdatedSuccess": "Property address updated successfully",
     "addClient.addressTitleFallback": "Address title",

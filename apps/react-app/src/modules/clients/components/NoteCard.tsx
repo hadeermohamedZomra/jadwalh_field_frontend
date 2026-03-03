@@ -5,6 +5,7 @@ import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import type { Note } from "../types";
+import { ImageLightbox } from "./ImageLightbox";
 
 export interface NoteCardProps {
     note: Note;
@@ -17,6 +18,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
     const profile = useSelector(getProfileData);
     const contentRef = useRef<HTMLParagraphElement>(null);
     const [isOverflowing, setIsOverflowing] = useState(false);
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
     const avatarUrl = profile?.image_url || undefined;
 
@@ -113,15 +115,30 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             {/* Image thumbnails */}
             {note.images && note.images.length > 0 && (
                 <div className="flex gap-2 mt-3 flex-wrap">
-                    {note.images.map((img) => (
-                        <img
+                    {note.images.map((img, i) => (
+                        <button
                             key={img.id}
-                            src={img.url}
-                            alt={img.name}
-                            className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-                        />
+                            type="button"
+                            onClick={() => setLightboxIndex(i)}
+                            className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
+                        >
+                            <img
+                                src={img.url}
+                                alt=""
+                                className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
+                            />
+                        </button>
                     ))}
                 </div>
+            )}
+
+            {lightboxIndex !== null && note.images && (
+                <ImageLightbox
+                    images={note.images}
+                    index={lightboxIndex}
+                    onClose={() => setLightboxIndex(null)}
+                    onChange={setLightboxIndex}
+                />
             )}
         </div>
     );

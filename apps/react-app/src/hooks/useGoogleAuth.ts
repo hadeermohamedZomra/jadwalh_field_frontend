@@ -13,12 +13,24 @@ function preserveSearchParams(path: string, search?: string): string {
   return path + (params.startsWith('?') ? params : `?${params}`)
 }
 
+export type GoogleAccountNotFoundPayload = {
+  email: string
+  google_id: string
+  first_name: string
+  last_name: string
+  access_token: string
+  expire_token: string | number
+  refresh_token: string
+}
+
 export function useGoogleAuth(
   isRegister: boolean,
   setError: (error: boolean) => void,
-  setErrorMessage: (message: string) => void
+  setErrorMessage: (message: string) => void,
+  onAccountNotFound?: (payload: GoogleAccountNotFoundPayload) => void
 ) {
   const hasFetchedRef = useRef(false)
+  const pendingPayloadRef = useRef<GoogleAccountNotFoundPayload | null>(null)
   const navigate = useNavigate()
   const dispatch = useDispatch()
 
@@ -77,7 +89,11 @@ export function useGoogleAuth(
         navigateWithSavedParams('/register/email')
         return
       }
-      if (data.redirect_to === 2 && data.data?.email) {
+      if (!data.token) {
+        const emailToUse = data.data?.email ?? pendingPayloadRef.current?.email ?? ''
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('email', emailToUse)
+        }
         navigateWithSavedParams('/login/verify-email')
         return
       }
@@ -108,6 +124,9 @@ export function useGoogleAuth(
         'An error occurred'
       setErrorMessage(msg)
       setError(true)
+      if (data?.errors?.email && pendingPayloadRef.current && onAccountNotFound) {
+        onAccountNotFound(pendingPayloadRef.current)
+      }
     },
   })
 
@@ -181,6 +200,7 @@ export function useGoogleAuth(
           dispatch(setGoogleData(payload))
           navigateWithSavedParams('/register/email')
         } else {
+          pendingPayloadRef.current = payload
           await mutateAsync({
             ...payload,
             email: userInfo.email,
