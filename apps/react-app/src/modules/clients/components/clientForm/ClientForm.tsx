@@ -49,7 +49,7 @@ type DeleteTarget =
   | null;
 
 const DEFAULT_VALUES: ClientFormData = {
-  title: null,
+  title: 0,
   first_name: "",
   last_name: "",
   company_name: "",
