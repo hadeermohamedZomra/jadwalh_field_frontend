@@ -67,9 +67,27 @@ export function PropertiesTabContent() {
 
     if (isLoading) {
         return (
-            <p className="text-sm text-[#6B7280] text-center py-4">
-                {formatMessage({ id: "loading" })}
-            </p>
+            <div className="flex flex-col gap-3" aria-busy="true">
+                {/* Toolbar skeleton */}
+                <div className="flex items-center gap-3 pb-3">
+                    <div className="h-8 w-24 bg-gray-200 rounded animate-pulse" aria-hidden />
+                    <div className="flex-1 h-8 bg-gray-200 rounded animate-pulse" aria-hidden />
+                </div>
+                {/* Property card skeletons */}
+                {Array.from({ length: 3 }).map((_, i) => (
+                    <div
+                        key={i}
+                        className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px]"
+                        aria-hidden
+                    >
+                        <div className="flex-1 flex flex-col gap-2">
+                            <div className="h-4 w-3/4 bg-gray-200 rounded animate-pulse" />
+                            <div className="h-3 w-1/2 bg-gray-200 rounded animate-pulse" />
+                        </div>
+                        <div className="h-6 w-6 bg-gray-200 rounded animate-pulse shrink-0" />
+                    </div>
+                ))}
+            </div>
         );
     }
 
