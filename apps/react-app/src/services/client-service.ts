@@ -688,7 +688,7 @@ export function useGetPropertyAddressesInfinite(clientId: number | null, search?
   return useInfiniteQuery({
     queryKey: ["property-addresses", "infinite", clientId, searchParam],
     queryFn: ({ pageParam }) =>
-      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam }),
+      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam, limit: 10 }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const { current_page, last_page } = lastPage.meta;
