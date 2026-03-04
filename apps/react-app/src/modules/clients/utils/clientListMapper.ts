@@ -3,12 +3,11 @@ import type { Client, ClientDetail, Contact, Note,PropertyDetail } from "../type
 import type { Contact as ContactDto } from "@/services/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
-/** Map API status_key to badge status for client list colors. */
+/** Map API status_key to badge: Lead=0, Active=1, Blocked=2 */
 const STATUS_KEY_TO_BADGE: Record<number, StatusBadgeStatus> = {
-  0: "inactive",  // غير نشط
-  1: "active",    // نشط
-  2: "pending",   // قيد الانتظار
-  3: "blocked",   // محظور
+  0: "pending",   // عميل محتمل (Lead)
+  1: "active",    // نشط (Active)
+  2: "blocked",   // محظور (Blocked)
 };
 
 function statusKeyToBadgeStatus(statusKey: number): StatusBadgeStatus {

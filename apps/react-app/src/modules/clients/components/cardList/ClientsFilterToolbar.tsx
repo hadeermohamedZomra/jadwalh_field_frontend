@@ -28,9 +28,10 @@ export function ClientsFilterToolbar({
   const intl = useIntl()
 
   const defaultStatusOptions: FilterMultiselectOption[] = [
-    { value: '1', label: intl.formatMessage({ id: 'clients.lead' }) },
-    { value: '2', label: intl.formatMessage({ id: 'clients.client' }) },
-    { value: '3', label: intl.formatMessage({ id: 'clients.archived' }) },
+    { value: '0', label: intl.formatMessage({ id: 'clients.lead' }) },
+    { value: '1', label: intl.formatMessage({ id: 'clients.active' }) },
+    { value: '2', label: intl.formatMessage({ id: 'clients.blocked' }) },
+    { value: '0,1', label: intl.formatMessage({ id: 'clients.leadAndActive' }) },
   ]
 
   const resolvedStatusOptions = statusOptions ?? defaultStatusOptions
@@ -53,6 +54,8 @@ export function ClientsFilterToolbar({
           value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: 'clients.status' })}
+          className="min-w-[110px]"
+          dropdownMinWidth="200px"
         />
         <FilterSearchInput
           value={searchValue}
