@@ -23,6 +23,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <Navigate to="/login" replace />
   }
 
+  if (registration.isComplete && registration.provisioningPending) {
+    return <Navigate to="/register/referral?showLoaderPage=true" replace />
+  }
+
   if (!registration.isComplete && typeof registration.currentStep === 'number') {
     const stepRoute = getRegistrationStepRoute(registration.currentStep)
     if (stepRoute) {
