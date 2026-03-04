@@ -10,6 +10,7 @@ import { getEnumsData } from '../../../store/enums.slice'
 import { useIndustries } from '../../../services/auth-service'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
+import { RegistrationCancelButton } from './RegistrationCancelButton'
 
 interface FormData {
   company_size: string
@@ -120,14 +121,17 @@ export function RegisterCompanySize() {
             <ErrorMessage errors={errors} name="years_in_business" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
           </div>
 
-          <SyncfusionButton
-            type="submit"
-            variant="primary"
-            style={{ minWidth: 120 }}
-            disabled={!isValid}
-          >
-            {formatMessage({ id: 'auth.continue' })}
-          </SyncfusionButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <SyncfusionButton
+              type="submit"
+              variant="primary"
+              style={{ minWidth: 120 }}
+              disabled={!isValid}
+            >
+              {formatMessage({ id: 'auth.continue' })}
+            </SyncfusionButton>
+            <RegistrationCancelButton />
+          </div>
         </form>
       </FormProvider>
     </div>

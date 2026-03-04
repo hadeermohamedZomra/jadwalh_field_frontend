@@ -7,6 +7,7 @@ import { getRegistration, setRegistrationData } from '../../../store/registratio
 import { getEnumsData } from '../../../store/enums.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
+import { RegistrationCancelButton } from './RegistrationCancelButton'
 
 /** Fallback when on_boarding_focus_area_enum is not yet loaded */
 const FALLBACK_FOCUS_OPTIONS = [
@@ -66,13 +67,16 @@ export function RegisterFocus() {
       />
       {error && <FieldErrorMessage message={error} className="mt-1" />}
 
-      <SyncfusionButton
-        variant="primary"
-        onClick={handleSubmit}
-        disabled={selected.length === 0}
-      >
-        {formatMessage({ id: 'auth.continue' })}
-      </SyncfusionButton>
+      <div className="flex flex-wrap items-center gap-3">
+        <SyncfusionButton
+          variant="primary"
+          onClick={handleSubmit}
+          disabled={selected.length === 0}
+        >
+          {formatMessage({ id: 'auth.continue' })}
+        </SyncfusionButton>
+        <RegistrationCancelButton />
+      </div>
     </div>
   )
 }
