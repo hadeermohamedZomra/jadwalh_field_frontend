@@ -817,6 +817,7 @@ export function useDeleteContactFromAddress(
   onError?: (error: any) => void,
   onSuccess?: () => void,
 ) {
+  const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -831,6 +832,7 @@ export function useDeleteContactFromAddress(
     }) =>
       clientService.deleteContactFromAddress(clientId, addressId, contactId),
     onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "deleteContact.contactDeletedSuccess" }));
       queryClient.invalidateQueries({
         queryKey: ["property-address", variables.clientId, variables.addressId],
       });
