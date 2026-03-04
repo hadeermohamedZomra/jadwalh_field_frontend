@@ -34,6 +34,19 @@ const TIMEZONE_TO_REGION: Record<string, string> = {
   "Australia/Melbourne": "AU",
 }
 
+/** ISO 3166-1 alpha-2 → primary IANA timezone (one per region for country→timezone default) */
+const REGION_TO_PRIMARY_TIMEZONE: Record<string, string> = {
+  SA: "Asia/Riyadh", EG: "Africa/Cairo", AE: "Asia/Dubai", KW: "Asia/Kuwait",
+  JO: "Asia/Amman", BH: "Asia/Bahrain", QA: "Asia/Qatar", OM: "Asia/Muscat",
+  IQ: "Asia/Baghdad", LB: "Asia/Beirut", SY: "Asia/Damascus", YE: "Asia/Aden",
+  PS: "Asia/Gaza", LY: "Africa/Tripoli", TN: "Africa/Tunis", DZ: "Africa/Algiers",
+  MA: "Africa/Casablanca", SD: "Africa/Khartoum", TR: "Europe/Istanbul",
+  GB: "Europe/London", DE: "Europe/Berlin", FR: "Europe/Paris", ES: "Europe/Madrid",
+  IT: "Europe/Rome", IN: "Asia/Kolkata", PK: "Asia/Karachi", CN: "Asia/Shanghai",
+  JP: "Asia/Tokyo", KR: "Asia/Seoul", US: "America/New_York", CA: "America/Toronto",
+  AU: "Australia/Sydney",
+}
+
 /** Detect the browser's ISO region code (lowercase, e.g. "eg", "sa", "us"). */
 function detectBrowserRegion(): string | null {
   try {
@@ -78,4 +91,14 @@ export function getBrowserTimezone(fallback = "America/New_York"): string {
   } catch {
     return fallback
   }
+}
+
+/**
+ * Primary IANA timezone for a given ISO 3166-1 alpha-2 region (e.g. "SA" → "Asia/Riyadh").
+ * Use when setting timezone from country dropdown so it follows country like phone code.
+ */
+export function getTimezoneForRegion(regionCode: string): string | null {
+  if (!regionCode || typeof regionCode !== "string") return null
+  const tz = REGION_TO_PRIMARY_TIMEZONE[regionCode.toUpperCase()]
+  return tz ?? null
 }
