@@ -47,7 +47,7 @@ type DeleteTarget =
   | null;
 
 const DEFAULT_VALUES: ClientFormData = {
-  title: 0,
+  title: null,
   first_name: "",
   last_name: "",
   company_name: "",
@@ -422,24 +422,27 @@ export function ClientForm() {
     };
 
     const runAdd = () => {
-      addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
-        onSuccess: () => {
-          setContactErrors(new Map());
-          setAddressErrors(new Map());
-          reset({
-            ...DEFAULT_VALUES,
-            phone_country_code: getBrowserDialCode(),
-          });
-          setContacts([]);
-          setAddresses([]);
-          initialContactsRef.current = serializeContacts([]);
-          initialAddressesRef.current = serializeAddresses([]);
-          toast.success(
-            formatMessage({ id: "addClient.clientSavedAndReadyForNext" }),
-          );
+      addClientMutation.mutate(
+        {
+          dto: buildAddDto(data, contacts, addresses),
+          successMessageId: "addClient.clientAddedSuccess",
         },
-        onError: handleApiFieldErrors,
-      });
+        {
+          onSuccess: () => {
+            setContactErrors(new Map());
+            setAddressErrors(new Map());
+            reset({
+              ...DEFAULT_VALUES,
+              phone_country_code: getBrowserDialCode(),
+            });
+            setContacts([]);
+            setAddresses([]);
+            initialContactsRef.current = serializeContacts([]);
+            initialAddressesRef.current = serializeAddresses([]);
+          },
+          onError: handleApiFieldErrors,
+        },
+      );
     };
 
     if (saveAnyway) {

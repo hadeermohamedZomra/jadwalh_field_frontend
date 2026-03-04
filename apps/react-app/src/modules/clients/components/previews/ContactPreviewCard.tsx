@@ -1,6 +1,8 @@
+import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
 import { FiMoreHorizontal, FiUser } from 'react-icons/fi'
 import { DropdownMenu } from '@jadwalh-field/ui'
+import { useGetEnums } from '@/services/global-service'
 import type { ClientContact } from '../../types'
 
 export interface ContactPreviewCardProps {
@@ -22,6 +24,23 @@ export function ContactPreviewCard({
   const { formatMessage, locale } = useIntl()
   const isRTL = locale === 'ar'
   const hasActions = !!onEdit || !!onDelete
+  const enums: any = useGetEnums()
+
+  const titleLabel = useMemo(() => {
+    if (typeof contact.title !== 'number' || contact.title === 0) return ''
+    const entries = typeof enums?.title_enums === 'object' && enums?.title_enums != null
+      ? Object.entries(enums.title_enums) as [string, number][]
+      : []
+    const found = entries.find(([, value]) => value === contact.title)
+    return found ? found[0] : ''
+  }, [enums?.title_enums, contact.title])
+
+  const displayName = useMemo(() => {
+    const parts = [titleLabel, contact.first_name, contact.last_name].filter(Boolean)
+    return parts.join(' ')
+  }, [titleLabel, contact.first_name, contact.last_name])
+
+  const phoneDisplay = [contact.phone_country_code, contact.phone_national_number].filter(Boolean).join(' ') || '-'
 
   return (
     <div className="flex flex-col gap-1">
@@ -32,17 +51,13 @@ export function ContactPreviewCard({
           <div className="flex items-center gap-2 min-w-0">
             <FiUser className="w-4 h-4 text-[var(--color-text-secondary)] shrink-0" />
             <p className="text-[12px] leading-[18px] text-[var(--color-text-secondary)] truncate">
-              {[contact.first_name, contact.last_name].filter(Boolean).join(' ')}
+              {displayName || '-'}
             </p>
           </div>
           <p className="text-[14px] font-medium text-[var(--color-text-primary)] truncate mt-1">
-            {[contact.phone_country_code, contact.phone_national_number].filter(Boolean).join(' ') || '-'}
+            {phoneDisplay}
           </p>
         </div>
-        <p className="text-[14px] font-medium text-[var(--color-text-primary)] truncate mt-1">
-          {[contact.phone_country_code, contact.phone_national_number].filter(Boolean).join(' ') || '-'}
-        </p>
-      </div>
 
         {hasActions && (
         <DropdownMenu
@@ -91,6 +106,7 @@ export function ContactPreviewCard({
           )}
         </DropdownMenu>
       )}
+      </div>
       {errors.length > 0 && (
         <ul className="contact-preview-error list-none p-0 m-0 text-xs text-red-600 flex flex-col gap-0.5" role="alert">
           {errors.map((msg, i) => (

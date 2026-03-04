@@ -14,6 +14,7 @@ import {
   MAX_COMPANY_NAME_LENGTH,
   MAX_NAME_LENGTH,
   maxLengthChangeHandler,
+  syncfusionChangeHandler,
 } from '../utils/form'
 
 export function PrimaryContactSection() {
@@ -25,6 +26,7 @@ export function PrimaryContactSection() {
     clearErrors,
     setValue,
     watch,
+    trigger,
     formState: { errors },
   } = useFormContext<ClientFormData>()
 
@@ -47,6 +49,9 @@ export function PrimaryContactSection() {
       </div>
 
       <div className="p-4 flex flex-col gap-5">
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: 'addClient.primaryContactDescription' })}
+        </p>
         <div className="flex flex-col md:flex-row gap-2 w-full items-start">
           <div className="w-full md:w-[106px] md:min-w-[106px]">
             <Controller
@@ -61,14 +66,13 @@ export function PrimaryContactSection() {
                   dataSource={titleOptions}
                   fields={{ text: 'text', value: 'value' }}
                   label={formatMessage({ id: 'addClient.titleLabel' })}
-                  value={field.value}
-                  change={(e: { value?: ClientTitle }) =>
+                  value={field.value ?? undefined}
+                  change={(e: { value?: ClientTitle | null }) => {
+                    const v = (e as { value?: ClientTitle | null })?.value
                     field.onChange(
-                      typeof (e as { value?: ClientTitle })?.value === 'number'
-                        ? (e as { value?: ClientTitle }).value
-                        : 0,
+                      typeof v === 'number' && Number.isFinite(v) ? v : null,
                     )
-                  }
+                  }}
                   error={!!errors.title}
                 />
               )}
@@ -152,10 +156,20 @@ export function PrimaryContactSection() {
             name="company_name"
             control={control}
             rules={{
-              validate: (value) =>
-                !isCompany ||
-                (value?.trim().length ?? 0) > 0 ||
-                formatMessage({ id: 'addClient.validation.companyRequired' }),
+              maxLength: {
+                value: MAX_COMPANY_NAME_LENGTH,
+                message: formatMessage({ id: 'addClient.validation.companyNameMaxLength' }),
+              },
+              validate: (value) => {
+                const str = value ?? ''
+                if (str.length > MAX_COMPANY_NAME_LENGTH) {
+                  return formatMessage({ id: 'addClient.validation.companyNameMaxLength' })
+                }
+                if (isCompany && (str.trim().length ?? 0) === 0) {
+                  return formatMessage({ id: 'addClient.validation.companyRequired' })
+                }
+                return true
+              },
             }}
             render={({ field }) => (
               <SyncfusionInput
@@ -163,7 +177,10 @@ export function PrimaryContactSection() {
                 label={formatMessage({ id: 'addClient.companyName' })}
                 placeholder={formatMessage({ id: 'addClient.companyNamePlaceholder' })}
                 value={field.value}
-                change={maxLengthChangeHandler(field.onChange, MAX_COMPANY_NAME_LENGTH)}
+                change={(e) => {
+                  syncfusionChangeHandler(field.onChange)(e)
+                  trigger('company_name')
+                }}
                 focus={() => clearErrors('company_name')}
                 error={!!errors.company_name}
               />
@@ -178,13 +195,14 @@ export function PrimaryContactSection() {
 
         <SyncfusionCheckbox
           checked={isCompany}
-          change={(checked) =>
+          change={(checked) => {
             setValue('is_company', checked, {
               shouldDirty: true,
               shouldTouch: true,
               shouldValidate: true,
             })
-          }
+            clearErrors('company_name')
+          }}
           label={formatMessage({ id: 'addClient.companyAccountToggle' })}
           enableRtl={isRTL}
         />
