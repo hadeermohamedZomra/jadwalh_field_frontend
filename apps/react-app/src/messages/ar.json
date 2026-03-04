@@ -214,6 +214,7 @@
   "auth.otpRequired": "يرجى إدخال رمز التحقق الذي أرسلناه إلى بريدك الإلكتروني",
   "auth.otpInvalid": "الرمز يجب أن يكون 3 أرقام. يرجى التحقق والمحاولة مرة أخرى",
   "auth.verifyAndContinue": "تحقق ومتابعة",
+  "auth.verifying": "جاري التحقق…",
   "auth.changeEmail": "البريد خاطئ؟",
   "auth.changeEmailLink": "تغيير البريد",
   "auth.noEmailFound": "لم يتم العثور على بريد إلكتروني",
