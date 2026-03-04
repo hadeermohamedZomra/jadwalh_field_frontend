@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl'
 import { ButtonComponent, SwitchComponent } from '@syncfusion/ej2-react-buttons'
 import { TimePickerComponent } from '@syncfusion/ej2-react-calendars'
 import { Modal, FieldErrorMessage } from '@jadwalh-field/ui'
+import { BusinessHoursTabSkeleton } from './BusinessHoursTabSekelton'
 import { toast } from 'react-toastify'
 import type { BusinessHours, DaySchedule } from '../../types'
 import { useSetBusinessHours, useGetBusinessHours } from '@/services/settings-service'
@@ -33,10 +34,10 @@ const defaultBusinessHours: BusinessHours = {
 }
 
 interface BusinessHoursTabProps {
-  onBusinessHoursChange: (hours: BusinessHours) => void
+  onBusinessHoursChange?: (hours: BusinessHours) => void
 }
 
-export function BusinessHoursTab() {
+export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProps) {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const permissions = useSelector(getPermissions);
@@ -45,7 +46,7 @@ export function BusinessHoursTab() {
   const [modalBusinessHours, setModalBusinessHours] = useState<BusinessHours>(defaultBusinessHours)
   const [dayTimeErrors, setDayTimeErrors] = useState<Set<(typeof DAY_KEYS)[number]>>(new Set())
 
-  const { data: businessHoursData } = useGetBusinessHours();
+  const { data: businessHoursData, isLoading: isBusinessHoursLoading } = useGetBusinessHours();
 
   const { mutateAsync: saveBusinessHours } = useSetBusinessHours(
     (error: any) => {
@@ -60,6 +61,11 @@ export function BusinessHoursTab() {
       setModalBusinessHours(businessHoursData)
     }
   }, [businessHoursData])
+
+  // Notify parent of changes so list outside popup can react without clicking save
+  useEffect(() => {
+    onBusinessHoursChange?.(modalBusinessHours)
+  }, [modalBusinessHours, onBusinessHoursChange])
 
   const formatBusinessHours = (day: DaySchedule): string => {
     if (!day.is_open) {
@@ -143,6 +149,16 @@ export function BusinessHoursTab() {
   }
 
   const dateToTime = (date: Date) => dayjs(date).format('HH:mm')
+
+
+
+  if (isBusinessHoursLoading) {
+    return (
+      Array.isArray(permissions) && permissions.includes("business-hours.show") && (
+        <BusinessHoursTabSkeleton />
+      )
+    )
+  }
 
   return (
     Array.isArray(permissions) &&
@@ -343,11 +359,12 @@ export function BusinessHoursTab() {
                       <div className="flex items-center gap-4">
                         <SwitchComponent
                           id={`switch-${dayKey}`}
-                          onChange={(e: any) => {
+                          change={(e: any) => {
+                            const checked = !!(e?.target?.checked ?? e?.checked)
                             updateDay(dayKey, {
-                              is_open: e.target.checked ? 1 : 0,
-                              start: e.target.checked ? day.start ?? '09:00' : null,
-                              end: e.target.checked ? day.end ?? '22:00' : null,
+                              is_open: checked ? 1 : 0,
+                              start: checked ? day.start ?? '09:00' : null,
+                              end: checked ? day.end ?? '22:00' : null,
                             })
                           }}
                           checked={day.is_open === 1}
@@ -362,6 +379,7 @@ export function BusinessHoursTab() {
                           format="HH:mm"
                           step={30}
                           enabled={day.is_open === 1}
+                          allowEdit={false}
                           placeholder={intl.formatMessage({ id: 'settings.startTime' })}
                           change={(e: any) => {
                             updateDay(dayKey, { start: e.value ? dateToTime(e.value) : null })
@@ -375,6 +393,7 @@ export function BusinessHoursTab() {
                           format="HH:mm"
                           step={30}
                           enabled={day.is_open === 1}
+                          allowEdit={false}
                           placeholder={intl.formatMessage({ id: 'settings.endTime' })}
                           change={(e: any) => {
                             updateDay(dayKey, { end: e.value ? dateToTime(e.value) : null })

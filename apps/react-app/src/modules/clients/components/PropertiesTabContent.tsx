@@ -18,6 +18,7 @@ import {
 } from "@/services/client-service";
 import type { PropertyAddress } from "..";
 import { mapApiPropertyToUi } from "../utils/clientListMapper";
+import { useHasPermission } from "@/hooks/usePermission";
 
 // ─── PropertiesTabContent ─────────────────────────────────────────────────────
 
@@ -26,6 +27,13 @@ export function PropertiesTabContent() {
     const { clientId } = useParams<{ clientId: string }>();
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
+
+    const hasAddressesStore = useHasPermission("clients.addresses.store");
+    const hasAddressesShow = useHasPermission("clients.addresses.show");
+    const hasAddressesUpdate = useHasPermission("clients.addresses.update");
+    const hasAddressesDestroy = useHasPermission("clients.addresses.destroy");
+    const showAddressActions =
+        hasAddressesShow || hasAddressesUpdate || hasAddressesDestroy;
 
     const clientIdNum = Number(clientId) || null;
 
@@ -120,15 +128,17 @@ export function PropertiesTabContent() {
         <div className="flex flex-col gap-3">
             {/* Toolbar */}
             <div className="flex items-center gap-3 pb-3">
-                <SyncfusionButton
-                    onClick={() => setIsAddOpen(true)}
-                    variant="primary"
-                    className="syncfusion-btn-compact"
-                    style={{ display: "flex", alignItems: "center", gap: "6px" }}
-                >
-                    <FiPlus size={16} />
-                    {formatMessage({ id: "client.details.addNew" })}
-                </SyncfusionButton>
+                {hasAddressesStore && (
+                    <SyncfusionButton
+                        onClick={() => setIsAddOpen(true)}
+                        variant="primary"
+                        className="syncfusion-btn-compact"
+                        style={{ display: "flex", alignItems: "center", gap: "6px" }}
+                    >
+                        <FiPlus size={16} />
+                        {formatMessage({ id: "client.details.addNew" })}
+                    </SyncfusionButton>
+                )}
 
                 <div className="flex-1">
                     <SyncfusionInput
@@ -165,53 +175,73 @@ export function PropertiesTabContent() {
                                     .join(", ")}
                             </p>
                         </div>
-                        <div onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenu
-                            width={150}
-                            isRTL={isRTL}
-                            trigger={
-                                <button
-                                    type="button"
-                                    className="p-1 hover:bg-gray-100 rounded cursor-pointer"
-                                    aria-label="More actions"
-                                >
-                                    <FiMoreHorizontal
-                                        size={18}
-                                        className="text-[#6B7280]"
-                                    />
-                                </button>
-                            }
-                        >
-                            {(close) => (
-                                <div className="py-1">
+                        {showAddressActions && (
+                            <DropdownMenu
+                                width={150}
+                                isRTL={isRTL}
+                                trigger={
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            setEditProperty(property);
-                                            close();
-                                        }}
-                                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 cursor-pointer"
+                                        className="p-1 hover:bg-gray-100 rounded cursor-pointer"
+                                        aria-label="More actions"
                                     >
-                                        {formatMessage({
-                                            id: "addClient.edit",
-                                        })}
+                                        <FiMoreHorizontal
+                                            size={18}
+                                            className="text-[#6B7280]"
+                                        />
                                     </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPendingDeleteId(property.id);
-                                            close();
-                                        }}
-                                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 cursor-pointer"
-                                    >
-                                        {formatMessage({
-                                            id: "client.details.notes.delete",
-                                        })}
-                                    </button>
-                                </div>
-                            )}
-                        </DropdownMenu>
-                        </div>
+                                }
+                            >
+                                {(close) => (
+                                    <div className="py-1">
+                                        {hasAddressesShow && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    navigate(
+                                                        `/clients/${clientId}/properties/${property.id}`,
+                                                    );
+                                                    close();
+                                                }}
+                                                className="w-full text-start px-4 py-2 text-sm text-[#374151] hover:bg-gray-50 cursor-pointer"
+                                            >
+                                                {formatMessage({
+                                                    id: "property.details.view",
+                                                })}
+                                            </button>
+                                        )}
+                                        {hasAddressesUpdate && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setEditProperty(property);
+                                                    close();
+                                                }}
+                                                className="w-full text-start px-4 py-2 text-sm text-[#374151] hover:bg-gray-50 cursor-pointer"
+                                            >
+                                                {formatMessage({
+                                                    id: "addClient.edit",
+                                                })}
+                                            </button>
+                                        )}
+                                        {hasAddressesDestroy && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPendingDeleteId(property.id);
+                                                    close();
+                                                }}
+                                                className="w-full text-start px-4 py-2 text-sm text-red-500 hover:bg-red-50 cursor-pointer"
+                                            >
+                                                {formatMessage({
+                                                    id: "client.details.notes.delete",
+                                                })}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </DropdownMenu>
+                        )}
                     </div>
                 ))
             )}

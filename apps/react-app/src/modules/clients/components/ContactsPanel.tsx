@@ -17,6 +17,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
         isRtl && contact.phone.startsWith("+")
             ? contact.phone.slice(1) + "+"
             : contact.phone;
+    const showActions = onEdit != null || onDelete != null;
 
     return (
         <div className="flex items-center gap-3 px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -31,37 +32,43 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
                     {displayPhone}
                 </p>
             </div>
-            <DropdownMenu
-                width={128}
-                trigger={
-                    <button
-                        type="button"
-                        className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer shrink-0"
-                        aria-label="More options"
-                    >
-                        <HiOutlineEllipsisHorizontal className="w-5 h-5" />
-                    </button>
-                }
-            >
-                {(close) => (
-                    <>
+            {showActions && (
+                <DropdownMenu
+                    width={128}
+                    trigger={
                         <button
                             type="button"
-                            onClick={() => { onEdit?.(contact); close(); }}
-                            className="w-full text-start px-3 py-1.5 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                            className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer shrink-0"
+                            aria-label="More options"
                         >
-                            {intl.formatMessage({ id: "client.details.notes.edit" })}
+                            <HiOutlineEllipsisHorizontal className="w-5 h-5" />
                         </button>
-                        <button
-                            type="button"
-                            onClick={() => { onDelete?.(contact.id); close(); }}
-                            className="w-full text-start px-3 py-1.5 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                        >
-                            {intl.formatMessage({ id: "client.details.notes.delete" })}
-                        </button>
-                    </>
-                )}
-            </DropdownMenu>
+                    }
+                >
+                    {(close) => (
+                        <>
+                            {onEdit != null && (
+                                <button
+                                    type="button"
+                                    onClick={() => { onEdit(contact); close(); }}
+                                    className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                                >
+                                    {intl.formatMessage({ id: "client.details.notes.edit" })}
+                                </button>
+                            )}
+                            {onDelete != null && (
+                                <button
+                                    type="button"
+                                    onClick={() => { onDelete(contact.id); close(); }}
+                                    className="w-full text-start px-3 py-1.5 text-sm text-[#374151]  bg-transparent border-none cursor-pointer"
+                                >
+                                    {intl.formatMessage({ id: "client.details.notes.delete" })}
+                                </button>
+                            )}
+                        </>
+                    )}
+                </DropdownMenu>
+            )}
         </div>
     );
 }

@@ -355,6 +355,16 @@ export function useGetContact(
   });
 }
 
+export type AddClientVariables =
+  | AddClientDto
+  | { dto: AddClientDto; successMessageId?: string };
+
+function normalizeAddClientVariables(v: AddClientVariables): AddClientDto {
+  return typeof (v as { dto?: AddClientDto }).dto === "object"
+    ? (v as { dto: AddClientDto }).dto
+    : (v as AddClientDto);
+}
+
 export function useAddClient(
   onSuccess?: (response: any) => void,
   onError?: (error: any) => void,
@@ -363,9 +373,15 @@ export function useAddClient(
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (dto: AddClientDto) => clientService.addClient(dto),
-    onSuccess: (response) => {
-      toast.success(formatMessage({ id: "addClient.clientSavedSuccess" }));
+    mutationFn: (variables: AddClientVariables) =>
+      clientService.addClient(normalizeAddClientVariables(variables)),
+    onSuccess: (response, variables) => {
+      const messageId =
+        typeof (variables as { successMessageId?: string }).successMessageId ===
+        "string"
+          ? (variables as { successMessageId: string }).successMessageId
+          : "addClient.clientSavedSuccess";
+      toast.success(formatMessage({ id: messageId }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.(response);
     },

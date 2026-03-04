@@ -8,6 +8,8 @@ import { SyncfusionButton, DropdownMenu, DeleteConfirmationModal } from '@jadwal
 import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useGetContact, useDeleteClient, useArchiveClient } from '@/services/client-service'
 import type { Contact as ContactPayload } from '@/services/types'
 import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
+import { useHasPermission } from '@/hooks/usePermission'
+import { Navigate } from 'react-router-dom'
 
 import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
@@ -30,7 +32,20 @@ export function ClientDetailsPage() {
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
   const numericClientId = clientId ? Number(clientId) : null
 
+  const hasShow = useHasPermission("clients.show")
+  const hasViewClient = useHasPermission("clients.viewClient")
+  const hasUpdate = useHasPermission("clients.update")
+  const hasContactsStore = useHasPermission("clients.contacts.store")
+  const hasContactsUpdate = useHasPermission("clients.contacts.update")
+  const hasContactsDestroy = useHasPermission("clients.contacts.destroy")
+  const hasNotesIndex = useHasPermission("clients.notes.index")
+
   const { data: clientData, isLoading } = useGetClientView(numericClientId)
+
+  const canViewClient = hasShow || hasViewClient
+  if (!canViewClient) {
+    return <Navigate to="/clients" replace />
+  }
 
   const client = clientData ? mapClientViewApiToClientDetail(clientData) : undefined
   const contacts = (clientData?.contacts ?? []).map((c) => ({
@@ -131,6 +146,7 @@ export function ClientDetailsPage() {
           </button>
 
           <div className="flex items-center gap-2">
+            {hasUpdate && (
             <SyncfusionButton
               variant="secondary"
               onClick={() => navigate(`/clients/${clientId}/edit`)}
@@ -140,6 +156,7 @@ export function ClientDetailsPage() {
                 {intl.formatMessage({ id: 'client.details.edit' })}
               </span>
             </SyncfusionButton>
+            )}
 
             <DropdownMenu
               isRTL={isRTL}
@@ -189,17 +206,17 @@ export function ClientDetailsPage() {
           <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
             <ContactsPanel
               contacts={contacts}
-              onAdd={() => {
+              onAdd={hasContactsStore ? () => {
                 setEditingContactId(null)
                 setIsAddContactOpen(true)
-              }}
-              onEdit={(contact) => {
+              } : undefined}
+              onEdit={hasContactsUpdate ? (contact) => {
                 setEditingContactId(Number(contact.id))
                 setIsAddContactOpen(true)
-              }}
-              onDelete={handleDeleteContact}
+              } : undefined}
+              onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
             />
-            {numericClientId && <NotesPanel notes={notes} clientId={numericClientId} />}
+            {numericClientId && hasNotesIndex && <NotesPanel notes={notes} clientId={numericClientId} />}
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
                 { id: "client.details.createdOn" },

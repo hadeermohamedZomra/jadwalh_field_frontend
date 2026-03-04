@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout'
 import SettingsLayout from '../components/SettingsLayout'
 import { ProtectedRoute } from '../components/ProtectedRoute'
+import { RequirePermission } from '../components/RequirePermission'
 import { AuthRoute } from '../components/AuthRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
@@ -30,10 +31,14 @@ export const router = createBrowserRouter([
         index: true,
         element: routeConfig.home.component,
       },
-      /* Client routes: use relative paths (no leading slash) so matching works. Static before dynamic. */
+      /* Client routes: require clients.index; static before dynamic. */
       {
         path: 'clients',
-        element: routeConfig.clients.component,
+        element: (
+          <RequirePermission permission="clients.index">
+            {routeConfig.clients.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'requests',
@@ -45,19 +50,35 @@ export const router = createBrowserRouter([
       },
       {
         path: 'clients/new',
-        element: routeConfig.clientAdd.component,
+        element: (
+          <RequirePermission permission="clients.index">
+            {routeConfig.clientAdd.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'clients/:clientId/edit',
-        element: routeConfig.clientEdit.component,
+        element: (
+          <RequirePermission permission="clients.index">
+            {routeConfig.clientEdit.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'clients/:clientId/properties/:propertyId',
-        element: routeConfig.propertyDetails.component,
+        element: (
+          <RequirePermission permission="clients.index">
+            {routeConfig.propertyDetails.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'clients/:clientId',
-        element: routeConfig.clientDetails.component,
+        element: (
+          <RequirePermission permission="clients.index">
+            {routeConfig.clientDetails.component}
+          </RequirePermission>
+        ),
       },
     ],
   },

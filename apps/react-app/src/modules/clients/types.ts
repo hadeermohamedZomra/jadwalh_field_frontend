@@ -41,7 +41,7 @@ export interface PropertyAddress {
 }
 
 export interface ClientFormData {
-  title: ClientTitle
+  title: ClientTitle | null
   first_name: string
   last_name: string
   company_name: string
