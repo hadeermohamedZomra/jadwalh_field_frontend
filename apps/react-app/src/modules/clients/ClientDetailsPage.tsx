@@ -3,9 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
-import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare } from 'react-icons/hi2'
-import { SyncfusionButton } from '@jadwalh-field/ui'
-import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView } from '@/services/client-service'
+import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from 'react-icons/hi2'
+import { SyncfusionButton, DropdownMenu, DeleteConfirmationModal } from '@jadwalh-field/ui'
+import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useDeleteClient, useArchiveClient } from '@/services/client-service'
 import type { Contact as ContactPayload } from '@/services/types'
 import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
 
@@ -58,6 +58,18 @@ export function ClientDetailsPage() {
   )
 
   const deleteContactMutation = useDeleteContactInClient()
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false)
+
+  const deleteClientMutation = useDeleteClient(() => {
+    setShowDeleteConfirm(false)
+    navigate('/clients')
+  })
+  const archiveClientMutation = useArchiveClient(() => {
+    setShowArchiveConfirm(false)
+    navigate('/clients')
+  })
 
   const handleDeleteContact = (contactId: string) => {
     if (!numericClientId) return
@@ -129,15 +141,50 @@ export function ClientDetailsPage() {
             </span>
           </button>
 
-          <SyncfusionButton
-            variant="secondary"
-            onClick={() => navigate(`/clients/${clientId}/edit`)}
-          >
-            <span className="flex items-center gap-2">
-              <HiOutlinePencilSquare className="w-4 h-4" />
-              {intl.formatMessage({ id: 'client.details.edit' })}
-            </span>
-          </SyncfusionButton>
+          <div className="flex items-center gap-2">
+            <SyncfusionButton
+              variant="secondary"
+              onClick={() => navigate(`/clients/${clientId}/edit`)}
+            >
+              <span className="flex items-center gap-2">
+                <HiOutlinePencilSquare className="w-4 h-4" />
+                {intl.formatMessage({ id: 'client.details.edit' })}
+              </span>
+            </SyncfusionButton>
+
+            <DropdownMenu
+              isRTL={isRTL}
+              width={160}
+              trigger={
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-[#374151] hover:bg-gray-50 cursor-pointer transition-colors"
+                >
+                  <HiOutlineEllipsisVertical className="w-4 h-4" />
+                  {intl.formatMessage({ id: 'settings.more' })}
+                </button>
+              }
+            >
+              {(close) => (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => { setShowArchiveConfirm(true); close() }}
+                    className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                  >
+                    {intl.formatMessage({ id: 'client.list.archive' })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowDeleteConfirm(true); close() }}
+                    className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                  >
+                    {intl.formatMessage({ id: 'client.list.delete' })}
+                  </button>
+                </>
+              )}
+            </DropdownMenu>
+          </div>
           </div>
         </div>
 
@@ -191,6 +238,24 @@ export function ClientDetailsPage() {
         initialValues={editingContactValues}
         isEditMode={editingContactId !== null}
       />
+    <DeleteConfirmationModal
+      isOpen={showDeleteConfirm}
+      title={intl.formatMessage({ id: 'client.list.deleteConfirmTitle' })}
+      message={intl.formatMessage({ id: 'client.list.deleteConfirmMessage' })}
+      onConfirm={() => numericClientId && deleteClientMutation.mutate(numericClientId)}
+      onClose={() => setShowDeleteConfirm(false)}
+      cancelLabel={intl.formatMessage({ id: 'client.details.deleteTag.no' })}
+      confirmLabel={intl.formatMessage({ id: 'client.details.deleteTag.yes' })}
+    />
+    <DeleteConfirmationModal
+      isOpen={showArchiveConfirm}
+      title={intl.formatMessage({ id: 'client.list.archiveConfirmTitle' })}
+      message={intl.formatMessage({ id: 'client.list.archiveConfirmMessage' })}
+      onConfirm={() => numericClientId && archiveClientMutation.mutate(numericClientId)}
+      onClose={() => setShowArchiveConfirm(false)}
+      cancelLabel={intl.formatMessage({ id: 'client.details.deleteTag.no' })}
+      confirmLabel={intl.formatMessage({ id: 'client.details.deleteTag.yes' })}
+    />
     </div>
   )
 }
