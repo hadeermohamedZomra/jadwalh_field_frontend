@@ -94,6 +94,7 @@ export function RegisterReferral() {
     mutationFn: (payload: BusinessProfilePayload) =>
       authService.submitBusinessProfile(payload),
     onSuccess: () => {
+      dispatch(setRegistrationData({ isComplete: true, provisioningPending: true }));
       setShowLoader(true);
       pollAttempts.current = 0;
       pollFailCount.current = 0;
@@ -123,6 +124,12 @@ export function RegisterReferral() {
       setShowLoader(true);
     }
   }, [showLoaderPage]);
+
+  useEffect(() => {
+    if (registration.isComplete && showLoaderPage !== "true") {
+      setShowLoader(true);
+    }
+  }, [registration.isComplete, showLoaderPage]);
 
   useEffect(() => {
     if (!showLoader) return;

@@ -20,6 +20,8 @@ export function getRegistrationStepRoute(step: number): string | null {
 export interface RegistrationState {
   currentStep: number
   isComplete: boolean
+  /** True after user clicked Finish; cleared when provisioning_status becomes 3. Used to redirect to loading page on reopen. */
+  provisioningPending: boolean
   // Step 2
   firstName: string
   lastName: string
@@ -44,6 +46,7 @@ export interface RegistrationState {
 const initialState: RegistrationState = {
   currentStep: 1,
   isComplete: false,
+  provisioningPending: false,
   firstName: '',
   lastName: '',
   phone: '',
