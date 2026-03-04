@@ -48,14 +48,14 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
                         <button
                             type="button"
                             onClick={() => { onEdit?.(contact); close(); }}
-                            className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                            className="w-full text-start px-3 py-1.5 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                         >
                             {intl.formatMessage({ id: "client.details.notes.edit" })}
                         </button>
                         <button
                             type="button"
                             onClick={() => { onDelete?.(contact.id); close(); }}
-                            className="w-full text-start px-3 py-1.5 text-sm text-[#374151]  bg-transparent border-none cursor-pointer"
+                            className="w-full text-start px-3 py-1.5 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                         >
                             {intl.formatMessage({ id: "client.details.notes.delete" })}
                         </button>
@@ -128,7 +128,7 @@ export function ContactsPanel({ contacts, onAdd, onEdit, onDelete }: ContactsPan
                     ]}
                 >
                     <p className="text-sm text-label">
-                        {intl.formatMessage({ id: "addClient.deleteContactMessage" })}
+                        {intl.formatMessage({ id: "addClient.deleteContactConfirm" })}
                     </p>
                 </Modal>
             )}

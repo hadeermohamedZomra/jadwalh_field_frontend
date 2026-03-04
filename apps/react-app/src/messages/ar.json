@@ -611,6 +611,7 @@
   "addClient.contactNumber": "جهة الاتصال",
   "addClient.deleteContactTitle": "حذف جهة الاتصال؟",
   "addClient.deleteContactMessage": "سيتم حذف جهة الاتصال هذه من العميل.",
+  "addClient.deleteContactConfirm": "هل تريد حذف جهة الاتصال",
   "addClient.contactRemoved": "تم حذف جهة الاتصال",
   "addClient.deleteAddressTitle": "حذف العنوان؟",
   "addClient.deleteAddressMessage": "سيتم حذف عنوان العقار هذا من العميل.",
