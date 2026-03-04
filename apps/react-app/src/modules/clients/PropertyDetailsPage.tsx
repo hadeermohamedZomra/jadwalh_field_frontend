@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, Navigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
@@ -23,6 +23,7 @@ import {
   mapApiPropertyToUi,
   mapAddressContactToFormValues,
 } from './utils/clientListMapper'
+import { useHasPermission } from '@/hooks/usePermission'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -38,6 +39,12 @@ export function PropertyDetailsPage() {
   const isMobile = useMediaQuery('(max-width: 1000px)')
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
   const handleBack = () => navigate(-1)
+
+  const hasAddressesShow = useHasPermission("clients.addresses.show")
+  const hasAddressesUpdate = useHasPermission("clients.addresses.update")
+  const hasAddressContactsStore = useHasPermission("clients.addresses.contacts.store")
+  const hasAddressContactsUpdate = useHasPermission("clients.addresses.contacts.update")
+  const hasAddressContactsDestroy = useHasPermission("clients.addresses.contacts.destroy")
 
   const clientIdNum = Number(clientId) || null
   const propertyIdNum = Number(propertyId) || null
@@ -117,6 +124,10 @@ export function PropertyDetailsPage() {
     )
   }
 
+  if (!hasAddressesShow) {
+    return <Navigate to={`/clients/${clientId}`} replace />
+  }
+
   return (
     <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? 'px-4' : 'px-0'}`}>
       <div className="w-full flex flex-col items-center">
@@ -145,15 +156,17 @@ export function PropertyDetailsPage() {
                   {intl.formatMessage({ id: 'property.details.showOnMap' })}
                 </span>
               </SyncfusionButton>
-              <SyncfusionButton
-                variant="secondary"
-                onClick={() => setIsEditPropertyModalOpen(true)}
-              >
-                <span className="flex items-center gap-2">
-                  <HiOutlinePencilSquare className="w-4 h-4" />
-                  {intl.formatMessage({ id: 'client.details.edit' })}
-                </span>
-              </SyncfusionButton>
+              {hasAddressesUpdate && (
+                <SyncfusionButton
+                  variant="secondary"
+                  onClick={() => setIsEditPropertyModalOpen(true)}
+                >
+                  <span className="flex items-center gap-2">
+                    <HiOutlinePencilSquare className="w-4 h-4" />
+                    {intl.formatMessage({ id: 'client.details.edit' })}
+                  </span>
+                </SyncfusionButton>
+              )}
             </div>
           </div>
         </div>
@@ -167,9 +180,9 @@ export function PropertyDetailsPage() {
           <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
             <ContactsPanel
               contacts={contacts}
-              onAdd={() => setIsContactModalOpen(true)}
-              onEdit={handleEditContact}
-              onDelete={handleDeleteContact}
+              onAdd={hasAddressContactsStore ? () => setIsContactModalOpen(true) : undefined}
+              onEdit={hasAddressContactsUpdate ? handleEditContact : undefined}
+              onDelete={hasAddressContactsDestroy ? handleDeleteContact : undefined}
             />
             <LocationPanel property={property} />
           </div>

@@ -13,13 +13,15 @@ const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
 interface CommunicationSectionProps {
   leadSources: LeadSourceApi[]
   onOpenCommunicationSettings: () => void
-  onOpenCreateLeadSource: () => void
+  onOpenCreateLeadSource?: () => void
+  showLeadSource?: boolean
 }
 
 export function CommunicationSection({
   leadSources,
   onOpenCommunicationSettings,
   onOpenCreateLeadSource,
+  showLeadSource = true,
 }: CommunicationSectionProps) {
   const { formatMessage } = useIntl()
   const {
@@ -41,6 +43,12 @@ export function CommunicationSection({
           <Controller
             name="phone_country_code"
             control={control}
+            rules={{
+              validate: (value) =>
+                (value?.trim?.() ?? value ?? '') !== ''
+                  ? true
+                  : formatMessage({ id: 'addClient.validation.countryCodeRequired' }),
+            }}
             render={({ field: codeField }) => (
               <Controller
                 name="phone_national_number"
@@ -52,7 +60,7 @@ export function CommunicationSection({
                     message: formatMessage({ id: 'addClient.validation.phoneDigitsOnly' }),
                   },
                   validate: (value) =>
-                    (value?.length ?? 0) >= 8 && (value?.length ?? 0) <= 15
+                    (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
                       ? true
                       : formatMessage({ id: 'addClient.validation.phoneLength' }),
                 }}
@@ -65,11 +73,16 @@ export function CommunicationSection({
                     onPhoneNumberChange={numberField.onChange}
                     numberPlaceholder={formatMessage({ id: 'addClient.phoneNumberPlaceholder' })}
                     onNumberFocus={() => clearErrors('phone_national_number')}
-                    error={!!errors.phone_national_number}
+                    error={!!errors.phone_national_number || !!errors.phone_country_code}
                   />
                 )}
               />
             )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="phone_country_code"
+            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
           />
           <ErrorMessage
             errors={errors}
@@ -109,52 +122,58 @@ export function CommunicationSection({
           />
         </div>
 
-        <div>
-          <Controller
-            name="lead_source_id"
-            control={control}
-            rules={{
-              required: formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
-              validate: (value) =>
-                value && value !== ''
-                  ? true
-                  : formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
-            }}
-            render={({ field }) => (
-              <SyncfusionSelect
-                id="client-lead-source"
-                dataSource={[
-                  ...leadSources.map((item) => ({
-                    value: String(item.id),
-                    text: item.name,
-                  })),
-                  {
-                    value: CREATE_LEAD_SOURCE_VALUE,
-                    text: formatMessage({ id: 'addClient.createNewLeadSource' }),
-                  },
-                ]}
-                fields={{ text: 'text', value: 'value' }}
-                label={formatMessage({ id: 'addClient.leadSource' })}
-                placeholder={formatMessage({ id: 'addClient.leadSourcePlaceholder' })}
-                value={field.value}
-                change={(e: { value?: string }) => {
-                  const selected = (e as { value?: string })?.value ?? ''
-                  if (selected === CREATE_LEAD_SOURCE_VALUE) {
-                    onOpenCreateLeadSource()
-                    return
-                  }
-                  field.onChange(selected)
-                }}
-                error={!!errors.lead_source_id}
-              />
-            )}
-          />
-          <ErrorMessage
-            errors={errors}
-            name="lead_source_id"
-            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
-          />
-        </div>
+        {showLeadSource && (
+          <div>
+            <Controller
+              name="lead_source_id"
+              control={control}
+              rules={{
+                required: formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
+                validate: (value) =>
+                  value && value !== ''
+                    ? true
+                    : formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
+              }}
+              render={({ field }) => (
+                <SyncfusionSelect
+                  id="client-lead-source"
+                  dataSource={[
+                    ...leadSources.map((item) => ({
+                      value: String(item.id),
+                      text: item.name,
+                    })),
+                    ...(onOpenCreateLeadSource
+                      ? [
+                          {
+                            value: CREATE_LEAD_SOURCE_VALUE,
+                            text: formatMessage({ id: 'addClient.createNewLeadSource' }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  fields={{ text: 'text', value: 'value' }}
+                  label={formatMessage({ id: 'addClient.leadSource' })}
+                  placeholder={formatMessage({ id: 'addClient.leadSourcePlaceholder' })}
+                  value={field.value}
+                  change={(e: { value?: string }) => {
+                    const selected = (e as { value?: string })?.value ?? ''
+                    if (selected === CREATE_LEAD_SOURCE_VALUE && onOpenCreateLeadSource) {
+                      onOpenCreateLeadSource()
+                      return
+                    }
+                    field.onChange(selected)
+                  }}
+                  error={!!errors.lead_source_id}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="lead_source_id"
+              render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
+            />
+          </div>
+        )}
 
         <button
           type="button"

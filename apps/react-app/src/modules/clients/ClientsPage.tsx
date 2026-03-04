@@ -13,6 +13,7 @@ import { getEnumsData } from "@/store/enums.slice";
 import { ListingItemCard, DropdownMenu, DeleteConfirmationModal } from "@jadwalh-field/ui";
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import { mapClientListItemToClient } from "./utils/clientListMapper";
+import { useHasPermission } from "@/hooks/usePermission";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -29,6 +30,14 @@ export function ClientsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const hasStore = useHasPermission("clients.store");
+  const hasShow = useHasPermission("clients.show");
+  const hasViewClient = useHasPermission("clients.viewClient");
+  const hasUpdate = useHasPermission("clients.update");
+  const hasDestroy = useHasPermission("clients.destroy");
+  const hasArchive = useHasPermission("clients.archive");
+  const canViewClient = hasShow || hasViewClient;
 
   const filters: ClientsFilters = useMemo(
     () => ({
@@ -112,6 +121,7 @@ export function ClientsPage() {
   };
 
   const handleClientClick = (client: Client) => {
+    if (!canViewClient) return;
     navigate(`/clients/${client.id}`);
   };
 
@@ -145,27 +155,29 @@ export function ClientsPage() {
         <h1 className="text-2xl font-bold text-gray-900">
           {intl.formatMessage({ id: "clients.title" })}
         </h1>
-        <ButtonComponent
-          onClick={handleNewClient}
-          cssClass="e-primary"
-          style={{
-            backgroundColor: "#000000",
-            color: "white",
-            borderRadius: "8px",
-            padding: "8px 16px",
-            fontSize: "14px",
-            fontWeight: "500",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            outline: "none",
-            border: "none",
-            boxShadow: "none",
-          }}
-        >
-          <FiPlus size={16} />
-          {intl.formatMessage({ id: "clients.newClient" })}
-        </ButtonComponent>
+        {hasStore && (
+          <ButtonComponent
+            onClick={handleNewClient}
+            cssClass="e-primary"
+            style={{
+              backgroundColor: "#000000",
+              color: "white",
+              borderRadius: "8px",
+              padding: "8px 16px",
+              fontSize: "14px",
+              fontWeight: "500",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              outline: "none",
+              border: "none",
+              boxShadow: "none",
+            }}
+          >
+            <FiPlus size={16} />
+            {intl.formatMessage({ id: "clients.newClient" })}
+          </ButtonComponent>
+        )}
       </div>
 
       {isLoading ? (
@@ -239,62 +251,72 @@ export function ClientsPage() {
                     }
                     onClick={() => handleClientClick(client)}
                     actions={
-                      <DropdownMenu
-                        width={160}
-                        trigger={
-                          <button
-                            type="button"
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
-                            aria-label={intl.formatMessage({ id: "client.list.title" })}
-                          >
-                            <FiMoreVertical size={16} />
-                          </button>
-                        }
-                        children={(close) => (
-                          <>
+                      (hasUpdate || hasDestroy || hasArchive || canViewClient) ? (
+                        <DropdownMenu
+                          width={160}
+                          trigger={
                             <button
                               type="button"
-                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                              onClick={() => {
-                                close();
-                                handleEditClient(client);
-                              }}
+                              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                              aria-label={intl.formatMessage({ id: "client.list.title" })}
                             >
-                              {intl.formatMessage({ id: "client.list.edit" })}
+                              <FiMoreVertical size={16} />
                             </button>
-                            <button
-                              type="button"
-                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                              onClick={() => {
-                                close();
-                                setDeleteConfirmClientId(client.id);
-                              }}
-                            >
-                              {intl.formatMessage({ id: "client.list.delete" })}
-                            </button>
-                            <button
-                              type="button"
-                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                              onClick={() => {
-                                close();
-                                setArchiveConfirmClientId(client.id);
-                              }}
-                            >
-                              {intl.formatMessage({ id: "client.list.archive" })}
-                            </button>
-                            <button
-                              type="button"
-                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
-                              onClick={() => {
-                                close();
-                                handleOpenInNewTab(client);
-                              }}
-                            >
-                              {intl.formatMessage({ id: "client.list.openInNewTab" })}
-                            </button>
-                          </>
-                        )}
-                      />
+                          }
+                          children={(close) => (
+                            <>
+                              {hasUpdate && (
+                                <button
+                                  type="button"
+                                  className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                                  onClick={() => {
+                                    close();
+                                    handleEditClient(client);
+                                  }}
+                                >
+                                  {intl.formatMessage({ id: "client.list.edit" })}
+                                </button>
+                              )}
+                              {hasDestroy && (
+                                <button
+                                  type="button"
+                                  className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                                  onClick={() => {
+                                    close();
+                                    setDeleteConfirmClientId(client.id);
+                                  }}
+                                >
+                                  {intl.formatMessage({ id: "client.list.delete" })}
+                                </button>
+                              )}
+                              {hasArchive && (
+                                <button
+                                  type="button"
+                                  className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                                  onClick={() => {
+                                    close();
+                                    setArchiveConfirmClientId(client.id);
+                                  }}
+                                >
+                                  {intl.formatMessage({ id: "client.list.archive" })}
+                                </button>
+                              )}
+                              {canViewClient && (
+                                <button
+                                  type="button"
+                                  className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                                  onClick={() => {
+                                    close();
+                                    handleOpenInNewTab(client);
+                                  }}
+                                >
+                                  {intl.formatMessage({ id: "client.list.openInNewTab" })}
+                                </button>
+                              )}
+                            </>
+                          )}
+                        />
+                      ) : undefined
                     }
                   />
                 ))}

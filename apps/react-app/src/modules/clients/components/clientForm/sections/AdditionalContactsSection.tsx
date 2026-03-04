@@ -5,9 +5,9 @@ import { ContactPreviewCard } from '../../previews/ContactPreviewCard'
 
 interface AdditionalContactsSectionProps {
   contacts: ClientContact[]
-  onAdd: () => void
-  onEdit: (contact: ClientContact) => void
-  onDelete: (contact: ClientContact) => void
+  onAdd?: () => void
+  onEdit?: (contact: ClientContact) => void
+  onDelete?: (contact: ClientContact) => void
   /** Map of contact index -> field errors (message strings) */
   contactErrors?: Map<number, Record<string, string>>
 }
@@ -27,10 +27,16 @@ export function AdditionalContactsSection({
         <h2 className="text-lg text-[var(--color-text-primary)]">
           {formatMessage({ id: 'addClient.additionalContacts' })}
         </h2>
-        <SyncfusionButton variant="outline" onClick={onAdd}>
-          {formatMessage({ id: 'addClient.addContact' })}
-        </SyncfusionButton>
+        {onAdd != null && (
+          <SyncfusionButton variant="outline" onClick={onAdd}>
+            {formatMessage({ id: 'addClient.addContact' })}
+          </SyncfusionButton>
+        )}
       </div>
+
+      <p className="px-4 pt-3 text-sm text-[var(--color-text-secondary)]">
+        {formatMessage({ id: 'addClient.additionalContactsDescription' })}
+      </p>
 
       {contacts.length === 0 ? (
         <div className="p-4 text-sm text-[var(--color-text-secondary)]">

@@ -78,7 +78,7 @@ export function CreateLeadSourcePopup({
           name="name"
           control={control}
           rules={{
-            required: formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
+            required: formatMessage({ id: 'addClient.validation.leadSourceNameRequired' }),
             pattern: {
               value: FORM_REGEX_VALIDATORS.textOnly,
               message: formatMessage({ id: 'addClient.validation.leadSourceLettersOnly' }),

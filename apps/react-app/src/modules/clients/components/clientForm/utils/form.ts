@@ -37,7 +37,8 @@ export function maxLengthChangeHandler(
   }
 }
 
-function normalizeTitleToNumber(value: string | number): number {
+function normalizeTitleToNumber(value: string | number | null | undefined): number {
+  if (value == null) return 0
   if (typeof value === 'number' && Number.isFinite(value)) return value
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : 0
