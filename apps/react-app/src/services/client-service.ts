@@ -195,26 +195,24 @@ export const clientService = {
     return data;
   },
 
-  async getPropertyAddresses(clientId: number, params?: { search?: string }) {
-    const { data } = await instance.get<
-      { data?: PropertyAddressApi[] } | PropertyAddressApi[]
-    >(`${clientsUrl()}/${clientId}/addresses`, { params });
-    let list: PropertyAddressApi[] | undefined;
+  async getPropertyAddresses(
+    clientId: number,
+    params?: { search?: string; page?: number; limit?: number },
+  ) {
+    const { data } = await instance.get(
+      `${clientsUrl()}/${clientId}/addresses`,
+      { params },
+    );
+    // Response: [{ data: [...] }]
     if (Array.isArray(data)) {
-      const first = data[0] as unknown;
-      if (
-        first &&
-        typeof first === "object" &&
-        Array.isArray((first as { data?: PropertyAddressApi[] }).data)
-      ) {
-        list = (first as { data: PropertyAddressApi[] }).data;
-      } else {
-        list = data as PropertyAddressApi[];
+      const first = data[0];
+      if (first && typeof first === "object" && Array.isArray(first.data)) {
+        return first.data as PropertyAddressApi[];
       }
-    } else {
-      list = (data as { data?: PropertyAddressApi[] })?.data;
+      return data as PropertyAddressApi[];
     }
-    return Array.isArray(list) ? list : [];
+    const list = (data as any)?.data;
+    return (Array.isArray(list) ? list : []) as PropertyAddressApi[];
   },
 
   async addPropertyAddress(clientId: number, dto: PropertyAddress) {
@@ -693,11 +691,17 @@ export function useEditPropertyAddress(
   });
 }
 
-export function useGetPropertyAddresses(clientId: number | null, search?: string) {
+const PROPERTY_PAGE_LIMIT = 10;
+
+export function useGetPropertyAddressesInfinite(clientId: number | null, search?: string) {
   const searchParam = search && search.trim().length >= 3 ? search.trim() : undefined;
-  return useQuery({
-    queryKey: ["property-addresses", clientId, searchParam],
-    queryFn: () => clientService.getPropertyAddresses(clientId!, searchParam ? { search: searchParam } : undefined),
+  return useInfiniteQuery({
+    queryKey: ["property-addresses", "infinite", clientId, searchParam],
+    queryFn: ({ pageParam }) =>
+      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam, limit: PROPERTY_PAGE_LIMIT }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
+      lastPage.length === PROPERTY_PAGE_LIMIT ? lastPageParam + 1 : undefined,
     enabled: !!clientId && !!getAuthTenant(),
     placeholderData: keepPreviousData,
   });

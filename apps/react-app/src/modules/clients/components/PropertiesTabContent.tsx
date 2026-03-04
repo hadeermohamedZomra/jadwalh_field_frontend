@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { FiPlus, FiMoreHorizontal } from "react-icons/fi";
@@ -11,7 +11,7 @@ import {
 import type { PropertyDetail } from "../types";
 import { AddPropertyModal } from "./addProperty/AddProperty";
 import {
-    useGetPropertyAddresses,
+    useGetPropertyAddressesInfinite,
     useAddPropertyAddress,
     useEditPropertyAddress,
     useDeletePropertyAddress,
@@ -33,9 +33,34 @@ export function PropertiesTabContent() {
     const [editProperty, setEditProperty] = useState<PropertyDetail | null>(null);
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+    const loadMoreRef = useRef<HTMLDivElement>(null);
 
-    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum, searchQuery);
-    const properties = rawAddresses.map(mapApiPropertyToUi);
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+    } = useGetPropertyAddressesInfinite(clientIdNum, searchQuery);
+
+    const properties = useMemo(
+        () => (data?.pages ?? []).flatMap((page) => page.map(mapApiPropertyToUi)),
+        [data?.pages],
+    );
+
+    // Infinite scroll sentinel
+    useEffect(() => {
+        const el = loadMoreRef.current;
+        if (!el || !hasNextPage || isFetchingNextPage) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) fetchNextPage();
+            },
+            { rootMargin: "100px", threshold: 0.1 },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     const { mutate: addAddress } = useAddPropertyAddress();
     const { mutate: editAddress } = useEditPropertyAddress();
@@ -197,6 +222,14 @@ export function PropertiesTabContent() {
                         </DropdownMenu>
                     </div>
                 ))
+            )}
+
+            {/* Infinite scroll sentinel */}
+            <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+            {isFetchingNextPage && (
+                <div className="py-2 text-center text-sm text-[#6B7280]">
+                    {formatMessage({ id: "loading" })}
+                </div>
             )}
 
             {/* Add property modal */}
