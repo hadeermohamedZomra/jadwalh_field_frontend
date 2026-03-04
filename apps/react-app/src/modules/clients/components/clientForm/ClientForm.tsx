@@ -7,6 +7,7 @@ import { useLayout } from "@/contexts/LayoutContext";
 import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { toast } from "react-toastify";
+import { Navigate } from "react-router-dom";
 import {
   useAddClient,
   useEditClient,
@@ -14,6 +15,7 @@ import {
   useGetLeadSources,
   useValidateClient,
 } from "@/services/client-service";
+import { useHasPermission } from "@/hooks/usePermission";
 import type { ClientDetailApi, LeadSourceApi } from "@/services/types";
 import {
   setFormErrorsFromBackend,
@@ -207,6 +209,23 @@ export function ClientForm() {
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
 
+  const hasStore = useHasPermission("clients.store");
+  const hasUpdate = useHasPermission("clients.update");
+  const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
+  const hasContactsStore = useHasPermission("clients.contacts.store");
+  const hasContactsUpdate = useHasPermission("clients.contacts.update");
+  const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
+  const hasAddressesStore = useHasPermission("clients.addresses.store");
+  const hasAddressesUpdate = useHasPermission("clients.addresses.update");
+  const hasAddressesDestroy = useHasPermission("clients.addresses.destroy");
+  const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
+  const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
+
+  const canAccessForm = isEditMode ? hasUpdate : hasStore;
+  if (!canAccessForm) {
+    return <Navigate to="/clients" replace />;
+  }
+
   const { data: clientData, isLoading: isClientLoading } = useGetClient(
     isEditMode ? parsedClientId : null,
   );
@@ -392,19 +411,23 @@ export function ClientForm() {
       return;
     }
 
-    validateClientMutation.mutate(comparedData as any, {
-      onSuccess: (response: any) => {
-        if (response.matches.length > 0) {
-          setDuplicateClients(response.matches);
-          setIsClientValidationPopupOpen(true);
-          return;
-        }
-        runAddOrEdit();
-      },
-      onError: (error: any) => {
-        handleApiFieldErrors(error);
-      },
-    });
+    if (hasCheckDuplicate && !isEditMode) {
+      validateClientMutation.mutate(comparedData as any, {
+        onSuccess: (response: any) => {
+          if (response.matches.length > 0) {
+            setDuplicateClients(response.matches);
+            setIsClientValidationPopupOpen(true);
+            return;
+          }
+          runAddOrEdit();
+        },
+        onError: (error: any) => {
+          handleApiFieldErrors(error);
+        },
+      });
+    } else {
+      runAddOrEdit();
+    }
   };
 
   const onSubmitAndCreateAnother = (
@@ -450,19 +473,23 @@ export function ClientForm() {
       return;
     }
 
-    validateClientMutation.mutate(comparedData as any, {
-      onSuccess: (response: any) => {
-        if (response.matches.length > 0) {
-          setDuplicateClients(response.matches);
-          setIsClientValidationPopupOpen(true);
-          return;
-        }
-        runAdd();
-      },
-      onError: (error: any) => {
-        handleApiFieldErrors(error);
-      },
-    });
+    if (hasCheckDuplicate) {
+      validateClientMutation.mutate(comparedData as any, {
+        onSuccess: (response: any) => {
+          if (response.matches.length > 0) {
+            setDuplicateClients(response.matches);
+            setIsClientValidationPopupOpen(true);
+            return;
+          }
+          runAdd();
+        },
+        onError: (error: any) => {
+          handleApiFieldErrors(error);
+        },
+      });
+    } else {
+      runAdd();
+    }
   };
 
   const isSaving =
@@ -515,45 +542,62 @@ export function ClientForm() {
                 onOpenCommunicationSettings={() =>
                   setIsCommunicationSettingsOpen(true)
                 }
-                onOpenCreateLeadSource={() => setIsCreateLeadSourceOpen(true)}
+                onOpenCreateLeadSource={
+                  hasLeadSourceStore ? () => setIsCreateLeadSourceOpen(true) : undefined
+                }
+                showLeadSource={hasLeadSourceIndex}
               />
             </div>
 
-            <div className={containerWidth}>
-              <AdditionalContactsSection
-                contacts={contacts}
-                onAdd={() => {
-                  setEditingContact(null);
-                  setIsAddContactModalOpen(true);
-                }}
-                onEdit={(contact) => {
-                  setEditingContact(contact);
-                  setIsAddContactModalOpen(true);
-                }}
-                onDelete={(contact) =>
-                  setDeleteTarget({ type: "contact", item: contact })
-                }
-                contactErrors={contactErrors}
-              />
-            </div>
+            {(hasContactsStore || hasContactsUpdate || hasContactsDestroy) && (
+              <div className={containerWidth}>
+                <AdditionalContactsSection
+                  contacts={contacts}
+                  {...(hasContactsStore && {
+                    onAdd: () => {
+                      setEditingContact(null);
+                      setIsAddContactModalOpen(true);
+                    },
+                  })}
+                  {...(hasContactsUpdate && {
+                    onEdit: (contact: ClientContact) => {
+                      setEditingContact(contact);
+                      setIsAddContactModalOpen(true);
+                    },
+                  })}
+                  {...(hasContactsDestroy && {
+                    onDelete: (contact: ClientContact) =>
+                      setDeleteTarget({ type: "contact", item: contact }),
+                  })}
+                  contactErrors={contactErrors}
+                />
+              </div>
+            )}
 
-            <div className={containerWidth}>
-              <PropertyAddressesSection
-                addresses={addresses}
-                onAdd={() => {
-                  setEditingAddress(null);
-                  setIsAddAddressModalOpen(true);
-                }}
-                onEdit={(address) => {
-                  setEditingAddress(address);
-                  setIsAddAddressModalOpen(true);
-                }}
-                onDelete={(address) =>
-                  setDeleteTarget({ type: "address", item: address })
-                }
-                addressErrors={addressErrors}
-              />
-            </div>
+            {(hasAddressesStore || hasAddressesUpdate || hasAddressesDestroy) && (
+              <div className={containerWidth}>
+                <PropertyAddressesSection
+                  addresses={addresses}
+                  {...(hasAddressesStore && {
+                    onAdd: () => {
+                      setEditingAddress(null);
+                      setIsAddAddressModalOpen(true);
+                    },
+                  })}
+                  {...(hasAddressesUpdate && {
+                    onEdit: (address: PropertyAddress) => {
+                      setEditingAddress(address);
+                      setIsAddAddressModalOpen(true);
+                    },
+                  })}
+                  {...(hasAddressesDestroy && {
+                    onDelete: (address: PropertyAddress) =>
+                      setDeleteTarget({ type: "address", item: address }),
+                  })}
+                  addressErrors={addressErrors}
+                />
+              </div>
+            )}
           </div>
         </div>
       </div>

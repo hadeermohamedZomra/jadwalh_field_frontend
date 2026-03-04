@@ -21,6 +21,7 @@ import { useGetProfileData } from "@/services/client-service";
 import { useMediaQuery } from "usehooks-ts";
 import { useSelector } from "react-redux";
 import { getFeatureFlags } from "@/store/profile.slice";
+import { useHasPermission } from "@/hooks/usePermission";
 
 interface NavItemConfig {
   id: string;
@@ -44,6 +45,7 @@ interface SidebarProps {
 
 export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const featureFlags = useSelector(getFeatureFlags);
+  const hasClientsIndex = useHasPermission("clients.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
 
   const navItems: NavItemConfig[] = [
@@ -59,7 +61,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.clients",
       icon: <HiOutlineUserGroup color="#0D2B46" />,
       path: "/clients",
-      visible: isFeatureEnabled("clients"),
+      visible: isFeatureEnabled("clients") && hasClientsIndex,
     },
     {
       id: "requests",
