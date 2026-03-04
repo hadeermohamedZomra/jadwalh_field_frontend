@@ -5,7 +5,7 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from 'react-icons/hi2'
 import { SyncfusionButton, DropdownMenu, DeleteConfirmationModal } from '@jadwalh-field/ui'
-import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useDeleteClient, useArchiveClient } from '@/services/client-service'
+import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useGetContact, useDeleteClient, useArchiveClient } from '@/services/client-service'
 import type { Contact as ContactPayload } from '@/services/types'
 import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
 
@@ -76,21 +76,10 @@ export function ClientDetailsPage() {
     deleteContactMutation.mutate({ client_id: numericClientId, contact_id: Number(contactId) })
   }
 
-  const editingContact = editingContactId
-    ? clientData?.contacts.find((c) => c.id === editingContactId)
-    : undefined
+  const { data: editingContactData, isLoading: isContactLoading } = useGetContact(numericClientId, editingContactId)
 
-  const editingContactValues = editingContact
-    ? mapClientContactApiToPayload({
-        ...editingContact,
-        title: editingContact.title_key ?? 0,
-        role: '',
-        email: '',
-        outstanding_quote_follow_ups: 0,
-        overdue_invoice_follow_ups: 0,
-        upcoming_assessment_or_visit_reminders: 0,
-        job_closure_follow_ups: 0,
-      })
+  const editingContactValues = editingContactData
+    ? mapClientContactApiToPayload(editingContactData)
     : undefined
 
   const handleSaveContact = (data: ContactPayload) => {
@@ -236,6 +225,7 @@ export function ClientDetailsPage() {
         }}
         onSave={handleSaveContact}
         initialValues={editingContactValues}
+        isSubmitting={isContactLoading || addContactMutation.isPending || editContactMutation.isPending}
         isEditMode={editingContactId !== null}
       />
     <DeleteConfirmationModal
