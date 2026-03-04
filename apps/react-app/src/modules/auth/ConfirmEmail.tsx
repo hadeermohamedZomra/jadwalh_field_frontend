@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMutation } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
+import { toast } from 'react-toastify'
 import { ErrorMessage } from '@hookform/error-message'
 import { authService } from '../../services/auth-service'
 import type { VerifyOtpInputs } from '../../services/types'
@@ -10,16 +11,8 @@ import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwal
 import { RegisterStepper } from './register/RegisterStepper'
 import { AuthBackButton } from './AuthBackButton'
 import { setAuth } from '../../store/auth.slice'
-import { loadRegistrationFromStorage } from '../../store/registration.slice'
+import { loadRegistrationFromStorage, getRegistrationStepRoute } from '../../store/registration.slice'
 import { useEffect, useState } from 'react'
-
-const STEP_ROUTES: Record<number, string> = {
-  4: '/register/business',
-  5: '/register/company-size',
-  6: '/register/goals',
-  7: '/register/focus',
-  8: '/register/referral',
-}
 
 interface ConfirmEmailProps {
   isRegister: boolean
@@ -54,7 +47,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
       }
       const progress = loadRegistrationFromStorage()
       if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
-        const route = STEP_ROUTES[progress.currentStep]
+        const route = getRegistrationStepRoute(progress.currentStep)
         if (route) {
           navigate(route)
           return
@@ -73,7 +66,9 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
 
   const { mutateAsync: resend, isPending: resendPending } = useMutation({
     mutationFn: () => authService.signIn('resend', { email }),
-    onSuccess: () => {},
+    onSuccess: () => {
+      toast.success(formatMessage({ id: 'auth.resendCodeCompleted' }))
+    },
     onError: (err: unknown) => {
       const e = err as { response?: { data?: { errors?: { email?: string[] } } } }
       setError('otp', { message: e?.response?.data?.errors?.email?.[0] ?? formatMessage({ id: 'auth.errorGeneric' }) })
@@ -116,11 +111,22 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
         {formatMessage({ id: 'auth.resendCodeText' })}{' '}
         <button
           type="button"
-          className="text-[#060606] font-medium hover:underline"
-          onClick={() => resend()}
+          className="text-[#060606] font-medium hover:underline cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 inline-flex items-center gap-1.5"
+          onClick={() => {
+            clearErrors('otp')
+            resend()
+          }}
           disabled={resendPending}
         >
-          {formatMessage({ id: 'auth.resendCodeLink' })}
+          {resendPending && (
+            <span
+              className="inline-block w-3 h-3 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin"
+              aria-hidden
+            />
+          )}
+          {resendPending
+            ? formatMessage({ id: 'auth.sendingCode' })
+            : formatMessage({ id: 'auth.resendCodeLink' })}
         </button>
       </p>
 

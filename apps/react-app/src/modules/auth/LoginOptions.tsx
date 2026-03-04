@@ -4,8 +4,8 @@ import { useIntl } from 'react-intl'
 import { useDispatch } from 'react-redux'
 import { useGoogleAuth, type GoogleAccountNotFoundPayload } from '../../hooks/useGoogleAuth'
 import { SyncfusionButton } from '@jadwalh-field/ui'
-import { loadRegistrationFromStorage } from '../../store/registration.slice'
 import { setGoogleData } from '../../store/googleData.slice'
+import { loadRegistrationFromStorage, getRegistrationStepRoute } from '../../store/registration.slice'
 
 const REGISTER_STEP_ROUTES: Record<number, string> = {
   4: '/register/business',
@@ -32,7 +32,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
     if (!isRegister) return
     const progress = loadRegistrationFromStorage()
     if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
-      const route = REGISTER_STEP_ROUTES[progress.currentStep]
+      const route = getRegistrationStepRoute(progress.currentStep)
       if (route) navigate(route, { replace: true })
     }
   }, [isRegister, navigate])
