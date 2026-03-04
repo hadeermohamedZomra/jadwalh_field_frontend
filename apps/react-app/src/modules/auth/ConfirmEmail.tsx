@@ -1,5 +1,5 @@
 import { useForm, FormProvider, Controller } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Navigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useMutation } from '@tanstack/react-query'
 import { useDispatch } from 'react-redux'
@@ -10,9 +10,10 @@ import type { VerifyOtpInputs } from '../../services/types'
 import { SyncfusionButton, SyncfusionOtpInput, FieldErrorMessage } from '@jadwalh-field/ui'
 import { RegisterStepper } from './register/RegisterStepper'
 import { AuthBackButton } from './AuthBackButton'
-import { setAuth } from '../../store/auth.slice'
-import { loadRegistrationFromStorage, getRegistrationStepRoute } from '../../store/registration.slice'
+import { setAuth, selectIsAuthenticated } from '../../store/auth.slice'
+import { loadRegistrationFromStorage, getRegistrationStepRoute, getRegistration, setRegistrationData } from '../../store/registration.slice'
 import { useEffect, useState } from 'react'
+import { useSelector } from 'react-redux'
 
 interface ConfirmEmailProps {
   isRegister: boolean
@@ -27,6 +28,14 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
   const dispatch = useDispatch()
   const { formatMessage } = useIntl()
   const [email, setEmail] = useState('')
+  const isAuthenticated = useSelector(selectIsAuthenticated)
+  const registration = useSelector(getRegistration)
+
+  // From step 3 (business) onward, user cannot return to step 2 (including via URL)
+  if (isRegister && isAuthenticated && registration.currentStep >= 4) {
+    const route = getRegistrationStepRoute(registration.currentStep) ?? '/register/business'
+    return <Navigate to={route} replace />
+  }
 
   useEffect(() => {
     const stored = localStorage.getItem('email')
@@ -41,10 +50,39 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
     onSuccess: (data) => {
       const tenant = data.user?.tenants?.[0]?.tenant ?? null
       dispatch(setAuth({ token: data.token, tenant }))
+
       if (data.redirect_to === 3 && data.data?.invitation_code) {
         navigate(`/i/${data.data.invitation_code}`)
         return
       }
+
+      // Login: user had started registration but stopped; verify returns provisioning_status on the tenant
+      const provisioningStatus = data.user?.tenants?.[0]?.provisioning_status
+      if (!isRegister && provisioningStatus !== undefined) {
+        if (provisioningStatus === 1) {
+          // Resume registration at step 3 (business) – init store like normal registration
+          dispatch(
+            setRegistrationData({
+              currentStep: 4,
+              isComplete: false,
+              firstName: data.user?.first_name ?? '',
+              lastName: data.user?.last_name ?? '',
+              email: data.user?.email ?? email ?? '',
+            })
+          )
+          navigate('/register/business', { replace: true })
+          return
+        }
+        if (provisioningStatus === 2) {
+          // Provisioning in progress – show loader (finished page)
+          navigate('/register/referral?showLoaderPage=true', { replace: true })
+          return
+        }
+        // provisioning_status === 3 or other: go to app
+        navigate('/', { replace: true })
+        return
+      }
+
       const progress = loadRegistrationFromStorage()
       if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
         const route = getRegistrationStepRoute(progress.currentStep)

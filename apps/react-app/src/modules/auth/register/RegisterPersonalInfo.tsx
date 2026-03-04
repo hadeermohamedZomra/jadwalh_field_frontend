@@ -1,5 +1,5 @@
 import { useForm, FormProvider, Controller } from 'react-hook-form'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Navigate } from 'react-router-dom'
 import { useIntl, FormattedMessage } from 'react-intl'
 import { useDispatch, useSelector } from 'react-redux'
 import { useMutation } from '@tanstack/react-query'
@@ -10,7 +10,8 @@ import type { SignInInputs } from '../../../services/types'
 import { getBrowserDialCode } from '@jadwalh-field/utils'
 import { authService, useCountries } from '../../../services/auth-service'
 import { getGoogleData, resetGoogleData } from '../../../store/googleData.slice'
-import { setRegistrationData } from '../../../store/registration.slice'
+import { selectIsAuthenticated } from '../../../store/auth.slice'
+import { getRegistration, setRegistrationData, getRegistrationStepRoute } from '../../../store/registration.slice'
 import { setAuth } from '../../../store/auth.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
@@ -28,6 +29,14 @@ export function RegisterPersonalInfo() {
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const googleData = useSelector(getGoogleData)
+  const isAuthenticated = useSelector(selectIsAuthenticated)
+  const registration = useSelector(getRegistration)
+
+  // From step 3 (business) onward, user cannot return to step 1 or 2 (including via URL). Store uses 4 for business.
+  if (isAuthenticated && registration.currentStep >= 4) {
+    const route = getRegistrationStepRoute(registration.currentStep) ?? '/register/business'
+    return <Navigate to={route} replace />
+  }
   const { data: countriesList } = useCountries()
   const countryOptions =
     countriesList?.map((c) => ({
