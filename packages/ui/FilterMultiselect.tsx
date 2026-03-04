@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { FiChevronDown } from 'react-icons/fi'
+import { useIntl } from 'react-intl'
 
 export interface FilterMultiselectOption {
   value: string
@@ -28,6 +29,7 @@ export function FilterMultiselect({
 }: FilterMultiselectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const intl = useIntl()
 
   const selectedSet = new Set(value)
   const selectedLabels = options
@@ -38,7 +40,7 @@ export function FilterMultiselect({
       ? placeholder
       : selectedLabels.length <= 2
         ? selectedLabels.join(', ')
-        : `${selectedLabels.length} selected`
+        : `${selectedLabels.length} ${intl.formatMessage({ id: 'addClient.selected' })}`
 
   const toggleOption = (optionValue: string) => {
     const next = selectedSet.has(optionValue)

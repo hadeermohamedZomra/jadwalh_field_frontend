@@ -661,6 +661,7 @@
   "editPropertyAddress.propertyAddressUpdatedSuccess": "تم تحديث عنوان العقار بنجاح",
   "addClient.addressTitleFallback": "عنوان العنوان",
   "addClient.street1LabelCompact": "الشارع1",
-  "addClient.billingContact": "تعيين كجهة اتصال للفواتير"
+  "addClient.billingContact": "تعيين كجهة اتصال للفواتير",
+  "addClient.selected":"مختارة"
 }
 

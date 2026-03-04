@@ -648,7 +648,8 @@
   "validation.cityRequired": "The city is required",
   "validation.provinceRequired": "The province is required",
   "validation.maxLength100": "Maximum length is 100 characters",
-  "validation.maxLength500": "Maximum length is 500 characters"
+  "validation.maxLength500": "Maximum length is 500 characters",
+  "addClient.selected": "selected"
 }
 
 

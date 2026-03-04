@@ -7,6 +7,8 @@ import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
+import { getFeatureFlags } from "@/store/profile.slice";
+import { useSelector } from "react-redux";
 
 export default function SettingsPage() {
   const intl = useIntl();
@@ -17,58 +19,159 @@ export default function SettingsPage() {
   }>();
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
+  const featureFlags = useSelector(getFeatureFlags);
+  const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
 
   const renderActiveTab = () => {
     switch (activeTab) {
       case "company-settings":
         return <CompanyProfile />;
       case "business-profile":
-        return <div>business profile</div>; 
+        return isFeatureEnabled("business-profile") ? (
+          <div>business profile</div>
+        ) : null;
       case "products-services":
-        return <div>products services</div>;
+        return isFeatureEnabled("products-services") ? (
+          <div>products services</div>
+        ) : null;
       case "custom-fields":
-        return <div>custom fields</div>;
+        return isFeatureEnabled("custom-fields") ? (
+          <div>custom fields</div>
+        ) : null;
       case "automations":
-        return <div>automations</div>;
+        return isFeatureEnabled("automations") ? <div>automations</div> : null;
       case "manage-team":
         return <TeamManagementList />;
       case "work-settings":
-        return <div>work settings</div>;
+        return isFeatureEnabled("work-settings") ? (
+          <div>work settings</div>
+        ) : null;
       case "schedule":
-        return <div>work settings</div>;
+        return isFeatureEnabled("schedule") ? <div>work settings</div> : null;
       case "location-services":
-        return <div> location </div>;
+        return isFeatureEnabled("location-services") ? (
+          <div> location </div>
+        ) : null;
       case "route-optimization":
-          return <div>route optimization</div>;
+        return isFeatureEnabled("route-optimization") ? (
+          <div>route optimization</div>
+        ) : null;
       case "job-forms":
-        return <div>job forms</div>;
+        return isFeatureEnabled("job-forms") ? <div>job forms</div> : null;
       case "client-hub":
-        return <div>client hub</div>;
+        return isFeatureEnabled("client-hub") ? <div>client hub</div> : null;
       case "emails-text-messages":
-        return <div>emails text messages</div>;
+        return isFeatureEnabled("emails-text-messages") ? (
+          <div>emails text messages</div>
+        ) : null;
       case "requests":
-        return <div>requests</div>;
+        return isFeatureEnabled("requests") ? <div>requests</div> : null;
       case "bookings":
-        return <div>bookings</div>;
+        return isFeatureEnabled("bookings") ? <div>bookings</div> : null;
       case "payment-integrations":
-        return (
-          <div className="w-full">
-            <h2
-              className={`text-2xl font-bold text-gray-900 mb-4 ${isRTL ? "text-right" : "text-left"}`}
-            >
-              {intl.formatMessage({
-                id: `settings.sidebar.${activeTab.replace(/-/g, "")}` as any,
-              }) || activeTab}
-            </h2>
-            <p className="text-gray-600">
-              {intl.formatMessage({ id: "settings.title" })} - {activeTab}
-            </p>
-          </div>
-        );
+        return isFeatureEnabled("payment-integrations") ? (
+          <div>payment integrations</div>
+        ) : null;
       default:
         return null;
     }
   };
+
+  const getNavigationCategories = () => {
+    return [
+      {
+        id: "company-settings",
+        label: intl.formatMessage({ id: "settings.sidebar.companySettings" }),
+        visible: true,
+      },
+      {
+        id: "business-profile",
+        label: intl.formatMessage({ id: "settings.sidebar.businessProfile" }),
+        visible: isFeatureEnabled("business-profile"),
+      },
+      {
+        id: "products-services",
+        label: intl.formatMessage({ id: "settings.sidebar.productsServices" }),
+        visible: isFeatureEnabled("products-services"),
+      },
+      {
+        id: "custom-fields",
+        label: intl.formatMessage({ id: "settings.sidebar.customFields" }),
+        visible: isFeatureEnabled("custom-fields"),
+      },
+      {
+        id: "automations",
+        label: intl.formatMessage({ id: "settings.sidebar.automations" }),
+        visible: isFeatureEnabled("automations"),
+      },
+      {
+        id: "manage-team",
+        label: intl.formatMessage({ id: "settings.sidebar.manageTeam" }),
+        visible: isFeatureEnabled("users"),
+      },
+      {
+        id: "work-settings",
+        label: intl.formatMessage({ id: "settings.sidebar.workSettings" }),
+        visible: isFeatureEnabled("work-settings"),
+      },
+      {
+        id: "schedule",
+        label: intl.formatMessage({ id: "settings.sidebar.schedule" }),
+        visible: isFeatureEnabled("schedule"),
+      },
+      {
+        id: "location-services",
+        label: intl.formatMessage({ id: "settings.sidebar.locationServices" }),
+        visible: isFeatureEnabled("location-services"),
+      },
+      {
+        id: "route-optimization",
+        label: intl.formatMessage({ id: "settings.sidebar.routeOptimization" }),
+        visible: isFeatureEnabled("route-optimization"),
+      },
+      {
+        id: "job-forms",
+        label: intl.formatMessage({ id: "settings.sidebar.jobForms" }),
+        visible: isFeatureEnabled("job-forms"),
+      },
+      {
+        id: "client-hub",
+        label: intl.formatMessage({ id: "settings.sidebar.clientHub" }),
+        visible: isFeatureEnabled("client-hub"),
+      },
+      {
+        id: "payment-integrations",
+        label: intl.formatMessage({
+          id: "settings.sidebar.paymentIntegrations",
+        }),
+        visible: isFeatureEnabled("payment-integrations"),
+      },
+      {
+        id: "emails-text-messages",
+        label: intl.formatMessage({
+          id: "settings.sidebar.emailsTextMessages",
+        }),
+        visible: isFeatureEnabled("emails-text-messages"),
+      },
+      {
+        id: "requests",
+        label: intl.formatMessage({ id: "settings.sidebar.requests" }),
+        visible: isFeatureEnabled("requests"),
+      },
+      {
+        id: "bookings",
+        label: intl.formatMessage({ id: "settings.sidebar.bookings" }),
+        visible: isFeatureEnabled("bookings"),
+      },
+    ];
+  };
+
+  console.log(
+    getNavigationCategories(),
+    "getNavigationCategories",
+    getNavigationCategories()?.filter((category: any) => category.visible),
+    "getNavigationCategoriesItems",
+  );
 
   return (
     <div
@@ -101,86 +204,12 @@ export default function SettingsPage() {
             ) : (
               <SyncfusionSelect
                 change={(e: any) => navigate(`/settings/${e.value}`)}
-                dataSource={[
-                  {
-                    value: "company-settings",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.companySettings",
-                    }),
-                  },
-                  {
-                    value: "business-profile",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.businessProfile",
-                    }),
-                  },
-                  {
-                    value: "products-services",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.productsServices",
-                    }),
-                  },
-                  {
-                    value: "custom-fields",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.customFields",
-                    }),
-                  },
-                  {
-                    value: "automations",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.automations",
-                    }),
-                  },
-                  {
-                    value: "manage-team",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.manageTeam",
-                    }),
-                  },
-                  {
-                    value: "work-settings",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.workSettings",
-                    }),
-                  },
-                  {
-                    value: "schedule",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.schedule",
-                    }),
-                  },
-                  {
-                    value: "location-services",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.locationServices",
-                    }),
-                  },
-                  {
-                    value: "route-optimization",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.routeOptimization",
-                    }),
-                  },
-                  {
-                    value: "job-forms",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.jobForms",
-                    }),
-                  },
-                  {
-                    value: "client-hub",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.clientHub",
-                    }),
-                  },
-                  {
-                    value: "payment-integrations",
-                    text: intl.formatMessage({
-                      id: "settings.sidebar.paymentIntegrations",
-                    }),
-                  },
-                ]}
+                dataSource={(getNavigationCategories() ?? [])
+                  .filter((category: any) => category.visible)
+                  .map((category: any) => ({
+                    value: category.id,
+                    text: category.label,
+                  }))}
                 className="w-full max-w-[70%] bg-white"
                 fields={{ text: "text", value: "value" }}
                 value={activeTab}

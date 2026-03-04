@@ -66,6 +66,7 @@ export function PrimaryContactSection() {
                   dataSource={titleOptions}
                   fields={{ text: 'text', value: 'value' }}
                   label={formatMessage({ id: 'addClient.titleLabel' })}
+                  placeholder={formatMessage({ id: 'addClient.titlePlaceholder' })}
                   value={field.value ?? undefined}
                   change={(e: { value?: ClientTitle | null }) => {
                     const v = (e as { value?: ClientTitle | null })?.value
