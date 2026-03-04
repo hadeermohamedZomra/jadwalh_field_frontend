@@ -1,6 +1,6 @@
-import { useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiPlus } from "react-icons/fi";
+import { FiPlus, FiMoreVertical } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -8,9 +8,9 @@ import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
 import { ClientsListSkeleton } from "./components/cardList/ClientsListSkeleton";
 import type { Client, ClientsFilters } from "./types";
-import { useGetClientsInfinite } from "@/services/client-service";
+import { useGetClientsInfinite, useDeleteClient, useArchiveClient } from "@/services/client-service";
 import { getEnumsData } from "@/store/enums.slice";
-import { ListingItemCard } from "@jadwalh-field/ui";
+import { ListingItemCard, DropdownMenu, DeleteConfirmationModal } from "@jadwalh-field/ui";
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 
@@ -69,7 +69,7 @@ export function ClientsPage() {
         ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
         : undefined;
     return {
-      search: filters.search?.trim() || undefined,
+      search: (filters.search?.trim().length ?? 0) >= 3 ? filters.search!.trim() : undefined,
       date: filters.date || undefined,
       status: statusIds?.length ? statusIds : undefined,
     };
@@ -115,6 +115,30 @@ export function ClientsPage() {
     navigate(`/clients/${client.id}`);
   };
 
+  const [deleteConfirmClientId, setDeleteConfirmClientId] = useState<string | null>(null);
+  const [archiveConfirmClientId, setArchiveConfirmClientId] = useState<string | null>(null);
+
+  const deleteClientMutation = useDeleteClient(() => setDeleteConfirmClientId(null));
+  const archiveClientMutation = useArchiveClient(() => setArchiveConfirmClientId(null));
+
+  const handleEditClient = (client: Client) => {
+    navigate(`/clients/${client.id}/edit`);
+  };
+
+  const handleOpenInNewTab = (client: Client) => {
+    window.open(`${window.location.origin}/clients/${client.id}`, "_blank", "noopener,noreferrer");
+  };
+
+  const handleDeleteConfirm = () => {
+    if (deleteConfirmClientId == null) return;
+    deleteClientMutation.mutate(Number(deleteConfirmClientId));
+  };
+
+  const handleArchiveConfirm = () => {
+    if (archiveConfirmClientId == null) return;
+    archiveClientMutation.mutate(Number(archiveConfirmClientId));
+  };
+
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
@@ -152,6 +176,8 @@ export function ClientsPage() {
             newLeadsCount={stats?.lead ?? 0}
             newClientsCount={stats?.not_lead ?? 0}
             totalNewClientsCount={stats?.all ?? 0}
+            onNewLeadsClick={() => updateFilter("status", ["1"])}
+            onNewClientsClick={() => updateFilter("status", ["2"])}
           />
 
           <div className="relative">
@@ -178,12 +204,20 @@ export function ClientsPage() {
         <>
           {clients.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-              <p className="text-base font-medium text-gray-700">
-                {intl.formatMessage({ id: "clients.emptyState" })}
-              </p>
-              <p className="mt-2 max-w-md text-sm text-gray-500">
-                {intl.formatMessage({ id: "clients.emptyStateHint" })}
-              </p>
+              {filters.search?.trim().length >= 3 ? (
+                <p className="text-base font-medium text-gray-700">
+                  {intl.formatMessage({ id: "clients.noSearchResults" })}
+                </p>
+              ) : (
+                <>
+                  <p className="text-base font-medium text-gray-700">
+                    {intl.formatMessage({ id: "clients.emptyState" })}
+                  </p>
+                  <p className="mt-2 max-w-md text-sm text-gray-500">
+                    {intl.formatMessage({ id: "clients.emptyStateHint" })}
+                  </p>
+                </>
+              )}
             </div>
           ) : (
             <>
@@ -204,6 +238,64 @@ export function ClientsPage() {
                         : intl.formatMessage({ id: "clients.addresses" }, { count: client.addressCount })
                     }
                     onClick={() => handleClientClick(client)}
+                    actions={
+                      <DropdownMenu
+                        width={160}
+                        trigger={
+                          <button
+                            type="button"
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
+                            aria-label={intl.formatMessage({ id: "client.list.title" })}
+                          >
+                            <FiMoreVertical size={16} />
+                          </button>
+                        }
+                        children={(close) => (
+                          <>
+                            <button
+                              type="button"
+                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => {
+                                close();
+                                handleEditClient(client);
+                              }}
+                            >
+                              {intl.formatMessage({ id: "client.list.edit" })}
+                            </button>
+                            <button
+                              type="button"
+                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => {
+                                close();
+                                setDeleteConfirmClientId(client.id);
+                              }}
+                            >
+                              {intl.formatMessage({ id: "client.list.delete" })}
+                            </button>
+                            <button
+                              type="button"
+                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => {
+                                close();
+                                setArchiveConfirmClientId(client.id);
+                              }}
+                            >
+                              {intl.formatMessage({ id: "client.list.archive" })}
+                            </button>
+                            <button
+                              type="button"
+                              className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                              onClick={() => {
+                                close();
+                                handleOpenInNewTab(client);
+                              }}
+                            >
+                              {intl.formatMessage({ id: "client.list.openInNewTab" })}
+                            </button>
+                          </>
+                        )}
+                      />
+                    }
                   />
                 ))}
               </div>
@@ -217,6 +309,25 @@ export function ClientsPage() {
           )}
         </>
       )}
+
+      <DeleteConfirmationModal
+        isOpen={deleteConfirmClientId !== null}
+        title={intl.formatMessage({ id: "client.list.deleteConfirmTitle" })}
+        message={intl.formatMessage({ id: "client.list.deleteConfirmMessage" })}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setDeleteConfirmClientId(null)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({ id: "client.details.deleteTag.yes" })}
+      />
+      <DeleteConfirmationModal
+        isOpen={archiveConfirmClientId !== null}
+        title={intl.formatMessage({ id: "client.list.archiveConfirmTitle" })}
+        message={intl.formatMessage({ id: "client.list.archiveConfirmMessage" })}
+        onConfirm={handleArchiveConfirm}
+        onClose={() => setArchiveConfirmClientId(null)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({ id: "client.details.deleteTag.yes" })}
+      />
     </div>
   );
 }

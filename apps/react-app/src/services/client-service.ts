@@ -3,6 +3,7 @@ import {
   useQuery,
   useQueryClient,
   useInfiniteQuery,
+  keepPreviousData,
 } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
@@ -95,6 +96,22 @@ export const clientService = {
     return data;
   },
 
+  /**
+   * Delete client. Endpoint: DELETE {{url}}/:tenant/client/clients/:id
+   */
+  async deleteClient(id: number) {
+    const { data } = await instance.delete(`${clientsUrl()}/${id}`);
+    return data;
+  },
+
+  /**
+   * Archive client. Endpoint: POST {{url}}/:tenant/client/clients/:id/archive
+   */
+  async archiveClient(id: number) {
+    const { data } = await instance.post(`${clientsUrl()}/${id}/archive`);
+    return data;
+  },
+
   async getLeadSources() {
     try {
       const { data } = await instance.get<
@@ -178,10 +195,10 @@ export const clientService = {
     return data;
   },
 
-  async getPropertyAddresses(clientId: number) {
+  async getPropertyAddresses(clientId: number, params?: { search?: string }) {
     const { data } = await instance.get<
       { data?: PropertyAddressApi[] } | PropertyAddressApi[]
-    >(`${clientsUrl()}/${clientId}/addresses`);
+    >(`${clientsUrl()}/${clientId}/addresses`, { params });
     let list: PropertyAddressApi[] | undefined;
     if (Array.isArray(data)) {
       const first = data[0] as unknown;
@@ -309,6 +326,7 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
       return current_page < last_page ? current_page + 1 : undefined;
     },
     enabled: !!getAuthTenant(),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -380,6 +398,42 @@ export function useEditClient(
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       queryClient.invalidateQueries({ queryKey: ["clients", variables.id] });
       onSuccess?.(response);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useDeleteClient(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => clientService.deleteClient(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useArchiveClient(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => clientService.archiveClient(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
@@ -639,11 +693,13 @@ export function useEditPropertyAddress(
   });
 }
 
-export function useGetPropertyAddresses(clientId: number | null) {
+export function useGetPropertyAddresses(clientId: number | null, search?: string) {
+  const searchParam = search && search.trim().length >= 3 ? search.trim() : undefined;
   return useQuery({
-    queryKey: ["property-addresses", clientId],
-    queryFn: () => clientService.getPropertyAddresses(clientId!),
+    queryKey: ["property-addresses", clientId, searchParam],
+    queryFn: () => clientService.getPropertyAddresses(clientId!, searchParam ? { search: searchParam } : undefined),
     enabled: !!clientId && !!getAuthTenant(),
+    placeholderData: keepPreviousData,
   });
 }
 

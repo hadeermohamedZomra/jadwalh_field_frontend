@@ -1,9 +1,19 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
-import { useGoogleAuth } from '../../hooks/useGoogleAuth'
+import { useDispatch } from 'react-redux'
+import { useGoogleAuth, type GoogleAccountNotFoundPayload } from '../../hooks/useGoogleAuth'
 import { SyncfusionButton } from '@jadwalh-field/ui'
-import { loadRegistrationFromStorage, getRegistrationStepRoute } from '../../store/registration.slice'
+import { loadRegistrationFromStorage } from '../../store/registration.slice'
+import { setGoogleData } from '../../store/googleData.slice'
+
+const REGISTER_STEP_ROUTES: Record<number, string> = {
+  4: '/register/business',
+  5: '/register/company-size',
+  6: '/register/goals',
+  7: '/register/focus',
+  8: '/register/referral',
+}
 
 interface LoginOptionsProps {
   isRegister: boolean
@@ -11,10 +21,12 @@ interface LoginOptionsProps {
 
 export function LoginOptions({ isRegister }: LoginOptionsProps) {
   const navigate = useNavigate()
+  const dispatch = useDispatch()
   const { formatMessage } = useIntl()
   const [error, setError] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
-  const { handleGoogleAuth } = useGoogleAuth(isRegister, setError, setErrorMessage)
+  const [accountNotFoundPayload, setAccountNotFoundPayload] = useState<GoogleAccountNotFoundPayload | null>(null)
+  const { handleGoogleAuth } = useGoogleAuth(isRegister, setError, setErrorMessage, setAccountNotFoundPayload)
 
   useEffect(() => {
     if (!isRegister) return
@@ -31,6 +43,14 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
   const clearError = () => {
     setError(false)
     setErrorMessage('')
+    setAccountNotFoundPayload(null)
+  }
+
+  const handleCreateAccount = () => {
+    if (accountNotFoundPayload) {
+      dispatch(setGoogleData({ ...accountNotFoundPayload, expire_token: String(accountNotFoundPayload.expire_token) }))
+    }
+    navigate('/register')
   }
 
   return (
@@ -46,7 +66,26 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
 
       {error && (
         <p className="text-sm text-red-600" role="alert">
-          {errorMessage}
+          {accountNotFoundPayload ? (() => {
+            const dotIdx = errorMessage.indexOf('. ')
+            const arabicIdx = errorMessage.indexOf('، ')
+            const idx = dotIdx !== -1 ? dotIdx : arabicIdx
+            if (idx === -1) return errorMessage
+            const statement = errorMessage.slice(0, idx + 1)
+            const question = errorMessage.slice(idx + 2)
+            return (
+              <>
+                {statement}{' '}
+                <button
+                  type="button"
+                  onClick={handleCreateAccount}
+                  className="underline hover:no-underline text-black cursor-pointer"
+                >
+                  {question}
+                </button>
+              </>
+            )
+          })() : errorMessage}
         </p>
       )}
 

@@ -29,27 +29,17 @@ export function PropertiesTabContent() {
 
     const clientIdNum = Number(clientId) || null;
 
-    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum);
-    const properties = rawAddresses.map(mapApiPropertyToUi);
-
-    const { mutate: addAddress } = useAddPropertyAddress();
-    const { mutate: editAddress } = useEditPropertyAddress();
-    const { mutate: deleteAddress } = useDeletePropertyAddress();
-
     const [searchQuery, setSearchQuery] = useState("");
     const [editProperty, setEditProperty] = useState<PropertyDetail | null>(null);
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
-    const filtered = properties.filter((p) => {
-        if (!searchQuery.trim()) return true;
-        const q = searchQuery.toLowerCase();
-        return (
-            p.title.toLowerCase().includes(q) ||
-            p.street_1.toLowerCase().includes(q) ||
-            p.city.toLowerCase().includes(q)
-        );
-    });
+    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum, searchQuery);
+    const properties = rawAddresses.map(mapApiPropertyToUi);
+
+    const { mutate: addAddress } = useAddPropertyAddress();
+    const { mutate: editAddress } = useEditPropertyAddress();
+    const { mutate: deleteAddress } = useDeletePropertyAddress();
 
     const handleAdd = (data: PropertyAddress) => {
         if (!clientIdNum) return;
@@ -108,12 +98,12 @@ export function PropertiesTabContent() {
             </div>
 
             {/* Property cards */}
-            {filtered.length === 0 ? (
+            {properties.length === 0 ? (
                 <p className="text-sm text-[#6B7280] text-center py-4">
                     {formatMessage({ id: "property.details.noProperties" })}
                 </p>
             ) : (
-                filtered.map((property) => (
+                properties.map((property) => (
                     <div
                         key={property.id}
                         className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px]"
@@ -123,7 +113,7 @@ export function PropertiesTabContent() {
                                 {property.title}
                             </p>
                             <p className="text-xs text-[#374151] truncate h-4.5">
-                                {[property.street_1, property.city]
+                                {[property.street_1, property.city, property.province]
                                     .filter(Boolean)
                                     .join(", ")}
                             </p>

@@ -62,6 +62,7 @@ export function StatusMetricCard({
             fill="none"
             style={{ flexShrink: 0 }}
             aria-hidden
+            className="rtl:rotate-180"
           >
             <path
               d="M4.5 3L8 6.5L4.5 10"

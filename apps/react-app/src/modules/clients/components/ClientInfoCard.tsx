@@ -40,12 +40,14 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     };
 
     return (
-        <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
-            <div className="flex flex-col px-6 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-                <h2 className="text-lg text-[var(--color-text-primary)] font-semibold">
+        <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]/29">
+            <div className="flex flex-col px-6 py-3 rounded-t-lg">
+                <h2 className="text-lg text-(--color-text-primary) font-semibold">
                     {client.name}
                 </h2>
-                <p className="text-sm text-[var(--color-text-secondary)]">{client.company}</p>
+                <p className="text-sm text-(--color-text-secondary)">
+                    {client.company}
+                </p>
             </div>
             <div className="px-6 pb-4 flex items-center gap-2 flex-wrap">
                 {tags.map((tag) => (
