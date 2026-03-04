@@ -7,6 +7,7 @@ import { getEnumsData } from '../../../store/enums.slice'
 import { selectAuthUser } from '../../../store/auth.slice'
 import { RegisterStepper } from './RegisterStepper'
 import { AuthBackButton } from '../AuthBackButton'
+import { RegistrationCancelButton } from './RegistrationCancelButton'
 
 /** Fallback when on_boarding_goal_enum is not yet loaded */
 const FALLBACK_GOAL_OPTIONS = [
@@ -73,6 +74,9 @@ export function RegisterGoals() {
             </button>
           )
         })}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <RegistrationCancelButton />
       </div>
     </div>
   )

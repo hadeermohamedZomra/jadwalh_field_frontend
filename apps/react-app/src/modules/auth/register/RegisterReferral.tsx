@@ -16,6 +16,7 @@ import {
 import { getEnumsData } from "../../../store/enums.slice";
 import { RegisterStepper } from "./RegisterStepper";
 import { AuthBackButton } from "../AuthBackButton";
+import { RegistrationCancelButton } from "./RegistrationCancelButton";
 import { WorkspaceLoader } from "../../../components/WorkspaceLoader";
 
 /** Fallback when acquisition_source_enum is not yet loaded */
@@ -93,6 +94,7 @@ export function RegisterReferral() {
     mutationFn: (payload: BusinessProfilePayload) =>
       authService.submitBusinessProfile(payload),
     onSuccess: () => {
+      dispatch(setRegistrationData({ isComplete: true, provisioningPending: true }));
       setShowLoader(true);
       pollAttempts.current = 0;
       pollFailCount.current = 0;
@@ -122,6 +124,12 @@ export function RegisterReferral() {
       setShowLoader(true);
     }
   }, [showLoaderPage]);
+
+  useEffect(() => {
+    if (registration.isComplete && showLoaderPage !== "true") {
+      setShowLoader(true);
+    }
+  }, [registration.isComplete, showLoaderPage]);
 
   useEffect(() => {
     if (!showLoader) return;
@@ -208,16 +216,19 @@ export function RegisterReferral() {
             )}
           />
 
-          <SyncfusionButton
-            type="submit"
-            variant="primary"
-            style={{ minWidth: 120 }}
-            disabled={!isValid || isPending}
-          >
-            {isPending
-              ? formatMessage({ id: "auth.sendingCode" })
-              : formatMessage({ id: "auth.finish" })}
-          </SyncfusionButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <SyncfusionButton
+              type="submit"
+              variant="primary"
+              style={{ minWidth: 120 }}
+              disabled={!isValid || isPending}
+            >
+              {isPending
+                ? formatMessage({ id: "auth.sendingCode" })
+                : formatMessage({ id: "auth.finish" })}
+            </SyncfusionButton>
+            <RegistrationCancelButton />
+          </div>
         </form>
       </FormProvider>
     </div>

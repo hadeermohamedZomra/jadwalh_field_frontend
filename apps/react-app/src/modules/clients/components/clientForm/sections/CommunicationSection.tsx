@@ -13,13 +13,15 @@ const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
 interface CommunicationSectionProps {
   leadSources: LeadSourceApi[]
   onOpenCommunicationSettings: () => void
-  onOpenCreateLeadSource: () => void
+  onOpenCreateLeadSource?: () => void
+  showLeadSource?: boolean
 }
 
 export function CommunicationSection({
   leadSources,
   onOpenCommunicationSettings,
   onOpenCreateLeadSource,
+  showLeadSource = true,
 }: CommunicationSectionProps) {
   const { formatMessage } = useIntl()
   const {
@@ -120,52 +122,58 @@ export function CommunicationSection({
           />
         </div>
 
-        <div>
-          <Controller
-            name="lead_source_id"
-            control={control}
-            rules={{
-              required: formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
-              validate: (value) =>
-                value && value !== ''
-                  ? true
-                  : formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
-            }}
-            render={({ field }) => (
-              <SyncfusionSelect
-                id="client-lead-source"
-                dataSource={[
-                  ...leadSources.map((item) => ({
-                    value: String(item.id),
-                    text: item.name,
-                  })),
-                  {
-                    value: CREATE_LEAD_SOURCE_VALUE,
-                    text: formatMessage({ id: 'addClient.createNewLeadSource' }),
-                  },
-                ]}
-                fields={{ text: 'text', value: 'value' }}
-                label={formatMessage({ id: 'addClient.leadSource' })}
-                placeholder={formatMessage({ id: 'addClient.leadSourcePlaceholder' })}
-                value={field.value}
-                change={(e: { value?: string }) => {
-                  const selected = (e as { value?: string })?.value ?? ''
-                  if (selected === CREATE_LEAD_SOURCE_VALUE) {
-                    onOpenCreateLeadSource()
-                    return
-                  }
-                  field.onChange(selected)
-                }}
-                error={!!errors.lead_source_id}
-              />
-            )}
-          />
-          <ErrorMessage
-            errors={errors}
-            name="lead_source_id"
-            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
-          />
-        </div>
+        {showLeadSource && (
+          <div>
+            <Controller
+              name="lead_source_id"
+              control={control}
+              rules={{
+                required: formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
+                validate: (value) =>
+                  value && value !== ''
+                    ? true
+                    : formatMessage({ id: 'addClient.validation.leadSourceRequired' }),
+              }}
+              render={({ field }) => (
+                <SyncfusionSelect
+                  id="client-lead-source"
+                  dataSource={[
+                    ...leadSources.map((item) => ({
+                      value: String(item.id),
+                      text: item.name,
+                    })),
+                    ...(onOpenCreateLeadSource
+                      ? [
+                          {
+                            value: CREATE_LEAD_SOURCE_VALUE,
+                            text: formatMessage({ id: 'addClient.createNewLeadSource' }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                  fields={{ text: 'text', value: 'value' }}
+                  label={formatMessage({ id: 'addClient.leadSource' })}
+                  placeholder={formatMessage({ id: 'addClient.leadSourcePlaceholder' })}
+                  value={field.value}
+                  change={(e: { value?: string }) => {
+                    const selected = (e as { value?: string })?.value ?? ''
+                    if (selected === CREATE_LEAD_SOURCE_VALUE && onOpenCreateLeadSource) {
+                      onOpenCreateLeadSource()
+                      return
+                    }
+                    field.onChange(selected)
+                  }}
+                  error={!!errors.lead_source_id}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="lead_source_id"
+              render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
+            />
+          </div>
+        )}
 
         <button
           type="button"

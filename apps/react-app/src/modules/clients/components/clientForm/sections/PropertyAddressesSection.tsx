@@ -5,9 +5,9 @@ import { PropertyAddressPreviewCard } from '../../previews/PropertyAddressPrevie
 
 interface PropertyAddressesSectionProps {
   addresses: PropertyAddress[]
-  onAdd: () => void
-  onEdit: (address: PropertyAddress) => void
-  onDelete: (address: PropertyAddress) => void
+  onAdd?: () => void
+  onEdit?: (address: PropertyAddress) => void
+  onDelete?: (address: PropertyAddress) => void
   /** Map of address index -> field errors (message strings) */
   addressErrors?: Map<number, Record<string, string>>
 }
@@ -27,9 +27,11 @@ export function PropertyAddressesSection({
         <h2 className="text-lg text-[var(--color-text-primary)]">
           {formatMessage({ id: 'addClient.propertyAddresses' })}
         </h2>
-        <SyncfusionButton variant="outline" onClick={onAdd}>
-          {formatMessage({ id: 'addClient.addAddress' })}
-        </SyncfusionButton>
+        {onAdd != null && (
+          <SyncfusionButton variant="outline" onClick={onAdd}>
+            {formatMessage({ id: 'addClient.addAddress' })}
+          </SyncfusionButton>
+        )}
       </div>
 
       <p className="px-4 pt-3 text-sm text-[var(--color-text-secondary)]">
