@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
-import { HiXMark } from "react-icons/hi2";
+import { HiXMark, HiOutlineTrash, HiOutlineUser } from "react-icons/hi2";
+import { useSelector } from "react-redux";
+import { getProfileData } from "@/store/profile.slice";
 import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -44,6 +46,8 @@ export function NoteModal({
     isSubmitting = false,
 }: NoteModalProps) {
     const intl = useIntl();
+    const profile = useSelector(getProfileData);
+    const avatarUrl = profile?.image_url || undefined;
     const objectUrlsRef = useRef<string[]>([]);
 
     const {
@@ -61,6 +65,24 @@ export function NoteModal({
     >([]);
     const [fileError, setFileError] = useState("");
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
+
+    const formatFileSize = (bytes: number) => {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const handleDragOver = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragging(true);
+    };
+    const handleDragLeave = () => setIsDragging(false);
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragging(false);
+        addFiles(Array.from(e.dataTransfer.files));
+    };
 
     // Unified list for lightbox: existing first, then new
     const allLightboxImages = [
@@ -171,8 +193,24 @@ export function NoteModal({
     const saveLabel = intl.formatMessage({
         id: editNote ? "client.details.notes.save" : "client.details.notes.add",
     });
-    const title = intl.formatMessage({
-        id: "client.details.notes.noteDetails",
+    const addTitle = intl.formatMessage({
+        id: "client.details.notes.addTitle",
+    });
+
+    const authorName = editNote
+        ? `${editNote.authorFirstName} ${editNote.authorLastName}`
+        : "";
+const formattedDate = editNote
+        ? intl.formatDate(editNote.createdAt, {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+          })
+        : "";
+    const createdLabel = intl.formatMessage({
+        id: "client.details.notes.created",
     });
 
     const hasImages = existingImages.length > 0 || newImageItems.length > 0;
@@ -205,22 +243,56 @@ export function NoteModal({
                 style={{ maxHeight: "90vh" }}
                 onClick={(e) => e.stopPropagation()}
             >
-                <div className="flex items-center justify-between px-4 py-4">
-                    <h2
-                        id="note-modal-title"
-                        className="text-base font-semibold leading-6 text-[#111827]"
-                    >
-                        {title}
-                    </h2>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B7280]/30 cursor-pointer"
-                        aria-label={cancelLabel}
-                    >
-                        <HiXMark className="h-[18px] w-[18px]" aria-hidden />
-                    </button>
-                </div>
+                {editNote ? (
+                    <div className="flex items-start justify-between px-4 py-4 border-b border-[#E5E7EB]">
+                        <div className="flex items-center gap-3">
+                            {avatarUrl ? (
+                                <img
+                                    src={avatarUrl}
+                                    alt={authorName}
+                                    className="w-9 h-9 rounded-full object-cover shrink-0"
+                                />
+                            ) : (
+                                <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+                                    <HiOutlineUser className="w-5 h-5 text-[#6B7280]" />
+                                </div>
+                            )}
+                            <div>
+                                <p id="note-modal-title" className="text-sm font-semibold text-[#111827]">
+                                    {authorName}
+                                </p>
+                                <p className="text-xs text-[#6B7280] mt-0.5">
+                                    {createdLabel} {formattedDate}
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer"
+                            aria-label={cancelLabel}
+                        >
+                            <HiXMark className="h-[18px] w-[18px]" aria-hidden />
+                        </button>
+                    </div>
+                ) : (
+                    <div className="flex items-center justify-between px-4 py-4 border-b border-[#E5E7EB]">
+                        <h2
+                            id="note-modal-title"
+                            className="text-base font-semibold leading-6 text-[#111827]"
+                        >
+                            {addTitle}
+                        </h2>
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6B7280]/30 cursor-pointer"
+                            aria-label={cancelLabel}
+                        >
+                            <HiXMark className="h-[18px] w-[18px]" aria-hidden />
+                        </button>
+                    </div>
+                )}
                 <div
                     className="overflow-y-auto px-4 pb-4 pt-2"
                     style={{ maxHeight: "70vh" }}
@@ -272,7 +344,69 @@ export function NoteModal({
 
                         {/* File upload */}
                         <div>
-                            <div className="border border-dashed rounded-lg px-4 py-5 text-center border-[#D1D5DB] bg-[#F9FAFB]">
+                            {/* Image file rows */}
+                            {hasImages && (
+                                <div className="flex flex-col gap-1 mb-3">
+                                    {existingImages.map((img, i) => (
+                                        <div key={img.id} className="flex items-center gap-3 px-3 py-2 rounded-md bg-[#F9FAFB] border border-[#E5E7EB]">
+                                            <button
+                                                type="button"
+                                                onClick={() => removeExistingImage(img.id)}
+                                                className="text-red-500 hover:text-red-600 p-0.5 border-none bg-transparent cursor-pointer shrink-0"
+                                            >
+                                                <HiOutlineTrash className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setLightboxIndex(i)}
+                                                className="p-0 border-none bg-transparent cursor-zoom-in rounded overflow-hidden shrink-0"
+                                            >
+                                                <img
+                                                    src={img.url}
+                                                    alt=""
+                                                    className="w-10 h-10 object-cover rounded border border-[#E5E7EB]"
+                                                />
+                                            </button>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm text-label truncate">{img.name}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {newImageItems.map((item, i) => (
+                                        <div key={i} className="flex items-center gap-3 px-3 py-2 rounded-md bg-[#F9FAFB] border border-[#E5E7EB]">
+                                            <button
+                                                type="button"
+                                                onClick={() => removeNewImage(i)}
+                                                className="text-red-500 hover:text-red-600 p-0.5 border-none bg-transparent cursor-pointer shrink-0"
+                                            >
+                                                <HiOutlineTrash className="w-4 h-4" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setLightboxIndex(existingImages.length + i)}
+                                                className="p-0 border-none bg-transparent cursor-zoom-in rounded overflow-hidden shrink-0"
+                                            >
+                                                <img
+                                                    src={item.url}
+                                                    alt=""
+                                                    className="w-10 h-10 object-cover rounded border border-[#E5E7EB]"
+                                                />
+                                            </button>
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm text-label truncate">{item.file.name}</p>
+                                                <p className="text-xs text-[#9CA3AF]">{formatFileSize(item.file.size)}</p>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div
+                                className={`border border-dashed rounded-lg px-4 py-5 flex justify-center transition-colors ${isDragging ? "border-[#4F46E5] bg-indigo-50" : "border-[#D1D5DB] bg-[#F9FAFB]"}`}
+                                onDragOver={handleDragOver}
+                                onDragLeave={handleDragLeave}
+                                onDrop={handleDrop}
+                            >
                                 <label className="text-sm font-medium text-[#4F46E5] border border-[#4F46E5] rounded-sm px-3 py-0.5 hover:bg-indigo-50 transition-colors cursor-pointer">
                                     {intl.formatMessage({
                                         id: "client.details.notes.selectFile",
@@ -292,56 +426,6 @@ export function NoteModal({
                                     {fileError}
                                 </p>
                             )}
-
-                            {/* Image thumbnails */}
-                            {hasImages && (
-                                <div className="flex gap-2 mt-2 flex-wrap">
-                                    {existingImages.map((img, i) => (
-                                        <div key={img.id} className="relative">
-                                            <button
-                                                type="button"
-                                                onClick={() => setLightboxIndex(i)}
-                                                className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
-                                            >
-                                                <img
-                                                    src={img.url}
-                                                    alt=""
-                                                    className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-                                                />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeExistingImage(img.id)}
-                                                className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center cursor-pointer border-none leading-none"
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))}
-                                    {newImageItems.map((item, i) => (
-                                        <div key={i} className="relative">
-                                            <button
-                                                type="button"
-                                                onClick={() => setLightboxIndex(existingImages.length + i)}
-                                                className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
-                                            >
-                                                <img
-                                                    src={item.url}
-                                                    alt=""
-                                                    className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-                                                />
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeNewImage(i)}
-                                                className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center cursor-pointer border-none leading-none"
-                                            >
-                                                ×
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
                         </div>
 
                         <div className="flex justify-end gap-3 pt-4 mt-2">
@@ -349,7 +433,7 @@ export function NoteModal({
                                 type="button"
                                 onClick={onClose}
                                 disabled={isSubmitting}
-                                className="px-4 py-2 text-sm font-medium text-[#374151] bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
+                                className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
                             >
                                 {cancelLabel}
                             </button>

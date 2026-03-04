@@ -397,6 +397,7 @@
     "notes.updatedSuccess": "Note updated successfully",
     "notes.deletedSuccess": "Note deleted successfully",
     "client.details.notes.noteDetails": "Note details",
+    "client.details.notes.created": "Created:",
     "client.details.notes.placeholder": "Note details",
     "client.details.notes.required": "Note details is required",
     "client.details.notes.dragFiles": "Drag your files here or",
