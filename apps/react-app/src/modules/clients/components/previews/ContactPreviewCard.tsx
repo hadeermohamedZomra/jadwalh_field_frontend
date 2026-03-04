@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
 import { useIntl } from 'react-intl'
-import { FiMoreHorizontal, FiUser } from 'react-icons/fi'
 import { DropdownMenu } from '@jadwalh-field/ui'
 import { useGetEnums } from '@/services/global-service'
 import type { ClientContact } from '../../types'
+import { FiMoreHorizontal, FiUser } from 'react-icons/fi'
 
 export interface ContactPreviewCardProps {
   contact: ClientContact
@@ -45,7 +45,7 @@ export function ContactPreviewCard({
   return (
     <div className="flex flex-col gap-1">
       <div
-        className={`rounded-lg border-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] p-3 flex items-start justify-between gap-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
+        className={`flex items-center gap-3 px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A] ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
