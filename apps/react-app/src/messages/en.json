@@ -403,6 +403,7 @@
     "notes.updatedSuccess": "Note updated successfully",
     "notes.deletedSuccess": "Note deleted successfully",
     "client.details.notes.noteDetails": "Note details",
+    "client.details.notes.created": "Created:",
     "client.details.notes.placeholder": "Note details",
     "client.details.notes.required": "Note details is required",
     "client.details.notes.dragFiles": "Drag your files here or",
@@ -541,7 +542,8 @@
     "addClient.contactValidationErrors": "Please fix the following contact errors:",
     "addClient.contactNumber": "Contact",
     "addClient.deleteContactTitle": "Delete contact?",
-    "addClient.deleteContactMessage": "Are you sure you want to delete this contact?",
+    "addClient.deleteContactMessage": "This contact will be removed from the client.",
+    "addClient.deleteContactConfirm": "Are you sure you want to delete this contact?",
     "addClient.contactRemoved": "Contact removed",
     "addClient.deleteAddressTitle": "Delete address?",
     "addClient.deleteAddressMessage": "Are you sure you want to delete this address?",
@@ -646,7 +648,8 @@
   "validation.cityRequired": "The city is required",
   "validation.provinceRequired": "The province is required",
   "validation.maxLength100": "Maximum length is 100 characters",
-  "validation.maxLength500": "Maximum length is 500 characters"
+  "validation.maxLength500": "Maximum length is 500 characters",
+  "addClient.selected": "selected"
 }
 
 

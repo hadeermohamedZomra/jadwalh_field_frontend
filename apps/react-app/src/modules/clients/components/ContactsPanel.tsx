@@ -135,7 +135,7 @@ export function ContactsPanel({ contacts, onAdd, onEdit, onDelete }: ContactsPan
                     ]}
                 >
                     <p className="text-sm text-label">
-                        {intl.formatMessage({ id: "addClient.deleteContactMessage" })}
+                        {intl.formatMessage({ id: "addClient.deleteContactConfirm" })}
                     </p>
                 </Modal>
             )}

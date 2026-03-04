@@ -47,6 +47,13 @@ export function AddContactModal({
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
   const isMobile = useMediaQuery("(max-width: 768px)");
+  const titleOptions =
+    typeof enums?.title_enums === "object" && enums.title_enums !== null
+      ? Object.entries(enums.title_enums).map(([text, value]) => ({
+          value: value as number,
+          text: text as string,
+        }))
+      : [];
   const {
     control,
     clearErrors,
@@ -169,23 +176,14 @@ export function AddContactModal({
                   className={`flex flex-col gap-1 ${!isMobile ? "w-[117px]" : "w-full"}`}
                 >
                   <SyncfusionSelect
+                    key={titleOptions.find((o) => o.value === field.value)?.value ?? field.value}
                     label={formatMessage({
                       id: "clients.addContact.titleLabel",
                     })}
                     placeholder={formatMessage({
                       id: "clients.addContact.titleNone",
                     })}
-                    dataSource={
-                      typeof enums?.title_enums === "object" &&
-                      enums.title_enums !== null
-                        ? Object.entries(enums.title_enums).map(
-                            ([text, value]) => ({
-                              value: value as number,
-                              text: text as string,
-                            }),
-                          )
-                        : []
-                    }
+                    dataSource={titleOptions}
                     value={field.value ?? 0}
                     change={(e: { value?: number }) =>
                       field.onChange(

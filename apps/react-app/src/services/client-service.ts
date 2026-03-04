@@ -21,6 +21,7 @@ import type {
   ProfileDataApi,
   PropertyAddressDetailApi,
   PropertyAddressApi,
+  PropertyAddressesListResponse,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
 
@@ -195,26 +196,15 @@ export const clientService = {
     return data;
   },
 
-  async getPropertyAddresses(clientId: number, params?: { search?: string }) {
-    const { data } = await instance.get<
-      { data?: PropertyAddressApi[] } | PropertyAddressApi[]
-    >(`${clientsUrl()}/${clientId}/addresses`, { params });
-    let list: PropertyAddressApi[] | undefined;
-    if (Array.isArray(data)) {
-      const first = data[0] as unknown;
-      if (
-        first &&
-        typeof first === "object" &&
-        Array.isArray((first as { data?: PropertyAddressApi[] }).data)
-      ) {
-        list = (first as { data: PropertyAddressApi[] }).data;
-      } else {
-        list = data as PropertyAddressApi[];
-      }
-    } else {
-      list = (data as { data?: PropertyAddressApi[] })?.data;
-    }
-    return Array.isArray(list) ? list : [];
+  async getPropertyAddresses(
+    clientId: number,
+    params?: { search?: string; page?: number; limit?: number },
+  ) {
+    const { data } = await instance.get<PropertyAddressesListResponse>(
+      `${clientsUrl()}/${clientId}/addresses`,
+      { params },
+    );
+    return data;
   },
 
   async addPropertyAddress(clientId: number, dto: PropertyAddress) {
@@ -428,10 +418,19 @@ export function useDeleteClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.deleteClient(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.();
+      // Skip invalidating the deleted client's view query — it would trigger a
+      // 404 refetch while the component is still mounted before navigation completes.
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey as unknown[];
+          if (key[0] !== "clients") return false;
+          if (key[1] === "view" && key[2] === id) return false;
+          return true;
+        },
+      });
     },
     onError: (error: any) => onError?.(error),
   });
@@ -709,11 +708,17 @@ export function useEditPropertyAddress(
   });
 }
 
-export function useGetPropertyAddresses(clientId: number | null, search?: string) {
+export function useGetPropertyAddressesInfinite(clientId: number | null, search?: string) {
   const searchParam = search && search.trim().length >= 3 ? search.trim() : undefined;
-  return useQuery({
-    queryKey: ["property-addresses", clientId, searchParam],
-    queryFn: () => clientService.getPropertyAddresses(clientId!, searchParam ? { search: searchParam } : undefined),
+  return useInfiniteQuery({
+    queryKey: ["property-addresses", "infinite", clientId, searchParam],
+    queryFn: ({ pageParam }) =>
+      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam, limit: 10 }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const { current_page, last_page } = lastPage.meta;
+      return current_page < last_page ? current_page + 1 : undefined;
+    },
     enabled: !!clientId && !!getAuthTenant(),
     placeholderData: keepPreviousData,
   });
@@ -817,6 +822,7 @@ export function useDeleteContactFromAddress(
   onError?: (error: any) => void,
   onSuccess?: () => void,
 ) {
+  const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -831,6 +837,7 @@ export function useDeleteContactFromAddress(
     }) =>
       clientService.deleteContactFromAddress(clientId, addressId, contactId),
     onSuccess: (_, variables) => {
+      toast.success(formatMessage({ id: "deleteContact.contactDeletedSuccess" }));
       queryClient.invalidateQueries({
         queryKey: ["property-address", variables.clientId, variables.addressId],
       });

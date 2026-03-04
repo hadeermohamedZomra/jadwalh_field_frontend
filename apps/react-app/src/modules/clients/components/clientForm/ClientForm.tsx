@@ -49,7 +49,7 @@ type DeleteTarget =
   | null;
 
 const DEFAULT_VALUES: ClientFormData = {
-  title: null,
+  title: 0,
   first_name: "",
   last_name: "",
   company_name: "",
@@ -114,7 +114,7 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     lead_source_id:
       data.lead_source_id != null ? String(data.lead_source_id) : "",
     communication_settings: toCommunicationSettings(
-      data.communication_settings,
+      data.communication_settings ?? data,
     ),
   };
 }

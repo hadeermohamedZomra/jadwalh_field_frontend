@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
-import { FiPlus, FiMoreHorizontal } from "react-icons/fi";
+import { FiPlus, FiMoreHorizontal, FiX } from "react-icons/fi";
 import {
     SyncfusionButton,
     SyncfusionInput,
@@ -11,7 +11,7 @@ import {
 import type { PropertyDetail } from "../types";
 import { AddPropertyModal } from "./addProperty/AddProperty";
 import {
-    useGetPropertyAddresses,
+    useGetPropertyAddressesInfinite,
     useAddPropertyAddress,
     useEditPropertyAddress,
     useDeletePropertyAddress,
@@ -37,13 +37,38 @@ export function PropertiesTabContent() {
 
     const clientIdNum = Number(clientId) || null;
 
-    const [searchQuery, setSearchQuery] = useState("");
+    const [inputValue, setInputValue] = useState("");
     const [editProperty, setEditProperty] = useState<PropertyDetail | null>(null);
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+    const loadMoreRef = useRef<HTMLDivElement>(null);
 
-    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum, searchQuery);
-    const properties = rawAddresses.map(mapApiPropertyToUi);
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+    } = useGetPropertyAddressesInfinite(clientIdNum, searchQuery);
+
+    const properties = useMemo(
+        () => (data?.pages ?? []).flatMap((page) => page.data.map(mapApiPropertyToUi)),
+        [data?.pages],
+    );
+
+    // Infinite scroll sentinel
+    useEffect(() => {
+        const el = loadMoreRef.current;
+        if (!el || !hasNextPage || isFetchingNextPage) return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries[0]?.isIntersecting) fetchNextPage();
+            },
+            { rootMargin: "100px", threshold: 0.1 },
+        );
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
     const { mutate: addAddress } = useAddPropertyAddress();
     const { mutate: editAddress } = useEditPropertyAddress();
@@ -75,9 +100,27 @@ export function PropertiesTabContent() {
 
     if (isLoading) {
         return (
-            <p className="text-sm text-[#6B7280] text-center py-4">
-                {formatMessage({ id: "loading" })}
-            </p>
+            <div className="flex flex-col gap-3" aria-busy="true">
+                {/* Toolbar skeleton */}
+                <div className="flex items-center gap-3 pb-3">
+                    <div className="h-8 w-24 bg-gray-200 rounded animate-pulse" aria-hidden />
+                    <div className="flex-1 h-8 bg-gray-200 rounded animate-pulse" aria-hidden />
+                </div>
+                {/* Property card skeletons */}
+                {Array.from({ length: 3 }).map((_, i) => (
+                    <div
+                        key={i}
+                        className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px]"
+                        aria-hidden
+                    >
+                        <div className="flex-1 flex flex-col gap-2">
+                            <div className="h-4 w-3/4 bg-gray-200 rounded animate-pulse" />
+                            <div className="h-3 w-1/2 bg-gray-200 rounded animate-pulse" />
+                        </div>
+                        <div className="h-6 w-6 bg-gray-200 rounded animate-pulse shrink-0" />
+                    </div>
+                ))}
+            </div>
         );
     }
 
@@ -97,26 +140,41 @@ export function PropertiesTabContent() {
                     </SyncfusionButton>
                 )}
 
-                <div className="flex-1">
+                <div className="flex-1 relative">
                     <SyncfusionInput
                         className="input-compact"
                         placeholder={formatMessage({ id: "clients.search" })}
-                        value={searchQuery}
-                        input={(e: any) => setSearchQuery(e.value || "")}
+                        value={inputValue}
+                        input={(e: any) => setInputValue(e.value || "")}
                     />
+                    {inputValue.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setInputValue("")}
+                            className={`absolute top-1/2 -translate-y-1/2 p-0.5 text-[#6B7280] hover:text-label cursor-pointer ${isRTL ? "left-2" : "right-2"}`}
+                        >
+                            <FiX size={14} />
+                        </button>
+                    )}
                 </div>
             </div>
 
             {/* Property cards */}
             {properties.length === 0 ? (
                 <p className="text-sm text-[#6B7280] text-center py-4">
-                    {formatMessage({ id: "property.details.noProperties" })}
+                    {isSearchActive
+                        ? formatMessage({ id: "clients.noSearchResults" })
+                        : formatMessage({ id: "property.details.noProperties" })}
                 </p>
             ) : (
                 properties.map((property) => (
                     <div
                         key={property.id}
-                        className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px]"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/clients/${clientId}/properties/${property.id}`)}
+                        onKeyDown={(e) => e.key === 'Enter' && navigate(`/clients/${clientId}/properties/${property.id}`)}
+                        className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px] cursor-pointer hover:bg-gray-50 transition-colors"
                     >
                         <div className="flex-1 min-w-0 flex flex-col gap-2">
                             <p className="text-sm text-[#4F46E5] truncate h-5">
@@ -197,6 +255,14 @@ export function PropertiesTabContent() {
                         )}
                     </div>
                 ))
+            )}
+
+            {/* Infinite scroll sentinel */}
+            <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+            {isFetchingNextPage && (
+                <div className="py-2 text-center text-sm text-[#6B7280]">
+                    {formatMessage({ id: "loading" })}
+                </div>
             )}
 
             {/* Add property modal */}

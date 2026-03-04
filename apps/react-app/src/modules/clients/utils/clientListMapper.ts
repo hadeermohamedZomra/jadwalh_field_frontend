@@ -98,7 +98,7 @@ export function mapClientContactApiToContact(c: ClientContactApi): Contact {
 export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayload {
   return {
     id: c.id,
-    title: c.title ?? 0,
+    title: c.title_key ?? c.title ?? 0,
     first_name: c.first_name,
     last_name: c.last_name,
     role: c.role ?? '',
