@@ -38,7 +38,7 @@ export function ClientsFilterToolbar({
   return (
     <div className={`flex flex-wrap items-center justify-between gap-4 ${className}`}>
       <h2 className="text-sm font-medium text-gray-700">
-        {intl.formatMessage({ id: 'clients.allClients' })}{' '}
+        {intl.formatMessage({ id: 'clients.listTitle' })}{' '}
         <span className="text-gray-500">({totalCount})</span>
       </h2>
 

@@ -96,6 +96,22 @@ export const clientService = {
     return data;
   },
 
+  /**
+   * Delete client. Endpoint: DELETE {{url}}/:tenant/client/clients/:id
+   */
+  async deleteClient(id: number) {
+    const { data } = await instance.delete(`${clientsUrl()}/${id}`);
+    return data;
+  },
+
+  /**
+   * Archive client. Endpoint: POST {{url}}/:tenant/client/clients/:id/archive
+   */
+  async archiveClient(id: number) {
+    const { data } = await instance.post(`${clientsUrl()}/${id}/archive`);
+    return data;
+  },
+
   async getLeadSources() {
     try {
       const { data } = await instance.get<
@@ -382,6 +398,42 @@ export function useEditClient(
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       queryClient.invalidateQueries({ queryKey: ["clients", variables.id] });
       onSuccess?.(response);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useDeleteClient(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => clientService.deleteClient(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useArchiveClient(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => clientService.archiveClient(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
