@@ -379,6 +379,8 @@ export interface ClientCommunicationSettingsApi {
 export interface ClientContactApi {
   id: number
   title?: number
+  title_key?: number
+  title_value?: string
   first_name: string
   last_name: string
   role: string
