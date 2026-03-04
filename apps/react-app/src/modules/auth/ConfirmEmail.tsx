@@ -218,7 +218,17 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
             style={{ minWidth: 120 }}
             disabled={isPending || !isValid}
           >
-            {formatMessage({ id: 'auth.verifyAndContinue' })}
+            <span className="inline-flex items-center justify-center gap-2">
+              {isPending && (
+                <span
+                  className="inline-block w-3.5 h-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin"
+                  aria-hidden
+                />
+              )}
+              {isPending
+                ? formatMessage({ id: 'auth.verifying' })
+                : formatMessage({ id: 'auth.verifyAndContinue' })}
+            </span>
           </SyncfusionButton>
         </form>
       </FormProvider>

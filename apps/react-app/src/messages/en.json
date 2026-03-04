@@ -205,6 +205,7 @@
     "auth.otpRequired": "Please enter the verification code we sent to your email",
     "auth.otpInvalid": "The code should be 3 digits. Please check and try again",
     "auth.verifyAndContinue": "Verify and continue",
+    "auth.verifying": "Verifying…",
     "auth.changeEmail": "Wrong email?",
     "auth.changeEmailLink": "Change email",
     "auth.noEmailFound": "No email found",
