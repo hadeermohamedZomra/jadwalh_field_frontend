@@ -6,6 +6,7 @@ import {
   useGetCompanyDetails,
   useSetCompanyDetails,
 } from "@/services/settings-service";
+import { useGetTimezone } from "@/services/global-service";
 import { CompanyDetailsTab } from "./CompanyDetailsTab";
 import { CompanyDetailsSkeleton } from "./CompanyDetailsSkeleton";
 import { BusinessHoursTab } from "./BusinessHoursTab";
@@ -36,13 +37,25 @@ export default function CompanyProfile() {
   );
   const { data: companyDetailsData, isLoading: isCompanyDetailsLoading } =
     useGetCompanyDetails();
+  const { data: timezonesList } = useGetTimezone();
   const permissions = useSelector(getPermissions);
+
+  // Use browser defaults for phone code, country, and timezone only when backend sends no data (undefined, null, or empty)
+  const savedPhoneCode = companyDetailsData?.company_profile?.phone_country_code;
+  const savedCountry = companyDetailsData?.regional_settings?.country;
+  const savedTimezone = companyDetailsData?.regional_settings?.timezone;
+  const hasSavedPhoneCode =
+    savedPhoneCode != null && String(savedPhoneCode).trim() !== "";
+  const hasSavedCountry =
+    savedCountry != null && String(savedCountry).trim() !== "";
+  const hasSavedTimezone =
+    savedTimezone != null && String(savedTimezone).trim() !== "";
 
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
-    phone_country_code:
-      companyDetailsData?.company_profile?.phone_country_code ??
-      getBrowserDialCode(),
+    phone_country_code: hasSavedPhoneCode
+      ? savedPhoneCode
+      : getBrowserDialCode(),
     phone_national_number:
       companyDetailsData?.company_profile?.phone_national_number ?? "",
     email: companyDetailsData?.company_profile?.email ?? "",
@@ -53,10 +66,8 @@ export default function CompanyProfile() {
     city: companyDetailsData?.company_profile?.city ?? "",
     province: companyDetailsData?.company_profile?.province ?? "",
     short_address: companyDetailsData?.company_profile?.short_address ?? "",
-    country:
-      companyDetailsData?.regional_settings?.country ?? getBrowserRegion(),
-    timezone:
-      companyDetailsData?.regional_settings?.timezone ?? getBrowserTimezone(),
+    country: hasSavedCountry ? savedCountry : getBrowserRegion(),
+    timezone: hasSavedTimezone ? savedTimezone : getBrowserTimezone(),
     date_format: companyDetailsData?.regional_settings?.date_format ?? "",
     time_format: companyDetailsData?.regional_settings?.time_format ?? "",
     first_day_of_week:
@@ -65,7 +76,7 @@ export default function CompanyProfile() {
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
-  const { handleSubmit, reset, setError, clearErrors, formState } = methods;
+  const { handleSubmit, reset, setError, clearErrors, formState, setValue, watch } = methods;
   const [formReady, setFormReady] = useState(false);
 
   const hasUnsavedChanges = useCallback(() => {
@@ -93,6 +104,25 @@ export default function CompanyProfile() {
       setFormReady(false);
     }
   }, [companyDetailsData, isCompanyDetailsLoading, reset]);
+
+  // Auto-set timezone from browser only when backend sent no timezone (main-app parity)
+  useEffect(() => {
+    if (hasSavedTimezone) return;
+    if (!timezonesList?.length) return;
+    const currentTimezone = watch("timezone");
+    if (currentTimezone != null && String(currentTimezone).trim() !== "")
+      return;
+    const browserTz = getBrowserTimezone();
+    const existsInList = timezonesList.some((tz) => tz.code === browserTz);
+    if (existsInList) {
+      setValue("timezone", browserTz);
+    }
+  }, [
+    timezonesList,
+    hasSavedTimezone,
+    setValue,
+    watch,
+  ]);
 
   const { mutateAsync: saveCompanyDetails, isPending: isSavingCompanyDetails } =
     useSetCompanyDetails((error: unknown) => {

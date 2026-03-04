@@ -603,6 +603,7 @@ body[dir="ltr"] {
 
   /* Syncfusion pill checkbox: hide box, style as pills; selected = light green + checkmark circle */
   .syncfusion-pill-checkbox-option {
+    position: relative;
     flex-shrink: 0;
     min-width: 0;
     max-width: 100%;
@@ -649,19 +650,27 @@ body[dir="ltr"] {
     border-color: #22c55e !important;
   }
 
-  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked)::after {
-    content: "\2713";
+  .syncfusion-pill-checkbox-check-icon {
     position: absolute;
     right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 20px;
     height: 20px;
     border-radius: 50%;
     background: #22c55e;
     color: white;
-    font-size: 12px;
-    font-weight: bold;
-    line-height: 20px;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .syncfusion-pill-checkbox-check-icon-svg {
+    width: 12px;
+    height: 12px;
+    color: white;
+    flex-shrink: 0;
   }
 
   .syncfusion-pill-checkbox-option .e-checkbox:focus+.e-frame,

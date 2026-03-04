@@ -3,6 +3,20 @@ import type { RootState } from './store'
 
 export const REGISTRATION_STORAGE_KEY = 'registration_progress'
 
+/** Step number (4–8) → route path. Used to resume registration after OTP when user returns to app. */
+export const REGISTER_STEP_ROUTES: Record<number, string> = {
+  4: '/register/business',
+  5: '/register/company-size',
+  6: '/register/goals',
+  7: '/register/focus',
+  8: '/register/referral',
+}
+
+/** Returns the route for a registration step, or null if step has no route (e.g. 1–3). */
+export function getRegistrationStepRoute(step: number): string | null {
+  return REGISTER_STEP_ROUTES[step] ?? null
+}
+
 export interface RegistrationState {
   currentStep: number
   isComplete: boolean
