@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { FiMapPin } from 'react-icons/fi'
 import { StatusBadge } from './StatusBadge'
 import type { StatusBadgeStatus } from './StatusBadge'
@@ -42,12 +43,14 @@ interface ListingItemCardBase {
   className?: string
 }
 
-/** Client list item: name, optional subtitle, address label */
+/** Client list item: name, optional subtitle, address label, optional actions menu */
 export interface ListingItemCardClientProps extends ListingItemCardBase {
   variant: 'client'
   name: string
   subtitle?: string
   addressLabel: string
+  /** Optional actions (e.g. three-dots dropdown) rendered in header row after "Last active at". Clicks are stopped from propagating to card. */
+  actions?: ReactNode
 }
 
 /** Request list item: client name, optional company, request title, optional location */
@@ -92,9 +95,21 @@ export function ListingItemCard(props: ListingItemCardProps) {
     >
       <div className="flex items-center justify-between gap-2 shrink-0">
         <StatusBadge status={status} label={statusLabel} />
-        <span className="text-xs text-gray-500 shrink-0">
-          {lastActiveLabel} {formattedDate}
-        </span>
+        <div className="flex items-center gap-2 min-w-0 shrink-0">
+          <span className="text-xs text-gray-500 truncate">
+            {lastActiveLabel} {formattedDate}
+          </span>
+          {variant === 'client' && (props as ListingItemCardClientProps).actions != null && (
+            <div
+              className="shrink-0 flex items-center"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
+              role="presentation"
+            >
+              {(props as ListingItemCardClientProps).actions}
+            </div>
+          )}
+        </div>
       </div>
 
       {variant === 'client' ? (

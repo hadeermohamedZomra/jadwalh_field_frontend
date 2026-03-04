@@ -42,7 +42,7 @@ export function ClientsStatsRow({
         onClick={onNewLeadsClick}
       />
       <StatusMetricCard
-        title={intl.formatMessage({ id: 'clients.newClients' })}
+        title={intl.formatMessage({ id: 'clients.totalClient' })}
         value={newClientsCount}
         percentageChange={newClientsChange}
         showArrow
