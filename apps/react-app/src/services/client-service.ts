@@ -21,6 +21,7 @@ import type {
   ProfileDataApi,
   PropertyAddressDetailApi,
   PropertyAddressApi,
+  PropertyAddressesListResponse,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
 
@@ -199,20 +200,11 @@ export const clientService = {
     clientId: number,
     params?: { search?: string; page?: number; limit?: number },
   ) {
-    const { data } = await instance.get(
+    const { data } = await instance.get<PropertyAddressesListResponse>(
       `${clientsUrl()}/${clientId}/addresses`,
       { params },
     );
-    // Response: [{ data: [...] }]
-    if (Array.isArray(data)) {
-      const first = data[0];
-      if (first && typeof first === "object" && Array.isArray(first.data)) {
-        return first.data as PropertyAddressApi[];
-      }
-      return data as PropertyAddressApi[];
-    }
-    const list = (data as any)?.data;
-    return (Array.isArray(list) ? list : []) as PropertyAddressApi[];
+    return data;
   },
 
   async addPropertyAddress(clientId: number, dto: PropertyAddress) {
@@ -691,17 +683,17 @@ export function useEditPropertyAddress(
   });
 }
 
-const PROPERTY_PAGE_LIMIT = 10;
-
 export function useGetPropertyAddressesInfinite(clientId: number | null, search?: string) {
   const searchParam = search && search.trim().length >= 3 ? search.trim() : undefined;
   return useInfiniteQuery({
     queryKey: ["property-addresses", "infinite", clientId, searchParam],
     queryFn: ({ pageParam }) =>
-      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam, limit: PROPERTY_PAGE_LIMIT }),
+      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam }),
     initialPageParam: 1,
-    getNextPageParam: (lastPage, _allPages, lastPageParam) =>
-      lastPage.length === PROPERTY_PAGE_LIMIT ? lastPageParam + 1 : undefined,
+    getNextPageParam: (lastPage) => {
+      const { current_page, last_page } = lastPage.meta;
+      return current_page < last_page ? current_page + 1 : undefined;
+    },
     enabled: !!clientId && !!getAuthTenant(),
     placeholderData: keepPreviousData,
   });

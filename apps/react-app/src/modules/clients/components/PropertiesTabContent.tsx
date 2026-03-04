@@ -44,7 +44,7 @@ export function PropertiesTabContent() {
     } = useGetPropertyAddressesInfinite(clientIdNum, searchQuery);
 
     const properties = useMemo(
-        () => (data?.pages ?? []).flatMap((page) => page.map(mapApiPropertyToUi)),
+        () => (data?.pages ?? []).flatMap((page) => page.data.map(mapApiPropertyToUi)),
         [data?.pages],
     );
 
@@ -149,7 +149,11 @@ export function PropertiesTabContent() {
                 properties.map((property) => (
                     <div
                         key={property.id}
-                        className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px]"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/clients/${clientId}/properties/${property.id}`)}
+                        onKeyDown={(e) => e.key === 'Enter' && navigate(`/clients/${clientId}/properties/${property.id}`)}
+                        className="flex items-start gap-3 px-4 py-3 bg-white rounded-lg border border-[#E5E7EB] w-full h-[70px] cursor-pointer hover:bg-gray-50 transition-colors"
                     >
                         <div className="flex-1 min-w-0 flex flex-col gap-2">
                             <p className="text-sm text-[#4F46E5] truncate h-5">
@@ -161,6 +165,7 @@ export function PropertiesTabContent() {
                                     .join(", ")}
                             </p>
                         </div>
+                        <div onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu
                             width={150}
                             isRTL={isRTL}
@@ -182,24 +187,10 @@ export function PropertiesTabContent() {
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            navigate(
-                                                `/clients/${clientId}/properties/${property.id}`,
-                                            );
-                                            close();
-                                        }}
-                                        className="w-full text-start px-4 py-2 text-sm text-[#374151] hover:bg-gray-50 cursor-pointer"
-                                    >
-                                        {formatMessage({
-                                            id: "property.details.view",
-                                        })}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
                                             setEditProperty(property);
                                             close();
                                         }}
-                                        className="w-full text-start px-4 py-2 text-sm text-[#374151] hover:bg-gray-50 cursor-pointer"
+                                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 cursor-pointer"
                                     >
                                         {formatMessage({
                                             id: "addClient.edit",
@@ -211,7 +202,7 @@ export function PropertiesTabContent() {
                                             setPendingDeleteId(property.id);
                                             close();
                                         }}
-                                        className="w-full text-start px-4 py-2 text-sm text-red-500 hover:bg-red-50 cursor-pointer"
+                                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 cursor-pointer"
                                     >
                                         {formatMessage({
                                             id: "client.details.notes.delete",
@@ -220,6 +211,7 @@ export function PropertiesTabContent() {
                                 </div>
                             )}
                         </DropdownMenu>
+                        </div>
                     </div>
                 ))
             )}

@@ -400,6 +400,12 @@ export interface PropertyAddressApi {
   province: string
 }
 
+export interface PropertyAddressesListResponse {
+  data: PropertyAddressApi[]
+  links: ClientsListLinks
+  meta: ClientsListMeta
+}
+
 export interface PropertyAddressDetailApi extends PropertyAddressApi {
   contacts: ClientContactApi[]
   created_at?: string
