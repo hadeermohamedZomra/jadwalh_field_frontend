@@ -38,9 +38,11 @@ function getAuthApiBase(): string {
   return base.replace(/\/$/, '')
 }
 
-// Response types (verify OTP returns user.tenants[].tenant)
+// Response types (verify OTP returns user.tenants[].tenant and optionally provisioning_status per tenant)
 export interface AuthResponse {
-  user?: User & { tenants?: { tenant: string }[] }
+  user?: User & {
+    tenants?: { tenant: string; provisioning_status?: number }[]
+  }
   token: string
   redirect_to?: number
   data?: { email?: string; has_schedule?: boolean; invitation_code?: string }

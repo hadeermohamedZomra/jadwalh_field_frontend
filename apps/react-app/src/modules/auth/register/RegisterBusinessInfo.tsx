@@ -8,7 +8,7 @@ import { SyncfusionButton, SyncfusionInput, SyncfusionSelect, FieldErrorMessage 
 import { useIndustries } from '../../../services/auth-service'
 import { getRegistration, setRegistrationData } from '../../../store/registration.slice'
 import { RegisterStepper } from './RegisterStepper'
-import { AuthBackButton } from '../AuthBackButton'
+import { RegistrationCancelButton } from './RegistrationCancelButton'
 
 const urlRegex = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i
 
@@ -58,7 +58,6 @@ export function RegisterBusinessInfo() {
     <div className="flex flex-col gap-6 w-full text-start">
       <RegisterStepper currentStep={3} />
       <div className="flex items-center gap-3">
-        <AuthBackButton to="/register/verify-email" />
         <h2 className="text-xl font-semibold text-gray-900 min-w-0">
           {formatMessage({ id: 'auth.tellUsAboutBusiness' })}
         </h2>
@@ -132,14 +131,17 @@ export function RegisterBusinessInfo() {
             <ErrorMessage errors={errors} name="company_website" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
           </div>
 
-          <SyncfusionButton
-            type="submit"
-            variant="primary"
-            style={{ minWidth: 120 }}
-            disabled={!isValid}
-          >
-            {formatMessage({ id: 'auth.continue' })}
-          </SyncfusionButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <SyncfusionButton
+              type="submit"
+              variant="primary"
+              style={{ minWidth: 120 }}
+              disabled={!isValid}
+            >
+              {formatMessage({ id: 'auth.continue' })}
+            </SyncfusionButton>
+            <RegistrationCancelButton />
+          </div>
         </form>
       </FormProvider>
     </div>
