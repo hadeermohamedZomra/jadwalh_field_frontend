@@ -402,10 +402,19 @@ export function useDeleteClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.deleteClient(id),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
       toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.();
+      // Skip invalidating the deleted client's view query — it would trigger a
+      // 404 refetch while the component is still mounted before navigation completes.
+      queryClient.invalidateQueries({
+        predicate: (query) => {
+          const key = query.queryKey as unknown[];
+          if (key[0] !== "clients") return false;
+          if (key[1] === "view" && key[2] === id) return false;
+          return true;
+        },
+      });
     },
     onError: (error: any) => onError?.(error),
   });
