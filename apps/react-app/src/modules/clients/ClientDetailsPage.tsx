@@ -14,6 +14,7 @@ import { ClientTabs } from './components/ClientTabs'
 import { ContactsPanel } from './components/ContactsPanel'
 import { NotesPanel } from './components/NotesPanel'
 import { AddContactModal } from './components/addContact/AddContact'
+import { ClientDetailsSkeleton } from './components/ClientDetailsSkeleton'
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -29,7 +30,7 @@ export function ClientDetailsPage() {
   const containerWidth = isMobile ? 'w-full' : 'w-[960px] max-w-[960px]'
   const numericClientId = clientId ? Number(clientId) : null
 
-  const { data: clientData } = useGetClientView(numericClientId)
+  const { data: clientData, isLoading } = useGetClientView(numericClientId)
 
   const client = clientData ? mapClientViewApiToClientDetail(clientData) : undefined
   const contacts = (clientData?.contacts ?? []).map((c) => ({
@@ -104,6 +105,8 @@ export function ClientDetailsPage() {
     setHideSidebar(true)
     return () => setHideSidebar(false)
   }, [setHideSidebar])
+
+  if (isLoading) return <ClientDetailsSkeleton />
 
   return (
     <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? 'px-4' : 'px-0'}`}>
