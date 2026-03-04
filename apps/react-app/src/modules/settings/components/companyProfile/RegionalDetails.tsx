@@ -7,6 +7,7 @@ import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useCountries } from "@/services/auth-service";
 import { useGetTimezone, useGetEnums } from "@/services/global-service";
+import { getTimezoneForRegion } from "@jadwalh-field/utils";
 
 
 
@@ -27,6 +28,7 @@ export function RegionalDetails({
 
   const {
     control,
+    setValue,
     formState: { errors: formErrors },
   } = useFormContext<CompanyProfileFormData>();
 
@@ -60,7 +62,12 @@ export function RegionalDetails({
                 fields={{ text: "text", value: "value" }}
                 value={field.value}
                 change={(e) => {
-                  field.onChange((e as { value?: string })?.value ?? "");
+                  const newCountry = (e as { value?: string })?.value ?? "";
+                  field.onChange(newCountry);
+                  const tz = getTimezoneForRegion(newCountry);
+                  if (tz && timezonesList?.some((zone) => zone.code === tz)) {
+                    setValue("timezone", tz);
+                  }
                 }}
                 error={!!formErrors.country}
               />

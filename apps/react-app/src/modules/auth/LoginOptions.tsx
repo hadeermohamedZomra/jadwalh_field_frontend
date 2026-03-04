@@ -3,15 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useIntl } from 'react-intl'
 import { useGoogleAuth } from '../../hooks/useGoogleAuth'
 import { SyncfusionButton } from '@jadwalh-field/ui'
-import { loadRegistrationFromStorage } from '../../store/registration.slice'
-
-const REGISTER_STEP_ROUTES: Record<number, string> = {
-  4: '/register/business',
-  5: '/register/company-size',
-  6: '/register/goals',
-  7: '/register/focus',
-  8: '/register/referral',
-}
+import { loadRegistrationFromStorage, getRegistrationStepRoute } from '../../store/registration.slice'
 
 interface LoginOptionsProps {
   isRegister: boolean
@@ -28,7 +20,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
     if (!isRegister) return
     const progress = loadRegistrationFromStorage()
     if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
-      const route = REGISTER_STEP_ROUTES[progress.currentStep]
+      const route = getRegistrationStepRoute(progress.currentStep)
       if (route) navigate(route, { replace: true })
     }
   }, [isRegister, navigate])

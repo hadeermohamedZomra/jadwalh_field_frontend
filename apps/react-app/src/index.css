@@ -129,6 +129,7 @@ body[dir="ltr"] {
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     border-radius: 8px !important;
+    cursor: pointer !important;
   }
 
   .syncfusion-btn-wrapper .e-btn:focus,
@@ -226,6 +227,37 @@ body[dir="ltr"] {
 
   .syncfusion-btn-wrapper .e-btn.e-secondary:hover {
     background: #f9fafb !important;
+  }
+
+  /* Disabled state: gray look + not-allowed cursor */
+  .syncfusion-btn-wrapper .e-btn:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
+    cursor: not-allowed !important;
+    pointer-events: none !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-primary:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-primary.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-outline:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-outline.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-secondary:disabled,
+  .syncfusion-btn-wrapper .e-btn.e-secondary.e-disabled {
+    background: #e5e7eb !important;
+    border-color: #d1d5db !important;
+    color: #9ca3af !important;
   }
 
   /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */
@@ -572,6 +604,7 @@ body[dir="ltr"] {
 
   /* Syncfusion pill checkbox: hide box, style as pills; selected = light green + checkmark circle */
   .syncfusion-pill-checkbox-option {
+    position: relative;
     flex-shrink: 0;
     min-width: 0;
     max-width: 100%;
@@ -618,19 +651,27 @@ body[dir="ltr"] {
     border-color: #22c55e !important;
   }
 
-  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:checked)::after {
-    content: "\2713";
+  .syncfusion-pill-checkbox-check-icon {
     position: absolute;
     right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 20px;
     height: 20px;
     border-radius: 50%;
     background: #22c55e;
     color: white;
-    font-size: 12px;
-    font-weight: bold;
-    line-height: 20px;
-    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .syncfusion-pill-checkbox-check-icon-svg {
+    width: 12px;
+    height: 12px;
+    color: white;
+    flex-shrink: 0;
   }
 
   .syncfusion-pill-checkbox-option .e-checkbox:focus+.e-frame,

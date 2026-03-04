@@ -209,6 +209,7 @@
   "auth.enterOTPText": "أرسلنا رمزاً إلى {email}",
   "auth.resendCodeText": "لم تستلم الرمز؟",
   "auth.resendCodeLink": "إعادة إرسال الرمز",
+  "auth.resendCodeCompleted": "تم إعادة إرسال الرمز بنجاح.",
   "auth.invalidOTP": "يرجى إدخال رمز مكوّن من 3 أرقام",
   "auth.otpRequired": "يرجى إدخال رمز التحقق الذي أرسلناه إلى بريدك الإلكتروني",
   "auth.otpInvalid": "الرمز يجب أن يكون 3 أرقام. يرجى التحقق والمحاولة مرة أخرى",

@@ -133,10 +133,15 @@ export function AddMemberForm() {
                 ? apiScheduleToLocal(memberData.schedules)
                 : DEFAULT_MEMBER_SCHEDULE;
 
+            const hasSavedPhoneCode =
+                memberData.phone_country_code != null &&
+                String(memberData.phone_country_code).trim() !== "";
             reset({
                 image: null,
                 full_name: memberData.full_name ?? "",
-                phone_code: memberData.phone_country_code ?? defaultCountryCode,
+                phone_code: hasSavedPhoneCode
+                    ? memberData.phone_country_code
+                    : defaultCountryCode,
                 phone_number: memberData.phone_national_number ?? "",
                 email: memberData.email ?? "",
                 street_1: memberData.street_1 ?? "",
