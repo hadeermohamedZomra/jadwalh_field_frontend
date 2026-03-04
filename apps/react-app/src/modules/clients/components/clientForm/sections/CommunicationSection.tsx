@@ -41,6 +41,12 @@ export function CommunicationSection({
           <Controller
             name="phone_country_code"
             control={control}
+            rules={{
+              validate: (value) =>
+                (value?.trim?.() ?? value ?? '') !== ''
+                  ? true
+                  : formatMessage({ id: 'addClient.validation.countryCodeRequired' }),
+            }}
             render={({ field: codeField }) => (
               <Controller
                 name="phone_national_number"
@@ -52,7 +58,7 @@ export function CommunicationSection({
                     message: formatMessage({ id: 'addClient.validation.phoneDigitsOnly' }),
                   },
                   validate: (value) =>
-                    (value?.length ?? 0) >= 8 && (value?.length ?? 0) <= 15
+                    (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
                       ? true
                       : formatMessage({ id: 'addClient.validation.phoneLength' }),
                 }}
@@ -65,11 +71,16 @@ export function CommunicationSection({
                     onPhoneNumberChange={numberField.onChange}
                     numberPlaceholder={formatMessage({ id: 'addClient.phoneNumberPlaceholder' })}
                     onNumberFocus={() => clearErrors('phone_national_number')}
-                    error={!!errors.phone_national_number}
+                    error={!!errors.phone_national_number || !!errors.phone_country_code}
                   />
                 )}
               />
             )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="phone_country_code"
+            render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />}
           />
           <ErrorMessage
             errors={errors}

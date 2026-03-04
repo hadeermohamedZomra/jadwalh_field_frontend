@@ -32,6 +32,10 @@ export function AdditionalContactsSection({
         </SyncfusionButton>
       </div>
 
+      <p className="px-4 pt-3 text-sm text-[var(--color-text-secondary)]">
+        {formatMessage({ id: 'addClient.additionalContactsDescription' })}
+      </p>
+
       {contacts.length === 0 ? (
         <div className="p-4 text-sm text-[var(--color-text-secondary)]">
           {formatMessage({ id: 'addClient.noAdditionalContacts' })}
