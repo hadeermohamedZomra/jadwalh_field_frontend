@@ -32,7 +32,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
     if (!isRegister) return
     const progress = loadRegistrationFromStorage()
     if (progress && progress.isComplete === false && typeof progress.currentStep === 'number') {
-      const route = REGISTER_STEP_ROUTES[progress.currentStep]
+      const route = getRegistrationStepRoute(progress.currentStep)
       if (route) navigate(route, { replace: true })
     }
   }, [isRegister, navigate])

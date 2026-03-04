@@ -1,4 +1,5 @@
 import { CheckBoxComponent } from "@syncfusion/ej2-react-buttons";
+import { HiCheck } from "react-icons/hi2";
 import type { ChipRadioOption } from "./SyncfusionChipRadio";
 
 export interface SyncfusionPillCheckboxProps {
@@ -51,23 +52,34 @@ export function SyncfusionPillCheckbox({
       role="group"
       aria-label="Select all that apply"
     >
-      {options.map((option) => (
-        <div key={option.value} className="syncfusion-pill-checkbox-option">
-          <CheckBoxComponent
-            value={option.value}
-            label={option.label}
-            checked={value.includes(option.value)}
-            disabled={disabled}
-            change={(e: { checked?: boolean }) =>
-              toggle(
-                option.value,
-                (e as { checked?: boolean })?.checked ?? false,
-              )
-            }
-            cssClass="syncfusion-pill-checkbox-item"
-          />
-        </div>
-      ))}
+      {options.map((option) => {
+        const isChecked = value.includes(option.value);
+        return (
+          <div key={option.value} className="syncfusion-pill-checkbox-option">
+            <CheckBoxComponent
+              value={option.value}
+              label={option.label}
+              checked={isChecked}
+              disabled={disabled}
+              change={(e: { checked?: boolean }) =>
+                toggle(
+                  option.value,
+                  (e as { checked?: boolean })?.checked ?? false,
+                )
+              }
+              cssClass="syncfusion-pill-checkbox-item"
+            />
+            {isChecked && (
+              <span
+                className="syncfusion-pill-checkbox-check-icon"
+                aria-hidden
+              >
+                <HiCheck className="syncfusion-pill-checkbox-check-icon-svg" />
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
