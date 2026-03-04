@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
-import { FiPlus, FiMoreHorizontal } from "react-icons/fi";
+import { FiPlus, FiMoreHorizontal, FiX } from "react-icons/fi";
 import {
     SyncfusionButton,
     SyncfusionInput,
@@ -29,12 +29,15 @@ export function PropertiesTabContent() {
 
     const clientIdNum = Number(clientId) || null;
 
-    const [searchQuery, setSearchQuery] = useState("");
+    const [inputValue, setInputValue] = useState("");
     const [editProperty, setEditProperty] = useState<PropertyDetail | null>(null);
     const [isAddOpen, setIsAddOpen] = useState(false);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
-    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum, searchQuery);
+    const isSearchActive = inputValue.length >= 3;
+    const activeSearch = isSearchActive ? inputValue : undefined;
+
+    const { data: rawAddresses = [], isLoading } = useGetPropertyAddresses(clientIdNum, activeSearch);
     const properties = rawAddresses.map(mapApiPropertyToUi);
 
     const { mutate: addAddress } = useAddPropertyAddress();
@@ -87,20 +90,31 @@ export function PropertiesTabContent() {
                     {formatMessage({ id: "client.details.addNew" })}
                 </SyncfusionButton>
 
-                <div className="flex-1">
+                <div className="flex-1 relative">
                     <SyncfusionInput
                         className="input-compact"
                         placeholder={formatMessage({ id: "clients.search" })}
-                        value={searchQuery}
-                        input={(e: any) => setSearchQuery(e.value || "")}
+                        value={inputValue}
+                        input={(e: any) => setInputValue(e.value || "")}
                     />
+                    {inputValue.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => setInputValue("")}
+                            className={`absolute top-1/2 -translate-y-1/2 p-0.5 text-[#6B7280] hover:text-label cursor-pointer ${isRTL ? "left-2" : "right-2"}`}
+                        >
+                            <FiX size={14} />
+                        </button>
+                    )}
                 </div>
             </div>
 
             {/* Property cards */}
             {properties.length === 0 ? (
                 <p className="text-sm text-[#6B7280] text-center py-4">
-                    {formatMessage({ id: "property.details.noProperties" })}
+                    {isSearchActive
+                        ? formatMessage({ id: "clients.noSearchResults" })
+                        : formatMessage({ id: "property.details.noProperties" })}
                 </p>
             ) : (
                 properties.map((property) => (
