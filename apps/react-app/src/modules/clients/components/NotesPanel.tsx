@@ -5,6 +5,7 @@ import { useAddNote, useEditNote, useDeleteNote } from "@/services/client-servic
 import type { Note } from "../types";
 import { NoteCard } from "./NoteCard";
 import { NoteModal, type NoteFormData } from "./NoteModal";
+import { useHasPermission } from "@/hooks/usePermission";
 
 // ─── NotesPanel ───────────────────────────────────────────────────────────────
 
@@ -19,6 +20,10 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     const [showNoteModal, setShowNoteModal] = useState(false);
     const [editingNote, setEditingNote] = useState<Note | null>(null);
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+
+    const hasNotesStore = useHasPermission("clients.notes.store");
+    const hasNotesUpdate = useHasPermission("clients.notes.update");
+    const hasNotesDestroy = useHasPermission("clients.notes.destroy");
 
     // Sync local state when parent re-fetches after mutation
     useEffect(() => {
@@ -86,7 +91,7 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
             <SidePanel
                 title={intl.formatMessage({ id: "client.details.notes" })}
                 addLabel={intl.formatMessage({ id: "client.details.add" })}
-                onAdd={handleAdd}
+                onAdd={hasNotesStore ? handleAdd : undefined}
             >
                 {notes.length === 0 ? (
                     <p className="text-sm text-[#6B7280] text-center py-2">
@@ -97,8 +102,8 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
                         <NoteCard
                             key={note.id}
                             note={note}
-                            onEdit={handleEdit}
-                            onDelete={(id) => setPendingDeleteId(id)}
+                            onEdit={hasNotesUpdate ? handleEdit : undefined}
+                            onDelete={hasNotesDestroy ? (id) => setPendingDeleteId(id) : undefined}
                         />
                     ))
                 )}
