@@ -43,13 +43,15 @@ export function PropertiesTabContent() {
     const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
     const loadMoreRef = useRef<HTMLDivElement>(null);
 
+    const isSearchActive = inputValue.length > 0;
+
     const {
         data,
         fetchNextPage,
         hasNextPage,
         isFetchingNextPage,
         isLoading,
-    } = useGetPropertyAddressesInfinite(clientIdNum, searchQuery);
+    } = useGetPropertyAddressesInfinite(clientIdNum, inputValue || undefined);
 
     const properties = useMemo(
         () => (data?.pages ?? []).flatMap((page) => page.data.map(mapApiPropertyToUi)),
