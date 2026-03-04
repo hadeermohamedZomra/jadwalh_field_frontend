@@ -9,8 +9,8 @@ import { ImageLightbox } from "./ImageLightbox";
 
 export interface NoteCardProps {
     note: Note;
-    onEdit: (note: Note) => void;
-    onDelete: (id: string) => void;
+    onEdit?: (note: Note) => void;
+    onDelete?: (id: string) => void;
 }
 
 export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
@@ -37,6 +37,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         hour: "2-digit",
         minute: "2-digit",
     });
+    const showActions = onEdit != null || onDelete != null;
 
     return (
         <div className="px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -62,37 +63,43 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                     </p>
                 </div>
 
-                <DropdownMenu
-                    width={128}
-                    trigger={
-                        <button
-                            type="button"
-                            className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
-                            aria-label="More options"
-                        >
-                            <HiOutlineEllipsisHorizontal className="w-5 h-5" />
-                        </button>
-                    }
-                >
-                    {(close) => (
-                        <>
+                {showActions && (
+                    <DropdownMenu
+                        width={128}
+                        trigger={
                             <button
                                 type="button"
-                                onClick={() => { onEdit(note); close(); }}
-                                className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                                className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
+                                aria-label="More options"
                             >
-                                {intl.formatMessage({ id: "client.details.notes.edit" })}
+                                <HiOutlineEllipsisHorizontal className="w-5 h-5" />
                             </button>
-                            <button
-                                type="button"
-                                onClick={() => { onDelete(note.id); close(); }}
-                                className="w-full text-start px-3 py-1.5 text-sm text-[#374151]  bg-transparent border-none cursor-pointer"
-                            >
-                                {intl.formatMessage({ id: "client.details.notes.delete" })}
-                            </button>
-                        </>
-                    )}
-                </DropdownMenu>
+                        }
+                    >
+                        {(close) => (
+                            <>
+                                {onEdit != null && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { onEdit(note); close(); }}
+                                        className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                                    >
+                                        {intl.formatMessage({ id: "client.details.notes.edit" })}
+                                    </button>
+                                )}
+                                {onDelete != null && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { onDelete(note.id); close(); }}
+                                        className="w-full text-start px-3 py-1.5 text-sm text-[#374151]  bg-transparent border-none cursor-pointer"
+                                    >
+                                        {intl.formatMessage({ id: "client.details.notes.delete" })}
+                                    </button>
+                                )}
+                            </>
+                        )}
+                    </DropdownMenu>
+                )}
             </div>
 
             {/* Content */}
@@ -102,7 +109,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             >
                 {note.content}
             </p>
-            {isOverflowing && (
+            {isOverflowing && onEdit != null && (
                 <button
                     type="button"
                     onClick={() => onEdit(note)}
