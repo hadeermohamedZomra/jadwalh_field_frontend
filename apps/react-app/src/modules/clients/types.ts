@@ -130,6 +130,7 @@ export interface NoteImage {
   id: string
   url: string
   name: string
+  size?: number
 }
 
 export interface Note {
