@@ -1,0 +1,67 @@
+import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import type { RequestDetail } from "../../types";
+
+// Deterministic color from a string
+const AVATAR_COLORS = [
+  "#5B4CF5",
+  "#0EA5E9",
+  "#10B981",
+  "#F59E0B",
+  "#EF4444",
+  "#8B5CF6",
+  "#EC4899",
+  "#14B8A6",
+];
+
+function avatarColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+interface RequestClientCardProps {
+  request: RequestDetail;
+}
+
+export function RequestClientCard({ request }: RequestClientCardProps) {
+  const bg = avatarColor(request.clientName);
+  const abbr = initials(request.clientName);
+
+  return (
+    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-4 py-3 flex items-center gap-3">
+      {/* Avatar */}
+      <div
+        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
+        style={{ backgroundColor: bg }}
+      >
+        {abbr}
+      </div>
+
+      {/* Info */}
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-[#111827] truncate">{request.clientName}</p>
+        {request.location && (
+          <p className="text-xs text-[#6B7280] truncate mt-0.5">{request.location}</p>
+        )}
+      </div>
+
+      {/* More options */}
+      <button
+        type="button"
+        className="p-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
+        aria-label="More options"
+      >
+        <HiOutlineEllipsisHorizontal className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}

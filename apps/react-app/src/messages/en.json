@@ -53,7 +53,6 @@
     "requests.details.description": "Description",
     "requests.details.images": "Share images of the work to be done",
     "requests.details.notFound": "Request not found",
-    "requests.details.comingSoon": "More details coming soon…",
     "addRequest.title": "Add New Request",
     "addRequest.back": "Back",
     "addRequest.saveRequest": "Save Request",

@@ -61,7 +61,6 @@
   "requests.details.description": "الوصف",
   "requests.details.images": "مشاركة صور العمل المطلوب",
   "requests.details.notFound": "الطلب غير موجود",
-  "requests.details.comingSoon": "المزيد من التفاصيل قريباً…",
   "addRequest.title": "إضافة طلب جديد",
   "addRequest.back": "رجوع",
   "addRequest.saveRequest": "حفظ الطلب",

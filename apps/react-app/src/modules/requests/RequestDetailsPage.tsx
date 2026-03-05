@@ -10,6 +10,7 @@ import { NotesPanel } from "@/components/notes/NotesPanel";
 import type { Note } from "@/components/notes/types";
 import type { NoteFormData } from "@/components/notes/NoteModal";
 import { OverviewPanel } from "./components/details/OverviewPanel";
+import { RequestClientCard } from "./components/details/RequestClientCard";
 import { DUMMY_REQUEST_DETAILS } from "./data/dummyRequests";
 
 let _nextNoteId = 1;
@@ -100,11 +101,9 @@ export function RequestDetailsPage() {
         <div
           className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
         >
-          {/* Left column — placeholder for future tabs */}
+          {/* Left column */}
           <div className="flex-1 min-w-0">
-            <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 p-6 text-sm text-[#6B7280]">
-              {intl.formatMessage({ id: "requests.details.comingSoon" })}
-            </div>
+            <RequestClientCard request={request} />
           </div>
 
           {/* Right column */}
