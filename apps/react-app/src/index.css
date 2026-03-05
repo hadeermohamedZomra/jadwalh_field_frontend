@@ -345,16 +345,16 @@ body[dir="ltr"] {
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
     margin-right: 12px !important;
     margin-left: 0px !important;
+  }
 
-    &[dir="rtl"] {
-      margin-right: 12px !important;
-      margin-left: 0px !important;
-    }
+  [dir="rtl"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+  }
 
-    &[dir="ltr"] {
-      margin-left: 12px !important;
-      margin-right: 0px !important;
-    }
+  [dir="ltr"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
+    margin-left: 12px !important;
+    margin-right: 0px !important;
   }
 
   /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border); width fits content only */

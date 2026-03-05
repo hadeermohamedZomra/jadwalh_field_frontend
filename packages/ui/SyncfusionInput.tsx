@@ -80,11 +80,10 @@ export function SyncfusionInput({
 }: SyncfusionInputProps) {
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
-  // Exclude minLength/maxLength from htmlAttributes - use react-hook-form rules instead
-  // so validation errors appear below input, not as browser popup
-  const htmlAttrs: Record<string, string> = {
+  const htmlAttrs: Record<string, string | number> = {
     ...props.htmlAttributes,
     ...(id && { id }),
+    ...(maxLength != null && { maxLength }),
   };
 
   return (

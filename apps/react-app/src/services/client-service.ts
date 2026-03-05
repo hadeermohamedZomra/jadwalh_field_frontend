@@ -231,7 +231,7 @@ export const clientService = {
     const { data } = await instance.get(
       `${clientsUrl()}/${clientId}/addresses/${addressId}`,
     );
-    return data as PropertyAddressDetailApi;
+    return (data as any)?.data ?? data ?? {} as PropertyAddressDetailApi;
   },
 
   async addContactToAddress(clientId: number, addressId: number, dto: Contact) {

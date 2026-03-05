@@ -442,7 +442,7 @@
   "addMember.discard": "تجاهل",
   "addMember.keepEditing": "متابعة التعديل",
   "addMember.userAddedSuccess": "تمت إضافة المستخدم بنجاح",
-  "addMember.validation.nameRequired": "الاسم الأول والأخير مطلوب",
+  "addMember.validation.nameRequired": "الاسم الكامل مطلوب",
   "addMember.validation.phoneRequired": "أدخل رقم هاتف صحيح",
   "addMember.validation.emailRequired": "البريد الإلكتروني مطلوب",
   "addMember.validation.emailInvalid": "أدخل بريد إلكتروني صحيح",
