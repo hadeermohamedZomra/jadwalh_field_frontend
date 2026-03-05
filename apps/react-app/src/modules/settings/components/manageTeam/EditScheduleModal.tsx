@@ -104,11 +104,11 @@ export function EditScheduleModal({
                 },
             ]}
         >
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4 px-2">
                 {DAY_KEYS.map((dayKey) => {
                     const day = localSchedule[dayKey];
                     return (
-                        <div key={dayKey} className="flex items-center gap-4">
+                        <div key={dayKey} className="flex items-center gap-6 w-full min-h-[64px]">
                             <div className="flex items-center gap-4">
                                 <SwitchComponent
                                     id={`schedule-switch-${dayKey}`}
