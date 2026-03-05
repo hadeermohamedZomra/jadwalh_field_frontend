@@ -221,7 +221,7 @@ export function RegisterReferral() {
               type="submit"
               variant="primary"
               style={{ minWidth: 120 }}
-              disabled={!isValid || isPending}
+              disabled={isPending}
             >
               {isPending
                 ? formatMessage({ id: "auth.sendingCode" })

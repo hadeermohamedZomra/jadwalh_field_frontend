@@ -88,7 +88,7 @@ export function LoginEmail() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid || isPending}
+            disabled={isPending}
           >
             {isPending ? formatMessage({ id: 'auth.sendingCode' }) : formatMessage({ id: 'auth.continue' })}
           </SyncfusionButton>
