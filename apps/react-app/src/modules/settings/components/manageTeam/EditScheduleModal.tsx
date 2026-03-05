@@ -137,6 +137,8 @@ export function EditScheduleModal({
                                     format="HH:mm"
                                     step={30}
                                     enabled={day.is_open === 1}
+                                    allowEdit={false}
+                                    showClearButton={false}
                                     placeholder={formatMessage({
                                         id: "addMember.startTime",
                                     })}
@@ -155,7 +157,9 @@ export function EditScheduleModal({
                                     value={timeToDate(day.end)}
                                     format="HH:mm"
                                     step={30}
+                                    allowEdit={false}
                                     enabled={day.is_open === 1}
+                                    showClearButton={false}
                                     placeholder={formatMessage({
                                         id: "addMember.endTime",
                                     })}

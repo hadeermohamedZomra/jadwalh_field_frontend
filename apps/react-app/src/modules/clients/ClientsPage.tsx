@@ -216,7 +216,7 @@ export function ClientsPage() {
         <>
           {clients.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-              {filters.search?.trim().length >= 3 ? (
+              {filters.search?.trim().length && filters.search?.trim().length >= 3 ? (
                 <p className="text-base font-medium text-gray-700">
                   {intl.formatMessage({ id: "clients.noSearchResults" })}
                 </p>

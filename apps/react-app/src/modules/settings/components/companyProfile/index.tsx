@@ -227,7 +227,6 @@ export default function CompanyProfile() {
       //     }
       //   }
       // }
-      debugger;
 
       await onSubmit(data, canSaveShortAddress);
     },
