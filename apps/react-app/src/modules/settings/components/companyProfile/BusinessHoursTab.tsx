@@ -378,6 +378,7 @@ export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProp
                           value={timeToDate(day.start)}
                           format="HH:mm"
                           step={30}
+                          showClearButton={false}
                           enabled={day.is_open === 1}
                           allowEdit={false}
                           placeholder={intl.formatMessage({ id: 'settings.startTime' })}
@@ -392,6 +393,7 @@ export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProp
                           value={timeToDate(day.end)}
                           format="HH:mm"
                           step={30}
+                          showClearButton={false}
                           enabled={day.is_open === 1}
                           allowEdit={false}
                           placeholder={intl.formatMessage({ id: 'settings.endTime' })}

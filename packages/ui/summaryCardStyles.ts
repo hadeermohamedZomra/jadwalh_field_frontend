@@ -10,7 +10,7 @@ export const SUMMARY_CARD = {
   boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
   padding: 24,
   title: {
-    fontFamily: 'Inter, sans-serif',
+    fontFamily: 'inherit',
     fontWeight: 500,
     fontSize: 16,
     lineHeight: '24px',
