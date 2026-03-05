@@ -7,6 +7,7 @@ import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineMapP
 import { SyncfusionButton } from '@jadwalh-field/ui'
 import { ContactsPanel } from './components/ContactsPanel'
 import { LocationPanel } from './components/LocationPanel'
+import { PropertyTabs } from './components/PropertyTabs'
 import { AddContactModal } from './components/addContact/AddContact'
 import { AddPropertyModal } from './components/addProperty/AddProperty'
 import type { Contact, PropertyDetail } from './types'
@@ -173,8 +174,10 @@ export function PropertyDetailsPage() {
 
         {/* Two-column layout */}
         <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
-          {/* Left column — empty, reserved for future content */}
-          {!isMobile && <div className="flex-1 min-w-0" />}
+          {/* Left column */}
+          <div className="flex-1 min-w-0">
+            <PropertyTabs />
+          </div>
 
           {/* Right column */}
           <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
