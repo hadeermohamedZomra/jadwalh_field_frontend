@@ -5,7 +5,7 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from 'react-icons/hi2'
 import { SyncfusionButton, DropdownMenu, DeleteConfirmationModal } from '@jadwalh-field/ui'
-import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useGetContact, useDeleteClient, useArchiveClient } from '@/services/client-service'
+import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useGetContact, useDeleteClient, useArchiveClient, useAddNote, useEditNote, useDeleteNote } from '@/services/client-service'
 import type { Contact as ContactPayload } from '@/services/types'
 import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
 import { useHasPermission } from '@/hooks/usePermission'
@@ -14,7 +14,8 @@ import { Navigate } from 'react-router-dom'
 import { ClientInfoCard } from './components/ClientInfoCard'
 import { ClientTabs } from './components/ClientTabs'
 import { ContactsPanel } from './components/ContactsPanel'
-import { NotesPanel } from './components/NotesPanel'
+import { NotesPanel } from '@/components/notes/NotesPanel'
+import type { NoteFormData } from '@/components/notes/NoteModal'
 import { AddContactModal } from './components/addContact/AddContact'
 import { ClientDetailsSkeleton } from './components/ClientDetailsSkeleton'
 
@@ -39,6 +40,9 @@ export function ClientDetailsPage() {
   const hasContactsUpdate = useHasPermission("clients.contacts.update")
   const hasContactsDestroy = useHasPermission("clients.contacts.destroy")
   const hasNotesIndex = useHasPermission("clients.notes.index")
+  const hasNotesStore = useHasPermission("clients.notes.store")
+  const hasNotesUpdate = useHasPermission("clients.notes.update")
+  const hasNotesDestroy = useHasPermission("clients.notes.destroy")
 
   const { data: clientData, isLoading } = useGetClientView(numericClientId)
 
@@ -113,6 +117,31 @@ export function ClientDetailsPage() {
       client_id: numericClientId,
       dto: data,
     })
+  }
+
+  const addNoteMutation = useAddNote()
+  const editNoteMutation = useEditNote()
+  const deleteNoteMutation = useDeleteNote()
+
+  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
+    if (!numericClientId) return
+    const images = data.newImageItems.map((item) => item.file)
+    if (noteId) {
+      editNoteMutation.mutate({
+        clientId: numericClientId,
+        noteId: Number(noteId),
+        details: data.content,
+        newImages: images,
+        deleteImageIds: data.deleteImageIds ?? [],
+      })
+    } else {
+      addNoteMutation.mutate({ clientId: numericClientId, details: data.content, images })
+    }
+  }
+
+  const handleNoteDelete = (noteId: string) => {
+    if (!numericClientId) return
+    deleteNoteMutation.mutate({ clientId: numericClientId, noteId: Number(noteId) })
   }
 
   const handleBack = () => navigate(-1)
@@ -216,7 +245,17 @@ export function ClientDetailsPage() {
               } : undefined}
               onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
             />
-            {numericClientId && hasNotesIndex && <NotesPanel notes={notes} clientId={numericClientId} />}
+            {numericClientId && hasNotesIndex && (
+              <NotesPanel
+                notes={notes}
+                onSave={handleNoteSave}
+                onDelete={handleNoteDelete}
+                canAdd={hasNotesStore}
+                canEdit={hasNotesUpdate}
+                canDelete={hasNotesDestroy}
+                isSubmitting={addNoteMutation.isPending || editNoteMutation.isPending}
+              />
+            )}
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
                 { id: "client.details.createdOn" },

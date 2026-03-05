@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
-import type { Note } from "../types";
+import type { Note } from "./types";
 import { ImageLightbox } from "./ImageLightbox";
 
 export interface NoteCardProps {
