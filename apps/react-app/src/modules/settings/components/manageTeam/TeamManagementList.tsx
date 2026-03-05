@@ -78,7 +78,9 @@ export default function TeamManagementList() {
 
         <div className={isMobile ? "flex-1" : "w-auto"}>
           <SyncfusionInput
-            width={isMobile ? "100%" : 150}
+            width={isMobile ? "100%" : 148}
+            fullWidth={isMobile}
+            className="input-compact team-search-input"
             placeholder={formatMessage({
               id: "settings.enterName",
             })}
