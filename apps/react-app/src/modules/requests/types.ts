@@ -25,3 +25,17 @@ export interface RequestsFilters {
   status?: string[];
   search?: string;
 }
+
+export interface RequestDetailImage {
+  id: string;
+  url: string;
+  name: string;
+}
+
+export interface RequestDetail extends Request {
+  requestNumber: string;
+  date: string;
+  salesPerson: string;
+  description: string;
+  images?: RequestDetailImage[];
+}

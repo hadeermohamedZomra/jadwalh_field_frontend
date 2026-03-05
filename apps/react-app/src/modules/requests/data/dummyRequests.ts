@@ -1,4 +1,4 @@
-import type { Request } from "../types";
+import type { Request, RequestDetail } from "../types";
 
 /**
  * Dummy data for the requests list until the API endpoint is ready.
@@ -98,3 +98,37 @@ export const DUMMY_REQUESTS: Request[] = [
     serviceType: "Electrical",
   },
 ];
+
+export const DUMMY_REQUEST_DETAILS: Record<string, RequestDetail> = {
+  "req-1": {
+    id: "req-1",
+    title: "Lawn mowing and garden maintenance",
+    clientName: "Ahmed Al-Rashid",
+    companyName: "Al-Rashid Holdings",
+    location: "Sheikh Zayed City, Giza Governorate",
+    status: "pending",
+    statusKey: 1,
+    statusLabel: "Pending",
+    createdAt: "28/02/2026",
+    serviceType: "Garden",
+    requestNumber: "#J53534",
+    date: "Oct 7, 2025, 4:00pm",
+    salesPerson: "Magdy Mohamed",
+    description: "Client requires full lawn mowing and seasonal garden maintenance including trimming hedges and removing weeds.",
+  },
+  "req-2": {
+    id: "req-2",
+    title: "Full property cleaning",
+    clientName: "Sara Mohammed",
+    location: "New Cairo, Cairo",
+    status: "active",
+    statusKey: 2,
+    statusLabel: "In Progress",
+    createdAt: "27/02/2026",
+    serviceType: "Cleaning",
+    requestNumber: "#J53535",
+    date: "Oct 8, 2025, 10:00am",
+    salesPerson: "Laila Sayed",
+    description: "Full deep cleaning of a 3-bedroom apartment including bathrooms, kitchen, and living areas.",
+  },
+};
