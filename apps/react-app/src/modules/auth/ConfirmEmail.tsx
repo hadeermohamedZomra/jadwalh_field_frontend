@@ -216,7 +216,7 @@ export function ConfirmEmail({ isRegister }: ConfirmEmailProps) {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={isPending || !isValid}
+            disabled={isPending}
           >
             <span className="inline-flex items-center justify-center gap-2">
               {isPending && (
