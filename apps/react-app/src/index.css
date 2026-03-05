@@ -167,6 +167,13 @@ body[dir="ltr"] {
     min-height: 30px !important;
     width: 106px !important;
     padding: 0 10px !important;
+    background: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  /* Full-width compact button on mobile */
+  .syncfusion-btn-wrapper.syncfusion-btn-compact.w-full .e-btn.e-primary {
+    width: 100% !important;
   }
 
   /* Compact input: reduce height to 30px */
@@ -258,6 +265,12 @@ body[dir="ltr"] {
     background: #e5e7eb !important;
     border-color: #d1d5db !important;
     color: #9ca3af !important;
+  }
+
+  /* Team search input: white background */
+  .syncfusion-input-wrapper.team-search-input .e-input-group,
+  .syncfusion-input-wrapper.team-search-input .e-input-group .e-input {
+    background: #ffffff !important;
   }
 
   /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */

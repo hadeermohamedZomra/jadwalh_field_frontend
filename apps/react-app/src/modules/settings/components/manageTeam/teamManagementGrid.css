@@ -7,8 +7,8 @@
 }
 
 .team-management-grid .e-gridheader .e-headercelldiv {
-    height: 40px !important;
-    line-height: 40px !important;
+    height: 38px !important;
+    line-height: 38px !important;
     padding: 0 16px !important;
     overflow: visible !important;
     text-overflow: unset !important;
@@ -24,17 +24,17 @@
 }
 
 .team-management-grid .e-gridheader .e-headercell {
-    height: 40px !important;
+    height: 38px !important;
     padding: 0 !important;
     background-color: #f9fafb !important;
 }
 
 .team-management-grid .e-row {
-    height: 64px !important;
+    height: 52px !important;
 }
 
 .team-management-grid .e-row td {
-    height: 64px !important;
+    height: 52px !important;
     padding: 0 16px !important;
     vertical-align: middle !important;
     border-color: transparent !important;
