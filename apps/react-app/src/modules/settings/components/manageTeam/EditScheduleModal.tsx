@@ -110,7 +110,7 @@ export function EditScheduleModal({
                     return (
                         <div
                             key={dayKey}
-                            className="flex items-end gap-6 w-full min-h-[64px]"
+                            className="flex items-end justify-between w-full min-h-[64px]"
                         >
                             <div className="flex items-center gap-4 pb-[10px]">
                                 <SwitchComponent
@@ -135,54 +135,56 @@ export function EditScheduleModal({
                                     {dayLabels[dayKey] ?? dayKey}
                                 </label>
                             </div>
-                            <div className="flex flex-col gap-1 w-[160.5px]">
-                                <span className="w-[160px] h-[20px] text-sm text-label font-medium">
-                                    {formatMessage({
-                                        id: "addMember.startTime",
-                                    })}
-                                </span>
-                                <div className="relative">
-                                    <TimePickerComponent
-                                        value={timeToDate(day.start)}
-                                        format="HH:mm"
-                                        step={30}
-                                        enabled={day.is_open === 1}
-                                        placeholder={formatMessage({
+                            <div className="flex gap-[14px] w-[333px]">
+                                <div className="flex flex-col gap-1 w-[159.5px]">
+                                    <span className="h-[20px] text-sm text-label font-medium">
+                                        {formatMessage({
                                             id: "addMember.startTime",
                                         })}
-                                        change={(e: any) => {
-                                            updateDay(dayKey, {
-                                                start: e.value
-                                                    ? dateToTime(e.value)
-                                                    : null,
-                                            });
-                                        }}
-                                        cssClass={`time-picker-schedule ${day.is_open === 1 ? "" : "e-disabled"}`}
-                                    />
+                                    </span>
+                                    <div className="relative">
+                                        <TimePickerComponent
+                                            value={timeToDate(day.start)}
+                                            format="HH:mm"
+                                            step={30}
+                                            enabled={day.is_open === 1}
+                                            placeholder={formatMessage({
+                                                id: "addMember.startTime",
+                                            })}
+                                            change={(e: any) => {
+                                                updateDay(dayKey, {
+                                                    start: e.value
+                                                        ? dateToTime(e.value)
+                                                        : null,
+                                                });
+                                            }}
+                                            cssClass={`time-picker-schedule ${day.is_open === 1 ? "" : "e-disabled"}`}
+                                        />
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="flex flex-col gap-1 w-[160.5px]">
-                                <span className="w-[160px] h-[20px] text-sm text-label font-medium">
-                                    {formatMessage({ id: "addMember.endTime" })}
-                                </span>
-                                <div className="relative">
-                                    <TimePickerComponent
-                                        value={timeToDate(day.end)}
-                                        format="HH:mm"
-                                        step={30}
-                                        enabled={day.is_open === 1}
-                                        placeholder={formatMessage({
-                                            id: "addMember.endTime",
-                                        })}
-                                        change={(e: any) => {
-                                            updateDay(dayKey, {
-                                                end: e.value
-                                                    ? dateToTime(e.value)
-                                                    : null,
-                                            });
-                                        }}
-                                        cssClass={`time-picker-schedule ${day.is_open === 1 ? "" : "e-disabled"}`}
-                                    />
+                                <div className="flex flex-col gap-1 w-[159.5px]">
+                                    <span className="h-[20px] text-sm text-label font-medium">
+                                        {formatMessage({ id: "addMember.endTime" })}
+                                    </span>
+                                    <div className="relative">
+                                        <TimePickerComponent
+                                            value={timeToDate(day.end)}
+                                            format="HH:mm"
+                                            step={30}
+                                            enabled={day.is_open === 1}
+                                            placeholder={formatMessage({
+                                                id: "addMember.endTime",
+                                            })}
+                                            change={(e: any) => {
+                                                updateDay(dayKey, {
+                                                    end: e.value
+                                                        ? dateToTime(e.value)
+                                                        : null,
+                                                });
+                                            }}
+                                            cssClass={`time-picker-schedule ${day.is_open === 1 ? "" : "e-disabled"}`}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
