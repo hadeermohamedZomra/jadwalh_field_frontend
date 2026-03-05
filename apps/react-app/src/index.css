@@ -171,6 +171,11 @@ body[dir="ltr"] {
     border-color: #000000 !important;
   }
 
+  /* Full-width compact button on mobile */
+  .syncfusion-btn-wrapper.syncfusion-btn-compact.w-full .e-btn.e-primary {
+    width: 100% !important;
+  }
+
   /* Compact input: reduce height to 30px */
   .syncfusion-input-wrapper.input-compact .e-input-group {
     height: 30px !important;

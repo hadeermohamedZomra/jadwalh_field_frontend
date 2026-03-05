@@ -60,11 +60,12 @@ export default function TeamManagementList() {
       </div>
 
       {/* Controls */}
-      <div className="px-4 py-3 flex flex-row items-center gap-3">
+      <div className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}>
         <SyncfusionButton
           onClick={() => navigate("/settings/manage-team/new")}
           variant="primary"
-          className="syncfusion-btn-compact"
+          fullWidth={isMobile}
+          className={`syncfusion-btn-compact${isMobile ? " w-full" : ""}`}
           style={{
             display: "flex",
             alignItems: "center",
@@ -76,7 +77,7 @@ export default function TeamManagementList() {
           {formatMessage({ id: "settings.addNew" })}
         </SyncfusionButton>
 
-        <div className={isMobile ? "flex-1" : "w-auto"}>
+        <div className={isMobile ? "w-full" : "w-auto"}>
           <SyncfusionInput
             width={isMobile ? "100%" : 148}
             fullWidth={isMobile}
