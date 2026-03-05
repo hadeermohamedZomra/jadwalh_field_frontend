@@ -131,9 +131,8 @@ export function RequestsPage() {
     navigate("/requests/new");
   };
 
-  const handleRequestClick = (_request: Request) => {
-    // TODO: navigate to request details when page exists
-    // navigate(`/requests/${request.id}`);
+  const handleRequestClick = (request: Request) => {
+    navigate(`/requests/${request.id}`);
   };
 
   if (isLoading) {
