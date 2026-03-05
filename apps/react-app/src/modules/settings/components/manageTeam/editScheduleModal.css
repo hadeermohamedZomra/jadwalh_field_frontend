@@ -2,6 +2,12 @@
     max-height: none !important;
 }
 
+.e-dialog.custom-modal-dialog.schedule-modal .e-dlg-footer-content,
+.schedule-modal .e-footer-content,
+.schedule-modal .e-dlg-footer-content {
+    padding: 16px 24px 24px !important;
+}
+
 .e-dialog.custom-modal-dialog.schedule-modal .e-icon-dlg-close {
     font-size: 16px !important;
     width: 16px !important;
