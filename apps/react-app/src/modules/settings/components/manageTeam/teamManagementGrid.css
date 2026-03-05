@@ -30,11 +30,11 @@
 }
 
 .team-management-grid .e-row {
-    height: 64px !important;
+    height: 52px !important;
 }
 
 .team-management-grid .e-row td {
-    height: 64px !important;
+    height: 52px !important;
     padding: 0 16px !important;
     vertical-align: middle !important;
     border-color: transparent !important;
