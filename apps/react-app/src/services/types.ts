@@ -426,7 +426,7 @@ export interface NoteApi {
     image_url: string | null
   }
   details: string
-  images: Array<{ id?: number; url?: string; name?: string }>
+  images: Array<{ id?: number; url?: string; name?: string; size?: number }>
   created_at: string
 }
 

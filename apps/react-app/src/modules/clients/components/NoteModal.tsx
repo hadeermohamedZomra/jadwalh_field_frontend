@@ -369,6 +369,9 @@ const formattedDate = editNote
                                             </button>
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-sm text-label truncate">{img.name}</p>
+                                                {img.size != null && (
+                                                    <p className="text-xs text-[#9CA3AF]">{formatFileSize(img.size)}</p>
+                                                )}
                                             </div>
                                         </div>
                                     ))}

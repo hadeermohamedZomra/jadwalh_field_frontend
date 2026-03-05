@@ -119,6 +119,6 @@ export function mapNoteApiToNote(n: NoteApi): Note {
     authorAvatar: n.created_by.image_url ?? undefined,
     createdAt: n.created_at,
     content: n.details,
-    images: n.images?.map((img) => ({ id: String(img.id ?? ''), url: img.url ?? '', name: img.name ?? '' })),
+    images: n.images?.map((img) => ({ id: String(img.id ?? ''), url: img.url ?? '', name: img.name ?? '', size: img.size })),
   };
 }
