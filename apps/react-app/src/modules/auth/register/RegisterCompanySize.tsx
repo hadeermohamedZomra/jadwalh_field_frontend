@@ -126,7 +126,6 @@ export function RegisterCompanySize() {
               type="submit"
               variant="primary"
               style={{ minWidth: 120 }}
-              disabled={!isValid}
             >
               {formatMessage({ id: 'auth.continue' })}
             </SyncfusionButton>
