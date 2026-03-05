@@ -67,7 +67,7 @@ export function OverviewStatusCard({
                 margin: 0,
                 border: 'none',
                 background: 'transparent',
-                fontFamily: 'Inter, sans-serif',
+                fontFamily: 'inherit',
                 fontWeight: 400,
                 fontSize: 14,
                 lineHeight: '20px',

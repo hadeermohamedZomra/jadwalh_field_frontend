@@ -13,6 +13,8 @@ export interface FilterMultiselectProps {
   onChange: (value: string[]) => void
   placeholder?: string
   className?: string
+  /** Min width of the dropdown list (e.g. "200px"). Lets the trigger be narrower than the list. */
+  dropdownMinWidth?: string
 }
 
 /**
@@ -26,6 +28,7 @@ export function FilterMultiselect({
   onChange,
   placeholder = 'Select',
   className = '',
+  dropdownMinWidth,
 }: FilterMultiselectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -64,7 +67,7 @@ export function FilterMultiselect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-max min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
+        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-full min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -80,7 +83,8 @@ export function FilterMultiselect({
         <ul
           role="listbox"
           aria-multiselectable="true"
-          className="absolute z-50 top-full mt-1 min-w-full bg-background border border-border rounded-lg shadow-md py-1 overflow-hidden max-h-[240px] overflow-y-auto"
+          className={`absolute z-50 top-full mt-1 bg-background border border-border rounded-lg shadow-md py-1 overflow-hidden max-h-[240px] overflow-y-auto ${dropdownMinWidth ? '' : 'min-w-full'}`}
+          style={dropdownMinWidth ? { minWidth: dropdownMinWidth } : undefined}
         >
           {options.map((option) => {
             const isSelected = selectedSet.has(option.value)

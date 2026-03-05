@@ -83,7 +83,7 @@ export function StatusMetricCard({
       >
         <span
           style={{
-            fontFamily: 'Inter, sans-serif',
+            fontFamily: 'inherit',
             fontWeight: 700,
             fontSize: 20,
             lineHeight: '28px',
@@ -95,7 +95,7 @@ export function StatusMetricCard({
         {percentageChange != null && percentageChange !== '' && (
           <span
             style={{
-              fontFamily: 'Inter, sans-serif',
+              fontFamily: 'inherit',
               fontWeight: 500,
               fontSize: 14,
               lineHeight: '20px',
