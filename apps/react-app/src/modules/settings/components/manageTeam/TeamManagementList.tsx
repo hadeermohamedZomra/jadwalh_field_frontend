@@ -64,6 +64,7 @@ export default function TeamManagementList() {
         <SyncfusionButton
           onClick={() => navigate("/settings/manage-team/new")}
           variant="primary"
+          className="syncfusion-btn-compact"
           style={{
             display: "flex",
             alignItems: "center",
