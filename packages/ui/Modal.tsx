@@ -14,6 +14,8 @@ export interface ModalProps {
   footer?: ReactNode
   /** Maximum width of the modal */
   maxWidth?: string
+  /** Height of the modal */
+  height?: string
   /** Whether to close modal when clicking backdrop */
   closeOnBackdropClick?: boolean
   /** Custom className for the modal container */
@@ -54,6 +56,7 @@ export function Modal({
   buttons,
   footer,
   maxWidth = '600px',
+  height,
   closeOnBackdropClick = true,
   className = '',
   contentClassName = '',
@@ -264,6 +267,7 @@ export function Modal({
         ref={dialogRef}
         visible={isOpen}
         width={maxWidth}
+        height={height}
         header={title}
         showCloseIcon={true}
         closeOnEscape={true}

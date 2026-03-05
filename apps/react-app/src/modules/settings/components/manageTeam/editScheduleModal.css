@@ -1,3 +1,19 @@
+.schedule-modal .e-dlg-content {
+    max-height: none !important;
+}
+
+.e-dialog.custom-modal-dialog.schedule-modal .e-dlg-footer-content,
+.schedule-modal .e-footer-content,
+.schedule-modal .e-dlg-footer-content {
+    padding: 16px 24px 24px !important;
+}
+
+.e-dialog.custom-modal-dialog.schedule-modal .e-icon-dlg-close {
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+}
+
 .schedule-modal .e-input-group {
     background: #F9FAFB !important;
     border: 1px solid #E5E7EB !important;
@@ -49,12 +65,3 @@
     cursor: not-allowed !important;
 }
 
-.schedule-save-button {
-    background-color: #000 !important;
-    color: #fff !important;
-    border-radius: 6px !important;
-    padding: 0 12px !important;
-    font-size: 14px !important;
-    height: 30px !important;
-    text-transform: capitalize !important;
-}

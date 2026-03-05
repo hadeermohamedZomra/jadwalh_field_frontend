@@ -37,7 +37,7 @@ export default function ActionMenu({ member }: ActionMenuProps) {
                     aria-label="More actions"
                     disabled={isPending}
                 >
-                    <FiMoreHorizontal size={18} className="text-gray-600" />
+                    <FiMoreHorizontal size={16} className="text-gray-600" />
                 </button>
             }
         >
