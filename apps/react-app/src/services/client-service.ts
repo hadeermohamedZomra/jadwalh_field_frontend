@@ -306,8 +306,15 @@ export function useGetClients(params?: GetClientsParams) {
 }
 
 export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
+  const queryKey = [
+    "clients",
+    "infinite",
+    params?.search ?? "",
+    params?.date ?? "",
+    params?.status?.length ? [...params.status].sort((a, b) => a - b).join(",") : "",
+  ] as const;
   return useInfiniteQuery({
-    queryKey: ["clients", "infinite", params],
+    queryKey,
     queryFn: ({ pageParam }) =>
       clientService.getClients({ ...params, page: pageParam }),
     initialPageParam: 1,

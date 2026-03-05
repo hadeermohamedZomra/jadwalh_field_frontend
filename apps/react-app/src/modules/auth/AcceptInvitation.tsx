@@ -185,7 +185,7 @@ export function AcceptInvitation() {
             type="submit"
             variant="primary"
             style={{ minWidth: 120 }}
-            disabled={!isValid || isPending}
+            disabled={isPending}
           >
             {isPending ? formatMessage({ id: 'auth.acceptingInvitation' }) : formatMessage({ id: 'auth.acceptInvitation' })}
           </SyncfusionButton>

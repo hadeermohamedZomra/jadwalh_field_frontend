@@ -19,10 +19,15 @@ const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
 
+/** Status IDs: Lead=0, Active=1, Blocked=2. "Lead and Active" uses 0,1 */
+const LEAD_STATUS_ID = 0;
+const ACTIVE_STATUS_ID = 1;
+const LEAD_AND_ACTIVE_VALUE = `${LEAD_STATUS_ID},${ACTIVE_STATUS_ID}`;
+
 const DEFAULT_STATUS_OPTIONS: FilterMultiselectOption[] = [
-  { value: "1", label: "Lead" },
-  { value: "2", label: "Active" },
-  { value: "3", label: "Archived" },
+  { value: "0", label: "Lead" },
+  { value: "1", label: "Active" },
+  { value: "2", label: "Blocked" },
 ];
 
 export function ClientsPage() {
@@ -48,6 +53,60 @@ export function ClientsPage() {
     [searchParams]
   );
 
+  /** For display: when both Lead and Active are selected, show as "Lead and Active" so we don't show "selected 3". */
+  const statusValueForDisplay = useMemo(() => {
+    const s = filters.status ?? [];
+    if (
+      s.includes(String(LEAD_STATUS_ID)) &&
+      s.includes(String(ACTIVE_STATUS_ID)) &&
+      !s.includes(LEAD_AND_ACTIVE_VALUE)
+    ) {
+      return [
+        ...s.filter((v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID)),
+        LEAD_AND_ACTIVE_VALUE,
+      ];
+    }
+    return s;
+  }, [filters.status]);
+
+  /**
+   * Keep "Lead and Active" and individual "Lead"/"Active" mutually consistent:
+   * - If user had "Lead and Active" and then selects Lead or Active → uncheck "Lead and Active".
+   * - If user had Lead and/or Active and then selects "Lead and Active" → keep only "Lead and Active", uncheck the two individuals.
+   */
+  const handleStatusChange = (value: string[]) => {
+    const hadLeadAndActive = (filters.status ?? []).includes(LEAD_AND_ACTIVE_VALUE);
+    const hadLeadOrActive =
+      (filters.status ?? []).includes(String(LEAD_STATUS_ID)) ||
+      (filters.status ?? []).includes(String(ACTIVE_STATUS_ID));
+    const hasLeadAndActive = value.includes(LEAD_AND_ACTIVE_VALUE);
+    const hasLeadOrActive =
+      value.includes(String(LEAD_STATUS_ID)) || value.includes(String(ACTIVE_STATUS_ID));
+
+    let normalized = value;
+    if (hasLeadAndActive && hasLeadOrActive) {
+      if (!hadLeadAndActive && hadLeadOrActive) {
+        // User just selected "Lead and Active" → keep only "Lead and Active"
+        normalized = value.filter(
+          (v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID)
+        );
+      } else {
+        // User had "Lead and Active" and just selected Lead or Active → uncheck "Lead and Active"
+        normalized = value.filter((v) => v !== LEAD_AND_ACTIVE_VALUE);
+      }
+    }
+    // If both Lead and Active are selected individually, collapse to "Lead and Active" so we show one option instead of "selected 3"
+    const hasBothLeadAndActive =
+      normalized.includes(String(LEAD_STATUS_ID)) && normalized.includes(String(ACTIVE_STATUS_ID));
+    if (hasBothLeadAndActive && !normalized.includes(LEAD_AND_ACTIVE_VALUE)) {
+      normalized = [
+        ...normalized.filter((v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID)),
+        LEAD_AND_ACTIVE_VALUE,
+      ];
+    }
+    updateFilter("status", normalized);
+  };
+
   const updateFilter = (key: keyof ClientsFilters, value: string | string[]) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -68,14 +127,25 @@ export function ClientsPage() {
   const enumsData = useSelector(getEnumsData);
   const statusOptions: FilterMultiselectOption[] = useMemo(() => {
     const raw = enumsData?.enums?.client_status_enums;
-    if (!Array.isArray(raw) || raw.length === 0) return DEFAULT_STATUS_OPTIONS;
-    return raw.filter((o: { value: string }) => o.value !== "");
-  }, [enumsData?.enums?.client_status_enums]);
+    const base =
+      !Array.isArray(raw) || raw.length === 0
+        ? DEFAULT_STATUS_OPTIONS
+        : raw.filter((o: { value: string }) => o.value !== "");
+    const leadAndActiveOption: FilterMultiselectOption = {
+      value: LEAD_AND_ACTIVE_VALUE,
+      label: intl.formatMessage({ id: "clients.leadAndActive" }),
+    };
+    return [...base, leadAndActiveOption];
+  }, [enumsData?.enums?.client_status_enums, intl]);
 
   const apiParams = useMemo(() => {
     const statusIds =
       Array.isArray(filters.status) && filters.status.length > 0
-        ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
+        ? filters.status.flatMap((s) =>
+            s.includes(",")
+              ? s.split(",").map(Number).filter((n) => !Number.isNaN(n))
+              : [Number(s)]
+          ).filter((n) => !Number.isNaN(n))
         : undefined;
     return {
       search: (filters.search?.trim().length ?? 0) >= 3 ? filters.search!.trim() : undefined,
@@ -188,19 +258,19 @@ export function ClientsPage() {
             newLeadsCount={stats?.lead ?? 0}
             newClientsCount={stats?.not_lead ?? 0}
             totalNewClientsCount={stats?.all ?? 0}
-            onNewLeadsClick={() => updateFilter("status", ["1"])}
-            onNewClientsClick={() => updateFilter("status", ["2"])}
+            onNewLeadsClick={() => updateFilter("status", ["0"])}
+            onNewClientsClick={() => updateFilter("status", ["1"])}
           />
 
           <div className="relative">
             <ClientsFilterToolbar
               totalCount={totalCount}
               dateValue={filters.date ?? ""}
-              statusValue={filters.status ?? []}
+              statusValue={statusValueForDisplay}
               searchValue={filters.search ?? ""}
               statusOptions={statusOptions}
               onDateChange={(value) => updateFilter("date", value)}
-              onStatusChange={(value) => updateFilter("status", value)}
+              onStatusChange={handleStatusChange}
               onSearchChange={(value) => updateFilter("search", value)}
             />
           </div>
