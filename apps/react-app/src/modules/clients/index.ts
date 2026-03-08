@@ -1,5 +1,5 @@
 export { ClientsPage } from "./ClientsPage";
-export { ClientDetailsPage } from "./ClientDetailsPage";
+export { ClientDetailsPage } from "./components/viewClient/ClientDetailsPage";
 export { PropertyDetailsPage } from "./PropertyDetailsPage";
 export { ClientInfoCard } from "./components/viewClient/ClientInfoCard";
 export { ClientTabs } from "./components/viewClient/ClientTabs";

@@ -28,16 +28,16 @@ import {
   mapClientContactApiToPayload,
   mapClientViewApiToClientDetail,
   mapNoteApiToNote,
-} from "./utils/clientListMapper";
+} from "../../utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
 import { Navigate } from "react-router-dom";
 
-import { ClientInfoCard } from "./components/viewClient/ClientInfoCard";
-import { ClientTabs } from "./components/viewClient/ClientTabs";
-import { ContactsPanel } from "./components/viewClient/ContactsPanel";
-import { NotesPanel } from "./components/viewClient/note/NotesPanel";
-import { AddContactModal } from "./components/addContact/AddContact";
-import { ClientDetailsSkeleton } from "./components/viewClient/ClientDetailsSkeleton";
+import { ClientInfoCard } from "./ClientInfoCard";
+import { ClientTabs } from "./ClientTabs";
+import { ContactsPanel } from "./ContactsPanel";
+import { NotesPanel } from "./note/NotesPanel";
+import { AddContactModal } from "../addContact/AddContact";
+import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
