@@ -232,7 +232,7 @@ export function ClientDetailsPage() {
           </div>
 
           {/* Right column */}
-          <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>
+          <div className={`${isMobile ? 'w-full' : 'w-[314px]'} shrink-0 space-y-4`}>
             <ContactsPanel
               contacts={contacts}
               onAdd={hasContactsStore ? () => {

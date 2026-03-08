@@ -151,7 +151,7 @@ export function RequestDetailsPage() {
           </div>
 
           {/* Right column */}
-          <div className={`${isMobile ? "w-full" : "w-[340px]"} shrink-0 space-y-4`}>
+          <div className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}>
             <OverviewPanel request={request} />
             <NotesPanel
               notes={notes}
