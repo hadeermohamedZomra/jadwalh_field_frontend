@@ -3,7 +3,7 @@ export { ClientDetailsPage } from "./ClientDetailsPage";
 export { PropertyDetailsPage } from "./PropertyDetailsPage";
 export { ClientInfoCard } from "./components/viewClient/ClientInfoCard";
 export { ClientTabs } from "./components/viewClient/ClientTabs";
-export { ContactsPanel } from "./components/ContactsPanel";
+export { ContactsPanel } from "./components/viewClient/ContactsPanel";
 export { NotesPanel } from "./components/viewClient/note/NotesPanel";
 export type { ClientDetail, ClientTag, Contact, Note } from "./types";
 export { ClientForm } from "./components/clientForm/ClientForm";
