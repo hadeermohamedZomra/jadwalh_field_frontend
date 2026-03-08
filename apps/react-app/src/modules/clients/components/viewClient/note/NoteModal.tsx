@@ -1,9 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
-import { HiXMark, HiOutlineUser } from "react-icons/hi2";
-import { useSelector } from "react-redux";
-import { getProfileData } from "@/store/profile.slice";
+import { HiXMark } from "react-icons/hi2";
 import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 import { useForm, Controller } from "react-hook-form";
@@ -23,10 +21,12 @@ export interface NoteFormData {
   newImageItems: Array<{ file: File; url: string }>;
   existingImages: NoteImage[];
   deleteImageIds?: string[];
+  linkTo?: string[];
 }
 
 interface NoteFormValues {
   content: string;
+  linkTo: string[];
 }
 
 // ─── NoteModal ────────────────────────────────────────────────────────────────
@@ -51,15 +51,13 @@ export function NoteModal({
   isSubmitting = false,
 }: NoteModalProps) {
   const intl = useIntl();
-  const profile = useSelector(getProfileData);
-  const avatarUrl = profile?.image_url || undefined;
 
   const {
     handleSubmit,
     reset,
     control,
     formState: { errors },
-  } = useForm<NoteFormValues>({ defaultValues: { content: "" } });
+  } = useForm<NoteFormValues>({ defaultValues: { content: "", linkTo: [] } });
 
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -73,7 +71,7 @@ export function NoteModal({
     prevIsOpenRef.current = isOpen;
 
     if (isOpen && !wasOpen) {
-      reset({ content: editNote?.content ?? "" });
+      reset({ content: editNote?.content ?? "", linkTo: [] });
       const serverFiles = (editNote?.images ?? []).map(toUploadedFile);
       setFiles(serverFiles);
       filesRef.current = serverFiles;
@@ -118,7 +116,7 @@ export function NoteModal({
     }
 
     onSave(
-      { content: data.content.trim(), newImageItems, existingImages, deleteImageIds },
+      { content: data.content.trim(), newImageItems, existingImages, deleteImageIds, linkTo: data.linkTo },
       editNote?.id,
       (percent) => {
         const localFiles = filesRef.current.filter((f) => f.file != null);
@@ -152,52 +150,32 @@ export function NoteModal({
 
   const cancelLabel = intl.formatMessage({ id: "client.details.notes.cancel" });
   const saveLabel = intl.formatMessage({ id: editNote ? "client.details.notes.save" : "client.details.notes.add" });
-  const addTitle = intl.formatMessage({ id: "client.details.notes.addTitle" });
-  const authorName = editNote ? `${editNote.authorFirstName} ${editNote.authorLastName}` : "";
-  const formattedDate = editNote
-    ? intl.formatDate(editNote.createdAt, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
-    : "";
-  const createdLabel = intl.formatMessage({ id: "client.details.notes.created" });
+  const modalTitle = intl.formatMessage({ id: editNote ? "client.details.notes.editTitle" : "client.details.notes.addTitle" });
+  const leaveNoteLabel = intl.formatMessage({ id: "client.details.notes.leaveNote" });
+  const linkToRelatedLabel = intl.formatMessage({ id: "client.details.notes.linkToRelated" });
+  const quotesLabel = intl.formatMessage({ id: "client.details.notes.quotes" });
+  const jobsLabel = intl.formatMessage({ id: "client.details.notes.jobs" });
+  const invoicesLabel = intl.formatMessage({ id: "client.details.notes.invoices" });
 
   if (!isOpen) return null;
 
   const dialog = (
     <div className="fixed inset-0 z-999999 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-[520px] rounded-lg bg-white shadow-xl" style={{ maxHeight: "90vh" }} onClick={(e) => e.stopPropagation()}>
+      <div className="relative w-full max-w-[564px] rounded-lg bg-white shadow-xl" style={{ maxHeight: "90vh" }} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        {editNote ? (
-          <div className="flex items-start justify-between px-4 py-4 border-b border-[#E5E7EB]">
-            <div className="flex items-center gap-3">
-              {avatarUrl ? (
-                <img src={avatarUrl} alt={authorName} className="w-9 h-9 rounded-full object-cover shrink-0" />
-              ) : (
-                <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
-                  <HiOutlineUser className="w-5 h-5 text-[#6B7280]" />
-                </div>
-              )}
-              <div>
-                <p id="note-modal-title" className="text-sm font-semibold text-[#111827]">{authorName}</p>
-                <p className="text-xs text-[#6B7280] mt-0.5">{createdLabel} {formattedDate}</p>
-              </div>
-            </div>
-            <button type="button" onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer" aria-label={cancelLabel}>
-              <HiXMark className="h-[18px] w-[18px]" aria-hidden />
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between px-4 py-4 border-b border-[#E5E7EB]">
-            <h2 id="note-modal-title" className="text-base font-semibold leading-6 text-[#111827]">{addTitle}</h2>
-            <button type="button" onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer" aria-label={cancelLabel}>
-              <HiXMark className="h-[18px] w-[18px]" aria-hidden />
-            </button>
-          </div>
-        )}
+        <div className="flex items-center justify-between px-6 py-4">
+          <h2 id="note-modal-title" className="text-lg font-semibold leading-6 text-foreground">{modalTitle}</h2>
+          <button type="button" onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer" aria-label={cancelLabel}>
+            <HiXMark className="h-[18px] w-[18px]" aria-hidden />
+          </button>
+        </div>
 
         {/* Body */}
-        <div className="overflow-y-auto px-4 pb-4 pt-2" style={{ maxHeight: "70vh" }}>
+        <div className="overflow-y-auto px-6 pb-6 pt-2" style={{ maxHeight: "70vh" }}>
           <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleFormSubmit(e); }}>
             <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-label">{leaveNoteLabel}</label>
               <Controller
                 name="content"
                 control={control}
@@ -206,9 +184,7 @@ export function NoteModal({
                   <textarea
                     {...field}
                     maxLength={500}
-                    rows={5}
-                    placeholder={intl.formatMessage({ id: "client.details.notes.placeholder" })}
-                    className={`w-full px-3 py-2 text-sm border rounded-md outline-none resize-y text-[#111827] placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
+                    className={`w-full h-[80px] px-3 py-2 text-sm border rounded-md outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
                   />
                 )}
               />
@@ -224,6 +200,40 @@ export function NoteModal({
               onChange={handleFilesChange}
               onPreviewImage={setLightboxIndex}
             />
+
+            {/* Link to related */}
+            <div className="flex flex-col gap-2">
+              <label className="text-sm font-medium text-label">{linkToRelatedLabel}</label>
+              <Controller
+                name="linkTo"
+                control={control}
+                render={({ field }) => (
+                  <div className="grid grid-cols-3 rounded-md border border-dashed border-[#D1D5DB] px-4 py-3">
+                    {([
+                      { value: "quotes", label: quotesLabel },
+                      { value: "jobs", label: jobsLabel },
+                      { value: "invoices", label: invoicesLabel },
+                    ] as const).map(({ value, label }) => (
+                      <label key={value} className="flex items-center gap-2 text-sm text-label cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
+                          checked={field.value.includes(value)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              field.onChange([...field.value, value]);
+                            } else {
+                              field.onChange(field.value.filter((v) => v !== value));
+                            }
+                          }}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                )}
+              />
+            </div>
 
             <div className="flex justify-end gap-3 pt-4 mt-2">
               <button type="button" onClick={onClose} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none">

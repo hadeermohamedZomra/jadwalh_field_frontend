@@ -331,7 +331,7 @@ export function FileUpload({
       <div className={`flex flex-col gap-2 ${className}`}>
         {(title != null || maxFiles != null) && (
           <div className="flex items-center justify-between">
-            {title && <span className="text-sm font-medium text-[#111827]">{title}</span>}
+            {title && <span className="text-sm font-medium text-label">{title}</span>}
             {maxFiles != null && (
               <span className="text-sm text-[#6B7280]">{value.length}/{maxFiles}</span>
             )}
@@ -377,7 +377,7 @@ export function FileUpload({
       {/* Header */}
       {(title != null || maxFiles != null) && (
         <div className="flex items-center justify-between mb-2">
-          {title && <span className="text-sm font-medium text-[#111827]">{title}</span>}
+          {title && <span className="text-sm font-medium text-label">{title}</span>}
           {maxFiles != null && (
             <span className="text-sm text-[#6B7280]">{totalCount}/{maxFiles}</span>
           )}
@@ -397,7 +397,7 @@ export function FileUpload({
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="px-4 py-1.5 text-sm font-medium text-[#111827] bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+            className="w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
           >
             {intl.formatMessage({ id: 'fileUpload.browse' })}
           </button>
