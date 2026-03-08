@@ -66,7 +66,7 @@ export function RequestsPage() {
     }),
     [searchParams]
   );
-
+  
   const updateFilter = (key: keyof RequestsFilters, value: string | string[]) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
