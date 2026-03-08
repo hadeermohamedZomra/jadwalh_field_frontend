@@ -87,7 +87,7 @@ export function RequestDetailsPage() {
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
+              className="flex items-center gap-2 text-foreground hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
             >
               {isRTL ? (
                 <HiMiniArrowRight className="w-4 h-4" />
