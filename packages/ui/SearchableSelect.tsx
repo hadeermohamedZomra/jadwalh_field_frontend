@@ -4,6 +4,8 @@ import { FormLabel } from "./FormLabel";
 export interface SearchableSelectOption {
   value: string;
   text: string;
+  /** Optional description shown below the text in the dropdown */
+  description?: string;
 }
 
 export interface SearchableSelectGroup {
@@ -68,8 +70,16 @@ export function SearchableSelect({
   disabled = false,
 }: SearchableSelectProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const onAddNewRef = useRef(onAddNew);
+  onAddNewRef.current = onAddNew;
 
   const displayOptions = groupedOptions
     ? groupedOptions.flatMap((g) => g.options)
@@ -82,7 +92,8 @@ export function SearchableSelect({
     const q = search.trim().toLowerCase();
     if (!q) return displayOptions;
     return displayOptions.filter((o) =>
-      o.text.toLowerCase().includes(q)
+      o.text.toLowerCase().includes(q) ||
+      (o.description && o.description.toLowerCase().includes(q))
     );
   }, [displayOptions, search]);
 
@@ -99,6 +110,48 @@ export function SearchableSelect({
       .filter((g) => g.options.length > 0);
   }, [groupedOptions, search]);
 
+  // Native click on trigger — works inside Syncfusion dialogs where React
+  // synthetic events don't fire (dialog DOM is outside #root).
+  useEffect(() => {
+    const btn = triggerRef.current;
+    if (!btn || disabled) return;
+    const toggle = () => setOpen((prev) => !prev);
+    btn.addEventListener("click", toggle);
+    return () => btn.removeEventListener("click", toggle);
+  }, [disabled]);
+
+  // Native input on search field
+  useEffect(() => {
+    const input = searchRef.current;
+    if (!input) return;
+    const onInput = () => setSearch(input.value);
+    input.addEventListener("input", onInput);
+    return () => input.removeEventListener("input", onInput);
+  }, [open]);
+
+  // Native click delegation on the dropdown panel for option & add-new buttons
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      const optBtn = target.closest<HTMLElement>("[data-option-value]");
+      if (optBtn) {
+        onChangeRef.current(optBtn.dataset.optionValue!);
+        setOpen(false);
+        setSearch("");
+        return;
+      }
+      const addBtn = target.closest<HTMLElement>("[data-add-new]");
+      if (addBtn && onAddNewRef.current) {
+        onAddNewRef.current();
+        setOpen(false);
+      }
+    };
+    panel.addEventListener("click", handleClick);
+    return () => panel.removeEventListener("click", handleClick);
+  }, [open]);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (
@@ -112,7 +165,6 @@ export function SearchableSelect({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const listToRender = filteredGroups ?? filteredFlat;
   const hasList = filteredGroups
     ? filteredGroups.some((g) => g.options.length > 0)
     : filteredFlat.length > 0;
@@ -124,13 +176,13 @@ export function SearchableSelect({
     >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-disabled={disabled}
         aria-label={typeof label === "string" ? label : placeholder}
-        onClick={() => !disabled && setOpen((o) => !o)}
         disabled={disabled}
         className={`request-select-trigger w-full flex items-center justify-between gap-2 min-h-[34px] h-[34px] px-3 border rounded bg-[#f9fafb] text-left text-sm leading-5 text-[#374151] outline-none box-border ${disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb]"} ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
       >
@@ -150,6 +202,7 @@ export function SearchableSelect({
 
       {open && !disabled && (
         <div
+          ref={panelRef}
           className="request-select-panel absolute z-50 mt-1 w-full min-w-[200px] max-h-[280px] flex flex-col rounded-lg bg-white border border-[#e5e7eb] shadow-lg overflow-hidden"
           role="listbox"
         >
@@ -161,9 +214,9 @@ export function SearchableSelect({
                 </svg>
               </span>
               <input
+                ref={searchRef}
                 type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                defaultValue={search}
                 placeholder={searchPlaceholder}
                 className="w-full h-8 ps-9 pe-3 rounded-[4px] border border-[#D1D5DB] bg-white text-sm text-[#374151] placeholder:text-[#9ca3af] outline-none shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] focus:border-[#060606] focus:bg-white focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
                 autoFocus
@@ -173,10 +226,7 @@ export function SearchableSelect({
             {addNewLabel != null && onAddNew != null && (
               <button
                 type="button"
-                onClick={() => {
-                  onAddNew();
-                  setOpen(false);
-                }}
+                data-add-new
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm font-medium text-[#2563eb] hover:bg-[#eff6ff] text-left"
               >
                 <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -203,14 +253,13 @@ export function SearchableSelect({
                       type="button"
                       role="option"
                       aria-selected={value === opt.value}
-                      onClick={() => {
-                        onChange(opt.value);
-                        setOpen(false);
-                        setSearch("");
-                      }}
+                      data-option-value={opt.value}
                       className={`w-full px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#f3f4f6] ${value === opt.value ? "bg-[#f3f4f6]" : ""}`}
                     >
-                      {opt.text}
+                      <div>{opt.text}</div>
+                      {opt.description && (
+                        <div className="text-xs text-[#6b7280] mt-0.5 line-clamp-2">{opt.description}</div>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -222,14 +271,13 @@ export function SearchableSelect({
                   type="button"
                   role="option"
                   aria-selected={value === opt.value}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                    setSearch("");
-                  }}
+                  data-option-value={opt.value}
                   className={`w-full px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#f3f4f6] ${value === opt.value ? "bg-[#f3f4f6]" : ""}`}
                 >
-                  {opt.text}
+                  <div>{opt.text}</div>
+                  {opt.description && (
+                    <div className="text-xs text-[#6b7280] mt-0.5 line-clamp-2">{opt.description}</div>
+                  )}
                 </button>
               ))
             )}

@@ -48,6 +48,13 @@ export interface RequestNoteImage {
     description: string;
     qty: number;
     unitPrice: number;
+    unitCost?: number;
+    markupPercent?: number;
+  }
+
+  /** Payload from Add Service Product modal including optional image files */
+  export interface AddServiceProductSavePayload extends ProductServiceFormData {
+    imageFiles?: Array<{ file: File; url: string }>;
   }
   
   export interface ProductServiceFormValues {
@@ -55,6 +62,8 @@ export interface RequestNoteImage {
     description: string;
     qty: number;
     unitPrice: number;
+    unitCost?: number;
+    markupPercent?: number;
   }
   
 
