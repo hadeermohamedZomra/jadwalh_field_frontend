@@ -3,7 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
 import { useSelector } from "react-redux";
-import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
+import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from "react-icons/hi2";
+import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
 import { getProfileData } from "@/store/profile.slice";
 import { NotesPanel } from "@/components/notes/NotesPanel";
@@ -94,6 +95,49 @@ export function RequestDetailsPage() {
               )}
               <span className="text-lg font-semibold">{request.title}</span>
             </button>
+
+            {/* Header actions */}
+            <div className="flex items-center gap-2">
+              <SyncfusionButton variant="secondary">
+                <span className="flex items-center gap-2">
+                  <HiOutlinePencilSquare style={{ width: 16, height: 16, flexShrink: 0 }} />
+                  {intl.formatMessage({ id: "requests.details.edit" })}
+                </span>
+              </SyncfusionButton>
+
+              <DropdownMenu
+                isRTL={isRTL}
+                width={160}
+                trigger={
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
+                  >
+                    <HiOutlineEllipsisVertical className="w-4 h-4" />
+                    {intl.formatMessage({ id: "settings.more" })}
+                  </button>
+                }
+              >
+                {(close) => (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => close()}
+                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                    >
+                      {intl.formatMessage({ id: "requests.details.archive" })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => close()}
+                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                    >
+                      {intl.formatMessage({ id: "requests.details.delete" })}
+                    </button>
+                  </>
+                )}
+              </DropdownMenu>
+            </div>
           </div>
         </div>
 
