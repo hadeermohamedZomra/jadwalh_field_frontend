@@ -8,7 +8,7 @@ import { FiCalendar, FiFileText } from "react-icons/fi";
 import {
   SyncfusionButton,
   SyncfusionInput,
-  SyncfusionSelect,
+  SearchableSelect,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
 import NoteModal from "./note/NoteModal";
@@ -189,14 +189,22 @@ export function AddRequestForm() {
 
   // Dummy options until API is connected
   const clientOptions = [
-    { value: "", text: formatMessage({ id: "addRequest.selectClient" }) },
-    { value: "1", text: "Client A" },
-    { value: "2", text: "Client B" },
+    { value: "1", text: "Mohamed Ali" },
+    { value: "2", text: "Mansour labib" },
+    { value: "3", text: "Amar Mohamed" },
   ];
-  const propertyOptions = [
-    { value: "", text: formatMessage({ id: "addRequest.propertyList" }) },
-    { value: "1", text: "Property 1" },
-    { value: "2", text: "Property 2" },
+  const propertyGroupedOptions = [
+    {
+      group: "Work",
+      options: [
+        { value: "1", text: "El Sheikh Zayed City, Giza" },
+        { value: "2", text: "Governmente" },
+      ],
+    },
+    {
+      group: "Home",
+      options: [{ value: "3", text: "Riyadh, Center square" }],
+    },
   ];
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
@@ -291,15 +299,22 @@ export function AddRequestForm() {
                     name="client_id"
                     control={control}
                     render={({ field }) => (
-                      <SyncfusionSelect
+                      <SearchableSelect
                         id="request-client"
-                        dataSource={clientOptions}
-                        fields={{ text: "text", value: "value" }}
                         label={formatMessage({ id: "addRequest.clientName" })}
+                        placeholder={formatMessage({ id: "addRequest.selectClient" })}
                         value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
+                        onChange={field.onChange}
+                        options={clientOptions}
+                        searchPlaceholder={formatMessage({
+                          id: "addRequest.searchPlaceholder",
+                        })}
+                        addNewLabel={formatMessage({
+                          id: "addRequest.addNewClient",
+                        })}
+                        onAddNew={() => {
+                          // TODO: open Add Client modal or navigate
+                        }}
                         error={!!errors.client_id}
                       />
                     )}
@@ -310,15 +325,24 @@ export function AddRequestForm() {
                     name="property_id"
                     control={control}
                     render={({ field }) => (
-                      <SyncfusionSelect
+                      <SearchableSelect
                         id="request-property"
-                        dataSource={propertyOptions}
-                        fields={{ text: "text", value: "value" }}
                         label={formatMessage({ id: "addRequest.selectProperty" })}
+                        placeholder={formatMessage({
+                          id: "addRequest.propertyList",
+                        })}
                         value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
+                        onChange={field.onChange}
+                        groupedOptions={propertyGroupedOptions}
+                        searchPlaceholder={formatMessage({
+                          id: "addRequest.searchPlaceholder",
+                        })}
+                        addNewLabel={formatMessage({
+                          id: "addRequest.addNewProperty",
+                        })}
+                        onAddNew={() => {
+                          // TODO: open Add Property modal or navigate
+                        }}
                         error={!!errors.property_id}
                       />
                     )}

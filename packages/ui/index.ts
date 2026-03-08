@@ -1,6 +1,7 @@
 // Export shared UI components
 export { SyncfusionInput } from './SyncfusionInput'
 export { SyncfusionSelect } from './SyncfusionSelect'
+export { SearchableSelect } from './SearchableSelect'
 export { Modal } from './Modal'
 export { DeleteConfirmationModal } from './DeleteConfirmationModal'
 export type { DeleteConfirmationModalProps } from './DeleteConfirmationModal'
@@ -15,6 +16,11 @@ export { SyncfusionPillRadio } from './SyncfusionPillRadio'
 export { SyncfusionCheckbox } from './SyncfusionCheckbox'
 export { SyncfusionPillCheckbox } from './SyncfusionPillCheckbox'
 export type { SelectOption } from './SyncfusionSelect'
+export type {
+  SearchableSelectOption,
+  SearchableSelectGroup,
+  SearchableSelectProps,
+} from './SearchableSelect'
 export type { ChipRadioOption, SyncfusionChipRadioProps } from './SyncfusionChipRadio'
 export type { SyncfusionPillRadioProps } from './SyncfusionPillRadio'
 export type { SyncfusionCheckboxProps } from './SyncfusionCheckbox'
