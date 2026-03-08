@@ -7,7 +7,7 @@ import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineMapP
 import { SyncfusionButton } from '@jadwalh-field/ui'
 import { ContactsPanel } from './components/ContactsPanel'
 import { LocationPanel } from './components/LocationPanel'
-import { PropertyTabs } from './components/PropertyTabs'
+import { PropertyTabs } from './components/viewProperty/PropertyTabs'
 import { AddContactModal } from './components/addContact/AddContact'
 import { AddPropertyModal } from './components/addProperty/AddProperty'
 import type { Contact, PropertyDetail } from './types'
