@@ -5,8 +5,8 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineMapPin } from 'react-icons/hi2'
 import { SyncfusionButton } from '@jadwalh-field/ui'
-import { ContactsPanel } from './components/ContactsPanel'
-import { LocationPanel } from './components/LocationPanel'
+import { ContactsPanel } from './components/viewClient/ContactsPanel'
+import { LocationPanel } from './components/viewProperty/LocationPanel'
 import { PropertyTabs } from './components/viewProperty/PropertyTabs'
 import { AddContactModal } from './components/addContact/AddContact'
 import { AddPropertyModal } from './components/addProperty/AddProperty'
@@ -61,7 +61,7 @@ export function PropertyDetailsPage() {
   const contacts: Contact[] = addressData?.contacts?.map(mapApiContactToUi) ?? []
 
   const editingApiContact = editingContactId != null
-    ? addressData?.contacts?.find(c => c.id === editingContactId) ?? null
+    ? addressData?.contacts?.find((c: ContactDto) => c.id === editingContactId) ?? null
     : null
 
   useEffect(() => {
@@ -90,8 +90,8 @@ export function PropertyDetailsPage() {
   }
 
   const handleEditContact = (contact: Contact) => {
-    const apiContact = addressData?.contacts?.find(c => String(c.id) === contact.id)
-    if (!apiContact) return
+      const apiContact = addressData?.contacts?.find((c: ContactDto) => String(c.id) === contact.id)
+      if (!apiContact) return
     setEditingContactId(apiContact.id)
     setIsContactModalOpen(true)
   }
