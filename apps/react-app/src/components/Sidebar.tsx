@@ -218,9 +218,10 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           h-[calc(100vh-4rem)]
           w-[256px] max-w-[80vw]
           bg-[#E6E6E6] 
-          flex flex-col z-[100]
+          flex flex-col overflow-hidden z-[100]
           transition-transform duration-400 ease-in-out
-          ${!isRTL ? "rounded-tl-2xl" : "rounded-tr-2xl"}
+          ${!isRTL ? "md:rounded-tl-2xl" : "md:rounded-tr-2xl"}
+          rounded-none md:rounded-tl-2xl md:rounded-tr-2xl
         `}
         style={{
           transform: onClose ? getTransform() : "translateX(0)",
@@ -259,7 +260,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           </div>
         )}
 
-        <ul className="list-none px-[12px] py-[16px] m-0 flex-1 overflow-y-auto thin-scrollbar">
+        <ul className="list-none px-[12px] py-[16px] m-0 flex-1 min-h-0 overflow-y-auto thin-scrollbar">
           {navItems.map((item) => {
             if (!item.visible) return null;
             // Add separator above Marketing section
@@ -351,8 +352,8 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           })}
         </ul>
 
-        {/* Sticky Settings at Bottom */}
-        <div className="sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2">
+        {/* Sticky Settings at Bottom - flex-shrink-0 + safe-area for iPhone */}
+        <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <Link
             to="/settings"
             onClick={handleLinkClick}

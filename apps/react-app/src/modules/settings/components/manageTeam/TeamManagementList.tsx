@@ -62,7 +62,10 @@ export default function TeamManagementList() {
       {/* Controls */}
       <div className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}>
         <SyncfusionButton
-          onClick={() => navigate("/settings/manage-team/new")}
+          onClick={() => {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            navigate("/settings/manage-team/new");
+          }}
           variant="primary"
           fullWidth={isMobile}
           className={`syncfusion-btn-compact${isMobile ? " w-full" : ""}`}
