@@ -12,9 +12,13 @@ const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
 
 interface CommunicationSectionProps {
   leadSources: LeadSourceApi[]
-  onOpenCommunicationSettings: () => void
+  onOpenCommunicationSettings?: () => void
   onOpenCreateLeadSource?: () => void
   showLeadSource?: boolean
+  /** When true, hide the section header bar (e.g. in modal). */
+  hideHeader?: boolean
+  /** When false, hide the "Communication settings" link (e.g. in modal). Default true. */
+  showCommunicationSettingsLink?: boolean
 }
 
 export function CommunicationSection({
@@ -22,6 +26,8 @@ export function CommunicationSection({
   onOpenCommunicationSettings,
   onOpenCreateLeadSource,
   showLeadSource = true,
+  hideHeader = false,
+  showCommunicationSettingsLink = true,
 }: CommunicationSectionProps) {
   const { formatMessage } = useIntl()
   const {
@@ -32,13 +38,15 @@ export function CommunicationSection({
 
   return (
     <>
-      <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg text-[#111827] py-3">
-          {formatMessage({ id: 'addClient.communicationSection' })}
-        </h2>
-      </div>
+      {!hideHeader && (
+        <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+          <h2 className="text-lg text-[#111827] py-3">
+            {formatMessage({ id: 'addClient.communicationSection' })}
+          </h2>
+        </div>
+      )}
 
-      <div className="p-4 flex flex-col gap-5">
+      <div className={hideHeader ? "flex flex-col gap-5" : "p-4 flex flex-col gap-5"}>
         <div>
           <Controller
             name="phone_country_code"
@@ -175,13 +183,15 @@ export function CommunicationSection({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={onOpenCommunicationSettings}
-          className="text-start text-sm text-[#111827] underline cursor-pointer"
-        >
-          {formatMessage({ id: 'addClient.communicationSettingsLink' })}
-        </button>
+        {showCommunicationSettingsLink && onOpenCommunicationSettings && (
+          <button
+            type="button"
+            onClick={onOpenCommunicationSettings}
+            className="text-start text-sm text-[#111827] underline cursor-pointer"
+          >
+            {formatMessage({ id: 'addClient.communicationSettingsLink' })}
+          </button>
+        )}
       </div>
     </>
   )

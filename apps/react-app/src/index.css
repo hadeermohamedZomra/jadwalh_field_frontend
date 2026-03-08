@@ -703,4 +703,26 @@ body[dir="ltr"] {
     font-size: 14px !important;
     text-transform: capitalize !important;
   }
+
+  /* Unit price <details> dropdown - hide default marker */
+  .unit-price-details > summary {
+    list-style: none;
+  }
+  .unit-price-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Name (product/service) <details> dropdown - hide default marker */
+  .name-select-details > summary {
+    list-style: none;
+  }
+  .name-select-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Allow dropdown to overflow outside the Add Service/Product modal content area.
+     Specificity (0,4,0) beats the inline <style> rule (0,3,0) that sets overflow-y:auto. */
+  .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
+    overflow: visible !important;
+  }
 }

@@ -1,47 +1,41 @@
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlineEllipsisVertical } from "react-icons/hi2";
-import { FiCalendar, FiFileText } from "react-icons/fi";
-import {
-  SyncfusionButton,
-  SyncfusionInput,
-  SyncfusionSelect,
-  FieldErrorMessage,
-} from "@jadwalh-field/ui";
-import NoteModal from "./note/NoteModal";
-import { ErrorMessage } from "@hookform/error-message";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
+import NoteModal from "./note/NoteModal";
 import type { NoteFormData, RequestNote } from "./note/NoteModal";
+import type { ProductServiceItem, AddServiceProductSavePayload } from "./types";
+import { AddServiceProductModal } from "./productService/AddServiceProductModal";
+import {
+  useGetClients,
+  useGetPropertyAddressesInfinite,
+  useAddPropertyAddress,
+  clientService,
+} from "@/services/client-service";
+import { AddClientModal } from "./AddClientModal";
+import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
+import type { PropertyAddress } from "@/modules/clients/types";
+import {
+  AddRequestFormHeader,
+  RequestDetailsSection,
+  OverviewSection,
+  OnSiteAssessmentSection,
+  ProductServiceSection,
+  NotesSection,
+  DEFAULT_VALUES,
+  formatRegisteredDate,
+  formatCurrency,
+  MAX_IMAGES,
+  type AddRequestFormData,
+} from "./addRequest";
 
-const MAX_IMAGES = 3;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
-export interface AddRequestFormData {
-  title: string;
-  client_id: string;
-  property_id: string;
-  registered_at: string;
-  service_details: string;
-}
-
-const DEFAULT_VALUES: AddRequestFormData = {
-  title: "",
-  client_id: "",
-  property_id: "",
-  registered_at: "",
-  service_details: "",
-};
-
-function formatRegisteredDate(): string {
-  return new Date().toLocaleDateString("en-CA", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
+export type { AddRequestFormData };
 
 export function AddRequestForm() {
   const { formatMessage, locale } = useIntl();
@@ -53,12 +47,42 @@ export function AddRequestForm() {
   const noteObjectUrlsRef = useRef<string[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [editNote, setEditNote] = useState<RequestNote | null>(null);
-  const [notes, setNotes] = useState<RequestNote[]>([]);
-  const [openNoteMenuId, setOpenNoteMenuId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<RequestNote[]>([
+    {
+      id: "dummy-1",
+      content:
+        "Organize a meeting to discuss milestones and next steps for the project. Organize a meeting to discuss milestones and next steps for the project.",
+      images: [
+        { id: "img-1", url: "", name: "placeholder" },
+        { id: "img-2", url: "", name: "placeholder" },
+      ],
+    },
+    {
+      id: "dummy-2",
+      content:
+        "Organize a meeting to discuss milestones and next steps for the project. Organize a meeting to discuss milestones and next steps for the project.",
+    },
+  ]);
   const [imageFiles, setImageFiles] = useState<Array<{ file: File; url: string }>>([]);
   const [fileError, setFileError] = useState("");
   const objectUrlsRef = useRef<string[]>([]);
+  const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
+  const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
+  const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
+  const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
+  const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
+  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+  const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
 
+  const queryClient = useQueryClient();
+
+  const dummyTeamMembers = [
+    { id: "1", name: "Ahmed Hassan" },
+    { id: "2", name: "Sara Mohamed" },
+    { id: "3", name: "Omar Ali" },
+  ];
   const {
     control,
     handleSubmit,
@@ -73,6 +97,60 @@ export function AddRequestForm() {
   });
 
   const registeredAt = watch("registered_at");
+  const clientId = watch("client_id");
+  const propertyId = watch("property_id");
+  const scheduleLater = watch("schedule_later");
+  const scheduleAnytime = watch("schedule_anytime");
+  const assignedTeamMemberId = watch("assigned_team_member_id");
+  const assignedTeamMemberName = watch("assigned_team_member_name");
+
+  const selectedClientIdNum =
+    clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
+  const { data: clientsResponse } = useGetClients();
+  const { data: propertyPages } = useGetPropertyAddressesInfinite(
+    selectedClientIdNum,
+    undefined,
+  );
+  const addPropertyMutation = useAddPropertyAddress();
+
+  const clientOptions = (clientsResponse?.data ?? []).map((c) => ({
+    value: String(c.id),
+    text:
+      [c.first_name, c.last_name].filter(Boolean).join(" ").trim() ||
+      c.company_name ||
+      String(c.id),
+  }));
+  const propertyOptions = (propertyPages?.pages ?? []).flatMap(
+    (p: { data?: { id: number; short_address?: string; city: string; province: string; title: string }[] }) => p.data ?? [],
+  ).map((a) => ({
+    value: String(a.id),
+    text:
+      a.short_address ||
+      (a.city && a.province ? `${a.city}, ${a.province}` : "") ||
+      a.title ||
+      String(a.id),
+  }));
+
+  useEffect(() => {
+    if (!clientId) {
+      setValue("property_id", "");
+      setSelectedPropertyText(null);
+    }
+  }, [clientId, setValue]);
+
+  useEffect(() => {
+    if (scheduleLater) {
+      setValue("schedule_start_date", "");
+      setValue("schedule_start_time", "");
+    }
+  }, [scheduleLater, setValue]);
+
+  useEffect(() => {
+    if (scheduleAnytime) {
+      setValue("schedule_end_date", "");
+      setValue("schedule_end_time", "");
+    }
+  }, [scheduleAnytime, setValue]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -181,23 +259,102 @@ export function AddRequestForm() {
 
   const handleBack = () => navigate("/requests");
 
+  const handleSaveClick = (e: unknown) =>
+    handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
+
   const onSubmit = (data: AddRequestFormData) => {
-    // TODO: submit via API (include imageFiles)
-    console.log("Save request", data, imageFiles);
+    // TODO: submit via API (include imageFiles, serviceItems)
+    console.log("Save request", data, imageFiles, serviceItems);
+    toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
     navigate("/requests");
   };
 
-  // Dummy options until API is connected
-  const clientOptions = [
-    { value: "", text: formatMessage({ id: "addRequest.selectClient" }) },
-    { value: "1", text: "Client A" },
-    { value: "2", text: "Client B" },
-  ];
-  const propertyOptions = [
-    { value: "", text: formatMessage({ id: "addRequest.propertyList" }) },
-    { value: "1", text: "Property 1" },
-    { value: "2", text: "Property 2" },
-  ];
+  const handleAddClientSuccess = (result: {
+    clientId: number;
+    clientName: string;
+    propertyId?: number;
+    propertyDisplayText?: string;
+  }) => {
+    setValue("client_id", String(result.clientId));
+    setSelectedClientName(result.clientName);
+    if (result.propertyId != null) {
+      setValue("property_id", String(result.propertyId));
+      setSelectedPropertyText(result.propertyDisplayText ?? null);
+    } else {
+      clientService
+        .getPropertyAddresses(result.clientId, { page: 1, limit: 10 })
+        .then((res) => {
+          const first = res?.data?.[0];
+          if (first) {
+            setValue("property_id", String(first.id));
+            setSelectedPropertyText(
+              first.short_address ||
+                (first.city && first.province
+                  ? `${first.city}, ${first.province}`
+                  : "") ||
+                first.title ||
+                null,
+            );
+          }
+        })
+        .catch(() => {});
+    }
+    queryClient.invalidateQueries({ queryKey: ["clients"] });
+  };
+
+  const handleAddPropertySave = (data: PropertyAddress) => {
+    if (selectedClientIdNum == null) return;
+    addPropertyMutation.mutate(
+      { clientId: selectedClientIdNum, dto: data },
+      {
+        onSuccess: (created: unknown) => {
+          const raw = created as { id?: number; data?: { id?: number } };
+          const id = raw?.data?.id ?? raw?.id;
+          if (id != null) {
+            setValue("property_id", String(id));
+            setSelectedPropertyText(
+              data.short_address ||
+                (data.city && data.province
+                  ? `${data.city}, ${data.province}`
+                  : "") ||
+                data.title ||
+                null,
+            );
+          }
+          setIsAddPropertyModalOpen(false);
+        },
+      },
+    );
+  };
+
+  const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
+    if (editingServiceItem) {
+      setServiceItems((prev) =>
+        prev.map((i) =>
+          i.id === editingServiceItem.id
+            ? {
+                ...i,
+                title: payload.title,
+                description: payload.description,
+                qty: payload.qty,
+                unitPrice: payload.unitPrice,
+              }
+            : i
+        )
+      );
+      setEditingServiceItem(null);
+    } else {
+      const item: ProductServiceItem = {
+        id: crypto.randomUUID?.() ?? String(Date.now()),
+        title: payload.title,
+        description: payload.description,
+        qty: payload.qty,
+        unitPrice: payload.unitPrice,
+      };
+      setServiceItems((prev) => [...prev, item]);
+    }
+    setIsAddServiceModalOpen(false);
+  };
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
@@ -206,392 +363,102 @@ export function AddRequestForm() {
       className={`min-h-screen bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="w-full flex flex-col items-center">
-        {/* Header: layout main has p-6 (24px). We want 16px from top → -mt-2 so header top is 16px from main top. */}
-        <div className="w-full flex items-center justify-center -mt-2 mb-7">
-          <div
-            className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[960px]"}`}
-          >
-            <button
-              type="button"
-              className="flex gap-2 items-center cursor-pointer bg-transparent border-none text-inherit"
-              onClick={handleBack}
-              aria-label={formatMessage({ id: "addRequest.back" })}
-            >
-              {isRTL ? (
-                <HiMiniArrowRight className="w-4 h-4 text-[#111827]" />
-              ) : (
-                <HiMiniArrowLeft className="w-4 h-4 text-[#111827]" />
-              )}
-              <p className="text-[18px] leading-[28px] text-[#111827] font-semibold">
-                {formatMessage({ id: "addRequest.title" })}
-              </p>
-            </button>
-            <div className="flex gap-2">
-              <SyncfusionButton variant="outline" onClick={handleBack}>
-                {formatMessage({ id: "settings.cancel" })}
-              </SyncfusionButton>
-              <SyncfusionButton
-                variant="primary"
-                onClick={(e: unknown) => handleSubmit(onSubmit)(e as React.BaseSyntheticEvent)}
-              >
-                {formatMessage({ id: "addRequest.saveRequest" })}
-              </SyncfusionButton>
-            </div>  
-          </div>
-        </div>
+        <AddRequestFormHeader
+          isRTL={isRTL}
+          containerWidth={containerWidth}
+          onBack={handleBack}
+          onSave={handleSaveClick}
+        />
 
         <form className="flex flex-col gap-5 pb-10" onSubmit={handleSubmit(onSubmit)}>
-          {/* Request details */}
-          <div
-            className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-          >
-            <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
-              <h2 className="text-lg text-[var(--color-text-primary)] py-3">
-                {formatMessage({ id: "addRequest.requestDetails" })}
-              </h2>
-            </div>
-            <div className="p-4 flex flex-col gap-5">
-              <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="title"
-                    control={control}
-                    rules={{
-                      required: formatMessage({
-                        id: "addRequest.validation.titleRequired",
-                      }),
-                    }}
-                    render={({ field }) => (
-                      <SyncfusionInput
-                        id="request-title"
-                        label={formatMessage({ id: "addRequest.titleLabel" })}
-                        placeholder={formatMessage({
-                          id: "addRequest.titlePlaceholder",
-                        })}
-                        value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
-                        error={!!errors.title}
-                      />
-                    )}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="title"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="client_id"
-                    control={control}
-                    render={({ field }) => (
-                      <SyncfusionSelect
-                        id="request-client"
-                        dataSource={clientOptions}
-                        fields={{ text: "text", value: "value" }}
-                        label={formatMessage({ id: "addRequest.clientName" })}
-                        value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
-                        error={!!errors.client_id}
-                      />
-                    )}
-                  />
-                </div>
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="property_id"
-                    control={control}
-                    render={({ field }) => (
-                      <SyncfusionSelect
-                        id="request-property"
-                        dataSource={propertyOptions}
-                        fields={{ text: "text", value: "value" }}
-                        label={formatMessage({ id: "addRequest.selectProperty" })}
-                        value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
-                        error={!!errors.property_id}
-                      />
-                    )}
-                  />
-                </div>
-              </div>
-              <div className="w-full md:max-w-[200px]">
-                <SyncfusionInput
-                  id="request-registered-at"
-                  label={formatMessage({ id: "addRequest.registeredAt" })}
-                  value={registeredAt}
-                  disabled={false}
-                />
-              </div>
-            </div>
-          </div>
+          <RequestDetailsSection
+            containerWidth={containerWidth}
+            control={control}
+            errors={errors}
+            clientId={clientId}
+            propertyId={propertyId}
+            clientOptions={clientOptions}
+            propertyOptions={propertyOptions}
+            selectedClientName={selectedClientName}
+            selectedPropertyText={selectedPropertyText}
+            setSelectedClientName={setSelectedClientName}
+            setSelectedPropertyText={setSelectedPropertyText}
+            clientSettingsMenuOpen={clientSettingsMenuOpen}
+            setClientSettingsMenuOpen={setClientSettingsMenuOpen}
+            setValue={setValue}
+            onOpenAddClientModal={() => setIsAddClientModalOpen(true)}
+            onOpenAddPropertyModal={() => setIsAddPropertyModalOpen(true)}
+            onEditClient={() => {
+              if (clientId) navigate(`/clients/${clientId}/edit`);
+            }}
+            selectedClientIdNum={selectedClientIdNum ?? null}
+            registeredAt={registeredAt}
+          />
 
-          {/* Overview */}
-          <div
-            className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-          >
-            <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
-              <h2 className="text-lg text-[var(--color-text-primary)] py-3">
-                {formatMessage({ id: "addRequest.overview" })}
-              </h2>
-            </div>
-            <div className="p-4 flex flex-col gap-5">
-              <div>
-                <Controller
-                  name="service_details"
-                  control={control}
-                  render={({ field }) => (
-                    <SyncfusionInput
-                      id="request-service-details"
-                      type="textarea"
-                      label={formatMessage({ id: "addRequest.serviceDetails" })}
-                      placeholder={formatMessage({
-                        id: "addRequest.serviceDetailsPlaceholder",
-                      })}
-                      value={field.value}
-                      change={(e: { value?: string }) =>
-                        field.onChange((e as { value?: string })?.value ?? "")
-                      }
-                      error={!!errors.service_details}
-                    />
-                  )}
-                />
-                <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-                  {formatMessage({ id: "addRequest.serviceDetailsHint" })}
-                </p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">
-                  {formatMessage({ id: "addRequest.shareImages" })}
-                </label>
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  className="border border-dashed rounded-lg px-4 py-8 text-center border-[#D1D5DB] bg-[#F9FAFB] min-h-[120px] flex flex-col items-center justify-center gap-2"
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={handleFileChange}
-                  />
-                  <SyncfusionButton
-                    variant="outline"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {formatMessage({ id: "addRequest.browse" })}
-                  </SyncfusionButton>
-                  <p className="text-sm text-[var(--color-text-secondary)]">
-                    {formatMessage({ id: "addRequest.orDropFiles" })}
-                  </p>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    {imageFiles.length}/{MAX_IMAGES}
-                  </p>
-                </div>
-                {fileError && (
-                  <p className="text-xs text-red-500 mt-1">{fileError}</p>
-                )}
-                {imageFiles.length > 0 && (
-                  <div className="flex gap-2 mt-2 flex-wrap">
-                    {imageFiles.map((item, i) => (
-                      <div key={i} className="relative">
-                        <img
-                          src={item.url}
-                          alt={item.file.name}
-                          className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => removeImage(i)}
-                          className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-red-500 text-white rounded-full text-xs flex items-center justify-center cursor-pointer border-none leading-none"
-                          aria-label={formatMessage({ id: "addRequest.removeImage" })}
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <OverviewSection
+            containerWidth={containerWidth}
+            control={control}
+            errors={errors}
+            imageFiles={imageFiles}
+            fileError={fileError}
+            fileInputRef={fileInputRef}
+            maxImages={MAX_IMAGES}
+            onDrop={handleDrop}
+            onDragOver={handleDragOver}
+            onFileChange={handleFileChange}
+            onRemoveImage={removeImage}
+          />
 
-          {/* Visits schedule */}
-          <div
-            className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-          >
-            <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-              <h2 className="text-lg text-[var(--color-text-primary)]">
-                {formatMessage({ id: "addRequest.visitsSchedule" })}
-              </h2>
-              <span className="text-sm text-[var(--color-text-secondary)]">
-                {formatMessage({ id: "addRequest.visitsCount" }, { count: 0 })}
-              </span>
-            </div>
-            <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
-              <FiCalendar className="w-10 h-10 text-[var(--color-text-muted)]" />
-              <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
-                {formatMessage({ id: "addRequest.visitsHint" })}
-              </p>
-              <SyncfusionButton
-                type="button"
-                variant="primary"
-                onClick={() => {
-                  setEditNote(null);
-                  setIsNoteModalOpen(true);
-                }}
-              >
-                <span className="flex items-center gap-2">
-                  <span>+</span>
-                  {formatMessage({ id: "addRequest.addVisit" })}
-                </span>
-              </SyncfusionButton>
-            </div>
-          </div>
+          <OnSiteAssessmentSection
+            containerWidth={containerWidth}
+            control={control}
+            setValue={setValue}
+            scheduleLater={scheduleLater}
+            scheduleAnytime={scheduleAnytime}
+            teamMembers={dummyTeamMembers}
+            assignedTeamMemberId={assignedTeamMemberId}
+            assignedTeamMemberName={assignedTeamMemberName}
+            teamDropdownOpen={teamDropdownOpen}
+            setTeamDropdownOpen={setTeamDropdownOpen}
+          />
 
-          {/* Notes */}
-          <div
-            className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-          >
-            <div className="flex items-center px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-              <h2 className="text-lg text-[var(--color-text-primary)]">
-                {formatMessage({ id: "addRequest.notes" })}
-              </h2>
-            </div>
-            {notes.length === 0 ? (
-              /* State 1: No notes - empty state */
-              <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
-                <FiFileText className="w-10 h-10 text-[var(--color-text-muted)]" />
-                <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
-                  {formatMessage({ id: "addRequest.notesHint" })}
-                </p>
-                <SyncfusionButton
-                  type="button"
-                  variant="primary"
-                  onClick={() => {
-                    setEditNote(null);
-                    setIsNoteModalOpen(true);
-                  }}
-                >
-                  <span className="flex items-center gap-2">
-                    <span>+</span>
-                    {formatMessage({ id: "addRequest.addNote" })}
-                  </span>
-                </SyncfusionButton>
-              </div>
-            ) : (
-              /* State 2: Notes exist - card layout matching design */
-              <div className="p-4 flex flex-col gap-4">
-                <ul className="flex flex-col gap-3 list-none m-0 p-0">
-                  {notes.map((note) => (
-                    <li
-                      key={note.id}
-                      className="flex items-start justify-between gap-3 p-4 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] shadow-sm"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm text-[var(--color-text-primary)] leading-relaxed">
-                          {note.content}
-                        </p>
-                        {note.images && note.images.length > 0 && (
-                          <div className="flex gap-2 mt-3 flex-wrap">
-                            {note.images.map((img) => (
-                              <div
-                                key={img.id}
-                                className="w-14 h-14 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] overflow-hidden flex-shrink-0"
-                              >
-                                {img.url.startsWith("blob:") || img.url.startsWith("http") ? (
-                                  <img
-                                    src={img.url}
-                                    alt={img.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <FiFileText className="w-6 h-6 text-[var(--color-text-muted)]" />
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <div className="relative flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenNoteMenuId((prev) => (prev === note.id ? null : note.id))
-                          }
-                          className="p-1.5 rounded hover:bg-[#E5E7EB] text-[var(--color-text-secondary)]"
-                          aria-label={formatMessage({ id: "addRequest.addNote" })}
-                        >
-                          <HiOutlineEllipsisVertical className="w-4 h-4" />
-                        </button>
-                        {openNoteMenuId === note.id && (
-                          <>
-                            <div
-                              className="fixed inset-0 z-10"
-                              onClick={() => setOpenNoteMenuId(null)}
-                              aria-hidden="true"
-                            />
-                            <div
-                              className="absolute end-0 top-full mt-1 z-20 min-w-[120px] py-1 rounded-md border border-[#E5E7EB] bg-white shadow-lg"
-                              role="menu"
-                            >
-                              <button
-                                type="button"
-                                className="w-full px-3 py-2 text-left text-sm text-[var(--color-text-primary)] hover:bg-[#F9FAFB]"
-                                onClick={() => {
-                                  handleNoteEdit(note);
-                                  setOpenNoteMenuId(null);
-                                }}
-                              >
-                                {formatMessage({ id: "client.details.notes.edit" })}
-                              </button>
-                              <button
-                                type="button"
-                                className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                                onClick={() => {
-                                  handleNoteDelete(note.id);
-                                  setOpenNoteMenuId(null);
-                                }}
-                              >
-                                {formatMessage({ id: "client.details.notes.delete" })}
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditNote(null);
-                    setIsNoteModalOpen(true);
-                  }}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#F3F4F6] border border-[#E5E7EB] text-sm font-medium text-[var(--color-text-primary)] hover:bg-[#E5E7EB] transition-colors"
-                >
-                  <span className="text-base leading-none">+</span>
-                  {formatMessage({ id: "addRequest.addNewNote" })}
-                </button>
-              </div>
-            )}
-          </div>
+          <ProductServiceSection
+            containerWidth={containerWidth}
+            serviceItems={serviceItems}
+            setServiceItems={setServiceItems}
+            editingServiceItem={editingServiceItem}
+            setEditingServiceItem={setEditingServiceItem}
+            isAddServiceModalOpen={isAddServiceModalOpen}
+            setIsAddServiceModalOpen={setIsAddServiceModalOpen}
+            formatCurrency={formatCurrency}
+          />
+
+          <NotesSection
+            containerWidth={containerWidth}
+            notes={notes}
+            onAddNote={() => {
+              setEditNote(null);
+              setIsNoteModalOpen(true);
+            }}
+            onEditNote={handleNoteEdit}
+            onDeleteNote={handleNoteDelete}
+          />
         </form>
       </div>
+      <AddClientModal
+        isOpen={isAddClientModalOpen}
+        onClose={() => setIsAddClientModalOpen(false)}
+        onSuccess={handleAddClientSuccess}
+      />
+
+      {selectedClientIdNum != null && (
+        <AddPropertyModal
+          isOpen={isAddPropertyModalOpen}
+          onClose={() => setIsAddPropertyModalOpen(false)}
+          onSave={handleAddPropertySave}
+        />
+      )}
+
       <NoteModal
         isOpen={isNoteModalOpen}
         editNote={editNote}
@@ -600,6 +467,16 @@ export function AddRequestForm() {
           setIsNoteModalOpen(false);
         }}
         onSave={handleNoteSave}
+      />
+
+      <AddServiceProductModal
+        isOpen={isAddServiceModalOpen}
+        onClose={() => {
+          setIsAddServiceModalOpen(false);
+          setEditingServiceItem(null);
+        }}
+        onSave={handleAddServiceSave}
+        initialData={editingServiceItem}
       />
     </div>
   );

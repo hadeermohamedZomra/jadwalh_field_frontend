@@ -1,0 +1,192 @@
+import { type ReactNode } from "react";
+import { FiFileText } from "react-icons/fi";
+import { HiOutlineDocumentPlus, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
+
+// ─── Types ─────────────────────────────────────────────────────────────────
+
+export interface NoteListImage {
+  id: string;
+  url: string;
+  name?: string;
+}
+
+export interface NoteListItem {
+  id: string;
+  content: string;
+  images?: NoteListImage[];
+  /** Optional line below content (e.g. "Author · Date" for client notes) */
+  subtitle?: string;
+}
+
+export interface NoteListProps {
+  notes: NoteListItem[];
+  title: string;
+  /** Optional class for the outer container (e.g. width) */
+  containerClassName?: string;
+  /** Message when notes list is empty */
+  emptyMessage?: string;
+  /** Optional icon for empty state; defaults to document-with-plus at 24px */
+  emptyIcon?: ReactNode;
+  addButtonLabel: string;
+  /** Label for the add button in empty state; defaults to addButtonLabel */
+  addButtonLabelEmpty?: string;
+  onAddNote: () => void;
+  onEditNote?: (note: NoteListItem) => void;
+  onDeleteNote?: (id: string) => void;
+  editLabel?: string;
+  deleteLabel?: string;
+}
+
+// ─── NoteList ───────────────────────────────────────────────────────────────
+
+export function NoteList({
+  notes,
+  title,
+  containerClassName = "",
+  emptyMessage,
+  emptyIcon,
+  addButtonLabel,
+  addButtonLabelEmpty,
+  onAddNote,
+  onEditNote,
+  onDeleteNote,
+  editLabel,
+  deleteLabel,
+}: NoteListProps) {
+  const showActions =
+    (onEditNote != null || onDeleteNote != null) &&
+    (editLabel != null || deleteLabel != null);
+  const emptyLabel = addButtonLabelEmpty ?? addButtonLabel;
+  const EmptyIcon = emptyIcon ?? (
+    <HiOutlineDocumentPlus className="w-6 h-6 text-[var(--color-text-muted)]" aria-hidden />
+  );
+
+  return (
+    <div
+      className={`bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 ${containerClassName}`.trim()}
+    >
+      <div className="flex items-center px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+        <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+          {title}
+        </h2>
+      </div>
+
+      {notes.length === 0 ? (
+        <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
+          {EmptyIcon}
+          {emptyMessage != null && (
+            <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
+              {emptyMessage}
+            </p>
+          )}
+          <SyncfusionButton type="button" variant="primary" onClick={onAddNote}>
+            <span className="flex items-center gap-2">
+              <span>+</span>
+              {emptyLabel}
+            </span>
+          </SyncfusionButton>
+        </div>
+      ) : (
+        <div className="p-4 flex flex-col gap-4">
+          <ul className="flex flex-col gap-3 list-none m-0 p-0">
+            {notes.map((note) => (
+              <li
+                key={note.id}
+                className="flex items-start justify-between gap-3 p-4 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] shadow-sm"
+              >
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-[var(--color-text-primary)] leading-relaxed">
+                    {note.content}
+                  </p>
+                  {note.subtitle != null && note.subtitle !== "" && (
+                    <p className="text-[10px] text-[#6B7280] mt-0.5">
+                      {note.subtitle}
+                    </p>
+                  )}
+                  {note.images != null && note.images.length > 0 && (
+                    <div className="flex gap-2 mt-3 flex-wrap">
+                      {note.images.map((img) => (
+                        <div
+                          key={img.id}
+                          className="w-20 h-20 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] overflow-hidden shrink-0"
+                        >
+                          {img.url.startsWith("blob:") ||
+                          img.url.startsWith("http") ? (
+                            <img
+                              src={img.url}
+                              alt={img.name ?? ""}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <FiFileText className="w-6 h-6 text-[var(--color-text-muted)]" />
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="relative flex-shrink-0">
+                  {showActions ? (
+                    <DropdownMenu
+                      width={128}
+                      trigger={
+                        <button
+                          type="button"
+                          className="p-1.5 rounded hover:bg-[#E5E7EB] text-[var(--color-text-secondary)] bg-transparent border-none cursor-pointer"
+                          aria-label="More options"
+                        >
+                          <HiOutlineEllipsisHorizontal className="w-5 h-5" />
+                        </button>
+                      }
+                    >
+                      {(close) => (
+                        <>
+                          {onEditNote != null && editLabel != null && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onEditNote(note);
+                                close();
+                              }}
+                              className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                            >
+                              {editLabel}
+                            </button>
+                          )}
+                          {onDeleteNote != null && deleteLabel != null && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteNote(note.id);
+                                close();
+                              }}
+                              className="w-full text-start px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer"
+                            >
+                              {deleteLabel}
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </DropdownMenu>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <SyncfusionButton
+            type="button"
+            variant="outline"
+            onClick={onAddNote}
+            className="inline-flex w-max items-center gap-2"
+          >
+            <span className="text-base leading-none">+</span>
+            {addButtonLabel}
+          </SyncfusionButton>
+        </div>
+      )}
+    </div>
+  );
+}
