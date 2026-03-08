@@ -28,6 +28,8 @@ export interface SearchableSelectProps {
   className?: string;
   /** Optional: get display text for selected value (for grouped data, value might not be in options) */
   getSelectedText?: (value: string) => string | undefined;
+  /** When true, the trigger is non-interactive and styled as disabled */
+  disabled?: boolean;
 }
 
 const defaultGetSelectedText = (
@@ -63,6 +65,7 @@ export function SearchableSelect({
   error = false,
   className = "",
   getSelectedText: getSelectedTextProp,
+  disabled = false,
 }: SearchableSelectProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -125,9 +128,11 @@ export function SearchableSelect({
         id={id}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-disabled={disabled}
         aria-label={typeof label === "string" ? label : placeholder}
-        onClick={() => setOpen((o) => !o)}
-        className={`request-select-trigger w-full flex items-center justify-between gap-2 min-h-[34px] h-[34px] px-3 border rounded bg-[#f9fafb] text-left text-sm leading-5 text-[#374151] outline-none box-border hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb] ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
+        onClick={() => !disabled && setOpen((o) => !o)}
+        disabled={disabled}
+        className={`request-select-trigger w-full flex items-center justify-between gap-2 min-h-[34px] h-[34px] px-3 border rounded bg-[#f9fafb] text-left text-sm leading-5 text-[#374151] outline-none box-border ${disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb]"} ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
       >
         <span className={selectedText ? "" : "text-[#9ca3af]"}>
           {selectedText || placeholder}
@@ -143,12 +148,12 @@ export function SearchableSelect({
         </svg>
       </button>
 
-      {open && (
+      {open && !disabled && (
         <div
           className="request-select-panel absolute z-50 mt-1 w-full min-w-[200px] max-h-[280px] flex flex-col rounded-lg bg-white border border-[#e5e7eb] shadow-lg overflow-hidden"
           role="listbox"
         >
-          <div className="p-2 border-b border-[#f3f4f6] space-y-2">
+          <div className={`p-2 space-y-2 ${addNewLabel != null && onAddNew != null ? "" : "border-b border-[#f3f4f6]"}`}>
             <div className="relative">
               <span className="absolute start-3 top-1/2 -translate-y-1/2 text-[#9ca3af] pointer-events-none">
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

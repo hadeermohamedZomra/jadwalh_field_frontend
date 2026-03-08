@@ -3,7 +3,16 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlineEllipsisVertical } from "react-icons/hi2";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  HiMiniArrowLeft,
+  HiMiniArrowRight,
+  HiOutlineEllipsisVertical,
+  HiOutlineEye,
+  HiOutlinePencil,
+  HiArrowPath,
+  HiMapPin,
+} from "react-icons/hi2";
 import { FiCalendar, FiFileText } from "react-icons/fi";
 import {
   SyncfusionButton,
@@ -15,6 +24,15 @@ import NoteModal from "./note/NoteModal";
 import { ErrorMessage } from "@hookform/error-message";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { NoteFormData, RequestNote } from "./note/NoteModal";
+import {
+  useGetClients,
+  useGetPropertyAddressesInfinite,
+  useAddPropertyAddress,
+  clientService,
+} from "@/services/client-service";
+import { AddClientModal } from "./AddClientModal";
+import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
+import type { PropertyAddress } from "@/modules/clients/types";
 
 const MAX_IMAGES = 3;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
@@ -58,7 +76,13 @@ export function AddRequestForm() {
   const [imageFiles, setImageFiles] = useState<Array<{ file: File; url: string }>>([]);
   const [fileError, setFileError] = useState("");
   const objectUrlsRef = useRef<string[]>([]);
+  const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
+  const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
+  const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
+  const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
 
+  const queryClient = useQueryClient();
   const {
     control,
     handleSubmit,
@@ -73,6 +97,42 @@ export function AddRequestForm() {
   });
 
   const registeredAt = watch("registered_at");
+  const clientId = watch("client_id");
+  const propertyId = watch("property_id");
+
+  const selectedClientIdNum =
+    clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
+  const { data: clientsResponse } = useGetClients();
+  const { data: propertyPages } = useGetPropertyAddressesInfinite(
+    selectedClientIdNum,
+    undefined,
+  );
+  const addPropertyMutation = useAddPropertyAddress();
+
+  const clientOptions = (clientsResponse?.data ?? []).map((c) => ({
+    value: String(c.id),
+    text:
+      [c.first_name, c.last_name].filter(Boolean).join(" ").trim() ||
+      c.company_name ||
+      String(c.id),
+  }));
+  const propertyOptions = (propertyPages?.pages ?? []).flatMap(
+    (p: { data?: { id: number; short_address?: string; city: string; province: string; title: string }[] }) => p.data ?? [],
+  ).map((a) => ({
+    value: String(a.id),
+    text:
+      a.short_address ||
+      (a.city && a.province ? `${a.city}, ${a.province}` : "") ||
+      a.title ||
+      String(a.id),
+  }));
+
+  useEffect(() => {
+    if (!clientId) {
+      setValue("property_id", "");
+      setSelectedPropertyText(null);
+    }
+  }, [clientId, setValue]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -187,25 +247,65 @@ export function AddRequestForm() {
     navigate("/requests");
   };
 
-  // Dummy options until API is connected
-  const clientOptions = [
-    { value: "1", text: "Mohamed Ali" },
-    { value: "2", text: "Mansour labib" },
-    { value: "3", text: "Amar Mohamed" },
-  ];
-  const propertyGroupedOptions = [
-    {
-      group: "Work",
-      options: [
-        { value: "1", text: "El Sheikh Zayed City, Giza" },
-        { value: "2", text: "Governmente" },
-      ],
-    },
-    {
-      group: "Home",
-      options: [{ value: "3", text: "Riyadh, Center square" }],
-    },
-  ];
+  const hasClientAndProperty = Boolean(clientId && propertyId);
+
+  const handleAddClientSuccess = (result: {
+    clientId: number;
+    clientName: string;
+    propertyId?: number;
+    propertyDisplayText?: string;
+  }) => {
+    setValue("client_id", String(result.clientId));
+    setSelectedClientName(result.clientName);
+    if (result.propertyId != null) {
+      setValue("property_id", String(result.propertyId));
+      setSelectedPropertyText(result.propertyDisplayText ?? null);
+    } else {
+      clientService
+        .getPropertyAddresses(result.clientId, { page: 1, limit: 10 })
+        .then((res) => {
+          const first = res?.data?.[0];
+          if (first) {
+            setValue("property_id", String(first.id));
+            setSelectedPropertyText(
+              first.short_address ||
+                (first.city && first.province
+                  ? `${first.city}, ${first.province}`
+                  : "") ||
+                first.title ||
+                null,
+            );
+          }
+        })
+        .catch(() => {});
+    }
+    queryClient.invalidateQueries({ queryKey: ["clients"] });
+  };
+
+  const handleAddPropertySave = (data: PropertyAddress) => {
+    if (selectedClientIdNum == null) return;
+    addPropertyMutation.mutate(
+      { clientId: selectedClientIdNum, dto: data },
+      {
+        onSuccess: (created: unknown) => {
+          const raw = created as { id?: number; data?: { id?: number } };
+          const id = raw?.data?.id ?? raw?.id;
+          if (id != null) {
+            setValue("property_id", String(id));
+            setSelectedPropertyText(
+              data.short_address ||
+                (data.city && data.province
+                  ? `${data.city}, ${data.province}`
+                  : "") ||
+                data.title ||
+                null,
+            );
+          }
+          setIsAddPropertyModalOpen(false);
+        },
+      },
+    );
+  };
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
@@ -254,7 +354,7 @@ export function AddRequestForm() {
             className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
           >
             <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
-              <h2 className="text-lg text-[var(--color-text-primary)] py-3">
+              <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
                 {formatMessage({ id: "addRequest.requestDetails" })}
               </h2>
             </div>
@@ -293,69 +393,219 @@ export function AddRequestForm() {
                   />
                 </div>
               </div>
-              <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="client_id"
-                    control={control}
-                    render={({ field }) => (
-                      <SearchableSelect
-                        id="request-client"
-                        label={formatMessage({ id: "addRequest.clientName" })}
-                        placeholder={formatMessage({ id: "addRequest.selectClient" })}
-                        value={field.value}
-                        onChange={field.onChange}
-                        options={clientOptions}
-                        searchPlaceholder={formatMessage({
-                          id: "addRequest.searchPlaceholder",
-                        })}
-                        addNewLabel={formatMessage({
-                          id: "addRequest.addNewClient",
-                        })}
-                        onAddNew={() => {
-                          // TODO: open Add Client modal or navigate
-                        }}
-                        error={!!errors.client_id}
-                      />
-                    )}
-                  />
-                </div>
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="property_id"
-                    control={control}
-                    render={({ field }) => (
-                      <SearchableSelect
-                        id="request-property"
-                        label={formatMessage({ id: "addRequest.selectProperty" })}
-                        placeholder={formatMessage({
-                          id: "addRequest.propertyList",
-                        })}
-                        value={field.value}
-                        onChange={field.onChange}
-                        groupedOptions={propertyGroupedOptions}
-                        searchPlaceholder={formatMessage({
-                          id: "addRequest.searchPlaceholder",
-                        })}
-                        addNewLabel={formatMessage({
-                          id: "addRequest.addNewProperty",
-                        })}
-                        onAddNew={() => {
-                          // TODO: open Add Property modal or navigate
-                        }}
-                        error={!!errors.property_id}
-                      />
-                    )}
-                  />
+              <div className="flex flex-col gap-4 w-full">
+                <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
+                  {hasClientAndProperty ? (
+                    <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-sm">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#111827]">
+                          {selectedClientName ?? clientOptions.find((o) => o.value === clientId)?.text ?? clientId}
+                        </p>
+                        <p className="truncate text-sm text-[#6B7280]">
+                          {selectedPropertyText ?? propertyOptions.find((o) => o.value === propertyId)?.text ?? propertyId}
+                        </p>
+                      </div>
+                      <div className="relative flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setClientSettingsMenuOpen((prev) => !prev)
+                          }
+                          className="rounded p-1.5 text-[#6B7280] hover:bg-[#F3F4F6]"
+                          aria-label={formatMessage({
+                            id: "addRequest.clientSettings",
+                          })}
+                        >
+                          <HiOutlineEllipsisVertical className="h-5 w-5" />
+                        </button>
+                        {clientSettingsMenuOpen && (
+                          <>
+                            <div
+                              className="fixed inset-0 z-10"
+                              onClick={() => setClientSettingsMenuOpen(false)}
+                              aria-hidden="true"
+                            />
+                            <div
+                              className="absolute end-0 top-full z-20 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+                              role="menu"
+                            >
+                              <p className="px-3 py-2 text-xs font-medium text-[#9CA3AF]">
+                                {formatMessage({
+                                  id: "addRequest.clientSettings",
+                                })}
+                              </p>
+                              <button
+                                type="button"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                                onClick={() => {
+                                  if (clientId) {
+                                    window.open(
+                                      `${window.location.origin}/clients/${clientId}`,
+                                      "_blank",
+                                      "noopener,noreferrer",
+                                    );
+                                  }
+                                  setClientSettingsMenuOpen(false);
+                                }}
+                              >
+                                <HiOutlineEye className="h-4 w-4" />
+                                {formatMessage({
+                                  id: "addRequest.viewProfile",
+                                })}
+                              </button>
+                              <button
+                                type="button"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                                onClick={() => {
+                                  if (clientId) {
+                                    navigate(
+                                      `/clients/${clientId}/edit`,
+                                    );
+                                  }
+                                  setClientSettingsMenuOpen(false);
+                                }}
+                              >
+                                <HiOutlinePencil className="h-4 w-4" />
+                                {formatMessage({
+                                  id: "addRequest.editClientDetails",
+                                })}
+                              </button>
+                              <button
+                                type="button"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                                onClick={() => {
+                                  setValue("client_id", "");
+                                  setValue("property_id", "");
+                                  setSelectedClientName(null);
+                                  setSelectedPropertyText(null);
+                                  setClientSettingsMenuOpen(false);
+                                }}
+                              >
+                                <HiArrowPath className="h-4 w-4" />
+                                {formatMessage({
+                                  id: "addRequest.changeClient",
+                                })}
+                              </button>
+                              <button
+                                type="button"
+                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                                onClick={() => {
+                                  setValue("property_id", "");
+                                  setSelectedPropertyText(null);
+                                  setClientSettingsMenuOpen(false);
+                                }}
+                              >
+                                <HiMapPin className="h-4 w-4" />
+                                {formatMessage({
+                                  id: "addRequest.changeProperty",
+                                })}
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="w-full md:flex-1">
+                        <Controller
+                          name="client_id"
+                          control={control}
+                          render={({ field }) => (
+                            <SearchableSelect
+                              id="request-client"
+                              label={formatMessage({
+                                id: "addRequest.clientName",
+                              })}
+                              placeholder={formatMessage({
+                                id: "addRequest.selectClient",
+                              })}
+                              value={field.value}
+                              onChange={(value) => {
+                                field.onChange(value);
+                                setSelectedClientName(
+                                  clientOptions.find((o) => o.value === value)
+                                    ?.text ?? null,
+                                );
+                              }}
+                              options={clientOptions}
+                              searchPlaceholder={formatMessage({
+                                id: "addRequest.searchPlaceholder",
+                              })}
+                              addNewLabel={formatMessage({
+                                id: "addRequest.addNewClient",
+                              })}
+                              onAddNew={() => setIsAddClientModalOpen(true)}
+                              error={!!errors.client_id}
+                              getSelectedText={(value) =>
+                                value === clientId && selectedClientName
+                                  ? selectedClientName
+                                  : undefined
+                              }
+                            />
+                          )}
+                        />
+                      </div>
+                      <div className="w-full md:flex-1">
+                        <Controller
+                          name="property_id"
+                          control={control}
+                          render={({ field }) => (
+                            <SearchableSelect
+                              id="request-property"
+                              label={formatMessage({
+                                id: "addRequest.selectProperty",
+                              })}
+                              placeholder={formatMessage({
+                                id: "addRequest.propertyList",
+                              })}
+                              value={field.value}
+                              disabled={!clientId}
+                              onChange={(value) => {
+                                field.onChange(value);
+                                setSelectedPropertyText(
+                                  propertyOptions.find((o) => o.value === value)
+                                    ?.text ?? null,
+                                );
+                              }}
+                              options={propertyOptions}
+                              searchPlaceholder={formatMessage({
+                                id: "addRequest.searchPlaceholder",
+                              })}
+                              addNewLabel={formatMessage({
+                                id: "addRequest.addNewProperty",
+                              })}
+                              onAddNew={() => {
+                                if (selectedClientIdNum != null) {
+                                  setIsAddPropertyModalOpen(true);
+                                }
+                              }}
+                              error={!!errors.property_id}
+                              getSelectedText={(value) =>
+                                value === propertyId && selectedPropertyText
+                                  ? selectedPropertyText
+                                  : undefined
+                              }
+                            />
+                          )}
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="w-full md:max-w-[200px]">
-                <SyncfusionInput
+                <div
                   id="request-registered-at"
-                  label={formatMessage({ id: "addRequest.registeredAt" })}
-                  value={registeredAt}
-                  disabled={false}
-                />
+                  className="flex flex-col gap-1 px-3 py-2.5"
+                >
+                  <span className="text-sm text-[var(--color-text-secondary)]">
+                    {formatMessage({ id: "addRequest.registeredAt" })}
+                  </span>
+                  <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+                    {registeredAt}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -365,34 +615,44 @@ export function AddRequestForm() {
             className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
           >
             <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
-              <h2 className="text-lg text-[var(--color-text-primary)] py-3">
+              <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
                 {formatMessage({ id: "addRequest.overview" })}
               </h2>
             </div>
             <div className="p-4 flex flex-col gap-5">
               <div>
+                <h3
+                  className="mt-2 mb-6 text-lg font-medium leading-7 tracking-normal text-[#111827]"
+                  style={{ fontFamily: "Inter, sans-serif" }}
+                >
+                  {formatMessage({ id: "addRequest.serviceDetails" })}
+                </h3>
+                <label
+                  htmlFor="request-service-details"
+                  className="mb-1 block text-sm text-[var(--color-text-secondary)]"
+                >
+                  {formatMessage({ id: "addRequest.serviceDetailsHint" })}
+                </label>
                 <Controller
                   name="service_details"
                   control={control}
                   render={({ field }) => (
-                    <SyncfusionInput
+                    <textarea
                       id="request-service-details"
-                      type="textarea"
-                      label={formatMessage({ id: "addRequest.serviceDetails" })}
-                      placeholder={formatMessage({
-                        id: "addRequest.serviceDetailsPlaceholder",
-                      })}
-                      value={field.value}
-                      change={(e: { value?: string }) =>
-                        field.onChange((e as { value?: string })?.value ?? "")
-                      }
-                      error={!!errors.service_details}
+                      {...field}
+                      value={field.value ?? ""}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      rows={4}
+                      className="min-h-[114px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:border-[#060606] focus:bg-[#F9FAFB] focus:ring-0"
+                      aria-invalid={!!errors.service_details}
                     />
                   )}
                 />
-                <p className="text-sm text-[var(--color-text-secondary)] mt-1">
-                  {formatMessage({ id: "addRequest.serviceDetailsHint" })}
-                </p>
+                {errors.service_details && (
+                  <p className="mt-1 text-sm text-red-500">
+                    {errors.service_details.message as string}
+                  </p>
+                )}
               </div>
               <div>
                 <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">
@@ -457,7 +717,7 @@ export function AddRequestForm() {
             className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
           >
             <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-              <h2 className="text-lg text-[var(--color-text-primary)]">
+              <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
                 {formatMessage({ id: "addRequest.visitsSchedule" })}
               </h2>
               <span className="text-sm text-[var(--color-text-secondary)]">
@@ -490,7 +750,7 @@ export function AddRequestForm() {
             className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
           >
             <div className="flex items-center px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-              <h2 className="text-lg text-[var(--color-text-primary)]">
+              <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
                 {formatMessage({ id: "addRequest.notes" })}
               </h2>
             </div>
@@ -616,6 +876,20 @@ export function AddRequestForm() {
           </div>
         </form>
       </div>
+      <AddClientModal
+        isOpen={isAddClientModalOpen}
+        onClose={() => setIsAddClientModalOpen(false)}
+        onSuccess={handleAddClientSuccess}
+      />
+
+      {selectedClientIdNum != null && (
+        <AddPropertyModal
+          isOpen={isAddPropertyModalOpen}
+          onClose={() => setIsAddPropertyModalOpen(false)}
+          onSave={handleAddPropertySave}
+        />
+      )}
+
       <NoteModal
         isOpen={isNoteModalOpen}
         editNote={editNote}
