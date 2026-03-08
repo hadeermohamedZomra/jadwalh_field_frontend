@@ -126,7 +126,7 @@ export interface Contact {
   title?: string
 }
 
-export type { Note, NoteImage } from "@/components/notes/types";
+export type { Note, NoteImage } from "./components/viewClient/note/types";
 
 // ─── Property detail types ────────────────────────────────────────────────────
 

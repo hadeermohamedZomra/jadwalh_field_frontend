@@ -13,10 +13,4 @@ export interface Note {
   createdAt: string
   content: string
   images?: NoteImage[]
-  linkedTo?: {
-    requests: boolean
-    quotes: boolean
-    jobs: boolean
-    invoices: boolean
-  }
 }

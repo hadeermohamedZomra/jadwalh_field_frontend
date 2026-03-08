@@ -6,7 +6,7 @@ import {
   useEditNote,
   useDeleteNote,
 } from "@/services/client-service";
-import type { Note } from "../../../types";
+import type { Note } from "./types";
 import { NoteCard } from "./NoteCard";
 import { NoteModal, type NoteFormData } from "./NoteModal";
 import { useHasPermission } from "@/hooks/usePermission";

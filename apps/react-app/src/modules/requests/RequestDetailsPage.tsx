@@ -2,20 +2,15 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
-import { useSelector } from "react-redux";
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from "react-icons/hi2";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { getProfileData } from "@/store/profile.slice";
-import { NotesPanel } from "@/components/notes/NotesPanel";
-import type { Note } from "@/components/notes/types";
-import type { NoteFormData } from "@/components/notes/NoteModal";
+import { NotesPanel } from "./components/note/NotesPanel";
+import type { Note } from "./components/note/types";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { DUMMY_REQUEST_DETAILS } from "./data/dummyRequests";
-
-let _nextNoteId = 1;
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -25,7 +20,6 @@ export function RequestDetailsPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-  const profile = useSelector(getProfileData);
   const [notes, setNotes] = useState<Note[]>([]);
 
   useEffect(() => {
@@ -34,39 +28,6 @@ export function RequestDetailsPage() {
   }, [setHideSidebar]);
 
   const request = requestId ? DUMMY_REQUEST_DETAILS[requestId] ?? null : null;
-
-  const authorFirstName = profile?.full_name?.split(" ")[0] ?? "";
-  const authorLastName = profile?.full_name?.split(" ").slice(1).join(" ") ?? "";
-
-  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
-    if (noteId) {
-      setNotes((prev) =>
-        prev.map((n) =>
-          n.id === noteId
-            ? { ...n, content: data.content, images: data.existingImages }
-            : n
-        )
-      );
-    } else {
-      const newNote: Note = {
-        id: String(_nextNoteId++),
-        authorFirstName,
-        authorLastName,
-        createdAt: new Date().toISOString(),
-        content: data.content,
-        images: data.newImageItems.map((item, i) => ({
-          id: `img-${Date.now()}-${i}`,
-          url: item.url,
-          name: item.file.name,
-        })),
-      };
-      setNotes((prev) => [newNote, ...prev]);
-    }
-  };
-
-  const handleNoteDelete = (noteId: string) => {
-    setNotes((prev) => prev.filter((n) => n.id !== noteId));
-  };
 
   if (!request) {
     return (
@@ -157,11 +118,7 @@ export function RequestDetailsPage() {
           {/* Right column */}
           <div className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}>
             <OverviewPanel request={request} />
-            <NotesPanel
-              notes={notes}
-              onSave={handleNoteSave}
-              onDelete={handleNoteDelete}
-            />
+            <NotesPanel notes={notes} onChange={setNotes} />
           </div>
         </div>
       </div>
