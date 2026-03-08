@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { SidePanel, DropdownMenu, Modal } from "@jadwalh-field/ui";
-import type { Contact } from "../types";
+import type { Contact } from "../../types";
 
 interface ContactCardProps {
     contact: Contact;
