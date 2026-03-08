@@ -19,7 +19,7 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
       </div>
 
       {/* Info rows */}
-      <div className="px-4 pt-3 pb-2 flex flex-col gap-3">
+      <div className="px-4 pt-3 pb-2 flex flex-col gap-2">
         <OverviewRow label={intl.formatMessage({ id: "requests.details.status" })}>
           <StatusBadge status={request.status} label={request.statusLabel} />
         </OverviewRow>
@@ -32,9 +32,6 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
           <span className="text-sm text-[#111827]">{request.date}</span>
         </OverviewRow>
 
-        <OverviewRow label={intl.formatMessage({ id: "requests.details.salesPerson" })}>
-          <span className="text-sm font-medium text-[#111827]">{request.salesPerson}</span>
-        </OverviewRow>
       </div>
 
       <div className="border-t-[0.5px] border-[#3C3C434A]/29 mx-4" />
