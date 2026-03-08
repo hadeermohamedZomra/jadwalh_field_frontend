@@ -1,0 +1,86 @@
+import { useId, type ReactNode } from "react";
+import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
+import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
+import { FormLabel } from "./FormLabel";
+
+export interface SyncfusionTimePickerProps {
+  id?: string;
+  label?: ReactNode;
+  /** Value as time string (HH:mm). Empty string for no selection. */
+  value?: string;
+  /** Called with time string (HH:mm) or "" when cleared. */
+  change?: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  error?: boolean;
+  className?: string;
+  /** Time format for display (default: HH:mm). */
+  format?: string;
+  /**
+   * Interval in minutes between options in the dropdown.
+   * Default: 30. Override when using the component, e.g. step={15} or step={60}.
+   */
+  step?: number;
+}
+
+function parseTimeToDate(timeStr: string): Date | undefined {
+  if (!timeStr || !/^\d{1,2}:\d{2}$/.test(timeStr)) return undefined;
+  const [h, m] = timeStr.split(":").map(Number);
+  if (h < 0 || h > 23 || m < 0 || m > 59) return undefined;
+  const d = new Date(1970, 0, 1, h, m, 0, 0);
+  return d;
+}
+
+function formatDateToTime(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/**
+ * Form-style TimePicker using Syncfusion TimePickerComponent.
+ * Uses same wrapper as SyncfusionInput so app CSS (syncfusion-input-wrapper) applies.
+ * Value/change use string (HH:mm) for form compatibility.
+ */
+export function SyncfusionTimePicker({
+  id: idProp,
+  label,
+  value = "",
+  change,
+  placeholder,
+  disabled = false,
+  error = false,
+  className = "",
+  format = "HH:mm",
+  step = 30,
+}: SyncfusionTimePickerProps) {
+  const generatedId = useId();
+  const id = idProp ?? (label != null ? generatedId : undefined);
+  const timeValue = value ? parseTimeToDate(value) : undefined;
+
+  function handleChange(args: ChangedEventArgs) {
+    const d = args.value as Date | null | undefined;
+    if (!d) {
+      change?.("");
+      return;
+    }
+    change?.(formatDateToTime(d));
+  }
+
+  return (
+    <div
+      className={`syncfusion-input-wrapper syncfusion-timepicker-wrapper flex flex-col ${error ? "syncfusion-input-has-error" : ""} ${className}`}
+    >
+      {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
+      <TimePickerComponent
+        id={id}
+        cssClass="e-outline"
+        value={timeValue}
+        placeholder={placeholder}
+        format={format}
+        step={step}
+        change={handleChange}
+        showClearButton={false}
+        enabled={!disabled}
+      />
+    </div>
+  );
+}

@@ -10,6 +10,8 @@ import {
   HiOutlineEllipsisVertical,
   HiOutlineEye,
   HiOutlinePencil,
+  HiOutlineUserPlus,
+  HiXMark,
   HiArrowPath,
   HiMapPin,
 } from "react-icons/hi2";
@@ -17,6 +19,10 @@ import { FiCalendar, FiFileText } from "react-icons/fi";
 import {
   SyncfusionButton,
   SyncfusionInput,
+  SyncfusionDatePicker,
+  SyncfusionTimePicker,
+  SyncfusionCheckbox,
+  SyncfusionSelect,
   SearchableSelect,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
@@ -37,12 +43,34 @@ import type { PropertyAddress } from "@/modules/clients/types";
 const MAX_IMAGES = 3;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
+const TEAM_REMINDER_OPTIONS = [
+  { value: "none", textKey: "addRequest.teamReminder.none" },
+  { value: "at_start", textKey: "addRequest.teamReminder.atStart" },
+  { value: "30_min", textKey: "addRequest.teamReminder.30min" },
+  { value: "1_hr", textKey: "addRequest.teamReminder.1hr" },
+  { value: "2_hr", textKey: "addRequest.teamReminder.2hr" },
+  { value: "5_hr", textKey: "addRequest.teamReminder.5hr" },
+  { value: "24_hr", textKey: "addRequest.teamReminder.24hr" },
+] as const;
+
 export interface AddRequestFormData {
   title: string;
   client_id: string;
   property_id: string;
   registered_at: string;
   service_details: string;
+  onsite_assessment_title: string;
+  onsite_assessment_instructions: string;
+  schedule_start_date: string;
+  schedule_end_date: string;
+  schedule_later: boolean;
+  schedule_start_time: string;
+  schedule_end_time: string;
+  schedule_anytime: boolean;
+  assigned_team_member_id: string;
+  assigned_team_member_name: string;
+  email_team_when_assigned: boolean;
+  team_reminder: string;
 }
 
 const DEFAULT_VALUES: AddRequestFormData = {
@@ -51,6 +79,18 @@ const DEFAULT_VALUES: AddRequestFormData = {
   property_id: "",
   registered_at: "",
   service_details: "",
+  onsite_assessment_title: "",
+  onsite_assessment_instructions: "",
+  schedule_start_date: "",
+  schedule_end_date: "",
+  schedule_later: false,
+  schedule_start_time: "",
+  schedule_end_time: "",
+  schedule_anytime: false,
+  assigned_team_member_id: "",
+  assigned_team_member_name: "",
+  email_team_when_assigned: false,
+  team_reminder: "none",
 };
 
 function formatRegisteredDate(): string {
@@ -68,6 +108,7 @@ export function AddRequestForm() {
   const navigate = useNavigate();
   const { setHideSidebar } = useLayout();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const teamDropdownRef = useRef<HTMLDivElement>(null);
   const noteObjectUrlsRef = useRef<string[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [editNote, setEditNote] = useState<RequestNote | null>(null);
@@ -81,8 +122,15 @@ export function AddRequestForm() {
   const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
   const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
   const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
+  const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
 
   const queryClient = useQueryClient();
+
+  const dummyTeamMembers = [
+    { id: "1", name: "Ahmed Hassan" },
+    { id: "2", name: "Sara Mohamed" },
+    { id: "3", name: "Omar Ali" },
+  ];
   const {
     control,
     handleSubmit,
@@ -99,6 +147,10 @@ export function AddRequestForm() {
   const registeredAt = watch("registered_at");
   const clientId = watch("client_id");
   const propertyId = watch("property_id");
+  const scheduleLater = watch("schedule_later");
+  const scheduleAnytime = watch("schedule_anytime");
+  const assignedTeamMemberId = watch("assigned_team_member_id");
+  const assignedTeamMemberName = watch("assigned_team_member_name");
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
@@ -133,6 +185,35 @@ export function AddRequestForm() {
       setSelectedPropertyText(null);
     }
   }, [clientId, setValue]);
+
+  useEffect(() => {
+    if (scheduleLater) {
+      setValue("schedule_start_date", "");
+      setValue("schedule_start_time", "");
+    }
+  }, [scheduleLater, setValue]);
+
+  useEffect(() => {
+    if (scheduleAnytime) {
+      setValue("schedule_end_date", "");
+      setValue("schedule_end_time", "");
+    }
+  }, [scheduleAnytime, setValue]);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        teamDropdownRef.current &&
+        !teamDropdownRef.current.contains(event.target as Node)
+      ) {
+        setTeamDropdownOpen(false);
+      }
+    }
+    if (teamDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [teamDropdownOpen]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -706,6 +787,303 @@ export function AddRequestForm() {
                         </button>
                       </div>
                     ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* On-site assessment: Title, Instructions, Schedule, Team */}
+          <div
+            className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+          >
+            <div className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+              <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+                {formatMessage({ id: "addRequest.onSiteAssessment" })}
+              </h2>
+            </div>
+            <div className="p-4 flex flex-col gap-5">
+              <div className="w-full">
+                <Controller
+                  name="onsite_assessment_title"
+                  control={control}
+                  render={({ field }) => (
+                    <SyncfusionInput
+                      id="onsite-assessment-title"
+                      label={formatMessage({ id: "addRequest.onsiteTitle" })}
+                      value={field.value}
+                      change={(e: { value?: string }) =>
+                        field.onChange((e as { value?: string })?.value ?? "")
+                      }
+                    />
+                  )}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="onsite-assessment-instructions"
+                  className="mb-1 block text-sm text-[var(--color-text-secondary)]"
+                >
+                  {formatMessage({ id: "addRequest.onsiteInstructions" })}
+                </label>
+                <Controller
+                  name="onsite_assessment_instructions"
+                  control={control}
+                  render={({ field }) => (
+                    <textarea
+                      id="onsite-assessment-instructions"
+                      {...field}
+                      value={field.value ?? ""}
+                      onChange={(e) => field.onChange(e.target.value)}
+                      rows={4}
+                      className="min-h-[114px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:border-[#060606] focus:bg-[#F9FAFB] focus:ring-0"
+                    />
+                  )}
+                />
+              </div>
+
+              {/* Schedule */}
+              <div className="flex flex-col gap-4">
+                <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+                  {formatMessage({ id: "addRequest.schedule" })}
+                </h3>
+                <div className="grid gap-x-4 gap-y-4 w-max max-w-full grid-cols-[minmax(240px,240px)_minmax(240px,240px)_auto]">
+                  {/* Row 1: Start date, Start time, Schedule later */}
+                  <div className="min-w-0">
+                    <Controller
+                      name="schedule_start_date"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionDatePicker
+                          id="schedule-start-date"
+                          label={formatMessage({ id: "addRequest.startDate" })}
+                          value={field.value}
+                          change={(value) => field.onChange(value)}
+                          disabled={scheduleLater}
+                        />
+                      )}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <Controller
+                      name="schedule_start_time"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionTimePicker
+                          id="schedule-start-time"
+                          label={formatMessage({ id: "addRequest.startTime" })}
+                          value={field.value}
+                          change={(value) => field.onChange(value)}
+                          disabled={scheduleLater}
+                        />
+                      )}
+                    />
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <Controller
+                      name="schedule_later"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionCheckbox
+                          id="schedule-later"
+                          checked={field.value}
+                          change={(checked) => field.onChange(checked)}
+                          label={formatMessage({ id: "addRequest.scheduleLater" })}
+                        />
+                      )}
+                    />
+                  </div>
+                  {/* Row 2: End date, End time, Anytime */}
+                  <div className="min-w-0">
+                    <Controller
+                      name="schedule_end_date"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionDatePicker
+                          id="schedule-end-date"
+                          label={formatMessage({ id: "addRequest.endDate" })}
+                          value={field.value}
+                          change={(value) => field.onChange(value)}
+                          disabled={scheduleAnytime}
+                        />
+                      )}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <Controller
+                      name="schedule_end_time"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionTimePicker
+                          id="schedule-end-time"
+                          label={formatMessage({ id: "addRequest.endTime" })}
+                          value={field.value}
+                          change={(value) => field.onChange(value)}
+                          disabled={scheduleAnytime}
+                        />
+                      )}
+                    />
+                  </div>
+                  <div className="flex items-end pb-2">
+                    <Controller
+                      name="schedule_anytime"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionCheckbox
+                          id="schedule-anytime"
+                          checked={field.value}
+                          change={(checked) => field.onChange(checked)}
+                          label={formatMessage({ id: "addRequest.anytime" })}
+                        />
+                      )}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Team */}
+              <div className="flex flex-col gap-4" ref={teamDropdownRef}>
+                <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+                  {formatMessage({ id: "addRequest.team" })}
+                </h3>
+                {assignedTeamMemberId ? (
+                  <>
+                    <div className="relative flex items-center gap-2 flex-wrap">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setTeamDropdownOpen((o) => !o)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setTeamDropdownOpen((o) => !o);
+                          }
+                        }}
+                        className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pl-3 pr-1.5 py-1.5 text-sm cursor-pointer hover:bg-[#F3F4F6] transition-colors"
+                      >
+                        <span className="text-[var(--color-text-secondary)]">
+                          {formatMessage({ id: "addRequest.assigned" })} |
+                        </span>
+                        <span className="text-[var(--color-text-primary)]">
+                          {assignedTeamMemberName || dummyTeamMembers.find((m) => m.id === assignedTeamMemberId)?.name || assignedTeamMemberId}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={formatMessage({ id: "addRequest.clearSelection" })}
+                          className="flex items-center justify-center w-5 h-5 rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)] border-0 bg-transparent cursor-pointer p-0"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setValue("assigned_team_member_id", "");
+                            setValue("assigned_team_member_name", "");
+                            setTeamDropdownOpen(false);
+                          }}
+                        >
+                          <HiXMark className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      {teamDropdownOpen && (
+                        <div
+                          className="absolute top-full left-0 mt-1 z-10 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white shadow-lg py-1"
+                          role="listbox"
+                        >
+                          <button
+                            type="button"
+                            role="option"
+                            className="w-full text-left px-4 py-2 text-sm text-[var(--color-text-secondary)] hover:bg-[#F3F4F6] border-b border-[#E5E7EB]"
+                            onClick={() => {
+                              setValue("assigned_team_member_id", "");
+                              setValue("assigned_team_member_name", "");
+                              setTeamDropdownOpen(false);
+                            }}
+                          >
+                            {formatMessage({ id: "addRequest.clearSelection" })}
+                          </button>
+                          {dummyTeamMembers.map((member) => (
+                            <button
+                              key={member.id}
+                              type="button"
+                              role="option"
+                              className="w-full text-left px-4 py-2 text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
+                              onClick={() => {
+                                setValue("assigned_team_member_id", member.id);
+                                setValue("assigned_team_member_name", member.name);
+                                setTeamDropdownOpen(false);
+                              }}
+                            >
+                              {member.name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <Controller
+                      name="email_team_when_assigned"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionCheckbox
+                          id="email-team-when-assigned"
+                          checked={field.value}
+                          change={(checked) => field.onChange(checked)}
+                          label={formatMessage({ id: "addRequest.emailTeamWhenAssigned" })}
+                        />
+                      )}
+                    />
+                    <Controller
+                      name="team_reminder"
+                      control={control}
+                      render={({ field }) => (
+                        <SyncfusionSelect
+                          id="team-reminder"
+                          label={formatMessage({ id: "addRequest.teamReminder" })}
+                          placeholder={formatMessage({ id: "addRequest.teamReminder.none" })}
+                          value={field.value}
+                          change={(e: { value?: string }) =>
+                            field.onChange((e as { value?: string })?.value ?? "none")
+                          }
+                          dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({
+                            value: opt.value,
+                            text: formatMessage({ id: opt.textKey }),
+                          }))}
+                          fields={{ value: "value", text: "text" }}
+                        />
+                      )}
+                    />
+                  </>
+                ) : (
+                  <div className="relative">
+                    <SyncfusionButton
+                      type="button"
+                      variant="outline"
+                      onClick={() => setTeamDropdownOpen((o) => !o)}
+                      className="inline-flex items-start justify-start gap-2 w-[96px] h-[30px]"
+                    >
+                      <div className="flex items-center justify-start gap-2">
+                        <HiOutlineUserPlus className="react-icon" />
+                        {formatMessage({ id: "addRequest.assign" })}
+                      </div>
+                    </SyncfusionButton>
+                    {teamDropdownOpen && (
+                      <div
+                        className="absolute top-full left-0 mt-1 z-10 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white shadow-lg py-1"
+                        role="listbox"
+                      >
+                        {dummyTeamMembers.map((member) => (
+                          <button
+                            key={member.id}
+                            type="button"
+                            role="option"
+                            className="w-full text-left px-4 py-2 text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
+                            onClick={() => {
+                              setValue("assigned_team_member_id", member.id);
+                              setValue("assigned_team_member_name", member.name);
+                              setTeamDropdownOpen(false);
+                            }}
+                          >
+                            {member.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
