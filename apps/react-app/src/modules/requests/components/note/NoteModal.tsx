@@ -7,7 +7,9 @@ import { getProfileData } from "@/store/profile.slice";
 import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import type { Note, NoteImage } from "./types";
+import type { Note, NoteImage, RequestNote, RequestNoteImage } from "./types";
+
+export type { RequestNote, RequestNoteImage };
 import { ImageLightbox } from "./ImageLightbox";
 
 export const MAX_FILES = 5;
@@ -26,7 +28,7 @@ interface NoteFormValues {
 
 export interface NoteModalProps {
   isOpen: boolean;
-  editNote: Note | null;
+  editNote: Note | RequestNote | null;
   onClose: () => void;
   onSave: (data: NoteFormData, noteId?: string) => void;
   isSubmitting?: boolean;
@@ -138,8 +140,8 @@ export function NoteModal({
   const cancelLabel = intl.formatMessage({ id: "client.details.notes.cancel" });
   const saveLabel = intl.formatMessage({ id: editNote ? "client.details.notes.save" : "client.details.notes.add" });
   const addTitle = intl.formatMessage({ id: "client.details.notes.addTitle" });
-  const authorName = editNote ? `${editNote.authorFirstName} ${editNote.authorLastName}` : "";
-  const formattedDate = editNote
+  const authorName = editNote && "authorFirstName" in editNote ? `${editNote.authorFirstName} ${editNote.authorLastName}` : "";
+  const formattedDate = editNote && "createdAt" in editNote
     ? intl.formatDate(editNote.createdAt, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
     : "";
   const createdLabel = intl.formatMessage({ id: "client.details.notes.created" });
@@ -277,3 +279,5 @@ export function NoteModal({
     </>
   );
 }
+
+export default NoteModal;
