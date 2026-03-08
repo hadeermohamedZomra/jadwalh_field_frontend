@@ -61,6 +61,8 @@
     "requests.details.schedule.team": "Team",
     "requests.details.schedule.assessmentReminder": "Assessment Reminder",
     "requests.details.schedule.completeAssessment": "Complete assessment",
+    "requests.details.schedule.assessmentCompleted": "Assessment completed",
+    "requests.details.schedule.leaveAsCompleted": "Leave as assessment completed",
     "addRequest.title": "Add New Request",
     "addRequest.back": "Back",
     "addRequest.saveRequest": "Save Request",
