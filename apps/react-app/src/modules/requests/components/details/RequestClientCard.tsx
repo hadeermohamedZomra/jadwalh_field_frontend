@@ -43,47 +43,56 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
   const abbr = initials(request.clientName);
 
   return (
-    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-4 h-[80px] flex items-center gap-3">
-      {/* Avatar */}
-      <div
-        className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
-        style={{ backgroundColor: bg }}
-      >
-        {abbr}
-      </div>
-
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-[#111827] truncate">{request.clientName}</p>
-        {request.location && (
-          <p className="text-xs text-[#6B7280] truncate mt-0.5">{request.location}</p>
-        )}
-      </div>
-
-      {/* More options */}
-      <DropdownMenu
-        isRTL={isRTL}
-        width={180}
-        trigger={
-          <button
-            type="button"
-            className="w-[35px] h-[34px] flex items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
-            aria-label="More options"
+      <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-4 h-[80px] flex items-center gap-3">
+          {/* Avatar */}
+          <div
+              className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
+              style={{ backgroundColor: bg }}
           >
-            <HiOutlineEllipsisHorizontal className="w-5 h-5" />
-          </button>
-        }
-      >
-        {(close) => (
-          <button
-            type="button"
-            onClick={() => { navigate(`/clients/${request.clientId}`); close(); }}
-            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+              {abbr}
+          </div>
+
+          {/* Info */}
+          <div className="flex-1 min-w-0">
+              <p className=" font-semibold text-foreground truncate h-6">
+                  {request.clientName}
+              </p>
+              {request.location && (
+                  <p className="text-sm text-[#6B7280] truncate mt-0.5">
+                      {request.location}
+                  </p>
+              )}
+          </div>
+
+          {/* More options */}
+          <DropdownMenu
+              isRTL={isRTL}
+              width={180}
+              trigger={
+                  <button
+                      type="button"
+                      className="w-[35px] h-[34px] flex items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
+                      aria-label="More options"
+                  >
+                      <HiOutlineEllipsisHorizontal className="w-5 h-5" />
+                  </button>
+              }
           >
-            {intl.formatMessage({ id: "requests.details.viewClientProfile" })}
-          </button>
-        )}
-      </DropdownMenu>
-    </div>
+              {(close) => (
+                  <button
+                      type="button"
+                      onClick={() => {
+                          navigate(`/clients/${request.clientId}`);
+                          close();
+                      }}
+                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                  >
+                      {intl.formatMessage({
+                          id: "requests.details.viewClientProfile",
+                      })}
+                  </button>
+              )}
+          </DropdownMenu>
+      </div>
   );
 }
