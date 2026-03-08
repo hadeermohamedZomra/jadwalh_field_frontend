@@ -165,8 +165,14 @@ body[dir="ltr"] {
   .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
     height: 30px !important;
     min-height: 30px !important;
-    width: 106px !important;
     padding: 0 10px !important;
+    background: #000000 !important;
+    border-color: #000000 !important;
+  }
+
+  /* Full-width compact button on mobile */
+  .syncfusion-btn-wrapper.syncfusion-btn-compact.w-full .e-btn.e-primary {
+    width: 100% !important;
   }
 
   /* Compact input: reduce height to 30px */
@@ -219,7 +225,8 @@ body[dir="ltr"] {
     background: #ffffff !important;
     color: #374151 !important;
     border-radius: 8px !important;
-    height: 36px !important;
+    width: 78px !important;
+    height: 34px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 16px !important;
@@ -258,6 +265,12 @@ body[dir="ltr"] {
     background: #e5e7eb !important;
     border-color: #d1d5db !important;
     color: #9ca3af !important;
+  }
+
+  /* Team search input: white background */
+  .syncfusion-input-wrapper.team-search-input .e-input-group,
+  .syncfusion-input-wrapper.team-search-input .e-input-group .e-input {
+    background: #ffffff !important;
   }
 
   /* Input/select wrapper: force block layout and full border (override Syncfusion display:table) */

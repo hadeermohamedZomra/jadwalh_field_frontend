@@ -2,7 +2,7 @@ import type { RouteConfigMap } from "./types";
 import Home from "../pages/Home";
 import { SettingsPage } from "../modules/settings";
 import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
-import { RequestsPage, AddRequestForm } from "../modules/requests";
+import { RequestsPage, RequestDetailsPage, AddRequestForm } from "../modules/requests";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 
@@ -38,6 +38,18 @@ export const routeConfig: RouteConfigMap = {
             { name: intl.formatMessage({ id: "requests.title" }) },
         ],
         title: (intl) => intl.formatMessage({ id: "requests.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.requests" }),
+        sideBarActiveState: "requests",
+    },
+    requestDetails: {
+        component: <RequestDetailsPage />,
+        path: "/requests/:requestId",
+        privileges: true,
+        to: ({ requestId }: { requestId: string | number }) => `/requests/${requestId}`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "requests.details.title" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "requests.details.title" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.requests" }),
         sideBarActiveState: "requests",
     },

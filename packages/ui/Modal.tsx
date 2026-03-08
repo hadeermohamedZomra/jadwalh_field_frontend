@@ -120,17 +120,33 @@ export function Modal({
 
   const dialogRef = useRef<DialogComponent>(null)
 
-  // Force center positioning after dialog is opened
+  const overlayClickHandlerRef = useRef<(() => void) | null>(null)
+
+  // Force center positioning and overlay click handler after dialog is opened
   useEffect(() => {
     if (isOpen) {
-      // Use multiple timeouts to catch the dialog at different render stages
       setTimeout(centerDialog, 0)
       setTimeout(centerDialog, 50)
       setTimeout(centerDialog, 100)
 
-      // Also use MutationObserver to catch when dialog is added to DOM
+      const attachOverlayClick = () => {
+        const overlay = document.querySelector('.e-dlg-overlay') as HTMLElement
+        if (overlay && closeOnBackdropClick && !overlay.dataset.modalOverlayBound) {
+          overlay.dataset.modalOverlayBound = 'true'
+          const handler = () => {
+            onClose()
+          }
+          overlayClickHandlerRef.current = handler
+          overlay.addEventListener('click', handler)
+        }
+      }
+
+      const t1 = setTimeout(attachOverlayClick, 50)
+      const t2 = setTimeout(attachOverlayClick, 200)
+
       const observer = new MutationObserver(() => {
         centerDialog()
+        attachOverlayClick()
       })
 
       observer.observe(document.body, {
@@ -139,10 +155,18 @@ export function Modal({
       })
 
       return () => {
+        clearTimeout(t1)
+        clearTimeout(t2)
         observer.disconnect()
+        const overlay = document.querySelector('.e-dlg-overlay') as HTMLElement
+        if (overlay && overlayClickHandlerRef.current) {
+          overlay.removeEventListener('click', overlayClickHandlerRef.current)
+          overlayClickHandlerRef.current = null
+          delete overlay.dataset.modalOverlayBound
+        }
       }
     }
-  }, [isOpen])
+  }, [isOpen, closeOnBackdropClick, onClose])
 
   const centerDialog = () => {
     // Find the dialog element in the DOM - try multiple selectors
@@ -174,7 +198,7 @@ export function Modal({
     // Prevent closing if closeOnBackdropClick is false and the close was triggered by backdrop click
     if (!closeOnBackdropClick && args.event) {
       const target = args.event.target as HTMLElement
-      if (target && target.classList.contains('e-overlay')) {
+      if (target?.classList.contains('e-dlg-overlay') || target?.classList.contains('e-overlay')) {
         args.cancel = true
       }
     }
@@ -182,10 +206,15 @@ export function Modal({
     if (args.event) {
       const target = args.event.target as HTMLElement
       // Check if click is from a button or inside the footer area
-      if (target && (target.closest('button') || target.closest('.e-btn') || target.tagName === 'BUTTON')) {
-        // Allow the button's onClick to handle the action
+      if (target?.closest('button') || target?.closest('.e-btn') || target?.tagName === 'BUTTON') {
         return
       }
+    }
+  }
+
+  const handleOverlayClick = () => {
+    if (closeOnBackdropClick) {
+      onClose()
     }
   }
 
@@ -254,9 +283,12 @@ export function Modal({
           z-index: 10 !important;
           position: relative !important;
         }
-        .e-overlay {
+        .e-overlay,
+        .e-dlg-overlay {
           background-color: rgba(0, 0, 0, 0.5) !important;
           z-index: 999998 !important;
+          cursor: pointer !important;
+          pointer-events: auto !important;
         }
         .e-dialog.custom-modal-dialog {
           z-index: 999999 !important;
@@ -274,6 +306,7 @@ export function Modal({
         isModal={true}
         allowDragging={false}
         close={onClose}
+        overlayClick={handleOverlayClick}
         buttons={footer ? undefined : buttons}
         beforeClose={handleBeforeClose}
         created={handleCreated}

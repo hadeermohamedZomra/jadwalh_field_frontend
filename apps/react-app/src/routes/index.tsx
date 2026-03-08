@@ -49,6 +49,10 @@ export const router = createBrowserRouter([
         element: routeConfig.requestAdd.component,
       },
       {
+        path: 'requests/:requestId',
+        element: routeConfig.requestDetails.component,
+      },
+      {
         path: 'clients/new',
         element: (
           <RequirePermission permission="clients.index">

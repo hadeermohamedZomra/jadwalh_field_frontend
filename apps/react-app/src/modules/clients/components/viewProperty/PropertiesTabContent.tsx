@@ -8,16 +8,16 @@ import {
   DropdownMenu,
   Modal,
 } from "@jadwalh-field/ui";
-import type { PropertyDetail } from "../types";
-import { AddPropertyModal } from "./addProperty/AddProperty";
+import type { PropertyDetail } from "../../types";
+import { AddPropertyModal } from "../addProperty/AddProperty";
 import {
   useGetPropertyAddressesInfinite,
   useAddPropertyAddress,
   useEditPropertyAddress,
   useDeletePropertyAddress,
 } from "@/services/client-service";
-import type { PropertyAddress } from "..";
-import { mapApiPropertyToUi } from "../utils/clientListMapper";
+import type { PropertyAddress } from "../..";
+import { mapApiPropertyToUi } from "../../utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
 
 // ─── PropertiesTabContent ─────────────────────────────────────────────────────
