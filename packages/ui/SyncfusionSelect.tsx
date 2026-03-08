@@ -24,6 +24,8 @@ interface SyncfusionSelectProps extends Omit<DropDownListModel, 'value' | 'place
   label?: ReactNode
   /** When true, shows error border (red). Use with form validation. */
   error?: boolean
+  /** When true, opens popup in full screen on touch devices (recommended for mobile). */
+  fullScreenMode?: boolean
 }
 
 /**
