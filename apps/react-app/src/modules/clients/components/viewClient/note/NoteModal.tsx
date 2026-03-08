@@ -7,7 +7,7 @@ import { getProfileData } from "@/store/profile.slice";
 import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import type { Note, NoteImage } from "../../../types";
+import type { Note, NoteImage } from "./types";
 import { ImageLightbox } from "./ImageLightbox";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -21,6 +21,8 @@ export interface NoteFormData {
   content: string;
   newImageItems: Array<{ file: File; url: string }>;
   existingImages: NoteImage[];
+  /** IDs of images to delete (computed by NotesPanel before calling onSave). */
+  deleteImageIds?: string[];
 }
 
 interface NoteFormValues {

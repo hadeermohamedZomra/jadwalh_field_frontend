@@ -6,6 +6,8 @@ export interface Request {
   title: string;
   /** Client or contact name */
   clientName: string;
+  /** Client ID for navigation to client profile */
+  clientId?: string;
   /** Company name if it exists */
   companyName?: string;
   /** Location of the request (e.g. address or area) */
@@ -24,4 +26,35 @@ export interface RequestsFilters {
   date?: string;
   status?: string[];
   search?: string;
+}
+
+export interface RequestDetailImage {
+  id: string;
+  url: string;
+  name: string;
+}
+
+export interface ScheduleTeamMember {
+  id: string;
+  name: string;
+}
+
+export interface ScheduleAssessment {
+  id: string;
+  title: string;
+  instructions?: string;
+  scheduledAt: string;
+  isCompleted: boolean;
+  teamMembers: ScheduleTeamMember[];
+  teamReminderText?: string;
+  clientReminders: string[];
+}
+
+export interface RequestDetail extends Request {
+  requestNumber: string;
+  date: string;
+  salesPerson: string;
+  description: string;
+  images?: RequestDetailImage[];
+  scheduleAssessments?: ScheduleAssessment[];
 }

@@ -66,7 +66,7 @@ export function RequestsPage() {
     }),
     [searchParams]
   );
-
+  
   const updateFilter = (key: keyof RequestsFilters, value: string | string[]) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -131,9 +131,8 @@ export function RequestsPage() {
     navigate("/requests/new");
   };
 
-  const handleRequestClick = (_request: Request) => {
-    // TODO: navigate to request details when page exists
-    // navigate(`/requests/${request.id}`);
+  const handleRequestClick = (request: Request) => {
+    navigate(`/requests/${request.id}`);
   };
 
   if (isLoading) {
