@@ -68,7 +68,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.requests",
       icon: <HiOutlineInboxArrowDown color="#0D2B46" />,
       path: "/requests",
-      visible: isFeatureEnabled("requests"),
+      visible: isFeatureEnabled("service_requests"),
     },
     {
       id: "jobs",

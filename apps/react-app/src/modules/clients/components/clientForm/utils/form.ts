@@ -115,7 +115,7 @@ export function buildAddDto(
     title: normalizeTitleToNumber(formData.title),
     first_name: formData.first_name,
     last_name: formData.last_name,
-    company_name: formData.is_company ? formData.company_name || null : null,
+    company_name: formData.company_name,
     is_company: formData.is_company,
     phone_country_code: formData.phone_country_code,
     phone_national_number: formData.phone_national_number,
