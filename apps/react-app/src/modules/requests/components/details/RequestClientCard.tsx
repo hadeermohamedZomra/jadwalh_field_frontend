@@ -37,7 +37,7 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
   const abbr = initials(request.clientName);
 
   return (
-    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-4 py-3 flex items-center gap-3">
+    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-4 h-[80px] flex items-center gap-3">
       {/* Avatar */}
       <div
         className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
