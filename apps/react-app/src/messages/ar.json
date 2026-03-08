@@ -63,6 +63,7 @@
   "requests.details.edit": "تعديل",
   "requests.details.archive": "أرشفة",
   "requests.details.delete": "حذف",
+  "requests.details.viewClientProfile": "عرض صفحة العميل",
   "addRequest.title": "إضافة طلب جديد",
   "addRequest.back": "رجوع",
   "addRequest.saveRequest": "حفظ الطلب",

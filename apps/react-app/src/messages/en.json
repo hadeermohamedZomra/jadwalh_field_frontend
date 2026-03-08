@@ -55,6 +55,7 @@
     "requests.details.edit": "Edit",
     "requests.details.archive": "Archive",
     "requests.details.delete": "Delete",
+    "requests.details.viewClientProfile": "View client profile",
     "addRequest.title": "Add New Request",
     "addRequest.back": "Back",
     "addRequest.saveRequest": "Save Request",

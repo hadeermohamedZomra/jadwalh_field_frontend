@@ -6,6 +6,8 @@ export interface Request {
   title: string;
   /** Client or contact name */
   clientName: string;
+  /** Client ID for navigation to client profile */
+  clientId?: string;
   /** Company name if it exists */
   companyName?: string;
   /** Location of the request (e.g. address or area) */

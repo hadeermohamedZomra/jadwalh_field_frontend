@@ -1,4 +1,7 @@
+import { useNavigate } from "react-router-dom";
+import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { DropdownMenu } from "@jadwalh-field/ui";
 import type { RequestDetail } from "../../types";
 
 // Deterministic color from a string
@@ -33,6 +36,9 @@ interface RequestClientCardProps {
 }
 
 export function RequestClientCard({ request }: RequestClientCardProps) {
+  const navigate = useNavigate();
+  const intl = useIntl();
+  const isRTL = intl.locale === "ar";
   const bg = avatarColor(request.clientName);
   const abbr = initials(request.clientName);
 
@@ -55,13 +61,29 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
       </div>
 
       {/* More options */}
-      <button
-        type="button"
-        className="p-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
-        aria-label="More options"
+      <DropdownMenu
+        isRTL={isRTL}
+        width={180}
+        trigger={
+          <button
+            type="button"
+            className="w-[35px] h-[34px] flex items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
+            aria-label="More options"
+          >
+            <HiOutlineEllipsisHorizontal className="w-5 h-5" />
+          </button>
+        }
       >
-        <HiOutlineEllipsisHorizontal className="w-4 h-4" />
-      </button>
+        {(close) => (
+          <button
+            type="button"
+            onClick={() => { navigate(`/clients/${request.clientId}`); close(); }}
+            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+          >
+            {intl.formatMessage({ id: "requests.details.viewClientProfile" })}
+          </button>
+        )}
+      </DropdownMenu>
     </div>
   );
 }
