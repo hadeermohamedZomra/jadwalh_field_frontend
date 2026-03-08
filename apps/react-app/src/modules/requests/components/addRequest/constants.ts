@@ -1,0 +1,64 @@
+export const MAX_IMAGES = 3;
+export const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+
+export const TEAM_REMINDER_OPTIONS = [
+  { value: "none", textKey: "addRequest.teamReminder.none" },
+  { value: "at_start", textKey: "addRequest.teamReminder.atStart" },
+  { value: "30_min", textKey: "addRequest.teamReminder.30min" },
+  { value: "1_hr", textKey: "addRequest.teamReminder.1hr" },
+  { value: "2_hr", textKey: "addRequest.teamReminder.2hr" },
+  { value: "5_hr", textKey: "addRequest.teamReminder.5hr" },
+  { value: "24_hr", textKey: "addRequest.teamReminder.24hr" },
+] as const;
+
+export interface AddRequestFormData {
+  title: string;
+  client_id: string;
+  property_id: string;
+  registered_at: string;
+  service_details: string;
+  onsite_assessment_title: string;
+  onsite_assessment_instructions: string;
+  schedule_start_date: string;
+  schedule_end_date: string;
+  schedule_later: boolean;
+  schedule_start_time: string;
+  schedule_end_time: string;
+  schedule_anytime: boolean;
+  assigned_team_member_id: string;
+  assigned_team_member_name: string;
+  email_team_when_assigned: boolean;
+  team_reminder: string;
+}
+
+export const DEFAULT_VALUES: AddRequestFormData = {
+  title: "",
+  client_id: "",
+  property_id: "",
+  registered_at: "",
+  service_details: "",
+  onsite_assessment_title: "",
+  onsite_assessment_instructions: "",
+  schedule_start_date: "",
+  schedule_end_date: "",
+  schedule_later: true,
+  schedule_start_time: "",
+  schedule_end_time: "",
+  schedule_anytime: true,
+  assigned_team_member_id: "",
+  assigned_team_member_name: "",
+  email_team_when_assigned: false,
+  team_reminder: "none",
+};
+
+export function formatRegisteredDate(): string {
+  return new Date().toLocaleDateString("en-CA", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+export function formatCurrency(value: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+}

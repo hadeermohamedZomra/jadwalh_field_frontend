@@ -50,7 +50,7 @@ export function SyncfusionButton({
         disabled={disabled}
         cssClass={cssClass}
         onClick={onClick}
-        style={{ ...style, ...(fullWidth ? { width: "100%" } : {}) }}
+        style={{ width: "100%", minWidth: "100%", ...style, ...(fullWidth ? { width: "100%" } : {}) }}
       >
         {children}
       </ButtonComponent>

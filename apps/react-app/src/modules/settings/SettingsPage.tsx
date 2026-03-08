@@ -166,12 +166,6 @@ export default function SettingsPage() {
     ];
   };
 
-  console.log(
-    getNavigationCategories(),
-    "getNavigationCategories",
-    getNavigationCategories()?.filter((category: any) => category.visible),
-    "getNavigationCategoriesItems",
-  );
 
   return (
     <div
@@ -202,18 +196,22 @@ export default function SettingsPage() {
             {!isMobile ? (
               <SettingsSidebar />
             ) : (
-              <SyncfusionSelect
-                change={(e: any) => navigate(`/settings/${e.value}`)}
-                dataSource={(getNavigationCategories() ?? [])
-                  .filter((category: any) => category.visible)
-                  .map((category: any) => ({
-                    value: category.id,
-                    text: category.label,
-                  }))}
-                className="w-full max-w-[70%] bg-white"
-                fields={{ text: "text", value: "value" }}
-                value={activeTab}
-              />
+              <div className="w-full flex justify-center shrink-0 mb-3">
+                <SyncfusionSelect
+                  change={(e: any) => navigate(`/settings/${e.value}`)}
+                  dataSource={(getNavigationCategories() ?? [])
+                    .filter((category: any) => category.visible)
+                    .map((category: any) => ({
+                      value: category.id,
+                      text: category.label,
+                    }))}
+                  className="w-full max-w-[360px] bg-white"
+                  fields={{ text: "text", value: "value" }}
+                  value={activeTab}
+                  zIndex={10002}
+                  fullScreenMode={true}
+                />
+              </div>
             )}
             <div className={`${isMobile ? "w-full" : ""}`}>
               {renderActiveTab()}

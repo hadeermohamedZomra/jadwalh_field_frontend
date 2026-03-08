@@ -35,7 +35,7 @@ export function FormHeader({
     return (
         <div className="w-full flex items-center justify-center py-[15px]">
             <div
-                className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[960px]"}`}
+                className={`flex flex-col md:flex-row items-start md:items-center justify-between ${isMobile ? "w-full" : "w-[960px]"}`}
             >
                 <div
                     className="flex gap-2 items-center cursor-pointer"
@@ -54,7 +54,7 @@ export function FormHeader({
                         })}
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 w-full md:w-auto">
                     {isEditMode ? (
                         <>
                             {!isOwner && isInactive && (

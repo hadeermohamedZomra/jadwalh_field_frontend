@@ -175,6 +175,10 @@ body[dir="ltr"] {
     width: 100% !important;
   }
 
+  .e-btn {
+    font-family: inherit !important;
+  }
+
   /* Compact input: reduce height to 30px */
   .syncfusion-input-wrapper.input-compact .e-input-group {
     height: 30px !important;
@@ -346,6 +350,7 @@ body[dir="ltr"] {
 
   /* Prevent iOS/mobile browser auto-zoom on input focus (requires font-size >= 16px) */
   @media screen and (max-width: 767px) {
+
     .syncfusion-input-wrapper .e-input-group .e-input,
     .syncfusion-select-wrapper .e-input-group .e-input,
     .syncfusion-input-wrapper input,
@@ -702,5 +707,27 @@ body[dir="ltr"] {
     height: 36px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
+  }
+
+  /* Unit price <details> dropdown - hide default marker */
+  .unit-price-details > summary {
+    list-style: none;
+  }
+  .unit-price-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Name (product/service) <details> dropdown - hide default marker */
+  .name-select-details > summary {
+    list-style: none;
+  }
+  .name-select-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Allow dropdown to overflow outside the Add Service/Product modal content area.
+     Specificity (0,4,0) beats the inline <style> rule (0,3,0) that sets overflow-y:auto. */
+  .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
+    overflow: visible !important;
   }
 }
