@@ -175,6 +175,10 @@ body[dir="ltr"] {
     width: 100% !important;
   }
 
+  .e-btn {
+    font-family: inherit !important;
+  }
+
   /* Compact input: reduce height to 30px */
   .syncfusion-input-wrapper.input-compact .e-input-group {
     height: 30px !important;
@@ -345,6 +349,7 @@ body[dir="ltr"] {
 
   /* Prevent iOS/mobile browser auto-zoom on input focus (requires font-size >= 16px) */
   @media screen and (max-width: 767px) {
+
     .syncfusion-input-wrapper .e-input-group .e-input,
     .syncfusion-select-wrapper .e-input-group .e-input,
     .syncfusion-input-wrapper input,
