@@ -18,7 +18,7 @@ export function splitName(fullName: string) {
 }
 
 export function buildAddDto(data: AddMemberFormData) {
-    const { first_name, last_name } = splitName(data.full_name);
+    const { first_name, last_name } = splitName(data.first_name + " " + data.last_name);
     return {
         first_name,
         last_name,
@@ -41,10 +41,9 @@ export function buildEditDto(
     data: AddMemberFormData,
     isPhotoRemoved: boolean,
 ) {
-    const { first_name, last_name } = splitName(data.full_name);
     return {
-        first_name,
-        last_name,
+        first_name: data.first_name,
+        last_name: data.last_name,
         email: data.email,
         phone_code: data.phone_code.replace("+", ""),
         phone_number: data.phone_number,

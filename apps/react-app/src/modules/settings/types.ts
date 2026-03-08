@@ -73,7 +73,8 @@ export interface MemberSchedule {
 
 export interface AddMemberFormData {
     image: File | null;
-    full_name: string;
+    first_name: string;
+    last_name: string;
     phone_code: string;
     phone_number: string;
     email: string;
@@ -90,7 +91,8 @@ export interface AddMemberFormData {
 
 export interface TeamMemberDetail {
     id: number;
-    full_name: string;
+    first_name: string;
+    last_name: string;
     email: string;
     phone_code: string;
     phone_number: string;
