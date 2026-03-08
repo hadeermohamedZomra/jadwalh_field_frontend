@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
-import { HiOutlineTrash } from 'react-icons/hi2'
+import { HiOutlineTrash, HiArrowPath, HiXMark } from 'react-icons/hi2'
 import { useIntl } from 'react-intl'
 
 // ── Public types ──────────────────────────────────────────────────────────────
@@ -8,9 +8,12 @@ export interface UploadedFile {
   id: string
   url: string
   name: string
-  size: number
+  size: string | number
   /** Present in deferred-upload pattern — caller revokes the object URL */
   file?: File
+  /** Set by the parent during submit-time upload to show a real progress bar */
+  uploadStatus?: 'uploading' | 'error'
+  uploadProgress?: number
 }
 
 /** @deprecated Use UploadedFile */
@@ -51,6 +54,8 @@ interface InFlightFile {
   progress: number
   /** Object URL for image preview during upload */
   previewUrl?: string
+  error?: boolean
+  done?: boolean
 }
 
 type FeedbackKind = 'error' | 'success'
@@ -62,10 +67,11 @@ interface Feedback {
 
 const DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+function formatSize(size: string | number): string {
+  if (typeof size === 'string') return size
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
 function isImageFile(file: File): boolean {
@@ -117,12 +123,6 @@ function nextId() {
   return `local-${++_counter}`
 }
 
-function defaultLocalUpload(
-  file: File,
-  _onProgress: (n: number) => void
-): Promise<{ id: string; url: string; file: File }> {
-  return Promise.resolve({ id: nextId(), url: URL.createObjectURL(file), file })
-}
 
 // ── File type badge (for non-images) ─────────────────────────────────────────
 
@@ -159,7 +159,10 @@ export function FileUpload({
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const previewUrlsRef = useRef<string[]>([])
 
-  const upload = onUpload ?? defaultLocalUpload
+  const upload = onUpload ?? null
+
+  const valueRef = useRef(value)
+  useEffect(() => { valueRef.current = value }, [value])
 
   // Revoke preview URLs created for in-flight image items
   useEffect(() => {
@@ -179,40 +182,43 @@ export function FileUpload({
     })
   }, [])
 
-  const runUpload = useCallback(
-    (entry: InFlightFile, currentValue: UploadedFile[]) => {
+  const runSingleUpload = useCallback(
+    (entry: InFlightFile, onSuccess: (newFile: UploadedFile) => void) => {
       const setProgress = (percent: number) =>
         setInFlight((prev) =>
-          prev.map((f) => (f.localId === entry.localId ? { ...f, progress: percent } : f))
+          prev.map((f) => (f.localId === entry.localId ? { ...f, progress: percent, error: false } : f))
         )
 
-      upload(entry.file, setProgress)
+      upload!(entry.file, setProgress)
         .then((result) => {
-          removeInFlight(entry.localId)
-          onChange([
-            ...currentValue,
-            {
-              id: result.id,
-              url: result.url,
-              name: entry.file.name,
-              size: entry.file.size,
-              file: result.file,
-            },
-          ])
-          setFeedback({
-            kind: 'success',
-            text: intl.formatMessage({ id: 'fileUpload.uploadSuccess' }),
-          })
+          const newFile: UploadedFile = {
+            id: result.id,
+            url: result.url,
+            name: entry.file.name,
+            size: entry.file.size,
+            file: result.file,
+          }
+          // First reach 100%, then show success text, then move to confirmed list
+          setInFlight((prev) =>
+            prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 100 } : f))
+          )
+          setTimeout(() => {
+            setInFlight((prev) =>
+              prev.map((f) => (f.localId === entry.localId ? { ...f, done: true } : f))
+            )
+            setTimeout(() => {
+              removeInFlight(entry.localId)
+              onSuccess(newFile)
+            }, 800)
+          }, 400)
         })
         .catch(() => {
-          removeInFlight(entry.localId)
-          setFeedback({
-            kind: 'error',
-            text: intl.formatMessage({ id: 'fileUpload.uploadFailed' }),
-          })
+          setInFlight((prev) =>
+            prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 0, error: true } : f))
+          )
         })
     },
-    [upload, onChange, removeInFlight, intl]
+    [upload, removeInFlight]
   )
 
   const startUpload = useCallback(
@@ -252,6 +258,22 @@ export function FileUpload({
 
       if (allowed.length === 0) return
 
+      // Deferred pattern: no onUpload — add files directly as UploadedFiles
+      if (!upload) {
+        const newFiles: UploadedFile[] = allowed.map((file) => ({
+          id: nextId(),
+          url: URL.createObjectURL(file),
+          name: file.name,
+          size: file.size,
+          file,
+        }))
+        const next = [...valueRef.current, ...newFiles]
+        valueRef.current = next
+        onChange(next)
+        return
+      }
+
+      // Immediate upload pattern: show in-flight progress bars
       const newEntries: InFlightFile[] = allowed.map((file) => {
         const previewUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined
         if (previewUrl) previewUrlsRef.current.push(previewUrl)
@@ -259,9 +281,14 @@ export function FileUpload({
       })
 
       setInFlight((prev) => [...prev, ...newEntries])
-      newEntries.forEach((entry) => runUpload(entry, value))
+
+      newEntries.forEach((entry) => runSingleUpload(entry, (newFile) => {
+        const next = [...valueRef.current, newFile]
+        valueRef.current = next
+        onChange(next)
+      }))
     },
-    [value, inFlight, maxFiles, maxFileSize, runUpload, intl]
+    [value, inFlight, maxFiles, maxFileSize, runSingleUpload, intl, allowedTypes]
   )
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,6 +308,20 @@ export function FileUpload({
     onChange(value.filter((f) => f.id !== id))
     setFeedback(null)
   }
+
+  const handleRetry = useCallback(
+    (entry: InFlightFile) => {
+      setInFlight((prev) =>
+        prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 0, error: false } : f))
+      )
+      runSingleUpload(entry, (newFile) => {
+        const next = [...valueRef.current, newFile]
+        valueRef.current = next
+        onChange(next)
+      })
+    },
+    [runSingleUpload, onChange]
+  )
 
   const totalCount = value.length + inFlight.length
 
@@ -373,55 +414,82 @@ export function FileUpload({
           />
         </div>
 
-        {/* Feedback message */}
-        {feedback && (
-          <div
-            className={`px-4 py-2 text-xs border-t border-[#E5E7EB] ${
-              feedback.kind === 'error' ? 'text-red-500' : 'text-green-600'
-            }`}
-          >
+        {/* Validation error feedback */}
+        {feedback && feedback.kind === 'error' && (
+          <div className="px-4 py-2 text-xs border-t border-[#E5E7EB] text-red-500">
             {feedback.text}
           </div>
         )}
 
-        {/* Successfully uploaded items */}
-        {value.map((item, index) => (
-          <div key={item.id} className="border-t border-[#E5E7EB] px-4 py-3">
-            <div className="flex items-center gap-3">
-              {/* Thumbnail / type badge */}
-              {item.url && (/\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(item.name) || (item.file && isImageFile(item.file))) ? (
-                <button
-                  type="button"
-                  onClick={() => onPreviewImage?.(index)}
-                  className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
-                  aria-label="Preview"
-                >
-                  <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
-                </button>
-              ) : (
-                <FileTypeBadge file={item.file ?? ({ name: item.name, type: '' } as File)} />
-              )}
+        {/* Confirmed + uploading items from value */}
+        {value.map((item, index) => {
+          const isImg = /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(item.name) || (item.file && isImageFile(item.file))
+          const isUploading = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) < 100
+          const isUploadDone = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) >= 100
+          const isUploadError = item.uploadStatus === 'error'
+          return (
+            <div key={item.id} className="border-t border-[#E5E7EB] px-4 py-3">
+              <div className="flex items-center gap-3">
+                {/* Thumbnail / type badge */}
+                {item.url && isImg ? (
+                  <button
+                    type="button"
+                    onClick={() => !isUploading && onPreviewImage?.(index)}
+                    className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
+                    aria-label="Preview"
+                  >
+                    <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                  </button>
+                ) : (
+                  <FileTypeBadge file={item.file ?? ({ name: item.name, type: '' } as File)} />
+                )}
 
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-[#111827] truncate">{item.name}</p>
-                <p className="text-xs text-[#6B7280] mt-0.5">{formatSize(item.size)}</p>
+                {/* Info + progress/error */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                  <p className="text-xs text-[#6B7280] mt-0.5">{formatSize(item.size)}</p>
+                  {isUploading && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#060606] rounded-full transition-all duration-300"
+                          style={{ width: `${item.uploadProgress ?? 0}%` }}
+                        />
+                      </div>
+                      <span className="text-xs text-[#6B7280] shrink-0 w-8 text-right">
+                        {item.uploadProgress ?? 0}%
+                      </span>
+                    </div>
+                  )}
+                  {isUploadDone && (
+                    <p className="text-xs text-green-600 mt-1">
+                      {intl.formatMessage({ id: 'fileUpload.uploadSuccess' })}
+                    </p>
+                  )}
+                  {isUploadError && (
+                    <p className="text-xs text-red-500 mt-1">
+                      {intl.formatMessage({ id: 'fileUpload.uploadFailed' })}
+                    </p>
+                  )}
+                </div>
+
+                {/* Remove — hidden while uploading or done */}
+                {!isUploading && !isUploadDone && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(item.id)}
+                    className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
+                    aria-label="Remove file"
+                  >
+                    <HiOutlineTrash className="w-4 h-4" />
+                  </button>
+                )}
               </div>
-
-              {/* Remove */}
-              <button
-                type="button"
-                onClick={() => handleRemove(item.id)}
-                className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
-                aria-label="Remove file"
-              >
-                <HiOutlineTrash className="w-4 h-4" />
-              </button>
             </div>
-          </div>
-        ))}
+          )
+        })}
 
-        {/* In-flight items (uploading only — no action icons) */}
+        {/* In-flight items */}
         {inFlight.map((item) => (
           <div key={item.localId} className="border-t border-[#E5E7EB] px-4 py-3">
             <div className="flex items-center gap-3">
@@ -434,22 +502,54 @@ export function FileUpload({
                 <FileTypeBadge file={item.file} />
               )}
 
-              {/* Info + progress */}
+              {/* Info + progress / done / error */}
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-[#111827] truncate">{item.file.name}</p>
                 <p className="text-xs text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-[#060606] rounded-full transition-all duration-300"
-                      style={{ width: `${item.progress}%` }}
-                    />
+                {item.done ? (
+                  <p className="text-xs text-green-600 mt-1">
+                    {intl.formatMessage({ id: 'fileUpload.uploadSuccess' })}
+                  </p>
+                ) : item.error ? (
+                  <p className="text-xs text-red-500 mt-1">
+                    {intl.formatMessage({ id: 'fileUpload.uploadFailed' })}
+                  </p>
+                ) : (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#060606] rounded-full transition-all duration-300"
+                        style={{ width: `${item.progress}%` }}
+                      />
+                    </div>
+                    <span className="text-xs text-[#6B7280] shrink-0 w-8 text-right">
+                      {item.progress}%
+                    </span>
                   </div>
-                  <span className="text-xs text-[#6B7280] shrink-0 w-8 text-right">
-                    {item.progress}%
-                  </span>
-                </div>
+                )}
               </div>
+
+              {/* Actions: retry + remove on error, nothing while uploading or done */}
+              {item.error && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleRetry(item)}
+                    className="p-1 text-[#6B7280] hover:text-foreground bg-transparent border-none cursor-pointer transition-colors"
+                    aria-label="Retry upload"
+                  >
+                    <HiArrowPath className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeInFlight(item.localId)}
+                    className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors"
+                    aria-label="Remove file"
+                  >
+                    <HiXMark className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         ))}
