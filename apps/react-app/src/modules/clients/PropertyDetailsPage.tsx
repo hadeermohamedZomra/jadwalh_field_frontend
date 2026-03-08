@@ -5,8 +5,9 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useLayout } from '@/contexts/LayoutContext'
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineMapPin } from 'react-icons/hi2'
 import { SyncfusionButton } from '@jadwalh-field/ui'
-import { ContactsPanel } from './components/ContactsPanel'
-import { LocationPanel } from './components/LocationPanel'
+import { ContactsPanel } from './components/viewClient/ContactsPanel'
+import { LocationPanel } from './components/viewProperty/LocationPanel'
+import { PropertyTabs } from './components/viewProperty/PropertyTabs'
 import { AddContactModal } from './components/addContact/AddContact'
 import { AddPropertyModal } from './components/addProperty/AddProperty'
 import type { Contact, PropertyDetail } from './types'
@@ -60,7 +61,7 @@ export function PropertyDetailsPage() {
   const contacts: Contact[] = addressData?.contacts?.map(mapApiContactToUi) ?? []
 
   const editingApiContact = editingContactId != null
-    ? addressData?.contacts?.find(c => c.id === editingContactId) ?? null
+    ? addressData?.contacts?.find((c: ContactDto) => c.id === editingContactId) ?? null
     : null
 
   useEffect(() => {
@@ -89,8 +90,8 @@ export function PropertyDetailsPage() {
   }
 
   const handleEditContact = (contact: Contact) => {
-    const apiContact = addressData?.contacts?.find(c => String(c.id) === contact.id)
-    if (!apiContact) return
+      const apiContact = addressData?.contacts?.find((c: ContactDto) => String(c.id) === contact.id)
+      if (!apiContact) return
     setEditingContactId(apiContact.id)
     setIsContactModalOpen(true)
   }
@@ -173,8 +174,10 @@ export function PropertyDetailsPage() {
 
         {/* Two-column layout */}
         <div className={`flex ${isMobile ? 'flex-col' : 'flex-row items-start'} gap-4 pb-10 ${containerWidth}`}>
-          {/* Left column — empty, reserved for future content */}
-          {!isMobile && <div className="flex-1 min-w-0" />}
+          {/* Left column */}
+          <div className="flex-1 min-w-0">
+            <PropertyTabs />
+          </div>
 
           {/* Right column */}
           <div className={`${isMobile ? 'w-full' : 'w-[340px]'} shrink-0 space-y-4`}>

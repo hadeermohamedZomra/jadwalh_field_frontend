@@ -61,7 +61,8 @@ export function AddMemberForm() {
   const methods = useForm<AddMemberFormData>({
     defaultValues: {
       image: null,
-      full_name: "",
+      first_name: "",
+      last_name: "",
       phone_code: defaultCountryCode,
       phone_number: "",
       email: "",
@@ -78,7 +79,9 @@ export function AddMemberForm() {
   });
 
   const [formReady, setFormReady] = useState(false);
+  const navigatingAfterSave = useRef(false);
   const hasUnsavedChanges = useCallback(() => {
+    if (navigatingAfterSave.current) return false;
     return formReady && methods.formState.isDirty;
   }, [formReady, methods.formState.isDirty]);
 
@@ -86,7 +89,8 @@ export function AddMemberForm() {
   const memberId = memberIdParam ? parseInt(memberIdParam, 10) : null;
   const isEditMode = !!memberId;
 
-  const goBack = () => {
+  const goBack = (skipBlocker = false) => {
+    if (skipBlocker) navigatingAfterSave.current = true;
     if (blocker.state === "blocked") {
       blocker.proceed();
     } else {
@@ -100,7 +104,7 @@ export function AddMemberForm() {
 
   const addMemberMutation = useAddTeamMember();
   const editMemberMutation = useEditTeamMember();
-  const deactivateMutation = useDeactivateUser(goBack);
+  const deactivateMutation = useDeactivateUser(() => goBack(true));
   const resendMutation = useResendInvitation();
   const updateScheduleMutation = useUpdateUserSchedule();
 
@@ -159,7 +163,8 @@ export function AddMemberForm() {
         String(memberData.phone_country_code).trim() !== "";
       reset({
         image: null,
-        full_name: memberData.full_name ?? "",
+        first_name: memberData.first_name ?? "",
+        last_name: memberData.last_name ?? "",
         phone_code: hasSavedPhoneCode
           ? memberData.phone_country_code
           : defaultCountryCode,
@@ -242,8 +247,8 @@ export function AddMemberForm() {
         email: "email",
         phone_national_number: "phone_number",
         phone_number: "phone_number",
-        first_name: "full_name",
-        last_name: "full_name",
+        first_name: "first_name",
+        last_name: "last_name",
       },
     });
     if (applied) scrollToFirstError();
@@ -255,7 +260,7 @@ export function AddMemberForm() {
         { id: memberId, dto: buildEditDto(data, isPhotoRemoved) },
         {
           onSuccess: () => {
-            saveScheduleAndNavigate(memberId, schedule, goBack);
+            saveScheduleAndNavigate(memberId, schedule, () => goBack(true));
           },
           onError: handleApiFieldErrors,
         },
@@ -265,9 +270,9 @@ export function AddMemberForm() {
         onSuccess: (response: any) => {
           const newId = response?.data?.id;
           if (newId) {
-            saveScheduleAndNavigate(newId, schedule, goBack);
+            saveScheduleAndNavigate(newId, schedule, () => goBack(true));
           } else {
-            goBack();
+            goBack(true);
           }
         },
         onError: handleApiFieldErrors,
@@ -284,7 +289,8 @@ export function AddMemberForm() {
         }
         reset({
             image: null,
-            full_name: "",
+            first_name: "",
+            last_name: "",
             phone_code: defaultCountryCode,
             phone_number: "",
             email: "",
@@ -440,38 +446,74 @@ export function AddMemberForm() {
                 />
 
                 {/* Full Name */}
-                <div>
+                <div className="flex w-full  gap-1">
+                <div className="flex flex-col gap-1 w-full">
                   <Controller
-                    name="full_name"
+                    name="first_name"
                     control={control}
                     rules={{
                       required: formatMessage({
-                        id: "addMember.validation.nameRequired",
+                        id: "addClient.validation.firstNameRequired",
                       }),
                     }}
                     render={({ field }) => (
                       <SyncfusionInput
                         label={formatMessage({
-                          id: "addMember.fullName",
+                          id: "addClient.firstName",
                         })}
                         placeholder={formatMessage({
-                          id: "addMember.fullNamePlaceholder",
+                          id: "addClient.firstNamePlaceholder",
                         })}
                         value={field.value}
                         change={syncfusionChangeHandler(field.onChange)}
-                        focus={() => clearErrors("full_name")}
-                        error={!!errors.full_name}
+                        focus={() => clearErrors("first_name")}
+                        error={!!errors.first_name}
                       />
                     )}
                   />
                   <ErrorMessage
                     errors={errors}
-                    name="full_name"
+                    name="first_name"
                     render={({ message }) => (
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
                 </div>
+                <div className="flex flex-col gap-1 w-full">
+                  <Controller
+                    name="last_name"
+                    control={control}
+                    rules={{
+                      required: formatMessage({
+                        id: "addClient.validation.lastNameRequired",
+                      }),
+                    }}
+                    render={({ field }) => (
+                      <SyncfusionInput
+                        label={formatMessage({
+                          id: "addClient.lastName",
+                        })}
+                        placeholder={formatMessage({
+                          id: "addClient.lastNamePlaceholder",
+                        })}
+                        value={field.value}
+                        change={syncfusionChangeHandler(field.onChange)}
+                        focus={() => clearErrors("last_name")}
+                        error={!!errors.last_name}
+                      />
+                    )}
+                  />
+                  <ErrorMessage
+                    errors={errors}
+                    name="last_name"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-1" />
+                    )}
+                  />
+                </div>
+
+                </div>
+           
 
                 {/* Phone Number */}
                 <div>
