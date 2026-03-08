@@ -17,7 +17,7 @@ export function SidePanel({ title, addLabel, onAdd, children }: SidePanelProps) 
           <button
             type="button"
             onClick={onAdd}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-foreground border-[0.5px] border-[#3C3C434A]/29 rounded-lg hover:bg-gray-100 transition-colors bg-white cursor-pointer"
+            className="flex items-center gap-1.5 px-3 h-[34px] w-[80px] justify-center text-xs font-medium text-foreground border-[0.5px] border-[#3C3C434A]/29 rounded-lg hover:bg-gray-100 transition-colors bg-white cursor-pointer shrink-0"
           >
             <HiPlus className="w-4 h-4" />
             {addLabel}
