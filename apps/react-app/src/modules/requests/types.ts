@@ -34,10 +34,27 @@ export interface RequestDetailImage {
   name: string;
 }
 
+export interface ScheduleTeamMember {
+  id: string;
+  name: string;
+}
+
+export interface ScheduleAssessment {
+  id: string;
+  title: string;
+  instructions?: string;
+  scheduledAt: string;
+  isCompleted: boolean;
+  teamMembers: ScheduleTeamMember[];
+  teamReminderText?: string;
+  clientReminders: string[];
+}
+
 export interface RequestDetail extends Request {
   requestNumber: string;
   date: string;
   salesPerson: string;
   description: string;
   images?: RequestDetailImage[];
+  scheduleAssessments?: ScheduleAssessment[];
 }

@@ -115,6 +115,21 @@ export const DUMMY_REQUEST_DETAILS: Record<string, RequestDetail> = {
     date: "Oct 7, 2025, 4:00pm",
     salesPerson: "Magdy Mohamed",
     description: "Client requires full lawn mowing and seasonal garden maintenance including trimming hedges and removing weeds.",
+    scheduleAssessments: [
+      {
+        id: "sa-1",
+        title: "On-site assessment",
+        instructions: "here the visit details",
+        scheduledAt: "Mar 2, 2026 @ 10:00 AM",
+        isCompleted: false,
+        teamMembers: [{ id: "tm-1", name: "Nesma Nader" }],
+        teamReminderText: "Team will be reminded 1 hour before assessment",
+        clientReminders: [
+          "Remind client 1 hour before by email",
+          "Remind client 1 day before at 2:30 PM by email",
+        ],
+      },
+    ],
   },
   "req-2": {
     id: "req-2",

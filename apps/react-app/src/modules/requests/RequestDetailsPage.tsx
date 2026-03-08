@@ -12,6 +12,7 @@ import type { Note } from "@/components/notes/types";
 import type { NoteFormData } from "@/components/notes/NoteModal";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
+import { ScheduleCard } from "./components/details/ScheduleCard";
 import { DUMMY_REQUEST_DETAILS } from "./data/dummyRequests";
 
 let _nextNoteId = 1;
@@ -146,8 +147,11 @@ export function RequestDetailsPage() {
           className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
         >
           {/* Left column */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 flex flex-col gap-4">
             <RequestClientCard request={request} />
+            {request.scheduleAssessments && request.scheduleAssessments.length > 0 && (
+              <ScheduleCard assessments={request.scheduleAssessments} />
+            )}
           </div>
 
           {/* Right column */}
