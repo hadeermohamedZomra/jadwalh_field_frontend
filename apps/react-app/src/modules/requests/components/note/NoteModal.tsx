@@ -13,7 +13,7 @@ import type { Note, NoteImage, RequestNote, RequestNoteImage } from "./types";
 export type { RequestNote, RequestNoteImage };
 import { ImageLightbox } from "./ImageLightbox";
 
-export const MAX_FILES = 5;
+export const MAX_FILES = 3;
 export const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
 export interface NoteFormData {
@@ -31,7 +31,7 @@ export interface NoteModalProps {
   isOpen: boolean;
   editNote: Note | RequestNote | null;
   onClose: () => void;
-  onSave: (data: NoteFormData, noteId?: string) => void;
+  onSave: (data: NoteFormData, noteId: string | undefined, onUploadProgress: (percent: number) => void) => void;
   isSubmitting?: boolean;
 }
 
@@ -66,12 +66,8 @@ export function NoteModal({
   const [images, setImages] = useState<UploadedFile[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  /** IDs of server images that were present when the modal opened */
   const initialServerIdsRef = useRef<Set<string>>(new Set());
-
-  // Track object URLs so we can revoke them on close
-  const objectUrlsRef = useRef<string[]>([]);
-
+  const imagesRef = useRef<UploadedFile[]>([]);
   const prevIsOpenRef = useRef(false);
 
   useEffect(() => {
@@ -82,41 +78,25 @@ export function NoteModal({
       reset({ content: editNote?.content ?? "" });
       const serverImages = (editNote?.images ?? []).map(toUploadedFile);
       setImages(serverImages);
+      imagesRef.current = serverImages;
       initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));
-      objectUrlsRef.current = [];
     } else if (!isOpen && wasOpen) {
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrlsRef.current = [];
+      imagesRef.current.forEach((img) => { if (img.file != null) URL.revokeObjectURL(img.url); });
+      imagesRef.current = [];
       setImages([]);
     }
   }, [isOpen, editNote, reset]);
 
   useEffect(() => {
     return () => {
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      imagesRef.current.forEach((img) => { if (img.file != null) URL.revokeObjectURL(img.url); });
     };
   }, []);
 
-  /**
-   * Local-only "upload": creates an object URL so the file is previewable
-   * immediately.  The actual server upload happens when onSave is called.
-   * File validation (size, type) is handled by the ImageUpload component.
-   */
-  const handleLocalUpload = async (file: File): Promise<{ id: string; url: string; file: File }> => {
-    const url = URL.createObjectURL(file);
-    objectUrlsRef.current.push(url);
-    return { id: `local-${Date.now()}-${Math.random()}`, url, file };
-  };
-
   const handleImagesChange = (next: UploadedFile[]) => {
-    // Revoke object URLs for items that were removed
-    const removedLocalItems = images.filter(
-      (img) => img.file != null && !next.some((n) => n.id === img.id)
-    );
-    removedLocalItems.forEach((img) => {
-      URL.revokeObjectURL(img.url);
-      objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== img.url);
-    });
+    const removed = images.filter((img) => img.file != null && !next.some((n) => n.id === img.id));
+    removed.forEach((img) => URL.revokeObjectURL(img.url));
+    imagesRef.current = next;
     setImages(next);
   };
 
@@ -133,9 +113,35 @@ export function NoteModal({
       (id) => !images.some((img) => img.id === id)
     );
 
+    if (newImageItems.length > 0) {
+      setImages((prev) =>
+        prev.map((img) => img.file != null ? { ...img, uploadStatus: "uploading" as const, uploadProgress: 0 } : img)
+      );
+    }
+
     onSave(
       { content: data.content.trim(), newImageItems, existingImages, deleteImageIds },
-      editNote?.id
+      editNote?.id,
+      (percent) => {
+        const localImages = imagesRef.current.filter((img) => img.file != null);
+        const totalSize = localImages.reduce((sum, img) => sum + img.file!.size, 0);
+        const uploadedBytes = (percent / 100) * totalSize;
+
+        let cumulative = 0;
+        const progressMap = new Map<string, number>();
+        for (const img of localImages) {
+          const size = img.file!.size;
+          progressMap.set(img.id, totalSize === 0 ? percent
+            : Math.min(100, Math.max(0, Math.round(((uploadedBytes - cumulative) / size) * 100))));
+          cumulative += size;
+        }
+
+        setImages((prev) =>
+          prev.map((img) => img.uploadStatus === "uploading"
+            ? { ...img, uploadProgress: progressMap.get(img.id) ?? 0 }
+            : img)
+        );
+      }
     );
   });
 
@@ -222,7 +228,6 @@ export function NoteModal({
               allowedTypes={["image", "pdf", "excel"]}
               value={images}
               onChange={handleImagesChange}
-              onUpload={handleLocalUpload}
               onPreviewImage={setLightboxIndex}
             />
 
