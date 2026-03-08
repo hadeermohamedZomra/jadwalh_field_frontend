@@ -1,22 +1,43 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { useIntl } from 'react-intl'
-import { useMediaQuery } from 'usehooks-ts'
-import { useLayout } from '@/contexts/LayoutContext'
-import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from 'react-icons/hi2'
-import { SyncfusionButton, DropdownMenu, DeleteConfirmationModal } from '@jadwalh-field/ui'
-import { useAddContactInClient, useDeleteContactInClient, useEditContactInClient, useGetClientView, useGetContact, useDeleteClient, useArchiveClient } from '@/services/client-service'
-import type { Contact as ContactPayload } from '@/services/types'
-import { mapClientContactApiToPayload, mapClientViewApiToClientDetail, mapNoteApiToNote } from './utils/clientListMapper'
-import { useHasPermission } from '@/hooks/usePermission'
-import { Navigate } from 'react-router-dom'
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useIntl } from "react-intl";
+import { useMediaQuery } from "usehooks-ts";
+import { useLayout } from "@/contexts/LayoutContext";
+import {
+  HiMiniArrowLeft,
+  HiMiniArrowRight,
+  HiOutlinePencilSquare,
+  HiOutlineEllipsisVertical,
+} from "react-icons/hi2";
+import {
+  SyncfusionButton,
+  DropdownMenu,
+  DeleteConfirmationModal,
+} from "@jadwalh-field/ui";
+import {
+  useAddContactInClient,
+  useDeleteContactInClient,
+  useEditContactInClient,
+  useGetClientView,
+  useGetContact,
+  useDeleteClient,
+  useArchiveClient,
+} from "@/services/client-service";
+import type { Contact as ContactPayload } from "@/services/types";
+import {
+  mapClientContactApiToPayload,
+  mapClientViewApiToClientDetail,
+  mapNoteApiToNote,
+} from "../../utils/clientListMapper";
+import { useHasPermission } from "@/hooks/usePermission";
+import { Navigate } from "react-router-dom";
 
-import { ClientInfoCard } from './components/viewClient/ClientInfoCard'
-import { ClientTabs } from './components/viewClient/ClientTabs'
-import { ContactsPanel } from './components/viewClient/ContactsPanel'
-import { NotesPanel } from './components/viewClient/note/NotesPanel'
-import { AddContactModal } from './components/addContact/AddContact'
-import { ClientDetailsSkeleton } from './components/viewClient/ClientDetailsSkeleton'
+import { ClientInfoCard } from "./ClientInfoCard";
+import { ClientTabs } from "./ClientTabs";
+import { ContactsPanel } from "./ContactsPanel";
+import { NotesPanel } from "./note/NotesPanel";
+import { AddContactModal } from "../addContact/AddContact";
+import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 

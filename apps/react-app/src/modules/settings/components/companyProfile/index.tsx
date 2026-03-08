@@ -78,8 +78,10 @@ export default function CompanyProfile() {
   });
   const { handleSubmit, reset, setError, clearErrors, formState, setValue, watch } = methods;
   const [formReady, setFormReady] = useState(false);
+  const submittedSuccessfullyRef = useRef(false);
 
   const hasUnsavedChanges = useCallback(() => {
+    if (submittedSuccessfullyRef.current) return false;
     return formReady && formState.isDirty;
   }, [formReady, formState.isDirty]);
 
@@ -178,8 +180,9 @@ export default function CompanyProfile() {
       },
     };
     await saveCompanyDetails(savedData);
-    window.location.reload();
+    submittedSuccessfullyRef.current = true;
     reset(data);
+    window.location.reload();
   };
 
   const scrollToFirstError = () => {

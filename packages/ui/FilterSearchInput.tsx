@@ -28,13 +28,14 @@ export function FilterSearchInput({
   useEffect(() => {
     if (value === localValue) return
     if (value === '') {
+      if (localValue !== '') return
       setLocalValue('')
       return
     }
-    if (
-      localValue.length > value.length &&
-      localValue.startsWith(value)
-    ) {
+    if (localValue.length > value.length && localValue.startsWith(value)) {
+      return
+    }
+    if (localValue.length < value.length && value.startsWith(localValue)) {
       return
     }
     setLocalValue(value)
