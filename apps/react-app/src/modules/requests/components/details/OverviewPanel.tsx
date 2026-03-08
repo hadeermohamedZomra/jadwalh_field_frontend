@@ -25,11 +25,11 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
         </OverviewRow>
 
         <OverviewRow label={intl.formatMessage({ id: "requests.details.requestId" })}>
-          <span className="text-sm font-medium text-[#111827]">{request.requestNumber}</span>
+          <span className="text-sm text-foreground">{request.requestNumber}</span>
         </OverviewRow>
 
         <OverviewRow label={intl.formatMessage({ id: "requests.details.date" })}>
-          <span className="text-sm text-[#111827]">{request.date}</span>
+          <span className="text-sm text-foreground">{request.date}</span>
         </OverviewRow>
 
       </div>
@@ -41,7 +41,7 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
         <p className="text-xs font-medium text-[#6B7280] mb-2">
           {intl.formatMessage({ id: "requests.details.description" })}
         </p>
-        <p className="text-sm text-[#111827] leading-relaxed">{request.description}</p>
+        <p className="text-sm text-foreground leading-relaxed">{request.description}</p>
       </div>
 
       {/* Images section */}
