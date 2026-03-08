@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { SidePanel, Modal } from "@jadwalh-field/ui";
 import { useAddNote, useEditNote, useDeleteNote } from "@/services/client-service";
 import type { Note } from "../types";
-import { NoteCard } from "./NoteCard";
+import { NoteList, type NoteListItem } from "@/components/shared/NoteList";
 import { NoteModal, type NoteFormData } from "./NoteModal";
 import { useHasPermission } from "@/hooks/usePermission";
 
@@ -12,6 +12,32 @@ import { useHasPermission } from "@/hooks/usePermission";
 interface NotesPanelProps {
     notes: Note[];
     clientId: number;
+}
+
+function mapClientNotesToNoteListItems(
+    notes: Note[],
+    formatDate: (date: string, opts: Intl.DateTimeFormatOptions) => string
+): NoteListItem[] {
+    return notes.map((note) => {
+        const authorName = `${note.authorFirstName} ${note.authorLastName}`;
+        const formattedDate = formatDate(note.createdAt, {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+        return {
+            id: note.id,
+            content: note.content,
+            subtitle: `${authorName} · ${formattedDate}`,
+            images: note.images?.map((img) => ({
+                id: img.id,
+                url: img.url,
+                name: img.name,
+            })),
+        };
+    });
 }
 
 export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
@@ -24,6 +50,12 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     const hasNotesStore = useHasPermission("clients.notes.store");
     const hasNotesUpdate = useHasPermission("clients.notes.update");
     const hasNotesDestroy = useHasPermission("clients.notes.destroy");
+
+    const formatDate = intl.formatDate.bind(intl);
+    const noteListItems = useMemo(
+        () => mapClientNotesToNoteListItems(notes, formatDate),
+        [notes, formatDate]
+    );
 
     // Sync local state when parent re-fetches after mutation
     useEffect(() => {
@@ -52,6 +84,11 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     const handleEdit = (note: Note) => {
         setEditingNote(note);
         setShowNoteModal(true);
+    };
+
+    const handleEditFromItem = (item: NoteListItem) => {
+        const note = notes.find((n) => n.id === item.id);
+        if (note) handleEdit(note);
     };
 
     const handleModalClose = () => {
@@ -90,23 +127,20 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
         <>
             <SidePanel
                 title={intl.formatMessage({ id: "client.details.notes" })}
-                addLabel={intl.formatMessage({ id: "client.details.add" })}
+                addLabel={hasNotesStore ? intl.formatMessage({ id: "client.details.add" }) : undefined}
                 onAdd={hasNotesStore ? handleAdd : undefined}
             >
-                {notes.length === 0 ? (
-                    <p className="text-sm text-[#6B7280] text-center py-2">
-                        {intl.formatMessage({ id: "client.details.noNotes" })}
-                    </p>
-                ) : (
-                    notes.map((note) => (
-                        <NoteCard
-                            key={note.id}
-                            note={note}
-                            onEdit={hasNotesUpdate ? handleEdit : undefined}
-                            onDelete={hasNotesDestroy ? (id) => setPendingDeleteId(id) : undefined}
-                        />
-                    ))
-                )}
+                <NoteList
+                    title={intl.formatMessage({ id: "client.details.notes" })}
+                    notes={noteListItems}
+                    emptyMessage={intl.formatMessage({ id: "client.details.noNotes" })}
+                    addButtonLabel={intl.formatMessage({ id: "client.details.add" })}
+                    onAddNote={handleAdd}
+                    onEditNote={hasNotesUpdate ? handleEditFromItem : undefined}
+                    onDeleteNote={hasNotesDestroy ? (id) => setPendingDeleteId(id) : undefined}
+                    editLabel={intl.formatMessage({ id: "client.details.notes.edit" })}
+                    deleteLabel={intl.formatMessage({ id: "client.details.notes.delete" })}
+                />
             </SidePanel>
 
             <NoteModal

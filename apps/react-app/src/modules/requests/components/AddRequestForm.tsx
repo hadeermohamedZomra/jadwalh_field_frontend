@@ -47,8 +47,22 @@ export function AddRequestForm() {
   const noteObjectUrlsRef = useRef<string[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [editNote, setEditNote] = useState<RequestNote | null>(null);
-  const [notes, setNotes] = useState<RequestNote[]>([]);
-  const [openNoteMenuId, setOpenNoteMenuId] = useState<string | null>(null);
+  const [notes, setNotes] = useState<RequestNote[]>([
+    {
+      id: "dummy-1",
+      content:
+        "Organize a meeting to discuss milestones and next steps for the project. Organize a meeting to discuss milestones and next steps for the project.",
+      images: [
+        { id: "img-1", url: "", name: "placeholder" },
+        { id: "img-2", url: "", name: "placeholder" },
+      ],
+    },
+    {
+      id: "dummy-2",
+      content:
+        "Organize a meeting to discuss milestones and next steps for the project. Organize a meeting to discuss milestones and next steps for the project.",
+    },
+  ]);
   const [imageFiles, setImageFiles] = useState<Array<{ file: File; url: string }>>([]);
   const [fileError, setFileError] = useState("");
   const objectUrlsRef = useRef<string[]>([]);
@@ -60,9 +74,7 @@ export function AddRequestForm() {
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
-  const [serviceMenuOpenId, setServiceMenuOpenId] = useState<string | null>(null);
   const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
-  const serviceMenuRef = useRef<HTMLDivElement>(null);
 
   const queryClient = useQueryClient();
 
@@ -139,21 +151,6 @@ export function AddRequestForm() {
       setValue("schedule_end_time", "");
     }
   }, [scheduleAnytime, setValue]);
-
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        serviceMenuRef.current &&
-        !serviceMenuRef.current.contains(event.target as Node)
-      ) {
-        setServiceMenuOpenId(null);
-      }
-    }
-    if (serviceMenuOpenId != null) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
-    }
-  }, [serviceMenuOpenId]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -433,17 +430,12 @@ export function AddRequestForm() {
             setEditingServiceItem={setEditingServiceItem}
             isAddServiceModalOpen={isAddServiceModalOpen}
             setIsAddServiceModalOpen={setIsAddServiceModalOpen}
-            serviceMenuOpenId={serviceMenuOpenId}
-            setServiceMenuOpenId={setServiceMenuOpenId}
-            serviceMenuRef={serviceMenuRef}
             formatCurrency={formatCurrency}
           />
 
           <NotesSection
             containerWidth={containerWidth}
             notes={notes}
-            openNoteMenuId={openNoteMenuId}
-            setOpenNoteMenuId={setOpenNoteMenuId}
             onAddNote={() => {
               setEditNote(null);
               setIsNoteModalOpen(true);

@@ -1,26 +1,20 @@
 import { useIntl } from "react-intl";
-import { HiOutlineEllipsisVertical, HiOutlinePencil, HiOutlineTrash } from "react-icons/hi2";
-import type { RefObject } from "react";
+import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { DropdownMenu } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 
 export interface ServiceItemCardProps {
   item: ProductServiceItem;
   formatCurrency: (value: number) => string;
-  menuOpen: boolean;
-  onMenuToggle: () => void;
   onEdit: () => void;
   onDelete: () => void;
-  menuRef?: RefObject<HTMLDivElement | null>;
 }
 
 export function ServiceItemCard({
   item,
   formatCurrency,
-  menuOpen,
-  onMenuToggle,
   onEdit,
   onDelete,
-  menuRef,
 }: ServiceItemCardProps) {
   const { formatMessage } = useIntl();
 
@@ -42,45 +36,44 @@ export function ServiceItemCard({
           </span>
         </div>
       </div>
-      <div
-        ref={menuRef}
-        className="relative shrink-0"
-      >
-        <button
-          type="button"
-          className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB]"
-          aria-label={formatMessage({ id: "addRequest.addServiceProduct.close" })}
-          aria-expanded={menuOpen}
-          aria-haspopup="menu"
-          onClick={onMenuToggle}
+      <div className="relative shrink-0">
+        <DropdownMenu
+          width={140}
+          trigger={
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer"
+              aria-label={formatMessage({ id: "addRequest.addServiceProduct.close" })}
+            >
+              <HiOutlineEllipsisHorizontal className="h-5 w-5" />
+            </button>
+          }
         >
-          <HiOutlineEllipsisVertical className="h-5 w-5" />
-        </button>
-        {menuOpen && (
-          <div
-            className="absolute right-0 top-full z-50 mt-1 min-w-[140px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
-            role="menu"
-          >
-            <button
-              type="button"
-              role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
-              onClick={onEdit}
-            >
-              <HiOutlinePencil className="h-4 w-4 shrink-0" />
-              {formatMessage({ id: "addRequest.addServiceProduct.edit" })}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
-              onClick={onDelete}
-            >
-              <HiOutlineTrash className="h-4 w-4 shrink-0" />
-              {formatMessage({ id: "addRequest.addServiceProduct.delete" })}
-            </button>
-          </div>
-        )}
+          {(close) => (
+            <>
+              <button
+                type="button"
+                className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                onClick={() => {
+                  onEdit();
+                  close();
+                }}
+              >
+                {formatMessage({ id: "addRequest.addServiceProduct.edit" })}
+              </button>
+              <button
+                type="button"
+                className="w-full text-start px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer"
+                onClick={() => {
+                  onDelete();
+                  close();
+                }}
+              >
+                {formatMessage({ id: "addRequest.addServiceProduct.delete" })}
+              </button>
+            </>
+          )}
+        </DropdownMenu>
       </div>
     </div>
   );

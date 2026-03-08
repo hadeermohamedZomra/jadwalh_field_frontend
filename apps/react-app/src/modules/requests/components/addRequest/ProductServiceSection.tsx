@@ -1,7 +1,6 @@
 import { useIntl } from "react-intl";
 import { HiOutlineTruck } from "react-icons/hi2";
 import { SyncfusionButton } from "@jadwalh-field/ui";
-import type { RefObject } from "react";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
@@ -14,9 +13,6 @@ export interface ProductServiceSectionProps {
   setEditingServiceItem: (v: ProductServiceItem | null) => void;
   isAddServiceModalOpen: boolean;
   setIsAddServiceModalOpen: (v: boolean) => void;
-  serviceMenuOpenId: string | null;
-  setServiceMenuOpenId: (v: string | null) => void;
-  serviceMenuRef: RefObject<HTMLDivElement | null>;
   formatCurrency?: (value: number) => string;
 }
 
@@ -28,9 +24,6 @@ export function ProductServiceSection({
   setEditingServiceItem,
   isAddServiceModalOpen,
   setIsAddServiceModalOpen,
-  serviceMenuOpenId,
-  setServiceMenuOpenId,
-  serviceMenuRef,
   formatCurrency = defaultFormatCurrency,
 }: ProductServiceSectionProps) {
   const { formatMessage } = useIntl();
@@ -76,20 +69,13 @@ export function ProductServiceSection({
                 key={item.id}
                 item={item}
                 formatCurrency={formatCurrency}
-                menuOpen={serviceMenuOpenId === item.id}
-                onMenuToggle={() =>
-                  setServiceMenuOpenId((id) => (id === item.id ? null : item.id))
-                }
                 onEdit={() => {
                   setEditingServiceItem(item);
                   setIsAddServiceModalOpen(true);
-                  setServiceMenuOpenId(null);
                 }}
                 onDelete={() => {
                   setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
-                  setServiceMenuOpenId(null);
                 }}
-                menuRef={serviceMenuOpenId === item.id ? serviceMenuRef : undefined}
               />
             ))}
             <SyncfusionButton
