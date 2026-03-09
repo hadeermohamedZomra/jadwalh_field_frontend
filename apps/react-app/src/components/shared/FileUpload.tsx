@@ -58,6 +58,13 @@ interface InFlightFile {
   done?: boolean
 }
 
+interface RejectedFile {
+  localId: string
+  file: File
+  reason: string
+  previewUrl?: string
+}
+
 type FeedbackKind = 'error' | 'success'
 
 interface Feedback {
@@ -156,6 +163,7 @@ export function FileUpload({
   const inputRef = useRef<HTMLInputElement>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [inFlight, setInFlight] = useState<InFlightFile[]>([])
+  const [rejected, setRejected] = useState<RejectedFile[]>([])
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const previewUrlsRef = useRef<string[]>([])
 
@@ -169,6 +177,17 @@ export function FileUpload({
     return () => {
       previewUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
     }
+  }, [])
+
+  const removeRejected = useCallback((localId: string) => {
+    setRejected((prev) => {
+      const item = prev.find((f) => f.localId === localId)
+      if (item?.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl)
+        previewUrlsRef.current = previewUrlsRef.current.filter((u) => u !== item.previewUrl)
+      }
+      return prev.filter((f) => f.localId !== localId)
+    })
   }, [])
 
   const removeInFlight = useCallback((localId: string) => {
@@ -234,7 +253,9 @@ export function FileUpload({
         return
       }
 
-      // Validate each file
+      // Validate each file — oversized files are shown inline, invalid types are global
+      const validFiles: File[] = []
+      const oversizedFiles: File[] = []
       for (const file of files) {
         if (!isAllowedFile(file, allowedTypes)) {
           setFeedback({
@@ -244,17 +265,24 @@ export function FileUpload({
           return
         }
         if (file.size > maxFileSize) {
-          setFeedback({
-            kind: 'error',
-            text: intl.formatMessage({ id: 'fileUpload.fileTooLarge' }),
-          })
-          return
+          oversizedFiles.push(file)
+        } else {
+          validFiles.push(file)
         }
       }
 
+      if (oversizedFiles.length > 0) {
+        const newRejected: RejectedFile[] = oversizedFiles.map((file) => {
+          const previewUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined
+          if (previewUrl) previewUrlsRef.current.push(previewUrl)
+          return { localId: nextId(), file, reason: intl.formatMessage({ id: 'fileUpload.fileTooLarge' }), previewUrl }
+        })
+        setRejected((prev) => [...prev, ...newRejected])
+      }
+
       const allowed = maxFiles != null
-        ? files.slice(0, maxFiles - totalExisting)
-        : files
+        ? validFiles.slice(0, maxFiles - totalExisting)
+        : validFiles
 
       if (allowed.length === 0) return
 
@@ -512,6 +540,34 @@ export function FileUpload({
               </div>
           );
         })}
+
+        {/* Rejected (oversized) items */}
+        {rejected.map((item) => (
+          <div key={item.localId} className="border-t border-[#E5E7EB] px-4 py-3">
+            <div className="flex items-center gap-3">
+              {item.previewUrl ? (
+                <div className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] opacity-50">
+                  <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <FileTypeBadge file={item.file} />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
+                <p className="text-sm text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
+                <p className="text-sm text-red-500 mt-1">{item.reason}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeRejected(item.localId)}
+                className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
+                aria-label="Dismiss"
+              >
+                <HiXMark className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
 
         {/* In-flight items */}
         {inFlight.map((item) => (
