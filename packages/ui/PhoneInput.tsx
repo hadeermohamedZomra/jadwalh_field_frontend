@@ -107,6 +107,24 @@ export function PhoneInput({
   onNumberFocus,
 }: PhoneInputProps) {
   const effectiveCountryCode = countryCode?.trim() || getBrowserDialCode();
+  const popupRef = useRef<HTMLElement | null>(null);
+
+  const markPopupForScrollbar = useCallback(() => {
+    requestAnimationFrame(() => {
+      const popup = document.querySelector(
+        ".e-ddl.e-popup:not([style*='display: none'])",
+      ) as HTMLElement | null;
+      if (popup) {
+        popupRef.current = popup;
+        popup.classList.add("phone-code-dropdown-popup");
+      }
+    });
+  }, []);
+
+  const unmarkPopup = useCallback(() => {
+    popupRef.current?.classList?.remove("phone-code-dropdown-popup");
+    popupRef.current = null;
+  }, []);
 
   // Track the selected country by alpha-2 internally.
   // A ref mirrors state so the effect can read the latest value without
@@ -196,12 +214,15 @@ export function PhoneInput({
         dir="ltr"
         style={{ direction: "ltr", flexDirection: "row" }}
       >
-        <div style={{ width: 140, minWidth: 140 }}>
+        <div style={{ width: 140, minWidth: 140 }} className="phone-code-dropdown-wrapper">
           <SyncfusionSelect
+            cssClass="phone-code-select"
             value={selectedAlpha2}
             dataSource={countryOptions}
             itemTemplate={countryItemTemplate}
             valueTemplate={countryItemTemplate}
+            open={markPopupForScrollbar}
+            close={unmarkPopup}
             change={(e: { value?: string }) => {
               const alpha2 = (e as { value?: string })?.value ?? "";
               const country = countryOptions.find(
