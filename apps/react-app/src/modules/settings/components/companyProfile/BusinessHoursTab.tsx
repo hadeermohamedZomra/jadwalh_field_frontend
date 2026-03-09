@@ -369,7 +369,7 @@ export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProp
                           }}
                           checked={day.is_open === 1}
                         />
-                        <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[50px]">
+                        <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[60px]">
                           {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
                         </label>
                       </div>

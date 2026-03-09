@@ -6,11 +6,13 @@ import {
   SyncfusionSelect,
   FieldErrorMessage,
   PhoneInput,
+  mapCountriesToPhoneOptions,
 } from "@jadwalh-field/ui";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
+import { useCountries } from "@/services/auth-service";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
 import { useMediaQuery } from "usehooks-ts";
@@ -47,6 +49,8 @@ export function AddContactModal({
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
   const isMobile = useMediaQuery("(max-width: 768px)");
+  const { data: countriesList } = useCountries();
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
   const titleOptions =
     typeof enums?.title_enums === "object" && enums.title_enums !== null
       ? Object.entries(enums.title_enums).map(([text, value]) => ({
@@ -358,6 +362,7 @@ render={({ field }) => (
                         onCountryCodeChange={codeField.onChange}
                         phoneNumber={numberField.value ?? ""}
                         onPhoneNumberChange={numberField.onChange}
+                        countryOptions={phoneCountryOptions}
                         numberPlaceholder={formatMessage({
                           id: "auth.mobileNumber",
                         })}

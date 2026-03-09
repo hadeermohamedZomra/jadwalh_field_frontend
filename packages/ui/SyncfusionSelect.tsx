@@ -1,3 +1,4 @@
+import React from 'react'
 import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { DropDownListModel } from '@syncfusion/ej2-dropdowns'
 import { useIntl } from 'react-intl'
@@ -54,19 +55,21 @@ export function SyncfusionSelect({
   id,
   label,
   filterType = 'Contains',
+  cssClass: cssClassProp,
   ...props
 }: SyncfusionSelectProps) {
   const intl = useIntl()
   const noRecordsMessage = intl.formatMessage(
     { id: 'common.noRecords', defaultMessage: 'No records found' },
   )
+  const cssClass = ['e-outline', cssClassProp].filter(Boolean).join(' ')
 
   return (
     <div className={`syncfusion-select-wrapper w-full ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <DropDownListComponent
         {...props}
-        cssClass="e-outline"
+        cssClass={cssClass}
         placeholder={placeholder}
         dataSource={dataSource as any}
         fields={fields}

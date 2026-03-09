@@ -1,9 +1,10 @@
 import { useIntl } from 'react-intl'
 import { Controller, useFormContext } from 'react-hook-form'
 import { ErrorMessage } from '@hookform/error-message'
-import { FieldErrorMessage, PhoneInput, SyncfusionInput, SyncfusionSelect } from '@jadwalh-field/ui'
+import { FieldErrorMessage, PhoneInput, SyncfusionInput, SyncfusionSelect, mapCountriesToPhoneOptions } from '@jadwalh-field/ui'
 import { FORM_REGEX_VALIDATORS } from '@/constants/FormConstants'
 import { getBrowserDialCode } from '@jadwalh-field/utils'
+import { useCountries } from '@/services/auth-service'
 import type { LeadSourceApi } from '@/services/types'
 import type { ClientFormData } from '../../../types'
 import { syncfusionChangeHandler } from '../utils/form'
@@ -12,9 +13,13 @@ const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
 
 interface CommunicationSectionProps {
   leadSources: LeadSourceApi[]
-  onOpenCommunicationSettings: () => void
+  onOpenCommunicationSettings?: () => void
   onOpenCreateLeadSource?: () => void
   showLeadSource?: boolean
+  /** When true, hide the section header bar (e.g. in modal). */
+  hideHeader?: boolean
+  /** When false, hide the "Communication settings" link (e.g. in modal). Default true. */
+  showCommunicationSettingsLink?: boolean
 }
 
 export function CommunicationSection({
@@ -22,8 +27,12 @@ export function CommunicationSection({
   onOpenCommunicationSettings,
   onOpenCreateLeadSource,
   showLeadSource = true,
+  hideHeader = false,
+  showCommunicationSettingsLink = true,
 }: CommunicationSectionProps) {
   const { formatMessage } = useIntl()
+  const { data: countriesList } = useCountries()
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? [])
   const {
     control,
     clearErrors,
@@ -32,13 +41,15 @@ export function CommunicationSection({
 
   return (
     <>
-      <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg text-[#111827] py-3">
-          {formatMessage({ id: 'addClient.communicationSection' })}
-        </h2>
-      </div>
+      {!hideHeader && (
+        <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+          <h2 className="text-lg text-[#111827] py-3">
+            {formatMessage({ id: 'addClient.communicationSection' })}
+          </h2>
+        </div>
+      )}
 
-      <div className="p-4 flex flex-col gap-5">
+      <div className={hideHeader ? "flex flex-col gap-5" : "p-4 flex flex-col gap-5"}>
         <div>
           <Controller
             name="phone_country_code"
@@ -71,6 +82,7 @@ export function CommunicationSection({
                     onCountryCodeChange={codeField.onChange}
                     phoneNumber={numberField.value ?? ''}
                     onPhoneNumberChange={numberField.onChange}
+                    countryOptions={phoneCountryOptions}
                     numberPlaceholder={formatMessage({ id: 'addClient.phoneNumberPlaceholder' })}
                     onNumberFocus={() => clearErrors('phone_national_number')}
                     error={!!errors.phone_national_number || !!errors.phone_country_code}
@@ -175,13 +187,15 @@ export function CommunicationSection({
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={onOpenCommunicationSettings}
-          className="text-start text-sm text-[#111827] underline cursor-pointer"
-        >
-          {formatMessage({ id: 'addClient.communicationSettingsLink' })}
-        </button>
+        {showCommunicationSettingsLink && onOpenCommunicationSettings && (
+          <button
+            type="button"
+            onClick={onOpenCommunicationSettings}
+            className="text-start text-sm text-[#111827] underline cursor-pointer"
+          >
+            {formatMessage({ id: 'addClient.communicationSettingsLink' })}
+          </button>
+        )}
       </div>
     </>
   )

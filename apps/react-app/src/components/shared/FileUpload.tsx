@@ -1,0 +1,639 @@
+import { useRef, useState, useCallback, useEffect } from 'react'
+import { HiOutlineTrash, HiArrowPath, HiXMark } from 'react-icons/hi2'
+import { useIntl } from 'react-intl'
+
+// ── Public types ──────────────────────────────────────────────────────────────
+
+export interface UploadedFile {
+  id: string
+  url: string
+  name: string
+  size: string | number
+  /** Present in deferred-upload pattern — caller revokes the object URL */
+  file?: File
+  /** Set by the parent during submit-time upload to show a real progress bar */
+  uploadStatus?: 'uploading' | 'error'
+  uploadProgress?: number
+}
+
+/** @deprecated Use UploadedFile */
+export type UploadedImage = UploadedFile
+
+export type AllowedFileType = 'image' | 'pdf' | 'excel'
+
+const ALL_TYPES: AllowedFileType[] = ['image', 'pdf', 'excel']
+
+export interface FileUploadProps {
+  title?: string
+  maxFiles?: number
+  /** Max file size in bytes — defaults to 2 MB */
+  maxFileSize?: number
+  /** Which file types to accept — defaults to all (image, pdf, excel) */
+  allowedTypes?: AllowedFileType[]
+  value: UploadedFile[]
+  onChange: (files: UploadedFile[]) => void
+  /**
+   * Called to upload one file.  If omitted, creates an object URL immediately
+   * (deferred / collect-and-upload-later pattern).
+   */
+  onUpload?: (
+    file: File,
+    onProgress: (percent: number) => void
+  ) => Promise<{ id: string; url: string; file?: File }>
+  /** Called when a thumbnail/preview is clicked — receives index in `value` */
+  onPreviewImage?: (index: number) => void
+  readOnly?: boolean
+  className?: string
+}
+
+// ── Internal ──────────────────────────────────────────────────────────────────
+
+interface InFlightFile {
+  localId: string
+  file: File
+  progress: number
+  /** Object URL for image preview during upload */
+  previewUrl?: string
+  error?: boolean
+  done?: boolean
+}
+
+interface RejectedFile {
+  localId: string
+  file: File
+  reason: string
+  previewUrl?: string
+}
+
+type FeedbackKind = 'error' | 'success'
+
+interface Feedback {
+  kind: FeedbackKind
+  text: string
+}
+
+const DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024
+
+function formatSize(size: string | number): string {
+  if (typeof size === 'string') return size
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(file.name)
+}
+
+function isAllowedFile(file: File, types: AllowedFileType[]): boolean {
+  if (types.includes('image') && isImageFile(file)) return true
+  if (types.includes('pdf') && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)))
+    return true
+  if (
+    types.includes('excel') &&
+    (file.type === 'application/vnd.ms-excel' ||
+      file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+      /\.xlsx?$/i.test(file.name))
+  )
+    return true
+  return false
+}
+
+function buildAcceptString(types: AllowedFileType[]): string {
+  const parts: string[] = []
+  if (types.includes('image')) parts.push('image/*')
+  if (types.includes('pdf')) parts.push('application/pdf', '.pdf')
+  if (types.includes('excel'))
+    parts.push(
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      '.xlsx',
+      '.xls'
+    )
+  return parts.join(',')
+}
+
+function getExtLabel(file: File): string {
+  return (file.name.split('.').pop() ?? '').toUpperCase()
+}
+
+function getTypeBadgeStyle(file: File): { bg: string; color: string } {
+  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))
+    return { bg: '#FEE2E2', color: '#DC2626' }
+  if (/vnd\.ms-excel|openxmlformats.*spreadsheet|\.xlsx?$/i.test(file.type + file.name))
+    return { bg: '#D1FAE5', color: '#059669' }
+  return { bg: '#E5E7EB', color: '#6B7280' }
+}
+
+let _counter = 0
+function nextId() {
+  return `local-${++_counter}`
+}
+
+
+// ── File type badge (for non-images) ─────────────────────────────────────────
+
+function FileTypeBadge({ file }: { file: File }) {
+  const { bg, color } = getTypeBadgeStyle(file)
+  return (
+    <div
+      className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] flex items-center justify-center text-xs font-bold"
+      style={{ backgroundColor: bg, color }}
+    >
+      {getExtLabel(file)}
+    </div>
+  )
+}
+
+// ── Component ─────────────────────────────────────────────────────────────────
+
+export function FileUpload({
+  title,
+  maxFiles,
+  maxFileSize = DEFAULT_MAX_FILE_SIZE,
+  allowedTypes = ALL_TYPES,
+  value,
+  onChange,
+  onUpload,
+  onPreviewImage,
+  readOnly = false,
+  className = '',
+}: FileUploadProps) {
+  const intl = useIntl()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [isDragging, setIsDragging] = useState(false)
+  const [inFlight, setInFlight] = useState<InFlightFile[]>([])
+  const [rejected, setRejected] = useState<RejectedFile[]>([])
+  const [feedback, setFeedback] = useState<Feedback | null>(null)
+  const previewUrlsRef = useRef<string[]>([])
+
+  const upload = onUpload ?? null
+
+  const valueRef = useRef(value)
+  useEffect(() => { valueRef.current = value }, [value])
+
+  // Revoke preview URLs created for in-flight image items
+  useEffect(() => {
+    return () => {
+      previewUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
+    }
+  }, [])
+
+  const removeRejected = useCallback((localId: string) => {
+    setRejected((prev) => {
+      const item = prev.find((f) => f.localId === localId)
+      if (item?.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl)
+        previewUrlsRef.current = previewUrlsRef.current.filter((u) => u !== item.previewUrl)
+      }
+      return prev.filter((f) => f.localId !== localId)
+    })
+  }, [])
+
+  const removeInFlight = useCallback((localId: string) => {
+    setInFlight((prev) => {
+      const item = prev.find((f) => f.localId === localId)
+      if (item?.previewUrl) {
+        URL.revokeObjectURL(item.previewUrl)
+        previewUrlsRef.current = previewUrlsRef.current.filter((u) => u !== item.previewUrl)
+      }
+      return prev.filter((f) => f.localId !== localId)
+    })
+  }, [])
+
+  const runSingleUpload = useCallback(
+    (entry: InFlightFile, onSuccess: (newFile: UploadedFile) => void) => {
+      const setProgress = (percent: number) =>
+        setInFlight((prev) =>
+          prev.map((f) => (f.localId === entry.localId ? { ...f, progress: percent, error: false } : f))
+        )
+
+      upload!(entry.file, setProgress)
+        .then((result) => {
+          const newFile: UploadedFile = {
+            id: result.id,
+            url: result.url,
+            name: entry.file.name,
+            size: entry.file.size,
+            file: result.file,
+          }
+          // First reach 100%, then show success text, then move to confirmed list
+          setInFlight((prev) =>
+            prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 100 } : f))
+          )
+          setTimeout(() => {
+            setInFlight((prev) =>
+              prev.map((f) => (f.localId === entry.localId ? { ...f, done: true } : f))
+            )
+            setTimeout(() => {
+              removeInFlight(entry.localId)
+              onSuccess(newFile)
+            }, 800)
+          }, 400)
+        })
+        .catch(() => {
+          setInFlight((prev) =>
+            prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 0, error: true } : f))
+          )
+        })
+    },
+    [upload, removeInFlight]
+  )
+
+  const startUpload = useCallback(
+    (files: File[]) => {
+      setFeedback(null)
+
+      const totalExisting = value.length + inFlight.length
+      if (maxFiles != null && totalExisting >= maxFiles) {
+        setFeedback({
+          kind: 'error',
+          text: intl.formatMessage({ id: 'fileUpload.maxFilesReached' }),
+        })
+        return
+      }
+
+      // Validate each file — oversized files are shown inline, invalid types are global
+      const validFiles: File[] = []
+      const oversizedFiles: File[] = []
+      for (const file of files) {
+        if (!isAllowedFile(file, allowedTypes)) {
+          setFeedback({
+            kind: 'error',
+            text: intl.formatMessage({ id: 'fileUpload.invalidType' }),
+          })
+          return
+        }
+        if (file.size > maxFileSize) {
+          oversizedFiles.push(file)
+        } else {
+          validFiles.push(file)
+        }
+      }
+
+      if (oversizedFiles.length > 0) {
+        const newRejected: RejectedFile[] = oversizedFiles.map((file) => {
+          const previewUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined
+          if (previewUrl) previewUrlsRef.current.push(previewUrl)
+          return { localId: nextId(), file, reason: intl.formatMessage({ id: 'fileUpload.fileTooLarge' }), previewUrl }
+        })
+        setRejected((prev) => [...prev, ...newRejected])
+      }
+
+      const allowed = maxFiles != null
+        ? validFiles.slice(0, maxFiles - totalExisting)
+        : validFiles
+
+      if (allowed.length === 0) return
+
+      // Deferred pattern: no onUpload — add files directly as UploadedFiles
+      if (!upload) {
+        const newFiles: UploadedFile[] = allowed.map((file) => ({
+          id: nextId(),
+          url: URL.createObjectURL(file),
+          name: file.name,
+          size: file.size,
+          file,
+        }))
+        const next = [...valueRef.current, ...newFiles]
+        valueRef.current = next
+        onChange(next)
+        return
+      }
+
+      // Immediate upload pattern: show in-flight progress bars
+      const newEntries: InFlightFile[] = allowed.map((file) => {
+        const previewUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined
+        if (previewUrl) previewUrlsRef.current.push(previewUrl)
+        return { localId: nextId(), file, progress: 0, previewUrl }
+      })
+
+      setInFlight((prev) => [...prev, ...newEntries])
+
+      newEntries.forEach((entry) => runSingleUpload(entry, (newFile) => {
+        const next = [...valueRef.current, newFile]
+        valueRef.current = next
+        onChange(next)
+      }))
+    },
+    [value, inFlight, maxFiles, maxFileSize, runSingleUpload, intl, allowedTypes]
+  )
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      startUpload(Array.from(e.target.files))
+      e.target.value = ''
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setIsDragging(false)
+    startUpload(Array.from(e.dataTransfer.files))
+  }
+
+  const handleRemove = (id: string) => {
+    onChange(value.filter((f) => f.id !== id))
+    setFeedback(null)
+  }
+
+  const handleRetry = useCallback(
+    (entry: InFlightFile) => {
+      setInFlight((prev) =>
+        prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 0, error: false } : f))
+      )
+      runSingleUpload(entry, (newFile) => {
+        const next = [...valueRef.current, newFile]
+        valueRef.current = next
+        onChange(next)
+      })
+    },
+    [runSingleUpload, onChange]
+  )
+
+  const totalCount = value.length + inFlight.length
+
+  // ── Read-only / view mode ────────────────────────────────────────────────
+  if (readOnly) {
+    return (
+      <div className={`flex flex-col gap-2 ${className}`}>
+        {(title != null || maxFiles != null) && (
+          <div className="flex items-center justify-between">
+            {title && <span className="text-sm font-medium text-label">{title}</span>}
+            {maxFiles != null && (
+              <span className="text-sm text-[#6B7280]">{value.length}/{maxFiles}</span>
+            )}
+          </div>
+        )}
+        {value.length === 0 ? (
+          <p className="text-sm text-[#9CA3AF]">No files</p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {value.map((f, index) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => onPreviewImage?.(index)}
+                className="relative aspect-square rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB] cursor-zoom-in focus:outline-none group"
+                aria-label={f.name}
+              >
+                {f.file && isImageFile(f.file) || /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(f.name) ? (
+                  <img
+                    src={f.url}
+                    alt={f.name}
+                    className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                  />
+                ) : (
+                  <div
+                    className="w-full h-full flex items-center justify-center text-sm font-bold"
+                    style={getTypeBadgeStyle(f as unknown as File)}
+                  >
+                    {(f.name.split('.').pop() ?? '').toUpperCase()}
+                  </div>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  // ── Upload mode ──────────────────────────────────────────────────────────
+  return (
+    <div className={`flex flex-col gap-0 ${className}`}>
+      {/* Header */}
+      {(title != null || maxFiles != null) && (
+        <div className="flex items-center justify-between mb-2">
+          {title && <span className="text-sm font-medium text-label">{title}</span>}
+          {maxFiles != null && (
+            <span className="text-sm text-[#6B7280]">{totalCount}/{maxFiles}</span>
+          )}
+        </div>
+      )}
+
+      <div className="border border-dashed border-[#D1D5DB] rounded-lg overflow-hidden">
+        {/* Drop zone */}
+        <div
+          className={`px-4 py-6 flex flex-col items-center justify-center gap-2 transition-colors ${
+            isDragging ? 'bg-indigo-50' : 'bg-white'
+          }`}
+          onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+        >
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+            >
+              {intl.formatMessage({ id: 'fileUpload.browse' })}
+            </button>
+            <span className="text-sm text-[#9CA3AF]">
+              {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
+            </span>
+          </div>
+          {feedback && feedback.kind === 'error' && (
+            <p className="text-xs text-red-500">
+              {feedback.text}
+            </p>
+          )}
+          <input
+            ref={inputRef}
+            type="file"
+            accept={buildAcceptString(allowedTypes)}
+            multiple
+            className="hidden"
+            onChange={handleFileChange}
+          />
+        </div>
+
+        {/* Confirmed + uploading items from value */}
+        {value.map((item, index) => {
+          const isImg = /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(item.name) || (item.file && isImageFile(item.file))
+          const isUploading = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) < 100
+          const isUploadDone = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) >= 100
+          const isUploadError = item.uploadStatus === 'error'
+          return (
+              <div
+                  key={item.id}
+                  className="border-t border-[#E5E7EB] px-4 py-3"
+              >
+                  <div className="flex items-center gap-3">
+                      {/* Thumbnail / type badge */}
+                      {item.url && isImg ? (
+                          <button
+                              type="button"
+                              onClick={() =>
+                                  !isUploading && onPreviewImage?.(index)
+                              }
+                              className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
+                              aria-label="Preview"
+                          >
+                              <img
+                                  src={item.url}
+                                  alt={item.name}
+                                  className="w-full h-full object-cover"
+                              />
+                          </button>
+                      ) : (
+                          <FileTypeBadge
+                              file={
+                                  item.file ??
+                                  ({ name: item.name, type: "" } as File)
+                              }
+                          />
+                      )}
+
+                      {/* Info + progress/error */}
+                      <div className="flex-1 min-w-0">
+                          <p className="text-sm font-normal text-foreground truncate">
+                              {item.name}
+                          </p>
+                          <p className="text-sm text-[#6B7280] mt-0.5">
+                              {formatSize(item.size)}
+                          </p>
+                          {isUploading && (
+                              <div className="mt-1.5 flex items-center gap-2">
+                                  <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
+                                      <div
+                                          className="h-full bg-[#060606] rounded-full transition-all duration-300"
+                                          style={{
+                                              width: `${item.uploadProgress ?? 0}%`,
+                                          }}
+                                      />
+                                  </div>
+                                  <span className="text-sm text-[#6B7280] shrink-0 w-8 text-right">
+                                      {item.uploadProgress ?? 0}%
+                                  </span>
+                              </div>
+                          )}
+                          {isUploadDone && (
+                              <p className="text-sm text-green-600 mt-1">
+                                  {intl.formatMessage({
+                                      id: "fileUpload.uploadSuccess",
+                                  })}
+                              </p>
+                          )}
+                          {isUploadError && (
+                              <p className="text-sm text-red-500 mt-1">
+                                  {intl.formatMessage({
+                                      id: "fileUpload.uploadFailed",
+                                  })}
+                              </p>
+                          )}
+                      </div>
+
+                      {/* Remove — hidden while uploading or done */}
+                      {!isUploading && !isUploadDone && (
+                          <button
+                              type="button"
+                              onClick={() => handleRemove(item.id)}
+                              className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
+                              aria-label="Remove file"
+                          >
+                              <HiOutlineTrash className="w-4 h-4" />
+                          </button>
+                      )}
+                  </div>
+              </div>
+          );
+        })}
+
+        {/* Rejected (oversized) items */}
+        {rejected.map((item) => (
+          <div key={item.localId} className="border-t border-[#E5E7EB] px-4 py-3">
+            <div className="flex items-center gap-3">
+              {item.previewUrl ? (
+                <div className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] opacity-50">
+                  <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <FileTypeBadge file={item.file} />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
+                <p className="text-sm text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
+                <p className="text-sm text-red-500 mt-1">{item.reason}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => removeRejected(item.localId)}
+                className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
+                aria-label="Dismiss"
+              >
+                <HiXMark className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+
+        {/* In-flight items */}
+        {inFlight.map((item) => (
+          <div key={item.localId} className="border-t border-[#E5E7EB] px-4 py-3">
+            <div className="flex items-center gap-3">
+              {/* Thumbnail / type badge */}
+              {item.previewUrl ? (
+                <div className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]">
+                  <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                </div>
+              ) : (
+                <FileTypeBadge file={item.file} />
+              )}
+
+              {/* Info + progress / done / error */}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
+                <p className="text-sm text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
+                {item.done ? (
+                  <p className="text-sm text-green-600 mt-1">
+                    {intl.formatMessage({ id: 'fileUpload.uploadSuccess' })}
+                  </p>
+                ) : item.error ? (
+                  <p className="text-sm text-red-500 mt-1">
+                    {intl.formatMessage({ id: 'fileUpload.uploadFailed' })}
+                  </p>
+                ) : (
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#060606] rounded-full transition-all duration-300"
+                        style={{ width: `${item.progress}%` }}
+                      />
+                    </div>
+                    <span className="text-sm text-[#6B7280] shrink-0 w-8 text-right">
+                      {item.progress}%
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Actions: retry + remove on error, nothing while uploading or done */}
+              {item.error && (
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleRetry(item)}
+                    className="p-1 text-[#6B7280] hover:text-foreground bg-transparent border-none cursor-pointer transition-colors"
+                    aria-label="Retry upload"
+                  >
+                    <HiArrowPath className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeInFlight(item.localId)}
+                    className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors"
+                    aria-label="Remove file"
+                  >
+                    <HiXMark className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

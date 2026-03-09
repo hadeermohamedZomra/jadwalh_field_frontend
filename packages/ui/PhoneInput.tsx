@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { SyncfusionInput } from "./SyncfusionInput";
-import { SyncfusionSelect, type SelectOption } from "./SyncfusionSelect";
+import { SyncfusionSelect } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
-import { useCountries } from "@/services/auth-service";
 import { getBrowserDialCode, getBrowserRegion } from "@jadwalh-field/utils";
 import ReactCountryFlag from "react-country-flag";
 
@@ -10,6 +9,43 @@ function toPlusCode(raw: string | number | null | undefined): string {
   const s = raw != null ? String(raw) : "";
   if (!s) return "+20";
   return s.startsWith("+") ? s : `+${s}`;
+}
+
+/** Country option for PhoneInput dropdown. Build from API countries via mapCountriesToPhoneOptions. */
+export interface PhoneInputCountryOption {
+  value: string;
+  text: string;
+  code_alpha_2: string;
+  name: string;
+  phone_code: string;
+  country_phone_code_label?: string;
+}
+
+/**
+ * Map API country list to PhoneInputCountryOption[].
+ * Use with useCountries: mapCountriesToPhoneOptions(countriesList ?? [])
+ */
+export function mapCountriesToPhoneOptions(
+  countries: Array<{
+    id?: number;
+    name: string;
+    phone_code: string;
+    code_alpha_2?: string;
+    country_phone_code_label?: string;
+  }>
+): PhoneInputCountryOption[] {
+  return countries.map((c) => {
+    const alpha2 = c.code_alpha_2 ?? String(c.id ?? "");
+    const dial = toPlusCode(c.country_phone_code_label ?? c.phone_code);
+    return {
+      value: alpha2,
+      text: `${dial} ${c.name}`,
+      code_alpha_2: alpha2,
+      name: c.name,
+      phone_code: dial,
+      country_phone_code_label: c.country_phone_code_label,
+    };
+  });
 }
 
 export interface PhoneInputProps {
@@ -21,8 +57,8 @@ export interface PhoneInputProps {
   phoneNumber: string;
   /** Called when phone number changes */
   onPhoneNumberChange: (value: string) => void;
-  /** List of { value: code, text: label } */
-  countryOptions?: SelectOption[];
+  /** List of country options (use mapCountriesToPhoneOptions with useCountries data) */
+  countryOptions: PhoneInputCountryOption[];
   /** Placeholder for the number input */
   numberPlaceholder?: string;
   /** Full width layout */
@@ -60,6 +96,7 @@ export function PhoneInput({
   onCountryCodeChange,
   phoneNumber,
   onPhoneNumberChange,
+  countryOptions,
   numberPlaceholder = "Phone number",
   fullWidth = true,
   disabled = false,
@@ -69,23 +106,25 @@ export function PhoneInput({
   countryCodeError = false,
   onNumberFocus,
 }: PhoneInputProps) {
-  const { data: countriesList } = useCountries();
-
-  // Stable options array: value = code_alpha_2 (unique per country) so that
-  // countries sharing a dial code (e.g. US "+1" and CA "+1") are distinct items.
-  const countryOptions = useMemo(
-    () =>
-      countriesList?.map((c) => ({
-        value: c.code_alpha_2 ?? String(c.id),
-        text: `${toPlusCode(c.phone_code)} ${c.name}`,
-        code_alpha_2: c.code_alpha_2 ?? "",
-        name: c.name,
-        phone_code: c.phone_code,
-      })) ?? [],
-    [countriesList],
-  );
-
   const effectiveCountryCode = countryCode?.trim() || getBrowserDialCode();
+  const popupRef = useRef<HTMLElement | null>(null);
+
+  const markPopupForScrollbar = useCallback(() => {
+    requestAnimationFrame(() => {
+      const popup = document.querySelector(
+        ".e-ddl.e-popup:not([style*='display: none'])",
+      ) as HTMLElement | null;
+      if (popup) {
+        popupRef.current = popup;
+        popup.classList.add("phone-code-dropdown-popup");
+      }
+    });
+  }, []);
+
+  const unmarkPopup = useCallback(() => {
+    popupRef.current?.classList?.remove("phone-code-dropdown-popup");
+    popupRef.current = null;
+  }, []);
 
   // Track the selected country by alpha-2 internally.
   // A ref mirrors state so the effect can read the latest value without
@@ -95,12 +134,12 @@ export function PhoneInput({
   const selectedAlpha2Ref = useRef(browserAlpha2);
 
   useEffect(() => {
-    if (!countriesList?.length) return;
+    if (!countryOptions.length) return;
 
     // If the current internal selection already produces the same dial code,
     // the phone code hasn't changed externally — keep the user's choice.
-    const currentCountry = countriesList.find(
-      (c) => (c.code_alpha_2 ?? String(c.id)) === selectedAlpha2Ref.current,
+    const currentCountry = countryOptions.find(
+      (c) => c.code_alpha_2 === selectedAlpha2Ref.current,
     );
     const currentPhone = currentCountry
       ? toPlusCode(
@@ -112,18 +151,18 @@ export function PhoneInput({
       return;
 
     // Phone code changed externally (or first load) — sync to first match.
-    const match = countriesList.find(
+    const match = countryOptions.find(
       (c) =>
         toPlusCode(c.country_phone_code_label ?? c.phone_code) ===
         effectiveCountryCode,
     );
     if (match) {
-      const newAlpha2 = match.code_alpha_2 ?? String(match.id);
+      const newAlpha2 = match.code_alpha_2;
       selectedAlpha2Ref.current = newAlpha2;
       setSelectedAlpha2(newAlpha2);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveCountryCode, countriesList]);
+  }, [effectiveCountryCode, countryOptions]);
 
   type CountryItemData = {
     value: string;
@@ -184,16 +223,19 @@ export function PhoneInput({
         dir="ltr"
         style={{ direction: "ltr", flexDirection: "row" }}
       >
-        <div style={{ width: 140, minWidth: 140 }}>
+        <div style={{ width: 140, minWidth: 140 }} className="phone-code-dropdown-wrapper">
           <SyncfusionSelect
+            cssClass="phone-code-select"
             value={selectedAlpha2}
             dataSource={countryOptions}
             itemTemplate={countryItemTemplate}
-            valueTemplate={countryValueTemplate}
+            valueTemplate={countryItemTemplate}
+            open={markPopupForScrollbar}
+            close={unmarkPopup}
             change={(e: { value?: string }) => {
               const alpha2 = (e as { value?: string })?.value ?? "";
-              const country = countriesList?.find(
-                (c) => (c.code_alpha_2 ?? String(c.id)) === alpha2,
+              const country = countryOptions.find(
+                (c) => c.code_alpha_2 === alpha2,
               );
               if (country) {
                 // Update ref immediately so the effect guard sees the new value

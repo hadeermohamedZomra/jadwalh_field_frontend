@@ -17,7 +17,7 @@ packages/hooks/dist/
 packages/ui/dist/
 packages/utils/dist/
 
-apps/react-app/.env
+
 apps/next-app/.env
 packages/api/.env
 packages/api/env
@@ -51,6 +51,7 @@ out/
 **/.env.*
 **/.env.local
 **/.env.*.local
+!apps/react-app/.env
 
 # Logs
 logs

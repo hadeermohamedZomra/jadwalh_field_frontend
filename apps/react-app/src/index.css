@@ -228,7 +228,8 @@ body[dir="ltr"] {
     background: #ffffff !important;
     color: #374151 !important;
     border-radius: 8px !important;
-    height: 36px !important;
+    width: 78px !important;
+    height: 34px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 16px !important;
@@ -485,6 +486,53 @@ body[dir="ltr"] {
     border-radius: 20px !important;
   }
 
+  /* Phone code dropdown: always show scrollbar in the country list */
+  .phone-code-select.e-popup .e-list-parent,
+  .phone-code-select.e-popup .e-content,
+  .e-popup.phone-code-select .e-list-parent,
+  .e-popup.phone-code-select .e-content,
+  .phone-code-dropdown-popup .e-list-parent,
+  .phone-code-dropdown-popup .e-content {
+    overflow-y: scroll !important;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar {
+    width: 8px;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-track,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar-track,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-track,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar-track,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-track,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-thumb,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-thumb,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-thumb,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 4px;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-thumb:hover,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb:hover,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-thumb:hover,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb:hover,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-thumb:hover,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+  }
+
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
     flex: 1 !important;
     min-width: 0 !important;
@@ -724,5 +772,27 @@ body[dir="ltr"] {
     height: 36px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
+  }
+
+  /* Unit price <details> dropdown - hide default marker */
+  .unit-price-details > summary {
+    list-style: none;
+  }
+  .unit-price-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Name (product/service) <details> dropdown - hide default marker */
+  .name-select-details > summary {
+    list-style: none;
+  }
+  .name-select-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* Allow dropdown to overflow outside the Add Service/Product modal content area.
+     Specificity (0,4,0) beats the inline <style> rule (0,3,0) that sets overflow-y:auto. */
+  .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
+    overflow: visible !important;
   }
 }

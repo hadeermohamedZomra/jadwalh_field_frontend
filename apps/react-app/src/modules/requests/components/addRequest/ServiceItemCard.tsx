@@ -1,0 +1,80 @@
+import { useIntl } from "react-intl";
+import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import { DropdownMenu } from "@jadwalh-field/ui";
+import type { ProductServiceItem } from "../types";
+
+export interface ServiceItemCardProps {
+  item: ProductServiceItem;
+  formatCurrency: (value: number) => string;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+export function ServiceItemCard({
+  item,
+  formatCurrency,
+  onEdit,
+  onDelete,
+}: ServiceItemCardProps) {
+  const { formatMessage } = useIntl();
+
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]">
+          {item.title}
+        </div>
+        <p className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[var(--color-text-secondary)]">
+          {item.description}
+        </p>
+        <div className="mt-2 text-[16px] leading-[24px] font-normal text-[var(--color-text-primary)]">
+          <span>
+            {item.qty} x {formatCurrency(item.unitPrice)} ={" "}
+          </span>
+          <span className="font-semibold">
+            {formatCurrency(item.qty * item.unitPrice)}
+          </span>
+        </div>
+      </div>
+      <div className="relative shrink-0">
+        <DropdownMenu
+          width={140}
+          trigger={
+            <button
+              type="button"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer"
+              aria-label={formatMessage({ id: "addRequest.addServiceProduct.close" })}
+            >
+              <HiOutlineEllipsisHorizontal className="h-5 w-5" />
+            </button>
+          }
+        >
+          {(close) => (
+            <>
+              <button
+                type="button"
+                className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                onClick={() => {
+                  onEdit();
+                  close();
+                }}
+              >
+                {formatMessage({ id: "addRequest.addServiceProduct.edit" })}
+              </button>
+              <button
+                type="button"
+                className="w-full text-start px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer"
+                onClick={() => {
+                  onDelete();
+                  close();
+                }}
+              >
+                {formatMessage({ id: "addRequest.addServiceProduct.delete" })}
+              </button>
+            </>
+          )}
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}

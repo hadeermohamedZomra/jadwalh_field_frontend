@@ -133,13 +133,14 @@ export default function CompanyProfile() {
         setError,
         keyPrefixesToStrip: ["company_profile.", "regional_settings."],
       });
-
       if (hasFieldErrors) {
-        document
-          .querySelector(
-            ".syncfusion-input-has-error, .syncfusion-select-has-error",
-          )
-          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => {
+          document
+            .querySelector(
+              ".syncfusion-input-has-error, .syncfusion-select-has-error",
+            )
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 100);
         return;
       }
 
@@ -186,11 +187,13 @@ export default function CompanyProfile() {
   };
 
   const scrollToFirstError = () => {
-    document
-      .querySelector(
-        ".syncfusion-input-has-error, .syncfusion-select-has-error",
-      )
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      document
+        .querySelector(
+          ".syncfusion-input-has-error, .syncfusion-select-has-error",
+        )
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
   };
 
   const submitHandler = useCallback(
