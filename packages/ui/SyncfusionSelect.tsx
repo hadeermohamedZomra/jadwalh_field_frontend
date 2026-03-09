@@ -41,6 +41,7 @@ export function SyncfusionSelect({
   error = false,
   id,
   label,
+  filterType = 'Contains',
   ...props
 }: SyncfusionSelectProps) {
   return (
@@ -52,6 +53,7 @@ export function SyncfusionSelect({
         placeholder={placeholder}
         dataSource={dataSource as any}
         fields={fields}
+        filterType={filterType}
       />
     </div>
   )
