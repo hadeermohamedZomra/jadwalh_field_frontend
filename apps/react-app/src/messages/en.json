@@ -329,7 +329,7 @@
     "addMember.workingHours": "Working hours",
     "addMember.workingHoursDesc": "Individual working hours are represented in the schedule, are used for finding time and indicating whether the user is available or unavailable. Working hours are also used as the team member's availability for online booking",
     "addMember.unavailable": "Unavailable",
-    "addMember.editSchedule": "Edit",
+    "addMember.editSchedule": "Edit schedule",
     "addMember.startTime": "Start time",
     "addMember.endTime": "End time",
     "addMember.permissions": "Permissions",

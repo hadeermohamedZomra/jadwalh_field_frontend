@@ -413,7 +413,7 @@
   "addMember.workingHours": "ساعات العمل",
   "addMember.workingHoursDesc": "تُعرض ساعات العمل الفردية في الجدول، وتُستخدم لإيجاد الأوقات المتاحة وتحديد ما إذا كان المستخدم متاحاً أم لا. كما تُستخدم كمواعيد توفر عضو الفريق للحجز عبر الإنترنت",
   "addMember.unavailable": "غير متاح",
-  "addMember.editSchedule": "تعديل",
+  "addMember.editSchedule": "تعديل الجدول",
   "addMember.startTime": "وقت البداية",
   "addMember.endTime": "وقت النهاية",
   "addMember.permissions": "الصلاحيات",
