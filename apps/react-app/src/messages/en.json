@@ -6,6 +6,7 @@
     "fileUpload.invalidType": "You have attached a file type that is not allowed",
     "fileUpload.uploadSuccess": "File(s) Successfully Uploaded",
     "fileUpload.uploadFailed": "Upload failed, please try again",
+    "common.noRecords": "No records found",
     "phoneInvalidFormat": "Phone number format is invalid",
     "emailInvalidFormat": "Please use a valid email",
     "app.title": "React App",

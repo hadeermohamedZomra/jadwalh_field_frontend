@@ -6,6 +6,7 @@
   "fileUpload.invalidType": "لقد أرفقت نوع ملف غير مسموح به",
   "fileUpload.uploadSuccess": "تم تحميل الملفات بنجاح",
   "fileUpload.uploadFailed": "فشل التحميل، يرجى المحاولة مجددًا",
+  "common.noRecords": "لا توجد بيانات",
   "app.title": "تطبيق React",
   "app.welcome": "مرحباً",
   "savedSuccessfully": "تم حفظ بنجاح",
