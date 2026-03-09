@@ -4,7 +4,7 @@ import { SyncfusionSelect, type SelectOption } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
 import { useCountries } from "@/services/auth-service";
 import { getBrowserDialCode, getBrowserRegion } from "@jadwalh-field/utils";
-import ReactCountryFlag from 'react-country-flag';
+import ReactCountryFlag from "react-country-flag";
 
 function toPlusCode(raw: string | number | null | undefined): string {
   const s = raw != null ? String(raw) : "";
@@ -40,7 +40,6 @@ export interface PhoneInputProps {
   /** Called when the number input receives focus (e.g. to clear field error). */
   onNumberFocus?: () => void;
 }
-
 
 /**
  * Phone input: country code dropdown + number field.
@@ -79,11 +78,11 @@ export function PhoneInput({
       countriesList?.map((c) => ({
         value: c.code_alpha_2 ?? String(c.id),
         text: `${toPlusCode(c.phone_code)} ${c.name}`,
-        code_alpha_2: c.code_alpha_2 ?? '',
+        code_alpha_2: c.code_alpha_2 ?? "",
         name: c.name,
         phone_code: c.phone_code,
       })) ?? [],
-    [countriesList]
+    [countriesList],
   );
 
   const effectiveCountryCode = countryCode?.trim() || getBrowserDialCode();
@@ -91,7 +90,7 @@ export function PhoneInput({
   // Track the selected country by alpha-2 internally.
   // A ref mirrors state so the effect can read the latest value without
   // adding it to deps (which would cause re-sync after every user selection).
-  const browserAlpha2 = getBrowserRegion('').toUpperCase();
+  const browserAlpha2 = getBrowserRegion("").toUpperCase();
   const [selectedAlpha2, setSelectedAlpha2] = useState<string>(browserAlpha2);
   const selectedAlpha2Ref = useRef(browserAlpha2);
 
@@ -101,34 +100,70 @@ export function PhoneInput({
     // If the current internal selection already produces the same dial code,
     // the phone code hasn't changed externally — keep the user's choice.
     const currentCountry = countriesList.find(
-      (c) => (c.code_alpha_2 ?? String(c.id)) === selectedAlpha2Ref.current
+      (c) => (c.code_alpha_2 ?? String(c.id)) === selectedAlpha2Ref.current,
     );
     const currentPhone = currentCountry
-      ? toPlusCode(currentCountry.country_phone_code_label ?? currentCountry.phone_code)
-      : '';
+      ? toPlusCode(
+          currentCountry.country_phone_code_label ?? currentCountry.phone_code,
+        )
+      : "";
 
-    if (currentPhone === effectiveCountryCode && selectedAlpha2Ref.current) return;
+    if (currentPhone === effectiveCountryCode && selectedAlpha2Ref.current)
+      return;
 
     // Phone code changed externally (or first load) — sync to first match.
     const match = countriesList.find(
-      (c) => toPlusCode(c.country_phone_code_label ?? c.phone_code) === effectiveCountryCode
+      (c) =>
+        toPlusCode(c.country_phone_code_label ?? c.phone_code) ===
+        effectiveCountryCode,
     );
     if (match) {
       const newAlpha2 = match.code_alpha_2 ?? String(match.id);
       selectedAlpha2Ref.current = newAlpha2;
       setSelectedAlpha2(newAlpha2);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveCountryCode, countriesList]);
 
   const countryItemTemplate = useCallback(
-    (data: { value: string; text: string; code_alpha_2: string; name: string; phone_code: string }) => (
-      <div className="flex items-center gap-2 mt-2 ml-1 min-w-0">
-        <ReactCountryFlag countryCode={data.code_alpha_2 || 'XX'} svg style={{ width: '1.25em', height: '1em', flexShrink: 0 }} />
-        <span className="text-sm leading-none truncate">{data.text}</span>
-      </div>
-    ),
-    []
+    (data: {
+      value: string;
+      text: string;
+      code_alpha_2: string;
+      name: string;
+      phone_code: string;
+      country_phone_code_label?: string;
+    }) => {
+      const dial = toPlusCode(data.country_phone_code_label ?? data.phone_code);
+      const specialFlagSrc =
+        dial === "+590"
+          ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Guadeloupe_(UPLG).svg"
+          : dial === "+594"
+            ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_French_Guiana.svg"
+            : dial === "+262"
+              ? "https://commons.wikimedia.org/wiki/Special:FilePath/Unofficial_flag_of_Reunion_(MLK).svg"
+              : null;
+      const flagCode = data.code_alpha_2 || "XX";
+      return (
+        <div className="flex items-center gap-2 mt-2 ml-1 min-w-0">
+          {specialFlagSrc ? (
+            <img
+              src={specialFlagSrc}
+              alt={data.name}
+              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+            />
+          ) : (
+            <ReactCountryFlag
+              countryCode={flagCode}
+              svg
+              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+            />
+          )}
+          <span className="text-sm leading-none truncate">{data.text}</span>
+        </div>
+      );
+    },
+    [],
   );
 
   return (
@@ -147,14 +182,20 @@ export function PhoneInput({
             itemTemplate={countryItemTemplate}
             valueTemplate={countryItemTemplate}
             change={(e: { value?: string }) => {
-              const alpha2 = (e as { value?: string })?.value ?? '';
-              const country = countriesList?.find((c) => (c.code_alpha_2 ?? String(c.id)) === alpha2);
+              const alpha2 = (e as { value?: string })?.value ?? "";
+              const country = countriesList?.find(
+                (c) => (c.code_alpha_2 ?? String(c.id)) === alpha2,
+              );
               if (country) {
                 // Update ref immediately so the effect guard sees the new value
                 // before the next re-render.
                 selectedAlpha2Ref.current = alpha2;
                 setSelectedAlpha2(alpha2);
-                onCountryCodeChange(toPlusCode(country.country_phone_code_label ?? country.phone_code));
+                onCountryCodeChange(
+                  toPlusCode(
+                    country.country_phone_code_label ?? country.phone_code,
+                  ),
+                );
               }
             }}
             placeholder=""

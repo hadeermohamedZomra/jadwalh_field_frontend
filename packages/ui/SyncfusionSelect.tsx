@@ -1,3 +1,4 @@
+import React from 'react'
 import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { DropDownListModel } from '@syncfusion/ej2-dropdowns'
 import { useIntl } from 'react-intl'

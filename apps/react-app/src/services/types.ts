@@ -278,8 +278,8 @@ export interface EditTeamMemberDto {
   first_name: string
   last_name: string
   email: string
-  phone_code: string
-  phone_number: string
+  phone_country_code: string
+  phone_national_number: string
   role: string
   street_1: string
   city: string
