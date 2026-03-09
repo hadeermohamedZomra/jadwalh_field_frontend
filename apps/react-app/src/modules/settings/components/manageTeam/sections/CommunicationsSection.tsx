@@ -24,7 +24,7 @@ export function CommunicationsSection() {
         <div className="px-6 py-4 flex flex-col gap-5">
             {/* Email Subscriptions */}
             <div>
-                <h3 className="text-sm text-[#111827] mb-3">
+                <h3 className="text-sm text-foreground mb-3">
                     {formatMessage({ id: "addMember.emailSubscriptions" })}
                 </h3>
                 <div>
@@ -38,7 +38,7 @@ export function CommunicationsSection() {
                         label={formatMessage({ id: "addMember.surveys" })}
                         enableRtl={isRTL}
                     />
-                    <p className="text-xs text-[#6B7280] mt-1 ms-6">
+                    <p className="text-xs text-label mt-1 ms-6">
                         {formatMessage({ id: "addMember.surveysDesc" })}
                     </p>
                 </div>
@@ -46,10 +46,10 @@ export function CommunicationsSection() {
 
             {/* Invitation Language */}
             <div className="border-t border-[#E5E7EB] pt-4">
-                <h3 className="text-sm text-[#111827] mb-1">
+                <h3 className="text-sm text-foreground mb-1">
                     {formatMessage({ id: "addMember.invitationLanguage" })}
                 </h3>
-                <p className="text-xs text-[#6B7280] mb-3">
+                <p className="text-xs text-label mb-3">
                     {formatMessage({
                         id: "addMember.invitationLanguageDesc",
                     })}
@@ -73,7 +73,7 @@ export function CommunicationsSection() {
                                     change={() => setLanguage(option.value)}
                                 />
                             </div>
-                            <span className="text-sm text-[#111827]">
+                            <span className="text-sm text-foreground">
                                 {option.label}
                             </span>
                         </label>
