@@ -89,9 +89,9 @@ export function PermissionsSection() {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-sm text-[#111827]">{option.label}</span>
+                <span className="text-sm text-foreground">{option.label}</span>
                 {ROLE_DESC_IDS[option.value] && (
-                  <span className="text-xs text-[#6B7280] mt-0.5">
+                  <span className="text-xs text-label mt-0.5">
                     {formatMessage({
                       id: ROLE_DESC_IDS[option.value],
                     })}
