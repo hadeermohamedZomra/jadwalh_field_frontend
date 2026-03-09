@@ -40,7 +40,7 @@ export function PermissionsSection() {
   }, [roleOptions.length, permissionLevel, setValue]);
 
   return (
-    <div className="p-4 flex flex-col gap-4">
+    <div className="px-6 py-4 flex flex-col gap-4">
       {/* Reassign Invoice Reminders */}
       <div>
         <SyncfusionCheckbox

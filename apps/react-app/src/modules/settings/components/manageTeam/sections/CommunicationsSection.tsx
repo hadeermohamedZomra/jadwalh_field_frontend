@@ -21,7 +21,7 @@ export function CommunicationsSection() {
         setValue("invitation_language", value, { shouldDirty: true });
 
     return (
-        <div className="p-4 flex flex-col gap-5">
+        <div className="px-6 py-4 flex flex-col gap-5">
             {/* Email Subscriptions */}
             <div>
                 <h3 className="text-sm text-[#111827] mb-3">

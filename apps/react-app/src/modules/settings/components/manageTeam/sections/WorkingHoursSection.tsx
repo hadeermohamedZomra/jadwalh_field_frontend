@@ -20,7 +20,7 @@ export function WorkingHoursSection({
 
     return (
         <>
-            <div className="flex items-start justify-between pt-6 px-5 border-t-[0.5px] border-[#3C3C434A]/29 gap-6">
+            <div className="flex items-start justify-between pt-6 px-6 border-t-[0.5px] border-[#3C3C434A]/29 gap-6">
                 <div className="flex flex-col gap-4">
                     <h2 className="text-sm font-medium text-[#111827]">
                         {formatMessage({ id: "addMember.workingHours" })}
@@ -38,7 +38,7 @@ export function WorkingHoursSection({
                 </button>
             </div>
 
-            <div className="px-5 py-2 flex flex-col gap-4">
+            <div className="px-6 py-2 flex flex-col gap-4">
                 <div>
                     {DAY_KEYS.map((dayKey, index) => (
                         <div

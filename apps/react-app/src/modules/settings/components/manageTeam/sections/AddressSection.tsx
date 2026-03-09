@@ -35,13 +35,13 @@ export function AddressSection() {
 
   return (
     <>
-      <div className="flex items-center px-4 gap-4">
+      <div className="flex items-center px-6 gap-4">
         <h2 className="text-lg text-[#111827]">
           {formatMessage({ id: "addMember.address" })}
         </h2>
       </div>
 
-      <div className="p-4 flex flex-col gap-5">
+      <div className="px-6 py-4 flex flex-col gap-5">
         {/* Street 1 */}
         <div>
           {renderField(
