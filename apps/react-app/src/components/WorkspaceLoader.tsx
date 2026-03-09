@@ -8,7 +8,7 @@ const PROGRESS_DURATION_MS = 3000
 /** How long to animate from current progress to 100% when provisioning is ready. */
 const COMPLETE_ANIMATION_MS = 300
 /** How long to show 100% before calling onComplete (redirect). */
-const COMPLETE_HOLD_MS = 250
+const COMPLETE_HOLD_MS = 500
 
 export interface WorkspaceLoaderProps {
   /** When true, progress animates to 100% then onComplete is called. */
