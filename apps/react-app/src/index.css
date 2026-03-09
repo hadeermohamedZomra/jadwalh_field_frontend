@@ -697,6 +697,12 @@ body[dir="ltr"] {
     box-shadow: none !important;
   }
 
+  
+.syncfusion-btn-wrapper .e-btn.e-outline,
+.syncfusion-btn-wrapper .e-css.e-btn.e-outline {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+}
   /* Modal save button (AddContact, etc.) */
   .contact-save-button {
     background-color: #000 !important;
