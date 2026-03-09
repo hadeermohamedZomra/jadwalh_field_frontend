@@ -67,7 +67,7 @@ export function PermissionsSection() {
             id: "addMember.presetPermissionLevels",
           })}
         </h3>
-        <p className="text-xs text-[#6B7280] mb-4">
+        <p className="text-xs text-label mb-4">
           {formatMessage({
             id: "addMember.presetPermissionHint",
           })}
