@@ -5,7 +5,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useMutation } from '@tanstack/react-query'
 import { ErrorMessage } from '@hookform/error-message'
 import { Link } from 'react-router-dom'
-import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage } from '@jadwalh-field/ui'
+import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage, mapCountriesToPhoneOptions } from '@jadwalh-field/ui'
 import type { SignInInputs } from '../../../services/types'
 import { getBrowserDialCode } from '@jadwalh-field/utils'
 import { authService, useCountries } from '../../../services/auth-service'
@@ -38,11 +38,7 @@ export function RegisterPersonalInfo() {
     return <Navigate to={route} replace />
   }
   const { data: countriesList } = useCountries()
-  const countryOptions =
-    countriesList?.map((c) => ({
-      value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
-      text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
-    })) ?? []
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? [])
 
   const methods = useForm<SignInInputs & { phone_code?: string; phone_number?: string }>({
     mode: 'onChange',
@@ -217,6 +213,7 @@ export function RegisterPersonalInfo() {
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ''}
                       onPhoneNumberChange={numberField.onChange}
+                      countryOptions={phoneCountryOptions}
                       numberPlaceholder={formatMessage({ id: 'auth.mobileNumber' })}
                       onNumberFocus={() => clearErrors('phone_number')}
                       error={!!errors.phone_number}

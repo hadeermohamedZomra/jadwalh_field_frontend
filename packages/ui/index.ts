@@ -1,6 +1,9 @@
 // Export shared UI components
 export { SyncfusionInput } from './SyncfusionInput'
+export { SyncfusionDatePicker } from './SyncfusionDatePicker'
+export { SyncfusionTimePicker } from './SyncfusionTimePicker'
 export { SyncfusionSelect } from './SyncfusionSelect'
+export { SearchableSelect } from './SearchableSelect'
 export { Modal } from './Modal'
 export { DeleteConfirmationModal } from './DeleteConfirmationModal'
 export type { DeleteConfirmationModalProps } from './DeleteConfirmationModal'
@@ -15,9 +18,16 @@ export { SyncfusionPillRadio } from './SyncfusionPillRadio'
 export { SyncfusionCheckbox } from './SyncfusionCheckbox'
 export { SyncfusionPillCheckbox } from './SyncfusionPillCheckbox'
 export type { SelectOption } from './SyncfusionSelect'
+export type {
+  SearchableSelectOption,
+  SearchableSelectGroup,
+  SearchableSelectProps,
+} from './SearchableSelect'
 export type { ChipRadioOption, SyncfusionChipRadioProps } from './SyncfusionChipRadio'
 export type { SyncfusionPillRadioProps } from './SyncfusionPillRadio'
 export type { SyncfusionCheckboxProps } from './SyncfusionCheckbox'
+export type { SyncfusionDatePickerProps } from './SyncfusionDatePicker'
+export type { SyncfusionTimePickerProps } from './SyncfusionTimePicker'
 export type { SyncfusionPillCheckboxProps } from './SyncfusionPillCheckbox'
 export { StatsCard } from './StatsCard'
 export { StatusMetricCard } from './StatusMetricCard'
@@ -45,7 +55,11 @@ export { Tabs } from './Tabs'
 export type { TabsProps, TabItem } from './Tabs'
 export type { SyncfusionButtonVariant } from './SyncfusionButton'
 export type { SyncfusionOtpInputProps } from './SyncfusionOtpInput'
-export type { PhoneInputProps } from './PhoneInput'
+export type {
+  PhoneInputProps,
+  PhoneInputCountryOption,
+} from './PhoneInput'
+export { mapCountriesToPhoneOptions } from './PhoneInput'
 export type { FormLabelProps } from './FormLabel'
 export type { FieldErrorMessageProps } from './FieldErrorMessage'
 export type { DropdownMenuProps } from './DropdownMenu'

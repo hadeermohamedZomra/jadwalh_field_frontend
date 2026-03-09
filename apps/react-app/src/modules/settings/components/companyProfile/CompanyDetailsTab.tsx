@@ -9,8 +9,10 @@ import {
   FieldErrorMessage,
   PhoneInput,
   SyncfusionButton,
+  mapCountriesToPhoneOptions,
 } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
+import { useCountries } from "@/services/auth-service";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useMediaQuery } from "usehooks-ts";
 import { settingsService } from "@/services/settings-service";
@@ -30,6 +32,8 @@ export function CompanyDetailsTab({
 }: CompanyDetailsTabProps) {
   const { formatMessage } = useIntl();
   const isMobile = useMediaQuery("(max-width: 1000px)");
+  const { data: countriesList } = useCountries();
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
 
   const {
@@ -204,6 +208,7 @@ export function CompanyDetailsTab({
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ""}
                       onPhoneNumberChange={numberField.onChange}
+                      countryOptions={phoneCountryOptions}
                       numberPlaceholder={formatMessage({
                         id: "settings.phoneNumberPlaceholder",
                       })}

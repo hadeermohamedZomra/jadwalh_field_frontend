@@ -4,8 +4,8 @@ import { useIntl } from 'react-intl'
 import { useDispatch } from 'react-redux'
 import { useMutation } from '@tanstack/react-query'
 import { ErrorMessage } from '@hookform/error-message'
-import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage } from '@jadwalh-field/ui'
-import { authService } from '../../services/auth-service'
+import { SyncfusionButton, SyncfusionInput, PhoneInput, FieldErrorMessage, mapCountriesToPhoneOptions } from '@jadwalh-field/ui'
+import { authService, useCountries } from '../../services/auth-service'
 import { setAuth } from '../../store/auth.slice'
 
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -23,6 +23,8 @@ export function AcceptInvitation() {
   const { formatMessage } = useIntl()
   const dispatch = useDispatch()
   const [searchParams] = useSearchParams()
+  const { data: countriesList } = useCountries()
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? [])
 
   const tenant = searchParams.get('tenant') ?? ''
   const token = searchParams.get('token') ?? ''
@@ -145,6 +147,7 @@ export function AcceptInvitation() {
                       onCountryCodeChange={codeField.onChange}
                       phoneNumber={numberField.value ?? ''}
                       onPhoneNumberChange={numberField.onChange}
+                      countryOptions={phoneCountryOptions}
                       numberPlaceholder={formatMessage({ id: 'auth.mobileNumber' })}
                       onNumberFocus={() => clearErrors('phone_number')}
                       error={!!errors.phone_number}
