@@ -107,7 +107,7 @@ export function EditScheduleModal({
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title={formatMessage({ id: "addMember.editSchedule" })}
+            title={formatMessage({ id: "addMember.editScheduleTitle" })}
             maxWidth="564px"
             className="schedule-modal"
             buttons={[
