@@ -1,7 +1,8 @@
 import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { DropDownListModel } from '@syncfusion/ej2-dropdowns'
+import { useIntl } from 'react-intl'
 import { FormLabel } from './FormLabel'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 export interface SelectOption {
   value: string | number
@@ -28,9 +29,20 @@ interface SyncfusionSelectProps extends Omit<DropDownListModel, 'value' | 'place
   fullScreenMode?: boolean
 }
 
+const noRecordsCenteredStyle: CSSProperties = {
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  padding: '8px 12px',
+  minHeight: 40,
+  width: '100%',
+  boxSizing: 'border-box',
+}
+
 /**
  * Syncfusion Select styled with Tailwind: same as input, 38px height, 8px radius.
  * Uses Syncfusion's built-in dropdown arrow. Overrides in app CSS via .syncfusion-select-wrapper.
+ * "No records" message is localized via react-intl (id: common.noRecords) and centered in the dropdown.
  */
 export function SyncfusionSelect({
   className = '',
@@ -44,6 +56,11 @@ export function SyncfusionSelect({
   filterType = 'Contains',
   ...props
 }: SyncfusionSelectProps) {
+  const intl = useIntl()
+  const noRecordsMessage = intl.formatMessage(
+    { id: 'common.noRecords', defaultMessage: 'No records found' },
+  )
+
   return (
     <div className={`syncfusion-select-wrapper w-full ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
@@ -54,6 +71,9 @@ export function SyncfusionSelect({
         dataSource={dataSource as any}
         fields={fields}
         filterType={filterType}
+        noRecordsTemplate={() => (
+          <div style={noRecordsCenteredStyle}>{noRecordsMessage}</div>
+        )}
       />
     </div>
   )
