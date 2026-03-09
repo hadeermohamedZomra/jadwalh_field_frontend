@@ -135,9 +135,9 @@ export function EditScheduleModal({
                     return (
                         <div
                             key={dayKey}
-                            className="flex-col md:flex-row items-end justify-between w-full min-h-[64px]"
+                            className="flex flex-row items-center justify-between w-full min-h-[64px]"
                         >
-                            <div className="flex items-center gap-4 pb-[10px]">
+                            <div className="flex items-center gap-4">
                                 <SwitchComponent
                                     id={`schedule-switch-${dayKey}`}
                                     onChange={(e: any) => {
