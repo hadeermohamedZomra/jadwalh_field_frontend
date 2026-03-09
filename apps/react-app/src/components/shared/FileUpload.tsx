@@ -415,23 +415,30 @@ export function FileUpload({
       <div className="border border-dashed border-[#D1D5DB] rounded-lg overflow-hidden">
         {/* Drop zone */}
         <div
-          className={`px-4 py-6 flex items-center justify-center gap-3 transition-colors ${
+          className={`px-4 py-6 flex flex-col items-center justify-center gap-2 transition-colors ${
             isDragging ? 'bg-indigo-50' : 'bg-white'
           }`}
           onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
         >
-          <button
-            type="button"
-            onClick={() => inputRef.current?.click()}
-            className="w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
-          >
-            {intl.formatMessage({ id: 'fileUpload.browse' })}
-          </button>
-          <span className="text-sm text-[#9CA3AF]">
-            {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+            >
+              {intl.formatMessage({ id: 'fileUpload.browse' })}
+            </button>
+            <span className="text-sm text-[#9CA3AF]">
+              {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
+            </span>
+          </div>
+          {feedback && feedback.kind === 'error' && (
+            <p className="text-xs text-red-500">
+              {feedback.text}
+            </p>
+          )}
           <input
             ref={inputRef}
             type="file"
@@ -441,13 +448,6 @@ export function FileUpload({
             onChange={handleFileChange}
           />
         </div>
-
-        {/* Validation error feedback */}
-        {feedback && feedback.kind === 'error' && (
-          <div className="px-4 py-2 text-xs border-t border-[#E5E7EB] text-red-500">
-            {feedback.text}
-          </div>
-        )}
 
         {/* Confirmed + uploading items from value */}
         {value.map((item, index) => {
