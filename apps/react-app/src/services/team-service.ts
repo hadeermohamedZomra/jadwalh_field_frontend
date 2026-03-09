@@ -75,6 +75,11 @@ export const teamService = {
     return data;
   },
 
+  async activateUser(id: number) {
+    const { data } = await instance.put(`${usersUrl()}/${id}/activate`);
+    return data;
+  },
+
   async resendInvitation(id: number) {
     const { data } = await instance.post(`${usersUrl()}/${id}/resend-invitation`, { user: id });
     return data;
@@ -156,13 +161,29 @@ export function useDeactivateUser(onSuccess?: () => void) {
   });
 }
 
+export function useActivateUser(onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => teamService.activateUser(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "settings.userActivated" }));
+      queryClient.invalidateQueries({ queryKey: ["team-members"] });
+      onSuccess?.();
+    },
+  });
+}
+
 export function useResendInvitation(onSuccess?: () => void) {
   const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number) => teamService.resendInvitation(id),
     onSuccess: () => {
       toast.success(formatMessage({ id: "settings.invitationSent" }));
+      queryClient.invalidateQueries({ queryKey: ["team-members"] });
       onSuccess?.();
     },
   });
