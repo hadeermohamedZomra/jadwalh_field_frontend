@@ -1,5 +1,7 @@
-.schedule-modal .e-dlg-content {
+.e-dialog.custom-modal-dialog.schedule-modal .e-dlg-content {
     max-height: none !important;
+    overflow: visible !important;
+    padding: 20px 24px 0px !important;
 }
 
 .e-dialog.custom-modal-dialog.schedule-modal .e-dlg-footer-content,
