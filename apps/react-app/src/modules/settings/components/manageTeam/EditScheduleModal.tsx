@@ -155,7 +155,7 @@ export function EditScheduleModal({
                                 />
                                 <label
                                     htmlFor={`schedule-switch-${dayKey}`}
-                                    className="text-sm text-label w-[60px]"
+                                    className="text-sm text-label w-[85px]"
                                 >
                                     {dayLabels[dayKey] ?? dayKey}
                                 </label>
