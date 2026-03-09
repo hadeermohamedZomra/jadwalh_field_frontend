@@ -50,8 +50,8 @@ export const teamService = {
     formData.append("first_name", dto.first_name);
     formData.append("last_name", dto.last_name);
     formData.append("email", dto.email);
-    formData.append("phone_code", dto.phone_code);
-    formData.append("phone_number", dto.phone_number);
+    formData.append("phone_country_code", dto.phone_country_code);
+    formData.append("phone_national_number", dto.phone_national_number);
     formData.append("role", dto.role);
     formData.append("street_1", dto.street_1);
     formData.append("city", dto.city);
@@ -72,6 +72,11 @@ export const teamService = {
 
   async deactivateUser(id: number) {
     const { data } = await instance.put(`${usersUrl()}/${id}/deactivate`);
+    return data;
+  },
+
+  async activateUser(id: number) {
+    const { data } = await instance.put(`${usersUrl()}/${id}/activate`);
     return data;
   },
 
@@ -156,13 +161,29 @@ export function useDeactivateUser(onSuccess?: () => void) {
   });
 }
 
+export function useActivateUser(onSuccess?: () => void) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => teamService.activateUser(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "settings.userActivated" }));
+      queryClient.invalidateQueries({ queryKey: ["team-members"] });
+      onSuccess?.();
+    },
+  });
+}
+
 export function useResendInvitation(onSuccess?: () => void) {
   const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number) => teamService.resendInvitation(id),
     onSuccess: () => {
       toast.success(formatMessage({ id: "settings.invitationSent" }));
+      queryClient.invalidateQueries({ queryKey: ["team-members"] });
       onSuccess?.();
     },
   });

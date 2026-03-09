@@ -1,7 +1,7 @@
 import { useIntl } from "react-intl";
 import { FiMoreHorizontal } from "react-icons/fi";
 import { DropdownMenu } from "@jadwalh-field/ui";
-import { useDeactivateUser, useResendInvitation } from "@/services/team-service";
+import { useDeactivateUser, useActivateUser, useResendInvitation } from "@/services/team-service";
 import type { TeamMember } from "../../types";
 
 interface ActionMenuProps {
@@ -13,19 +13,26 @@ export default function ActionMenu({ member }: ActionMenuProps) {
     const isRTL = locale === "ar";
 
     const deactivateMutation = useDeactivateUser();
+    const activateMutation = useActivateUser();
     const resendMutation = useResendInvitation();
 
     const isActive = member.status_key === 1;
     const isInactive = member.status_key === 0;
-    const isPending = !isActive && !isInactive;
+    const isPending = member.status_key === 2;
 
     const handleDeactivate = (close: () => void) => {
         deactivateMutation.mutate(member.id, { onSettled: close });
     };
 
+    const handleActivate = (close: () => void) => {
+        activateMutation.mutate(member.id, { onSettled: close });
+    };
+
     const handleResendInvitation = (close: () => void) => {
         resendMutation.mutate(member.id, { onSettled: close });
     };
+
+    const hasAction = isActive || isInactive || isPending;
 
     return (
         <DropdownMenu
@@ -33,9 +40,9 @@ export default function ActionMenu({ member }: ActionMenuProps) {
             isRTL={isRTL}
             trigger={
                 <button
-                    className={`p-1 hover:bg-gray-100 rounded ${isPending ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
+                    className={`p-1 hover:bg-gray-100 rounded ${hasAction ? "cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
                     aria-label="More actions"
-                    disabled={isPending}
+                    disabled={!hasAction}
                 >
                     <FiMoreHorizontal size={16} className="text-gray-600" />
                 </button>
@@ -53,6 +60,15 @@ export default function ActionMenu({ member }: ActionMenuProps) {
                         </button>
                     )}
                     {isInactive && (
+                        <button
+                            onClick={() => handleActivate(close)}
+                            disabled={activateMutation.isPending}
+                            className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50"
+                        >
+                            {formatMessage({ id: "settings.activateUser" })}
+                        </button>
+                    )}
+                    {isPending && (
                         <button
                             onClick={() => handleResendInvitation(close)}
                             disabled={resendMutation.isPending}
