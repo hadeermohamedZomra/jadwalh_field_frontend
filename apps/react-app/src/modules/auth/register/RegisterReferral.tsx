@@ -60,6 +60,7 @@ export function RegisterReferral() {
   const registration = useSelector(getRegistration);
   const enumsData = useSelector(getEnumsData);
   const [showLoader, setShowLoader] = useState(false);
+  const [provisioningReady, setProvisioningReady] = useState(false);
   const pollAttempts = useRef(0);
   const pollFailCount = useRef(0);
   const showLoaderPage = new URLSearchParams(window.location.search).get(
@@ -144,8 +145,7 @@ export function RegisterReferral() {
         const result = await authService.checkProvisioningStatus();
         if (cancelled) return;
         if (result.provisioning_status === PROVISIONING_STATUS_READY) {
-          dispatch(resetRegistration());
-          navigate("/", { replace: true });
+          setProvisioningReady(true);
           return;
         }
       } catch {
@@ -181,7 +181,15 @@ export function RegisterReferral() {
   }, [showLoader, dispatch, navigate, formatMessage]);
 
   if (showLoader || showLoaderPage === "true") {
-    return <WorkspaceLoader />;
+    return (
+      <WorkspaceLoader
+        provisioningReady={provisioningReady}
+        onComplete={() => {
+          dispatch(resetRegistration());
+          navigate("/", { replace: true });
+        }}
+      />
+    );
   }
 
   return (
