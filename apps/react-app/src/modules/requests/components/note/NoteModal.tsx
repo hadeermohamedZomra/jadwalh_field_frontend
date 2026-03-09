@@ -240,7 +240,7 @@ export function NoteModal({
             </div>
 
             {/* Footer */}
-            <div className="flex justify-end gap-3 pt-4 mt-2">
+            <div className="flex justify-end gap-3">
               <button type="button" onClick={onClose} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none">
                 {cancelLabel}
               </button>
