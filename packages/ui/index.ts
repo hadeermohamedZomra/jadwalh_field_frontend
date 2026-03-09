@@ -55,7 +55,11 @@ export { Tabs } from './Tabs'
 export type { TabsProps, TabItem } from './Tabs'
 export type { SyncfusionButtonVariant } from './SyncfusionButton'
 export type { SyncfusionOtpInputProps } from './SyncfusionOtpInput'
-export type { PhoneInputProps } from './PhoneInput'
+export type {
+  PhoneInputProps,
+  PhoneInputCountryOption,
+} from './PhoneInput'
+export { mapCountriesToPhoneOptions } from './PhoneInput'
 export type { FormLabelProps } from './FormLabel'
 export type { FieldErrorMessageProps } from './FieldErrorMessage'
 export type { DropdownMenuProps } from './DropdownMenu'

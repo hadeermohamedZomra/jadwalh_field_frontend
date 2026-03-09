@@ -1,9 +1,10 @@
 import { useIntl } from 'react-intl'
 import { Controller, useFormContext } from 'react-hook-form'
 import { ErrorMessage } from '@hookform/error-message'
-import { FieldErrorMessage, PhoneInput, SyncfusionInput, SyncfusionSelect } from '@jadwalh-field/ui'
+import { FieldErrorMessage, PhoneInput, SyncfusionInput, SyncfusionSelect, mapCountriesToPhoneOptions } from '@jadwalh-field/ui'
 import { FORM_REGEX_VALIDATORS } from '@/constants/FormConstants'
 import { getBrowserDialCode } from '@jadwalh-field/utils'
+import { useCountries } from '@/services/auth-service'
 import type { LeadSourceApi } from '@/services/types'
 import type { ClientFormData } from '../../../types'
 import { syncfusionChangeHandler } from '../utils/form'
@@ -30,6 +31,8 @@ export function CommunicationSection({
   showCommunicationSettingsLink = true,
 }: CommunicationSectionProps) {
   const { formatMessage } = useIntl()
+  const { data: countriesList } = useCountries()
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? [])
   const {
     control,
     clearErrors,
@@ -79,6 +82,7 @@ export function CommunicationSection({
                     onCountryCodeChange={codeField.onChange}
                     phoneNumber={numberField.value ?? ''}
                     onPhoneNumberChange={numberField.onChange}
+                    countryOptions={phoneCountryOptions}
                     numberPlaceholder={formatMessage({ id: 'addClient.phoneNumberPlaceholder' })}
                     onNumberFocus={() => clearErrors('phone_national_number')}
                     error={!!errors.phone_national_number || !!errors.phone_country_code}

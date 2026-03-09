@@ -8,6 +8,7 @@ import {
   FieldErrorMessage,
   PhoneInput,
   Modal,
+  mapCountriesToPhoneOptions,
 } from "@jadwalh-field/ui";
 import { useCountries } from "@/services/auth-service";
 import {
@@ -115,11 +116,9 @@ export function AddMemberForm() {
     (opt: { value: string }) => opt.value !== "1",
   ).length;
   const { data: countriesList } = useCountries();
-  const countryOptions =
-    countriesList?.map((c) => ({
-      value: toPlusCode(c.country_phone_code_label ?? c.phone_code),
-      text: `${c.name} (${toPlusCode(c.country_phone_code_label ?? c.phone_code)})`,
-    })) ?? [];
+  const phoneCountryOptions = mapCountriesToPhoneOptions(
+    countriesList ?? [],
+  );
 
   const isOwner = memberData?.role_key === 1;
   const isInactive = (memberData?.status_key ?? 1) === 0;
@@ -553,11 +552,7 @@ export function AddMemberForm() {
                             onCountryCodeChange={codeField.onChange}
                             phoneNumber={numberField.value ?? ""}
                             onPhoneNumberChange={numberField.onChange}
-                            countryOptions={
-                              countryOptions.length > 0
-                                ? countryOptions
-                                : undefined
-                            }
+                            countryOptions={phoneCountryOptions}
                             numberPlaceholder={formatMessage({
                               id: "addMember.phoneNumberPlaceholder",
                             })}
