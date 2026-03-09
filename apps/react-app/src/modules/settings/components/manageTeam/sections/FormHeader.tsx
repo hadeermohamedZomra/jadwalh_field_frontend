@@ -121,6 +121,7 @@ export function FormHeader({
                                 variant="primary"
                                 onClick={onSave}
                                 disabled={isScheduleModalOpen || isSaving}
+                                style={{ height: "34px" }}
                             >
                                 {isSaving
                                     ? formatMessage({ id: "loading" })
