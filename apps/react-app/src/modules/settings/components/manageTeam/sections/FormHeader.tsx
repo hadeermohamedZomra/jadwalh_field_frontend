@@ -6,6 +6,7 @@ interface FormHeaderProps {
     isEditMode: boolean;
     isOwner: boolean;
     isInactive: boolean;
+    isPending: boolean;
     isMobile: boolean;
     isSaving: boolean;
     isScheduleModalOpen: boolean;
@@ -13,6 +14,7 @@ interface FormHeaderProps {
     onSave: () => void;
     onSaveAndCreate?: () => void;
     onDeactivate: () => void;
+    onActivate?: () => void;
     onResendInvitation?: () => void;
 }
 
@@ -20,6 +22,7 @@ export function FormHeader({
     isEditMode,
     isOwner,
     isInactive,
+    isPending,
     isMobile,
     isSaving,
     isScheduleModalOpen,
@@ -27,6 +30,7 @@ export function FormHeader({
     onSave,
     onSaveAndCreate,
     onDeactivate,
+    onActivate,
     onResendInvitation,
 }: FormHeaderProps) {
     const { formatMessage, locale } = useIntl();
@@ -57,7 +61,17 @@ export function FormHeader({
                 <div className="flex gap-2 w-full md:w-auto">
                     {isEditMode ? (
                         <>
-                            {!isOwner && isInactive && (
+                            {!isOwner && isInactive && onActivate && (
+                                <SyncfusionButton
+                                    variant="outline"
+                                    onClick={onActivate}
+                                >
+                                    {formatMessage({
+                                        id: "settings.activateUser",
+                                    })}
+                                </SyncfusionButton>
+                            )}
+                            {!isOwner && isPending && onResendInvitation && (
                                 <SyncfusionButton
                                     variant="outline"
                                     onClick={onResendInvitation}
@@ -67,7 +81,7 @@ export function FormHeader({
                                     })}
                                 </SyncfusionButton>
                             )}
-                            {!isOwner && !isInactive && (
+                            {!isOwner && !isInactive && !isPending && (
                                 <SyncfusionButton
                                     variant="outline"
                                     onClick={onDeactivate}
