@@ -55,14 +55,14 @@ export function PermissionsSection() {
           })}
           enableRtl={isRTL}
         />
-        <p className="text-sm text-[#374151] mt-1 ms-6">
+        <p className="text-xs text-label mt-1 ms-6">
           {formatMessage({ id: "addMember.permissionsDesc" })}
         </p>
       </div>
 
       {/* Preset Permission Levels */}
       <div className="border-t border-[#E5E7EB] pt-4">
-        <h3 className="text-sm text-[#111827] mb-1">
+        <h3 className="text-sm text-foreground mb-1">
           {formatMessage({
             id: "addMember.presetPermissionLevels",
           })}
