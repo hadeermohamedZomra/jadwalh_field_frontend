@@ -27,21 +27,32 @@ export default function TeamManagementList() {
 
   const teamMembers: TeamMember[] = data?.data ?? [];
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+
   const nameTemplate = (props: any) => (
     <div
       className="cursor-pointer"
-      onClick={() => navigate(`/settings/manage-team/${props.id}/edit`)}
+      onClick={() => {
+        scrollToTop();
+        navigate(`/settings/manage-team/${props.id}/edit`);
+      }}
     >
-      <div>{props.full_name}</div>
-      <div>{props.role_value}</div>
-    </div>
-  );
+        <div>{props.full_name}</div>
+        <div>{props.role_value}</div>
+      </div>
+    );
 
-  const actionsTemplate = (props: TeamMember) => <ActionMenu member={props} />;
+  const actionsTemplate = (props: TeamMember) => (
+    <ActionMenu member={props} />
+  );
 
   return (
     <div
-      className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}
+      className={`${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden mb-12`}
     >
       {/* Title Bar */}
       <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
@@ -63,7 +74,7 @@ export default function TeamManagementList() {
       <div className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}>
         <SyncfusionButton
           onClick={() => {
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            scrollToTop();
             navigate("/settings/manage-team/new");
           }}
           variant="primary"
@@ -103,7 +114,7 @@ export default function TeamManagementList() {
       ) : (
         <>
           {/* Grid - Desktop */}
-          <div className="hidden sm:block overflow-x-auto">
+          <div className="hidden sm:block overflow-x-auto ">
             <GridComponent
               dataSource={teamMembers}
               allowSorting={true}
@@ -146,9 +157,10 @@ export default function TeamManagementList() {
                 className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div
-                  onClick={() =>
-                    navigate(`/settings/manage-team/${member.id}/edit`)
-                  }
+                  onClick={() => {
+                    scrollToTop();
+                    navigate(`/settings/manage-team/${member.id}/edit`);
+                  }}
                   className="min-w-0 flex-1"
                 >
                   <div className="text-sm font-medium text-[#111827] truncate">

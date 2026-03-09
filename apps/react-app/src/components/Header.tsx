@@ -204,6 +204,7 @@ export function Header({
                 <button
                   onClick={() => {
                     const newLang = lang === "en" ? "ar" : "en";
+                    window.location.reload();
                     localStorage.setItem('lang', newLang);
                     Cookies.set(COOKIES_KEYS.Language, newLang, { sameSite: 'Lax' });
                     dispatch(setLang({ lang: newLang }));
