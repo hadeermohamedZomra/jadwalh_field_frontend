@@ -12,3 +12,4 @@ export * from './global-service';
 export * from './settings-service';
 export * from './team-service';
 export * from './client-service';
+export * from './request-service';

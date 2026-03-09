@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FiMapPin } from 'react-icons/fi'
+import { FiMapPin, FiMail } from 'react-icons/fi'
 import { StatusBadge } from './StatusBadge'
 import type { StatusBadgeStatus } from './StatusBadge'
 
@@ -152,11 +152,14 @@ export function ListingItemCard(props: ListingItemCardProps) {
               <p className="text-sm text-gray-600 truncate">{props.companyName}</p>
             )}
             <p className="text-sm text-gray-500 truncate">{props.requestTitle}</p>
+            {props.location && (
+              <p className="text-sm text-gray-500 truncate min-w-0">{props.location}</p>
+            )}
           </div>
-          {props.location && (
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 shrink-0">
-              <FiMapPin className="shrink-0 text-gray-400" size={14} />
-              <span className="truncate">{props.location}</span>
+          {props.clientEmail && (
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 shrink-0 min-w-0">
+              <FiMail className="shrink-0 text-gray-400" size={14} />
+              <span className="truncate">{props.clientEmail}</span>
             </div>
           )}
         </>
