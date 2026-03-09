@@ -52,7 +52,7 @@ export function AddressSection() {
         </div>
 
         {/* City + Province side by side */}
-        <div className="flex gap-2 w-full">
+        <div className="flex gap-5 w-full">
           <div className="w-1/2">
             {renderField("city", "addMember.city", "addMember.cityPlaceholder")}
           </div>
