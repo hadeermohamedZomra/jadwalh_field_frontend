@@ -157,11 +157,15 @@ export const clientService = {
 
 
 
-  async addNote(clientId: number, details: string, images: File[]) {
+  async addNote(clientId: number, details: string, images: File[], onUploadProgress?: (percent: number) => void) {
     const formData = new FormData();
     formData.append("details", details);
     images.forEach((file, i) => formData.append(`images[${i}]`, file));
-    const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes`, formData);
+    const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes`, formData, {
+      onUploadProgress: onUploadProgress
+        ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
+        : undefined,
+    });
     return data;
   },
 
@@ -171,6 +175,7 @@ export const clientService = {
     details: string,
     newImages: File[],
     deleteImageIds: string[],
+    onUploadProgress?: (percent: number) => void,
   ) {
     if (newImages.length > 0 || deleteImageIds.length > 0) {
       const formData = new FormData();
@@ -178,7 +183,11 @@ export const clientService = {
       formData.append("details", details);
       newImages.forEach((file, i) => formData.append(`images[${i}]`, file));
       deleteImageIds.forEach((id, i) => formData.append(`delete_images[${i}]`, id));
-      const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes/${noteId}`, formData);
+      const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes/${noteId}`, formData, {
+        onUploadProgress: onUploadProgress
+          ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
+          : undefined,
+      });
       return data;
     } else {
       const { data } = await instance.put(`${clientsUrl()}/${clientId}/notes/${noteId}`, { details });
@@ -595,8 +604,8 @@ export function useAddNote(onError?: (error: any) => void, onSuccess?: () => voi
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ clientId, details, images }: { clientId: number; details: string; images: File[] }) =>
-      clientService.addNote(clientId, details, images),
+    mutationFn: ({ clientId, details, images, onUploadProgress }: { clientId: number; details: string; images: File[]; onUploadProgress?: (p: number) => void }) =>
+      clientService.addNote(clientId, details, images, onUploadProgress),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
@@ -617,13 +626,15 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
       details,
       newImages,
       deleteImageIds,
+      onUploadProgress,
     }: {
       clientId: number;
       noteId: number;
       details: string;
       newImages: File[];
       deleteImageIds: string[];
-    }) => clientService.editNote(clientId, noteId, details, newImages, deleteImageIds),
+      onUploadProgress?: (p: number) => void;
+    }) => clientService.editNote(clientId, noteId, details, newImages, deleteImageIds, onUploadProgress),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });

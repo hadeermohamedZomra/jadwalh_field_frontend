@@ -63,7 +63,7 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     setEditingNote(null);
   };
 
-  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
+  const handleNoteSave = (data: NoteFormData, noteId: string | undefined, onUploadProgress: (percent: number) => void) => {
     const images = data.newImageItems.map((item) => item.file);
 
     if (noteId) {
@@ -79,9 +79,10 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
         details: data.content,
         newImages: images,
         deleteImageIds,
+        onUploadProgress,
       });
     } else {
-      addNoteMutation.mutate({ clientId, details: data.content, images });
+      addNoteMutation.mutate({ clientId, details: data.content, images, onUploadProgress });
     }
   };
 
