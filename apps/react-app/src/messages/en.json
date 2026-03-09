@@ -494,7 +494,7 @@
     "client.details.notes.noteDetails": "Note details",
     "client.details.notes.created": "Created:",
     "client.details.notes.placeholder": "Note details",
-    "client.details.notes.required": "Note details is required",
+    "client.details.notes.required": "Note text is required",
     "client.details.notes.dragFiles": "Drag your files here or",
     "client.details.notes.selectFile": "Select a File",
     "client.details.notes.fileSizeLimit": "The attached file is exceeding the file limit (2 mb)",

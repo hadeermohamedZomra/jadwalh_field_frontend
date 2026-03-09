@@ -589,7 +589,7 @@
   "client.details.notes.noteDetails": "تفاصيل الملاحظة",
   "client.details.notes.created": "تاريخ الإنشاء:",
   "client.details.notes.placeholder": "تفاصيل الملاحظة",
-  "client.details.notes.required": "تفاصيل الملاحظة مطلوبة",
+  "client.details.notes.required": "محتوي الملاحظة مطلوب",
   "client.details.notes.dragFiles": "اسحب ملفاتك هنا أو",
   "client.details.notes.selectFile": "اختر ملف",
   "client.details.notes.fileSizeLimit": "الملف المرفق يتجاوز الحد المسموح به (2 ميجابايت)",
