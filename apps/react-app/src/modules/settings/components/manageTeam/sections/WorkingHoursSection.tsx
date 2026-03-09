@@ -43,12 +43,12 @@ export function WorkingHoursSection({
                     {DAY_KEYS.map((dayKey, index) => (
                         <div
                             key={dayKey}
-                            className={`flex items-center justify-between py-3 ${index < DAY_KEYS.length - 1 ? "border-b border-[#F3F4F6]" : ""}`}
+                            className={`flex items-center justify-between h-[41px] ${index < DAY_KEYS.length - 1 ? "border-b border-[#F3F4F6]" : ""}`}
                         >
                             <span className="text-sm text-foreground">
                                 {dayLabels[dayKey] ?? dayKey}
                             </span>
-                            <span className="text-sm text-[#6B7280]">
+                            <span className="text-xs text-[#6B7280]">
                                 {formatScheduleDisplay(schedule[dayKey], intl)}
                             </span>
                         </div>
