@@ -135,22 +135,30 @@ export function PhoneInput({
       country_phone_code_label?: string;
     }) => {
       const dial = toPlusCode(data.country_phone_code_label ?? data.phone_code);
-      console.log(dial, "dial", data.code_alpha_2, "code_alpha_2");
-      const flagCode =
+      const specialFlagSrc =
         dial === "+590"
-          ? "GP"
+          ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Guadeloupe_(UPLG).svg"
           : dial === "+594"
-            ? "GF"
+            ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_French_Guiana.svg"
             : dial === "+262"
-              ? "RE"
-              : data.code_alpha_2 || "XX";
+              ? "https://commons.wikimedia.org/wiki/Special:FilePath/Unofficial_flag_of_Reunion_(MLK).svg"
+              : null;
+      const flagCode = data.code_alpha_2 || "XX";
       return (
         <div className="flex items-center gap-2 mt-2 ml-1 min-w-0">
-          <ReactCountryFlag
-            countryCode={flagCode}
-            svg
-            style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
-          />
+          {specialFlagSrc ? (
+            <img
+              src={specialFlagSrc}
+              alt={data.name}
+              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+            />
+          ) : (
+            <ReactCountryFlag
+              countryCode={flagCode}
+              svg
+              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+            />
+          )}
           <span className="text-sm leading-none truncate">{data.text}</span>
         </div>
       );
