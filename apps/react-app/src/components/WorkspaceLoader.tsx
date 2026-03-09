@@ -1,12 +1,79 @@
+import { useEffect, useRef, useState } from 'react'
 import { useIntl } from 'react-intl'
+
+/** Max fake progress (stays here until real completion). */
+const FAKE_PROGRESS_CAP = 99
+/** Time constant: progress approaches cap in ~6–8s. */
+const PROGRESS_DURATION_MS = 3000
+/** How long to animate from current progress to 100% when provisioning is ready. */
+const COMPLETE_ANIMATION_MS = 300
+/** How long to show 100% before calling onComplete (redirect). */
+const COMPLETE_HOLD_MS = 500
+
+export interface WorkspaceLoaderProps {
+  /** When true, progress animates to 100% then onComplete is called. */
+  provisioningReady?: boolean
+  /** Called after progress reaches 100% and COMPLETE_HOLD_MS has passed (redirect). */
+  onComplete?: () => void
+}
 
 /**
  * Full-screen loader shown after registration completion while workspace is being created.
- * Matches design: blurred backdrop, Field branding, bilingual message, animated progress bar.
+ * Shows a fake progress bar (0% → 95%), then 100% when ready, then redirect via onComplete.
  */
-export function WorkspaceLoader() {
+export function WorkspaceLoader({ provisioningReady, onComplete }: WorkspaceLoaderProps = {}) {
   const { formatMessage, locale } = useIntl()
   const isRtl = locale.startsWith('ar')
+  const [progress, setProgress] = useState(0)
+  const progressRef = useRef(0)
+  const completingRef = useRef(false)
+  progressRef.current = progress
+
+  // Fake progress 0% → 95% while waiting
+  useEffect(() => {
+    if (provisioningReady) return
+    const start = Date.now()
+    const tick = () => {
+      const elapsed = Date.now() - start
+      const value = FAKE_PROGRESS_CAP * (1 - Math.exp(-elapsed / PROGRESS_DURATION_MS))
+      setProgress(Math.min(value, FAKE_PROGRESS_CAP))
+    }
+    tick()
+    const id = setInterval(tick, 80)
+    return () => clearInterval(id)
+  }, [provisioningReady])
+
+  // When provisioning is ready: animate to 100%, then call onComplete (once)
+  useEffect(() => {
+    if (!provisioningReady || !onComplete || completingRef.current) return
+    completingRef.current = true
+    const startProgress = progressRef.current
+    const startTime = Date.now()
+    let holdId: ReturnType<typeof setTimeout> | undefined
+    let cancelled = false
+
+    const animateTo100 = () => {
+      if (cancelled) return
+      const elapsed = Date.now() - startTime
+      const t = Math.min(elapsed / COMPLETE_ANIMATION_MS, 1)
+      const eased = 1 - (1 - t) * (1 - t)
+      setProgress(startProgress + (100 - startProgress) * eased)
+      if (t < 1) {
+        requestAnimationFrame(animateTo100)
+      } else {
+        setProgress(100)
+        holdId = setTimeout(() => {
+          if (!cancelled) onComplete()
+        }, COMPLETE_HOLD_MS)
+      }
+    }
+    const frame = requestAnimationFrame(animateTo100)
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+      if (holdId != null) clearTimeout(holdId)
+    }
+  }, [provisioningReady, onComplete])
 
   return (
     <div
@@ -33,23 +100,20 @@ export function WorkspaceLoader() {
           {formatMessage({ id: 'workspace.creating' })}
         </p>
 
-        {/* Animated progress bar */}
-        <div className="w-full max-w-[280px] h-1.5 bg-gray-200 rounded-full overflow-hidden">
+        {/* Progress bar: fake 0% → 95%, then 100% when provisioning ready */}
+        <div
+          className="w-full max-w-[280px] h-1.5 bg-gray-200 rounded-full overflow-hidden"
+          role="progressbar"
+          aria-valuenow={Math.round(progress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
           <div
-            className="h-full w-1/3 rounded-full bg-emerald-500 workspace-loader-bar"
-            style={{
-              animation: 'workspace-loader-bar 1.5s ease-in-out infinite',
-            }}
+            className="h-full rounded-full bg-emerald-500 transition-[width] duration-150 ease-out"
+            style={{ width: `${progress}%` }}
           />
         </div>
       </div>
-
-      <style>{`
-        @keyframes workspace-loader-bar {
-          0%, 100% { transform: translateX(-100%); }
-          50% { transform: translateX(200%); }
-        }
-      `}</style>
     </div>
   )
 }

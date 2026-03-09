@@ -10,16 +10,26 @@ export interface Request {
   clientId?: string;
   /** Company name if it exists */
   companyName?: string;
-  /** Location of the request (e.g. address or area) */
+  /** Location of the request (e.g. address or area). Used when street/city/province not provided. */
   location?: string;
+  /** Property street (for card: street + city + province) */
+  street?: string;
+  /** Property city */
+  city?: string;
+  /** Property province */
+  province?: string;
   status: StatusBadgeStatus;
   /** Status id for filtering (e.g. 1 = Pending, 2 = In Progress, 3 = Completed) */
   statusKey: number;
   statusLabel: string;
-  /** Created or updated date (used for filtering, not shown on card) */
+  /** Created or updated date (used for filtering and "Requested" on card) */
   createdAt: string;
   /** Optional service type or category (for filtering) */
   serviceType?: string;
+  /** Request code (e.g. #J53534) shown on card */
+  code?: string;
+  /** Client email shown on card */
+  clientEmail?: string;
 }
 
 export interface RequestsFilters {
