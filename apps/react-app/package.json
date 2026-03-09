@@ -18,6 +18,7 @@
     "vite-plugin-svgr": "^4.5.0"
   },
   "dependencies": {
+    "dayjs": "^1.11.19",
     "@hookform/error-message": "^2.0.1",
     "@jadwalh-field/api": "*",
     "@jadwalh-field/hooks": "*",
