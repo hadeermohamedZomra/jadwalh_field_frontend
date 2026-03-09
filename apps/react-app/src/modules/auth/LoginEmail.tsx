@@ -69,7 +69,7 @@ export function LoginEmail() {
                   id="login-email"
                   label={formatMessage({ id: 'auth.emailPlaceholder' })}
                   placeholder={formatMessage({ id: 'auth.emailPlaceholder' })}
-                  type="email"
+                  type="text"
                   value={field.value}
                   change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
                   focus={() => clearErrors('email')}
