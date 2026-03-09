@@ -50,8 +50,8 @@ export const teamService = {
     formData.append("first_name", dto.first_name);
     formData.append("last_name", dto.last_name);
     formData.append("email", dto.email);
-    formData.append("phone_code", dto.phone_code);
-    formData.append("phone_number", dto.phone_number);
+    formData.append("phone_country_code", dto.phone_country_code);
+    formData.append("phone_national_number", dto.phone_national_number);
     formData.append("role", dto.role);
     formData.append("street_1", dto.street_1);
     formData.append("city", dto.city);
