@@ -1,4 +1,5 @@
 {
+  "common.noRecords": "لا توجد بيانات",
   "app.title": "تطبيق React",
   "app.welcome": "مرحباً",
   "savedSuccessfully": "تم حفظ بنجاح",
