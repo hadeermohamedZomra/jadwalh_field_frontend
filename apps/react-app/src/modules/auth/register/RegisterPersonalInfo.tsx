@@ -241,7 +241,7 @@ export function RegisterPersonalInfo() {
                   id="email"
                   label={formatMessage({ id: 'auth.emailPlaceholder' })}
                   placeholder={formatMessage({ id: 'auth.emailPlaceholder' })}
-                  type="email"
+                  type="text"
                   value={field.value}
                   disabled={!!googleData?.email}
                   change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
