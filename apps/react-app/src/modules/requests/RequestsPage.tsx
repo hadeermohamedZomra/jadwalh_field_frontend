@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { FiPlus } from "react-icons/fi";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { RequestsFilterToolbar } from "./components/cardList/RequestsFilterToolbar";
@@ -9,6 +11,9 @@ import { RequestsListSkeleton } from "./components/cardList/RequestsListSkeleton
 import { ListingItemCard } from "@jadwalh-field/ui";
 import type { Request, RequestsFilters } from "./types";
 import { DUMMY_REQUESTS } from "./data/dummyRequests";
+import { formatHumanDate } from "../../utils/date";
+
+dayjs.extend(customParseFormat);
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -20,21 +25,36 @@ const STATUS_OPTIONS = [
   { value: "3", label: "Completed" },
 ];
 
+const MIN_SEARCH_LENGTH = 3;
+
+/** Property display: street + city + province, or fallback to location */
+function formatProperty(r: Request): string {
+  const parts = [r.street, r.city, r.province].filter(Boolean);
+  return parts.length ? parts.join(", ") : r.location ?? "";
+}
+
 function filterRequests(
   requests: Request[],
   filters: RequestsFilters
 ): Request[] {
   let result = [...requests];
 
-  if (filters.search?.trim()) {
-    const q = filters.search.trim().toLowerCase();
+  const searchTrim = filters.search?.trim() ?? "";
+  const searchActive = searchTrim.length >= MIN_SEARCH_LENGTH;
+  if (searchActive) {
+    const q = searchTrim.toLowerCase();
     result = result.filter(
       (r) =>
         r.title.toLowerCase().includes(q) ||
         r.clientName.toLowerCase().includes(q) ||
         (r.companyName?.toLowerCase().includes(q) ?? false) ||
         (r.location?.toLowerCase().includes(q) ?? false) ||
-        (r.serviceType?.toLowerCase().includes(q) ?? false)
+        (r.serviceType?.toLowerCase().includes(q) ?? false) ||
+        (r.code?.toLowerCase().includes(q) ?? false) ||
+        (r.clientEmail?.toLowerCase().includes(q) ?? false) ||
+        (r.street?.toLowerCase().includes(q) ?? false) ||
+        (r.city?.toLowerCase().includes(q) ?? false) ||
+        (r.province?.toLowerCase().includes(q) ?? false)
     );
   }
 
@@ -87,6 +107,14 @@ export function RequestsPage() {
   const requests: Request[] = useMemo(() => {
     return filterRequests(DUMMY_REQUESTS, filters);
   }, [filters]);
+
+  const hasActiveFilters = useMemo(
+    () =>
+      (filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH ||
+      (filters.status?.length ?? 0) > 0 ||
+      Boolean(filters.date?.trim()),
+    [filters.search, filters.status, filters.date]
+  );
 
   const stats = useMemo(() => {
     const pending = DUMMY_REQUESTS.filter((r) => r.statusKey === 1).length;
@@ -224,29 +252,44 @@ export function RequestsPage() {
       {requests.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
           <p className="text-base font-medium text-gray-700">
-            {intl.formatMessage({ id: "requests.emptyState" })}
+            {hasActiveFilters
+              ? intl.formatMessage({ id: "requests.noItems" })
+              : intl.formatMessage({ id: "requests.emptyState" })}
           </p>
-          <p className="mt-2 max-w-md text-sm text-gray-500">
-            {intl.formatMessage({ id: "requests.emptyStateHint" })}
-          </p>
+          {!hasActiveFilters && (
+            <p className="mt-2 max-w-md text-sm text-gray-500">
+              {intl.formatMessage({ id: "requests.emptyStateHint" })}
+            </p>
+          )}
         </div>
       ) : (
         <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
-          {requests.map((request) => (
-            <ListingItemCard
-              key={request.id}
-              variant="request"
-              status={request.status}
-              statusLabel={request.statusLabel}
-              lastActiveAt={request.createdAt}
-              lastActiveLabel={intl.formatMessage({ id: "requests.lastActiveAt" })}
-              clientName={request.clientName}
-              companyName={request.companyName}
-              requestTitle={request.title}
-              location={request.location}
-              onClick={() => handleRequestClick(request)}
-            />
-          ))}
+          {requests.map((request) => {
+            const parsedDate = dayjs(request.createdAt, "DD/MM/YYYY");
+            const requestedDate = parsedDate.isValid()
+              ? formatHumanDate(parsedDate)
+              : request.createdAt;
+            const propertyDisplay = formatProperty(request);
+            return (
+              <ListingItemCard
+                key={request.id}
+                variant="request"
+                status={request.status}
+                statusLabel={request.statusLabel}
+                lastActiveAt={request.createdAt}
+                lastActiveLabel={intl.formatMessage({
+                  id: "requests.lastActiveAt",
+                })}
+                clientName={request.clientName}
+                companyName={request.companyName}
+                requestTitle={request.title}
+                location={propertyDisplay || undefined}
+                requestedLabel={intl.formatMessage({ id: "requests.requestedDate" })}
+                requestedDate={requestedDate}
+                onClick={() => handleRequestClick(request)}
+              />
+            );
+          })}
         </div>
       )}
     </div>

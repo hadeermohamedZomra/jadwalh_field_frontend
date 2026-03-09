@@ -53,13 +53,24 @@ export interface ListingItemCardClientProps extends ListingItemCardBase {
   actions?: ReactNode
 }
 
-/** Request list item: client name, optional company, request title, optional location */
+/** Request list item: client name, optional company, request title, property (street+city+province), requested date, code, client email, relative time */
 export interface ListingItemCardRequestProps extends ListingItemCardBase {
   variant: 'request'
   clientName: string
   companyName?: string
   requestTitle: string
+  /** Property address: street + city + Province */
   location?: string
+  /** Request code (e.g. #J53534) */
+  code?: string
+  /** Client email */
+  clientEmail?: string
+  /** Label for "Requested" (i18n) */
+  requestedLabel?: string
+  /** Formatted request date (e.g. "Mar 9, 2026") */
+  requestedDate?: string
+  /** Relative time (e.g. "1 min ago") - shown in header when provided */
+  relativeTime?: string
 }
 
 export type ListingItemCardProps = ListingItemCardClientProps | ListingItemCardRequestProps
@@ -97,7 +108,11 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <StatusBadge status={status} label={statusLabel} />
         <div className="flex items-center gap-2 min-w-0 shrink-0">
           <span className="text-xs text-gray-500 truncate">
-            {lastActiveLabel} {formattedDate}
+            {variant === 'request' && (props as ListingItemCardRequestProps).requestedDate != null
+              ? (props as ListingItemCardRequestProps).requestedLabel != null
+                ? `${(props as ListingItemCardRequestProps).requestedLabel} ${(props as ListingItemCardRequestProps).requestedDate}`
+                : (props as ListingItemCardRequestProps).requestedDate
+              : `${lastActiveLabel} ${formattedDate}`}
           </span>
           {variant === 'client' && (props as ListingItemCardClientProps).actions != null && (
             <div
@@ -139,7 +154,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
             <p className="text-sm text-gray-500 truncate">{props.requestTitle}</p>
           </div>
           {props.location && (
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-auto shrink-0">
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 shrink-0">
               <FiMapPin className="shrink-0 text-gray-400" size={14} />
               <span className="truncate">{props.location}</span>
             </div>
