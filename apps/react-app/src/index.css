@@ -474,6 +474,53 @@ body[dir="ltr"] {
     border-radius: 20px !important;
   }
 
+  /* Phone code dropdown: always show scrollbar in the country list */
+  .phone-code-select.e-popup .e-list-parent,
+  .phone-code-select.e-popup .e-content,
+  .e-popup.phone-code-select .e-list-parent,
+  .e-popup.phone-code-select .e-content,
+  .phone-code-dropdown-popup .e-list-parent,
+  .phone-code-dropdown-popup .e-content {
+    overflow-y: scroll !important;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db transparent;
+    -webkit-overflow-scrolling: touch;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar {
+    width: 8px;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-track,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar-track,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-track,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar-track,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-track,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-thumb,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-thumb,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-thumb,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 4px;
+  }
+  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-thumb:hover,
+  .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb:hover,
+  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-thumb:hover,
+  .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb:hover,
+  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-thumb:hover,
+  .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+  }
+
   .syncfusion-otp-wrapper .e-otpinput.e-outline .e-otp-input-field {
     flex: 1 !important;
     min-width: 0 !important;
