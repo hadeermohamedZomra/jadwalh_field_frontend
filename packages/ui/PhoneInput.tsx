@@ -125,44 +125,53 @@ export function PhoneInput({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveCountryCode, countriesList]);
 
+  type CountryItemData = {
+    value: string;
+    text: string;
+    code_alpha_2: string;
+    name: string;
+    phone_code: string;
+    country_phone_code_label?: string;
+  };
+
+  const renderCountryContent = (data: CountryItemData, forValue = false) => {
+    const dial = toPlusCode(data.country_phone_code_label ?? data.phone_code);
+    const specialFlagSrc =
+      dial === "+590"
+        ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Guadeloupe_(UPLG).svg"
+        : dial === "+594"
+          ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_French_Guiana.svg"
+          : dial === "+262"
+            ? "https://commons.wikimedia.org/wiki/Special:FilePath/Unofficial_flag_of_Reunion_(MLK).svg"
+            : null;
+    const flagCode = data.code_alpha_2 || "XX";
+    return (
+      <div className={`flex items-center gap-2 min-w-0 ${forValue ? "" : "mt-2 ml-1"}`}>
+        {specialFlagSrc ? (
+          <img
+            src={specialFlagSrc}
+            alt={data.name}
+            style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+          />
+        ) : (
+          <ReactCountryFlag
+            countryCode={flagCode}
+            svg
+            style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+          />
+        )}
+        <span className="text-sm leading-none truncate">{data.text}</span>
+      </div>
+    );
+  };
+
   const countryItemTemplate = useCallback(
-    (data: {
-      value: string;
-      text: string;
-      code_alpha_2: string;
-      name: string;
-      phone_code: string;
-      country_phone_code_label?: string;
-    }) => {
-      const dial = toPlusCode(data.country_phone_code_label ?? data.phone_code);
-      const specialFlagSrc =
-        dial === "+590"
-          ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_Guadeloupe_(UPLG).svg"
-          : dial === "+594"
-            ? "https://commons.wikimedia.org/wiki/Special:FilePath/Flag_of_French_Guiana.svg"
-            : dial === "+262"
-              ? "https://commons.wikimedia.org/wiki/Special:FilePath/Unofficial_flag_of_Reunion_(MLK).svg"
-              : null;
-      const flagCode = data.code_alpha_2 || "XX";
-      return (
-        <div className="flex items-center gap-2 mt-2 ml-1 min-w-0">
-          {specialFlagSrc ? (
-            <img
-              src={specialFlagSrc}
-              alt={data.name}
-              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
-            />
-          ) : (
-            <ReactCountryFlag
-              countryCode={flagCode}
-              svg
-              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
-            />
-          )}
-          <span className="text-sm leading-none truncate">{data.text}</span>
-        </div>
-      );
-    },
+    (data: CountryItemData) => renderCountryContent(data, false),
+    [],
+  );
+
+  const countryValueTemplate = useCallback(
+    (data: CountryItemData) => renderCountryContent(data, true),
     [],
   );
 
@@ -180,7 +189,7 @@ export function PhoneInput({
             value={selectedAlpha2}
             dataSource={countryOptions}
             itemTemplate={countryItemTemplate}
-            valueTemplate={countryItemTemplate}
+            valueTemplate={countryValueTemplate}
             change={(e: { value?: string }) => {
               const alpha2 = (e as { value?: string })?.value ?? "";
               const country = countriesList?.find(

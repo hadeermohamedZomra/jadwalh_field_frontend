@@ -390,7 +390,7 @@ export function AddMemberForm() {
         </p>
       </Modal>
       <div
-        className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+        className={`add-member-form min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
       >
         <div className="w-full flex flex-col items-center">
           <FormHeader
