@@ -428,65 +428,89 @@ export function FileUpload({
           const isUploadDone = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) >= 100
           const isUploadError = item.uploadStatus === 'error'
           return (
-            <div key={item.id} className="border-t border-[#E5E7EB] px-4 py-3">
-              <div className="flex items-center gap-3">
-                {/* Thumbnail / type badge */}
-                {item.url && isImg ? (
-                  <button
-                    type="button"
-                    onClick={() => !isUploading && onPreviewImage?.(index)}
-                    className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
-                    aria-label="Preview"
-                  >
-                    <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
-                  </button>
-                ) : (
-                  <FileTypeBadge file={item.file ?? ({ name: item.name, type: '' } as File)} />
-                )}
+              <div
+                  key={item.id}
+                  className="border-t border-[#E5E7EB] px-4 py-3"
+              >
+                  <div className="flex items-center gap-3">
+                      {/* Thumbnail / type badge */}
+                      {item.url && isImg ? (
+                          <button
+                              type="button"
+                              onClick={() =>
+                                  !isUploading && onPreviewImage?.(index)
+                              }
+                              className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
+                              aria-label="Preview"
+                          >
+                              <img
+                                  src={item.url}
+                                  alt={item.name}
+                                  className="w-full h-full object-cover"
+                              />
+                          </button>
+                      ) : (
+                          <FileTypeBadge
+                              file={
+                                  item.file ??
+                                  ({ name: item.name, type: "" } as File)
+                              }
+                          />
+                      )}
 
-                {/* Info + progress/error */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
-                  <p className="text-xs text-[#6B7280] mt-0.5">{formatSize(item.size)}</p>
-                  {isUploading && (
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-[#060606] rounded-full transition-all duration-300"
-                          style={{ width: `${item.uploadProgress ?? 0}%` }}
-                        />
+                      {/* Info + progress/error */}
+                      <div className="flex-1 min-w-0">
+                          <p className="text-sm font-normal text-foreground truncate">
+                              {item.name}
+                          </p>
+                          <p className="text-sm text-[#6B7280] mt-0.5">
+                              {formatSize(item.size)}
+                          </p>
+                          {isUploading && (
+                              <div className="mt-1.5 flex items-center gap-2">
+                                  <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
+                                      <div
+                                          className="h-full bg-[#060606] rounded-full transition-all duration-300"
+                                          style={{
+                                              width: `${item.uploadProgress ?? 0}%`,
+                                          }}
+                                      />
+                                  </div>
+                                  <span className="text-sm text-[#6B7280] shrink-0 w-8 text-right">
+                                      {item.uploadProgress ?? 0}%
+                                  </span>
+                              </div>
+                          )}
+                          {isUploadDone && (
+                              <p className="text-sm text-green-600 mt-1">
+                                  {intl.formatMessage({
+                                      id: "fileUpload.uploadSuccess",
+                                  })}
+                              </p>
+                          )}
+                          {isUploadError && (
+                              <p className="text-sm text-red-500 mt-1">
+                                  {intl.formatMessage({
+                                      id: "fileUpload.uploadFailed",
+                                  })}
+                              </p>
+                          )}
                       </div>
-                      <span className="text-xs text-[#6B7280] shrink-0 w-8 text-right">
-                        {item.uploadProgress ?? 0}%
-                      </span>
-                    </div>
-                  )}
-                  {isUploadDone && (
-                    <p className="text-xs text-green-600 mt-1">
-                      {intl.formatMessage({ id: 'fileUpload.uploadSuccess' })}
-                    </p>
-                  )}
-                  {isUploadError && (
-                    <p className="text-xs text-red-500 mt-1">
-                      {intl.formatMessage({ id: 'fileUpload.uploadFailed' })}
-                    </p>
-                  )}
-                </div>
 
-                {/* Remove — hidden while uploading or done */}
-                {!isUploading && !isUploadDone && (
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(item.id)}
-                    className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
-                    aria-label="Remove file"
-                  >
-                    <HiOutlineTrash className="w-4 h-4" />
-                  </button>
-                )}
+                      {/* Remove — hidden while uploading or done */}
+                      {!isUploading && !isUploadDone && (
+                          <button
+                              type="button"
+                              onClick={() => handleRemove(item.id)}
+                              className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
+                              aria-label="Remove file"
+                          >
+                              <HiOutlineTrash className="w-4 h-4" />
+                          </button>
+                      )}
+                  </div>
               </div>
-            </div>
-          )
+          );
         })}
 
         {/* In-flight items */}
@@ -504,14 +528,14 @@ export function FileUpload({
 
               {/* Info + progress / done / error */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-[#111827] truncate">{item.file.name}</p>
-                <p className="text-xs text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
+                <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
+                <p className="text-sm text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
                 {item.done ? (
-                  <p className="text-xs text-green-600 mt-1">
+                  <p className="text-sm text-green-600 mt-1">
                     {intl.formatMessage({ id: 'fileUpload.uploadSuccess' })}
                   </p>
                 ) : item.error ? (
-                  <p className="text-xs text-red-500 mt-1">
+                  <p className="text-sm text-red-500 mt-1">
                     {intl.formatMessage({ id: 'fileUpload.uploadFailed' })}
                   </p>
                 ) : (
@@ -522,7 +546,7 @@ export function FileUpload({
                         style={{ width: `${item.progress}%` }}
                       />
                     </div>
-                    <span className="text-xs text-[#6B7280] shrink-0 w-8 text-right">
+                    <span className="text-sm text-[#6B7280] shrink-0 w-8 text-right">
                       {item.progress}%
                     </span>
                   </div>
