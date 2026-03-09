@@ -631,8 +631,8 @@ export function AddMemberForm() {
             <div
               className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
             >
-              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-                <h2 className="text-lg text-[#111827] py-3">
+              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                <h2 className="text-lg text-[#111827]">
                   {formatMessage({
                     id: "addMember.permissions",
                   })}
