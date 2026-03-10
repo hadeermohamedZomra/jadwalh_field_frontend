@@ -6,6 +6,7 @@
     "packages/*"
   ],
   "overrides": {
+    "react-intl": "^8.1.0",
     "@syncfusion/ej2-base": "32.1.24",
     "@syncfusion/ej2-buttons": "32.1.25",
     "@syncfusion/ej2-react-base": "32.1.24",
