@@ -112,13 +112,17 @@ export function AddContactModal({
   }, [isOpen, initialValues, reset]);
 
   useEffect(() => {
-    if (externalErrors && Object.keys(externalErrors).length > 0) {
+    if (
+      isOpen &&
+      externalErrors &&
+      Object.keys(externalErrors).length > 0
+    ) {
       Object.entries(externalErrors).forEach(([field, message]) => {
         setError(field as keyof Contact, { type: "server", message });
       });
       scrollToFirstError();
     }
-  }, [externalErrors, setError]);
+  }, [isOpen, externalErrors, setError]);
 
   // When submitViaApi is false: parent adds to form (ClientForm). When true: parent submits via API (e.g. PropertyDetailsPage).
   const handleSave = handleSubmit(async (data) => {
@@ -351,9 +355,15 @@ render={({ field }) => (
                     name="phone_national_number"
                     control={control}
                     rules={{
-                      required: formatMessage({
-                        id: "auth.mobileNumberRequired",
-                      }),
+                      required: formatMessage({ id: 'addClient.validation.phoneRequired' }),
+                      pattern: {
+                        value: FORM_REGEX_VALIDATORS.numbersOnly,
+                        message: formatMessage({ id: 'addClient.validation.phoneDigitsOnly' }),
+                      },
+                      validate: (value) =>
+                        (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
+                          ? true
+                          : formatMessage({ id: 'addClient.validation.phoneLength' }),
                     }}
                     render={({ field: numberField }) => (
                       <PhoneInput
