@@ -45,7 +45,7 @@ export function buildEditDto(
         first_name: data.first_name,
         last_name: data.last_name,
         email: data.email,
-        phone_country_code: data.phone_code.replace("+", ""),
+        phone_country_code: data.phone_code,
         phone_national_number: data.phone_number,
         role: data.permission_level,
         street_1: data.street_1,
