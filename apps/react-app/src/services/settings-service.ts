@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type {
   BusinessHours,
@@ -100,9 +100,11 @@ export function useSetBusinessHours(
   onSuccess?: () => void,
 ) {
   const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: BusinessHours) => settingsService.setBusinessHours(data),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["settings", "business-hours"] });
       toast.success(formatMessage({ id: "changedSuccessfully" }));
       onSuccess && onSuccess();
     },
