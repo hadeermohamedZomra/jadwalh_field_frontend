@@ -1,8 +1,7 @@
-import React from 'react'
 import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { DropDownListModel } from '@syncfusion/ej2-dropdowns'
-import { useIntl } from 'react-intl'
 import { FormLabel } from './FormLabel'
+import { useSelectNoRecordsMessage } from './SelectNoRecordsContext'
 import type { CSSProperties, ReactNode } from 'react'
 
 export interface SelectOption {
@@ -43,7 +42,7 @@ const noRecordsCenteredStyle: CSSProperties = {
 /**
  * Syncfusion Select styled with Tailwind: same as input, 38px height, 8px radius.
  * Uses Syncfusion's built-in dropdown arrow. Overrides in app CSS via .syncfusion-select-wrapper.
- * "No records" message is localized via react-intl (id: common.noRecords) and centered in the dropdown.
+ * "No records" message comes from SelectNoRecordsContext (app provides localized string) and is centered in the dropdown.
  */
 export function SyncfusionSelect({
   className = '',
@@ -58,10 +57,7 @@ export function SyncfusionSelect({
   cssClass: cssClassProp,
   ...props
 }: SyncfusionSelectProps) {
-  const intl = useIntl()
-  const noRecordsMessage = intl.formatMessage(
-    { id: 'common.noRecords', defaultMessage: 'No records found' },
-  )
+  const noRecordsMessage = useSelectNoRecordsMessage()
   const cssClass = ['e-outline', cssClassProp].filter(Boolean).join(' ')
 
   return (

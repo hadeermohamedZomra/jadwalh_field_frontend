@@ -52,6 +52,8 @@ out/
 **/.env.local
 **/.env.*.local
 !apps/react-app/.env
+.env.example
+**/.env.example
 
 # Logs
 logs

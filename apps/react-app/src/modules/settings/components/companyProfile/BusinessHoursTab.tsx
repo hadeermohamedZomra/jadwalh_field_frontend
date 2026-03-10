@@ -350,8 +350,8 @@ export function BusinessHoursTab() {
                 const hasError = dayTimeErrors.has(dayKey)
                 return (
                   <div key={dayKey} className="flex flex-col gap-1">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-4">
+                    <div className="flex flex-col md:flex-row  items-start md:items-center gap-4 ">
+                      <div className="flex  items-start md:items-center gap-4">
                         <SwitchComponent
                           id={`switch-${dayKey}`}
                           change={(e: any) => {
@@ -368,6 +368,7 @@ export function BusinessHoursTab() {
                           {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
                         </label>
                       </div>
+                      <div className="flex items-center gap-4">
                       <div className={`relative flex-1 min-w-0 ${hasError ? 'syncfusion-input-wrapper syncfusion-input-has-error' : ''}`}>
                         <TimePickerComponent
                           value={timeToDate(day.start)}
@@ -376,6 +377,7 @@ export function BusinessHoursTab() {
                           showClearButton={false}
                           enabled={day.is_open === 1}
                           allowEdit={false}
+                          zIndex={1000000}
                           placeholder={intl.formatMessage({ id: 'settings.startTime' })}
                           change={(e: any) => {
                             updateDay(dayKey, { start: e.value ? dateToTime(e.value) : null })
@@ -391,6 +393,7 @@ export function BusinessHoursTab() {
                           showClearButton={false}
                           enabled={day.is_open === 1}
                           allowEdit={false}
+                          zIndex={1000000}
                           placeholder={intl.formatMessage({ id: 'settings.endTime' })}
                           change={(e: any) => {
                             updateDay(dayKey, { end: e.value ? dateToTime(e.value) : null })
@@ -398,6 +401,7 @@ export function BusinessHoursTab() {
                           cssClass={`time-picker-modal ${day.is_open === 1 ? '' : 'e-disabled'}`}
                         />
                       </div>
+                    </div>
                     </div>
                     {hasError && (
                       <FieldErrorMessage

@@ -50,6 +50,7 @@ export function RegionalDetails({
             rules={{ required: formatMessage({ id: "requiredField" }) }}
             render={({ field }) => (
               <SyncfusionSelect
+                key={`country-${countriesList?.length ?? 0}`}
                 dataSource={
                   countriesList?.map((c) => ({
                     value: c.code_alpha_2 ?? String(c.id),
@@ -89,6 +90,7 @@ export function RegionalDetails({
             rules={{ required: formatMessage({ id: "requiredField" }) }}
             render={({ field }) => (
               <SyncfusionSelect
+                key={`timezone-${timezonesList?.length ?? 0}`}
                 dataSource={
                   timezonesList?.map((tz) => ({
                     value: tz.code,
