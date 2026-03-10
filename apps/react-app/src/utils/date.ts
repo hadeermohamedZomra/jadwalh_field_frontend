@@ -60,6 +60,27 @@ export function formatHumanDate(
 }
 
 /**
+ * Format date for listing cards (same as client list "Last active at").
+ * Accepts ISO or parseable date strings; returns en-US MM/DD/YYYY style.
+ */
+export function formatListingDate(
+  dateStr: string | Date | null | undefined
+): string {
+  if (dateStr == null || String(dateStr).trim() === '') return '—'
+  try {
+    const d = dateStr instanceof Date ? dateStr : new Date(dateStr)
+    if (Number.isNaN(d.getTime())) return '—'
+    return d.toLocaleDateString('en-US', {
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric',
+    })
+  } catch {
+    return '—'
+  }
+}
+
+/**
  * Format date and time
  */
 export function formatDateTime(

@@ -38,6 +38,9 @@
     "requests.allRequests": "All Requests",
     "requests.emptyState": "No requests yet",
     "requests.emptyStateHint": "When you receive requests they will appear here.",
+    "requests.noItems": "No items",
+    "requests.requested": "Requested",
+    "requests.requestedDate": "Requested date",
     "requests.date": "Date",
     "requests.status": "Status",
     "requests.search": "Search…",
@@ -752,7 +755,8 @@
   "validation.provinceRequired": "The province is required",
   "validation.maxLength100": "Maximum length is 100 characters",
   "validation.maxLength500": "Maximum length is 500 characters",
-  "addClient.selected": "selected"
+  "addClient.selected": "selected",
+  "common.goBackHome":"Go back to home"
 }
 
 

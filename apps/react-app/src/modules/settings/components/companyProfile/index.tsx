@@ -41,7 +41,8 @@ export default function CompanyProfile() {
   const permissions = useSelector(getPermissions);
 
   // Use browser defaults for phone code, country, and timezone only when backend sends no data (undefined, null, or empty)
-  const savedPhoneCode = companyDetailsData?.company_profile?.phone_country_code;
+  const savedPhoneCode =
+    companyDetailsData?.company_profile?.phone_country_code;
   const savedCountry = companyDetailsData?.regional_settings?.country;
   const savedTimezone = companyDetailsData?.regional_settings?.timezone;
   const hasSavedPhoneCode =
@@ -76,7 +77,15 @@ export default function CompanyProfile() {
   const methods = useForm<CompanyProfileFormData>({
     defaultValues,
   });
-  const { handleSubmit, reset, setError, clearErrors, formState, setValue, watch } = methods;
+  const {
+    handleSubmit,
+    reset,
+    setError,
+    clearErrors,
+    formState,
+    setValue,
+    watch,
+  } = methods;
   const [formReady, setFormReady] = useState(false);
   const submittedSuccessfullyRef = useRef(false);
 
@@ -119,12 +128,7 @@ export default function CompanyProfile() {
     if (existsInList) {
       setValue("timezone", browserTz);
     }
-  }, [
-    timezonesList,
-    hasSavedTimezone,
-    setValue,
-    watch,
-  ]);
+  }, [timezonesList, hasSavedTimezone, setValue, watch]);
 
   const { mutateAsync: saveCompanyDetails, isPending: isSavingCompanyDetails } =
     useSetCompanyDetails((error: unknown) => {

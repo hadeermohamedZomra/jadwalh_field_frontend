@@ -33,11 +33,7 @@ const defaultBusinessHours: BusinessHours = {
   saturday: { is_open: 0, start: null, end: null },
 }
 
-interface BusinessHoursTabProps {
-  onBusinessHoursChange?: (hours: BusinessHours) => void
-}
-
-export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProps) {
+export function BusinessHoursTab() {
   const intl = useIntl()
   const isRTL = intl.locale === 'ar'
   const permissions = useSelector(getPermissions);
@@ -62,11 +58,6 @@ export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProp
     }
   }, [businessHoursData])
 
-  // Notify parent of changes so list outside popup can react without clicking save
-  useEffect(() => {
-    onBusinessHoursChange?.(modalBusinessHours)
-  }, [modalBusinessHours, onBusinessHoursChange])
-
   const formatBusinessHours = (day: DaySchedule): string => {
     if (!day.is_open) {
       return intl.formatMessage({ id: 'settings.closed' })
@@ -90,12 +81,16 @@ export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProp
   }
 
   const handleOpenModal = () => {
-    setModalBusinessHours(JSON.parse(JSON.stringify(modalBusinessHours)))
+    const source = businessHoursData ?? modalBusinessHours
+    setModalBusinessHours(JSON.parse(JSON.stringify(source)))
     setIsModalOpen(true)
   }
 
   const handleCloseModal = () => {
     setDayTimeErrors(new Set())
+    if (businessHoursData) {
+      setModalBusinessHours(businessHoursData)
+    }
     setIsModalOpen(false)
   }
 
@@ -296,7 +291,7 @@ export function BusinessHoursTab({ onBusinessHoursChange }: BusinessHoursTabProp
                   {intl.formatMessage({ id: DAY_LABEL_IDS[dayKey] })}
                 </span>
                 <span className="text-sm text-[#374151] justify-center !text-center w-1/2">
-                  {formatBusinessHours(modalBusinessHours[dayKey])}
+                  {formatBusinessHours((businessHoursData ?? defaultBusinessHours)[dayKey])}
                 </span>
               </div>
             ))}
