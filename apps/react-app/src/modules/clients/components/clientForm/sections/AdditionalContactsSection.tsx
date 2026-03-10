@@ -24,7 +24,7 @@ export function AdditionalContactsSection({
   return (
     <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
       <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg text-[var(--color-text-primary)]">
+        <h2 className="text-lg font-medium text-[var(--color-text-primary)]">
           {formatMessage({ id: 'addClient.additionalContacts' })}
         </h2>
         {onAdd != null && (

@@ -43,8 +43,8 @@ export function ClientFormHeader({
           {isEditMode ? (
             <>
               <SyncfusionButton
+                type="submit"
                 variant="primary"
-                onClick={onSave}
                 disabled={isSaving}
               >
                 {formatMessage({ id: "editClient.update" })}
@@ -60,6 +60,7 @@ export function ClientFormHeader({
           ) : (
             <>
               <SyncfusionButton
+                type="button"
                 variant="outline"
                 onClick={onSaveAndCreate}
                 disabled={isSaving}
@@ -67,8 +68,8 @@ export function ClientFormHeader({
                 {formatMessage({ id: "addClient.saveAndCreateAnother" })}
               </SyncfusionButton>
               <SyncfusionButton
+                type="submit"
                 variant="primary"
-                onClick={onSave}
                 disabled={isSaving}
               >
                 {formatMessage({ id: "addClient.saveClient" })}

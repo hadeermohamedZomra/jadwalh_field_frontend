@@ -49,7 +49,7 @@ export function PrimaryContactSection({ hideHeader = false }: PrimaryContactSect
     <>
       {!hideHeader && (
         <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
-          <h2 className="text-lg text-[var(--color-text-primary)] py-3">
+          <h2 className="text-lg font-medium text-[var(--color-text-primary)] py-3">
             {formatMessage({ id: 'addClient.primaryContactDetails' })}
           </h2>
         </div>
