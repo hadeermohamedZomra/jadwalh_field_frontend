@@ -106,23 +106,6 @@ export function Modal({
 
   const dialogRef = useRef<DialogComponent>(null)
 
-  const applyButtonStyles = () => {
-    const dialog = document.querySelector('.e-dialog.custom-modal-dialog')
-    if (!dialog) return
-    const btns = dialog.querySelectorAll('button:not(.e-dlg-closeicon-btn)') as NodeListOf<HTMLElement>
-    btns.forEach((btn: HTMLElement) => {
-      btn.style.setProperty('height', '30px', 'important')
-      btn.style.setProperty('min-height', '30px', 'important')
-      btn.style.setProperty('padding-top', '0', 'important')
-      btn.style.setProperty('padding-bottom', '0', 'important')
-      if (btn.classList.contains('e-primary')) {
-        btn.style.setProperty('background-color', '#000000', 'important')
-        btn.style.setProperty('border-color', '#000000', 'important')
-        btn.style.setProperty('color', '#ffffff', 'important')
-      }
-    })
-  }
-
   // Set aria-label on close icon for accessibility when closeButtonLabel is provided
   useEffect(() => {
     if (!isOpen || !closeButtonLabel || typeof document === 'undefined') return
@@ -163,7 +146,6 @@ export function Modal({
 
       const observer = new MutationObserver(() => {
         centerDialog()
-        applyButtonStyles()
         attachOverlayClick()
       })
 
@@ -210,7 +192,6 @@ export function Modal({
 
   const handleOpen = () => {
     setTimeout(centerDialog, 10)
-    setTimeout(applyButtonStyles, 10)
   }
 
   const handleBeforeClose = (args: any) => {
@@ -335,7 +316,6 @@ export function Modal({
         cssClass={cssClass}
         target="body"
         position={{ X: 'center', Y: 'center' }}
-        animationSettings={{ effect: 'Fade' }}
       >
         <div className={`${contentClassName}`} >
           {children}
