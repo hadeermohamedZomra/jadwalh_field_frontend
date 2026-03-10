@@ -389,7 +389,7 @@ export function AddMemberForm() {
         </p>
       </Modal>
       <div
-        className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+        className={`add-member-form min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
       >
         <div className="w-full flex flex-col items-center">
           <FormHeader
@@ -436,7 +436,7 @@ export function AddMemberForm() {
                 </p>
               </div>
 
-              <div className="p-4 flex flex-col gap-5">
+              <div className="px-6 py-4 flex flex-col gap-5">
                 <PhotoUploader
                   photoPreview={photoPreview}
                   photoError={photoError}
@@ -626,8 +626,8 @@ export function AddMemberForm() {
             <div
               className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
             >
-              <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-                <h2 className="text-lg text-[#111827] py-3">
+              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                <h2 className="text-lg text-foreground">
                   {formatMessage({
                     id: "addMember.permissions",
                   })}
@@ -640,8 +640,8 @@ export function AddMemberForm() {
             <div
               className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
             >
-              <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-                <h2 className="text-lg text-[#111827] py-3">
+              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                <h2 className="text-lg text-foreground">
                   {formatMessage({
                     id: "addMember.communications",
                   })}

@@ -104,6 +104,25 @@ export function Modal({
     .join(' ')
     .trim()
 
+  const dialogRef = useRef<DialogComponent>(null)
+
+  const applyButtonStyles = () => {
+    const dialog = document.querySelector('.e-dialog.custom-modal-dialog')
+    if (!dialog) return
+    const btns = dialog.querySelectorAll('button:not(.e-dlg-closeicon-btn)') as NodeListOf<HTMLElement>
+    btns.forEach((btn: HTMLElement) => {
+      btn.style.setProperty('height', '30px', 'important')
+      btn.style.setProperty('min-height', '30px', 'important')
+      btn.style.setProperty('padding-top', '0', 'important')
+      btn.style.setProperty('padding-bottom', '0', 'important')
+      if (btn.classList.contains('e-primary')) {
+        btn.style.setProperty('background-color', '#000000', 'important')
+        btn.style.setProperty('border-color', '#000000', 'important')
+        btn.style.setProperty('color', '#ffffff', 'important')
+      }
+    })
+  }
+
   // Set aria-label on close icon for accessibility when closeButtonLabel is provided
   useEffect(() => {
     if (!isOpen || !closeButtonLabel || typeof document === 'undefined') return
@@ -118,11 +137,9 @@ export function Modal({
     return () => clearTimeout(t)
   }, [isOpen, closeButtonLabel])
 
-  const dialogRef = useRef<DialogComponent>(null)
-
   const overlayClickHandlerRef = useRef<(() => void) | null>(null)
 
-  // Force center positioning and overlay click handler after dialog is opened
+  // Force center positioning, button styles, and overlay click handler after dialog is opened
   useEffect(() => {
     if (isOpen) {
       setTimeout(centerDialog, 0)
@@ -146,6 +163,7 @@ export function Modal({
 
       const observer = new MutationObserver(() => {
         centerDialog()
+        applyButtonStyles()
         attachOverlayClick()
       })
 
@@ -192,6 +210,7 @@ export function Modal({
 
   const handleOpen = () => {
     setTimeout(centerDialog, 10)
+    setTimeout(applyButtonStyles, 10)
   }
 
   const handleBeforeClose = (args: any) => {
@@ -243,7 +262,7 @@ export function Modal({
             padding-top: 0 !important;
             padding-left: 0px !important;
             padding-right: 0px !important;
-            font-size: 16px !important;
+            font-size: 18px !important;
             font-weight: 600 !important;
             line-height: 24px !important;
         }
@@ -251,14 +270,16 @@ export function Modal({
             float: ${isRTL ? 'left' : 'right'} !important;
       }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 16px !important;
+          font-size: 18px !important;
           font-weight: 600 !important;
           color: var(--color-text-primary) !important;
           padding: 16px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
-          font-size: 18px !important;
+          font-size: 16px !important;
+          width: 16px !important;
+          height: 16px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close:hover {
           color: var(--color-text-secondary) !important;
