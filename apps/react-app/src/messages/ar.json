@@ -46,6 +46,9 @@
   "requests.allRequests": "جميع الطلبات",
   "requests.emptyState": "لا توجد طلبات بعد",
   "requests.emptyStateHint": "عند استلام طلبات ستظهر هنا.",
+  "requests.noItems": "لا توجد بيانات",
+  "requests.requested": "تاريخ الطلب",
+  "requests.requestedDate": "تاريخ الطلب",
   "requests.date": "التاريخ",
   "requests.status": "الحالة",
   "requests.search": "بحث…",
@@ -764,6 +767,7 @@
   "addClient.addressTitleFallback": "عنوان العنوان",
   "addClient.street1LabelCompact": "الشارع1",
   "addClient.billingContact": "تعيين كجهة اتصال للفواتير",
-  "addClient.selected":"مختارة"
+  "addClient.selected":"مختارة",
+  "common.goBackHome":"العودة إلى الرئيسية"
 }
 

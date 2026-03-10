@@ -18,6 +18,33 @@ export interface PaginatedResponse<T> {
   }
 }
 
+/** Nested address in service request API response */
+export interface ServiceRequestAddressApi {
+  id: number
+  city: string
+  province: string
+  street: string
+}
+
+/** Nested client in service request API response */
+export interface ServiceRequestClientApi {
+  id: number
+  name: string
+  email: string
+}
+
+/** API item for GET {{url}}/:tenant/client/service-requests */
+export interface ServiceRequestApi {
+  id: number
+  status: string
+  request_name: string
+  created_at: string
+  address?: ServiceRequestAddressApi
+  client?: ServiceRequestClientApi
+}
+
+export type ServiceRequestsListResponse = PaginatedResponse<ServiceRequestApi>
+
 export interface ValidationError {
   [field: string]: string[]
 }
