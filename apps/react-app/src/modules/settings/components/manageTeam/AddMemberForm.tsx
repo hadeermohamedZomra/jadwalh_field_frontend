@@ -16,7 +16,6 @@ import {
   useEditTeamMember,
   useGetTeamMember,
   useDeactivateUser,
-  useActivateUser,
   useResendInvitation,
   useGetUserSchedule,
   useUpdateUserSchedule,
@@ -107,7 +106,6 @@ export function AddMemberForm() {
   const addMemberMutation = useAddTeamMember();
   const editMemberMutation = useEditTeamMember();
   const deactivateMutation = useDeactivateUser(() => goBack(true));
-  const activateMutation = useActivateUser();
   const resendMutation = useResendInvitation();
   const updateScheduleMutation = useUpdateUserSchedule();
 
@@ -121,8 +119,9 @@ export function AddMemberForm() {
   );
 
   const isOwner = memberData?.role_key === 1;
-  const isInactive = (memberData?.status_key ?? 1) === 0;
-  const isPending = (memberData?.status_key ?? 1) === 2;
+  // user_status_enums: Pending=1, Active=2, Deactivated=3, Banned=4
+  const isPending = (memberData?.status_key ?? 1) === 1;
+  const isInactive = (memberData?.status_key ?? 1) === 3;
 
   const { data: apiSchedule } = useGetUserSchedule(
     isEditMode ? memberId : null,
@@ -406,11 +405,6 @@ export function AddMemberForm() {
               handleSubmit(onSubmitAndCreateAnother, scrollToFirstError)()
             }
             onDeactivate={() => setIsDeactivateModalOpen(true)}
-            onActivate={() => {
-              if (memberId) {
-                activateMutation.mutate(memberId);
-              }
-            }}
             onResendInvitation={() => {
               if (memberId) {
                 resendMutation.mutate(memberId);
