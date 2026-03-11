@@ -7,7 +7,7 @@ import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import { getFeatureFlags } from "@/store/profile.slice";
+import { getFeatureFlags, getProfileData } from "@/store/profile.slice";
 import { useSelector } from "react-redux";
 
 export default function SettingsPage() {
@@ -21,6 +21,9 @@ export default function SettingsPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const featureFlags = useSelector(getFeatureFlags);
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
+  const profileData = useSelector(getProfileData);
+
+  const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 2;
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -166,6 +169,9 @@ export default function SettingsPage() {
     ];
   };
 
+  if (!isAdmin) {
+    navigate("/");
+  }
 
   return (
     <div

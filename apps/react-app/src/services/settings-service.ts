@@ -8,6 +8,8 @@ import type {
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
+import { useSelector } from "react-redux";
+import { getProfileData } from "@/store/profile.slice";
 
 const companyProfileUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/client/settings/show`;
@@ -62,10 +64,20 @@ export const settingsService = {
 };
 
 export function useGetCompanyDetails() {
+  const profileData = useSelector(getProfileData);
+  const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 2;
+
+  if (!isAdmin) {
+    return {
+      data: null,
+      isLoading: false,
+      isError: false,
+    };
+  }
   return useQuery({
     queryKey: ["settings", "company-details"],
     queryFn: () => settingsService.getCompanyDetails(),
-    enabled: !!getAuthTenant(),
+    enabled: !!getAuthTenant() && isAdmin,
   });
 }
 
@@ -74,6 +86,7 @@ export function useSetCompanyDetails(
   onSuccess?: () => void | undefined,
 ) {
   const { formatMessage } = useIntl();
+
   return useMutation({
     mutationFn: (data: CompanyFormData) =>
       settingsService.setCompanyDetails(data),
@@ -104,7 +117,9 @@ export function useSetBusinessHours(
   return useMutation({
     mutationFn: (data: BusinessHours) => settingsService.setBusinessHours(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["settings", "business-hours"] });
+      queryClient.invalidateQueries({
+        queryKey: ["settings", "business-hours"],
+      });
       toast.success(formatMessage({ id: "changedSuccessfully" }));
       onSuccess && onSuccess();
     },
