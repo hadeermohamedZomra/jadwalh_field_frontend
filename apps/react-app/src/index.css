@@ -292,6 +292,18 @@ body[dir="ltr"] {
     box-sizing: border-box;
   }
 
+  /* Inputs in Modals: keep height at 30px */
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group {
+    min-height: 30px !important;
+    height: 30px !important;
+  }
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input {
+    min-height: 28px !important;
+    height: 28px !important;
+  }
+
   .add-member-form .syncfusion-input-wrapper .e-input-group,
   .add-member-form .syncfusion-select-wrapper .e-input-group {
     height: 38px !important;
