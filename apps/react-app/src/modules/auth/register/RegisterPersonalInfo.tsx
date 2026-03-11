@@ -126,9 +126,9 @@ export function RegisterPersonalInfo() {
   const onSubmit = (data: SignInInputs & { phone_code?: string; phone_number?: string }) => {
     if (googleData?.email && googleData?.google_id) {
       registerByGoogle({
-        first_name: googleData.first_name ?? data.first_name ?? '',
-        last_name: googleData.last_name ?? data.last_name ?? '',
-        email: googleData.email,
+        first_name: data.first_name ?? '',
+        last_name: data.last_name ?? '',
+        email: data.email ?? googleData.email,
         google_id: googleData.google_id!,
         phone_country_code: data.phone_code ?? getBrowserDialCode(),
         phone_national_number: data.phone_number ?? '',
