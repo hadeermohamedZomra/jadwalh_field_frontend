@@ -41,13 +41,13 @@ out/
 *.tsbuildinfo
 
 # Environment variables
-.env
-.env.*
+# .env
+# .env.*
 .env.local
 .env.*.local
 .env.production
 .env.development
-**/.env
+# **/.env  (removed so .env can be pushed to server)
 **/.env.*
 **/.env.local
 **/.env.*.local
