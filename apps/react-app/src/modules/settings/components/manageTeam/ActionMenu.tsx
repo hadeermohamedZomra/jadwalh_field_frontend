@@ -12,6 +12,8 @@ export default function ActionMenu({ member }: ActionMenuProps) {
     const { formatMessage, locale } = useIntl();
     const isRTL = locale === "ar";
 
+    const isOwner = member.role_key === 1;
+
     const deactivateMutation = useDeactivateUser();
     const activateMutation = useActivateUser();
     const resendMutation = useResendInvitation();
@@ -31,6 +33,8 @@ export default function ActionMenu({ member }: ActionMenuProps) {
     const handleResendInvitation = (close: () => void) => {
         resendMutation.mutate(member.id, { onSettled: close });
     };
+
+    if (isOwner) return null;
 
     const hasAction = isActive || isInactive || isPending;
 
