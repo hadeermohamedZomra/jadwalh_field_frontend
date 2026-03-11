@@ -45,6 +45,52 @@ export interface ServiceRequestApi {
 
 export type ServiceRequestsListResponse = PaginatedResponse<ServiceRequestApi>
 
+/** API response from GET {{url}}/:tenant/client/service-requests/view/:id */
+export interface ServiceRequestViewApi {
+  id: number
+  title: string
+  request_id: string
+  status_key: number
+  status_value: number
+  overview_details: string
+  created_at: string
+  client: {
+    id: number
+    name: string
+    email: string
+    company_name: string | null
+  }
+  address: {
+    id: number
+    title: string
+    street: string
+    city: string
+    province: string
+    short_address: string | null
+  }
+  attachments: Array<{
+    id: number
+    url: string
+    name: string
+    type?: string
+    size?: number
+  }>
+  assessments: {
+    instructions: string
+    start_date: string
+    start_time: string
+    end_date: string
+    end_time: string
+    is_schedule_later: boolean
+    is_any_time: boolean
+    reminder: number
+    user_ids: number[]
+    is_send_email_for_users: boolean
+  } | null
+  notes: NoteApi[]
+  products: unknown[]
+}
+
 export interface ValidationError {
   [field: string]: string[]
 }
