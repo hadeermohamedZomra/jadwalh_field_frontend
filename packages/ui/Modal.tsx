@@ -104,6 +104,8 @@ export function Modal({
     .join(' ')
     .trim()
 
+  const dialogRef = useRef<DialogComponent>(null)
+
   // Set aria-label on close icon for accessibility when closeButtonLabel is provided
   useEffect(() => {
     if (!isOpen || !closeButtonLabel || typeof document === 'undefined') return
@@ -118,11 +120,9 @@ export function Modal({
     return () => clearTimeout(t)
   }, [isOpen, closeButtonLabel])
 
-  const dialogRef = useRef<DialogComponent>(null)
-
   const overlayClickHandlerRef = useRef<(() => void) | null>(null)
 
-  // Force center positioning and overlay click handler after dialog is opened
+  // Force center positioning, button styles, and overlay click handler after dialog is opened
   useEffect(() => {
     if (isOpen) {
       setTimeout(centerDialog, 0)
@@ -243,7 +243,7 @@ export function Modal({
             padding-top: 0 !important;
             padding-left: 0px !important;
             padding-right: 0px !important;
-            font-size: 16px !important;
+            font-size: 18px !important;
             font-weight: 600 !important;
             line-height: 24px !important;
         }
@@ -251,14 +251,16 @@ export function Modal({
             float: ${isRTL ? 'left' : 'right'} !important;
       }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 16px !important;
+          font-size: 18px !important;
           font-weight: 600 !important;
           color: var(--color-text-primary) !important;
           padding: 16px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
-          font-size: 18px !important;
+          font-size: 16px !important;
+          width: 16px !important;
+          height: 16px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close:hover {
           color: var(--color-text-secondary) !important;
@@ -314,7 +316,6 @@ export function Modal({
         cssClass={cssClass}
         target="body"
         position={{ X: 'center', Y: 'center' }}
-        animationSettings={{ effect: 'Fade' }}
       >
         <div className={`${contentClassName}`} >
           {children}

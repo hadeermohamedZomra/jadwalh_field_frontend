@@ -144,7 +144,6 @@ body[dir="ltr"] {
     background: #060606 !important;
     color: white !important;
     border-radius: 8px !important;
-    height: 36px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 16px !important;
@@ -290,12 +289,25 @@ body[dir="ltr"] {
     box-sizing: border-box;
   }
 
+  .add-member-form .syncfusion-input-wrapper .e-input-group,
+  .add-member-form .syncfusion-select-wrapper .e-input-group {
+    height: 38px !important;
+    min-height: 38px !important;
+  }
+
   .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
     display: flex !important;
     flex: 1 1 0%;
     min-width: 0;
-    align-items: stretch;
+    align-items: center;
+  }
+
+  .syncfusion-select-wrapper .e-input-group .e-input-value {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    padding: 0 12px !important;
   }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
@@ -745,6 +757,12 @@ body[dir="ltr"] {
     box-shadow: none !important;
   }
 
+  
+.syncfusion-btn-wrapper .e-btn.e-outline,
+.syncfusion-btn-wrapper .e-css.e-btn.e-outline {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+}
   /* Modal save button (AddContact, etc.) */
   .contact-save-button {
     background-color: #000 !important;

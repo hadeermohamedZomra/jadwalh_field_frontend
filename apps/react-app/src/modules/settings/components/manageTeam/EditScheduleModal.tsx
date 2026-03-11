@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
@@ -30,29 +30,6 @@ export function EditScheduleModal({
         JSON.parse(JSON.stringify(schedule)),
     );
 
-    useEffect(() => {
-        if (!isOpen) return;
-        const timer = setTimeout(() => {
-            const saveBtn = document.querySelector<HTMLElement>("button.schedule-save-button");
-            const cancelBtn = document.querySelector<HTMLElement>("button.schedule-cancel-button");
-            if (saveBtn) {
-                saveBtn.style.setProperty("width", "57px", "important");
-                saveBtn.style.setProperty("min-width", "57px", "important");
-                saveBtn.style.setProperty("height", "30px", "important");
-                saveBtn.style.setProperty("padding", "0", "important");
-                saveBtn.style.setProperty("background-color", "#000000", "important");
-                saveBtn.style.setProperty("color", "#ffffff", "important");
-                saveBtn.style.setProperty("border-color", "#000000", "important");
-            }
-            if (cancelBtn) {
-                cancelBtn.style.setProperty("width", "71px", "important");
-                cancelBtn.style.setProperty("min-width", "71px", "important");
-                cancelBtn.style.setProperty("height", "30px", "important");
-                cancelBtn.style.setProperty("padding", "0", "important");
-            }
-        }, 50);
-        return () => clearTimeout(timer);
-    }, [isOpen]);
 
     const updateDay = (
         dayKey: (typeof DAY_KEYS)[number],
@@ -107,9 +84,8 @@ export function EditScheduleModal({
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title={formatMessage({ id: "addMember.editSchedule" })}
+            title={formatMessage({ id: "addMember.editScheduleTitle" })}
             maxWidth="564px"
-            height="694px"
             className="schedule-modal"
             buttons={[
                 {
@@ -135,9 +111,9 @@ export function EditScheduleModal({
                     return (
                         <div
                             key={dayKey}
-                            className="flex-col md:flex-row items-end justify-between w-full min-h-[64px]"
+                            className="flex flex-row items-center justify-between w-full min-h-[64px]"
                         >
-                            <div className="flex items-center gap-4 pb-[10px]">
+                            <div className="flex items-center gap-4">
                                 <SwitchComponent
                                     id={`schedule-switch-${dayKey}`}
                                     onChange={(e: any) => {
@@ -155,7 +131,7 @@ export function EditScheduleModal({
                                 />
                                 <label
                                     htmlFor={`schedule-switch-${dayKey}`}
-                                    className="text-sm text-label w-[60px]"
+                                    className="text-sm w-[85px] text-foreground"
                                 >
                                     {dayLabels[dayKey] ?? dayKey}
                                 </label>

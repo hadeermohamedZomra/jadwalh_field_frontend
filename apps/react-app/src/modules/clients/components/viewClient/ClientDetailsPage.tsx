@@ -117,6 +117,13 @@ export function ClientDetailsPage() {
     ? mapClientContactApiToPayload(editingContactData)
     : undefined;
 
+  // Open the modal only after contact data has loaded to avoid flashing empty values
+  useEffect(() => {
+    if (editingContactId && editingContactData && !isContactLoading) {
+      setIsAddContactOpen(true);
+    }
+  }, [editingContactData, isContactLoading, editingContactId]);
+
   const handleSaveContact = (data: ContactPayload) => {
     if (!numericClientId) return;
 
@@ -254,7 +261,7 @@ export function ClientDetailsPage() {
                 hasContactsUpdate
                   ? (contact) => {
                       setEditingContactId(Number(contact.id));
-                      setIsAddContactOpen(true);
+                      // Modal opens via useEffect once editingContactData loads
                     }
                   : undefined
               }

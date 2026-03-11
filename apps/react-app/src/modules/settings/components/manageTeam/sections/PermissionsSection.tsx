@@ -40,7 +40,7 @@ export function PermissionsSection() {
   }, [roleOptions.length, permissionLevel, setValue]);
 
   return (
-    <div className="p-4 flex flex-col gap-4">
+    <div className="px-6 py-4 flex flex-col gap-4">
       {/* Reassign Invoice Reminders */}
       <div>
         <SyncfusionCheckbox
@@ -55,19 +55,19 @@ export function PermissionsSection() {
           })}
           enableRtl={isRTL}
         />
-        <p className="text-sm text-[#374151] mt-1 ms-6">
+        <p className="text-xs text-label mt-1 ms-6">
           {formatMessage({ id: "addMember.permissionsDesc" })}
         </p>
       </div>
 
       {/* Preset Permission Levels */}
       <div className="border-t border-[#E5E7EB] pt-4">
-        <h3 className="text-sm text-[#111827] mb-1">
+        <h3 className="text-sm text-foreground mb-1">
           {formatMessage({
             id: "addMember.presetPermissionLevels",
           })}
         </h3>
-        <p className="text-xs text-[#6B7280] mb-4">
+        <p className="text-xs text-label mb-4">
           {formatMessage({
             id: "addMember.presetPermissionHint",
           })}
@@ -89,9 +89,9 @@ export function PermissionsSection() {
                 />
               </div>
               <div className="flex flex-col">
-                <span className="text-sm text-[#111827]">{option.label}</span>
+                <span className="text-sm text-foreground">{option.label}</span>
                 {ROLE_DESC_IDS[option.value] && (
-                  <span className="text-xs text-[#6B7280] mt-0.5">
+                  <span className="text-xs text-label mt-0.5">
                     {formatMessage({
                       id: ROLE_DESC_IDS[option.value],
                     })}
