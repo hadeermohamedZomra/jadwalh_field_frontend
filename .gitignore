@@ -53,6 +53,7 @@ out/
 **/.env.*.local
 .env.example
 **/.env.example
+!apps/react-app/.env.example
 
 # Logs
 logs
