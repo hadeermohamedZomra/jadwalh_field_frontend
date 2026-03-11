@@ -1,8 +1,8 @@
 import { useIntl } from "react-intl";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
-import { HiOutlineUserPlus, HiXMark, HiCheck } from "react-icons/hi2";
-import { SyncfusionButton, SyncfusionCheckbox, SyncfusionSelect } from "@jadwalh-field/ui";
+import { HiXMark, HiCheck } from "react-icons/hi2";
+import { SyncfusionCheckbox, SyncfusionSelect } from "@jadwalh-field/ui";
 import type { Control } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 import { TEAM_REMINDER_OPTIONS } from "./constants";
@@ -30,26 +30,33 @@ export function TeamAssignField({
   setTeamDropdownOpen,
 }: TeamAssignFieldProps) {
   const { formatMessage } = useIntl();
-  const teamDropdownRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [searchText, setSearchText] = useState("");
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (
-        teamDropdownRef.current &&
-        !teamDropdownRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+      if (containerRef.current && !containerRef.current.contains(target)) {
         setTeamDropdownOpen(false);
       }
     }
     if (teamDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      return () => document.removeEventListener("mousedown", handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside, true);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside, true);
     }
   }, [teamDropdownOpen, setTeamDropdownOpen]);
 
   const selectedMembers = assignedTeamMemberIds
     .map((id) => teamMembers.find((m) => m.id === id))
     .filter(Boolean) as TeamMember[];
+
+  const filteredMembers = searchText.trim()
+    ? teamMembers.filter((m) =>
+        m.name.toLowerCase().includes(searchText.trim().toLowerCase()),
+      )
+    : teamMembers;
 
   const toggleMember = (member: TeamMember) => {
     const isSelected = assignedTeamMemberIds.includes(member.id);
@@ -61,86 +68,134 @@ export function TeamAssignField({
 
   const clearAll = () => {
     setValue("assigned_team_member_ids", []);
+    setSearchText("");
     setTeamDropdownOpen(false);
   };
 
-  const removeMember = (memberId: string) => {
+  const removeMember = (memberId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
     setValue(
       "assigned_team_member_ids",
       assignedTeamMemberIds.filter((id) => id !== memberId),
     );
   };
 
+  const handleContainerClick = () => {
+    setTeamDropdownOpen(true);
+    inputRef.current?.focus();
+  };
+
+  const handleInputFocus = () => {
+    setTeamDropdownOpen(true);
+  };
+
   return (
-    <div className="flex flex-col gap-4" ref={teamDropdownRef}>
+    <div className="flex flex-col gap-4" ref={containerRef}>
       <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
         {formatMessage({ id: "addRequest.team" })}
       </h3>
-      {assignedTeamMemberIds.length > 0 ? (
-        <>
-          <div className="relative flex flex-wrap items-center gap-2">
-            {selectedMembers.map((member) => (
-              <div
-                key={member.id}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pl-3 pr-1.5 py-1.5 text-sm text-[var(--color-text-primary)]"
-              >
-                <span>{member.name}</span>
-                <button
-                  type="button"
-                  aria-label={formatMessage({ id: "addRequest.clearSelection" })}
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)]"
-                  onClick={() => removeMember(member.id)}
-                >
-                  <HiXMark className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ))}
-            <div className="relative">
+
+      {/* Assign to: input-style container with chips + placeholder */}
+      <div className="flex flex-col gap-1">
+        <label
+          htmlFor="assign-to-input"
+          className="block text-sm font-medium text-[var(--color-text-secondary)]"
+        >
+          {formatMessage({ id: "addRequest.assignTo" })}
+        </label>
+        <div
+          role="combobox"
+          aria-expanded={teamDropdownOpen}
+          aria-haspopup="listbox"
+          aria-controls="assign-to-listbox"
+          id="assign-to-input"
+          tabIndex={-1}
+          onClick={handleContainerClick}
+          className="flex min-h-[38px] min-w-0 flex-wrap items-center gap-2 rounded border border-[#D1D5DB] bg-[#F3F4F6] px-3 py-0 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus-within:border-[#060606] focus-within:ring-0"
+        >
+          {selectedMembers.map((member) => (
+            <span
+              key={member.id}
+              className="inline-flex h-[30px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+            >
+              {member.name}
               <button
                 type="button"
-                onClick={() => setTeamDropdownOpen((o) => !o)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-sm text-[var(--color-text-secondary)] hover:bg-[#F9FAFB]"
-                aria-label={formatMessage({ id: "addRequest.assign" })}
+                aria-label={formatMessage({ id: "addRequest.clearSelection" })}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)]"
+                onClick={(e) => removeMember(member.id, e)}
               >
-                <HiOutlineUserPlus className="h-4 w-4" />
-                {formatMessage({ id: "addRequest.assigned" })}
+                <HiXMark className="h-3.5 w-3.5" />
               </button>
-              {teamDropdownOpen && (
-                <div
-                  className="absolute start-0 top-full z-10 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
-                  role="listbox"
-                >
+            </span>
+          ))}
+          <input
+            ref={inputRef}
+            type="text"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            onFocus={handleInputFocus}
+            placeholder={
+              selectedMembers.length === 0
+                ? formatMessage({ id: "addRequest.assignToPlaceholder" })
+                : ""
+            }
+            className="min-w-[120px] flex-1 border-0 bg-transparent py-0.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] outline-none"
+            aria-autocomplete="list"
+            aria-activedescendant={undefined}
+          />
+        </div>
+
+        {/* Dropdown: opens on click/focus */}
+        {teamDropdownOpen && (
+          <div
+            id="assign-to-listbox"
+            role="listbox"
+            className="z-10 mt-1 max-h-[240px] min-w-[200px] overflow-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+          >
+            {assignedTeamMemberIds.length > 0 && (
+              <button
+                type="button"
+                role="option"
+                className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-secondary)] hover:bg-[#F3F4F6]"
+                onClick={clearAll}
+              >
+                {formatMessage({ id: "addRequest.clearSelection" })}
+              </button>
+            )}
+            {filteredMembers.length === 0 ? (
+              <div className="px-4 py-3 text-sm text-[var(--color-text-secondary)]">
+                {formatMessage({ id: "settings.noResults" })}
+              </div>
+            ) : (
+              filteredMembers.map((member) => {
+                const isSelected = assignedTeamMemberIds.includes(member.id);
+                return (
                   <button
+                    key={member.id}
                     type="button"
                     role="option"
-                    className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-secondary)] hover:bg-[#F3F4F6]"
-                    onClick={clearAll}
+                    aria-selected={isSelected}
+                    className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
+                    onClick={() => toggleMember(member)}
                   >
-                    {formatMessage({ id: "addRequest.clearSelection" })}
+                    {isSelected ? (
+                      <HiCheck className="h-4 w-4 shrink-0 text-[var(--color-text-primary)]" />
+                    ) : (
+                      <span className="h-4 w-4 shrink-0" aria-hidden />
+                    )}
+                    {member.name}
                   </button>
-                  {teamMembers.map((member) => {
-                    const isSelected = assignedTeamMemberIds.includes(member.id);
-                    return (
-                      <button
-                        key={member.id}
-                        type="button"
-                        role="option"
-                        className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
-                        onClick={() => toggleMember(member)}
-                      >
-                        {isSelected ? (
-                          <HiCheck className="h-4 w-4 shrink-0 text-[var(--color-text-primary)]" />
-                        ) : (
-                          <span className="h-4 w-4 shrink-0" aria-hidden />
-                        )}
-                        {member.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+                );
+              })
+            )}
           </div>
+        )}
+      </div>
+
+      {/* Email + Reminder: only when at least one assigned */}
+      {assignedTeamMemberIds.length > 0 && (
+        <>
           <Controller
             name="email_team_when_assigned"
             control={control}
@@ -174,39 +229,6 @@ export function TeamAssignField({
             )}
           />
         </>
-      ) : (
-        <div className="relative">
-          <SyncfusionButton
-            type="button"
-            variant="outline"
-            onClick={() => setTeamDropdownOpen((o) => !o)}
-            className="inline-flex items-start justify-start gap-2 w-[96px] h-[30px]"
-          >
-            <div className="flex items-center justify-start gap-2">
-              <HiOutlineUserPlus className="react-icon" />
-              {formatMessage({ id: "addRequest.assign" })}
-            </div>
-          </SyncfusionButton>
-          {teamDropdownOpen && (
-            <div
-              className="absolute start-0 top-full z-10 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
-              role="listbox"
-            >
-              {teamMembers.map((member) => (
-                <button
-                  key={member.id}
-                  type="button"
-                  role="option"
-                  className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
-                  onClick={() => toggleMember(member)}
-                >
-                  <span className="h-4 w-4 shrink-0" aria-hidden />
-                  {member.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
       )}
     </div>
   );

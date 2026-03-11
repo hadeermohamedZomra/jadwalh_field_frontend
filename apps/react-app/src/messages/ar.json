@@ -124,6 +124,8 @@
   "addRequest.anytime": "في أي وقت",
   "addRequest.team": "الفريق",
   "addRequest.assign": "تعيين",
+  "addRequest.assignTo": "تعيين إلى",
+  "addRequest.assignToPlaceholder": "اختر…",
   "addRequest.assigned": "معين",
   "addRequest.clearSelection": "إزالة التعيين",
   "addRequest.emailTeamWhenAssigned": "إرسال بريد إلكتروني للفريق عند التعيين",

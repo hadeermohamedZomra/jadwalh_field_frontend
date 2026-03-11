@@ -116,6 +116,8 @@
     "addRequest.anytime": "Anytime",
     "addRequest.team": "Team",
     "addRequest.assign": "Assign",
+    "addRequest.assignTo": "Assign to",
+    "addRequest.assignToPlaceholder": "Select…",
     "addRequest.assigned": "Assigned",
     "addRequest.clearSelection": "Clear selection",
     "addRequest.emailTeamWhenAssigned": "Email team when assigned",
