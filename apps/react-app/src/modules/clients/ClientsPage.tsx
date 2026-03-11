@@ -8,9 +8,17 @@ import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
 import { ClientsListSkeleton } from "./components/cardList/ClientsListSkeleton";
 import type { Client, ClientsFilters } from "./types";
-import { useGetClientsInfinite, useDeleteClient, useArchiveClient } from "@/services/client-service";
+import {
+  useGetClientsInfinite,
+  useDeleteClient,
+  useArchiveClient,
+} from "@/services/client-service";
 import { getEnumsData } from "@/store/enums.slice";
-import { ListingItemCard, DropdownMenu, DeleteConfirmationModal } from "@jadwalh-field/ui";
+import {
+  ListingItemCard,
+  DropdownMenu,
+  DeleteConfirmationModal,
+} from "@jadwalh-field/ui";
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -50,7 +58,7 @@ export function ClientsPage() {
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
       status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
     }),
-    [searchParams]
+    [searchParams],
   );
 
   /** For display: when both Lead and Active are selected, show as "Lead and Active" so we don't show "selected 3". */
@@ -62,7 +70,9 @@ export function ClientsPage() {
       !s.includes(LEAD_AND_ACTIVE_VALUE)
     ) {
       return [
-        ...s.filter((v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID)),
+        ...s.filter(
+          (v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID),
+        ),
         LEAD_AND_ACTIVE_VALUE,
       ];
     }
@@ -75,20 +85,23 @@ export function ClientsPage() {
    * - If user had Lead and/or Active and then selects "Lead and Active" → keep only "Lead and Active", uncheck the two individuals.
    */
   const handleStatusChange = (value: string[]) => {
-    const hadLeadAndActive = (filters.status ?? []).includes(LEAD_AND_ACTIVE_VALUE);
+    const hadLeadAndActive = (filters.status ?? []).includes(
+      LEAD_AND_ACTIVE_VALUE,
+    );
     const hadLeadOrActive =
       (filters.status ?? []).includes(String(LEAD_STATUS_ID)) ||
       (filters.status ?? []).includes(String(ACTIVE_STATUS_ID));
     const hasLeadAndActive = value.includes(LEAD_AND_ACTIVE_VALUE);
     const hasLeadOrActive =
-      value.includes(String(LEAD_STATUS_ID)) || value.includes(String(ACTIVE_STATUS_ID));
+      value.includes(String(LEAD_STATUS_ID)) ||
+      value.includes(String(ACTIVE_STATUS_ID));
 
     let normalized = value;
     if (hasLeadAndActive && hasLeadOrActive) {
       if (!hadLeadAndActive && hadLeadOrActive) {
         // User just selected "Lead and Active" → keep only "Lead and Active"
         normalized = value.filter(
-          (v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID)
+          (v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID),
         );
       } else {
         // User had "Lead and Active" and just selected Lead or Active → uncheck "Lead and Active"
@@ -97,31 +110,41 @@ export function ClientsPage() {
     }
     // If both Lead and Active are selected individually, collapse to "Lead and Active" so we show one option instead of "selected 3"
     const hasBothLeadAndActive =
-      normalized.includes(String(LEAD_STATUS_ID)) && normalized.includes(String(ACTIVE_STATUS_ID));
+      normalized.includes(String(LEAD_STATUS_ID)) &&
+      normalized.includes(String(ACTIVE_STATUS_ID));
     if (hasBothLeadAndActive && !normalized.includes(LEAD_AND_ACTIVE_VALUE)) {
       normalized = [
-        ...normalized.filter((v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID)),
+        ...normalized.filter(
+          (v) => v !== String(LEAD_STATUS_ID) && v !== String(ACTIVE_STATUS_ID),
+        ),
         LEAD_AND_ACTIVE_VALUE,
       ];
     }
     updateFilter("status", normalized);
   };
 
-  const updateFilter = (key: keyof ClientsFilters, value: string | string[]) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (key === "status") {
-        next.delete(SEARCH_PARAM_STATUS);
-        const arr = value as string[];
-        arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
-      } else {
-        const param = key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
-        const str = value as string;
-        if (str === undefined || str === "") next.delete(param);
-        else next.set(param, str);
-      }
-      return next;
-    }, { replace: true });
+  const updateFilter = (
+    key: keyof ClientsFilters,
+    value: string | string[],
+  ) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (key === "status") {
+          next.delete(SEARCH_PARAM_STATUS);
+          const arr = value as string[];
+          arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
+        } else {
+          const param =
+            key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
+          const str = value as string;
+          if (str === undefined || str === "") next.delete(param);
+          else next.set(param, str);
+        }
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const enumsData = useSelector(getEnumsData);
@@ -141,14 +164,22 @@ export function ClientsPage() {
   const apiParams = useMemo(() => {
     const statusIds =
       Array.isArray(filters.status) && filters.status.length > 0
-        ? filters.status.flatMap((s) =>
-            s.includes(",")
-              ? s.split(",").map(Number).filter((n) => !Number.isNaN(n))
-              : [Number(s)]
-          ).filter((n) => !Number.isNaN(n))
+        ? filters.status
+            .flatMap((s) =>
+              s.includes(",")
+                ? s
+                    .split(",")
+                    .map(Number)
+                    .filter((n) => !Number.isNaN(n))
+                : [Number(s)],
+            )
+            .filter((n) => !Number.isNaN(n))
         : undefined;
     return {
-      search: (filters.search?.trim().length ?? 0) >= 3 ? filters.search!.trim() : undefined,
+      search:
+        (filters.search?.trim().length ?? 0) >= 3
+          ? filters.search!.trim()
+          : undefined,
       date: filters.date || undefined,
       status: statusIds?.length ? statusIds : undefined,
     };
@@ -166,7 +197,7 @@ export function ClientsPage() {
   const clients: Client[] = useMemo(() => {
     if (!data?.pages) return [];
     return data.pages.flatMap((page) =>
-      page.data.map(mapClientListItemToClient)
+      page.data.map(mapClientListItemToClient),
     );
   }, [data?.pages]);
 
@@ -180,7 +211,7 @@ export function ClientsPage() {
       (entries) => {
         if (entries[0]?.isIntersecting) fetchNextPage();
       },
-      { rootMargin: "100px", threshold: 0.1 }
+      { rootMargin: "100px", threshold: 0.1 },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -195,18 +226,30 @@ export function ClientsPage() {
     navigate(`/clients/${client.id}`);
   };
 
-  const [deleteConfirmClientId, setDeleteConfirmClientId] = useState<string | null>(null);
-  const [archiveConfirmClientId, setArchiveConfirmClientId] = useState<string | null>(null);
+  const [deleteConfirmClientId, setDeleteConfirmClientId] = useState<
+    string | null
+  >(null);
+  const [archiveConfirmClientId, setArchiveConfirmClientId] = useState<
+    string | null
+  >(null);
 
-  const deleteClientMutation = useDeleteClient(() => setDeleteConfirmClientId(null));
-  const archiveClientMutation = useArchiveClient(() => setArchiveConfirmClientId(null));
+  const deleteClientMutation = useDeleteClient(() =>
+    setDeleteConfirmClientId(null),
+  );
+  const archiveClientMutation = useArchiveClient(() =>
+    setArchiveConfirmClientId(null),
+  );
 
   const handleEditClient = (client: Client) => {
     navigate(`/clients/${client.id}/edit`);
   };
 
   const handleOpenInNewTab = (client: Client) => {
-    window.open(`${window.location.origin}/clients/${client.id}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `${window.location.origin}/clients/${client.id}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleDeleteConfirm = () => {
@@ -233,13 +276,15 @@ export function ClientsPage() {
               backgroundColor: "#000000",
               color: "white",
               borderRadius: "8px",
-              padding: "8px 16px",
+              padding: "0px 16px",
               fontSize: "14px",
               fontWeight: "500",
               display: "flex",
               alignItems: "center",
               gap: "8px",
               outline: "none",
+              height: "34px",
+              minHeight: "34px",
               border: "none",
               boxShadow: "none",
             }}
@@ -286,7 +331,8 @@ export function ClientsPage() {
         <>
           {clients.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-              {filters.search?.trim().length && filters.search?.trim().length >= 3 ? (
+              {filters.search?.trim().length &&
+              filters.search?.trim().length >= 3 ? (
                 <p className="text-base font-medium text-gray-700">
                   {intl.formatMessage({ id: "clients.noSearchResults" })}
                 </p>
@@ -311,24 +357,31 @@ export function ClientsPage() {
                     status={client.status}
                     statusLabel={client.statusLabel}
                     lastActiveAt={client.lastActiveAt}
-                    lastActiveLabel={intl.formatMessage({ id: "clients.lastActiveAt" })}
+                    lastActiveLabel={intl.formatMessage({
+                      id: "clients.lastActiveAt",
+                    })}
                     name={client.name}
                     subtitle={client.subtitle}
                     addressLabel={
                       client.addressCount === 1
                         ? intl.formatMessage({ id: "clients.oneAddress" })
-                        : intl.formatMessage({ id: "clients.addresses" }, { count: client.addressCount })
+                        : intl.formatMessage(
+                            { id: "clients.addresses" },
+                            { count: client.addressCount },
+                          )
                     }
                     onClick={() => handleClientClick(client)}
                     actions={
-                      (hasUpdate || hasDestroy || hasArchive || canViewClient) ? (
+                      hasUpdate || hasDestroy || hasArchive || canViewClient ? (
                         <DropdownMenu
                           width={160}
                           trigger={
                             <button
                               type="button"
                               className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300"
-                              aria-label={intl.formatMessage({ id: "client.list.title" })}
+                              aria-label={intl.formatMessage({
+                                id: "client.list.title",
+                              })}
                             >
                               <FiMoreVertical size={16} />
                             </button>
@@ -344,7 +397,9 @@ export function ClientsPage() {
                                     handleEditClient(client);
                                   }}
                                 >
-                                  {intl.formatMessage({ id: "client.list.edit" })}
+                                  {intl.formatMessage({
+                                    id: "client.list.edit",
+                                  })}
                                 </button>
                               )}
                               {hasDestroy && (
@@ -356,7 +411,9 @@ export function ClientsPage() {
                                     setDeleteConfirmClientId(client.id);
                                   }}
                                 >
-                                  {intl.formatMessage({ id: "client.list.delete" })}
+                                  {intl.formatMessage({
+                                    id: "client.list.delete",
+                                  })}
                                 </button>
                               )}
                               {hasArchive && (
@@ -368,7 +425,9 @@ export function ClientsPage() {
                                     setArchiveConfirmClientId(client.id);
                                   }}
                                 >
-                                  {intl.formatMessage({ id: "client.list.archive" })}
+                                  {intl.formatMessage({
+                                    id: "client.list.archive",
+                                  })}
                                 </button>
                               )}
                               {canViewClient && (
@@ -380,7 +439,9 @@ export function ClientsPage() {
                                     handleOpenInNewTab(client);
                                   }}
                                 >
-                                  {intl.formatMessage({ id: "client.list.openInNewTab" })}
+                                  {intl.formatMessage({
+                                    id: "client.list.openInNewTab",
+                                  })}
                                 </button>
                               )}
                             </>
@@ -409,16 +470,22 @@ export function ClientsPage() {
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteConfirmClientId(null)}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
-        confirmLabel={intl.formatMessage({ id: "client.details.deleteTag.yes" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
       />
       <DeleteConfirmationModal
         isOpen={archiveConfirmClientId !== null}
         title={intl.formatMessage({ id: "client.list.archiveConfirmTitle" })}
-        message={intl.formatMessage({ id: "client.list.archiveConfirmMessage" })}
+        message={intl.formatMessage({
+          id: "client.list.archiveConfirmMessage",
+        })}
         onConfirm={handleArchiveConfirm}
         onClose={() => setArchiveConfirmClientId(null)}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
-        confirmLabel={intl.formatMessage({ id: "client.details.deleteTag.yes" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
       />
     </div>
   );

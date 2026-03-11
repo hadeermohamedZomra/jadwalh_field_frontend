@@ -15,7 +15,7 @@ import { DropdownMenu } from "@jadwalh-field/ui";
 import Logo from "@/assets/svg/logo.svg?react";
 import { useNavigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
-import { getProfileData, setProfile } from "@/store/profile.slice";
+import { setProfile } from "@/store/profile.slice";
 
 export interface HeaderProps {
   onSearch?: (query: string) => void;
@@ -50,6 +50,9 @@ export function Header({
       dispatch(setProfile(profileData));
       if (profileData.provisioning_status !== 3) {
         navigate("/register/referral?showLoaderPage=true");
+      }
+      if (profileData.status_key === 3 || profileData.status_key === 4) {
+        onLogout?.();
       }
     }
   }, [profileData]);
@@ -205,8 +208,10 @@ export function Header({
                   onClick={() => {
                     const newLang = lang === "en" ? "ar" : "en";
                     window.location.reload();
-                    localStorage.setItem('lang', newLang);
-                    Cookies.set(COOKIES_KEYS.Language, newLang, { sameSite: 'Lax' });
+                    localStorage.setItem("lang", newLang);
+                    Cookies.set(COOKIES_KEYS.Language, newLang, {
+                      sameSite: "Lax",
+                    });
                     dispatch(setLang({ lang: newLang }));
                     queryClient.invalidateQueries();
                     close();

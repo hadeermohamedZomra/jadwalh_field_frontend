@@ -241,7 +241,6 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </button>
           </div>
         )}
-
         {isMobile && (
           <div
             className="flex items-center cursor-pointer gap-3 px-4 pb-3 w-full justify-center mt-2"
@@ -259,7 +258,6 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </h1>
           </div>
         )}
-
         <ul className="list-none px-[12px] py-[16px] m-0 flex-1 min-h-0 overflow-y-auto thin-scrollbar">
           {navItems.map((item) => {
             if (!item.visible) return null;
@@ -351,26 +349,28 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             );
           })}
         </ul>
-
         {/* Sticky Settings at Bottom - flex-shrink-0 + safe-area for iPhone */}
-        <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <Link
-            to="/settings"
-            onClick={handleLinkClick}
-            className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${
-              settingsActive
-                ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]'}`
-                : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-            }`}
-          >
-            <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
-              <SlSettings />
-            </span>
-            <span className="text-[16px] font-normal leading-6 text-[#111827]">
-              {intl.formatMessage({ id: "sidebar.settings" })}
-            </span>
-          </Link>
-        </div>
+        
+        {(profileData?.role_key === 1 || profileData?.role_key === 2) && (
+          <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <Link
+              to="/settings"
+              onClick={handleLinkClick}
+              className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${
+                settingsActive
+                  ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]'}`
+                  : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+              }`}
+            >
+              <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
+                <SlSettings />
+              </span>
+              <span className="text-[16px] font-normal leading-6 text-[#111827]">
+                {intl.formatMessage({ id: "sidebar.settings" })}
+              </span>
+            </Link>
+          </div>
+        )}
       </aside>
     </>
   );

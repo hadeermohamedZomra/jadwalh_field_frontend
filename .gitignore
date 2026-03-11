@@ -41,19 +41,19 @@ out/
 *.tsbuildinfo
 
 # Environment variables
-.env
-.env.*
+# .env
+# .env.*
 .env.local
 .env.*.local
 .env.production
 .env.development
-**/.env
+# **/.env  (removed so .env can be pushed to server)
 **/.env.*
 **/.env.local
 **/.env.*.local
-!apps/react-app/.env
 .env.example
 **/.env.example
+!apps/react-app/.env.example
 
 # Logs
 logs

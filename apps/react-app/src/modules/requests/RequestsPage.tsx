@@ -187,8 +187,9 @@ export function RequestsPage() {
     navigate("/requests/new");
   };
 
-  const handleRequestClick = (request: Request) => {
-    navigate(`/requests/${request.id}`);
+  const handleRequestClick = (_request: Request) => {
+    // TODO: use real request ID once API returns unique IDs
+    navigate(`/requests/1`);
   };
 
   if (isError) {
