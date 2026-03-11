@@ -1,7 +1,7 @@
 import { useIntl } from "react-intl";
 import { useRef, useEffect } from "react";
 import { Controller } from "react-hook-form";
-import { HiOutlineUserPlus, HiXMark } from "react-icons/hi2";
+import { HiOutlineUserPlus, HiXMark, HiCheck } from "react-icons/hi2";
 import { SyncfusionButton, SyncfusionCheckbox, SyncfusionSelect } from "@jadwalh-field/ui";
 import type { Control } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
@@ -14,10 +14,9 @@ export interface TeamMember {
 
 export interface TeamAssignFieldProps {
   control: Control<AddRequestFormData>;
-  setValue: (name: keyof AddRequestFormData, value: string | boolean) => void;
+  setValue: (name: keyof AddRequestFormData, value: string | boolean | string[]) => void;
   teamMembers: TeamMember[];
-  assignedTeamMemberId: string;
-  assignedTeamMemberName: string;
+  assignedTeamMemberIds: string[];
   teamDropdownOpen: boolean;
   setTeamDropdownOpen: (v: boolean) => void;
 }
@@ -26,8 +25,7 @@ export function TeamAssignField({
   control,
   setValue,
   teamMembers,
-  assignedTeamMemberId,
-  assignedTeamMemberName,
+  assignedTeamMemberIds,
   teamDropdownOpen,
   setTeamDropdownOpen,
 }: TeamAssignFieldProps) {
@@ -49,83 +47,99 @@ export function TeamAssignField({
     }
   }, [teamDropdownOpen, setTeamDropdownOpen]);
 
-  const displayName =
-    assignedTeamMemberName ||
-    teamMembers.find((m) => m.id === assignedTeamMemberId)?.name ||
-    assignedTeamMemberId;
+  const selectedMembers = assignedTeamMemberIds
+    .map((id) => teamMembers.find((m) => m.id === id))
+    .filter(Boolean) as TeamMember[];
+
+  const toggleMember = (member: TeamMember) => {
+    const isSelected = assignedTeamMemberIds.includes(member.id);
+    const next = isSelected
+      ? assignedTeamMemberIds.filter((id) => id !== member.id)
+      : [...assignedTeamMemberIds, member.id];
+    setValue("assigned_team_member_ids", next);
+  };
+
+  const clearAll = () => {
+    setValue("assigned_team_member_ids", []);
+    setTeamDropdownOpen(false);
+  };
+
+  const removeMember = (memberId: string) => {
+    setValue(
+      "assigned_team_member_ids",
+      assignedTeamMemberIds.filter((id) => id !== memberId),
+    );
+  };
 
   return (
     <div className="flex flex-col gap-4" ref={teamDropdownRef}>
       <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
         {formatMessage({ id: "addRequest.team" })}
       </h3>
-      {assignedTeamMemberId ? (
+      {assignedTeamMemberIds.length > 0 ? (
         <>
-          <div className="relative flex items-center gap-2 flex-wrap">
-            <div
-              role="button"
-              tabIndex={0}
-              onClick={() => setTeamDropdownOpen((o) => !o)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setTeamDropdownOpen((o) => !o);
-                }
-              }}
-              className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pl-3 pr-1.5 py-1.5 text-sm cursor-pointer hover:bg-[#F3F4F6] transition-colors"
-            >
-              <span className="text-[var(--color-text-secondary)]">
-                {formatMessage({ id: "addRequest.assigned" })} |
-              </span>
-              <span className="text-[var(--color-text-primary)]">{displayName}</span>
-              <button
-                type="button"
-                aria-label={formatMessage({ id: "addRequest.clearSelection" })}
-                className="flex items-center justify-center w-5 h-5 rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)] border-0 bg-transparent cursor-pointer p-0"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setValue("assigned_team_member_id", "");
-                  setValue("assigned_team_member_name", "");
-                  setTeamDropdownOpen(false);
-                }}
-              >
-                <HiXMark className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            {teamDropdownOpen && (
+          <div className="relative flex flex-wrap items-center gap-2">
+            {selectedMembers.map((member) => (
               <div
-                className="absolute top-full left-0 mt-1 z-10 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white shadow-lg py-1"
-                role="listbox"
+                key={member.id}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-[#F9FAFB] pl-3 pr-1.5 py-1.5 text-sm text-[var(--color-text-primary)]"
               >
+                <span>{member.name}</span>
                 <button
                   type="button"
-                  role="option"
-                  className="w-full text-left px-4 py-2 text-sm text-[var(--color-text-secondary)] hover:bg-[#F3F4F6] border-b border-[#E5E7EB]"
-                  onClick={() => {
-                    setValue("assigned_team_member_id", "");
-                    setValue("assigned_team_member_name", "");
-                    setTeamDropdownOpen(false);
-                  }}
+                  aria-label={formatMessage({ id: "addRequest.clearSelection" })}
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)]"
+                  onClick={() => removeMember(member.id)}
                 >
-                  {formatMessage({ id: "addRequest.clearSelection" })}
+                  <HiXMark className="h-3.5 w-3.5" />
                 </button>
-                {teamMembers.map((member) => (
+              </div>
+            ))}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setTeamDropdownOpen((o) => !o)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#E5E7EB] bg-white px-3 py-1.5 text-sm text-[var(--color-text-secondary)] hover:bg-[#F9FAFB]"
+                aria-label={formatMessage({ id: "addRequest.assign" })}
+              >
+                <HiOutlineUserPlus className="h-4 w-4" />
+                {formatMessage({ id: "addRequest.assigned" })}
+              </button>
+              {teamDropdownOpen && (
+                <div
+                  className="absolute start-0 top-full z-10 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+                  role="listbox"
+                >
                   <button
-                    key={member.id}
                     type="button"
                     role="option"
-                    className="w-full text-left px-4 py-2 text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
-                    onClick={() => {
-                      setValue("assigned_team_member_id", member.id);
-                      setValue("assigned_team_member_name", member.name);
-                      setTeamDropdownOpen(false);
-                    }}
+                    className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-secondary)] hover:bg-[#F3F4F6]"
+                    onClick={clearAll}
                   >
-                    {member.name}
+                    {formatMessage({ id: "addRequest.clearSelection" })}
                   </button>
-                ))}
-              </div>
-            )}
+                  {teamMembers.map((member) => {
+                    const isSelected = assignedTeamMemberIds.includes(member.id);
+                    return (
+                      <button
+                        key={member.id}
+                        type="button"
+                        role="option"
+                        className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
+                        onClick={() => toggleMember(member)}
+                      >
+                        {isSelected ? (
+                          <HiCheck className="h-4 w-4 shrink-0 text-[var(--color-text-primary)]" />
+                        ) : (
+                          <span className="h-4 w-4 shrink-0" aria-hidden />
+                        )}
+                        {member.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
           <Controller
             name="email_team_when_assigned"
@@ -175,7 +189,7 @@ export function TeamAssignField({
           </SyncfusionButton>
           {teamDropdownOpen && (
             <div
-              className="absolute top-full left-0 mt-1 z-10 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white shadow-lg py-1"
+              className="absolute start-0 top-full z-10 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
               role="listbox"
             >
               {teamMembers.map((member) => (
@@ -183,13 +197,10 @@ export function TeamAssignField({
                   key={member.id}
                   type="button"
                   role="option"
-                  className="w-full text-left px-4 py-2 text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
-                  onClick={() => {
-                    setValue("assigned_team_member_id", member.id);
-                    setValue("assigned_team_member_name", member.name);
-                    setTeamDropdownOpen(false);
-                  }}
+                  className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
+                  onClick={() => toggleMember(member)}
                 >
+                  <span className="h-4 w-4 shrink-0" aria-hidden />
                   {member.name}
                 </button>
               ))}

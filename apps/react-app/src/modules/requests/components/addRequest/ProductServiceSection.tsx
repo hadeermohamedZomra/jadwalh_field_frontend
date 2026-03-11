@@ -39,13 +39,13 @@ export function ProductServiceSection({
     <div
       className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
     >
-      <div className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+      <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+        <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.productService" })}
         </h2>
       </div>
       {serviceItems.length === 0 ? (
-        <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
+        <div className="px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
           <HiOutlineTruck className="w-6 h-6 text-[var(--color-text-muted)]" />
           <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
             {formatMessage({ id: "addRequest.productServiceHint" })}
@@ -63,7 +63,7 @@ export function ProductServiceSection({
         </div>
       ) : (
         <div className="flex flex-col">
-          <div className="flex flex-col gap-4 p-4">
+          <div className="flex flex-col gap-4 px-6 py-4">
             {serviceItems.map((item) => (
               <ServiceItemCard
                 key={item.id}
@@ -91,7 +91,7 @@ export function ProductServiceSection({
               {formatMessage({ id: "addRequest.addNewService" })}
             </SyncfusionButton>
           </div>
-          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 py-4">
+          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] px-6 py-4">
             <div className="flex items-center justify-between text-[16px] text-[var(--color-text-primary)]">
               <span>
                 {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}

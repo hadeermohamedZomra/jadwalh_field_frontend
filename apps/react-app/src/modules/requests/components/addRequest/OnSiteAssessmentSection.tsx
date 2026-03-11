@@ -9,12 +9,11 @@ import { TeamAssignField, type TeamMember } from "./TeamAssignField";
 export interface OnSiteAssessmentSectionProps {
   containerWidth: string;
   control: Control<AddRequestFormData>;
-  setValue: (name: keyof AddRequestFormData, value: string | boolean) => void;
+  setValue: (name: keyof AddRequestFormData, value: string | boolean | string[]) => void;
   scheduleLater: boolean;
   scheduleAnytime: boolean;
   teamMembers: TeamMember[];
-  assignedTeamMemberId: string;
-  assignedTeamMemberName: string;
+  assignedTeamMemberIds: string[];
   teamDropdownOpen: boolean;
   setTeamDropdownOpen: (v: boolean) => void;
 }
@@ -26,8 +25,7 @@ export function OnSiteAssessmentSection({
   scheduleLater,
   scheduleAnytime,
   teamMembers,
-  assignedTeamMemberId,
-  assignedTeamMemberName,
+  assignedTeamMemberIds,
   teamDropdownOpen,
   setTeamDropdownOpen,
 }: OnSiteAssessmentSectionProps) {
@@ -37,12 +35,12 @@ export function OnSiteAssessmentSection({
     <div
       className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
     >
-      <div className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+      <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+        <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.onSiteAssessment" })}
         </h2>
       </div>
-      <div className="p-4 flex flex-col gap-5">
+      <div className="px-6 py-4 flex flex-col gap-5">
         <div className="w-full">
           <Controller
             name="onsite_assessment_title"
@@ -97,8 +95,7 @@ export function OnSiteAssessmentSection({
           control={control}
           setValue={setValue}
           teamMembers={teamMembers}
-          assignedTeamMemberId={assignedTeamMemberId}
-          assignedTeamMemberName={assignedTeamMemberName}
+          assignedTeamMemberIds={assignedTeamMemberIds}
           teamDropdownOpen={teamDropdownOpen}
           setTeamDropdownOpen={setTeamDropdownOpen}
         />

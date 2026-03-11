@@ -205,6 +205,10 @@ export const clientService = {
     return data;
   },
 
+  /**
+   * Get addresses for a client. Used by the property dropdown in Add Request and elsewhere.
+   * Endpoint: GET {{url}}/:tenant/client/clients/:client/addresses
+   */
   async getPropertyAddresses(
     clientId: number,
     params?: { search?: string; page?: number; limit?: number },
