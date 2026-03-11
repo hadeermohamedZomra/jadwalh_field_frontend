@@ -45,8 +45,14 @@ export function PropertiesTabContent() {
 
   const isSearchActive = inputValue.length > 0;
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
-    useGetPropertyAddressesInfinite(clientIdNum, inputValue || undefined);
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+    refetch: refetchProperties,
+  } = useGetPropertyAddressesInfinite(clientIdNum, inputValue || undefined);
 
   const properties = useMemo(
     () =>
@@ -76,7 +82,13 @@ export function PropertiesTabContent() {
     if (!clientIdNum) return;
     addAddress(
       { clientId: clientIdNum, dto: data },
-      { onSuccess: () => setIsAddOpen(false) },
+      {
+        onSuccess: () => {
+          setIsAddOpen(false);
+          setInputValue("");
+          refetchProperties();
+        },
+      },
     );
   };
 
@@ -84,7 +96,12 @@ export function PropertiesTabContent() {
     if (!clientIdNum || !editProperty) return;
     editAddress(
       { clientId: clientIdNum, addressId: Number(editProperty.id), dto: data },
-      { onSuccess: () => setEditProperty(null) },
+      {
+        onSuccess: () => {
+          setEditProperty(null);
+          refetchProperties();
+        },
+      },
     );
   };
 
@@ -92,7 +109,12 @@ export function PropertiesTabContent() {
     if (!clientIdNum || !pendingDeleteId) return;
     deleteAddress(
       { clientId: clientIdNum, addressId: Number(pendingDeleteId) },
-      { onSuccess: () => setPendingDeleteId(null) },
+      {
+        onSuccess: () => {
+          setPendingDeleteId(null);
+          refetchProperties();
+        },
+      },
     );
   };
 

@@ -558,6 +558,7 @@ export function useEditContactInClient(
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
+      queryClient.invalidateQueries({ queryKey: ["clients", variables.client_id, "contacts", variables.contact_id] });
       onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
