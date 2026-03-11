@@ -2,7 +2,7 @@ import { Modal, SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PropertyAddress } from "../..";
 
 export interface AddPropertyModalProps {
@@ -14,6 +14,8 @@ export interface AddPropertyModalProps {
   /** When true, data is added to client form state only (add/edit client). When false, parent typically submits via API (e.g. PropertiesTabContent). */
   isSaveInFront?: boolean;
   onValidateShortAddress?: (value: string) => Promise<boolean>;
+  /** Errors from parent (e.g. API validation); key = field name, value = error message */
+  externalErrors?: Record<string, string>;
 }
 
 export function AddPropertyModal({
@@ -24,6 +26,7 @@ export function AddPropertyModal({
   initialValues,
   isSaveInFront: _isSaveInFront,
   onValidateShortAddress,
+  externalErrors,
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
@@ -46,6 +49,7 @@ export function AddPropertyModal({
     },
   });
 
+
   const handleSave = handleSubmit((data) => {
     onSave(data as PropertyAddress);
   });
@@ -61,6 +65,22 @@ export function AddPropertyModal({
       });
     }
   }, [isOpen, initialValues, reset]);
+
+  useEffect(() => {
+    if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
+      Object.entries(externalErrors).forEach(([field, message]) => {
+        setError(field as keyof PropertyAddress, {
+          type: "server",
+          message,
+        });
+      });
+      setTimeout(() => {
+        document
+          .querySelector(".syncfusion-input-has-error")
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 100);
+    }
+  }, [isOpen, externalErrors, setError]);
 
   const handleCheckShortAddress = async () => {
     const value = getValues("short_address")?.trim();

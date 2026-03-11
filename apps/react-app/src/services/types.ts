@@ -580,6 +580,10 @@ export interface ProfileDataApi {
   permissions: string[]
   features_flags: Record<string, boolean>
   provisioning_status: number
+  role_key: number
+  role_value: string
+  status_key: number
+  status_value: string
 }
 
 export interface Contact {

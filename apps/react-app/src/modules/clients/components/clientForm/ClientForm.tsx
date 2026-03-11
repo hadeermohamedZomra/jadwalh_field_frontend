@@ -504,103 +504,118 @@ export function ClientForm() {
 
   return (
     <FormProvider {...methods}>
-      <div
-        className={`min-h-screen bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      <form
+        id="client-form"
+        onSubmit={handleSubmit(
+          (data) => onSubmit(data, false),
+          scrollToFirstError,
+        )}
+        autoComplete="off"
       >
-        <div className="w-full flex flex-col items-center">
-          <ClientFormHeader
-            isEditMode={isEditMode}
-            isMobile={isMobile}
-            isSaving={isSaving}
-            onBack={handleBack}
-            onSave={() =>
-              handleSubmit(
-                (data) => onSubmit(data, false),
-                scrollToFirstError,
-              )()
-            }
-            onSaveAndCreate={() =>
-              handleSubmit(
-                (data) => onSubmitAndCreateAnother(data, false),
-                scrollToFirstError,
-              )()
-            }
-          />
+        <div
+          className={`min-h-screen bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+        >
+          <div className="w-full flex flex-col items-center">
+            <ClientFormHeader
+              isEditMode={isEditMode}
+              isMobile={isMobile}
+              isSaving={isSaving}
+              onBack={handleBack}
+              onSave={() =>
+                handleSubmit(
+                  (data) => onSubmit(data, false),
+                  scrollToFirstError,
+                )()
+              }
+              onSaveAndCreate={() =>
+                handleSubmit(
+                  (data) => onSubmitAndCreateAnother(data, false),
+                  scrollToFirstError,
+                )()
+              }
+            />
 
-          <div className="flex flex-col gap-5 pb-10">
-            <div
-              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-            >
-              <PrimaryContactSection />
-            </div>
+            <div className="flex flex-col gap-5 pb-10">
+              <div
+                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+              >
+                <PrimaryContactSection />
+              </div>
 
-            <div
-              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-            >
-              <CommunicationSection
-                leadSources={leadSources}
-                onOpenCommunicationSettings={() =>
-                  setIsCommunicationSettingsOpen(true)
-                }
-                onOpenCreateLeadSource={
-                  hasLeadSourceStore ? () => setIsCreateLeadSourceOpen(true) : undefined
-                }
-                showLeadSource={hasLeadSourceIndex}
-              />
-            </div>
-
-            {(hasContactsStore || hasContactsUpdate || hasContactsDestroy) && (
-              <div className={containerWidth}>
-                <AdditionalContactsSection
-                  contacts={contacts}
-                  {...(hasContactsStore && {
-                    onAdd: () => {
-                      setEditingContact(null);
-                      setIsAddContactModalOpen(true);
-                    },
-                  })}
-                  {...(hasContactsUpdate && {
-                    onEdit: (contact: ClientContact) => {
-                      setEditingContact(contact);
-                      setIsAddContactModalOpen(true);
-                    },
-                  })}
-                  {...(hasContactsDestroy && {
-                    onDelete: (contact: ClientContact) =>
-                      setDeleteTarget({ type: "contact", item: contact }),
-                  })}
-                  contactErrors={contactErrors}
+              <div
+                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+              >
+                <CommunicationSection
+                  leadSources={leadSources}
+                  onOpenCommunicationSettings={() =>
+                    setIsCommunicationSettingsOpen(true)
+                  }
+                  onOpenCreateLeadSource={
+                    hasLeadSourceStore
+                      ? () => setIsCreateLeadSourceOpen(true)
+                      : undefined
+                  }
+                  showLeadSource={hasLeadSourceIndex}
                 />
               </div>
-            )}
 
-            {(hasAddressesStore || hasAddressesUpdate || hasAddressesDestroy) && (
-              <div className={containerWidth}>
-                <PropertyAddressesSection
-                  addresses={addresses}
-                  {...(hasAddressesStore && {
-                    onAdd: () => {
-                      setEditingAddress(null);
-                      setIsAddAddressModalOpen(true);
-                    },
-                  })}
-                  {...(hasAddressesUpdate && {
-                    onEdit: (address: PropertyAddress) => {
-                      setEditingAddress(address);
-                      setIsAddAddressModalOpen(true);
-                    },
-                  })}
-                  {...(hasAddressesDestroy && {
-                    onDelete: (address: PropertyAddress) =>
-                      setDeleteTarget({ type: "address", item: address }),
-                  })}
-                  addressErrors={addressErrors}
-                />
-              </div>
-            )}
+              {(hasContactsStore ||
+                hasContactsUpdate ||
+                hasContactsDestroy) && (
+                <div className={containerWidth}>
+                  <AdditionalContactsSection
+                    contacts={contacts}
+                    {...(hasContactsStore && {
+                      onAdd: () => {
+                        setEditingContact(null);
+                        setIsAddContactModalOpen(true);
+                      },
+                    })}
+                    {...(hasContactsUpdate && {
+                      onEdit: (contact: ClientContact) => {
+                        setEditingContact(contact);
+                        setIsAddContactModalOpen(true);
+                      },
+                    })}
+                    {...(hasContactsDestroy && {
+                      onDelete: (contact: ClientContact) =>
+                        setDeleteTarget({ type: "contact", item: contact }),
+                    })}
+                    contactErrors={contactErrors}
+                  />
+                </div>
+              )}
+
+              {(hasAddressesStore ||
+                hasAddressesUpdate ||
+                hasAddressesDestroy) && (
+                <div className={containerWidth}>
+                  <PropertyAddressesSection
+                    addresses={addresses}
+                    {...(hasAddressesStore && {
+                      onAdd: () => {
+                        setEditingAddress(null);
+                        setIsAddAddressModalOpen(true);
+                      },
+                    })}
+                    {...(hasAddressesUpdate && {
+                      onEdit: (address: PropertyAddress) => {
+                        setEditingAddress(address);
+                        setIsAddAddressModalOpen(true);
+                      },
+                    })}
+                    {...(hasAddressesDestroy && {
+                      onDelete: (address: PropertyAddress) =>
+                        setDeleteTarget({ type: "address", item: address }),
+                    })}
+                    addressErrors={addressErrors}
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </form>
 
       <CommunicationSettingsPopup
         isOpen={isCommunicationSettingsOpen}
@@ -698,6 +713,13 @@ export function ClientForm() {
           setEditingContact(null);
         }}
         isEditMode={!!editingContact}
+        externalErrors={
+          editingContact
+            ? (contactErrors.get(
+                contacts.findIndex((c) => c._localId === editingContact._localId),
+              ) ?? {})
+            : {}
+        }
         initialValues={
           editingContact
             ? {
@@ -763,6 +785,15 @@ export function ClientForm() {
         isEditMode={!!editingAddress}
         initialValues={editingAddress ?? undefined}
         isSaveInFront={true}
+        externalErrors={
+          editingAddress
+            ? (addressErrors.get(
+                addresses.findIndex(
+                  (a) => a._localId === editingAddress._localId,
+                ),
+              ) ?? {})
+            : {}
+        }
         onSave={(data) => {
           const address: PropertyAddress = {
             _localId: editingAddress?._localId ?? crypto.randomUUID(),
