@@ -22,7 +22,6 @@ export default function ActionMenu({ member }: ActionMenuProps) {
     const isActive = member.status_key === 2;
     const isDeactivated = member.status_key === 3;
 
-
     const handleDeactivate = (close: () => void) => {
         deactivateMutation.mutate(member.id, { onSettled: close });
     };
@@ -31,9 +30,11 @@ export default function ActionMenu({ member }: ActionMenuProps) {
         resendMutation.mutate(member.id, { onSettled: close });
     };
 
+    // No actions for account owner row (Deactivate is hidden for owner)
     if (isOwner) return null;
 
-    const hasAction = isActive || isDeactivated || isPending;
+    // Active → Deactivate. Pending or Deactivated → Re-send invitation. Banned (4) → no action.
+    const hasAction = isActive || isPending || isDeactivated;
 
     return (
         <DropdownMenu
