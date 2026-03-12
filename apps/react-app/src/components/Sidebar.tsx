@@ -215,7 +215,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           fixed
           top-16
           ${isRTL ? "right-0" : "left-0"}
-          h-[calc(100vh-4rem)]
+          h-[calc(100svh-4rem)]
           w-[256px] max-w-[80vw]
           bg-[#E6E6E6] 
           flex flex-col overflow-hidden z-[100]
@@ -349,10 +349,8 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             );
           })}
         </ul>
-        {/* Sticky Settings at Bottom - flex-shrink-0 + safe-area for iPhone */}
-        
         {(profileData?.role_key === 1 || profileData?.role_key === 5) && (
-          <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <Link
               to="/settings"
               onClick={handleLinkClick}
