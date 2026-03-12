@@ -50,7 +50,7 @@ export function SettingsSidebar() {
           id: "products-services",
           labelKey: "settings.sidebar.productsServices",
           icon: <HiOutlineSquaresPlus size={16} />,
-          visible: isFeatureEnabled("products-services"),
+          visible: true,
         },
         {
           id: "custom-fields",

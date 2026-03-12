@@ -2,6 +2,7 @@ import { useIntl } from "react-intl";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
+import ProductsServicesTab from "./components/productsServices";
 
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -34,9 +35,7 @@ export default function SettingsPage() {
           <div>business profile</div>
         ) : null;
       case "products-services":
-        return isFeatureEnabled("products-services") ? (
-          <div>products services</div>
-        ) : null;
+        return <ProductsServicesTab />;
       case "custom-fields":
         return isFeatureEnabled("custom-fields") ? (
           <div>custom fields</div>
@@ -95,7 +94,7 @@ export default function SettingsPage() {
       {
         id: "products-services",
         label: intl.formatMessage({ id: "settings.sidebar.productsServices" }),
-        visible: isFeatureEnabled("products-services"),
+        visible: true,
       },
       {
         id: "custom-fields",
