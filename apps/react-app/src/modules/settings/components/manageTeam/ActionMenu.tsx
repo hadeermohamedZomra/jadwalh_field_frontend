@@ -22,6 +22,7 @@ export default function ActionMenu({ member }: ActionMenuProps) {
     const isActive = member.status_key === 2;
     const isDeactivated = member.status_key === 3;
 
+
     const handleDeactivate = (close: () => void) => {
         deactivateMutation.mutate(member.id, { onSettled: close });
     };
@@ -32,7 +33,7 @@ export default function ActionMenu({ member }: ActionMenuProps) {
 
     if (isOwner) return null;
 
-    const hasAction = isActive || isInactive || isPending;
+    const hasAction = isActive || isDeactivated || isPending;
 
     return (
         <DropdownMenu
