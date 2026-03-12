@@ -5,12 +5,13 @@ import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from "react-icons/hi2";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
+import { useServiceRequestDetails } from "@/services/request-service";
 import { NotesPanel } from "./components/note/NotesPanel";
 import type { Note } from "./components/note/types";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
-import { DUMMY_REQUEST_DETAILS } from "./data/dummyRequests";
+import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -21,15 +22,18 @@ export function RequestDetailsPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
   const [notes, setNotes] = useState<Note[]>([]);
+  const { data: request, isLoading, isError } = useServiceRequestDetails(requestId);
 
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
-  const request = requestId ? DUMMY_REQUEST_DETAILS[requestId] ?? null : null;
+  if (isLoading) {
+    return <RequestDetailsSkeleton />;
+  }
 
-  if (!request) {
+  if (isError || !request) {
     return (
       <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
         <span className="text-sm text-[#6B7280]">

@@ -66,14 +66,14 @@ export function NoteList({
     <div
       className={`bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 ${containerClassName}`.trim()}
     >
-      <div className="flex items-center px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+      <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+        <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {title}
         </h2>
       </div>
 
       {notes.length === 0 ? (
-        <div className="p-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
+        <div className="px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
           {EmptyIcon}
           {emptyMessage != null && (
             <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
@@ -88,7 +88,7 @@ export function NoteList({
           </SyncfusionButton>
         </div>
       ) : (
-        <div className="p-4 flex flex-col gap-4">
+        <div className="px-6 py-4 flex flex-col gap-4">
           <ul className="flex flex-col gap-3 list-none m-0 p-0">
             {notes.map((note) => (
               <li

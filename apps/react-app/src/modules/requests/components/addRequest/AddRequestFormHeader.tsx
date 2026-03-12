@@ -7,9 +7,10 @@ export interface AddRequestFormHeaderProps {
   containerWidth: string;
   onBack: () => void;
   onSave: (e: unknown) => void;
+  isSaving?: boolean;
 }
 
-export function AddRequestFormHeader({ isRTL, containerWidth, onBack, onSave }: AddRequestFormHeaderProps) {
+export function AddRequestFormHeader({ isRTL, containerWidth, onBack, onSave, isSaving }: AddRequestFormHeaderProps) {
   const { formatMessage } = useIntl();
   return (
     <div className="w-full flex items-center justify-center -mt-2 mb-7">
@@ -33,8 +34,8 @@ export function AddRequestFormHeader({ isRTL, containerWidth, onBack, onSave }: 
           <SyncfusionButton variant="outline" onClick={onBack}>
             {formatMessage({ id: "settings.cancel" })}
           </SyncfusionButton>
-          <SyncfusionButton variant="primary" onClick={onSave}>
-            {formatMessage({ id: "addRequest.saveRequest" })}
+          <SyncfusionButton variant="primary" onClick={onSave} disabled={isSaving}>
+            {isSaving ? formatMessage({ id: "addRequest.saving" }) : formatMessage({ id: "addRequest.saveRequest" })}
           </SyncfusionButton>
         </div>
       </div>

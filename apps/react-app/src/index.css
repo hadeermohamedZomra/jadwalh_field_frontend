@@ -105,6 +105,22 @@ body[dir="ltr"] {
   min-height: 100vh;
 }
 
+/* Dashed border (dash and gap), color #E5E7EB */
+.border-dashed-lg {
+  --dash-period: 12px;
+  --dash-color: #E5E7EB;
+  border: none;
+  background-image:
+    linear-gradient(to right, var(--dash-color) 58%, transparent 58%),
+    linear-gradient(to right, var(--dash-color) 58%, transparent 58%),
+    linear-gradient(to bottom, var(--dash-color) 58%, transparent 58%),
+    linear-gradient(to bottom, var(--dash-color) 58%, transparent 58%);
+  background-size: var(--dash-period) 2px, var(--dash-period) 2px, 2px var(--dash-period), 2px var(--dash-period);
+  background-position: 0 0, 0 100%, 0 0, 100% 0;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  padding: 2px; /* reserve space so gradient doesn't overlap content */
+}
+
 /* Ensure all elements inherit direction */
 [dir="rtl"] * {
   direction: inherit;
@@ -290,6 +306,18 @@ body[dir="ltr"] {
     border-radius: 4px;
     background: #f9fafb !important;
     box-sizing: border-box;
+  }
+
+  /* Inputs in Modals: keep height at 30px */
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group {
+    min-height: 30px !important;
+    height: 30px !important;
+  }
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input {
+    min-height: 28px !important;
+    height: 28px !important;
   }
 
   .add-member-form .syncfusion-input-wrapper .e-input-group,
