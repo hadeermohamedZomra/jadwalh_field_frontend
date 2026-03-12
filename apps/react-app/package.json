@@ -47,6 +47,7 @@
     "tailwindcss": "^4.1.18"
   },
   "scripts": {
+    "predev": "node -e \"const fs=require('fs');const p='.env';const t='.env.example';if(!fs.existsSync(p)&&fs.existsSync(t)){fs.copyFileSync(t,p);console.log('Created .env from .env.example - fill in your values');}\"",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"
