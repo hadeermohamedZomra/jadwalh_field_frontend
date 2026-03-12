@@ -44,6 +44,8 @@ export interface FileUploadProps {
   onPreviewImage?: (index: number) => void
   readOnly?: boolean
   className?: string
+  /** Optional class for the drop zone wrapper (e.g. for custom dashed border). When set, replaces default border. */
+  dropZoneClassName?: string
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -158,6 +160,7 @@ export function FileUpload({
   onPreviewImage,
   readOnly = false,
   className = '',
+  dropZoneClassName,
 }: FileUploadProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -412,7 +415,7 @@ export function FileUpload({
         </div>
       )}
 
-      <div className="border border-dashed border-[#D1D5DB] rounded-lg overflow-hidden">
+      <div className={`rounded-lg overflow-hidden ${dropZoneClassName ?? 'border border-dashed border-[#D1D5DB]'}`}>
         {/* Drop zone */}
         <div
           className={`px-4 py-6 flex flex-col items-center justify-center gap-2 transition-colors ${

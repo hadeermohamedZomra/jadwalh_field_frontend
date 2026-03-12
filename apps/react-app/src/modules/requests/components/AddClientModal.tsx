@@ -13,18 +13,11 @@ import type { LeadSourceApi } from "@/services/types";
 import {
   DEFAULT_COMMUNICATION_SETTINGS,
   type ClientFormData,
-  type PropertyAddress,
 } from "@/modules/clients/types";
 import { buildAddDto } from "@/modules/clients/components/clientForm/utils/form";
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
-export interface AddClientModalFormData extends ClientFormData {
-  address_title: string;
-  address_short_address: string;
-  address_street: string;
-  address_city: string;
-  address_province: string;
-}
+export interface AddClientModalFormData extends ClientFormData {}
 
 const DEFAULT_CLIENT_VALUES: ClientFormData = {
   title: 0,
@@ -72,11 +65,6 @@ export function AddClientModal({
     defaultValues: {
       ...DEFAULT_CLIENT_VALUES,
       phone_country_code: getBrowserDialCode(),
-      address_title: "",
-      address_short_address: "",
-      address_street: "",
-      address_city: "",
-      address_province: "",
     },
   });
 
@@ -91,11 +79,6 @@ export function AddClientModal({
       reset({
         ...DEFAULT_CLIENT_VALUES,
         phone_country_code: getBrowserDialCode(),
-        address_title: "",
-        address_short_address: "",
-        address_street: "",
-        address_city: "",
-        address_province: "",
       });
     }
   }, [isOpen, reset]);
@@ -114,14 +97,7 @@ export function AddClientModal({
       lead_source_id: data.lead_source_id,
       communication_settings: data.communication_settings,
     };
-    const singleAddress: PropertyAddress = {
-      title: data.address_title || "",
-      short_address: data.address_short_address || "",
-      street: data.address_street || "",
-      city: data.address_city || "",
-      province: data.address_province || "",
-    };
-    const dto = buildAddDto(clientFormData, [], [singleAddress]);
+    const dto = buildAddDto(clientFormData, [], []);
     addClientMutation.mutate(
       { dto, successMessageId: "addClient.clientAddedSuccess" },
       {
@@ -195,209 +171,6 @@ export function AddClientModal({
               hideHeader
               showCommunicationSettingsLink={false}
             />
-
-            <div className="flex flex-col gap-5">
-              <h2 className="text-lg font-medium text-[#111827]">
-                {formatMessage({ id: "addClient.propertyAddresses" })}
-              </h2>
-              <div className="flex flex-col gap-5">
-                <Controller
-                  name="address_title"
-                  control={methods.control}
-                  rules={{
-                    required: formatMessage({
-                      id: "validation.propertyTitleRequired",
-                    }),
-                    maxLength: {
-                      value: 100,
-                      message: formatMessage({ id: "validation.maxLength100" }),
-                    },
-                  }}
-                  render={({ field }) => (
-                    <div className="flex flex-col gap-1">
-                      <SyncfusionInput
-                        label={formatMessage({
-                          id: "clients.addProperty.titleLabel",
-                        })}
-                        placeholder={formatMessage({
-                          id: "clients.addProperty.titlePlaceholder",
-                        })}
-                        value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
-                        error={!!errors.address_title}
-                        maxLength={100}
-                      />
-                      <ErrorMessage
-                        errors={errors}
-                        name="address_title"
-                        render={({ message }) => (
-                          <FieldErrorMessage message={message} className="mt-1" />
-                        )}
-                      />
-                    </div>
-                  )}
-                />
-                <Controller
-                  name="address_short_address"
-                  control={methods.control}
-                  rules={{
-                    maxLength: {
-                      value: 100,
-                      message: formatMessage({ id: "validation.maxLength100" }),
-                    },
-                  }}
-                  render={({ field }) => (
-                    <div className="flex flex-col gap-1">
-                      <SyncfusionInput
-                        label={formatMessage({
-                          id: "clients.addProperty.shortAddress",
-                        })}
-                        placeholder={formatMessage({
-                          id: "clients.addProperty.shortAddressPlaceholder",
-                        })}
-                        value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
-                        error={!!errors.address_short_address}
-                        maxLength={100}
-                      />
-                      <ErrorMessage
-                        errors={errors}
-                        name="address_short_address"
-                        render={({ message }) => (
-                          <FieldErrorMessage message={message} className="mt-1" />
-                        )}
-                      />
-                    </div>
-                  )}
-                />
-                <Controller
-                  name="address_street"
-                  control={methods.control}
-                  rules={{
-                    required: formatMessage({ id: "validation.streetRequired" }),
-                    maxLength: {
-                      value: 500,
-                      message: formatMessage({ id: "validation.maxLength500" }),
-                    },
-                  }}
-                  render={({ field }) => (
-                    <div className="flex flex-col gap-1">
-                      <SyncfusionInput
-                        label={formatMessage({
-                          id: "clients.addProperty.street1",
-                        })}
-                        placeholder={formatMessage({
-                          id: "clients.addProperty.street1Placeholder",
-                        })}
-                        value={field.value}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
-                        error={!!errors.address_street}
-                        maxLength={500}
-                      />
-                      <ErrorMessage
-                        errors={errors}
-                        name="address_street"
-                        render={({ message }) => (
-                          <FieldErrorMessage message={message} className="mt-1" />
-                        )}
-                      />
-                    </div>
-                  )}
-                />
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <Controller
-                    name="address_city"
-                    control={methods.control}
-                    rules={{
-                      required: formatMessage({ id: "validation.cityRequired" }),
-                      maxLength: {
-                        value: 100,
-                        message: formatMessage({ id: "validation.maxLength100" }),
-                      },
-                    }}
-                    render={({ field }) => (
-                      <div className="flex flex-col gap-1">
-                        <SyncfusionInput
-                          label={formatMessage({
-                            id: "clients.addProperty.city",
-                          })}
-                          placeholder={formatMessage({
-                            id: "clients.addProperty.cityPlaceholder",
-                          })}
-                          value={field.value}
-                          change={(e: { value?: string }) =>
-                            field.onChange(
-                              (e as { value?: string })?.value ?? "",
-                            )
-                          }
-                          error={!!errors.address_city}
-                          maxLength={100}
-                        />
-                        <ErrorMessage
-                          errors={errors}
-                          name="address_city"
-                          render={({ message }) => (
-                            <FieldErrorMessage
-                              message={message}
-                              className="mt-1"
-                            />
-                          )}
-                        />
-                      </div>
-                    )}
-                  />
-                  <Controller
-                    name="address_province"
-                    control={methods.control}
-                    rules={{
-                      required: formatMessage({
-                        id: "validation.provinceRequired",
-                      }),
-                      maxLength: {
-                        value: 100,
-                        message: formatMessage({ id: "validation.maxLength100" }),
-                      },
-                    }}
-                    render={({ field }) => (
-                      <div className="flex flex-col gap-1">
-                        <SyncfusionInput
-                          label={formatMessage({
-                            id: "clients.addProperty.province",
-                          })}
-                          placeholder={formatMessage({
-                            id: "clients.addProperty.provincePlaceholder",
-                          })}
-                          value={field.value}
-                          change={(e: { value?: string }) =>
-                            field.onChange(
-                              (e as { value?: string })?.value ?? "",
-                            )
-                          }
-                          error={!!errors.address_province}
-                          maxLength={100}
-                        />
-                        <ErrorMessage
-                          errors={errors}
-                          name="address_province"
-                          render={({ message }) => (
-                            <FieldErrorMessage
-                              message={message}
-                              className="mt-1"
-                            />
-                          )}
-                        />
-                      </div>
-                    )}
-                  />
-                </div>
-              </div>
-            </div>
           </form>
         </FormProvider>
       </Modal>

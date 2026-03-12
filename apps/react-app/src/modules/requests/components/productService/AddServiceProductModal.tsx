@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
-import { Modal, SyncfusionButton, SyncfusionInput, FieldErrorMessage, FormLabel, SearchableSelect } from "@jadwalh-field/ui";
+import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SearchableSelect } from "@jadwalh-field/ui";
 import { ErrorMessage } from "@hookform/error-message";
+import { FileUpload, type UploadedFile } from "@/components/shared";
 import type { ProductServiceFormData, ProductServiceFormValues, AddServiceProductSavePayload } from "../types";
 
 const MAX_IMAGES = 3;
@@ -111,10 +112,8 @@ export function AddServiceProductModal({
   initialData,
 }: AddServiceProductModalProps) {
   const { formatMessage } = useIntl();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const objectUrlsRef = useRef<string[]>([]);
-  const [imageFiles, setImageFiles] = useState<Array<{ file: File; url: string }>>([]);
-  const [fileError, setFileError] = useState("");
+  const productFilesRef = useRef<UploadedFile[]>([]);
+  const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
 
   const {
     control,
@@ -172,10 +171,13 @@ export function AddServiceProductModal({
   }, [unitCost, markupPercent, setValue]);
 
   useEffect(() => {
+    productFilesRef.current = productFiles;
+  }, [productFiles]);
+
+  useEffect(() => {
     if (!isOpen) {
       reset(DEFAULT_VALUES);
-      setImageFiles([]);
-      setFileError("");
+      setProductFiles([]);
       setSelectedNameValue("");
     } else if (initialData) {
       reset({
@@ -193,58 +195,22 @@ export function AddServiceProductModal({
 
   useEffect(() => {
     return () => {
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
-      objectUrlsRef.current = [];
+      productFilesRef.current.forEach((item) => {
+        if (item.file != null && item.url?.startsWith?.("blob:")) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+      productFilesRef.current = [];
     };
   }, []);
 
-  function addFiles(files: File[]) {
-    const imageFilesList = files.filter((f) => f.type.startsWith("image/"));
-    if (imageFiles.length + imageFilesList.length > MAX_IMAGES) {
-      setFileError(formatMessage({ id: "addRequest.imagesMaxCount" }));
-      return;
-    }
-    for (const file of imageFilesList) {
-      if (file.size > MAX_FILE_SIZE) {
-        setFileError(formatMessage({ id: "addRequest.imageMaxSize" }));
-        return;
-      }
-    }
-    setFileError("");
-    const items = imageFilesList.map((file) => {
-      const url = URL.createObjectURL(file);
-      objectUrlsRef.current.push(url);
-      return { file, url };
-    });
-    setImageFiles((prev) => [...prev, ...items].slice(0, MAX_IMAGES));
-  }
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      addFiles(Array.from(e.target.files));
-      e.target.value = "";
-    }
-  };
-
-  const removeImage = (index: number) => {
-    setImageFiles((prev) => {
-      const item = prev[index];
-      if (item) {
-        URL.revokeObjectURL(item.url);
-        objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== item.url);
-      }
-      return prev.filter((_, i) => i !== index);
-    });
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
-  };
-
-  const handleDragOver = (e: React.DragEvent) => e.preventDefault();
-
   const handleSave = (data: ProductServiceFormValues) => {
+    const imageFiles =
+      productFiles.length > 0
+        ? productFiles
+            .filter((u) => u.file != null)
+            .map((u) => ({ file: u.file!, url: u.url }))
+        : undefined;
     const payload: AddServiceProductSavePayload = {
       title: data.title,
       description: data.description,
@@ -252,7 +218,7 @@ export function AddServiceProductModal({
       unitPrice: Number(data.unitPrice) || 0,
       unitCost: data.unitCost != null ? Number(data.unitCost) : undefined,
       markupPercent: data.markupPercent != null ? Number(data.markupPercent) : undefined,
-      imageFiles: imageFiles.length > 0 ? imageFiles : undefined,
+      imageFiles,
     };
     onSave(payload);
     onClose();
@@ -426,64 +392,15 @@ export function AddServiceProductModal({
           </div>
         </div>
 
-        <div>
-          <div className="mb-1 flex items-center justify-between">
-            <label className="block text-sm font-medium text-[var(--color-text-primary)]">
-              {formatMessage({ id: "addRequest.addServiceProduct.shareImages" })}
-            </label>
-            <span className="text-xs text-[var(--color-text-muted)]">
-              {imageFiles.length}/{MAX_IMAGES}
-            </span>
-          </div>
-          <div
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-4 py-8"
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={handleFileChange}
-            />
-            <SyncfusionButton
-              type="button"
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {formatMessage({ id: "addRequest.addServiceProduct.browse" })}
-            </SyncfusionButton>
-            <p className="text-sm text-[var(--color-text-secondary)]">
-              {formatMessage({ id: "addRequest.addServiceProduct.orDropFiles" })}
-            </p>
-          </div>
-          {fileError && (
-            <p className="mt-1 text-xs text-red-500">{fileError}</p>
-          )}
-          {imageFiles.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {imageFiles.map((item, i) => (
-                <div key={i} className="relative">
-                  <img
-                    src={item.url}
-                    alt={item.file.name}
-                    className="h-16 w-16 rounded-md border border-[#E5E7EB] object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(i)}
-                    className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border-none bg-red-500 text-xs leading-none text-white"
-                    aria-label={formatMessage({ id: "addRequest.addServiceProduct.close" })}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <FileUpload
+          title={formatMessage({ id: "addRequest.addServiceProduct.shareImages" })}
+          maxFiles={MAX_IMAGES}
+          maxFileSize={MAX_FILE_SIZE}
+          allowedTypes={["image"]}
+          value={productFiles}
+          onChange={setProductFiles}
+          dropZoneClassName="border-dashed-lg"
+        />
       </form>
     </Modal>
   );
