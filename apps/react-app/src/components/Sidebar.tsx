@@ -351,7 +351,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
         </ul>
         {/* Sticky Settings at Bottom - flex-shrink-0 + safe-area for iPhone */}
         
-        {(profileData?.role_key === 1 || profileData?.role_key === 2) && (
+        {(profileData?.role_key === 1 || profileData?.role_key === 5) && (
           <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <Link
               to="/settings"

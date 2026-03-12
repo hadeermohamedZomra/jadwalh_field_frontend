@@ -24,7 +24,7 @@ export default function SettingsPage() {
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
   const profileData = useSelector(getProfileData);
 
-  const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 2;
+  const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 5;
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -172,7 +172,7 @@ export default function SettingsPage() {
     navigate("/");
   }
 
-  return (
+  return isAdmin ? (
     <div
       className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
@@ -225,5 +225,7 @@ export default function SettingsPage() {
         </main>
       </div>
     </div>
+  ) : (
+    <div />
   );
 }
