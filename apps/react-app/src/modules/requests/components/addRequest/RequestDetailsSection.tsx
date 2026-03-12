@@ -20,9 +20,12 @@ export interface RequestDetailsSectionProps {
   setSelectedPropertyText: (v: string | null) => void;
   clientSettingsMenuOpen: boolean;
   setClientSettingsMenuOpen: (v: boolean) => void;
+  forceShowClientPropertySelects: boolean;
+  setForceShowClientPropertySelects: (v: boolean) => void;
   setValue: (name: keyof AddRequestFormData, value: string) => void;
   onOpenAddClientModal: () => void;
   onOpenAddPropertyModal: () => void;
+  onViewClientProfile: (clientId: string) => void;
   onEditClient: () => void;
   selectedClientIdNum: number | null;
   registeredAt: string;
@@ -42,15 +45,19 @@ export function RequestDetailsSection({
   setSelectedPropertyText,
   clientSettingsMenuOpen,
   setClientSettingsMenuOpen,
+  forceShowClientPropertySelects,
+  setForceShowClientPropertySelects,
   setValue,
   onOpenAddClientModal,
   onOpenAddPropertyModal,
+  onViewClientProfile,
   onEditClient,
   selectedClientIdNum,
   registeredAt,
 }: RequestDetailsSectionProps) {
   const { formatMessage } = useIntl();
   const hasClientAndProperty = Boolean(clientId && propertyId);
+  const showClientPropertyCard = hasClientAndProperty && !forceShowClientPropertySelects;
 
   const clientDisplayText =
     selectedClientName ?? clientOptions.find((o) => o.value === clientId)?.text ?? clientId;
@@ -61,12 +68,12 @@ export function RequestDetailsSection({
     <div
       className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
     >
-      <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+      <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.requestDetails" })}
         </h2>
       </div>
-      <div className="p-4 flex flex-col gap-5">
+      <div className="px-6 py-4 flex flex-col gap-5">
         <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
           <div className="w-full md:flex-1">
             <Controller
@@ -107,7 +114,7 @@ export function RequestDetailsSection({
         </div>
         <div className="flex flex-col gap-4 w-full">
           <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
-            {hasClientAndProperty ? (
+            {showClientPropertyCard ? (
               <ClientPropertyCard
                 clientDisplayText={clientDisplayText}
                 propertyDisplayText={propertyDisplayText}
@@ -115,13 +122,7 @@ export function RequestDetailsSection({
                 onMenuToggle={() => setClientSettingsMenuOpen((prev) => !prev)}
                 onMenuClose={() => setClientSettingsMenuOpen(false)}
                 onViewProfile={() => {
-                  if (clientId) {
-                    window.open(
-                      `${window.location.origin}/clients/${clientId}`,
-                      "_blank",
-                      "noopener,noreferrer",
-                    );
-                  }
+                  if (clientId) onViewClientProfile(clientId);
                 }}
                 onEditClient={onEditClient}
                 onChangeClient={() => {
@@ -129,10 +130,12 @@ export function RequestDetailsSection({
                   setValue("property_id", "");
                   setSelectedClientName(null);
                   setSelectedPropertyText(null);
+                  setForceShowClientPropertySelects(true);
                 }}
                 onChangeProperty={() => {
                   setValue("property_id", "");
                   setSelectedPropertyText(null);
+                  setForceShowClientPropertySelects(true);
                 }}
               />
             ) : (
@@ -235,7 +238,7 @@ export function RequestDetailsSection({
         <div className="w-full md:max-w-[200px]">
           <div
             id="request-registered-at"
-            className="flex flex-col gap-1 px-3 py-2.5"
+            className="flex flex-col gap-1 pt-0 pb-2"
           >
             <span className="text-sm text-[var(--color-text-secondary)]">
               {formatMessage({ id: "addRequest.registeredAt" })}

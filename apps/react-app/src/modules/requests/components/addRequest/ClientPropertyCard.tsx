@@ -1,6 +1,6 @@
 import { useIntl } from "react-intl";
 import {
-  HiOutlineEllipsisVertical,
+  HiOutlineEllipsisHorizontal,
   HiOutlineEye,
   HiOutlinePencil,
   HiArrowPath,
@@ -44,7 +44,7 @@ export function ClientPropertyCard({
           className="rounded p-1.5 text-[#6B7280] hover:bg-[#F3F4F6]"
           aria-label={formatMessage({ id: "addRequest.clientSettings" })}
         >
-          <HiOutlineEllipsisVertical className="h-5 w-5" />
+          <HiOutlineEllipsisHorizontal className="h-5 w-5" />
         </button>
         {menuOpen && (
           <>

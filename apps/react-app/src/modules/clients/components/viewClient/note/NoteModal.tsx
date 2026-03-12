@@ -199,6 +199,7 @@ export function NoteModal({
               value={files}
               onChange={handleFilesChange}
               onPreviewImage={setLightboxIndex}
+              dropZoneClassName="border-dashed-lg"
             />
 
             {/* Link to related */}
@@ -208,7 +209,8 @@ export function NoteModal({
                 name="linkTo"
                 control={control}
                 render={({ field }) => (
-                  <div className="grid grid-cols-3 rounded-md border border-dashed border-[#D1D5DB] px-4 py-3">
+                  <div className="border-dashed-lg rounded-lg p-4">
+                    <div className="grid grid-cols-3 rounded-md px-4 py-3">
                     {([
                       { value: "quotes", label: quotesLabel },
                       { value: "jobs", label: jobsLabel },
@@ -230,6 +232,7 @@ export function NoteModal({
                         {label}
                       </label>
                     ))}
+                    </div>
                   </div>
                 )}
               />

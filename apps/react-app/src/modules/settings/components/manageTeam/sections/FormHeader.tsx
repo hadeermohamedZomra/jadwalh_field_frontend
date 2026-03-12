@@ -14,7 +14,6 @@ interface FormHeaderProps {
     onSave: () => void;
     onSaveAndCreate?: () => void;
     onDeactivate: () => void;
-    onActivate?: () => void;
     onResendInvitation?: () => void;
 }
 
@@ -30,7 +29,6 @@ export function FormHeader({
     onSave,
     onSaveAndCreate,
     onDeactivate,
-    onActivate,
     onResendInvitation,
 }: FormHeaderProps) {
     const { formatMessage, locale } = useIntl();
@@ -61,17 +59,8 @@ export function FormHeader({
                 <div className="flex gap-2 w-full md:w-auto">
                     {isEditMode ? (
                         <>
-                            {!isOwner && isInactive && onActivate && (
-                                <SyncfusionButton
-                                    variant="outline"
-                                    onClick={onActivate}
-                                >
-                                    {formatMessage({
-                                        id: "settings.activateUser",
-                                    })}
-                                </SyncfusionButton>
-                            )}
-                            {!isOwner && isPending && onResendInvitation && (
+                            {/* Pending (1) or Deactivated (3): Re-send invitation. Hidden for account owner. */}
+                            {!isOwner && (isPending || isInactive) && onResendInvitation && (
                                 <SyncfusionButton
                                     variant="outline"
                                     onClick={onResendInvitation}
@@ -81,6 +70,7 @@ export function FormHeader({
                                     })}
                                 </SyncfusionButton>
                             )}
+                            {/* Active (status 2): Deactivate. Hidden for account owner. */}
                             {!isOwner && !isInactive && !isPending && (
                                 <SyncfusionButton
                                     variant="outline"

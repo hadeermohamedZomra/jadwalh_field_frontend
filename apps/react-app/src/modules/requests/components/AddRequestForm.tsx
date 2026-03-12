@@ -6,6 +6,7 @@ import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
+import type { UploadedFile } from "@/components/shared";
 import NoteModal from "./note/NoteModal";
 import type { NoteFormData, RequestNote } from "./note/NoteModal";
 import type { ProductServiceItem, AddServiceProductSavePayload } from "./types";
@@ -16,6 +17,10 @@ import {
   useAddPropertyAddress,
   clientService,
 } from "@/services/client-service";
+import {
+  useCreateServiceRequest,
+  type CreateServiceRequestPayload,
+} from "@/services/request-service";
 import { AddClientModal } from "./AddClientModal";
 import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
 import type { PropertyAddress } from "@/modules/clients/types";
@@ -33,8 +38,6 @@ import {
   type AddRequestFormData,
 } from "./addRequest";
 
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
-
 export type { AddRequestFormData };
 
 export function AddRequestForm() {
@@ -43,8 +46,8 @@ export function AddRequestForm() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const navigate = useNavigate();
   const { setHideSidebar } = useLayout();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const noteObjectUrlsRef = useRef<string[]>([]);
+  const overviewFilesRef = useRef<UploadedFile[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [editNote, setEditNote] = useState<RequestNote | null>(null);
   const [notes, setNotes] = useState<RequestNote[]>([
@@ -63,12 +66,11 @@ export function AddRequestForm() {
         "Organize a meeting to discuss milestones and next steps for the project. Organize a meeting to discuss milestones and next steps for the project.",
     },
   ]);
-  const [imageFiles, setImageFiles] = useState<Array<{ file: File; url: string }>>([]);
-  const [fileError, setFileError] = useState("");
-  const objectUrlsRef = useRef<string[]>([]);
+  const [overviewFiles, setOverviewFiles] = useState<UploadedFile[]>([]);
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
   const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
   const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
+  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] = useState(false);
   const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
   const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
@@ -77,6 +79,7 @@ export function AddRequestForm() {
   const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
 
   const queryClient = useQueryClient();
+  const createRequestMutation = useCreateServiceRequest();
 
   const dummyTeamMembers = [
     { id: "1", name: "Ahmed Hassan" },
@@ -101,8 +104,7 @@ export function AddRequestForm() {
   const propertyId = watch("property_id");
   const scheduleLater = watch("schedule_later");
   const scheduleAnytime = watch("schedule_anytime");
-  const assignedTeamMemberId = watch("assigned_team_member_id");
-  const assignedTeamMemberName = watch("assigned_team_member_name");
+  const assignedTeamMemberIds = watch("assigned_team_member_ids") ?? [];
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
@@ -139,6 +141,12 @@ export function AddRequestForm() {
   }, [clientId, setValue]);
 
   useEffect(() => {
+    if (clientId && propertyId && forceShowClientPropertySelects) {
+      setForceShowClientPropertySelects(false);
+    }
+  }, [clientId, propertyId, forceShowClientPropertySelects]);
+
+  useEffect(() => {
     if (scheduleLater) {
       setValue("schedule_start_date", "");
       setValue("schedule_start_time", "");
@@ -162,8 +170,16 @@ export function AddRequestForm() {
   }, [setValue]);
 
   useEffect(() => {
+    overviewFilesRef.current = overviewFiles;
+  }, [overviewFiles]);
+
+  useEffect(() => {
     return () => {
-      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      overviewFilesRef.current.forEach((item) => {
+        if (item.file != null && item.url?.startsWith?.("blob:")) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
       noteObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     };
   }, []);
@@ -209,64 +225,99 @@ export function AddRequestForm() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
-  const addFiles = (files: File[]) => {
-    const imageFilesList = files.filter((f) => f.type.startsWith("image/"));
-    const totalCount = imageFiles.length + imageFilesList.length;
-    if (totalCount > MAX_IMAGES) {
-      setFileError(formatMessage({ id: "addRequest.imagesMaxCount" }));
-      return;
-    }
-    for (const file of imageFilesList) {
-      if (file.size > MAX_FILE_SIZE) {
-        setFileError(formatMessage({ id: "addRequest.imageMaxSize" }));
-        return;
-      }
-    }
-    setFileError("");
-    const items = imageFilesList.map((file) => {
-      const url = URL.createObjectURL(file);
-      objectUrlsRef.current.push(url);
-      return { file, url };
-    });
-    setImageFiles((prev) => [...prev, ...items].slice(0, MAX_IMAGES));
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      addFiles(Array.from(e.target.files));
-      e.target.value = "";
-    }
-  };
-
-  const removeImage = (index: number) => {
-    setImageFiles((prev) => {
-      const item = prev[index];
-      if (item) {
-        URL.revokeObjectURL(item.url);
-        objectUrlsRef.current = objectUrlsRef.current.filter((u) => u !== item.url);
-      }
-      return prev.filter((_, i) => i !== index);
-    });
-    setFileError("");
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (e.dataTransfer.files) addFiles(Array.from(e.dataTransfer.files));
-  };
-
-  const handleDragOver = (e: React.DragEvent) => e.preventDefault();
-
   const handleBack = () => navigate("/requests");
 
   const handleSaveClick = (e: unknown) =>
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
-  const onSubmit = (data: AddRequestFormData) => {
-    // TODO: submit via API (include imageFiles, serviceItems)
-    console.log("Save request", data, imageFiles, serviceItems);
-    toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
-    navigate("/requests");
+  /** Map team_reminder form value to API reminder number (0 = none, 1+ = option) */
+  const mapReminderToApi = (value: string): number => {
+    const map: Record<string, number> = {
+      none: 0,
+      at_start: 1,
+      "30_min": 2,
+      "1_hr": 3,
+      "2_hr": 4,
+      "5_hr": 5,
+      "24_hr": 6,
+    };
+    return map[value] ?? 0;
+  };
+
+  const formatDateForApi = (val: string | Date | undefined): string => {
+    if (val == null || val === "") return "";
+    if (typeof val === "string") return val;
+    if (val instanceof Date) return val.toISOString().slice(0, 10);
+    return "";
+  };
+
+  const formatTimeForApi = (val: string | Date | undefined): string => {
+    if (val == null || val === "") return "";
+    if (typeof val === "string") return val;
+    if (val instanceof Date) {
+      const h = val.getHours().toString().padStart(2, "0");
+      const m = val.getMinutes().toString().padStart(2, "0");
+      return `${h}:${m}`;
+    }
+    return "";
+  };
+
+  const buildSubmitPayload = (data: AddRequestFormData): CreateServiceRequestPayload => {
+    const clientIdNum = selectedClientIdNum ?? 0;
+    const addressIdNum = propertyId ? parseInt(propertyId, 10) : 0;
+    const userIds = (data.assigned_team_member_ids ?? [])
+      .map((id) => Number(id))
+      .filter((n) => !Number.isNaN(n));
+
+    return {
+      title: data.title.trim(),
+      client_id: clientIdNum,
+      address_id: addressIdNum,
+      overview_details: data.service_details?.trim() ?? "",
+      attachments: [], // TODO: upload overview files and pass URLs/IDs when API supports it
+      status: 1,
+      instructions: data.onsite_assessment_instructions?.trim() ?? "",
+      start_date: formatDateForApi(data.schedule_start_date),
+      start_time: formatTimeForApi(data.schedule_start_time),
+      end_date: formatDateForApi(data.schedule_end_date),
+      end_time: formatTimeForApi(data.schedule_end_time),
+      is_schedule_later: data.schedule_later ? 1 : 0,
+      is_any_time: data.schedule_anytime ? 1 : 0,
+      is_send_email_for_users: data.email_team_when_assigned ? 1 : 0,
+      user_ids: userIds,
+      reminder: mapReminderToApi(data.team_reminder ?? "none"),
+      notes: notes.map((n) => ({
+        details: n.content?.trim() ?? "",
+        attachments: [], // TODO: note image upload when API supports it
+      })),
+      products: serviceItems.map((item) => {
+        const qty = Number(item.qty) || 0;
+        const unitPrice = Number(item.unitPrice) || 0;
+        const unitCost = 0;
+        const markUp = 0;
+        return {
+          service_request_id: 0,
+          product_id: 1,
+          quantity: qty,
+          unit_cost: unitCost,
+          mark_up: markUp,
+          unit_price: unitPrice,
+          total: qty * unitPrice,
+          description: item.description?.trim() ?? "",
+        };
+      }),
+    };
+  };
+
+  const onSubmit = async (data: AddRequestFormData) => {
+    const payload = buildSubmitPayload(data);
+    try {
+      await createRequestMutation.mutateAsync(payload);
+      toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
+      navigate("/requests");
+    } catch (err) {
+      toast.error(formatMessage({ id: "addRequest.saveFailed" }));
+    }
   };
 
   const handleAddClientSuccess = (result: {
@@ -368,6 +419,7 @@ export function AddRequestForm() {
           containerWidth={containerWidth}
           onBack={handleBack}
           onSave={handleSaveClick}
+          isSaving={createRequestMutation.isPending}
         />
 
         <form className="flex flex-col gap-5 pb-10" onSubmit={handleSubmit(onSubmit)}>
@@ -385,9 +437,12 @@ export function AddRequestForm() {
             setSelectedPropertyText={setSelectedPropertyText}
             clientSettingsMenuOpen={clientSettingsMenuOpen}
             setClientSettingsMenuOpen={setClientSettingsMenuOpen}
+            forceShowClientPropertySelects={forceShowClientPropertySelects}
+            setForceShowClientPropertySelects={setForceShowClientPropertySelects}
             setValue={setValue}
             onOpenAddClientModal={() => setIsAddClientModalOpen(true)}
             onOpenAddPropertyModal={() => setIsAddPropertyModalOpen(true)}
+            onViewClientProfile={(id) => navigate(`/clients/${id}`)}
             onEditClient={() => {
               if (clientId) navigate(`/clients/${clientId}/edit`);
             }}
@@ -399,14 +454,9 @@ export function AddRequestForm() {
             containerWidth={containerWidth}
             control={control}
             errors={errors}
-            imageFiles={imageFiles}
-            fileError={fileError}
-            fileInputRef={fileInputRef}
+            overviewFiles={overviewFiles}
+            onOverviewFilesChange={setOverviewFiles}
             maxImages={MAX_IMAGES}
-            onDrop={handleDrop}
-            onDragOver={handleDragOver}
-            onFileChange={handleFileChange}
-            onRemoveImage={removeImage}
           />
 
           <OnSiteAssessmentSection
@@ -416,8 +466,7 @@ export function AddRequestForm() {
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}
             teamMembers={dummyTeamMembers}
-            assignedTeamMemberId={assignedTeamMemberId}
-            assignedTeamMemberName={assignedTeamMemberName}
+            assignedTeamMemberIds={assignedTeamMemberIds}
             teamDropdownOpen={teamDropdownOpen}
             setTeamDropdownOpen={setTeamDropdownOpen}
           />
