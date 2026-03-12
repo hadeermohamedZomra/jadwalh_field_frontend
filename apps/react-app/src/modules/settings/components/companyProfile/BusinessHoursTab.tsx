@@ -194,14 +194,14 @@ export function BusinessHoursTab() {
           background: transparent !important;
           border: none !important;
           border-radius: 8px !important;
-          height: 40px !important;
-          min-height: 40px !important;
-          max-height: 40px !important;
+          height: 34px !important;
+          min-height: 34px !important;
+          max-height: 34px !important;
           padding-left: 12px !important;
           padding-right: 12px !important;
           color: #111827 !important;
           font-size: 14px !important;
-          line-height: 40px !important;
+          line-height: 34px !important;
           box-sizing: border-box !important;
           width: 100% !important;
           min-width: 0 !important;

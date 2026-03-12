@@ -93,3 +93,12 @@
 .team-management-grid .e-rowcell.e-cellselectionbackground {
     background-color: #f3f4f6 !important;
 }
+
+/* Actions column */
+.team-management-grid .actions-col {
+    padding: 0 8px !important;
+}
+
+.team-management-grid .actions-col .e-headercelldiv {
+    padding: 0 8px !important;
+}
