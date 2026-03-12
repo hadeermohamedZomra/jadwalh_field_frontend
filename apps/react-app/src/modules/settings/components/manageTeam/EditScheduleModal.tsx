@@ -136,8 +136,8 @@ export function EditScheduleModal({
                                     {dayLabels[dayKey] ?? dayKey}
                                 </label>
                             </div>
-                            <div className="flex gap-[14px] md:w-[333px] w-full">
-                                <div className="flex flex-col gap-1 md:w-[159.5px] w-full">
+                            <div className="flex gap-[14px] w-[346px]">
+                                <div className="flex flex-col gap-1 w-[166px]">
                                     <span className="h-[20px] text-sm text-label font-medium">
                                         {formatMessage({
                                             id: "addMember.startTime",
@@ -166,7 +166,7 @@ export function EditScheduleModal({
                                         />
                                     </div>
                                 </div>
-                                <div className="flex flex-col gap-1 md:w-[159.5px] w-full">
+                                <div className="flex flex-col gap-1 w-[166px]">
                                     <span className="h-[20px] text-sm text-label font-medium">
                                         {formatMessage({ id: "addMember.endTime" })}
                                     </span>
