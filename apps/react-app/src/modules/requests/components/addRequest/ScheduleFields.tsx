@@ -22,7 +22,7 @@ export function ScheduleFields({
   const { formatMessage } = useIntl();
 
   return (
-    <div className="grid gap-x-4 gap-y-4 w-max max-w-full grid-cols-[minmax(240px,240px)_minmax(240px,240px)_auto]">
+    <div className="grid gap-4 w-full grid-cols-1 md:grid-cols-[minmax(200px,1fr)_minmax(200px,1fr)_auto]">
       <div className="min-w-0">
         <Controller
           name="schedule_start_date"

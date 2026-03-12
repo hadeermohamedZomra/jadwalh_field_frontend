@@ -4,7 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SearchableSelect } from "@jadwalh-field/ui";
 import { ErrorMessage } from "@hookform/error-message";
 import { FileUpload, type UploadedFile } from "@/components/shared";
-import type { ProductServiceFormData, ProductServiceFormValues, AddServiceProductSavePayload } from "../types";
+import type { ProductServiceFormData, ProductServiceFormValues, AddServiceProductSavePayload, ProductAttachment } from "../types";
 
 const MAX_IMAGES = 3;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
@@ -95,6 +95,8 @@ export interface AddServiceProductInitialData {
   description: string;
   qty: number;
   unitPrice: number;
+  /** Existing attachments to show in the modal (url/name; file when re-editing with new file). */
+  attachments?: ProductAttachment[];
 }
 
 export interface AddServiceProductModalProps {
@@ -190,6 +192,17 @@ export function AddServiceProductModal({
       });
       const option = SERVICE_NAME_OPTIONS.find((o) => o.text === initialData.title);
       setSelectedNameValue(option?.value ?? "");
+      const atts = initialData.attachments ?? [];
+      setProductFiles(
+        atts.map((a, i) => ({
+          id: `existing-${i}`,
+          url: typeof a === "string" ? a : a.url,
+          name: typeof a === "string" ? a.split("/").pop() ?? "file" : a.name,
+          size: 0,
+        })),
+      );
+    } else {
+      setProductFiles([]);
     }
   }, [isOpen, reset, initialData]);
 
@@ -211,6 +224,13 @@ export function AddServiceProductModal({
             .filter((u) => u.file != null)
             .map((u) => ({ file: u.file!, url: u.url }))
         : undefined;
+    const attachments: AddServiceProductSavePayload["attachments"] = productFiles
+      .map((f) => ({
+        url: f.url,
+        name: f.name || (f.file?.name ?? "file"),
+        file: f.file,
+      }))
+      .filter((a) => a.url.length > 0);
     const payload: AddServiceProductSavePayload = {
       title: data.title,
       description: data.description,
@@ -219,6 +239,7 @@ export function AddServiceProductModal({
       unitCost: data.unitCost != null ? Number(data.unitCost) : undefined,
       markupPercent: data.markupPercent != null ? Number(data.markupPercent) : undefined,
       imageFiles,
+      attachments: attachments.length > 0 ? attachments : undefined,
     };
     onSave(payload);
     onClose();
@@ -393,7 +414,7 @@ export function AddServiceProductModal({
         </div>
 
         <FileUpload
-          title={formatMessage({ id: "addRequest.addServiceProduct.shareImages" })}
+          title={formatMessage({ id: "addRequest.addServiceProduct.attachmentsForProduct" })}
           maxFiles={MAX_IMAGES}
           maxFileSize={MAX_FILE_SIZE}
           allowedTypes={["image"]}

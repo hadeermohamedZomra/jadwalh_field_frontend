@@ -89,9 +89,19 @@ export function TeamAssignField({
     setTeamDropdownOpen(true);
   };
 
+  const closeDropdownIfOpen = () => {
+    if (teamDropdownOpen) setTeamDropdownOpen(false);
+  };
+
   return (
     <div className="flex flex-col gap-4" ref={containerRef}>
-      <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+      <h3
+        role="button"
+        tabIndex={0}
+        className="text-lg font-medium leading-7 text-[var(--color-text-primary)] cursor-pointer select-none outline-none"
+        onClick={closeDropdownIfOpen}
+        onKeyDown={(e) => e.key === "Enter" && closeDropdownIfOpen()}
+      >
         {formatMessage({ id: "addRequest.team" })}
       </h3>
 
@@ -99,7 +109,11 @@ export function TeamAssignField({
       <div className="flex flex-col gap-1">
         <label
           htmlFor="assign-to-input"
-          className="block text-sm font-medium text-[var(--color-text-secondary)]"
+          className="block text-sm font-medium text-[var(--color-text-secondary)] cursor-pointer select-none"
+          onClick={(e) => {
+            closeDropdownIfOpen();
+            if (teamDropdownOpen) e.preventDefault();
+          }}
         >
           {formatMessage({ id: "addRequest.assignTo" })}
         </label>

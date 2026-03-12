@@ -29,12 +29,12 @@ export function OverviewSection({
     <div
       className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
     >
-      <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+      <div className="flex items-center px-4 md:px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.overview" })}
         </h2>
       </div>
-      <div className="px-6 py-4 flex flex-col gap-5">
+      <div className="px-4 md:px-6 py-4 flex flex-col gap-5">
         <div>
           <h3 className="mt-2 mb-6 text-lg font-medium leading-7 tracking-normal text-[var(--color-text-primary)]">
             {formatMessage({ id: "addRequest.serviceDetails" })}
