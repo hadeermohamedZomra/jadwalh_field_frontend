@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
@@ -25,7 +25,19 @@ export default function TeamManagementList() {
     search: searchQuery || undefined,
   });
 
+  const gridRef = useRef<GridComponent | null>(null);
   const teamMembers: TeamMember[] = data?.data ?? [];
+
+  const forceActionsColumnWidth = () => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const el = grid.element;
+    if (!el) return;
+    el.querySelectorAll("colgroup").forEach((cg) => {
+      const lastCol = cg.querySelector("col:last-child");
+      if (lastCol) (lastCol as HTMLElement).style.width = "65px";
+    });
+  };
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -78,23 +90,26 @@ export default function TeamManagementList() {
             navigate("/settings/manage-team/new");
           }}
           variant="primary"
-          fullWidth={isMobile}
-          className={`syncfusion-btn-compact${isMobile ? " w-full" : ""}`}
+          fullWidth={false}
+          className="syncfusion-btn-compact"
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
+            width: "106px",
+            minWidth: "106px",
+            maxWidth: "106px",
           }}
         >
           <FiPlus size={16} />
           {formatMessage({ id: "settings.addNew" })}
         </SyncfusionButton>
 
-        <div className={isMobile ? "w-full" : "w-auto"}>
+        <div className="w-[148px] min-w-[148px] max-w-[148px]">
           <SyncfusionInput
-            width={isMobile ? "100%" : 148}
-            fullWidth={isMobile}
+            width={148}
+            fullWidth={false}
             className="input-compact team-search-input"
             placeholder={formatMessage({
               id: "settings.enterName",
@@ -116,10 +131,13 @@ export default function TeamManagementList() {
           {/* Grid - Desktop */}
           <div className="hidden sm:block overflow-x-auto ">
             <GridComponent
+              ref={gridRef}
               dataSource={teamMembers}
               allowSorting={true}
               height="auto"
               cssClass="team-management-grid"
+              dataBound={forceActionsColumnWidth}
+              created={forceActionsColumnWidth}
             >
               <ColumnsDirective>
                 <ColumnDirective
@@ -127,7 +145,6 @@ export default function TeamManagementList() {
                   headerText={formatMessage({
                     id: "settings.name",
                   })}
-                  width="150"
                   template={nameTemplate}
                 />
                 <ColumnDirective
@@ -135,15 +152,17 @@ export default function TeamManagementList() {
                   headerText={formatMessage({
                     id: "settings.emailAddress",
                   })}
-                  width="200"
                 />
                 <ColumnDirective
                   headerText={formatMessage({
                     id: "settings.actions",
                   })}
-                  width="80"
+                  width={65}
+                  minWidth={65}
+                  maxWidth={65}
                   textAlign="Left"
                   template={actionsTemplate}
+                  customAttributes={{ class: "actions-col" }}
                 />
               </ColumnsDirective>
             </GridComponent>

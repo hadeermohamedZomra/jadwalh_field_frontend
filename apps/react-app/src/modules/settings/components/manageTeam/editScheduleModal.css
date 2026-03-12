@@ -20,10 +20,12 @@
     background: #F9FAFB !important;
     border: 1px solid #E5E7EB !important;
     border-radius: 8px !important;
-    height: 40px !important;
-    min-height: 40px !important;
-    max-height: 40px !important;
-    width: 100% !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    width: 166px !important;
+    min-width: 166px !important;
+    max-width: 166px !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
@@ -43,12 +45,14 @@
     background: transparent !important;
     border: none !important;
     border-radius: 8px !important;
-    height: 40px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
     padding-left: 12px !important;
     padding-right: 12px !important;
     color: #111827 !important;
     font-size: 14px !important;
-    line-height: 40px !important;
+    line-height: 34px !important;
 }
 
 .schedule-modal .e-input-group .e-input:focus {
@@ -57,9 +61,48 @@
     box-shadow: none !important;
 }
 
+.schedule-modal .time-picker-schedule.e-input-group,
+.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group {
+    background: #F9FAFB !important;
+}
+
+.e-dialog.custom-modal-dialog.schedule-modal .e-input-group .e-input,
+.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-input-group .e-input,
+.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group .e-input {
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    line-height: 34px !important;
+}
+
+.e-dialog.custom-modal-dialog.schedule-modal .e-input-group,
+.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-input-group,
+.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group {
+    width: 166px !important;
+    min-width: 166px !important;
+    max-width: 166px !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+}
+
+.schedule-modal .time-picker-schedule.e-input-group .e-input,
+.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group .e-input {
+    background: #F9FAFB !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    line-height: 34px !important;
+}
+
 .schedule-modal .e-disabled .e-input-group {
     background: #F3F4F6 !important;
     opacity: 0.6 !important;
+}
+
+.schedule-modal .time-picker-schedule.e-disabled.e-input-group,
+.schedule-modal .time-picker-schedule.e-disabled.e-control-wrapper.e-input-group {
+    background: #F3F4F6 !important;
 }
 
 .schedule-modal .time-picker-schedule.e-disabled.e-input-group .e-input {
