@@ -30,11 +30,9 @@ export default function ActionMenu({ member }: ActionMenuProps) {
         resendMutation.mutate(member.id, { onSettled: close });
     };
 
-    // No actions for account owner row (Deactivate is hidden for owner)
     if (isOwner) return null;
 
-    // Active → Deactivate. Pending or Deactivated → Re-send invitation. Banned (4) → no action.
-    const hasAction = isActive || isPending || isDeactivated;
+    const hasAction = isActive || isInactive || isPending;
 
     return (
         <DropdownMenu
