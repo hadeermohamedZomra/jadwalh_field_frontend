@@ -32,7 +32,7 @@ export function mapCountriesToPhoneOptions(
     phone_code: string;
     code_alpha_2?: string;
     country_phone_code_label?: string;
-  }>
+  }>,
 ): PhoneInputCountryOption[] {
   return countries.map((c) => {
     const alpha2 = c.code_alpha_2 ?? String(c.id ?? "");
@@ -173,7 +173,10 @@ export function PhoneInput({
     country_phone_code_label?: string;
   };
 
-  const renderCountryContent = (data: CountryItemData, forValue = false) => {
+  const renderCountryContent = (
+    data: CountryItemData,
+    showCodeOnly = false,
+  ) => {
     const dial = toPlusCode(data.country_phone_code_label ?? data.phone_code);
     const specialFlagSrc =
       dial === "+590"
@@ -184,22 +187,26 @@ export function PhoneInput({
             ? "https://commons.wikimedia.org/wiki/Special:FilePath/Unofficial_flag_of_Reunion_(MLK).svg"
             : null;
     const flagCode = data.code_alpha_2 || "XX";
+    const displayText = showCodeOnly ? dial : data.text;
     return (
-      <div className={`flex items-center gap-2 min-w-0 ${forValue ? "" : "mt-2 ml-1"}`}>
-        {specialFlagSrc ? (
-          <img
-            src={specialFlagSrc}
-            alt={data.name}
-            style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
-          />
-        ) : (
-          <ReactCountryFlag
-            countryCode={flagCode}
-            svg
-            style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
-          />
-        )}
-        <span className="text-sm leading-none truncate">{data.text}</span>
+      <div
+        className={`flex items-center gap-2 min-w-0 ${showCodeOnly ? "" : "mt-2 ml-1"}`}
+      >
+        {!showCodeOnly &&
+          (specialFlagSrc ? (
+            <img
+              src={specialFlagSrc}
+              alt={data.name}
+              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+            />
+          ) : (
+            <ReactCountryFlag
+              countryCode={flagCode}
+              svg
+              style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
+            />
+          ))}
+        <span className="text-sm leading-none truncate">{displayText}</span>
       </div>
     );
   };
@@ -223,13 +230,16 @@ export function PhoneInput({
         dir="ltr"
         style={{ direction: "ltr", flexDirection: "row" }}
       >
-        <div style={{ width: 140, minWidth: 140 }} className="phone-code-dropdown-wrapper">
+        <div
+          style={{ width: 140, minWidth: 140 }}
+          className="phone-code-dropdown-wrapper"
+        >
           <SyncfusionSelect
             cssClass="phone-code-select"
             value={selectedAlpha2}
             dataSource={countryOptions}
             itemTemplate={countryItemTemplate}
-            valueTemplate={countryItemTemplate}
+            valueTemplate={countryValueTemplate}
             open={markPopupForScrollbar}
             close={unmarkPopup}
             change={(e: { value?: string }) => {
