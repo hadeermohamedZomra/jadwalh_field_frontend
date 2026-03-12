@@ -42,9 +42,21 @@ export default function ActionMenu({ member }: ActionMenuProps) {
             isRTL={isRTL}
             trigger={
                 <button
-                    className={`p-1 hover:bg-gray-100 rounded ${hasAction ? "cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
+                    className={`hover:bg-gray-100 rounded ${hasAction ? "cursor-pointer" : "opacity-50 cursor-not-allowed"}`}
                     aria-label="More actions"
                     disabled={!hasAction}
+                    style={{
+                        width: "18px",
+                        minWidth: "18px",
+                        maxWidth: "18px",
+                        height: "18px",
+                        minHeight: "18px",
+                        maxHeight: "18px",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        padding: "0",
+                    }}
                 >
                     <FiMoreHorizontal size={16} className="text-gray-600" />
                 </button>
