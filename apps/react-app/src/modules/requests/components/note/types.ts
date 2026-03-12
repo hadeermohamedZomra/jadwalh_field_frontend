@@ -3,6 +3,8 @@ export interface NoteImage {
   url: string
   name: string
   size?: string | number
+  /** Set when image was added in the browser (for multipart submit). */
+  file?: File
 }
 
 export interface Note {

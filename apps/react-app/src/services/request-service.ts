@@ -42,6 +42,7 @@ export interface CreateServiceRequestPayload {
     unit_price: number;
     total: number;
     description: string;
+    attachments?: string[];
   }>;
 }
 
@@ -180,6 +181,28 @@ export interface GetServiceRequestsParams {
 
 export const requestService = {
   /**
+   * Get a single service request (show).
+   * Tries GET .../service-requests/{requestId} then falls back to .../service-requests/view/{requestId}.
+   * Supports both response shapes: { data: {...} } or the request object directly.
+   */
+  async getServiceRequest(requestId: string | number): Promise<ServiceRequestViewApi> {
+    const base = serviceRequestsUrl();
+    const tryUrl = async (path: string) => {
+      const res = await instance.get<ApiResponse<ServiceRequestViewApi> | ServiceRequestViewApi>(path);
+      const body = res.data;
+      return (body && typeof body === "object" && "data" in body && body.data != null)
+        ? (body as ApiResponse<ServiceRequestViewApi>).data
+        : (body as ServiceRequestViewApi);
+    };
+
+    try {
+      return await tryUrl(`${base}/${requestId}`);
+    } catch {
+      return tryUrl(`${base}/view/${requestId}`);
+    }
+  },
+
+  /**
    * Get paginated service requests.
    * GET {{url}}/:tenant/client/service-requests?page=1
    */
@@ -199,9 +222,10 @@ export const requestService = {
   /**
    * Create a new service request.
    * POST {{url}}/:tenant/client/service-requests
+   * When payload is FormData, sends multipart/form-data (for file uploads).
    */
   async createServiceRequest(
-    payload: CreateServiceRequestPayload
+    payload: CreateServiceRequestPayload | FormData
   ): Promise<{ data: unknown }> {
     const { data } = await instance.post<{ data: unknown }>(
       serviceRequestsUrl(),
@@ -209,15 +233,38 @@ export const requestService = {
     );
     return data;
   },
+
+  /**
+   * Update a service request.
+   * PUT {{url}}/:tenant/client/service-requests/{requestId}
+   * When payload is FormData, sends multipart/form-data (for file uploads).
+   */
+  async updateServiceRequest(
+    requestId: string | number,
+    payload: CreateServiceRequestPayload | FormData
+  ): Promise<{ data: unknown }> {
+    const url = `${serviceRequestsUrl()}/${requestId}`;
+    const { data } = await instance.put<{ data: unknown }>(url, payload);
+    return data;
+  },
 };
+
+/** Raw API data for a single service request (used by edit form). */
+export function useServiceRequestShow(id: string | undefined) {
+  return useQuery({
+    queryKey: ["service-request-show", id],
+    queryFn: () => requestService.getServiceRequest(id!),
+    enabled: !!id,
+    retry: false,
+  });
+}
 
 export function useServiceRequestDetails(id: string | undefined) {
   return useQuery({
     queryKey: ["service-request-details", id],
     queryFn: async () => {
-      const url = `${serviceRequestsUrl()}/view/${id}`;
-      const { data } = await instance.get<ApiResponse<ServiceRequestViewApi>>(url);
-      return mapApiToRequestDetail(data.data);
+      const item = await requestService.getServiceRequest(id!);
+      return mapApiToRequestDetail(item);
     },
     enabled: !!id,
     retry: false,
@@ -235,10 +282,32 @@ export function useServiceRequests(params?: GetServiceRequestsParams) {
 export function useCreateServiceRequest() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateServiceRequestPayload) =>
+    mutationFn: (payload: CreateServiceRequestPayload | FormData) =>
       requestService.createServiceRequest(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+    },
+  });
+}
+
+export function useUpdateServiceRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      payload,
+    }: {
+      requestId: string | number;
+      payload: CreateServiceRequestPayload | FormData;
+    }) => requestService.updateServiceRequest(requestId, payload),
+    onSuccess: (_, { requestId }) => {
+      queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(requestId)],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-show", String(requestId)],
+      });
     },
   });
 }

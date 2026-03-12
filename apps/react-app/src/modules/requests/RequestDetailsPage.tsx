@@ -64,7 +64,10 @@ export function RequestDetailsPage() {
 
             {/* Header actions */}
             <div className="flex items-center gap-2">
-              <SyncfusionButton variant="secondary">
+              <SyncfusionButton
+                variant="secondary"
+                onClick={() => requestId && navigate(`/requests/${requestId}/edit`)}
+              >
                 <span className="flex items-center gap-2">
                   <HiOutlinePencilSquare style={{ width: 16, height: 16, flexShrink: 0 }} />
                   {intl.formatMessage({ id: "requests.details.edit" })}

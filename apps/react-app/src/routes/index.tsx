@@ -49,6 +49,10 @@ export const router = createBrowserRouter([
         element: routeConfig.requestAdd.component,
       },
       {
+        path: 'requests/:requestId/edit',
+        element: routeConfig.requestEdit.component,
+      },
+      {
         path: 'requests/:requestId',
         element: routeConfig.requestDetails.component,
       },

@@ -65,6 +65,18 @@ export const routeConfig: RouteConfigMap = {
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.requests" }),
         sideBarActiveState: "requests",
     },
+    requestEdit: {
+        component: <AddRequestForm />,
+        path: "/requests/:requestId/edit",
+        privileges: true,
+        to: ({ requestId }: { requestId: string | number }) => `/requests/${requestId}/edit`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "addRequest.editTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "addRequest.editTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.requests" }),
+        sideBarActiveState: "requests",
+    },
     clientAdd: {
         component: <ClientForm />,
         path: "/clients/new",

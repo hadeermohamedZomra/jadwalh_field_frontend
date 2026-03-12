@@ -2,6 +2,8 @@ export interface RequestNoteImage {
     id: string;
     url: string;
     name: string;
+    /** Present when image was added in the browser (for multipart submit). */
+    file?: File;
   }
   
   export interface RequestNote {
@@ -35,12 +37,21 @@ export interface RequestNoteImage {
     onSave: (data: NoteFormData, noteId?: string) => void;
   }
   
+  /** Single attachment for a product (url/name for display, file for multipart submit). */
+  export interface ProductAttachment {
+    url: string;
+    name: string;
+    file?: File;
+  }
+
   export interface ProductServiceItem {
     id: string;
     title: string;
     description: string;
     qty: number;
     unitPrice: number;
+    /** Attachments (url/name for display; file when added in browser for submit). */
+    attachments?: ProductAttachment[];
   }
   
   export interface ProductServiceFormData {
@@ -52,9 +63,11 @@ export interface RequestNoteImage {
     markupPercent?: number;
   }
 
-  /** Payload from Add Service Product modal including optional image files */
+  /** Payload from Add Service Product modal including optional image files and attachments */
   export interface AddServiceProductSavePayload extends ProductServiceFormData {
     imageFiles?: Array<{ file: File; url: string }>;
+    /** Attachments to store on the product (url/name + file when new). */
+    attachments?: ProductAttachment[];
   }
   
   export interface ProductServiceFormValues {
