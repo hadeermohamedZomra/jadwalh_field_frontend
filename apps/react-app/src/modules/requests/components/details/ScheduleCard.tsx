@@ -1,22 +1,36 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlinePencil } from "react-icons/hi2";
 import type { ScheduleAssessment, ScheduleTeamMember } from "../../types";
 import { AssessmentCompletedModal } from "./AssessmentCompletedModal";
+import { useUpdateRequestStatus } from "@/services/request-service";
+import { useParams } from "react-router-dom";
 
 const AVATAR_COLORS = [
-  "#5B4CF5", "#0EA5E9", "#10B981", "#F59E0B",
-  "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6",
+  "#5B4CF5",
+  "#0EA5E9",
+  "#10B981",
+  "#F59E0B",
+  "#EF4444",
+  "#8B5CF6",
+  "#EC4899",
+  "#14B8A6",
 ];
 
 function avatarColor(name: string): string {
   let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < name.length; i++)
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
 function initials(name: string): string {
-  return name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
 }
 
 function TeamMemberAvatar({ member }: { member: ScheduleTeamMember }) {
@@ -53,13 +67,24 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
 function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
   const intl = useIntl();
   const [modalOpen, setModalOpen] = useState(false);
+  const { mutate: updateRequestStatus } = useUpdateRequestStatus();
+  const { requestId } = useParams();
+
+  const handleUpdateRequestStatus = useCallback((status: number) => {
+    updateRequestStatus({
+      requestId: requestId ?? "",
+      status,
+    });
+  }, [requestId]);
 
   return (
     <>
       <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-5 py-4">
         {/* Header */}
         <div className="flex items-start justify-between mb-3">
-          <h3 className="text-base font-bold text-foreground">{assessment.title}</h3>
+          <h3 className="text-base font-bold text-foreground">
+            {assessment.title}
+          </h3>
           <button
             type="button"
             className="text-[#6B7280] hover:text-foreground transition-colors bg-transparent border-none cursor-pointer p-0"
@@ -73,7 +98,9 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
         {assessment.instructions && (
           <div className="mb-4">
             <p className="text-xs text-[#6B7280] mb-1">
-              {intl.formatMessage({ id: "requests.details.schedule.instructions" })}
+              {intl.formatMessage({
+                id: "requests.details.schedule.instructions",
+              })}
             </p>
             <p className="text-sm text-foreground">{assessment.instructions}</p>
           </div>
@@ -88,7 +115,9 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
             <p className="text-xs text-[#6B7280]">
               {intl.formatMessage({ id: "requests.details.schedule.schedule" })}
             </p>
-            <p className="text-sm font-medium text-foreground">{assessment.scheduledAt}</p>
+            <p className="text-sm font-medium text-foreground">
+              {assessment.scheduledAt}
+            </p>
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -99,7 +128,9 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
                 className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground"
               />
               <span className="text-sm text-label">
-                {intl.formatMessage({ id: "requests.details.schedule.completeAssessment" })}
+                {intl.formatMessage({
+                  id: "requests.details.schedule.completeAssessment",
+                })}
               </span>
             </label>
           </div>
@@ -115,18 +146,24 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
               ))}
             </div>
             {assessment.teamReminderText && (
-              <p className="text-xs italic text-[#6B7280] mt-1">{assessment.teamReminderText}</p>
+              <p className="text-xs italic text-[#6B7280] mt-1">
+                {assessment.teamReminderText}
+              </p>
             )}
           </div>
 
           {/* Assessment Reminder column */}
           <div className="flex flex-col gap-2">
             <p className="text-xs text-[#6B7280]">
-              {intl.formatMessage({ id: "requests.details.schedule.assessmentReminder" })}
+              {intl.formatMessage({
+                id: "requests.details.schedule.assessmentReminder",
+              })}
             </p>
             <div className="flex flex-col gap-1">
               {assessment.clientReminders.map((reminder, i) => (
-                <p key={i} className="text-sm text-foreground">{reminder}</p>
+                <p key={i} className="text-sm text-foreground">
+                  {reminder}
+                </p>
               ))}
             </div>
           </div>
@@ -136,8 +173,14 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
       <AssessmentCompletedModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onArchive={() => {}}
-        onLeaveAsCompleted={() => {}}
+        onArchive={() => {
+          handleUpdateRequestStatus(1);
+          setModalOpen(false);
+        }}
+        onLeaveAsCompleted={() => {
+          handleUpdateRequestStatus(2);
+          setModalOpen(false);
+        }}
       />
     </>
   );

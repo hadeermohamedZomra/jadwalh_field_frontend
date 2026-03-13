@@ -4,10 +4,20 @@
  * Endpoint: POST {{url}}/:tenant/client/service-requests
  */
 
-import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  keepPreviousData,
+} from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { ServiceRequestApi, ServiceRequestsListResponse, ServiceRequestViewApi, ApiResponse } from "./types";
+import type {
+  ServiceRequestApi,
+  ServiceRequestsListResponse,
+  ServiceRequestViewApi,
+  ApiResponse,
+} from "./types";
 import type { Request, RequestDetail } from "@/modules/requests/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
@@ -61,12 +71,20 @@ function parseStatus(apiStatus?: string): {
   if (normalized.includes("completed")) {
     return { status: "client", statusKey: 3, statusLabel: "Completed" };
   }
-  return { status: "pending", statusKey: 1, statusLabel: apiStatus ?? "Pending" };
+  return {
+    status: "pending",
+    statusKey: 1,
+    statusLabel: apiStatus ?? "Pending",
+  };
 }
 
-function buildLocation(address?: ServiceRequestApi["address"]): string | undefined {
+function buildLocation(
+  address?: ServiceRequestApi["address"],
+): string | undefined {
   if (!address) return undefined;
-  const parts = [address.street, address.city, address.province].filter(Boolean);
+  const parts = [address.street, address.city, address.province].filter(
+    Boolean,
+  );
   return parts.length ? parts.join(", ") : undefined;
 }
 
@@ -107,7 +125,7 @@ function formatDateTime(date: string, time: string): string {
 
 function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
   const { status, statusKey, statusLabel } = parseStatus(
-    String(item.status_value)
+    String(item.status_value),
   );
   const addr = item.address;
   const location = addr
@@ -122,7 +140,7 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
           instructions: item.assessments.instructions || undefined,
           scheduledAt: formatDateTime(
             item.assessments.start_date,
-            item.assessments.start_time
+            item.assessments.start_time,
           ),
           isCompleted: false,
           teamMembers: item.assessments.user_ids.map((uid) => ({
@@ -185,12 +203,19 @@ export const requestService = {
    * Tries GET .../service-requests/{requestId} then falls back to .../service-requests/view/{requestId}.
    * Supports both response shapes: { data: {...} } or the request object directly.
    */
-  async getServiceRequest(requestId: string | number): Promise<ServiceRequestViewApi> {
+  async getServiceRequest(
+    requestId: string | number,
+  ): Promise<ServiceRequestViewApi> {
     const base = serviceRequestsUrl();
     const tryUrl = async (path: string) => {
-      const res = await instance.get<ApiResponse<ServiceRequestViewApi> | ServiceRequestViewApi>(path);
+      const res = await instance.get<
+        ApiResponse<ServiceRequestViewApi> | ServiceRequestViewApi
+      >(path);
       const body = res.data;
-      return (body && typeof body === "object" && "data" in body && body.data != null)
+      return body &&
+        typeof body === "object" &&
+        "data" in body &&
+        body.data != null
         ? (body as ApiResponse<ServiceRequestViewApi>).data
         : (body as ServiceRequestViewApi);
     };
@@ -202,16 +227,27 @@ export const requestService = {
     }
   },
 
+  async updateRequestStatus(
+    requestId: string | number,
+    status: number,
+  ): Promise<{ data: unknown }> {
+    const { data } = await instance.put<{ data: unknown }>(
+      `${serviceRequestsUrl()}/${requestId}/status`,
+      { status },
+    );
+    return data;
+  },
+
   /**
    * Get paginated service requests.
    * GET {{url}}/:tenant/client/service-requests?page=1
    */
   async getServiceRequests(
-    params?: GetServiceRequestsParams
+    params?: GetServiceRequestsParams,
   ): Promise<{ data: Request[]; meta: ServiceRequestsListResponse["meta"] }> {
     const { data } = await instance.get<ServiceRequestsListResponse>(
       serviceRequestsUrl(),
-      { params: params ?? { page: 1 } }
+      { params: params ?? { page: 1 } },
     );
     return {
       data: (data.data ?? []).map(mapApiToRequest),
@@ -225,11 +261,11 @@ export const requestService = {
    * When payload is FormData, sends multipart/form-data (for file uploads).
    */
   async createServiceRequest(
-    payload: CreateServiceRequestPayload | FormData
+    payload: CreateServiceRequestPayload | FormData,
   ): Promise<{ data: unknown }> {
     const { data } = await instance.post<{ data: unknown }>(
       serviceRequestsUrl(),
-      payload
+      payload,
     );
     return data;
   },
@@ -241,7 +277,7 @@ export const requestService = {
    */
   async updateServiceRequest(
     requestId: string | number,
-    payload: CreateServiceRequestPayload | FormData
+    payload: CreateServiceRequestPayload | FormData,
   ): Promise<{ data: unknown }> {
     const url = `${serviceRequestsUrl()}/${requestId}`;
     const { data } = await instance.put<{ data: unknown }>(url, payload);
@@ -282,10 +318,27 @@ export function useServiceRequests(params?: GetServiceRequestsParams) {
 export function useCreateServiceRequest() {
   const queryClient = useQueryClient();
   return useMutation({
+
     mutationFn: (payload: CreateServiceRequestPayload | FormData) =>
       requestService.createServiceRequest(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+    },
+  });
+}
+
+export function useUpdateRequestStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      status,
+    }: {
+      requestId: string;
+      status: number;
+    }) => requestService.updateRequestStatus(requestId, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["service-request-details"] });
     },
   });
 }

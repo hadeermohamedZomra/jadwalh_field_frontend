@@ -27,12 +27,12 @@ const MIN_SEARCH_LENGTH = 3;
 /** Property display: street + city + province, or fallback to location */
 function formatProperty(r: Request): string {
   const parts = [r.street, r.city, r.province].filter(Boolean);
-  return parts.length ? parts.join(", ") : r.location ?? "";
+  return parts.length ? parts.join(", ") : (r.location ?? "");
 }
 
 function filterRequests(
   requests: Request[],
-  filters: RequestsFilters
+  filters: RequestsFilters,
 ): Request[] {
   let result = [...requests];
 
@@ -51,12 +51,14 @@ function filterRequests(
         (r.clientEmail?.toLowerCase().includes(q) ?? false) ||
         (r.street?.toLowerCase().includes(q) ?? false) ||
         (r.city?.toLowerCase().includes(q) ?? false) ||
-        (r.province?.toLowerCase().includes(q) ?? false)
+        (r.province?.toLowerCase().includes(q) ?? false),
     );
   }
 
   if (filters.status?.length) {
-    const statusKeys = filters.status.map(Number).filter((n) => !Number.isNaN(n));
+    const statusKeys = filters.status
+      .map(Number)
+      .filter((n) => !Number.isNaN(n));
     if (statusKeys.length) {
       result = result.filter((r) => statusKeys.includes(r.statusKey));
     }
@@ -93,10 +95,13 @@ export function RequestsPage() {
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
       status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
     }),
-    [searchParams]
+    [searchParams],
   );
 
-  const page = Math.max(1, parseInt(searchParams.get(SEARCH_PARAM_PAGE) ?? "1", 10) || 1);
+  const page = Math.max(
+    1,
+    parseInt(searchParams.get(SEARCH_PARAM_PAGE) ?? "1", 10) || 1,
+  );
 
   const apiParams = useMemo(
     () => ({
@@ -107,7 +112,7 @@ export function RequestsPage() {
         ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
         : undefined,
     }),
-    [page, filters.search, filters.date, filters.status]
+    [page, filters.search, filters.date, filters.status],
   );
 
   const { data, isLoading, isError, error } = useServiceRequests(apiParams);
@@ -130,25 +135,32 @@ export function RequestsPage() {
       (filters.search?.trim()?.length ?? 0) >= MIN_SEARCH_LENGTH ||
       (filters.status?.length ?? 0) > 0 ||
       !!filters.date?.trim(),
-    [filters.search, filters.status, filters.date]
+    [filters.search, filters.status, filters.date],
   );
 
-  const updateFilter = (key: keyof RequestsFilters, value: string | string[]) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      if (key === "status") {
-        next.delete(SEARCH_PARAM_STATUS);
-        const arr = value as string[];
-        arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
-      } else {
-        const param = key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
-        const str = value as string;
-        if (str === undefined || str === "") next.delete(param);
-        else next.set(param, str);
-      }
-      next.set(SEARCH_PARAM_PAGE, "1");
-      return next;
-    }, { replace: true });
+  const updateFilter = (
+    key: keyof RequestsFilters,
+    value: string | string[],
+  ) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (key === "status") {
+          next.delete(SEARCH_PARAM_STATUS);
+          const arr = value as string[];
+          arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
+        } else {
+          const param =
+            key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
+          const str = value as string;
+          if (str === undefined || str === "") next.delete(param);
+          else next.set(param, str);
+        }
+        next.set(SEARCH_PARAM_PAGE, "1");
+        return next;
+      },
+      { replace: true },
+    );
   };
 
   const overviewItems = useMemo(
@@ -176,7 +188,7 @@ export function RequestsPage() {
         dotColor: "#9ca3af",
       },
     ],
-    [stats.pending, stats.inProgress]
+    [stats.pending, stats.inProgress],
   );
 
   const handlePendingClick = () => updateFilter("status", ["1"]);
@@ -188,8 +200,8 @@ export function RequestsPage() {
   };
 
   const handleRequestClick = (_request: Request) => {
-    // TODO: use real request ID once API returns unique IDs
-    navigate(`/requests/1`);
+    debugger;
+    navigate(`/requests/${_request.id}`);
   };
 
   if (isError) {
@@ -328,7 +340,9 @@ export function RequestsPage() {
                 requestTitle={request.title}
                 location={propertyDisplay || undefined}
                 clientEmail={request.clientEmail}
-                requestedLabel={intl.formatMessage({ id: "requests.requestedDate" })}
+                requestedLabel={intl.formatMessage({
+                  id: "requests.requestedDate",
+                })}
                 requestedDate={requestedDate}
                 onClick={() => handleRequestClick(request)}
               />
