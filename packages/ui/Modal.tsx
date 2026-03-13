@@ -1,36 +1,39 @@
-import { DialogComponent, type ButtonPropsModel } from '@syncfusion/ej2-react-popups';
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  DialogComponent,
+  type ButtonPropsModel,
+} from "@syncfusion/ej2-react-popups";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export interface ModalProps {
   /** Whether the modal is open */
-  isOpen: boolean
+  isOpen: boolean;
   /** Callback when modal should close */
-  onClose: () => void
+  onClose: () => void;
   /** Modal title */
-  title?: string
+  title?: string;
   /** Modal content */
-  children: ReactNode
+  children: ReactNode;
   /** Footer content (buttons, etc.) */
-  footer?: ReactNode
+  footer?: ReactNode;
   /** Maximum width of the modal */
-  maxWidth?: string
+  maxWidth?: string;
   /** Height of the modal */
-  height?: string
+  height?: string;
   /** Whether to close modal when clicking backdrop */
-  closeOnBackdropClick?: boolean
+  closeOnBackdropClick?: boolean;
   /** Custom className for the modal container */
-  className?: string
+  className?: string;
   /** Custom className for the content area */
-  contentClassName?: string
+  contentClassName?: string;
   /** Buttons for the modal */
-  buttons?: ButtonPropsModel[]
+  buttons?: ButtonPropsModel[];
   /** Accessible label for the close icon button (e.g. "Close" / "إغلاق") */
-  closeButtonLabel?: string
+  closeButtonLabel?: string;
 }
 
 /**
  * Reusable Modal component using Syncfusion DialogComponent
- * 
+ *
  * @example
  * ```tsx
  * <Modal
@@ -55,170 +58,187 @@ export function Modal({
   children,
   buttons,
   footer,
-  maxWidth = '600px',
+  maxWidth = "600px",
   height,
   closeOnBackdropClick = true,
-  className = '',
-  contentClassName = '',
+  className = "",
+  contentClassName = "",
   closeButtonLabel,
 }: ModalProps) {
   // Detect RTL from document direction (set by IntlProvider)
   const [isRTL, setIsRTL] = useState(() => {
-    if (typeof document !== 'undefined') {
-      return document.documentElement.dir === 'rtl'
+    if (typeof document !== "undefined") {
+      return document.documentElement.dir === "rtl";
     }
-    return false
-  })
+    return false;
+  });
 
   // Update RTL when document direction changes
   useEffect(() => {
     const updateRTL = () => {
-      if (typeof document !== 'undefined') {
-        setIsRTL(document.documentElement.dir === 'rtl')
+      if (typeof document !== "undefined") {
+        setIsRTL(document.documentElement.dir === "rtl");
       }
-    }
+    };
 
     // Check on mount and when direction changes
-    updateRTL()
+    updateRTL();
 
     // Observe changes to document direction
     const observer = new MutationObserver(() => {
-      updateRTL()
-    })
+      updateRTL();
+    });
 
-    if (typeof document !== 'undefined') {
+    if (typeof document !== "undefined") {
       observer.observe(document.documentElement, {
         attributes: true,
-        attributeFilter: ['dir']
-      })
+        attributeFilter: ["dir"],
+      });
     }
 
     return () => {
-      observer.disconnect()
-    }
-  }, [])
+      observer.disconnect();
+    };
+  }, []);
 
   // Filter out empty className values to prevent DOMTokenList errors
-  const cssClass = ['custom-modal-dialog', className]
+  const cssClass = ["custom-modal-dialog", className]
     .filter(Boolean)
-    .join(' ')
-    .trim()
+    .join(" ")
+    .trim();
 
-  const dialogRef = useRef<DialogComponent>(null)
+  const dialogRef = useRef<DialogComponent>(null);
 
   // Set aria-label on close icon for accessibility when closeButtonLabel is provided
   useEffect(() => {
-    if (!isOpen || !closeButtonLabel || typeof document === 'undefined') return
+    if (!isOpen || !closeButtonLabel || typeof document === "undefined") return;
     const setCloseLabel = () => {
-      const closeBtn = document.querySelector('.e-dialog.custom-modal-dialog .e-dlg-closeicon-btn') as HTMLElement
+      const closeBtn = document.querySelector(
+        ".e-dialog.custom-modal-dialog .e-dlg-closeicon-btn",
+      ) as HTMLElement;
       if (closeBtn) {
-        closeBtn.setAttribute('aria-label', closeButtonLabel)
+        closeBtn.setAttribute("aria-label", closeButtonLabel);
       }
-    }
-    setCloseLabel()
-    const t = setTimeout(setCloseLabel, 100)
-    return () => clearTimeout(t)
-  }, [isOpen, closeButtonLabel])
+    };
+    setCloseLabel();
+    const t = setTimeout(setCloseLabel, 100);
+    return () => clearTimeout(t);
+  }, [isOpen, closeButtonLabel]);
 
-  const overlayClickHandlerRef = useRef<(() => void) | null>(null)
+  const overlayClickHandlerRef = useRef<(() => void) | null>(null);
 
   // Force center positioning, button styles, and overlay click handler after dialog is opened
   useEffect(() => {
     if (isOpen) {
-      setTimeout(centerDialog, 0)
-      setTimeout(centerDialog, 50)
-      setTimeout(centerDialog, 100)
+      setTimeout(centerDialog, 0);
+      setTimeout(centerDialog, 50);
+      setTimeout(centerDialog, 100);
 
       const attachOverlayClick = () => {
-        const overlay = document.querySelector('.e-dlg-overlay') as HTMLElement
-        if (overlay && closeOnBackdropClick && !overlay.dataset.modalOverlayBound) {
-          overlay.dataset.modalOverlayBound = 'true'
+        const overlay = document.querySelector(".e-dlg-overlay") as HTMLElement;
+        if (
+          overlay &&
+          closeOnBackdropClick &&
+          !overlay.dataset.modalOverlayBound
+        ) {
+          overlay.dataset.modalOverlayBound = "true";
           const handler = () => {
-            onClose()
-          }
-          overlayClickHandlerRef.current = handler
-          overlay.addEventListener('click', handler)
+            onClose();
+          };
+          overlayClickHandlerRef.current = handler;
+          overlay.addEventListener("click", handler);
         }
-      }
+      };
 
-      const t1 = setTimeout(attachOverlayClick, 50)
-      const t2 = setTimeout(attachOverlayClick, 200)
+      const t1 = setTimeout(attachOverlayClick, 50);
+      const t2 = setTimeout(attachOverlayClick, 200);
 
       const observer = new MutationObserver(() => {
-        centerDialog()
-        attachOverlayClick()
-      })
+        centerDialog();
+        attachOverlayClick();
+      });
 
       observer.observe(document.body, {
         childList: true,
-        subtree: true
-      })
+        subtree: true,
+      });
 
       return () => {
-        clearTimeout(t1)
-        clearTimeout(t2)
-        observer.disconnect()
-        const overlay = document.querySelector('.e-dlg-overlay') as HTMLElement
+        clearTimeout(t1);
+        clearTimeout(t2);
+        observer.disconnect();
+        const overlay = document.querySelector(".e-dlg-overlay") as HTMLElement;
         if (overlay && overlayClickHandlerRef.current) {
-          overlay.removeEventListener('click', overlayClickHandlerRef.current)
-          overlayClickHandlerRef.current = null
-          delete overlay.dataset.modalOverlayBound
+          overlay.removeEventListener("click", overlayClickHandlerRef.current);
+          overlayClickHandlerRef.current = null;
+          delete overlay.dataset.modalOverlayBound;
         }
-      }
+      };
     }
-  }, [isOpen, closeOnBackdropClick, onClose])
+  }, [isOpen, closeOnBackdropClick, onClose]);
 
   const centerDialog = () => {
     // Find the dialog element in the DOM - try multiple selectors
-    let dialogElement = document.querySelector('.e-dialog.custom-modal-dialog') as HTMLElement
+    let dialogElement = document.querySelector(
+      ".e-dialog.custom-modal-dialog",
+    ) as HTMLElement;
     if (!dialogElement) {
-      dialogElement = document.querySelector('.e-dialog') as HTMLElement
+      dialogElement = document.querySelector(".e-dialog") as HTMLElement;
     }
     if (dialogElement) {
       // Use setProperty with important flag to override inline styles
-      dialogElement.style.setProperty('top', '50%', 'important')
-      dialogElement.style.setProperty('left', '50%', 'important')
-      dialogElement.style.setProperty('transform', 'translate(-50%, -50%)', 'important')
-      dialogElement.style.setProperty('margin', '0', 'important')
-      dialogElement.style.setProperty('margin-top', '0', 'important')
-      dialogElement.style.setProperty('margin-left', '0', 'important')
-      dialogElement.style.setProperty('position', 'fixed', 'important')
+      dialogElement.style.setProperty("top", "50%", "important");
+      dialogElement.style.setProperty("left", "50%", "important");
+      dialogElement.style.setProperty(
+        "transform",
+        "translate(-50%, -50%)",
+        "important",
+      );
+      dialogElement.style.setProperty("margin", "0", "important");
+      dialogElement.style.setProperty("margin-top", "0", "important");
+      dialogElement.style.setProperty("margin-left", "0", "important");
+      dialogElement.style.setProperty("position", "fixed", "important");
     }
-  }
+  };
 
   const handleCreated = () => {
-    setTimeout(centerDialog, 10)
-  }
+    setTimeout(centerDialog, 10);
+  };
 
   const handleOpen = () => {
-    setTimeout(centerDialog, 10)
-  }
+    setTimeout(centerDialog, 10);
+  };
 
   const handleBeforeClose = (args: any) => {
     // Prevent closing if closeOnBackdropClick is false and the close was triggered by backdrop click
     if (!closeOnBackdropClick && args.event) {
-      const target = args.event.target as HTMLElement
-      if (target?.classList.contains('e-dlg-overlay') || target?.classList.contains('e-overlay')) {
-        args.cancel = true
+      const target = args.event.target as HTMLElement;
+      if (
+        target?.classList.contains("e-dlg-overlay") ||
+        target?.classList.contains("e-overlay")
+      ) {
+        args.cancel = true;
       }
     }
     // Don't prevent closing if the event came from a button click inside the footer
     if (args.event) {
-      const target = args.event.target as HTMLElement
+      const target = args.event.target as HTMLElement;
       // Check if click is from a button or inside the footer area
-      if (target?.closest('button') || target?.closest('.e-btn') || target?.tagName === 'BUTTON') {
-        return
+      if (
+        target?.closest("button") ||
+        target?.closest(".e-btn") ||
+        target?.tagName === "BUTTON"
+      ) {
+        return;
       }
     }
-  }
+  };
 
   const handleOverlayClick = () => {
     if (closeOnBackdropClick) {
-      onClose()
+      onClose();
     }
-  }
-
-
+  };
 
   return (
     <>
@@ -248,7 +268,7 @@ export function Modal({
             line-height: 24px !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-closeicon-btn {
-            float: ${isRTL ? 'left' : 'right'} !important;
+            float: ${isRTL ? "left" : "right"} !important;
       }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
           font-size: 18px !important;
@@ -273,7 +293,7 @@ export function Modal({
           pointer-events: auto !important;
         }
           .e-dialog .e-footer-content {
-            text-align: ${!isRTL ? 'right' : 'left'} !important;
+            text-align: ${!isRTL ? "right" : "left"} !important;
 }
         .e-dialog.custom-modal-dialog .e-dlg-footer-content {
           padding: 16px 24px !important;
@@ -285,6 +305,11 @@ export function Modal({
           z-index: 10 !important;
           position: relative !important;
         }
+
+        .e-dialog.custom-modal-dialog .e-footer-content .e-primary {
+        margin-left: 0 !important;
+        background: #000000 !important;
+      }
         .e-overlay,
         .e-dlg-overlay {
           background-color: rgba(0, 0, 0, 0.5) !important;
@@ -315,9 +340,9 @@ export function Modal({
         open={handleOpen}
         cssClass={cssClass}
         target="body"
-        position={{ X: 'center', Y: 'center' }}
+        position={{ X: "center", Y: "center" }}
       >
-        <div className={`${contentClassName}`} >
+        <div className={`${contentClassName}`}>
           {children}
           {footer != null && (
             <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex justify-end gap-3">
@@ -327,5 +352,5 @@ export function Modal({
         </div>
       </DialogComponent>
     </>
-  )
+  );
 }

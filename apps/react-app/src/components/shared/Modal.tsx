@@ -1,5 +1,5 @@
-import { ReactNode } from 'react'
 import { DialogComponent } from '@syncfusion/ej2-react-popups'
+import type { ReactNode } from 'react'
 
 export interface ModalProps {
   /** Whether the modal is open */

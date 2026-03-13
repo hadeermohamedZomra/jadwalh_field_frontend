@@ -164,9 +164,9 @@ export function BusinessHoursTab() {
           background: #F9FAFB !important;
           border: 1px solid #E5E7EB !important;
           border-radius: 8px !important;
-          height: 40px !important;
-          min-height: 40px !important;
-          max-height: 40px !important;
+          height: 34px !important;
+          min-height: 34px !important;
+          max-height: 34px !important;
           width: 100% !important;
           min-width: 0 !important;
           max-width: 100% !important;
@@ -231,10 +231,17 @@ export function BusinessHoursTab() {
           background: #F3F4F6 !important;
           opacity: 0.6 !important;
         }
+        .time-picker-modal{
+          height: 34px !important;
+          min-height: 34px !important;
+          max-height: 34px !important;
+        }
         .time-picker-modal.e-disabled.e-input-group .e-input {
           background: transparent !important;
           color: #9CA3AF !important;
           cursor: not-allowed !important;
+          height: 34px !important;
+          min-height: 34px !important;
         }
         .time-picker-modal.e-disabled.e-input-group .e-input::placeholder {
           color: #D1D5DB !important;
@@ -324,7 +331,7 @@ export function BusinessHoursTab() {
             isOpen={isModalOpen}
             onClose={() => handleCloseModal()}
             title={intl.formatMessage({ id: 'settings.editSchedule' })}
-            maxWidth="600px"
+            maxWidth="548px"
             buttons={[
               {
                 click: () => handleCloseModal(),
@@ -351,7 +358,7 @@ export function BusinessHoursTab() {
                 return (
                   <div key={dayKey} className="flex flex-col gap-1">
                     <div className="flex flex-col md:flex-row  items-start md:items-center gap-4 ">
-                      <div className="flex  items-start md:items-center gap-4">
+                      <div className="flex  items-start md:items-center gap-4  w-[152px] min-w-[152px] max-w-[152px]">
                         <SwitchComponent
                           id={`switch-${dayKey}`}
                           change={(e: any) => {
