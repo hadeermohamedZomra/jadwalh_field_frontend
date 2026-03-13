@@ -417,7 +417,7 @@ export function AddMemberForm() {
             <div
               className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
             >
-              <div className="flex flex-col px-6 py-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+              <div className="flex flex-col gap-2 px-6 py-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
                 <h2 className="text-lg text-[#111827]">
                   {formatMessage({
                     id: "addMember.primaryContact",

@@ -1,13 +1,6 @@
 .e-dialog.custom-modal-dialog.schedule-modal .e-dlg-content {
     max-height: none !important;
     overflow: visible !important;
-    padding: 20px 24px 0px !important;
-}
-
-.e-dialog.custom-modal-dialog.schedule-modal .e-dlg-footer-content,
-.schedule-modal .e-footer-content,
-.schedule-modal .e-dlg-footer-content {
-    padding: 16px 24px 24px !important;
 }
 
 .e-dialog.custom-modal-dialog.schedule-modal .e-icon-dlg-close {
@@ -69,10 +62,10 @@
 .e-dialog.custom-modal-dialog.schedule-modal .e-input-group .e-input,
 .e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-input-group .e-input,
 .e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group .e-input {
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-    line-height: 34px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    max-height: 32px !important;
+    line-height: 32px !important;
 }
 
 .e-dialog.custom-modal-dialog.schedule-modal .e-input-group,

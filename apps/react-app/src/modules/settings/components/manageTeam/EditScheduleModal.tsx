@@ -131,14 +131,14 @@ export function EditScheduleModal({
                                 />
                                 <label
                                     htmlFor={`schedule-switch-${dayKey}`}
-                                    className="text-sm w-[85px] text-foreground"
+                                    className="text-sm w-[85px] text-[#111827]"
                                 >
                                     {dayLabels[dayKey] ?? dayKey}
                                 </label>
                             </div>
                             <div className="flex gap-[14px] w-[346px]">
                                 <div className="flex flex-col gap-1 w-[166px]">
-                                    <span className="h-[20px] text-sm text-label font-medium">
+                                    <span className="h-[20px] text-sm text-[#111827] text-label font-medium">
                                         {formatMessage({
                                             id: "addMember.startTime",
                                         })}
