@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react'
-import { ToastContainer } from 'react-toastify'
+import { ToastContainer, cssTransition } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
+import './toastProvider.css'
+
+/* Exit = same animation as enter, reversed (slide up in, slide down out) */
+const toastSlideTransition = cssTransition({
+  enter: 'toast-slide-in',
+  exit: 'toast-slide-out',
+  appendPosition: true,
+  collapseDuration: 0,
+})
 
 interface ToastProviderProps {
   children: ReactNode
@@ -11,16 +20,18 @@ export function ToastProvider({ children }: ToastProviderProps) {
     <>
       {children}
       <ToastContainer
-        position="top-right"
-        autoClose={5000}
-        hideProgressBar={false}
+        position="bottom-center"
+        transition={toastSlideTransition}
+        autoClose={4500}
+        hideProgressBar
         newestOnTop={false}
-        closeOnClick
+        closeOnClick={false}
         rtl={false}
         pauseOnFocusLoss
         draggable
         pauseOnHover
-        theme="light"
+        theme="dark"
+        closeButton
       />
     </>
   )
