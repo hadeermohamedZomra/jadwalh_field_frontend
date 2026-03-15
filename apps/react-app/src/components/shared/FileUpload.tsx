@@ -322,12 +322,22 @@ export function FileUpload({
     [value, inFlight, maxFiles, maxFileSize, runSingleUpload, intl, allowedTypes]
   )
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      startUpload(Array.from(e.target.files))
-      e.target.value = ''
+  const startUploadRef = useRef(startUpload)
+  useEffect(() => { startUploadRef.current = startUpload }, [startUpload])
+
+  useEffect(() => {
+    const input = inputRef.current
+    if (!input) return
+    const handler = (e: Event) => {
+      const target = e.target as HTMLInputElement
+      if (target.files && target.files.length > 0) {
+        startUploadRef.current(Array.from(target.files))
+        target.value = ''
+      }
     }
-  }
+    input.addEventListener('change', handler)
+    return () => input.removeEventListener('change', handler)
+  }, [])
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
@@ -418,7 +428,7 @@ export function FileUpload({
       <div className={`rounded-lg overflow-hidden ${dropZoneClassName ?? 'border border-dashed border-[#D1D5DB]'}`}>
         {/* Drop zone */}
         <div
-          className={`px-4 py-6 flex flex-col items-center justify-center gap-2 transition-colors ${
+          className={`px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
             isDragging ? 'bg-indigo-50' : 'bg-white'
           }`}
           onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
@@ -426,13 +436,18 @@ export function FileUpload({
           onDrop={handleDrop}
         >
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+            <label
+              className="relative w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer overflow-hidden"
             >
               {intl.formatMessage({ id: 'fileUpload.browse' })}
-            </button>
+              <input
+                ref={inputRef}
+                type="file"
+                accept={buildAcceptString(allowedTypes)}
+                multiple={maxFiles !== 1}
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
+            </label>
             <span className="text-sm text-[#9CA3AF]">
               {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
             </span>
@@ -442,14 +457,6 @@ export function FileUpload({
               {feedback.text}
             </p>
           )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept={buildAcceptString(allowedTypes)}
-            multiple
-            className="hidden"
-            onChange={handleFileChange}
-          />
         </div>
 
         {/* Confirmed + uploading items from value */}

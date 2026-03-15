@@ -330,7 +330,9 @@ export function AddProductServiceModal({
                       rules={{
                           maxLength: {
                               value: 50,
-                              message: "Maximum length is 50 characters",
+                              message: formatMessage({
+                                  id: "validation.maxLength50",
+                              }),
                           },
                       }}
                       render={({ field }) => (
@@ -349,6 +351,16 @@ export function AddProductServiceModal({
                                       (e as { value?: string })?.value ?? "",
                                   );
                               }}
+                          />
+                      )}
+                  />
+                  <ErrorMessage
+                      errors={errors}
+                      name="description"
+                      render={({ message }) => (
+                          <FieldErrorMessage
+                              message={message}
+                              className="mt-1"
                           />
                       )}
                   />
@@ -433,13 +445,14 @@ export function AddProductServiceModal({
                                       );
                                   }}
                                   htmlAttributes={{
+                                      min: "0",
                                       max: "9999",
                                       step: "0.01",
                                       onBlur: () => {
                                           field.onChange(
                                               formatNumericOnBlur(field.value, {
                                                   max: 9999,
-                                                  min: -9999,
+                                                  min: 0,
                                               }),
                                           );
                                       },
@@ -650,7 +663,13 @@ export function AddProductServiceModal({
                                                   );
                                               }}
                                               htmlAttributes={{
-                                                  min: "1",
+                                                  min: String(
+                                                      Math.max(
+                                                          1,
+                                                          Number(minQuantity) ||
+                                                              1,
+                                                      ),
+                                                  ),
                                                   max: "9999",
                                                   step: "1",
                                                   onBlur: () => {

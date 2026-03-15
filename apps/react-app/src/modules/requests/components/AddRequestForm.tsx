@@ -467,11 +467,19 @@ export function AddRequestForm() {
       formData.append(`products[${i}][unit_price]`, String(unitPrice));
       formData.append(`products[${i}][total]`, String(qty * unitPrice));
       formData.append(`products[${i}][description]`, item.description?.trim() ?? "");
-      (item.attachments ?? [])
-        .filter((a): a is ProductAttachment & { file: File } => typeof a !== "string" && a.file != null)
-        .forEach((a, j) => {
-          formData.append(`products[${i}][attachments][${j}]`, a.file, a.name || a.file.name);
-        });
+      (item.attachments ?? []).forEach((attachment, j) => {
+        if (attachment.file != null) {
+          formData.append(
+            `products[${i}][attachments][${j}]`,
+            attachment.file,
+            attachment.name || attachment.file.name,
+          );
+          return;
+        }
+        if (attachment.url) {
+          formData.append(`products[${i}][attachments][${j}]`, attachment.url);
+        }
+      });
     });
 
     overviewFiles.forEach((f, index) => {
