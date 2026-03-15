@@ -200,7 +200,6 @@ export function RequestsPage() {
   };
 
   const handleRequestClick = (_request: Request) => {
-    debugger;
     navigate(`/requests/${_request.id}`);
   };
 
