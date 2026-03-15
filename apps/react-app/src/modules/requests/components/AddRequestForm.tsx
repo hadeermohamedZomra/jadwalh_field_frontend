@@ -617,9 +617,7 @@ export function AddRequestForm() {
   };
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
-    const attachments: ProductAttachment[] = (payload.attachments ?? []).map((a) =>
-      typeof a === "string" ? { url: a, name: a.split("/").pop() ?? "file" } : a,
-    );
+    const attachments: ProductAttachment[] = payload.attachments ?? [];
     if (editingServiceItem) {
       setServiceItems((prev) =>
         prev.map((i) =>
