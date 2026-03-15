@@ -20,7 +20,6 @@ import type {
   Contact,
   ProfileDataApi,
   PropertyAddressDetailApi,
-  PropertyAddressApi,
   PropertyAddressesListResponse,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";

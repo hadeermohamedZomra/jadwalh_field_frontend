@@ -12,7 +12,6 @@ export interface AddPropertyModalProps {
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   /** When true, data is added to client form state only (add/edit client). When false, parent typically submits via API (e.g. PropertiesTabContent). */
-  isSaveInFront?: boolean;
   onValidateShortAddress?: (value: string) => Promise<boolean>;
   /** Errors from parent (e.g. API validation); key = field name, value = error message */
   externalErrors?: Record<string, string>;
@@ -24,7 +23,6 @@ export function AddPropertyModal({
   onSave,
   isEditMode = false,
   initialValues,
-  isSaveInFront: _isSaveInFront,
   onValidateShortAddress,
   externalErrors,
 }: AddPropertyModalProps) {

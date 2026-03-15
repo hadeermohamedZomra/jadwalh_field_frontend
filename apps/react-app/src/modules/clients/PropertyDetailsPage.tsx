@@ -22,7 +22,6 @@ import {
   useEditContactInAddress,
   useDeleteContactFromAddress,
   useEditPropertyAddress,
-  useGetContact,
   useGetContactInAddress,
 } from "@/services/client-service";
 import type { Contact as ContactDto } from "@/services/types";
@@ -30,7 +29,6 @@ import {
   mapApiContactToUi,
   mapApiPropertyToUi,
   mapAddressContactToFormValues,
-  mapClientContactApiToPayload,
 } from "./utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
 
@@ -268,7 +266,6 @@ export function PropertyDetailsPage() {
         onSave={handleSaveContact}
         submitViaApi
         isSubmitting={addContact.isPending || editContact.isPending}
-        isEditMode={editingContactId != null}
         initialValues={editingContactId ? contactInAddressValues : undefined}
       />
 

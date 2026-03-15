@@ -53,12 +53,12 @@ export function ClientDetailsPage() {
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
   const numericClientId = clientId ? Number(clientId) : null;
 
-  const hasShow = useHasPermission("clients.show")
-  const hasViewClient = useHasPermission("clients.viewClient")
-  const hasUpdate = useHasPermission("clients.update")
-  const hasContactsStore = useHasPermission("clients.contacts.store")
-  const hasContactsUpdate = useHasPermission("clients.contacts.update")
-  const hasContactsDestroy = useHasPermission("clients.contacts.destroy")
+  const hasShow = useHasPermission("clients.show");
+  const hasViewClient = useHasPermission("clients.viewClient");
+  const hasUpdate = useHasPermission("clients.update");
+  const hasContactsStore = useHasPermission("clients.contacts.store");
+  const hasContactsUpdate = useHasPermission("clients.contacts.update");
+  const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
 
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
 
@@ -142,7 +142,7 @@ export function ClientDetailsPage() {
     });
   };
 
-  const handleBack = () => navigate(-1)
+  const handleBack = () => navigate(-1);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -246,7 +246,9 @@ export function ClientDetailsPage() {
           </div>
 
           {/* Right column */}
-          <div className={`${isMobile ? 'w-full' : 'w-[314px]'} shrink-0 space-y-4`}>
+          <div
+            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+          >
             <ContactsPanel
               contacts={contacts}
               onAdd={
@@ -300,7 +302,6 @@ export function ClientDetailsPage() {
           addContactMutation.isPending ||
           editContactMutation.isPending
         }
-        isEditMode={editingContactId !== null}
       />
       <DeleteConfirmationModal
         isOpen={showDeleteConfirm}

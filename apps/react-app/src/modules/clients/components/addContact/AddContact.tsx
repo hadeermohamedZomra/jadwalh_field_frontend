@@ -30,7 +30,6 @@ export interface AddContactModalProps {
   submitViaApi?: boolean;
   /** When submitViaApi is true, pass mutation pending state so the modal can show loading and disable Save. */
   isSubmitting?: boolean;
-  isEditMode?: boolean;
   initialValues?: Contact;
   /** Errors from parent (e.g. API validation); key = field name, value = error message */
   externalErrors?: Record<string, string>;
@@ -40,9 +39,7 @@ export function AddContactModal({
   isOpen,
   onClose,
   onSave,
-  submitViaApi = false,
   isSubmitting = false,
-  isEditMode: _isEditMode = false,
   initialValues,
   externalErrors,
 }: AddContactModalProps) {
