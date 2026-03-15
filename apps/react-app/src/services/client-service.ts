@@ -142,7 +142,11 @@ export const clientService = {
     return data;
   },
 
-  async editContactInClient(client_id: number, contact_id: number, dto: Contact) {
+  async editContactInClient(
+    client_id: number,
+    contact_id: number,
+    dto: Contact,
+  ) {
     const { data } = await instance.put(
       `${clientsUrl()}/${client_id}/contacts/${contact_id}`,
       dto,
@@ -151,21 +155,33 @@ export const clientService = {
   },
 
   async deleteContactInClient(client_id: number, contact_id: number) {
-    const { data } = await instance.delete(`${clientsUrl()}/${client_id}/contacts/${contact_id}`);
+    const { data } = await instance.delete(
+      `${clientsUrl()}/${client_id}/contacts/${contact_id}`,
+    );
     return data;
   },
 
-
-
-  async addNote(clientId: number, details: string, images: File[], onUploadProgress?: (percent: number) => void) {
+  async addNote(
+    clientId: number,
+    details: string,
+    images: File[],
+    onUploadProgress?: (percent: number) => void,
+  ) {
     const formData = new FormData();
     formData.append("details", details);
     images.forEach((file, i) => formData.append(`images[${i}]`, file));
-    const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes`, formData, {
-      onUploadProgress: onUploadProgress
-        ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
-        : undefined,
-    });
+    const { data } = await instance.post(
+      `${clientsUrl()}/${clientId}/notes`,
+      formData,
+      {
+        onUploadProgress: onUploadProgress
+          ? (e) => {
+              if (e.total)
+                onUploadProgress(Math.round((e.loaded * 100) / e.total));
+            }
+          : undefined,
+      },
+    );
     return data;
   },
 
@@ -182,26 +198,42 @@ export const clientService = {
       formData.append("_method", "PUT");
       formData.append("details", details);
       newImages.forEach((file, i) => formData.append(`images[${i}]`, file));
-      deleteImageIds.forEach((id, i) => formData.append(`delete_images[${i}]`, id));
-      const { data } = await instance.post(`${clientsUrl()}/${clientId}/notes/${noteId}`, formData, {
-        onUploadProgress: onUploadProgress
-          ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
-          : undefined,
-      });
+      deleteImageIds.forEach((id, i) =>
+        formData.append(`delete_images[${i}]`, id),
+      );
+      const { data } = await instance.post(
+        `${clientsUrl()}/${clientId}/notes/${noteId}`,
+        formData,
+        {
+          onUploadProgress: onUploadProgress
+            ? (e) => {
+                if (e.total)
+                  onUploadProgress(Math.round((e.loaded * 100) / e.total));
+              }
+            : undefined,
+        },
+      );
       return data;
     } else {
-      const { data } = await instance.put(`${clientsUrl()}/${clientId}/notes/${noteId}`, { details });
+      const { data } = await instance.put(
+        `${clientsUrl()}/${clientId}/notes/${noteId}`,
+        { details },
+      );
       return data;
     }
   },
 
   async deleteNote(clientId: number, noteId: number) {
-    const { data } = await instance.delete(`${clientsUrl()}/${clientId}/notes/${noteId}`);
+    const { data } = await instance.delete(
+      `${clientsUrl()}/${clientId}/notes/${noteId}`,
+    );
     return data;
   },
 
   async updateClientTags(clientId: number, tags: string[]) {
-    const { data } = await instance.put(`${clientsUrl()}/${clientId}/tags`, { tags });
+    const { data } = await instance.put(`${clientsUrl()}/${clientId}/tags`, {
+      tags,
+    });
     return data;
   },
 
@@ -244,7 +276,7 @@ export const clientService = {
     const { data } = await instance.get(
       `${clientsUrl()}/${clientId}/addresses/${addressId}`,
     );
-    return (data as any)?.data ?? data ?? {} as PropertyAddressDetailApi;
+    return (data as any)?.data ?? data ?? ({} as PropertyAddressDetailApi);
   },
 
   async addContactToAddress(clientId: number, addressId: number, dto: Contact) {
@@ -253,6 +285,17 @@ export const clientService = {
       dto,
     );
     return data;
+  },
+
+  async getContactInAddress(
+    client_id: number,
+    addressId: number,
+    contact_id: number,
+  ) {
+    const { data } = await instance.get(
+      `${clientsUrl()}/${client_id}/addresses/${addressId}/contacts/${contact_id}`,
+    );
+    return (data as any)?.data ?? data ?? {};
   },
 
   async editContactInAddress(
@@ -324,7 +367,9 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
     "infinite",
     params?.search ?? "",
     params?.date ?? "",
-    params?.status?.length ? [...params.status].sort((a, b) => a - b).join(",") : "",
+    params?.status?.length
+      ? [...params.status].sort((a, b) => a - b).join(",")
+      : "",
   ] as const;
   return useInfiniteQuery({
     queryKey,
@@ -535,7 +580,9 @@ export function useAddContactInClient(
       clientService.addContactInClient(client_id, dto),
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.client_id],
+      });
       onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
@@ -561,24 +608,45 @@ export function useEditContactInClient(
     }) => clientService.editContactInClient(client_id, contact_id, dto),
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
-      queryClient.invalidateQueries({ queryKey: ["clients", variables.client_id, "contacts", variables.contact_id] });
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.client_id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          "clients",
+          variables.client_id,
+          "contacts",
+          variables.contact_id,
+        ],
+      });
       onSuccess?.(data);
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useDeleteContactInClient(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useDeleteContactInClient(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ client_id, contact_id }: { client_id: number; contact_id: number }) =>
-      clientService.deleteContactInClient(client_id, contact_id),
+    mutationFn: ({
+      client_id,
+      contact_id,
+    }: {
+      client_id: number;
+      contact_id: number;
+    }) => clientService.deleteContactInClient(client_id, contact_id),
     onSuccess: (_, variables) => {
-      toast.success(formatMessage({ id: "deleteContact.contactDeletedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.client_id] });
+      toast.success(
+        formatMessage({ id: "deleteContact.contactDeletedSuccess" }),
+      );
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.client_id],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -597,30 +665,49 @@ export function useUpdateClientTags(
       clientService.updateClientTags(clientId, tags),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "updateTags.tagsUpdatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.clientId],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useAddNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useAddNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ clientId, details, images, onUploadProgress }: { clientId: number; details: string; images: File[]; onUploadProgress?: (p: number) => void }) =>
-      clientService.addNote(clientId, details, images, onUploadProgress),
+    mutationFn: ({
+      clientId,
+      details,
+      images,
+      onUploadProgress,
+    }: {
+      clientId: number;
+      details: string;
+      images: File[];
+      onUploadProgress?: (p: number) => void;
+    }) => clientService.addNote(clientId, details, images, onUploadProgress),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.clientId],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useEditNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useEditNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
@@ -639,17 +726,30 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
       newImages: File[];
       deleteImageIds: string[];
       onUploadProgress?: (p: number) => void;
-    }) => clientService.editNote(clientId, noteId, details, newImages, deleteImageIds, onUploadProgress),
+    }) =>
+      clientService.editNote(
+        clientId,
+        noteId,
+        details,
+        newImages,
+        deleteImageIds,
+        onUploadProgress,
+      ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.clientId],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useDeleteNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useDeleteNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
@@ -658,10 +758,25 @@ export function useDeleteNote(onError?: (error: any) => void, onSuccess?: () => 
       clientService.deleteNote(clientId, noteId),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", variables.clientId] });
+      queryClient.invalidateQueries({
+        queryKey: ["clients", "view", variables.clientId],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
+  });
+}
+
+export function useGetContactInAddress(
+  clientId: number | null,
+  addressId: number | null,
+  contactId: number | null,
+) {
+  return useQuery({
+    queryKey: ["contact-in-address", clientId, addressId, contactId],
+    queryFn: () =>
+      clientService.getContactInAddress(clientId!, addressId!, contactId!),
+    enabled: !!clientId && !!addressId && !!contactId && !!getAuthTenant(),
   });
 }
 
@@ -731,12 +846,20 @@ export function useEditPropertyAddress(
   });
 }
 
-export function useGetPropertyAddressesInfinite(clientId: number | null, search?: string) {
-  const searchParam = search && search.trim().length >= 3 ? search.trim() : undefined;
+export function useGetPropertyAddressesInfinite(
+  clientId: number | null,
+  search?: string,
+) {
+  const searchParam =
+    search && search.trim().length >= 3 ? search.trim() : undefined;
   return useInfiniteQuery({
     queryKey: ["property-addresses", "infinite", clientId, searchParam],
     queryFn: ({ pageParam }) =>
-      clientService.getPropertyAddresses(clientId!, { search: searchParam, page: pageParam, limit: 10 }),
+      clientService.getPropertyAddresses(clientId!, {
+        search: searchParam,
+        page: pageParam,
+        limit: 10,
+      }),
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const { current_page, last_page } = lastPage.meta;
@@ -860,7 +983,9 @@ export function useDeleteContactFromAddress(
     }) =>
       clientService.deleteContactFromAddress(clientId, addressId, contactId),
     onSuccess: (_, variables) => {
-      toast.success(formatMessage({ id: "deleteContact.contactDeletedSuccess" }));
+      toast.success(
+        formatMessage({ id: "deleteContact.contactDeletedSuccess" }),
+      );
       queryClient.invalidateQueries({
         queryKey: ["property-address", variables.clientId, variables.addressId],
       });

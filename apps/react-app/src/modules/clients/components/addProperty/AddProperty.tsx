@@ -30,6 +30,7 @@ export function AddPropertyModal({
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
+  const prevOpenRef = useRef(false);
   const {
     control,
     handleSubmit,
@@ -55,7 +56,25 @@ export function AddPropertyModal({
   });
 
   useEffect(() => {
-    if (isOpen && initialValues) {
+    const justOpened = isOpen && !prevOpenRef.current;
+    prevOpenRef.current = isOpen;
+    if (justOpened) {
+      if (initialValues) {
+        reset(initialValues);
+      } else {
+        reset({
+          title: "",
+          short_address: "",
+          street: "",
+          city: "",
+          province: "",
+        });
+      }
+    }
+  }, [isOpen, initialValues, reset]);
+
+  useEffect(() => {
+    if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
       reset({
         title: initialValues?.title ?? "",
         short_address: initialValues?.short_address ?? "",
@@ -81,6 +100,7 @@ export function AddPropertyModal({
       }, 100);
     }
   }, [isOpen, externalErrors, setError]);
+
 
   const handleCheckShortAddress = async () => {
     const value = getValues("short_address")?.trim();

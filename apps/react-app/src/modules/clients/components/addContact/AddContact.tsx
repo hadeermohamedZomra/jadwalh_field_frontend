@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import {
   Modal,
@@ -91,23 +91,28 @@ export function AddContactModal({
     }, 100);
   };
 
+  const prevOpenRef = useRef(false);
   useEffect(() => {
-    if (isOpen && initialValues) {
-      reset(initialValues);
-    } else if (isOpen && !initialValues) {
-      reset({
-        title: 0,
-        first_name: "",
-        last_name: "",
-        role: "",
-        phone_country_code: getBrowserDialCode(),
-        phone_national_number: "",
-        email: "",
-        outstanding_quote_follow_ups: true,
-        overdue_invoice_follow_ups: true,
-        upcoming_assessment_or_visit_reminders: true,
-        job_closure_follow_ups: true,
-      });
+    const justOpened = isOpen && !prevOpenRef.current;
+    prevOpenRef.current = isOpen;
+    if (justOpened) {
+      if (initialValues) {
+        reset(initialValues);
+      } else {
+        reset({
+          title: 0,
+          first_name: "",
+          last_name: "",
+          role: "",
+          phone_country_code: getBrowserDialCode(),
+          phone_national_number: "",
+          email: "",
+          outstanding_quote_follow_ups: true,
+          overdue_invoice_follow_ups: true,
+          upcoming_assessment_or_visit_reminders: true,
+          job_closure_follow_ups: true,
+        });
+      }
     }
   }, [isOpen, initialValues, reset]);
 
@@ -128,17 +133,6 @@ export function AddContactModal({
   const handleSave = handleSubmit(async (data) => {
     if (onSave) {
       onSave(data as Contact);
-      if (!submitViaApi) {
-        reset({
-          title: 0,
-          first_name: "",
-          last_name: "",
-          role: "",
-          phone_country_code: "",
-          phone_national_number: "",
-          email: "",
-        });
-      }
     }
   });
 
