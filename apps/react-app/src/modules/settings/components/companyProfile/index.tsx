@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { FormProvider, useForm } from "react-hook-form";
 import {
   useGetCompanyDetails,

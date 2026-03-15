@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "react-toastify";
+import { toast } from "@/lib/toast";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
 import NoteModal from "./note/NoteModal";
@@ -617,9 +617,7 @@ export function AddRequestForm() {
   };
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
-    const attachments: ProductAttachment[] = (payload.attachments ?? []).map((a) =>
-      typeof a === "string" ? { url: a, name: a.split("/").pop() ?? "file" } : a,
-    );
+    const attachments: ProductAttachment[] = payload.attachments ?? [];
     if (editingServiceItem) {
       setServiceItems((prev) =>
         prev.map((i) =>
