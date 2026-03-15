@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
 import { Modal } from "@jadwalh-field/ui";
-import { toast } from "@/lib/toast";
+import { toast } from "react-toastify";
 import type { MemberSchedule, DaySchedule } from "../../types";
 import { DAY_KEYS, getDayLabels } from "../../constants";
 import { useAppSelector } from "@/store/hooks";

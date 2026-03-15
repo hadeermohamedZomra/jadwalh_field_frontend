@@ -6,7 +6,7 @@ import {
   keepPreviousData,
 } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "@/lib/toast";
+import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type {

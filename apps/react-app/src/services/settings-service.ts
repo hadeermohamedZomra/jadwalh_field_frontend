@@ -6,7 +6,7 @@ import type {
   CompanyDetailsApiResponse,
 } from "./types";
 import { useIntl } from "react-intl";
-import { toast } from "@/lib/toast";
+import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";

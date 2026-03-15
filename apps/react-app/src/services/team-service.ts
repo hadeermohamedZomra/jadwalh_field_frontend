@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type { TeamMember, AddTeamMemberDto, EditTeamMemberDto, PaginatedResponse, ApiScheduleResponse, ApiScheduleWrite, UpdateScheduleDto } from "./types";
 import { useIntl } from "react-intl";
-import { toast } from "@/lib/toast";
+import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
 const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/client/users`;

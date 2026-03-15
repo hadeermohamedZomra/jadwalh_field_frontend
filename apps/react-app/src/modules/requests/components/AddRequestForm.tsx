@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/lib/toast";
+import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
 import NoteModal from "./note/NoteModal";

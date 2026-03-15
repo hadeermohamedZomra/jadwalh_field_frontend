@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
-import { toast } from '@/lib/toast'
+import { toast } from 'react-toastify'
 import { SwitchComponent } from '@syncfusion/ej2-react-buttons'
 import { Modal } from '@jadwalh-field/ui'
 import type { CommunicationSettings } from '../../../types'

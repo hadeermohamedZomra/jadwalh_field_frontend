@@ -6,7 +6,7 @@ import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
 import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
-import { toast } from "@/lib/toast";
+import { toast } from "react-toastify";
 import { Navigate } from "react-router-dom";
 import {
   useAddClient,
