@@ -1,0 +1,65 @@
+.team-management-grid.products-services-grid .e-pager {
+  display: flex !important;
+  width: 100% !important;
+  align-items: center !important;
+}
+
+.team-management-grid.products-services-grid .e-gridpager {
+  display: block !important;
+  width: 100% !important;
+  background-color: #f9fafb !important;
+  padding:12px;
+}
+
+.team-management-grid.products-services-grid .e-gridpager .e-pager {
+  display: flex !important;
+  width: 100% !important;
+  background-color: #f9fafb !important;
+}
+
+.team-management-grid.products-services-grid .e-gridpager .e-currentitem {
+  border: none !important;
+}
+
+.team-management-grid.products-services-grid .e-gridpager .e-numericitem,
+.team-management-grid.products-services-grid .e-gridpager .e-currentitem {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-width: 40px !important;
+  width: 40px !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  box-sizing: border-box !important;
+  border-radius: 0 !important;
+  background-clip: border-box !important;
+}
+
+.team-management-grid.products-services-grid .e-gridpager .e-currentitem {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background-color: #e5e7eb !important;
+}
+
+.team-management-grid.products-services-grid .e-gridpager .e-first,
+.team-management-grid.products-services-grid .e-gridpager .e-prev,
+.team-management-grid.products-services-grid .e-gridpager .e-next,
+.team-management-grid.products-services-grid .e-gridpager .e-last {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 50px !important;
+  min-width: 50px !important;
+  height: 38px !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+}
+
+.team-management-grid.products-services-grid .e-gridpager .e-parentmsgbar,
+.team-management-grid.products-services-grid .e-gridpager .e-pagerconstant {
+  display: inline-flex !important;
+  align-items: center !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  margin-top: 8px !important;
+}
