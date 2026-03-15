@@ -1,4 +1,5 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+import type { Note } from "./components/note/types";
 
 export interface Request {
   id: string;
@@ -67,4 +68,5 @@ export interface RequestDetail extends Request {
   description: string;
   images?: RequestDetailImage[];
   scheduleAssessments?: ScheduleAssessment[];
+  notes?: Note[];
 }

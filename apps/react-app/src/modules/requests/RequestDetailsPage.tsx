@@ -10,18 +10,13 @@ import {
 } from "react-icons/hi2";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import {
-  useServiceRequestDetails,
-  useGetNotes,
-  useAddNote,
-} from "@/services/request-service";
+import { useServiceRequestDetails } from "@/services/request-service";
 import { NotesPanel } from "./components/note/NotesPanel";
-import type { Note } from "./components/note/types";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
-import { toast } from "react-toastify";
+import type { Note } from "./components/note/types";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -38,20 +33,10 @@ export function RequestDetailsPage() {
     isError,
   } = useServiceRequestDetails(requestId);
 
-  const { data: notesList, isLoading: isNotesLoading } = useGetNotes(requestId);
-  
-  useEffect(() => {
-    if (notesList?.data?.length && notesList.data.length > 0) {
-      setNotes(notesList.data ?? []);
-    }
-  }, [notesList?.data, setNotes]);
-
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
-
-
 
   if (isLoading) {
     return <RequestDetailsSkeleton />;
@@ -160,7 +145,7 @@ export function RequestDetailsPage() {
             className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
           >
             <OverviewPanel request={request} />
-            <NotesPanel notes={notes} />
+            <NotesPanel notes={notes} onChange={setNotes} />
           </div>
         </div>
       </div>

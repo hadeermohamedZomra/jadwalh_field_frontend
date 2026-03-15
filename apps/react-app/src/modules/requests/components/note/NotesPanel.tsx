@@ -137,6 +137,7 @@ export function NotesPanel({
     onUploadProgress: (percent: number) => void,
   ) => {
     const images = data.newImageItems.map((item) => item.file);
+    debugger;
 
     if (noteId) {
       const originalImages = editingNote?.images ?? [];

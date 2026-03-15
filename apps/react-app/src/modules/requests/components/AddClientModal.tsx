@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import { Controller, FormProvider, useForm } from "react-hook-form";
-import { ErrorMessage } from "@hookform/error-message";
-import { Modal, SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
+import { FormProvider, useForm } from "react-hook-form";
+import { Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
-import {
-  useAddClient,
-  useGetLeadSources,
-} from "@/services/client-service";
+import { useAddClient, useGetLeadSources } from "@/services/client-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import type { LeadSourceApi } from "@/services/types";
 import {
@@ -58,7 +54,9 @@ export function AddClientModal({
   const addClientMutation = useAddClient();
 
   useEffect(() => {
-    setLeadSources(Array.isArray(leadSourcesResponse) ? leadSourcesResponse : []);
+    setLeadSources(
+      Array.isArray(leadSourcesResponse) ? leadSourcesResponse : [],
+    );
   }, [leadSourcesResponse]);
 
   const methods = useForm<AddClientModalFormData>({
@@ -104,13 +102,19 @@ export function AddClientModal({
         onSuccess: (response: any) => {
           const clientId =
             response?.data?.id ?? response?.id ?? Number(response?.id);
-          const clientName = [data.first_name, data.last_name]
-            .filter(Boolean)
-            .join(" ")
-            .trim() || data.company_name || formatMessage({ id: "addClient.title" });
+          const clientName =
+            [data.first_name, data.last_name]
+              .filter(Boolean)
+              .join(" ")
+              .trim() ||
+            data.company_name ||
+            formatMessage({ id: "addClient.title" });
           const addresses = response?.data?.addresses ?? response?.addresses;
-          const firstAddress = Array.isArray(addresses) ? addresses[0] : undefined;
-          const propertyId = firstAddress?.id != null ? Number(firstAddress.id) : undefined;
+          const firstAddress = Array.isArray(addresses)
+            ? addresses[0]
+            : undefined;
+          const propertyId =
+            firstAddress?.id != null ? Number(firstAddress.id) : undefined;
           const propertyDisplayText =
             firstAddress?.short_address ||
             (firstAddress?.city && firstAddress?.province

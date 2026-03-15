@@ -303,8 +303,8 @@ export const requestService = {
     return data;
   },
 
-  async getNotes(requestId: string | number): Promise<{ data: Note[] }> {
-    const { data } = await instance.get<{ data: Note[] }>(
+  async getNoteData(requestId: string | number): Promise<{ data: Note }> {
+    const { data } = await instance.get<{ data: Note }>(
       `${serviceRequestsUrl()}/${requestId}/notes`,
     );
     return data;
@@ -461,10 +461,10 @@ export function useUpdateServiceRequest() {
   });
 }
 
-export function useGetNotes(id: string | number | undefined) {
-  return useQuery<{ data: Note[] }>({
+export function useGetNoteData(id: string | number | undefined) {
+  return useQuery<{ data: Note}>({
     queryKey: ["service-request-notes", id],
-    queryFn: () => requestService.getNotes(id!),
+    queryFn: () => requestService.getNoteData(id!),
     enabled: !!id,
     retry: false,
   });

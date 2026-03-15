@@ -15,6 +15,7 @@ import {
   useGetLeadSources,
   useValidateClient,
 } from "@/services/client-service";
+import { useGetProfileData } from "@/services/client-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import type { ClientDetailApi, LeadSourceApi } from "@/services/types";
 import {
@@ -209,8 +210,8 @@ export function ClientForm() {
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
 
-  const hasStore = useHasPermission("clients.store");
-  const hasUpdate = useHasPermission("clients.update");
+  const { data: profileData, isPending: isProfilePending } = useGetProfileData();
+  const permissions = profileData?.permissions ?? [];
   const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
   const hasContactsStore = useHasPermission("clients.contacts.store");
   const hasContactsUpdate = useHasPermission("clients.contacts.update");
@@ -221,7 +222,14 @@ export function ClientForm() {
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
   const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
 
-  const canAccessForm = isEditMode ? hasUpdate : hasStore;
+  const canAccessForm =
+    Array.isArray(permissions) &&
+    (isEditMode
+      ? permissions.includes("clients.update")
+      : permissions.includes("clients.store"));
+  if (isProfilePending || !profileData) {
+    return <ClientFormSkeleton />;
+  }
   if (!canAccessForm) {
     return <Navigate to="/clients" replace />;
   }
