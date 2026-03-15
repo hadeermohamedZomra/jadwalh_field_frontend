@@ -6,6 +6,11 @@ import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
+import { toast } from "react-toastify";
+import {
+  setFormErrorsFromBackend,
+  getBackendErrorMessage,
+} from "@/utils/form-errors";
 import type { Note, NoteImage, RequestNote, RequestNoteImage } from "./types";
 
 export type { RequestNote, RequestNoteImage };
@@ -31,8 +36,14 @@ export interface NoteModalProps {
   isOpen: boolean;
   editNote: Note | RequestNote | null;
   onClose: () => void;
-  onSave: (data: NoteFormData, noteId: string | undefined, onUploadProgress: (percent: number) => void) => void;
+  onSave: (
+    data: NoteFormData,
+    noteId: string | undefined,
+    onUploadProgress: (percent: number) => void,
+  ) => void;
   isSubmitting?: boolean;
+  backendError?: unknown;
+  onClearBackendError?: () => void;
 }
 
 /** Convert a NoteImage to the UploadedFile shape expected by ImageUpload */
@@ -46,6 +57,8 @@ export function NoteModal({
   onClose,
   onSave,
   isSubmitting = false,
+  backendError,
+  onClearBackendError,
 }: NoteModalProps) {
   const intl = useIntl();
 
@@ -53,6 +66,7 @@ export function NoteModal({
     handleSubmit,
     reset,
     control,
+    setError,
     formState: { errors },
   } = useForm<NoteFormValues>({ defaultValues: { content: "", linkTo: [] } });
 
@@ -79,7 +93,9 @@ export function NoteModal({
       imagesRef.current = serverImages;
       initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));
     } else if (!isOpen && wasOpen) {
-      imagesRef.current.forEach((img) => { if (img.file != null) URL.revokeObjectURL(img.url); });
+      imagesRef.current.forEach((img) => {
+        if (img.file != null) URL.revokeObjectURL(img.url);
+      });
       imagesRef.current = [];
       setImages([]);
     }
@@ -87,12 +103,36 @@ export function NoteModal({
 
   useEffect(() => {
     return () => {
-      imagesRef.current.forEach((img) => { if (img.file != null) URL.revokeObjectURL(img.url); });
+      imagesRef.current.forEach((img) => {
+        if (img.file != null) URL.revokeObjectURL(img.url);
+      });
     };
   }, []);
 
+  useEffect(() => {
+    if (!backendError || !onClearBackendError) return;
+    const hasFieldErrors = setFormErrorsFromBackend<NoteFormValues>({
+      error: backendError,
+      setError,
+      skipUnmappedFields: true,
+      fieldMap: {
+        details: "content",
+        content: "content",
+        link_to: "linkTo",
+        linkTo: "linkTo",
+      },
+    });
+    if (!hasFieldErrors) {
+      const fallbackMessage = getBackendErrorMessage(backendError);
+      if (fallbackMessage) toast.error(fallbackMessage);
+    }
+    onClearBackendError();
+  }, [backendError, onClearBackendError, setError]);
+
   const handleImagesChange = (next: UploadedFile[]) => {
-    const removed = images.filter((img) => img.file != null && !next.some((n) => n.id === img.id));
+    const removed = images.filter(
+      (img) => img.file != null && !next.some((n) => n.id === img.id),
+    );
     removed.forEach((img) => URL.revokeObjectURL(img.url));
     imagesRef.current = next;
     setImages(next);
@@ -105,84 +145,166 @@ export function NoteModal({
 
     const existingImages: NoteImage[] = images
       .filter((img) => img.file == null)
-      .map((img) => ({ id: img.id, url: img.url, name: img.name, size: img.size }));
+      .map((img) => ({
+        id: img.id,
+        url: img.url,
+        name: img.name,
+        size: img.size,
+      }));
 
     const deleteImageIds = [...initialServerIdsRef.current].filter(
-      (id) => !images.some((img) => img.id === id)
+      (id) => !images.some((img) => img.id === id),
     );
 
     if (newImageItems.length > 0) {
       setImages((prev) =>
-        prev.map((img) => img.file != null ? { ...img, uploadStatus: "uploading" as const, uploadProgress: 0 } : img)
+        prev.map((img) =>
+          img.file != null
+            ? { ...img, uploadStatus: "uploading" as const, uploadProgress: 0 }
+            : img,
+        ),
       );
     }
 
     onSave(
-      { content: data.content.trim(), newImageItems, existingImages, deleteImageIds, linkTo: data.linkTo },
+      {
+        content: data.content.trim(),
+        newImageItems,
+        existingImages,
+        deleteImageIds,
+        linkTo: data.linkTo,
+      },
       editNote?.id,
       (percent) => {
         const localImages = imagesRef.current.filter((img) => img.file != null);
-        const totalSize = localImages.reduce((sum, img) => sum + img.file!.size, 0);
+        const totalSize = localImages.reduce(
+          (sum, img) => sum + img.file!.size,
+          0,
+        );
         const uploadedBytes = (percent / 100) * totalSize;
 
         let cumulative = 0;
         const progressMap = new Map<string, number>();
         for (const img of localImages) {
           const size = img.file!.size;
-          progressMap.set(img.id, totalSize === 0 ? percent
-            : Math.min(100, Math.max(0, Math.round(((uploadedBytes - cumulative) / size) * 100))));
+          progressMap.set(
+            img.id,
+            totalSize === 0
+              ? percent
+              : Math.min(
+                  100,
+                  Math.max(
+                    0,
+                    Math.round(((uploadedBytes - cumulative) / size) * 100),
+                  ),
+                ),
+          );
           cumulative += size;
         }
 
         setImages((prev) =>
-          prev.map((img) => img.uploadStatus === "uploading"
-            ? { ...img, uploadProgress: progressMap.get(img.id) ?? 0 }
-            : img)
+          prev.map((img) =>
+            img.uploadStatus === "uploading"
+              ? { ...img, uploadProgress: progressMap.get(img.id) ?? 0 }
+              : img,
+          ),
         );
-      }
+      },
     );
   });
 
   useEffect(() => {
     if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose]);
 
   const cancelLabel = intl.formatMessage({ id: "client.details.notes.cancel" });
-  const saveLabel = intl.formatMessage({ id: editNote ? "client.details.notes.save" : "client.details.notes.add" });
-  const modalTitle = intl.formatMessage({ id: editNote ? "client.details.notes.editTitle" : "client.details.notes.addTitle" });
-  const leaveNoteLabel = intl.formatMessage({ id: "client.details.notes.leaveNote" });
-  const linkToRelatedLabel = intl.formatMessage({ id: "client.details.notes.linkToRelated" });
+  const saveLabel = intl.formatMessage({
+    id: editNote ? "client.details.notes.save" : "client.details.notes.add",
+  });
+  const modalTitle = intl.formatMessage({
+    id: editNote
+      ? "client.details.notes.editTitle"
+      : "client.details.notes.addTitle",
+  });
+  const leaveNoteLabel = intl.formatMessage({
+    id: "client.details.notes.leaveNote",
+  });
+  const linkToRelatedLabel = intl.formatMessage({
+    id: "client.details.notes.linkToRelated",
+  });
   const quotesLabel = intl.formatMessage({ id: "client.details.notes.quotes" });
   const jobsLabel = intl.formatMessage({ id: "client.details.notes.jobs" });
-  const invoicesLabel = intl.formatMessage({ id: "client.details.notes.invoices" });
+  const invoicesLabel = intl.formatMessage({
+    id: "client.details.notes.invoices",
+  });
 
   if (!isOpen) return null;
 
   const dialog = (
-    <div className="fixed inset-0 z-999999 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-[564px] rounded-lg bg-white shadow-xl" style={{ maxHeight: "90vh" }} onClick={(e) => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-999999 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="note-modal-title"
+    >
+      <div
+        className="absolute inset-0 bg-black/50"
+        onClick={onClose}
+        aria-hidden
+      />
+      <div
+        className="relative w-full max-w-[564px] rounded-lg bg-white shadow-xl"
+        style={{ maxHeight: "90vh" }}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4">
-          <h2 id="note-modal-title" className="text-lg font-semibold leading-6 text-foreground">{modalTitle}</h2>
-          <button type="button" onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer" aria-label={cancelLabel}>
+          <h2
+            id="note-modal-title"
+            className="text-lg font-semibold leading-6 text-foreground"
+          >
+            {modalTitle}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer"
+            aria-label={cancelLabel}
+          >
             <HiXMark className="h-[18px] w-[18px]" aria-hidden />
           </button>
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto px-6 pb-6 pt-2" style={{ maxHeight: "70vh" }}>
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleFormSubmit(e); }}>
+        <div
+          className="overflow-y-auto px-6 pb-6 pt-2"
+          style={{ maxHeight: "70vh" }}
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleFormSubmit(e);
+            }}
+          >
             {/* Note text */}
             <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium text-label">{leaveNoteLabel}</label>
+              <label className="text-sm font-medium text-label">
+                {leaveNoteLabel}
+              </label>
               <Controller
                 name="content"
                 control={control}
-                rules={{ required: intl.formatMessage({ id: "client.details.notes.required" }) }}
+                rules={{
+                  required: intl.formatMessage({
+                    id: "client.details.notes.required",
+                  }),
+                }}
                 render={({ field }) => (
                   <textarea
                     {...field}
@@ -191,12 +313,20 @@ export function NoteModal({
                   />
                 )}
               />
-              <ErrorMessage errors={errors} name="content" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+              <ErrorMessage
+                errors={errors}
+                name="content"
+                render={({ message }) => (
+                  <FieldErrorMessage message={message} className="mt-1" />
+                )}
+              />
             </div>
 
             {/* Image upload */}
             <FileUpload
-              title={intl.formatMessage({ id: "client.details.notes.imagesTitle" })}
+              title={intl.formatMessage({
+                id: "client.details.notes.imagesTitle",
+              })}
               maxFiles={MAX_FILES}
               maxFileSize={MAX_FILE_SIZE}
               allowedTypes={["image", "pdf", "excel"]}
@@ -208,34 +338,43 @@ export function NoteModal({
 
             {/* Link to related */}
             <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-label">{linkToRelatedLabel}</label>
+              <label className="text-sm font-medium text-label">
+                {linkToRelatedLabel}
+              </label>
               <Controller
                 name="linkTo"
                 control={control}
                 render={({ field }) => (
                   <div className="border-dashed-lg rounded-lg p-4">
                     <div className="grid grid-cols-3 rounded-md px-4 py-3">
-                    {([
-                      { value: "quotes", label: quotesLabel },
-                      { value: "jobs", label: jobsLabel },
-                      { value: "invoices", label: invoicesLabel },
-                    ] as const).map(({ value, label }) => (
-                      <label key={value} className="flex items-center gap-2 text-sm text-label cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
-                          checked={field.value.includes(value)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              field.onChange([...field.value, value]);
-                            } else {
-                              field.onChange(field.value.filter((v) => v !== value));
-                            }
-                          }}
-                        />
-                        {label}
-                      </label>
-                    ))}
+                      {(
+                        [
+                          { value: "quotes", label: quotesLabel },
+                          { value: "jobs", label: jobsLabel },
+                          { value: "invoices", label: invoicesLabel },
+                        ] as const
+                      ).map(({ value, label }) => (
+                        <label
+                          key={value}
+                          className="flex items-center gap-2 text-sm text-label cursor-pointer select-none"
+                        >
+                          <input
+                            type="checkbox"
+                            className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
+                            checked={field.value.includes(value)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                field.onChange([...field.value, value]);
+                              } else {
+                                field.onChange(
+                                  field.value.filter((v) => v !== value),
+                                );
+                              }
+                            }}
+                          />
+                          {label}
+                        </label>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -244,11 +383,22 @@ export function NoteModal({
 
             {/* Footer */}
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={onClose} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none">
+              <button
+                type="button"
+                onClick={onClose}
+                disabled={isSubmitting}
+                className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
+              >
                 {cancelLabel}
               </button>
-              <button type="submit" disabled={isSubmitting} className="h-9 px-4 text-sm font-medium text-white bg-[#060606] border border-[#060606] rounded-lg hover:bg-black hover:border-black disabled:opacity-70 disabled:pointer-events-none">
-                {isSubmitting ? intl.formatMessage({ id: "client.details.notes.saving" }) : saveLabel}
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="h-9 px-4 text-sm font-medium text-white bg-[#060606] border border-[#060606] rounded-lg hover:bg-black hover:border-black disabled:opacity-70 disabled:pointer-events-none"
+              >
+                {isSubmitting
+                  ? intl.formatMessage({ id: "client.details.notes.saving" })
+                  : saveLabel}
               </button>
             </div>
           </form>

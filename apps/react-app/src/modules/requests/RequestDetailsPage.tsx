@@ -2,16 +2,26 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
-import { HiMiniArrowLeft, HiMiniArrowRight, HiOutlinePencilSquare, HiOutlineEllipsisVertical } from "react-icons/hi2";
+import {
+  HiMiniArrowLeft,
+  HiMiniArrowRight,
+  HiOutlinePencilSquare,
+  HiOutlineEllipsisVertical,
+} from "react-icons/hi2";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { useServiceRequestDetails } from "@/services/request-service";
+import {
+  useServiceRequestDetails,
+  useGetNotes,
+  useAddNote,
+} from "@/services/request-service";
 import { NotesPanel } from "./components/note/NotesPanel";
 import type { Note } from "./components/note/types";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
+import { toast } from "react-toastify";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -22,12 +32,26 @@ export function RequestDetailsPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
   const [notes, setNotes] = useState<Note[]>([]);
-  const { data: request, isLoading, isError } = useServiceRequestDetails(requestId);
+  const {
+    data: request,
+    isLoading,
+    isError,
+  } = useServiceRequestDetails(requestId);
+
+  const { data: notesList, isLoading: isNotesLoading } = useGetNotes(requestId);
+  
+  useEffect(() => {
+    if (notesList?.data?.length && notesList.data.length > 0) {
+      setNotes(notesList.data ?? []);
+    }
+  }, [notesList?.data, setNotes]);
 
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
+
+
 
   if (isLoading) {
     return <RequestDetailsSkeleton />;
@@ -44,11 +68,15 @@ export function RequestDetailsPage() {
   }
 
   return (
-    <div className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}>
+    <div
+      className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
+    >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
         <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
-          <div className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}>
+          <div
+            className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
+          >
             <button
               type="button"
               onClick={() => navigate(-1)}
@@ -66,10 +94,14 @@ export function RequestDetailsPage() {
             <div className="flex items-center gap-2">
               <SyncfusionButton
                 variant="secondary"
-                onClick={() => requestId && navigate(`/requests/${requestId}/edit`)}
+                onClick={() =>
+                  requestId && navigate(`/requests/${requestId}/edit`)
+                }
               >
                 <span className="flex items-center gap-2">
-                  <HiOutlinePencilSquare style={{ width: 16, height: 16, flexShrink: 0 }} />
+                  <HiOutlinePencilSquare
+                    style={{ width: 16, height: 16, flexShrink: 0 }}
+                  />
                   {intl.formatMessage({ id: "requests.details.edit" })}
                 </span>
               </SyncfusionButton>
@@ -117,15 +149,18 @@ export function RequestDetailsPage() {
           {/* Left column */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">
             <RequestClientCard request={request} />
-            {request.scheduleAssessments && request.scheduleAssessments.length > 0 && (
-              <ScheduleCard assessments={request.scheduleAssessments} />
-            )}
+            {request.scheduleAssessments &&
+              request.scheduleAssessments.length > 0 && (
+                <ScheduleCard assessments={request.scheduleAssessments} />
+              )}
           </div>
 
           {/* Right column */}
-          <div className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}>
+          <div
+            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+          >
             <OverviewPanel request={request} />
-            <NotesPanel notes={notes} onChange={setNotes} />
+            <NotesPanel notes={notes} />
           </div>
         </div>
       </div>

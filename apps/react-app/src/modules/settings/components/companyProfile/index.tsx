@@ -131,7 +131,8 @@ export default function CompanyProfile() {
   }, [timezonesList, hasSavedTimezone, setValue, watch]);
 
   const { mutateAsync: saveCompanyDetails, isPending: isSavingCompanyDetails } =
-    useSetCompanyDetails((error: unknown) => {
+    useSetCompanyDetails(
+      (error: unknown) => {
       const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
         error,
         setError,
