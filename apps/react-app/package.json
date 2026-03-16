@@ -4,11 +4,7 @@
   "type": "module",
   "devDependencies": {
     "@eslint/js": "^9.17.0",
-    "eslint": "^9.17.0",
-    "eslint-plugin-react-hooks": "^5.1.0",
-    "eslint-plugin-react-refresh": "^0.4.16",
-    "globals": "^16.0.0",
-    "typescript-eslint": "^8.18.0",
+    "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4.1.18",
     "@tailwindcss/vite": "^4.1.18",
     "@types/node": "^25.0.10",
@@ -18,8 +14,13 @@
     "@types/styled-components": "^5.1.36",
     "@vitejs/plugin-react": "^5.1.2",
     "autoprefixer": "^10.4.24",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.16",
+    "globals": "^16.0.0",
     "postcss": "^8.4.31",
     "tailwindcss": "^4.1.18",
+    "typescript-eslint": "^8.18.0",
     "vite": "^5.0.0",
     "vite-plugin-svgr": "^4.5.0"
   },
@@ -38,7 +39,6 @@
     "@syncfusion/ej2-react-inputs": "32.1.24",
     "@syncfusion/ej2-react-navigations": "32.1.24",
     "@syncfusion/ej2-react-popups": "32.1.24",
-    "react-toastify": "^11.0.5",
     "@tanstack/react-query": "^5.90.20",
     "dayjs": "^1.11.19",
     "react": "^19.0.0",
@@ -49,6 +49,7 @@
     "react-intl": "^8.1.1",
     "react-redux": "^9.2.0",
     "react-router-dom": "^7.13.0",
+    "react-toastify": "^11.0.5",
     "styled-components": "^6.3.8",
     "tailwindcss": "^4.1.18"
   },
@@ -56,6 +57,11 @@
     "predev": "node -e \"const fs=require('fs');const p='.env';const t='.env.example';if(!fs.existsSync(p)&&fs.existsSync(t)){fs.copyFileSync(t,p);console.log('Created .env from .env.example - fill in your values');}\"",
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:chromium": "playwright test --project=chromium --headed",
+    "test:e2e:safari": "playwright test --project=webkit"
   }
 }
