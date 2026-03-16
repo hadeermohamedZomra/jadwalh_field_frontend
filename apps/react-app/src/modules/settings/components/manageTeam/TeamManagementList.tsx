@@ -97,9 +97,7 @@ export default function TeamManagementList() {
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
-            width: "106px",
-            minWidth: "106px",
-            maxWidth: "106px",
+      
           }}
         >
           <FiPlus size={16} />

@@ -81,7 +81,9 @@
   "requests.details.schedule.assessmentReminder": "تذكير التقييم",
   "requests.details.schedule.completeAssessment": "إتمام التقييم",
   "requests.details.schedule.assessmentCompleted": "اكتمل التقييم",
-  "requests.details.schedule.leaveAsCompleted": "الإبقاء كتقييم مكتمل",
+  "requests.details.schedule.leaveAsCompleted": "تم إكمال التقييم",
+  "requests.details.schedule.archiveAssesment": "ارشفة الطلب",
+
   "addRequest.title": "إضافة طلب جديد",
   "addRequest.editTitle": "تعديل الطلب",
   "addRequest.loadingRequest": "جاري تحميل الطلب…",

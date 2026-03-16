@@ -1,23 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import { SidePanel, Modal } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
-import type { Note } from "./types";
+import type { Note, NoteImage } from "./types";
 import { NoteCard } from "./NoteCard";
 import { NoteModal, type NoteFormData } from "./NoteModal";
 import {
-  useDeleteNote,
-  useEditNote,
+  useDeleteNote as useClientDeleteNote,
+  useEditNote as useClientEditNote,
+  useGetNoteData,
+  useAddNote as useClientAddNote,
+} from "@/services/client-service";
+import {
+  useDeleteNote as useRequestDeleteNote,
+  useEditNote as useRequestEditNote,
+  useAddNote as useRequestAddNote,
   useShowNote,
-  useAddNote,
 } from "@/services/request-service";
-import { useParams } from "react-router-dom";
 
 interface NotesPanelProps {
   notes: Note[];
   onChange?: (notes: Note[]) => void;
   isInAddView?: boolean;
+  moduleInfo: { moduleId: number, module: number };
 }
 
 let _nextNoteId = 1;
@@ -26,6 +32,7 @@ export function NotesPanel({
   notes,
   onChange,
   isInAddView = true,
+  moduleInfo,
 }: NotesPanelProps) {
   const intl = useIntl();
   const profile = useSelector(getProfileData);
@@ -33,48 +40,81 @@ export function NotesPanel({
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const { requestId } = useParams<{ requestId: string }>();
-  const { data: noteData, isLoading: isNoteDataLoading } = useShowNote(
-    requestId,
-    editingNoteId ?? undefined,
-  );
-
+  const isRequestModule = moduleInfo.module === 2;
   const [backendError, setBackendError] = useState<unknown>(null);
 
-  const editNoteMutation = useEditNote(
+  const clientNoteQuery = useGetNoteData(
+    !isRequestModule && editingNoteId ? Number(editingNoteId) : 0,
+  );
+  const requestNoteQuery = useShowNote(
+    isRequestModule ? moduleInfo.moduleId : undefined,
+    isRequestModule && editingNoteId ? editingNoteId : undefined,
+  );
+
+  const noteData = isRequestModule ? requestNoteQuery.data : clientNoteQuery.data;
+  const isNoteDataLoading = isRequestModule
+    ? requestNoteQuery.isLoading
+    : clientNoteQuery.isLoading;
+
+  const clientEditMutation = useClientEditNote(
     (err) => setBackendError(err),
     () => {
       setShowNoteModal(false);
       setEditingNote(null);
-    }
+      setEditingNoteId(null);
+    },
   );
-
-  const deleteNoteMutation = useDeleteNote(requestId ?? "", () => {
+  const requestEditMutation = useRequestEditNote(
+    (err) => setBackendError(err),
+    () => {
+      setShowNoteModal(false);
+      setEditingNote(null);
+      setEditingNoteId(null);
+    },
+  );
+  const clientDeleteMutation = useClientDeleteNote(undefined, () => {
     setPendingDeleteId(null);
   });
-
-  const addNoteMutation = useAddNote(
+  const requestDeleteMutation = useRequestDeleteNote(
+    isRequestModule ? moduleInfo.moduleId : undefined,
+    undefined,
+    () => setPendingDeleteId(null),
+  );
+  const clientAddMutation = useClientAddNote(
     (err) => setBackendError(err),
     () => {
       setShowNoteModal(false);
       setEditingNote(null);
-    }
+    },
+  );
+  const requestAddMutation = useRequestAddNote(
+    (err) => setBackendError(err),
+    () => {
+      setShowNoteModal(false);
+      setEditingNote(null);
+    },
   );
 
+  const editNoteMutation = isRequestModule ? requestEditMutation : clientEditMutation;
+  const addNoteMutation = isRequestModule ? requestAddMutation : clientAddMutation;
+
   const handleAdd = () => {
-    setEditingNote(null);
     setEditingNoteId(null);
+    setEditingNote(null);
     setShowNoteModal(true);
   };
 
   const handleEdit = (note: Note) => {
     setEditingNoteId(note.id);
-    if (isNoteDataLoading) return;
-    if (noteData) {
-      setEditingNote(noteData.data);
-      setShowNoteModal(true);
-    }
+    setEditingNote(note);
+    setShowNoteModal(true);
   };
+
+  useEffect(() => {
+    if (editingNoteId && noteData && !isNoteDataLoading) {
+      setEditingNote(noteData);
+    }
+  }, [editingNoteId, noteData, isNoteDataLoading]);
 
   const handleModalClose = () => {
     setShowNoteModal(false);
@@ -137,24 +177,36 @@ export function NotesPanel({
     onUploadProgress: (percent: number) => void,
   ) => {
     const images = data.newImageItems.map((item) => item.file);
-    debugger;
 
     if (noteId) {
-      const originalImages = editingNote?.images ?? [];
-      const keptIds = new Set(data.existingImages.map((img) => img.id));
+      const originalImages = editingNote?.attachments ?? [];
+      const keptIds = new Set(data.existingImages.map((img: NoteImage) => img.id));
       const deleteImageIds = originalImages
-        .filter((img) => !keptIds.has(img.id))
-        .map((img) => img.id);
+        .filter((img: NoteImage) => !keptIds.has(img.id))
+        .map((img: NoteImage) => img.id);
 
-      editNoteMutation.mutate({
-        id: requestId ?? "",
-        noteId: Number(noteId),
-        details: data.content,
-        newImages: images,
-        deleteImageIds,
-        onUploadProgress,
-        linkTo: data.linkTo ?? [],
-      });
+      if (isRequestModule) {
+        requestEditMutation.mutate({
+          id: moduleInfo.moduleId,
+          noteId: Number(noteId),
+          details: data.content,
+          newImages: images,
+          deleteImageIds,
+          onUploadProgress,
+          linkTo: data.linkTo ?? [],
+        });
+      } else {
+        clientEditMutation.mutate({
+          moduleId: moduleInfo.moduleId,
+          module: Number(moduleInfo.module),
+          noteId: Number(noteId),
+          details: data.content,
+          newImages: images,
+          deleteImageIds,
+          onUploadProgress,
+          linkTo: data.linkTo ?? [],
+        });
+      }
     } else {
       const authorFirstName = profile?.full_name?.split(" ")[0] ?? "";
       const authorLastName =
@@ -165,10 +217,11 @@ export function NotesPanel({
         authorLastName,
         createdAt: new Date().toISOString(),
         content: data.content,
-        images: data.newImageItems.map((item, i) => ({
-          id: `img-${Date.now()}-${i}`,
+        attachments: data.newImageItems.map((item: { file: File; url: string }) => ({
+          id: `img-${Date.now()}-${item.file.name}`,
           url: item.url,
           name: item.file.name,
+          size: item.file.size,
         })),
         linkTo: data.linkTo ?? [],
       };
@@ -176,19 +229,37 @@ export function NotesPanel({
         onChange?.([newNote, ...notes]);
         handleModalClose();
       } else {
-        addNoteMutation.mutate({
-          id: requestId ?? "",
-          details: data.content,
-          images: data.newImageItems.map((item: { file: File }) => item.file),
-          onUploadProgress,
-        });
+        if (isRequestModule) {
+          requestAddMutation.mutate({
+            id: moduleInfo.moduleId,
+            details: data.content,
+            images,
+            onUploadProgress,
+          });
+        } else {
+          clientAddMutation.mutate({
+            moduleId: moduleInfo.moduleId,
+            module: Number(moduleInfo.module),
+            details: data.content,
+            attachments: images,
+            onUploadProgress,
+          });
+        }
       }
     }
   };
 
   const handleDeleteConfirm = () => {
     if (!pendingDeleteId) return;
-    deleteNoteMutation.mutate(Number(pendingDeleteId));
+    if (isRequestModule) {
+      requestDeleteMutation.mutate(Number(pendingDeleteId));
+    } else {
+      clientDeleteMutation.mutate({
+        module: moduleInfo.module,
+        moduleId: moduleInfo.moduleId,
+        noteId: Number(pendingDeleteId),
+      });
+    }
   };
 
   return (

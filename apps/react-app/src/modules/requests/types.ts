@@ -56,6 +56,7 @@ export interface ScheduleAssessment {
   instructions?: string;
   scheduledAt: string;
   isCompleted: boolean;
+  isArchived: boolean;
   teamMembers: ScheduleTeamMember[];
   teamReminderText?: string;
   clientReminders: string[];

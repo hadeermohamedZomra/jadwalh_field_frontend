@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -16,7 +16,6 @@ import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
-import type { Note } from "./components/note/types";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -26,12 +25,12 @@ export function RequestDetailsPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-  const [notes, setNotes] = useState<Note[]>([]);
   const {
     data: request,
     isLoading,
     isError,
   } = useServiceRequestDetails(requestId);
+
 
   useEffect(() => {
     setHideSidebar(true);
@@ -145,7 +144,12 @@ export function RequestDetailsPage() {
             className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
           >
             <OverviewPanel request={request} />
-            <NotesPanel notes={notes} onChange={setNotes} />
+            <NotesPanel
+              moduleInfo={{ moduleId: Number(requestId), module: 2 }}
+              notes={request.notes ?? []}
+              onChange={() => {}}
+              isInAddView={false}
+            />
           </div>
         </div>
       </div>

@@ -503,6 +503,23 @@ export interface NoteApi {
   created_at: string
 }
 
+export interface NoteImage {
+  id: number
+  url: string
+  name: string
+  size?: number
+}
+export interface Note {
+  id: string
+  authorFirstName: string
+  authorLastName: string
+  authorAvatar?: string
+  createdAt: string
+  content: string
+  images?: NoteImage[]
+  linkTo?: string[]
+}
+
 /** Simplified contact shape returned by the view endpoint */
 export interface ClientViewContactApi {
   id: number

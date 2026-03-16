@@ -77,6 +77,7 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
     });
   }, [requestId]);
 
+
   return (
     <>
       <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-5 py-4">
@@ -121,9 +122,13 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={assessment.isCompleted}
+                checked={assessment.isCompleted || assessment.isArchived}
                 onChange={() => {
-                  if (!assessment.isCompleted) setModalOpen(true);
+                  if (!assessment.isCompleted && !assessment.isArchived) {
+                    setModalOpen(true);
+                  } else {
+                    handleUpdateRequestStatus(7);
+                  }
                 }}
                 className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground"
               />

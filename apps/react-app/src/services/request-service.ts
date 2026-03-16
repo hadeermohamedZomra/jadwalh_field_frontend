@@ -17,10 +17,11 @@ import type {
   ServiceRequestsListResponse,
   ServiceRequestViewApi,
   ApiResponse,
+  NoteApi,
 } from "./types";
 import type { Request, RequestDetail } from "@/modules/requests/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
-import type { Note, NoteFormData } from "@/modules/requests/components/note/types";
+import type { Note } from "@/modules/requests/components/note/types";
 import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
 
@@ -113,6 +114,23 @@ function mapApiToRequest(item: ServiceRequestApi): Request {
   };
 }
 
+function mapNoteApiToNote(n: NoteApi): Note {
+  return {
+    id: String(n.id),
+    authorFirstName: n.created_by?.first_name ?? "",
+    authorLastName: n.created_by?.last_name ?? "",
+    authorAvatar: n.created_by?.image_url ?? undefined,
+    createdAt: n.created_at,
+    content: n.details,
+    attachments: n.images?.map((img) => ({
+      id: String(img.id ?? ""),
+      url: img.url ?? "",
+      name: img.name ?? "",
+      size: img.size,
+    })),
+  };
+}
+
 function formatDateTime(date: string, time: string): string {
   const d = new Date(`${date}T${time}`);
   if (isNaN(d.getTime())) return `${date} ${time}`;
@@ -145,7 +163,8 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
             item.assessments.start_date,
             item.assessments.start_time,
           ),
-          isCompleted: false,
+          isCompleted: item.status_key === 2,
+          isArchived: item.status_key === 1,
           teamMembers: item.assessments.user_ids.map((uid) => ({
             id: String(uid),
             name: `Team Member ${uid}`,
@@ -190,6 +209,7 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
       name: a.name,
     })),
     scheduleAssessments,
+    notes: (item.notes ?? []).map(mapNoteApiToNote),
   };
 }
 
@@ -461,14 +481,7 @@ export function useUpdateServiceRequest() {
   });
 }
 
-export function useGetNoteData(id: string | number | undefined) {
-  return useQuery<{ data: Note}>({
-    queryKey: ["service-request-notes", id],
-    queryFn: () => requestService.getNoteData(id!),
-    enabled: !!id,
-    retry: false,
-  });
-}
+
 
 export function useAddNote(onError?: (error: any) => void, onSuccess?: () => void) {
   const { formatMessage } = useIntl();
@@ -480,6 +493,7 @@ export function useAddNote(onError?: (error: any) => void, onSuccess?: () => voi
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["service-request-notes", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["service-request-details", String(variables.id)] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -511,6 +525,7 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["service-request-notes", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["service-request-details", String(variables.id)] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -520,6 +535,7 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
 export function useDeleteNote(
   id: string | number | undefined,
   onError?: (error: any) => void,
+  onSuccess?: () => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -529,6 +545,10 @@ export function useDeleteNote(
       queryClient.invalidateQueries({
         queryKey: ["service-request-notes", String(id)],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(id)],
+      });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
@@ -536,8 +556,15 @@ export function useDeleteNote(
 
 export function useShowNote(id: string | number | undefined, noteId: string | number | undefined) {
   return useQuery({
-    queryKey: ["service-request-note", id],
-    queryFn: () => requestService.showNote(id!, noteId!),
+    queryKey: ["service-request-note", id, noteId],
+    queryFn: async () => {
+      const res = await requestService.showNote(id!, noteId!);
+      const raw =
+        res && typeof res === "object" && "data" in res
+          ? (res as unknown as { data: NoteApi }).data
+          : (res as unknown as NoteApi);
+      return mapNoteApiToNote(raw);
+    },
     enabled: !!id && !!noteId,
     retry: false,
   });

@@ -34,7 +34,7 @@ interface NoteFormValues {
 
 export interface NoteModalProps {
   isOpen: boolean;
-  editNote: Note | RequestNote | null;
+  editNote: Note | null;
   onClose: () => void;
   onSave: (
     data: NoteFormData,
@@ -61,6 +61,8 @@ export function NoteModal({
   onClearBackendError,
 }: NoteModalProps) {
   const intl = useIntl();
+
+  console.log("editNote", editNote);
 
   const {
     handleSubmit,
@@ -119,7 +121,6 @@ export function NoteModal({
         details: "content",
         content: "content",
         link_to: "linkTo",
-        linkTo: "linkTo",
       },
     });
     if (!hasFieldErrors) {
