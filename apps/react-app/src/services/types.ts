@@ -646,3 +646,45 @@ export interface Contact {
   upcoming_assessment_or_visit_reminders: boolean
   job_closure_follow_ups: boolean
 }
+
+// Products and Services (POST/PUT .../client/products-and-services)
+export interface ProductServiceCreateRequest {
+  item_type: number
+  name: string
+  description: string
+  cost: number
+  markup: number
+  unit_price: number
+  is_exempt_from_tax: boolean
+  is_online_booking_enabled: boolean
+  booking_type: number
+  service_duration: number
+  allow_quantity_selection: boolean
+  min_quantity: number
+  max_quantity: number
+}
+
+/** List item from GET .../client/products-and-services (snake_case) */
+export interface ProductServiceApi {
+  id: number
+  item_type?: number
+  /** Numeric key when backend sends item_type_key instead of item_type */
+  item_type_key?: number
+  /** Display/key from backend (e.g. "product", "service") — use for form and type column */
+  item_type_value?: string | null
+  name: string
+  description: string
+  cost: number
+  markup: number
+  unit_price: number
+  is_exempt_from_tax: boolean
+  is_online_booking_enabled: boolean
+  booking_type: number
+  service_duration?: number
+  /** Numeric key when backend sends service_duration_key instead of service_duration (e.g. 150 for 2h 30m) */
+  service_duration_key?: number
+  allow_quantity_selection: boolean
+  min_quantity: number
+  max_quantity: number
+  image_url?: string | null
+}

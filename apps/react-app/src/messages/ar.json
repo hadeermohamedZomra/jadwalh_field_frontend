@@ -780,6 +780,7 @@
   "addClient.selected":"مختارة",
   "common.goBackHome":"العودة إلى الرئيسية",
 
+  "productsServices.errorLoading": "فشل تحميل المنتجات والخدمات. يرجى المحاولة مرة أخرى.",
   "productsServices.pageTitle": "المنتج / الخدمة",
   "productsServices.pageDescription": "أضف منتجاتك وخدماتك وقم بتحديثها للحفاظ على تنظيمها عند إنشاء عروض الأسعار وقوالب عروض الأسعار والوظائف والفواتير.",
   "productsServices.addButton": "اضف",

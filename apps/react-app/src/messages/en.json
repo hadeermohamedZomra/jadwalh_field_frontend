@@ -767,6 +767,7 @@
   "addClient.selected": "selected",
   "common.goBackHome":"Go back to home",
 
+  "productsServices.errorLoading": "Failed to load products and services. Please try again.",
   "productsServices.pageTitle": "Product / Service",
   "productsServices.pageDescription": "Add and update your products & services to stay organized when creating quotes, quote templates, jobs, and invoices.",
   "productsServices.addButton": "Add",
