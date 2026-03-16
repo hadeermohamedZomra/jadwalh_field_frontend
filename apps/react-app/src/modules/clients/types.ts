@@ -124,6 +124,8 @@ export interface Contact {
   name: string
   phone: string
   title?: string
+  title_value?: string
+  title_key?: number
 }
 
 export type { Note, NoteImage } from "./components/viewClient/note/types";

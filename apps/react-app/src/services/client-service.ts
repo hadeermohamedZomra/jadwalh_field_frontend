@@ -416,6 +416,8 @@ export function useGetContact(
     queryKey: ["clients", client_id, "contacts", contact_id],
     queryFn: () => clientService.getContact(client_id!, contact_id!),
     enabled: !!client_id && !!contact_id && !!getAuthTenant(),
+    staleTime: 0,
+    refetchOnMount: "always", // Always refetch when opening edit modal (query re-enables)
   });
 }
 
@@ -776,6 +778,8 @@ export function useGetContactInAddress(
     queryFn: () =>
       clientService.getContactInAddress(clientId!, addressId!, contactId!),
     enabled: !!clientId && !!addressId && !!contactId && !!getAuthTenant(),
+    staleTime: 0,
+    refetchOnMount: "always", // Always refetch when opening edit modal (query re-enables)
   });
 }
 

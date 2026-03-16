@@ -14,6 +14,7 @@ import {
   DropdownMenu,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useAddContactInClient,
   useDeleteContactInClient,
@@ -51,6 +52,7 @@ export function ClientDetailsPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+  const queryClient = useQueryClient();
   const numericClientId = clientId ? Number(clientId) : null;
 
   const hasShow = useHasPermission("clients.show");
@@ -292,6 +294,19 @@ export function ClientDetailsPage() {
       <AddContactModal
         isOpen={isAddContactOpen}
         onClose={() => {
+          if (
+            editingContactId != null &&
+            numericClientId != null
+          ) {
+            queryClient.invalidateQueries({
+              queryKey: [
+                "clients",
+                numericClientId,
+                "contacts",
+                editingContactId,
+              ],
+            });
+          }
           setIsAddContactOpen(false);
           setEditingContactId(null);
         }}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, Navigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
@@ -62,6 +63,7 @@ export function PropertyDetailsPage() {
     "clients.addresses.contacts.destroy",
   );
 
+  const queryClient = useQueryClient();
   const clientIdNum = Number(clientId) || null;
   const propertyIdNum = Number(propertyId) || null;
 
@@ -105,6 +107,16 @@ export function PropertyDetailsPage() {
   }, [setHideSidebar]);
 
   const closeModal = () => {
+    if (editingContactId != null && clientIdNum != null && propertyIdNum != null) {
+      queryClient.invalidateQueries({
+        queryKey: [
+          "contact-in-address",
+          clientIdNum,
+          propertyIdNum,
+          editingContactId,
+        ],
+      });
+    }
     setIsContactModalOpen(false);
     setEditingContactId(null);
   };
@@ -135,7 +147,7 @@ export function PropertyDetailsPage() {
     );
     if (!apiContact) return;
     setEditingContactId(apiContact.id);
-    setIsContactModalOpen(true);
+    // Modal opens via useEffect once contactInAddressData loads
   };
 
   const handleDeleteContact = (contactId: string) => {
@@ -265,8 +277,12 @@ export function PropertyDetailsPage() {
         onClose={closeModal}
         onSave={handleSaveContact}
         submitViaApi
-        isSubmitting={addContact.isPending || editContact.isPending}
-        initialValues={editingContactId ? contactInAddressValues : undefined}
+        isSubmitting={
+          isContactInAddressLoading ||
+          addContact.isPending ||
+          editContact.isPending
+        }
+        initialValues={contactInAddressValues ? contactInAddressValues : undefined}
       />
 
       <AddPropertyModal
