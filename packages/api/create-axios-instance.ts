@@ -88,7 +88,9 @@ export function createAxiosInstance(
           }
           break;
         case 500:
-          toast.error("Something went wrong");
+          toast.error(
+            error.response?.data?.message ?? "Something went wrong",
+          );
           if (config.onServerError) {
             config.onServerError();
           } else {
