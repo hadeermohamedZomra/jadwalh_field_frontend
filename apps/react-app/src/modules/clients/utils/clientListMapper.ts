@@ -17,7 +17,7 @@ function statusKeyToBadgeStatus(statusKey: number): StatusBadgeStatus {
 export function mapAddressContactToFormValues(api: ClientContactApi): ContactDto {
   return {
     id: api.id,
-    title: api.title ?? 0,
+    title: api.title_key ?? 0,
     first_name: api.first_name,
     last_name: api.last_name,
     role: api.role,
@@ -36,6 +36,7 @@ export function mapApiContactToUi(api: ClientContactApi): Contact {
     id: String(api.id),
     name: `${api.first_name} ${api.last_name}`,
     phone: `+${api.phone_country_code} ${api.phone_national_number}`,
+    title: api.title_key !== 0 ? api.title_value : undefined,
   };
 }
 
