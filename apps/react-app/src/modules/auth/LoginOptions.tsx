@@ -109,6 +109,7 @@ export function LoginOptions({ isRegister }: LoginOptionsProps) {
             clearError()
             navigate(isRegister ? `${registerPath}/email` : `${loginPath}/email`)
           }}
+          data-testid="login-with-email"
         >
           {isRegister
             ? formatMessage({ id: 'auth.signUpWithEmail' })
