@@ -26,7 +26,7 @@ import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
 
 const serviceRequestsUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/service-requests`;
+  `${getApiBase()}/${getAuthTenant()}/member/service-requests`;
 
 /** Payload for creating a service request (POST) */
 export interface CreateServiceRequestPayload {

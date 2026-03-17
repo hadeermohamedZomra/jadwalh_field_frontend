@@ -18,11 +18,11 @@ function getAuthCredentials(): { token: string; tenant: string } {
 
 /** Mock responses for enums and profile so the app does not 401 on load when using placeholder token. */
 export function addLoggedInApiMocks(page: import('@playwright/test').Page): void {
-  page.route('**/system/client/enums', (route) => {
+  page.route('**/system/member/enums', (route) => {
     route.fulfill({ status: 200, body: JSON.stringify({ data: { enums: {} } }) })
   })
   page.route(
-    (url) => url.pathname.endsWith('/client/profile'),
+    (url) => url.pathname.endsWith('/member/profile'),
     (route) => {
       route.fulfill({
         status: 200,
