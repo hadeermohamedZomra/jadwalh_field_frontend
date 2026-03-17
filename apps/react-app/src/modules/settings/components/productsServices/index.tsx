@@ -20,144 +20,62 @@ import {
   DropdownMenu,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
+import {
+  useGetProductServices,
+  useGetProductService,
+  useCreateProductService,
+  useUpdateProductService,
+  useDeleteProductService,
+} from "@/services/product-service";
+import { useAppSelector } from "@/store/hooks";
 import { AddProductServiceModal } from "./AddProductServiceModal";
-import type {
-  ProductServiceSettingsPayload,
-  ProductServiceSettingsInitialData,
-} from "./types";
+import type { ProductServiceItemMapped } from "./mappers";
+import type { ProductServiceSettingsPayload } from "./types";
 import "../manageTeam/teamManagementGrid.css";
 import "./productsServicesGrid.css";
 
-type ProductServiceItem = ProductServiceSettingsPayload & {
-  id: number;
-};
+type ProductServiceItem = ProductServiceItemMapped;
 
 const PAGE_SIZE = 5;
-
-const INITIAL_ITEMS: ProductServiceItem[] = [
-  {
-    id: 1,
-    itemType: "service",
-    name: "AC Maintenance Visit",
-    description:
-      "Routine HVAC inspection, filter cleaning, airflow check, and basic preventive maintenance.",
-    cost: 120,
-    markupPercent: 20,
-    unitPrice: 144,
-    exemptFromTax: false,
-    onlineBooking: true,
-    bookServiceAs: "job",
-    serviceDuration: "1h",
-    allowQuantity: false,
-    minQuantity: 1,
-    maxQuantity: 1,
-    imageFile: null,
-  },
-  {
-    id: 2,
-    itemType: "product",
-    name: "Smart Thermostat",
-    description:
-      "Wi-Fi enabled thermostat with app scheduling, usage tracking, and remote control.",
-    cost: 240,
-    markupPercent: 15,
-    unitPrice: 276,
-    exemptFromTax: false,
-    onlineBooking: false,
-    bookServiceAs: "job",
-    serviceDuration: "1h",
-    allowQuantity: true,
-    minQuantity: 1,
-    maxQuantity: 10,
-    imageFile: null,
-  },
-  {
-    id: 3,
-    itemType: "service",
-    name: "Duct Cleaning",
-    description:
-      "Full duct line cleaning and sanitization for improved indoor air quality and efficiency.",
-    cost: 300,
-    markupPercent: 18,
-    unitPrice: 354,
-    exemptFromTax: false,
-    onlineBooking: true,
-    bookServiceAs: "job",
-    serviceDuration: "2h",
-    allowQuantity: false,
-    minQuantity: 1,
-    maxQuantity: 1,
-    imageFile: null,
-  },
-  {
-    id: 4,
-    itemType: "product",
-    name: "HEPA Filter",
-    description:
-      "High-efficiency replacement filter compatible with most residential AC units.",
-    cost: 70,
-    markupPercent: 25,
-    unitPrice: 87.5,
-    exemptFromTax: false,
-    onlineBooking: false,
-    bookServiceAs: "job",
-    serviceDuration: "30m",
-    allowQuantity: true,
-    minQuantity: 1,
-    maxQuantity: 20,
-    imageFile: null,
-  },
-  {
-    id: 5,
-    itemType: "service",
-    name: "Emergency Repair",
-    description:
-      "Urgent troubleshooting and repair for cooling failures and electrical control issues.",
-    cost: 450,
-    markupPercent: 22,
-    unitPrice: 549,
-    exemptFromTax: false,
-    onlineBooking: true,
-    bookServiceAs: "assessment",
-    serviceDuration: "3h",
-    allowQuantity: false,
-    minQuantity: 1,
-    maxQuantity: 1,
-    imageFile: null,
-  },
-  {
-    id: 6,
-    itemType: "product",
-    name: "Copper Pipe Set",
-    description:
-      "Standard copper tubing kit for split AC installation and refrigerant line replacement.",
-    cost: 160,
-    markupPercent: 17,
-    unitPrice: 187.2,
-    exemptFromTax: false,
-    onlineBooking: false,
-    bookServiceAs: "job",
-    serviceDuration: "1h 30m",
-    allowQuantity: true,
-    minQuantity: 1,
-    maxQuantity: 15,
-    imageFile: null,
-  },
-];
 
 export default function ProductsServicesTab() {
   const { formatMessage, locale } = useIntl();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const isRTL = locale === "ar";
   const containerWidthClass = isMobile ? "w-full" : "w-[760px] max-w-[760px]";
-  const [items, setItems] = useState<ProductServiceItem[]>(INITIAL_ITEMS);
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<ProductServiceItem | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [deletingItem, setDeletingItem] = useState<ProductServiceItem | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [isCostsEnabled, setIsCostsEnabled] = useState(true);
+  const [apiErrors, setApiErrors] = useState<Record<string, string[]> | null>(null);
   const gridRef = useRef<GridComponent | null>(null);
+
+  const enums = useAppSelector((state) => state.enumsData.enums);
+  const { data: items = [], isLoading, isError } = useGetProductServices();
+  const showQuery = useGetProductService(editingId);
+  const createMutation = useCreateProductService();
+  const updateMutation = useUpdateProductService();
+  const deleteMutation = useDeleteProductService();
+
+  /** Type column: show backend item_type_value as-is when present; otherwise fallback label. */
+  const getItemTypeDisplay = (item: ProductServiceItem) => {
+    if (item.item_type_value != null && String(item.item_type_value).trim() !== "") {
+      return String(item.item_type_value);
+    }
+    const list = enums?.item_type_enum;
+    if (Array.isArray(list) && list.length > 0) {
+      const entry = list.find(
+        (e: { label: string; value: string }) =>
+          String(e.value) === (item.item_type === "product" ? "1" : "2")
+      );
+      if (entry) return entry.label;
+    }
+    return item.item_type === "product"
+      ? formatMessage({ id: "productsServices.typeProduct" })
+      : formatMessage({ id: "productsServices.typeService" });
+  };
 
   const filteredItems = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -179,52 +97,55 @@ export default function ProductsServicesTab() {
   };
 
   const handleSave = (data: ProductServiceSettingsPayload) => {
-    if (editingItem) {
-      setItems((prev) =>
-        prev.map((item) => (item.id === editingItem.id ? { ...item, ...data } : item)),
+    setApiErrors(null);
+    if (editingId != null) {
+      updateMutation.mutate(
+        { id: editingId, payload: data },
+        {
+          onSuccess: () => {
+            setIsModalOpen(false);
+            setEditingId(null);
+          },
+          onError: (err: any) => {
+            const errors = err?.response?.data?.errors;
+            if (errors && typeof errors === "object") setApiErrors(errors);
+          },
+        }
       );
     } else {
-      setItems((prev) => [{ id: Date.now(), ...data }, ...prev]);
-      setCurrentPage(1);
-      gridRef.current?.goToPage(1);
+      createMutation.mutate(data, {
+        onSuccess: () => {
+          setIsModalOpen(false);
+          setEditingId(null);
+          setCurrentPage(1);
+          gridRef.current?.goToPage(1);
+        },
+        onError: (err: any) => {
+          const errors = err?.response?.data?.errors;
+          if (errors && typeof errors === "object") setApiErrors(errors);
+        },
+      });
     }
-    setEditingItem(null);
   };
 
   const openCreateModal = () => {
-    setEditingItem(null);
+    setEditingId(null);
+    setApiErrors(null);
     setIsModalOpen(true);
   };
 
   const openEditModal = (item: ProductServiceItem) => {
-    setEditingItem(item);
+    setEditingId(item.id);
+    setApiErrors(null);
     setIsModalOpen(true);
   };
 
   const confirmDelete = () => {
     if (!deletingItem) return;
-    setItems((prev) => prev.filter((item) => item.id !== deletingItem.id));
-    setDeletingItem(null);
+    deleteMutation.mutate(deletingItem.id, {
+      onSuccess: () => setDeletingItem(null),
+    });
   };
-
-  const initialData: ProductServiceSettingsInitialData | null = editingItem
-    ? {
-        itemType: editingItem.itemType,
-        name: editingItem.name,
-        description: editingItem.description,
-        cost: editingItem.cost,
-        markupPercent: editingItem.markupPercent,
-        unitPrice: editingItem.unitPrice,
-        exemptFromTax: editingItem.exemptFromTax,
-        onlineBooking: editingItem.onlineBooking,
-        bookServiceAs: editingItem.bookServiceAs,
-        serviceDuration: editingItem.serviceDuration,
-        allowQuantity: editingItem.allowQuantity,
-        minQuantity: editingItem.minQuantity,
-        maxQuantity: editingItem.maxQuantity,
-        imageFile: editingItem.imageFile ?? null,
-      }
-    : null;
 
   return (
     <>
@@ -276,7 +197,15 @@ export default function ProductsServicesTab() {
         </div>
       </div>
 
-      {filteredItems.length === 0 ? (
+      {isLoading ? (
+        <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
+          {formatMessage({ id: "loading" })}
+        </div>
+      ) : isError ? (
+        <div className="px-4 py-8 text-center text-sm text-red-600">
+          {formatMessage({ id: "productsServices.errorLoading" })}
+        </div>
+      ) : filteredItems.length === 0 ? (
         <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
           {formatMessage({ id: "settings.noResults" })}
         </div>
@@ -322,13 +251,11 @@ export default function ProductsServicesTab() {
                   )}
                 />
                 <ColumnDirective
-                  field="itemType"
+                  field="item_type"
                   headerText={formatMessage({ id: "productsServices.type" })}
                   template={(props: ProductServiceItem) => (
                     <div className="text-sm text-foreground">
-                      {props.itemType === "product"
-                        ? formatMessage({ id: "productsServices.typeProduct" })
-                        : formatMessage({ id: "productsServices.typeService" })}
+                      {getItemTypeDisplay(props)}
                     </div>
                   )}
                 />
@@ -408,9 +335,7 @@ export default function ProductsServicesTab() {
                     {item.description}
                   </div>
                   <div className="text-xs text-[#9CA3AF] mt-0.5">
-                    {item.itemType === "product"
-                      ? formatMessage({ id: "productsServices.typeProduct" })
-                      : formatMessage({ id: "productsServices.typeService" })}
+                    {getItemTypeDisplay(item)}
                   </div>
                 </div>
                 <DropdownMenu
@@ -484,10 +409,15 @@ export default function ProductsServicesTab() {
           isOpen={isModalOpen}
           onClose={() => {
             setIsModalOpen(false);
-            setEditingItem(null);
+            setEditingId(null);
+            setApiErrors(null);
           }}
           onSave={handleSave}
-          initialData={initialData}
+          editingId={editingId}
+          initialData={editingId != null ? showQuery.data : null}
+          editLoading={!!editingId && (showQuery.isLoading || showQuery.isFetching)}
+          editError={!!editingId && !!showQuery.isError}
+          apiErrors={apiErrors}
         />
       )}
 

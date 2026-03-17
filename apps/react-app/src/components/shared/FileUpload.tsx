@@ -345,8 +345,19 @@ export function FileUpload({
     startUpload(Array.from(e.dataTransfer.files))
   }
 
-  const handleRemove = (id: string) => {
-    onChange(value.filter((f) => f.id !== id))
+  const onChangeRef = useRef(onChange)
+  useEffect(() => { onChangeRef.current = onChange }, [onChange])
+
+  const handleRemoveRef = useRef((id: string) => {
+    const filtered = valueRef.current.filter((f) => f.id !== id)
+    valueRef.current = filtered
+    onChangeRef.current(filtered)
+    setFeedback(null)
+  })
+  handleRemoveRef.current = (id: string) => {
+    const filtered = valueRef.current.filter((f) => f.id !== id)
+    valueRef.current = filtered
+    onChangeRef.current(filtered)
     setFeedback(null)
   }
 
@@ -535,11 +546,19 @@ export function FileUpload({
                           )}
                       </div>
 
-                      {/* Remove — hidden while uploading or done */}
+                      {/* Remove — native click listener needed because Syncfusion Dialog renders outside React root */}
                       {!isUploading && !isUploadDone && (
                           <button
                               type="button"
-                              onClick={() => handleRemove(item.id)}
+                              ref={(el) => {
+                                if (!el) return
+                                const id = item.id
+                                el.onclick = (e) => {
+                                  e.stopPropagation()
+                                  e.preventDefault()
+                                  handleRemoveRef.current(id)
+                                }
+                              }}
                               className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
                               aria-label="Remove file"
                           >

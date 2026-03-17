@@ -11,30 +11,31 @@ import {
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
 import { FileUpload, type UploadedFile } from "@/components/shared/FileUpload";
+import { useAppSelector } from "@/store/hooks";
 import type {
   ProductServiceSettingsFormValues,
   ProductServiceSettingsPayload,
-  ProductServiceSettingsInitialData,
   ItemType,
 } from "./types";
+import type { ProductServiceItemMapped } from "./mappers";
 
 const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
-  itemType: "",
+  item_type: "",
   name: "",
   description: "",
   cost: 0,
-  markupPercent: 0,
-  unitPrice: 0,
-  exemptFromTax: false,
-  onlineBooking: false,
-  bookServiceAs: "job",
-  serviceDuration: "1h",
-  allowQuantity: false,
-  minQuantity: 1,
-  maxQuantity: 1,
+  markup: 0,
+  unit_price: 0,
+  is_exempt_from_tax: false,
+  is_online_booking_enabled: false,
+  booking_type: "job",
+  service_duration: "1h",
+  allow_quantity_selection: false,
+  min_quantity: 1,
+  max_quantity: 1,
 };
 
-const DURATION_OPTIONS = [
+const FALLBACK_DURATION_OPTIONS = [
   { value: "15m", text: "15m" },
   { value: "30m", text: "30m" },
   { value: "45m", text: "45m" },
@@ -67,19 +68,36 @@ export interface AddProductServiceModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: ProductServiceSettingsPayload) => void;
-  initialData?: ProductServiceSettingsInitialData | null;
+  /** When set, modal is in edit mode. */
+  editingId?: number | null;
+  /** Item data from show endpoint (parent fetches when editingId is set). */
+  initialData?: ProductServiceItemMapped | null;
+  /** True while show request is in progress (edit mode). */
+  editLoading?: boolean;
+  /** True when show request failed (edit mode). */
+  editError?: boolean;
+  /** API validation errors (e.g. from 422). Keys match form field names for direct setError. */
+  apiErrors?: Record<string, string[]> | null;
 }
 
 export function AddProductServiceModal({
   isOpen,
   onClose,
   onSave,
+  editingId,
   initialData,
+  editLoading = false,
+  editError = false,
+  apiErrors,
 }: AddProductServiceModalProps) {
   const { formatMessage } = useIntl();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const enums = useAppSelector((state) => state.enumsData.enums);
 
-  const isEditMode = !!initialData;
+  const effectiveInitialData = initialData;
+  const isEditMode = !!editingId || !!initialData;
+  const isLoadingEdit = !!editingId && editLoading;
+  const isShowError = !!editingId && editError;
 
   const {
     control,
@@ -95,51 +113,66 @@ export function AddProductServiceModal({
   });
 
   const cost = watch("cost");
-  const markupPercent = watch("markupPercent");
-  const onlineBooking = watch("onlineBooking");
-  const allowQuantity = watch("allowQuantity");
-  const minQuantity = watch("minQuantity");
+  const markup = watch("markup");
+  const is_online_booking_enabled = watch("is_online_booking_enabled");
+  const allow_quantity_selection = watch("allow_quantity_selection");
+  const min_quantity = watch("min_quantity");
 
-  // Auto-calculate unit price from cost & markup
+  const durationOptions =
+    Array.isArray(enums?.service_duration_enum) && enums.service_duration_enum.length > 0
+      ? enums.service_duration_enum.map((e: { label: string; value: string }) => ({
+          value: String(e.value),
+          text: e.label,
+        }))
+      : FALLBACK_DURATION_OPTIONS;
+
+  const defaultServiceDuration =
+    durationOptions.find((o) => o.value === "60" || o.text === "1h")?.value ??
+    durationOptions[0]?.value ??
+    "1h";
+
+  // Auto-calculate unit_price from cost + markup
   useEffect(() => {
     const c = Number(cost) || 0;
-    const m = Number(markupPercent) || 0;
-    const computed = c + c * (m / 100);
-    setValue("unitPrice", Math.round(computed * 100) / 100);
-  }, [cost, markupPercent, setValue]);
+    const m = Number(markup) || 0;
+    setValue("unit_price", Math.round((c + m) * 100) / 100);
+  }, [cost, markup, setValue]);
 
-  // Reset form when modal opens/closes
+  // Apply API validation errors to form (keys match field names)
+  useEffect(() => {
+    if (!apiErrors || !isOpen) return;
+    Object.entries(apiErrors).forEach(([field, messages]) => {
+      const message = Array.isArray(messages) ? messages[0] : String(messages);
+      if (message) setError(field as keyof ProductServiceSettingsFormValues, { type: "server", message });
+    });
+  }, [apiErrors, isOpen, setError]);
+
+  // Reset form when modal opens/closes (effectiveInitialData from show or list, snake_case)
   useEffect(() => {
     if (!isOpen) {
       reset(DEFAULT_VALUES);
       setUploadedFiles([]);
-    } else if (initialData) {
-      reset({
-        itemType: initialData.itemType,
-        name: initialData.name,
-        description: initialData.description,
-        cost: initialData.cost,
-        markupPercent: initialData.markupPercent,
-        unitPrice: initialData.unitPrice,
-        exemptFromTax: initialData.exemptFromTax,
-        onlineBooking: initialData.onlineBooking,
-        bookServiceAs: initialData.bookServiceAs,
-        serviceDuration: initialData.serviceDuration,
-        allowQuantity: initialData.allowQuantity,
-        minQuantity: initialData.minQuantity,
-        maxQuantity: initialData.maxQuantity,
-      });
-      if (initialData.imageFile) {
-        setUploadedFiles([{
-          id: "initial",
-          url: initialData.imageFile.url,
-          name: initialData.imageFile.file.name,
-          size: initialData.imageFile.file.size,
-          file: initialData.imageFile.file,
-        }]);
+    } else if (effectiveInitialData) {
+      const { id: _id, image_file, ...formValues } = effectiveInitialData;
+      reset(formValues);
+      if (image_file) {
+        const name =
+          image_file.file?.name?.trim() ||
+          (image_file.url ? "image.jpg" : "image.jpg");
+        setUploadedFiles([
+          {
+            id: "initial",
+            url: image_file.url,
+            name,
+            size: image_file.file?.size ?? 0,
+            file: image_file.file,
+          },
+        ]);
       }
+    } else {
+      reset({ ...DEFAULT_VALUES, service_duration: defaultServiceDuration });
     }
-  }, [isOpen, reset, initialData]);
+  }, [isOpen, reset, effectiveInitialData, defaultServiceDuration]);
 
   /** Format number on blur: remove leading zeros, clamp to range, round to 2 decimals */
   const formatNumericOnBlur = (
@@ -155,10 +188,19 @@ export function AddProductServiceModal({
       : Math.round(num);
   };
 
+  /** Ensure item_type is always "product" | "service" (Syncfusion may pass object or wrong shape). */
+  const normalizeItemTypeForPayload = (raw: unknown): "product" | "service" => {
+    const v =
+      typeof raw === "object" && raw !== null && "value" in (raw as object)
+        ? (raw as { value?: string }).value
+        : raw;
+    const s = typeof v === "string" ? v.toLowerCase().trim() : "";
+    return s === "product" ? "product" : "service";
+  };
+
   const handleSave = (data: ProductServiceSettingsFormValues) => {
-    // Validate maxQuantity > minQuantity when allowQuantity is enabled
-    if (data.allowQuantity && data.maxQuantity <= data.minQuantity) {
-      setError("maxQuantity", {
+    if (data.allow_quantity_selection && data.max_quantity <= data.min_quantity) {
+      setError("max_quantity", {
         type: "manual",
         message: formatMessage({ id: "productsServices.validation.maxQuantityGreaterThanMin" }),
       });
@@ -168,24 +210,30 @@ export function AddProductServiceModal({
     const firstFile = uploadedFiles[0];
     const payload: ProductServiceSettingsPayload = {
       ...data,
+      item_type: normalizeItemTypeForPayload(data.item_type),
       imageFile: firstFile?.file
         ? { file: firstFile.file, url: firstFile.url }
         : null,
     };
     onSave(payload);
-    onClose();
   };
 
-  const itemTypeOptions = [
-    {
-      value: "product",
-      text: formatMessage({ id: "productsServices.itemTypeProduct" }),
-    },
-    {
-      value: "service",
-      text: formatMessage({ id: "productsServices.itemTypeService" }),
-    },
-  ];
+  const itemTypeOptions =
+    Array.isArray(enums?.item_type_enum) && enums.item_type_enum.length > 0
+      ? enums.item_type_enum.map((e: { label: string; value: string }) => ({
+          value: (Number(e.value) === 1 ? "product" : "service") as ItemType,
+          text: e.label,
+        }))
+      : [
+          {
+            value: "product" as ItemType,
+            text: formatMessage({ id: "productsServices.itemTypeProduct" }),
+          },
+          {
+            value: "service" as ItemType,
+            text: formatMessage({ id: "productsServices.itemTypeService" }),
+          },
+        ];
 
   const bookServiceAsOptions = [
     {
@@ -230,6 +278,15 @@ export function AddProductServiceModal({
               },
           ]}
       >
+          {isLoadingEdit ? (
+              <div className="flex items-center justify-center py-12 text-sm text-[#6B7280]">
+                  {formatMessage({ id: "loading" })}
+              </div>
+          ) : isShowError ? (
+              <div className="flex items-center justify-center py-12 text-sm text-red-600">
+                  {formatMessage({ id: "productsServices.errorLoading" })}
+              </div>
+          ) : (
           <form
               className="flex flex-col gap-4 px-[7px]"
               onSubmit={(e) => e.preventDefault()}
@@ -237,7 +294,7 @@ export function AddProductServiceModal({
               {/* Item Type Dropdown */}
               <div>
                   <Controller
-                      name="itemType"
+                      name="item_type"
                       control={control}
                       rules={{
                           required: formatMessage({
@@ -255,16 +312,22 @@ export function AddProductServiceModal({
                               })}
                               value={field.value || undefined}
                               dataSource={itemTypeOptions}
-                              error={!!errors.itemType}
+                              fields={{ text: "text", value: "value" }}
+                              error={!!errors.item_type}
                               change={(e: any) => {
-                                  field.onChange(e?.value as ItemType);
+                                  const raw = e?.value;
+                                  const value =
+                                    typeof raw === "object" && raw !== null && "value" in raw
+                                      ? (raw as { value: string }).value
+                                      : raw;
+                                  field.onChange((value ?? "") as ItemType);
                               }}
                           />
                       )}
                   />
                   <ErrorMessage
                       errors={errors}
-                      name="itemType"
+                      name="item_type"
                       render={({ message }) => (
                           <FieldErrorMessage
                               message={message}
@@ -366,10 +429,11 @@ export function AddProductServiceModal({
                   />
               </div>
 
-              {/* Image Upload - single image */}
+              {/* Image Upload */}
               <FileUpload
                   title={formatMessage({ id: "productsServices.uploadImage" })}
                   maxFiles={1}
+                  maxFileSize={2 * 1024 * 1024}
                   allowedTypes={["image"]}
                   value={uploadedFiles}
                   onChange={setUploadedFiles}
@@ -421,48 +485,52 @@ export function AddProductServiceModal({
                               />
                           )}
                       />
-                      {/* Markup */}
+                      {/* Markup (%) - form stores absolute markup; display as percentage */}
                       <Controller
-                          name="markupPercent"
+                          name="markup"
                           control={control}
-                          render={({ field }) => (
-                              <SyncfusionInput
-                                  id="ps-markup"
-                                  type="number"
-                                  label={formatMessage({
-                                      id: "productsServices.markupPercent",
-                                  })}
-                                  value={
-                                      field.value === 0
-                                          ? "0"
-                                          : String(field.value)
-                                  }
-                                  change={(e: { value?: string }) => {
-                                      const v = (e as { value?: string })
-                                          ?.value;
-                                      field.onChange(
-                                          v === "" || v == null ? 0 : Number(v),
-                                      );
-                                  }}
-                                  htmlAttributes={{
-                                      min: "0",
-                                      max: "9999",
-                                      step: "0.01",
-                                      onBlur: () => {
-                                          field.onChange(
-                                              formatNumericOnBlur(field.value, {
-                                                  max: 9999,
-                                                  min: 0,
-                                              }),
-                                          );
-                                      },
-                                  }}
-                              />
-                          )}
+                          render={({ field }) => {
+                              const c = Number(cost) || 0;
+                              const displayPct = c !== 0 ? (Number(field.value) / c) * 100 : 0;
+                              return (
+                                  <SyncfusionInput
+                                      id="ps-markup"
+                                      type="number"
+                                      label={formatMessage({
+                                          id: "productsServices.markupPercent",
+                                      })}
+                                      value={
+                                          displayPct === 0
+                                              ? "0"
+                                              : String(Math.round(displayPct * 100) / 100)
+                                      }
+                                      change={(e: { value?: string }) => {
+                                          const v = (e as { value?: string })?.value;
+                                          const pct = v === "" || v == null ? 0 : Number(v);
+                                          const absMarkup = c * (pct / 100);
+                                          field.onChange(Math.round(absMarkup * 100) / 100);
+                                      }}
+                                      htmlAttributes={{
+                                          min: "-9999",
+                                          max: "9999",
+                                          step: "0.01",
+                                          onBlur: () => {
+                                              const c2 = Number(cost) || 0;
+                                              field.onChange(
+                                                  formatNumericOnBlur(field.value, {
+                                                      max: 9999,
+                                                      min: -9999,
+                                                  }),
+                                              );
+                                          },
+                                      }}
+                                  />
+                              );
+                          }}
                       />
                       {/* Unit Price */}
                       <Controller
-                          name="unitPrice"
+                          name="unit_price"
                           control={control}
                           render={({ field }) => (
                               <SyncfusionInput
@@ -504,7 +572,7 @@ export function AddProductServiceModal({
 
               {/* Exempt from Tax */}
               <Controller
-                  name="exemptFromTax"
+                  name="is_exempt_from_tax"
                   control={control}
                   render={({ field }) => (
                       <SyncfusionCheckbox
@@ -524,7 +592,7 @@ export function AddProductServiceModal({
               <div>
                   <div className="flex items-center gap-3">
                       <Controller
-                          name="onlineBooking"
+                          name="is_online_booking_enabled"
                           control={control}
                           render={({ field }) => (
                               <SwitchComponent
@@ -556,11 +624,11 @@ export function AddProductServiceModal({
               </div>
 
               {/* Online Booking Settings - visible only when toggle is ON */}
-              {onlineBooking && (
+              {is_online_booking_enabled && (
                   <div className="flex flex-col gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
                       {/* Book service as */}
                       <Controller
-                          name="bookServiceAs"
+                          name="booking_type"
                           control={control}
                           render={({ field }) => (
                               <SyncfusionSelect
@@ -571,14 +639,22 @@ export function AddProductServiceModal({
                                   placeholder=""
                                   value={field.value || undefined}
                                   dataSource={bookServiceAsOptions}
-                                  change={(e: any) => field.onChange(e?.value)}
+                                  fields={{ text: "text", value: "value" }}
+                                  change={(e: any) => {
+                                      const raw = e?.value;
+                                      const v =
+                                        typeof raw === "object" && raw !== null && "value" in raw
+                                          ? (raw as { value: string }).value
+                                          : raw;
+                                      field.onChange(v ?? "job");
+                                  }}
                               />
                           )}
                       />
 
                       {/* Service duration */}
                       <Controller
-                          name="serviceDuration"
+                          name="service_duration"
                           control={control}
                           render={({ field }) => (
                               <SyncfusionSelect
@@ -588,8 +664,17 @@ export function AddProductServiceModal({
                                   })}
                                   placeholder=""
                                   value={field.value || undefined}
-                                  dataSource={DURATION_OPTIONS}
-                                  change={(e: any) => field.onChange(e?.value)}
+                                  dataSource={durationOptions}
+                                  fields={{ text: "text", value: "value" }}
+                                  change={(e: any) => {
+                                      const raw = e?.value;
+                                      const v =
+                                        typeof raw === "object" && raw !== null && "value" in raw
+                                          ? (raw as { value: string }).value
+                                          : raw;
+                                      const fallback = durationOptions[0]?.value ?? "1h";
+                                      field.onChange(v ?? fallback);
+                                  }}
                               />
                           )}
                       />
@@ -597,7 +682,7 @@ export function AddProductServiceModal({
                       {/* Allow customer to select quantity */}
                       <div>
                           <Controller
-                              name="allowQuantity"
+                              name="allow_quantity_selection"
                               control={control}
                               render={({ field }) => (
                                   <SyncfusionCheckbox
@@ -612,7 +697,7 @@ export function AddProductServiceModal({
                                   />
                               )}
                           />
-                          {allowQuantity && (
+                          {allow_quantity_selection && (
                               <p className="mt-1 text-xs text-[var(--color-text-muted)]">
                                   {formatMessage({
                                       id: "productsServices.allowQuantityDescription",
@@ -621,12 +706,12 @@ export function AddProductServiceModal({
                           )}
                       </div>
 
-                      {/* Min/Max Quantity - visible only when allowQuantity is ON */}
-                      {allowQuantity && (
+                      {/* Min/Max Quantity - visible only when allow_quantity_selection is ON */}
+                      {allow_quantity_selection && (
                           <div className="grid grid-cols-2 gap-3">
                               <div>
                                   <Controller
-                                      name="minQuantity"
+                                      name="min_quantity"
                                       control={control}
                                       rules={{
                                           required: formatMessage({
@@ -647,7 +732,7 @@ export function AddProductServiceModal({
                                                   id: "productsServices.minQuantity",
                                               })}
                                               value={String(field.value)}
-                                              error={!!errors.minQuantity}
+                                              error={!!errors.min_quantity}
                                               change={(e: {
                                                   value?: string;
                                               }) => {
@@ -666,7 +751,7 @@ export function AddProductServiceModal({
                                                   min: String(
                                                       Math.max(
                                                           1,
-                                                          Number(minQuantity) ||
+                                                          Number(min_quantity) ||
                                                               1,
                                                       ),
                                                   ),
@@ -690,7 +775,7 @@ export function AddProductServiceModal({
                                   />
                                   <ErrorMessage
                                       errors={errors}
-                                      name="minQuantity"
+                                      name="min_quantity"
                                       render={({ message }) => (
                                           <FieldErrorMessage
                                               message={message}
@@ -701,7 +786,7 @@ export function AddProductServiceModal({
                               </div>
                               <div>
                                   <Controller
-                                      name="maxQuantity"
+                                      name="max_quantity"
                                       control={control}
                                       rules={{
                                           required: formatMessage({
@@ -714,7 +799,7 @@ export function AddProductServiceModal({
                                               }),
                                           },
                                           validate: (val) => {
-                                              if (val <= minQuantity) {
+                                              if (val <= min_quantity) {
                                                   return formatMessage({
                                                       id: "productsServices.validation.maxQuantityGreaterThanMin",
                                                   });
@@ -730,7 +815,7 @@ export function AddProductServiceModal({
                                                   id: "productsServices.maxQuantity",
                                               })}
                                               value={String(field.value)}
-                                              error={!!errors.maxQuantity}
+                                              error={!!errors.max_quantity}
                                               change={(e: {
                                                   value?: string;
                                               }) => {
@@ -745,9 +830,9 @@ export function AddProductServiceModal({
                                                             );
                                                   field.onChange(num);
                                                   // Clear error when user types a valid value
-                                                  if (num > minQuantity) {
+                                                  if (num > min_quantity) {
                                                       clearErrors(
-                                                          "maxQuantity",
+                                                          "max_quantity",
                                                       );
                                                   }
                                               }}
@@ -768,10 +853,10 @@ export function AddProductServiceModal({
                                                       field.onChange(formatted);
                                                       if (
                                                           formatted <=
-                                                          minQuantity
+                                                          min_quantity
                                                       ) {
                                                           setError(
-                                                              "maxQuantity",
+                                                              "max_quantity",
                                                               {
                                                                   type: "manual",
                                                                   message:
@@ -790,7 +875,7 @@ export function AddProductServiceModal({
                                   />
                                   <ErrorMessage
                                       errors={errors}
-                                      name="maxQuantity"
+                                      name="max_quantity"
                                       render={({ message }) => (
                                           <FieldErrorMessage
                                               message={message}
@@ -804,6 +889,7 @@ export function AddProductServiceModal({
                   </div>
               )}
           </form>
+          )}
       </Modal>
   );
 }

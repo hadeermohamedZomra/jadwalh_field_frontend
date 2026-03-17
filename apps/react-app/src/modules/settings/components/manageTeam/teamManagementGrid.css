@@ -4,6 +4,7 @@
 
 .team-management-grid .e-gridheader {
     border-bottom: none !important;
+    padding-right: 0 !important;
 }
 
 .team-management-grid .e-gridheader .e-headercelldiv {
