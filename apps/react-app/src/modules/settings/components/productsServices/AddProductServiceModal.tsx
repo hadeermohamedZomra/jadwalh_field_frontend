@@ -127,7 +127,7 @@ export function AddProductServiceModal({
       : FALLBACK_DURATION_OPTIONS;
 
   const defaultServiceDuration =
-    durationOptions.find((o) => o.value === "60" || o.text === "1h")?.value ??
+    durationOptions.find((o: any) => o.value === "60" || o.text === "1h")?.value ??
     durationOptions[0]?.value ??
     "1h";
 
