@@ -5,7 +5,7 @@ import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
-const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/client/users`;
+const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/member/users`;
 
 export const teamService = {
   async getTeamMembers(params?: { page?: number; limit?: number; search?: string }) {

@@ -60,7 +60,7 @@ export function AssessmentCompletedModal({
             className="flex items-center gap-3 px-6 py-4 text-sm text-foreground hover:bg-[#F9FAFB] transition-colors bg-transparent border-none cursor-pointer text-start"
           >
             <HiOutlineArchiveBox className="w-5 h-5 text-[#6B7280] shrink-0" />
-            {intl.formatMessage({ id: "requests.details.archive" })}
+            {intl.formatMessage({ id: "requests.details.schedule.archiveAssesment" })}
           </button>
 
           <div className="border-t border-[#E5E7EB] mx-6" />

@@ -14,6 +14,7 @@ export interface Note {
   authorAvatar?: string;
   createdAt: string;
   content: string;
+  attachments?: NoteImage[];
   images?: NoteImage[];
   linkTo?: string[];
 }

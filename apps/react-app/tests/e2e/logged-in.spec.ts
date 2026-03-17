@@ -3,10 +3,10 @@ import { test } from './fixtures/auth'
 
 test.describe('Logged-in app', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
-    await page.route('**/system/client/enums', (route) => {
+    await page.route('**/system/member/enums', (route) => {
       route.fulfill({ status: 200, body: JSON.stringify({ data: { enums: {} } }) })
     })
-    await page.route('**/*/client/profile', (route) => {
+    await page.route('**/*/member/profile', (route) => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({

@@ -17,15 +17,16 @@ import type {
   ServiceRequestsListResponse,
   ServiceRequestViewApi,
   ApiResponse,
+  NoteApi,
 } from "./types";
 import type { Request, RequestDetail } from "@/modules/requests/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
-import type { Note, NoteFormData } from "@/modules/requests/components/note/types";
+import type { Note } from "@/modules/requests/components/note/types";
 import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
 
 const serviceRequestsUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/service-requests`;
+  `${getApiBase()}/${getAuthTenant()}/member/service-requests`;
 
 /** Payload for creating a service request (POST) */
 export interface CreateServiceRequestPayload {
@@ -113,6 +114,23 @@ function mapApiToRequest(item: ServiceRequestApi): Request {
   };
 }
 
+function mapNoteApiToNote(n: NoteApi): Note {
+  return {
+    id: String(n.id),
+    authorFirstName: n.created_by?.first_name ?? "",
+    authorLastName: n.created_by?.last_name ?? "",
+    authorAvatar: n.created_by?.image_url ?? undefined,
+    createdAt: n.created_at,
+    content: n.details,
+    attachments: n.images?.map((img) => ({
+      id: String(img.id ?? ""),
+      url: img.url ?? "",
+      name: img.name ?? "",
+      size: img.size,
+    })),
+  };
+}
+
 function formatDateTime(date: string, time: string): string {
   const d = new Date(`${date}T${time}`);
   if (isNaN(d.getTime())) return `${date} ${time}`;
@@ -145,7 +163,8 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
             item.assessments.start_date,
             item.assessments.start_time,
           ),
-          isCompleted: false,
+          isCompleted: item.status_key === 2,
+          isArchived: item.status_key === 1,
           teamMembers: item.assessments.user_ids.map((uid) => ({
             id: String(uid),
             name: `Team Member ${uid}`,
@@ -190,6 +209,7 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
       name: a.name,
     })),
     scheduleAssessments,
+    notes: (item.notes ?? []).map(mapNoteApiToNote),
   };
 }
 
@@ -257,6 +277,10 @@ export const requestService = {
     return data;
   },
 
+  async deleteServiceRequest(requestId: string): Promise<void> {
+    await instance.delete(`${serviceRequestsUrl()}/${requestId}`);
+  },
+
   /**
    * Get paginated service requests.
    * GET {{url}}/:tenant/client/service-requests?page=1
@@ -318,16 +342,27 @@ export const requestService = {
   //   return data;
   // },
 
-
-  async addNote(id: string | number, details: string, images: File[], onUploadProgress?: (percent: number) => void) {
+  async addNote(
+    id: string | number,
+    details: string,
+    images: File[],
+    onUploadProgress?: (percent: number) => void,
+  ) {
     const formData = new FormData();
     formData.append("details", details);
     images.forEach((file, i) => formData.append(`images[${i}]`, file));
-    const { data } = await instance.post(`${serviceRequestsUrl()}/${id}/notes`, formData, {
-      onUploadProgress: onUploadProgress
-        ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
-        : undefined,
-    });
+    const { data } = await instance.post(
+      `${serviceRequestsUrl()}/${id}/notes`,
+      formData,
+      {
+        onUploadProgress: onUploadProgress
+          ? (e) => {
+              if (e.total)
+                onUploadProgress(Math.round((e.loaded * 100) / e.total));
+            }
+          : undefined,
+      },
+    );
     return data;
   },
   async showNote(
@@ -354,22 +389,33 @@ export const requestService = {
       formData.append("_method", "PUT");
       formData.append("details", details);
       newImages.forEach((file, i) => formData.append(`images[${i}]`, file));
-      deleteImageIds.forEach((id, i) => formData.append(`delete_images[${i}]`, id));
+      deleteImageIds.forEach((id, i) =>
+        formData.append(`delete_images[${i}]`, id),
+      );
       if (linkTo) {
         linkTo.forEach((link, i) => formData.append(`link_to[${i}]`, link));
       }
-      const { data } = await instance.post(`${serviceRequestsUrl()}/${id}/notes/${noteId}`, formData, {
-        onUploadProgress: onUploadProgress
-          ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
-          : undefined,
-      });
+      const { data } = await instance.post(
+        `${serviceRequestsUrl()}/${id}/notes/${noteId}`,
+        formData,
+        {
+          onUploadProgress: onUploadProgress
+            ? (e) => {
+                if (e.total)
+                  onUploadProgress(Math.round((e.loaded * 100) / e.total));
+              }
+            : undefined,
+        },
+      );
       return data;
     } else {
-      const { data } = await instance.put(`${serviceRequestsUrl()}/${id}/notes/${noteId}`, { details });
+      const { data } = await instance.put(
+        `${serviceRequestsUrl()}/${id}/notes/${noteId}`,
+        { details },
+      );
       return data;
     }
   },
-
 
   async deleteNote(
     id: string | number,
@@ -439,6 +485,22 @@ export function useUpdateRequestStatus() {
   });
 }
 
+export function useDeleteServiceRequest(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId }: { requestId: string }) =>
+      requestService.deleteServiceRequest(requestId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
 export function useUpdateServiceRequest() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -461,32 +523,43 @@ export function useUpdateServiceRequest() {
   });
 }
 
-export function useGetNoteData(id: string | number | undefined) {
-  return useQuery<{ data: Note}>({
-    queryKey: ["service-request-notes", id],
-    queryFn: () => requestService.getNoteData(id!),
-    enabled: !!id,
-    retry: false,
-  });
-}
-
-export function useAddNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useAddNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, details, images, onUploadProgress }: { id: string | number; details: string; images: File[]; onUploadProgress?: (p: number) => void }) =>
-      requestService.addNote(id, details, images, onUploadProgress),
+    mutationFn: ({
+      id,
+      details,
+      images,
+      onUploadProgress,
+    }: {
+      id: string | number;
+      details: string;
+      images: File[];
+      onUploadProgress?: (p: number) => void;
+    }) => requestService.addNote(id, details, images, onUploadProgress),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["service-request-notes", variables.id] });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-notes", variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(variables.id)],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useEditNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useEditNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
@@ -507,10 +580,24 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
       deleteImageIds: string[];
       onUploadProgress?: (p: number) => void;
       linkTo?: string[];
-    }) => requestService.editNote(id, noteId, details, newImages, deleteImageIds, onUploadProgress, linkTo ?? []),
+    }) =>
+      requestService.editNote(
+        id,
+        noteId,
+        details,
+        newImages,
+        deleteImageIds,
+        onUploadProgress,
+        linkTo ?? [],
+      ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["service-request-notes", variables.id] });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-notes", variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(variables.id)],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -520,6 +607,7 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
 export function useDeleteNote(
   id: string | number | undefined,
   onError?: (error: any) => void,
+  onSuccess?: () => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -529,15 +617,29 @@ export function useDeleteNote(
       queryClient.invalidateQueries({
         queryKey: ["service-request-notes", String(id)],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(id)],
+      });
+      onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useShowNote(id: string | number | undefined, noteId: string | number | undefined) {
+export function useShowNote(
+  id: string | number | undefined,
+  noteId: string | number | undefined,
+) {
   return useQuery({
-    queryKey: ["service-request-note", id],
-    queryFn: () => requestService.showNote(id!, noteId!),
+    queryKey: ["service-request-note", id, noteId],
+    queryFn: async () => {
+      const res = await requestService.showNote(id!, noteId!);
+      const raw =
+        res && typeof res === "object" && "data" in res
+          ? (res as unknown as { data: NoteApi }).data
+          : (res as unknown as NoteApi);
+      return mapNoteApiToNote(raw);
+    },
     enabled: !!id && !!noteId,
     retry: false,
   });

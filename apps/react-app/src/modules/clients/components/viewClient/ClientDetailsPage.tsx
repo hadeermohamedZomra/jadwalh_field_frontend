@@ -36,7 +36,7 @@ import { Navigate } from "react-router-dom";
 import { ClientInfoCard } from "./ClientInfoCard";
 import { ClientTabs } from "./ClientTabs";
 import { ContactsPanel } from "./ContactsPanel";
-import { NotesPanel } from "./note/NotesPanel";
+import { NotesPanel } from "../../../requests/components/note/NotesPanel";
 import { AddContactModal } from "../addContact/AddContact";
 import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
 
@@ -272,7 +272,11 @@ export function ClientDetailsPage() {
               onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
             />
             {numericClientId && (
-              <NotesPanel notes={notes} clientId={numericClientId} />
+              <NotesPanel
+                moduleInfo={{ moduleId: Number(numericClientId), module: 1 }}
+                notes={notes}
+                isInAddView={false}
+              />
             )}
             <p className="text-xs text-[#6B7280] text-center">
               {intl.formatMessage(
@@ -294,10 +298,7 @@ export function ClientDetailsPage() {
       <AddContactModal
         isOpen={isAddContactOpen}
         onClose={() => {
-          if (
-            editingContactId != null &&
-            numericClientId != null
-          ) {
+          if (editingContactId != null && numericClientId != null) {
             queryClient.invalidateQueries({
               queryKey: [
                 "clients",

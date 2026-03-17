@@ -13,14 +13,14 @@ function getAuthApiBase(): string {
 
 export const globalService = {
   async getTimezones(): Promise<Timezone[]> {
-    const url = `${getAuthApiBase()}/system/client/timezones`;
+    const url = `${getAuthApiBase()}/system/member/timezones`;
     const { data } = await instance.get<Timezone[] | { data: Timezone[] }>(url);
     return Array.isArray(data) ? data : (data?.data ?? []);
   },
 
-  /** GET {{url}}/system/client/enums */
+  /** GET {{url}}/system/member/enums */
   getEnums: async () => {
-    const url = `${getAuthApiBase()}/system/client/enums`;
+    const url = `${getAuthApiBase()}/system/member/enums`;
     const { data } = await instance.get<{ data: { enums: any } }>(url);
     return data.data;
   },

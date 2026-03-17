@@ -53,21 +53,21 @@ export const authService = {
   /** Send or resend OTP for email login - POST {{url}}/:connection/client/send or .../resend */
   async signIn(type: 'send' | 'resend', data: SignInInputs): Promise<{ message?: string }> {
     const path = type === 'resend' ? 'resend' : 'send'
-    const url = `${getAuthApiBase()}/system/client/${path}`
+    const url = `${getAuthApiBase()}/system/member/${path}`
     const { data: res } = await instance.post<{ message?: string }>(url, { email: data.email })
     return res
   },
 
   /** Register with email (creates user, sends OTP) - POST {{url}}/:connection/client/signup */
   async signUp(data: SignupPayload): Promise<{ message?: string }> {
-    const url = `${getAuthApiBase()}/system/client/signup`
+    const url = `${getAuthApiBase()}/system/member/signup`
     const { data: res } = await instance.post<{ message?: string }>(url, data)
     return res
   },
 
   /** Verify OTP and get token - POST {{url}}/:connection/client/verify */
   async verifyOtp(data: VerifyOtpInputs): Promise<AuthResponse> {
-    const url = `${getAuthApiBase()}/system/client/verify`
+    const url = `${getAuthApiBase()}/system/member/verify`
     const { data: res } = await instance.post<AuthResponse>(url, {
       email: data.email,
       code: data.otp,
@@ -80,7 +80,7 @@ export const authService = {
 
   /** Register via Google OAuth - POST {{url}}/:connection/client/signup-by-google */
   async registerWithGoogle(data: GoogleAuthInputs): Promise<AuthResponse> {
-    const url = `${getAuthApiBase()}/system/client/signup-by-google`
+    const url = `${getAuthApiBase()}/system/member/signup-by-google`
     const { data: res } = await instance.post<AuthResponse>(url, data)
     if (res.token) setAuthToken(res.token)
     const tenant = res.user?.tenants?.[0]?.tenant
@@ -90,7 +90,7 @@ export const authService = {
 
   /** Login via Google OAuth - POST {{url}}/:connection/client/login-by-google */
   async loginWithGoogle(data: GoogleLoginInputs): Promise<AuthResponse> {
-    const url = `${getAuthApiBase()}/system/client/login-by-google`
+    const url = `${getAuthApiBase()}/system/member/login-by-google`
     const { data: res } = await instance.post<AuthResponse>(url, data)
     if (res.token) setAuthToken(res.token)
     const tenant = res.user?.tenants?.[0]?.tenant
@@ -100,7 +100,7 @@ export const authService = {
 
   /** Accept invitation - POST {{url}}/:tenant/client/users/accept-invitation */
   async acceptInvitation(tenant: string, data: AcceptInvitationPayload): Promise<AuthResponse> {
-    const url = `${getAuthApiBase()}/${tenant}/client/users/accept-invitation`
+    const url = `${getAuthApiBase()}/${tenant}/member/users/accept-invitation`
     const { data: res } = await instance.post<AuthResponse>(url, data)
     if (res.token) setAuthToken(res.token)
     if (tenant) setAuthTenant(tenant)
@@ -117,16 +117,16 @@ export const authService = {
     return data
   },
 
-  /** Get industries for step 3 dropdown - GET {{url}}/system/client/industries. Returns array as-is (e.g. Arabic names). */
+  /** Get industries for step 3 dropdown - GET {{url}}/system/member/industries. Returns array as-is (e.g. Arabic names). */
   async getIndustries(): Promise<Industry[]> {
-    const url = `${getAuthApiBase()}/system/client/industries`
+    const url = `${getAuthApiBase()}/system/member/industries`
     const { data } = await instance.get<Industry[] | { data: Industry[] }>(url)
     return Array.isArray(data) ? data : data?.data ?? []
   },
 
-  /** Get countries for phone code dropdown - GET {{url}}/system/client/countries. Same pattern as industries. */
+  /** Get countries for phone code dropdown - GET {{url}}/system/member/countries. Same pattern as industries. */
   async getCountries(): Promise<Country[]> {
-    const url = `${getAuthApiBase()}/system/client/countries`
+    const url = `${getAuthApiBase()}/system/member/countries`
     const { data } = await instance.get<Country[] | { data: Country[] }>(url)
     return Array.isArray(data) ? data : data?.data ?? []
   },
@@ -140,7 +140,7 @@ export const authService = {
     if (!tenant) {
       throw new Error('No tenant found. Complete verify OTP first.')
     }
-    const url = `${getAuthApiBase()}/${tenant}/client/business-profile`
+    const url = `${getAuthApiBase()}/${tenant}/member/business-profile`
     const { data } = await instance.post<{ data?: unknown }>(url, payload)
     return data
   },
@@ -154,7 +154,7 @@ export const authService = {
     if (!tenant) {
       throw new Error('No tenant found. Complete verify OTP first.')
     }
-    const url = `${getAuthApiBase()}/${tenant}/client/workspace-status`
+    const url = `${getAuthApiBase()}/${tenant}/member/workspace-status`
     const { data } = await instance.get<{ is_ready: boolean }>(url)
     return data
   },
@@ -172,7 +172,7 @@ export const authService = {
     if (!tenant) {
       throw new Error('No tenant found. Complete verify OTP first.')
     }
-    const url = `${getAuthApiBase()}/${tenant}/client/provisioning-status`
+    const url = `${getAuthApiBase()}/${tenant}/member/provisioning-status`
     const { data } = await instance.get<{
       provisioning_status: number
       provisioning_failed_reason: string | null

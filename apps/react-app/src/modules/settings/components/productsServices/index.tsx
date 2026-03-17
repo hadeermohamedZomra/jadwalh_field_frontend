@@ -42,7 +42,7 @@ export default function ProductsServicesTab() {
   const { formatMessage, locale } = useIntl();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const isRTL = locale === "ar";
-  const containerWidthClass = isMobile ? "w-full" : "w-[760px] max-w-[760px]";
+  const containerWidthClass = isMobile ? "w-full" : "w-[630px] max-w-[630px]";
   const [searchQuery, setSearchQuery] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -175,9 +175,6 @@ export default function ProductsServicesTab() {
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
-            width: "106px",
-            minWidth: "106px",
-            maxWidth: "106px",
           }}
         >
           <FiPlus size={16} />

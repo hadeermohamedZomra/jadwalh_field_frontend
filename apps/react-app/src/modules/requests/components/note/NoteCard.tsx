@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
-import type { Note } from "./types";
+import type { Note, NoteImage } from "./types";
 import { ImageLightbox } from "./ImageLightbox";
 
 export interface NoteCardProps {
@@ -38,6 +38,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
     minute: "2-digit",
   });
   const showActions = onEdit != null || onDelete != null;
+  const displayImages: NoteImage[] = note.attachments ?? (note as { images?: NoteImage[] }).images ?? [];
 
   return (
     <div className="px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -113,9 +114,9 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </button>
       )}
 
-      {note.images && note.images.length > 0 && (
+      {displayImages.length > 0 && (
         <div className="flex gap-2 mt-3 flex-wrap">
-          {note.images.map((img, i) => (
+          {displayImages.map((img, i) => (
             <button
               key={img.id}
               type="button"
@@ -132,9 +133,9 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </div>
       )}
 
-      {lightboxIndex !== null && note.images && (
+      {lightboxIndex !== null && displayImages.length > 0 && (
         <ImageLightbox
-          images={note.images}
+          images={displayImages}
           index={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
           onChange={setLightboxIndex}

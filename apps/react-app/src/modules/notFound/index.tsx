@@ -1,16 +1,25 @@
-import { Link } from 'react-router-dom'
-import { useIntl } from 'react-intl'
+import { Link } from "react-router-dom";
+import { useIntl } from "react-intl";
+import { TbError404 } from "react-icons/tb";
 
 function NotFound() {
-  const intl = useIntl()
+  const intl = useIntl();
 
   return (
-    <div className="container">
-      <h1>404 - {intl.formatMessage({ id: 'page.notFound' })}</h1>
-      <p>The page you're looking for doesn't exist.</p>
-      <Link to="/">Go back to {intl.formatMessage({ id: 'nav.home' })}</Link>
+    <div className="container flex flex-col items-center justify-center h-screen">
+      <TbError404 className="w-50 h-50" />
+      <h1 className="flex items-center gap-2">
+        {intl.formatMessage({ id: "notFound.title" })}
+      </h1>
+      <p>{intl.formatMessage({ id: "notFound.description" })}</p>
+      <Link to="/">
+        {intl.formatMessage({ id: "notFound.goBackTo" })}{" "}
+        <span className="text-blue-500 hover:underline cursor-pointer">
+          {intl.formatMessage({ id: "nav.home" })}
+        </span>
+      </Link>
     </div>
-  )
+  );
 }
 
-export default NotFound
+export default NotFound;

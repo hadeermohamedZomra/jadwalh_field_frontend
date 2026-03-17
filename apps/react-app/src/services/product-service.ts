@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { ProductServiceCreateRequest, ProductServiceApi } from "./types";
+import type {  ProductServiceApi } from "./types";
 import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
 import {
   payloadToApiBody,
@@ -29,7 +29,7 @@ function getResponseMessage(data: unknown): string | undefined {
 }
 
 const productsAndServicesUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/products-and-services`;
+  `${getApiBase()}/${getAuthTenant()}/member/products-and-services`;
 
 const productsAndServicesItemUrl = (id: number) =>
   `${productsAndServicesUrl()}/${id}`;

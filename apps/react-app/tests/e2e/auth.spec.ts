@@ -18,7 +18,7 @@ test.describe('Auth', () => {
   test('email login flow: login options -> email -> verify-email (mocked send)', async ({
     page,
   }) => {
-    await page.route('**/system/client/send', (route) => {
+    await page.route('**/system/member/send', (route) => {
       route.fulfill({ status: 200, body: JSON.stringify({ message: 'ok' }) })
     })
 
@@ -35,10 +35,10 @@ test.describe('Auth', () => {
   })
 
   test('verify OTP step with mocked verify API redirects to home', async ({ page }) => {
-    await page.route('**/system/client/send', (route) => {
+    await page.route('**/system/member/send', (route) => {
       route.fulfill({ status: 200, body: JSON.stringify({ message: 'ok' }) })
     })
-    await page.route('**/system/client/verify', (route) => {
+    await page.route('**/system/member/verify', (route) => {
       route.fulfill({
         status: 200,
         body: JSON.stringify({

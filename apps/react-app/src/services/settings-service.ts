@@ -12,13 +12,13 @@ import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
 
 const companyProfileUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/settings/show`;
+  `${getApiBase()}/${getAuthTenant()}/member/settings/show`;
 
 const businessHoursUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/settings/business-hours`;
+  `${getApiBase()}/${getAuthTenant()}/member/settings/business-hours`;
 
 const updateCompanyProfileUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/settings/update`;
+  `${getApiBase()}/${getAuthTenant()}/member/settings/update`;
 
 export const settingsService = {
   async getCompanyDetails(): Promise<CompanyDetailsApiResponse> {
@@ -56,7 +56,7 @@ export const settingsService = {
   /** Validate short address against العنوان الوطني (National Address) */
   async validateShortAddress(address: string): Promise<{ valid: boolean }> {
     const { data } = await instance.post<{ valid: boolean }>(
-      `${getApiBase()}/${getAuthTenant()}/client/settings/validate-short-address`,
+      `${getApiBase()}/${getAuthTenant()}/member/settings/validate-short-address`,
       { short_address: address },
     );
     return data ?? { valid: false };

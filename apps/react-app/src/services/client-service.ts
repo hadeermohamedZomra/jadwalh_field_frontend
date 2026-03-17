@@ -21,13 +21,14 @@ import type {
   ProfileDataApi,
   PropertyAddressDetailApi,
   PropertyAddressesListResponse,
+  Note,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
 
-const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`;
-const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client`;
+const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
+const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
 const leadSourcesUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/lead-source`;
+  `${getApiBase()}/${getAuthTenant()}/member/lead-source`;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
   { id: -1, name: "Existing client" },
@@ -160,48 +161,67 @@ export const clientService = {
     return data;
   },
 
+  async getNoteData(noteId: number) {
+    const { data } = await instance.get<{ data: Note }>(
+      `${clientUrl()}/notes/${noteId}`,
+    );
+    return data.data;
+  },
+
   async addNote(
-    clientId: number,
+    moduleId: number,
+    module: number,
     details: string,
     images: File[],
     onUploadProgress?: (percent: number) => void,
+    linkTo?: string[],
   ) {
     const formData = new FormData();
     formData.append("details", details);
-    images.forEach((file, i) => formData.append(`images[${i}]`, file));
-    const { data } = await instance.post(
-      `${clientsUrl()}/${clientId}/notes`,
-      formData,
-      {
-        onUploadProgress: onUploadProgress
-          ? (e) => {
-              if (e.total)
-                onUploadProgress(Math.round((e.loaded * 100) / e.total));
-            }
-          : undefined,
-      },
-    );
+    formData.append("module_id", moduleId.toString());
+    formData.append("module", module.toString());
+    if (linkTo) {
+      linkTo.forEach((link, i) => formData.append(`link_to[${i}]`, link));
+    }
+    images.forEach((file, i) => formData.append(`attachments[${i}]`, file));
+    const { data } = await instance.post(`${clientUrl()}/notes`, formData, {
+      onUploadProgress: onUploadProgress
+        ? (e) => {
+            if (e.total)
+              onUploadProgress(Math.round((e.loaded * 100) / e.total));
+          }
+        : undefined,
+    });
     return data;
   },
 
   async editNote(
-    clientId: number,
+    moduleId: number,
+    module: number,
     noteId: number,
     details: string,
     newImages: File[],
     deleteImageIds: string[],
     onUploadProgress?: (percent: number) => void,
+    linkTo?: string[],
   ) {
     if (newImages.length > 0 || deleteImageIds.length > 0) {
       const formData = new FormData();
       formData.append("_method", "PUT");
       formData.append("details", details);
-      newImages.forEach((file, i) => formData.append(`images[${i}]`, file));
+      formData.append("module_id", moduleId.toString());
+      formData.append("module", module.toString());
+      if (linkTo) {
+        linkTo.forEach((link, i) => formData.append(`link_to[${i}]`, link));
+      }
+      newImages.forEach((file, i) =>
+        formData.append(`attachments[${i}]`, file),
+      );
       deleteImageIds.forEach((id, i) =>
-        formData.append(`delete_images[${i}]`, id),
+        formData.append(`delete_attachments[${i}]`, id),
       );
       const { data } = await instance.post(
-        `${clientsUrl()}/${clientId}/notes/${noteId}`,
+        `${clientsUrl()}/notes/${noteId}`,
         formData,
         {
           onUploadProgress: onUploadProgress
@@ -214,18 +234,16 @@ export const clientService = {
       );
       return data;
     } else {
-      const { data } = await instance.put(
-        `${clientsUrl()}/${clientId}/notes/${noteId}`,
-        { details },
-      );
+      const { data } = await instance.put(`${clientUrl()}/notes/${noteId}`, {
+        details,
+        link_to: linkTo,
+      });
       return data;
     }
   },
 
-  async deleteNote(clientId: number, noteId: number) {
-    const { data } = await instance.delete(
-      `${clientsUrl()}/${clientId}/notes/${noteId}`,
-    );
+  async deleteNote(noteId: number) {
+    const { data } = await instance.delete(`${clientUrl()}/notes/${noteId}`);
     return data;
   },
 
@@ -675,6 +693,14 @@ export function useUpdateClientTags(
   });
 }
 
+export function useGetNoteData(noteId: number) {
+  return useQuery({
+    queryKey: ["notes", noteId],
+    queryFn: () => clientService.getNoteData(noteId),
+    enabled: !!noteId && !!getAuthTenant(),
+  });
+}
+
 export function useAddNote(
   onError?: (error: any) => void,
   onSuccess?: () => void,
@@ -684,21 +710,39 @@ export function useAddNote(
 
   return useMutation({
     mutationFn: ({
-      clientId,
+      moduleId,
+      module,
       details,
-      images,
+      attachments,
       onUploadProgress,
+      linkTo,
     }: {
-      clientId: number;
+      moduleId: number;
+      module: number;
       details: string;
-      images: File[];
+      attachments: File[];
       onUploadProgress?: (p: number) => void;
-    }) => clientService.addNote(clientId, details, images, onUploadProgress),
+      linkTo?: string[];
+    }) =>
+      clientService.addNote(
+        moduleId,
+        module,
+        details,
+        attachments,
+        onUploadProgress,
+        linkTo,
+      ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.clientId],
-      });
+      if (variables.module === 1) {
+        queryClient.invalidateQueries({
+          queryKey: ["clients", "view", variables.moduleId],
+        });
+      } else if (variables.module === 2) {
+        queryClient.invalidateQueries({
+          queryKey: ["service-request-details", variables.moduleId],
+        });
+      }
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -714,33 +758,45 @@ export function useEditNote(
 
   return useMutation({
     mutationFn: ({
-      clientId,
+      moduleId,
+      module,
       noteId,
       details,
       newImages,
       deleteImageIds,
       onUploadProgress,
+      linkTo,
     }: {
-      clientId: number;
+      moduleId: number;
+      module: number;
       noteId: number;
       details: string;
       newImages: File[];
       deleteImageIds: string[];
       onUploadProgress?: (p: number) => void;
+      linkTo?: string[];
     }) =>
       clientService.editNote(
-        clientId,
+        moduleId,
+        module,
         noteId,
         details,
         newImages,
         deleteImageIds,
         onUploadProgress,
+        linkTo,
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.clientId],
-      });
+      if (variables.module === 1) {
+        queryClient.invalidateQueries({
+          queryKey: ["clients", "view", variables.moduleId],
+        });
+      } else if (variables.module === 2) {
+        queryClient.invalidateQueries({
+          queryKey: ["service-request-details", variables.moduleId],
+        });
+      }
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -755,13 +811,25 @@ export function useDeleteNote(
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ clientId, noteId }: { clientId: number; noteId: number }) =>
-      clientService.deleteNote(clientId, noteId),
+    mutationFn: ({
+      noteId,
+    }: {
+      module: number;
+      moduleId: number;
+      noteId: number;
+    }) => clientService.deleteNote(noteId),
     onSuccess: (_, variables) => {
+      if (variables.module === 1) {
+        queryClient.invalidateQueries({
+          queryKey: ["clients", "view", variables.moduleId],
+        });
+      } else if (variables.module === 2) {
+        queryClient.invalidateQueries({
+          queryKey: ["service-request-details", variables.moduleId],
+        });
+      }
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));
-      queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.clientId],
-      });
+
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

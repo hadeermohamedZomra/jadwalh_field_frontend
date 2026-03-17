@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -10,13 +10,17 @@ import {
 } from "react-icons/hi2";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { useServiceRequestDetails } from "@/services/request-service";
+import {
+  useServiceRequestDetails,
+  useUpdateRequestStatus,
+  useDeleteServiceRequest,
+} from "@/services/request-service";
 import { NotesPanel } from "./components/note/NotesPanel";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
-import type { Note } from "./components/note/types";
+import { toast } from "react-toastify";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -26,12 +30,42 @@ export function RequestDetailsPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-  const [notes, setNotes] = useState<Note[]>([]);
   const {
     data: request,
     isLoading,
     isError,
   } = useServiceRequestDetails(requestId);
+
+  const { mutate: updateRequestStatus } = useUpdateRequestStatus();
+  const { mutate: deleteRequest } = useDeleteServiceRequest();
+
+  const handleChangeStatus = useCallback(
+    (status: number) => {
+      updateRequestStatus({
+        requestId: requestId ?? "",
+        status,
+      });
+    },
+    [requestId, updateRequestStatus],
+  );
+
+  const handleDeleteRequest = useCallback(() => {
+    deleteRequest(
+      {
+        requestId: requestId ?? "",
+      },
+      {
+        onSuccess: () => {
+          navigate("/requests");
+        },
+        onError: () => {
+          toast.error(
+            intl.formatMessage({ id: "requests.details.deleteError" }),
+          );
+        },
+      },
+    );
+  }, [requestId, deleteRequest, navigate, handleChangeStatus]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -108,14 +142,20 @@ export function RequestDetailsPage() {
                   <>
                     <button
                       type="button"
-                      onClick={() => close()}
+                      onClick={() => {
+                        handleChangeStatus(1);
+                        close();  
+                      }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >
                       {intl.formatMessage({ id: "requests.details.archive" })}
                     </button>
                     <button
                       type="button"
-                      onClick={() => close()}
+                      onClick={() => {
+                        handleDeleteRequest();
+                        close();
+                      }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >
                       {intl.formatMessage({ id: "requests.details.delete" })}
@@ -145,7 +185,12 @@ export function RequestDetailsPage() {
             className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
           >
             <OverviewPanel request={request} />
-            <NotesPanel notes={notes} onChange={setNotes} />
+            <NotesPanel
+              moduleInfo={{ moduleId: Number(requestId), module: 2 }}
+              notes={request.notes ?? []}
+              onChange={() => {}}
+              isInAddView={false}
+            />
           </div>
         </div>
       </div>
