@@ -220,6 +220,8 @@ export default function ProductsServicesTab() {
               dataSource={filteredItems}
               allowSorting={true}
               allowPaging={true}
+              enableRtl={isRTL}
+              locale={locale}
               height={420}
               cssClass="team-management-grid products-services-grid"
               pageSettings={{ pageSize: PAGE_SIZE, currentPage }}

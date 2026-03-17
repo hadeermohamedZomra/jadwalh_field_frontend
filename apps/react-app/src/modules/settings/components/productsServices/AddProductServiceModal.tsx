@@ -35,34 +35,7 @@ const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   max_quantity: 1,
 };
 
-const FALLBACK_DURATION_OPTIONS = [
-  { value: "15m", text: "15m" },
-  { value: "30m", text: "30m" },
-  { value: "45m", text: "45m" },
-  { value: "1h", text: "1h" },
-  { value: "1h 30m", text: "1h 30m" },
-  { value: "2h", text: "2h" },
-  { value: "2h 30m", text: "2h 30m" },
-  { value: "3h", text: "3h" },
-  { value: "3h 30m", text: "3h 30m" },
-  { value: "4h", text: "4h" },
-  { value: "4h 30m", text: "4h 30m" },
-  { value: "5h", text: "5h" },
-  { value: "5h 30m", text: "5h 30m" },
-  { value: "6h", text: "6h" },
-  { value: "6h 30m", text: "6h 30m" },
-  { value: "7h", text: "7h" },
-  { value: "7h 30m", text: "7h 30m" },
-  { value: "8h", text: "8h" },
-  { value: "8h 30m", text: "8h 30m" },
-  { value: "9h", text: "9h" },
-  { value: "9h 30m", text: "9h 30m" },
-  { value: "10h", text: "10h" },
-  { value: "10h 30m", text: "10h 30m" },
-  { value: "11h", text: "11h" },
-  { value: "11h 30m", text: "11h 30m" },
-  { value: "12h", text: "12h" },
-];
+
 
 export interface AddProductServiceModalProps {
   isOpen: boolean;
@@ -92,6 +65,7 @@ export function AddProductServiceModal({
 }: AddProductServiceModalProps) {
   const { formatMessage } = useIntl();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [isImageRemoved, setIsImageRemoved] = useState(false);
   const enums = useAppSelector((state) => state.enumsData.enums);
 
   const effectiveInitialData = initialData;
@@ -118,16 +92,14 @@ export function AddProductServiceModal({
   const allow_quantity_selection = watch("allow_quantity_selection");
   const min_quantity = watch("min_quantity");
 
-  const durationOptions =
-    Array.isArray(enums?.service_duration_enum) && enums.service_duration_enum.length > 0
-      ? enums.service_duration_enum.map((e: { label: string; value: string }) => ({
-          value: String(e.value),
-          text: e.label,
-        }))
-      : FALLBACK_DURATION_OPTIONS;
+  const durationOptions = (enums?.service_duration_enum ?? []).map((e: { label: string; value: string }) => ({
+    value: String(e.value),
+    text: e.label,
+  }))
+      
 
   const defaultServiceDuration =
-    durationOptions.find((o) => o.value === "60" || o.text === "1h")?.value ??
+    durationOptions.find((o: { value: string; text: string }) => o.value === "60" || o.text === "1h")?.value ??
     durationOptions[0]?.value ??
     "1h";
 
@@ -152,9 +124,11 @@ export function AddProductServiceModal({
     if (!isOpen) {
       reset(DEFAULT_VALUES);
       setUploadedFiles([]);
+      setIsImageRemoved(false);
     } else if (effectiveInitialData) {
       const { id: _id, image_file, ...formValues } = effectiveInitialData;
       reset(formValues);
+      setIsImageRemoved(false);
       if (image_file) {
         const name =
           image_file.file?.name?.trim() ||
@@ -168,9 +142,13 @@ export function AddProductServiceModal({
             file: image_file.file,
           },
         ]);
+      } else {
+        setUploadedFiles([]);
       }
     } else {
       reset({ ...DEFAULT_VALUES, service_duration: defaultServiceDuration });
+      setUploadedFiles([]);
+      setIsImageRemoved(false);
     }
   }, [isOpen, reset, effectiveInitialData, defaultServiceDuration]);
 
@@ -211,11 +189,32 @@ export function AddProductServiceModal({
     const payload: ProductServiceSettingsPayload = {
       ...data,
       item_type: normalizeItemTypeForPayload(data.item_type),
-      imageFile: firstFile?.file
-        ? { file: firstFile.file, url: firstFile.url }
-        : null,
     };
+
+    if (isEditMode) {
+      // Edit: same pattern as member profile image — no change = don't send; removed = removeImage; new file = image binary
+      if (isImageRemoved) {
+        payload.removeImage = true;
+      } else if (firstFile?.file) {
+        payload.imageFile = { file: firstFile.file, url: firstFile.url };
+      }
+      // else: had initial image and user didn't change it — omit imageFile and removeImage
+    } else {
+      // Create: only send image if user selected a file
+      payload.imageFile =
+        firstFile?.file ? { file: firstFile.file, url: firstFile.url } : null;
+    }
+
     onSave(payload);
+  };
+
+  const handleFilesChange = (next: UploadedFile[]) => {
+    if (next.length === 0 && uploadedFiles.length >= 1 && isEditMode) {
+      setIsImageRemoved(true);
+    } else if (next.length >= 1 && next[0]?.file) {
+      setIsImageRemoved(false);
+    }
+    setUploadedFiles(next);
   };
 
   const itemTypeOptions =
@@ -436,13 +435,14 @@ export function AddProductServiceModal({
                   maxFileSize={2 * 1024 * 1024}
                   allowedTypes={["image"]}
                   value={uploadedFiles}
-                  onChange={setUploadedFiles}
+                  onChange={handleFilesChange}
+                  hideBrowseWhenFull
               />
 
               {/* Pricing Section */}
               <div>
                   <hr className="border-[#E5E7EB] mb-4" />
-                  <div className="mb-2 text-sm font-medium text-[var(--color-text-primary)]">
+                  <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
                       {formatMessage({ id: "productsServices.pricing" })}
                   </div>
                   <div className="grid grid-cols-3 gap-2">
@@ -481,7 +481,7 @@ export function AddProductServiceModal({
                                               }),
                                           );
                                       },
-                                  }}
+                                  } as unknown as Record<string, string>}
                               />
                           )}
                       />
@@ -515,7 +515,6 @@ export function AddProductServiceModal({
                                           max: "9999",
                                           step: "0.01",
                                           onBlur: () => {
-                                              const c2 = Number(cost) || 0;
                                               field.onChange(
                                                   formatNumericOnBlur(field.value, {
                                                       max: 9999,
@@ -523,7 +522,7 @@ export function AddProductServiceModal({
                                                   }),
                                               );
                                           },
-                                      }}
+                                      } as unknown as Record<string, string>}
                                   />
                               );
                           }}
@@ -563,7 +562,7 @@ export function AddProductServiceModal({
                                               }),
                                           );
                                       },
-                                  }}
+                                  } as unknown as Record<string, string>}
                               />
                           )}
                       />
@@ -609,14 +608,14 @@ export function AddProductServiceModal({
                       />
                       <label
                           htmlFor="ps-online-booking"
-                          className="text-sm font-medium text-[var(--color-text-primary)] cursor-pointer"
+                          className="text-sm font-medium text-(--color-text-primary) cursor-pointer"
                       >
                           {formatMessage({
                               id: "productsServices.onlineBooking",
                           })}
                       </label>
                   </div>
-                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  <p className="mt-1 text-xs text-(--color-text-muted)">
                       {formatMessage({
                           id: "productsServices.onlineBookingDescription",
                       })}
@@ -698,7 +697,7 @@ export function AddProductServiceModal({
                               )}
                           />
                           {allow_quantity_selection && (
-                              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                              <p className="mt-1 text-xs text-(--color-text-muted)">
                                   {formatMessage({
                                       id: "productsServices.allowQuantityDescription",
                                   })}
@@ -769,7 +768,7 @@ export function AddProductServiceModal({
                                                           ),
                                                       );
                                                   },
-                                              }}
+                                              } as unknown as Record<string, string>}
                                           />
                                       )}
                                   />
@@ -869,7 +868,7 @@ export function AddProductServiceModal({
                                                           );
                                                       }
                                                   },
-                                              }}
+                                              } as unknown as Record<string, string>}
                                           />
                                       )}
                                   />

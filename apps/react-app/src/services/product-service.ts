@@ -75,7 +75,7 @@ export const productService = {
     id: number,
     payload: ProductServiceSettingsPayload
   ): Promise<unknown> {
-    if (payload.imageFile?.file) {
+    if (payload.imageFile?.file || payload.removeImage) {
       const formData = payloadToFormData(payload);
       const { data } = await instance.put(
         productsAndServicesItemUrl(id),

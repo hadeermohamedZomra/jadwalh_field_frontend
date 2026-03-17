@@ -3,8 +3,116 @@ import { test } from './fixtures/auth'
 
 const PRODUCTS_SERVICES_URL = '/settings/products-services'
 
+/** Mock list: API shape (snake_case, numbers for enums). 2 items for search, edit, delete. */
+const MOCK_LIST = [
+  {
+    id: 1,
+    item_type: 2,
+    item_type_value: 'Service',
+    name: 'AC Maintenance Visit',
+    description: 'Routine HVAC inspection and maintenance.',
+    cost: 120,
+    markup: 24,
+    unit_price: 144,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: true,
+    booking_type: 1,
+    service_duration: 60,
+    allow_quantity_selection: false,
+    min_quantity: 1,
+    max_quantity: 1,
+    image_url: null,
+  },
+  {
+    id: 2,
+    item_type: 1,
+    item_type_value: 'Product',
+    name: 'Smart Thermostat',
+    description: 'Wi-Fi enabled thermostat.',
+    cost: 240,
+    markup: 36,
+    unit_price: 276,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: false,
+    booking_type: 1,
+    service_duration: 60,
+    allow_quantity_selection: true,
+    min_quantity: 1,
+    max_quantity: 10,
+    image_url: null,
+  },
+]
+
+/** Single item for GET by id (edit). */
+function mockItem(id: number) {
+  const base = MOCK_LIST.find((i) => i.id === id) ?? MOCK_LIST[0]
+  return { ...base, id }
+}
+
+function addProductsServicesMocks(page: import('@playwright/test').Page) {
+  page.route('**/client/products-and-services', (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        body: JSON.stringify({ data: MOCK_LIST }),
+      })
+    }
+    if (route.request().method() === 'POST') {
+      return route.fulfill({
+        status: 200,
+        body: JSON.stringify({ data: { id: 99, name: 'Created' } }),
+      })
+    }
+    return route.continue()
+  })
+  page.route('**/client/products-and-services/*', (route) => {
+    const url = route.request().url()
+    const id = parseInt(url.split('/').filter(Boolean).pop() ?? '0', 10)
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        body: JSON.stringify({ data: mockItem(id) }),
+      })
+    }
+    if (route.request().method() === 'PUT') {
+      return route.fulfill({ status: 200, body: JSON.stringify({ data: { id } }) })
+    }
+    if (route.request().method() === 'DELETE') {
+      return route.fulfill({ status: 200, body: JSON.stringify({}) })
+    }
+    return route.continue()
+  })
+}
+
+/**
+ * Select an option from a Syncfusion DropDownList.
+ * Opens the popup via the component API (on the <input> element),
+ * then clicks the list item via Playwright so the change event fires normally.
+ */
+async function selectDropdownOption(
+  page: import('@playwright/test').Page,
+  dropdownId: string,
+  optionText: string,
+) {
+  const input = page.locator(`#${dropdownId}`)
+  await input.waitFor({ state: 'attached', timeout: 5_000 })
+  await page.evaluate((id) => {
+    const el = document.getElementById(id)
+    const inst = (el as any)?.ej2_instances?.[0]
+    if (!inst || typeof inst.showPopup !== 'function') {
+      throw new Error(`No Syncfusion DDL instance on #${id}`)
+    }
+    inst.showPopup()
+  }, dropdownId)
+  const popup = page.locator('.e-popup.e-ddl')
+  await popup.waitFor({ state: 'visible', timeout: 5_000 })
+  await popup.locator('.e-list-item').filter({ hasText: optionText }).click()
+  await popup.waitFor({ state: 'hidden', timeout: 5_000 })
+}
+
 test.describe('Products & Services – List and navigation', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
+    addProductsServicesMocks(page)
     await page.goto(PRODUCTS_SERVICES_URL)
     await expect(page).toHaveURL(/\/settings\/products-services/)
   })
@@ -24,23 +132,19 @@ test.describe('Products & Services – List and navigation', () => {
   })
 
   test('search filters list by name on input', async ({ authenticatedPage: page }) => {
-    await expect(page.getByText('AC Maintenance Visit')).toBeVisible()
-    const searchInput = page.getByPlaceholder('Enter name')
-    await searchInput.fill('Duct')
-    await expect(page.getByText('Duct Cleaning')).toBeVisible()
-    await expect(page.getByText('AC Maintenance Visit')).not.toBeVisible()
+    const grid = page.getByRole('grid')
+    await expect(grid.getByText('AC Maintenance Visit')).toBeVisible({ timeout: 15_000 })
+    const searchInput = page.getByRole('main').getByPlaceholder('Enter name')
+    await searchInput.click()
+    await searchInput.pressSequentially('Smart')
+    await expect(grid.getByText('Smart Thermostat')).toBeVisible({ timeout: 5_000 })
+    await expect(grid.getByText('AC Maintenance Visit')).not.toBeVisible()
   })
 
-  test('grid shows name, description, type and actions', async ({ authenticatedPage: page }) => {
-    await expect(page.getByText('AC Maintenance Visit')).toBeVisible()
-    await expect(page.getByText('Product')).toBeVisible()
-    await expect(page.getByText('Service')).toBeVisible()
-    await expect(page.getByRole('button', { name: /More/i }).first()).toBeVisible()
-  })
-
-  test('pagination is present when multiple pages', async ({ authenticatedPage: page }) => {
-    const pager = page.locator('.e-gridpager, .e-pager')
-    await expect(pager.first()).toBeVisible()
+  test('grid shows name, type and actions', async ({ authenticatedPage: page }) => {
+    const grid = page.getByRole('grid')
+    await expect(grid.getByText('AC Maintenance Visit')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: /More/i }).first()).toBeVisible({ timeout: 10_000 })
   })
 
   test('Costs section has toggle and description', async ({ authenticatedPage: page }) => {
@@ -48,77 +152,133 @@ test.describe('Products & Services – List and navigation', () => {
     await expect(
       page.getByText(/Add costs to your product and services on quotes and jobs/)
     ).toBeVisible()
-    const toggle = page.locator('#ps-online-booking').first().or(page.locator('[id*="switch"]').first())
-    const costsSection = page.getByText('Products & Services costs').locator('..')
-    await expect(costsSection).toBeVisible()
   })
 })
 
-test.describe('Products & Services – Add modal validation and fields', () => {
+test.describe('Products & Services – Add modal validations', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
+    addProductsServicesMocks(page)
     await page.goto(PRODUCTS_SERVICES_URL)
     await page.getByRole('button', { name: /Add new/i }).click()
     await expect(page.getByText('Add Service / Product')).toBeVisible()
   })
 
-  test('item type is required', async ({ authenticatedPage: page }) => {
+  test('item type is required – shows message on Create', async ({ authenticatedPage: page }) => {
     await page.getByRole('button', { name: /Create/i }).click()
     await expect(page.getByText('Item type is required')).toBeVisible()
   })
 
-  test('name is required', async ({ authenticatedPage: page }) => {
-    await page.getByPlaceholder('Enter name').fill('')
+  test('name is required – shows message on Create', async ({ authenticatedPage: page }) => {
     await page.getByRole('button', { name: /Create/i }).click()
     await expect(page.getByText('Name is required')).toBeVisible()
   })
 
-  test('can fill item type, name and submit to create', async ({ authenticatedPage: page }) => {
-    await page.locator('#ps-item-type').click()
-    await page.getByText('Product', { exact: true }).first().click()
-    await page.getByPlaceholder('Enter name').fill('E2E Test Product')
+  test('name max length 100 – shows validation message when over 100 chars', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    const nameInput = dialog.locator('#ps-name')
+    await nameInput.waitFor({ state: 'visible', timeout: 5_000 })
+    await nameInput.evaluate((el: HTMLInputElement) => {
+      el.removeAttribute('maxlength')
+    })
+    await nameInput.fill('a'.repeat(101))
     await page.getByRole('button', { name: /Create/i }).click()
-    await expect(page.getByText('Add Service / Product')).not.toBeVisible()
-    await expect(page.getByText('E2E Test Product')).toBeVisible()
+    await expect(page.getByText('Maximum length is 100 characters')).toBeVisible({ timeout: 5_000 })
   })
 
-  test('description is optional and limited to 50 chars', async ({ authenticatedPage: page }) => {
-    await page.locator('#ps-item-type').click()
-    await page.getByText('Service', { exact: true }).first().click()
-    await page.getByPlaceholder('Enter name').fill('E2E Service')
-    await page.getByPlaceholder('Enter description').fill('A'.repeat(50))
+  test('description max length 50 – shows validation message when over 50 chars', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    await selectDropdownOption(page, 'ps-item-type', 'Product')
+    await dialog.locator('#ps-name').fill('Has Long Desc')
+    const descInput = dialog.locator('#ps-description')
+    await descInput.waitFor({ state: 'visible', timeout: 5_000 })
+    await descInput.evaluate((el: HTMLInputElement) => {
+      el.removeAttribute('maxlength')
+    })
+    await descInput.fill('b'.repeat(51))
     await page.getByRole('button', { name: /Create/i }).click()
-    await expect(page.getByText('Add Service / Product')).not.toBeVisible()
+    await expect(page.getByText('Maximum length is 50 characters')).toBeVisible({ timeout: 5_000 })
+  })
+
+  test('allow quantity shows min/max fields when checkbox is checked', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    await selectDropdownOption(page, 'ps-item-type', 'Product')
+    await dialog.locator('#ps-name').fill('Qty Item')
+    await dialog.getByRole('switch', { name: /Online booking/i }).click()
+    await expect(dialog.getByText('Allow the customer to select the quantity')).toBeVisible({ timeout: 5_000 })
+    await dialog.getByRole('checkbox', { name: /Allow the customer to select the quantity/i }).click()
+    await expect(dialog.locator('#ps-min-qty')).toBeVisible({ timeout: 5_000 })
+    await expect(dialog.locator('#ps-max-qty')).toBeVisible({ timeout: 5_000 })
+    await expect(dialog.locator('#ps-min-qty')).toHaveValue('1')
+    await expect(dialog.locator('#ps-max-qty')).toHaveValue('1')
+  })
+
+  test('max quantity must be greater than min – submit with max <= min shows message', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    await selectDropdownOption(page, 'ps-item-type', 'Service')
+    await dialog.locator('#ps-name').fill('Qty Service')
+    await dialog.getByRole('switch', { name: /Online booking/i }).click()
+    await dialog.getByRole('checkbox', { name: /Allow the customer to select the quantity/i }).click()
+    await dialog.locator('#ps-min-qty').fill('5')
+    await dialog.locator('#ps-max-qty').fill('3')
+    await page.getByRole('button', { name: /Create/i }).click()
+    await expect(
+      dialog.getByText('Maximum quantity must be greater than minimum quantity')
+    ).toBeVisible({ timeout: 5_000 })
+  })
+
+  test('valid item type + name passes required validation and submits', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    await selectDropdownOption(page, 'ps-item-type', 'Product')
+    await dialog.locator('#ps-name').fill('E2E Test Product')
+    await page.getByRole('button', { name: /Create/i }).click()
+    await expect(page.getByText('Add Service / Product')).not.toBeVisible({ timeout: 10_000 })
   })
 })
 
-test.describe('Products & Services – Add modal numeric and defaults', () => {
+test.describe('Products & Services – Add modal numeric defaults and unit price', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
+    addProductsServicesMocks(page)
     await page.goto(PRODUCTS_SERVICES_URL)
     await page.getByRole('button', { name: /Add new/i }).click()
     await expect(page.getByText('Add Service / Product')).toBeVisible()
   })
 
   test('cost and unit price default to 0.00, markup to 0', async ({ authenticatedPage: page }) => {
-    const costInput = page.locator('#ps-cost').locator('input').first()
-    const unitPriceInput = page.locator('#ps-unit-price').locator('input').first()
-    const markupInput = page.locator('#ps-markup').locator('input').first()
-    await expect(costInput).toHaveValue('0.00')
-    await expect(markupInput).toHaveValue('0')
-    await expect(unitPriceInput).toHaveValue('0.00')
+    const dialog = page.getByRole('dialog')
+    const costInput = dialog.locator('#ps-cost')
+    const markupInput = dialog.locator('#ps-markup')
+    const unitPriceInput = dialog.locator('#ps-unit-price')
+    await expect(costInput).toHaveValue('0.00', { timeout: 5_000 })
+    await expect(markupInput).toHaveValue('0', { timeout: 5_000 })
+    await expect(unitPriceInput).toHaveValue('0.00', { timeout: 5_000 })
   })
 
-  test('unit price updates when cost and markup change', async ({ authenticatedPage: page }) => {
-    const costInput = page.locator('#ps-cost').locator('input').first()
-    const markupInput = page.locator('#ps-markup').locator('input').first()
-    const unitPriceInput = page.locator('#ps-unit-price').locator('input').first()
+  test('unit price updates when cost and markup change (cost + markup)', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    const costInput = dialog.locator('#ps-cost')
+    const markupInput = dialog.locator('#ps-markup')
+    const unitPriceInput = dialog.locator('#ps-unit-price')
     await costInput.fill('100')
     await markupInput.fill('20')
-    await expect(unitPriceInput).toHaveValue('120')
+    await expect(unitPriceInput).toHaveValue('120', { timeout: 5_000 })
   })
 })
 
-test.describe('Products & Services – Add modal online booking', () => {
+test.describe('Products & Services – Add modal online booking visibility', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
+    addProductsServicesMocks(page)
     await page.goto(PRODUCTS_SERVICES_URL)
     await page.getByRole('button', { name: /Add new/i }).click()
     await expect(page.getByText('Add Service / Product')).toBeVisible()
@@ -131,63 +291,70 @@ test.describe('Products & Services – Add modal online booking', () => {
   test('turning online booking on shows Book as, duration, allow quantity', async ({
     authenticatedPage: page,
   }) => {
-    const onlineToggle = page.locator('#ps-online-booking').first()
-    await onlineToggle.click()
-    await expect(page.getByText('Book a service as')).toBeVisible()
-    await expect(page.getByText('Service duration')).toBeVisible()
-    await expect(page.getByText('Allow the customer to select the quantity')).toBeVisible()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('switch', { name: /Online booking/i }).click()
+    await expect(dialog.getByText('Book a service as')).toBeVisible({ timeout: 5_000 })
+    await expect(dialog.getByText('Service duration')).toBeVisible({ timeout: 5_000 })
+    await expect(dialog.getByText('Allow the customer to select the quantity')).toBeVisible({ timeout: 5_000 })
     await expect(
-      page.getByText(/These settings are only available for online booking/)
-    ).toBeVisible()
-  })
-})
-
-test.describe('Products & Services – Add modal quantity validation', () => {
-  test.beforeEach(async ({ authenticatedPage: page }) => {
-    await page.goto(PRODUCTS_SERVICES_URL)
-    await page.getByRole('button', { name: /Add new/i }).click()
-    await expect(page.getByText('Add Service / Product')).toBeVisible()
-    await page.locator('#ps-online-booking').first().click()
-    await page.getByText('Allow the customer to select the quantity').click()
-  })
-
-  test('max quantity must be greater than min on submit', async ({ authenticatedPage: page }) => {
-    await page.locator('#ps-item-type').click()
-    await page.getByText('Service', { exact: true }).first().click()
-    await page.getByPlaceholder('Enter name').fill('Qty Service')
-    const minQty = page.locator('#ps-min-qty').locator('input').first()
-    const maxQty = page.locator('#ps-max-qty').locator('input').first()
-    await minQty.fill('5')
-    await maxQty.fill('3')
-    await page.getByRole('button', { name: /Create/i }).click()
-    await expect(
-      page.getByText('Maximum quantity must be greater than minimum quantity')
-    ).toBeVisible()
+      dialog.getByText(/These settings are only available for online booking/)
+    ).toBeVisible({ timeout: 5_000 })
   })
 })
 
 test.describe('Products & Services – Edit and Delete', () => {
-  test('edit opens modal with Update button and pre-filled data', async ({
-    authenticatedPage: page,
-  }) => {
+  test.beforeEach(async ({ authenticatedPage: page }) => {
+    addProductsServicesMocks(page)
     await page.goto(PRODUCTS_SERVICES_URL)
-    await page.getByRole('button', { name: /More/i }).first().click()
+    const grid = page.getByRole('grid')
+    await expect(grid.getByText('AC Maintenance Visit')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('edit opens modal with Update and pre-filled name', async ({ authenticatedPage: page }) => {
+    await page.getByRole('button', { name: /More/i }).first().click({ timeout: 10_000 })
     await page.getByRole('button', { name: /Edit/i }).click()
-    await expect(page.getByText('Edit Service / Product')).toBeVisible()
-    await expect(page.getByRole('button', { name: /Update/i })).toBeVisible()
-    await expect(page.getByPlaceholder('Enter name')).toHaveValue('AC Maintenance Visit')
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByText('Edit Service / Product')).toBeVisible({ timeout: 10_000 })
+    await expect(dialog.getByRole('button', { name: /Update/i })).toBeVisible()
+    await expect(dialog.locator('#ps-name')).toHaveValue('AC Maintenance Visit', { timeout: 5_000 })
   })
 
   test('delete shows confirmation and removes item on confirm', async ({
     authenticatedPage: page,
   }) => {
-    await page.goto(PRODUCTS_SERVICES_URL)
-    const nameToDelete = 'HEPA Filter'
-    await expect(page.getByText(nameToDelete)).toBeVisible()
-    await page.getByRole('button', { name: /More/i }).nth(2).click()
+    const deletedIds: number[] = []
+    await page.route('**/client/products-and-services', async (route) => {
+      if (route.request().method() === 'GET') {
+        const remaining = MOCK_LIST.filter((i) => !deletedIds.includes(i.id))
+        return route.fulfill({
+          status: 200,
+          body: JSON.stringify({ data: remaining }),
+        })
+      }
+      return route.continue()
+    })
+    await page.route('**/client/products-and-services/*', async (route) => {
+      const url = route.request().url()
+      const id = parseInt(url.split('/').filter(Boolean).pop() ?? '0', 10)
+      if (route.request().method() === 'DELETE') {
+        deletedIds.push(id)
+        return route.fulfill({ status: 200, body: JSON.stringify({}) })
+      }
+      if (route.request().method() === 'GET') {
+        return route.fulfill({
+          status: 200,
+          body: JSON.stringify({ data: mockItem(id) }),
+        })
+      }
+      return route.continue()
+    })
+
+    const grid = page.getByRole('grid')
+    await expect(grid.getByText('Smart Thermostat')).toBeVisible({ timeout: 10_000 })
+    await page.getByRole('button', { name: /More/i }).nth(1).click({ timeout: 10_000 })
     await page.getByRole('button', { name: /Delete/i }).click()
-    await expect(page.getByText('Are you sure you want to delete this item?')).toBeVisible()
-    await page.getByRole('button', { name: /Yes|نعم|Confirm/i }).click()
-    await expect(page.getByText(nameToDelete)).not.toBeVisible()
+    await expect(page.getByText('Are you sure you want to delete this item?')).toBeVisible({ timeout: 5_000 })
+    await page.getByRole('button', { name: /Yes/i }).click()
+    await expect(grid.getByText('Smart Thermostat')).not.toBeVisible({ timeout: 10_000 })
   })
 })

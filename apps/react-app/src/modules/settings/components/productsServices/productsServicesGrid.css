@@ -63,3 +63,14 @@
   font-weight: 500 !important;
   margin-top: 8px !important;
 }
+
+[dir="rtl"] .team-management-grid.products-services-grid .e-gridpager .e-pager {
+  direction: rtl !important;
+}
+
+[dir="rtl"] .team-management-grid.products-services-grid .e-gridpager .e-first .e-icon-first,
+[dir="rtl"] .team-management-grid.products-services-grid .e-gridpager .e-prev .e-icon-prev,
+[dir="rtl"] .team-management-grid.products-services-grid .e-gridpager .e-next .e-icon-next,
+[dir="rtl"] .team-management-grid.products-services-grid .e-gridpager .e-last .e-icon-last {
+  transform: scaleX(-1) !important;
+}
