@@ -144,7 +144,12 @@ function formatDateTime(date: string, time: string): string {
   });
 }
 
-function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
+type FormatMessageFn = (descriptor: { id: string }) => string;
+
+function mapApiToRequestDetail(
+  item: ServiceRequestViewApi,
+  formatMessage: FormatMessageFn,
+): RequestDetail {
   const { status, statusKey, statusLabel } = parseStatus(
     String(item.status_value),
   );
@@ -170,7 +175,7 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
             name: `Team Member ${uid}`,
           })),
           teamReminderText: item.assessments.reminder
-            ? `Team will be reminded ${item.assessments.reminder} hour(s) before`
+            ? `${formatMessage({ id: "requests.details.schedule.teamReminderText" })} ${item.assessments.reminder} ${formatMessage({ id: "requests.details.schedule.teamReminderTextHour" })}`
             : undefined,
           clientReminders: [],
         },
@@ -439,11 +444,12 @@ export function useServiceRequestShow(id: string | undefined) {
 }
 
 export function useServiceRequestDetails(id: string | undefined) {
+  const { formatMessage } = useIntl();
   return useQuery({
     queryKey: ["service-request-details", id],
     queryFn: async () => {
       const item = await requestService.viewServiceRequest(id!);
-      return mapApiToRequestDetail(item);
+      return mapApiToRequestDetail(item, formatMessage);
     },
     enabled: !!id,
     retry: false,

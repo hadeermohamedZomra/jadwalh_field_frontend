@@ -76,6 +76,7 @@ export function RequestDetailsPage() {
     return <RequestDetailsSkeleton />;
   }
 
+
   if (isError || !request) {
     return (
       <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
@@ -106,7 +107,7 @@ export function RequestDetailsPage() {
               ) : (
                 <HiMiniArrowLeft className="w-4 h-4" />
               )}
-              <span className="text-lg font-semibold">{request.title}</span>
+              <span className="text-lg font-semibold">{request?.title}</span>
             </button>
 
             {/* Header actions */}
@@ -173,10 +174,10 @@ export function RequestDetailsPage() {
         >
           {/* Left column */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">
-            <RequestClientCard request={request} />
-            {request.scheduleAssessments &&
-              request.scheduleAssessments.length > 0 && (
-                <ScheduleCard assessments={request.scheduleAssessments} />
+            <RequestClientCard request={request ?? undefined} />
+            {request?.scheduleAssessments &&
+              request?.scheduleAssessments.length > 0 && (
+                <ScheduleCard assessments={request?.scheduleAssessments ?? []} />
               )}
           </div>
 

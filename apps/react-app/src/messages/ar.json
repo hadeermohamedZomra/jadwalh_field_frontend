@@ -842,6 +842,8 @@
   "notFound.title": "الصفحة غير موجودة",
   "notFound.description": "الصفحة التي تبحث عنها غير موجودة.",
   "notFound.goBackTo": "العودة إلى",
-  "notFound.goBackToHomeHint": "الصفحة التي تبحث عنها غير موجودة."
+  "notFound.goBackToHomeHint": "الصفحة التي تبحث عنها غير موجودة.",
+  "requests.details.schedule.teamReminderText": "سيتم تذكير الفريق",
+  "requests.details.schedule.teamReminderTextHour": "ساعة قبل"
 }
 
