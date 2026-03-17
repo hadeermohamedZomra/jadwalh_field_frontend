@@ -24,10 +24,10 @@ import type {
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
 
-const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/client/clients`;
-const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/client`;
+const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
+const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
 const leadSourcesUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/client/lead-source`;
+  `${getApiBase()}/${getAuthTenant()}/member/lead-source`;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
   { id: -1, name: "Existing client" },
