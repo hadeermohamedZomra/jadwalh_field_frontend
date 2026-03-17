@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -10,12 +10,17 @@ import {
 } from "react-icons/hi2";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { useServiceRequestDetails } from "@/services/request-service";
+import {
+  useServiceRequestDetails,
+  useUpdateRequestStatus,
+  useDeleteServiceRequest,
+} from "@/services/request-service";
 import { NotesPanel } from "./components/note/NotesPanel";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
+import { toast } from "react-toastify";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -31,6 +36,36 @@ export function RequestDetailsPage() {
     isError,
   } = useServiceRequestDetails(requestId);
 
+  const { mutate: updateRequestStatus } = useUpdateRequestStatus();
+  const { mutate: deleteRequest } = useDeleteServiceRequest();
+
+  const handleChangeStatus = useCallback(
+    (status: number) => {
+      updateRequestStatus({
+        requestId: requestId ?? "",
+        status,
+      });
+    },
+    [requestId, updateRequestStatus],
+  );
+
+  const handleDeleteRequest = useCallback(() => {
+    deleteRequest(
+      {
+        requestId: requestId ?? "",
+      },
+      {
+        onSuccess: () => {
+          navigate("/requests");
+        },
+        onError: () => {
+          toast.error(
+            intl.formatMessage({ id: "requests.details.deleteError" }),
+          );
+        },
+      },
+    );
+  }, [requestId, deleteRequest, navigate, handleChangeStatus]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -107,14 +142,20 @@ export function RequestDetailsPage() {
                   <>
                     <button
                       type="button"
-                      onClick={() => close()}
+                      onClick={() => {
+                        handleChangeStatus(1);
+                        close();  
+                      }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >
                       {intl.formatMessage({ id: "requests.details.archive" })}
                     </button>
                     <button
                       type="button"
-                      onClick={() => close()}
+                      onClick={() => {
+                        handleDeleteRequest();
+                        close();
+                      }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >
                       {intl.formatMessage({ id: "requests.details.delete" })}

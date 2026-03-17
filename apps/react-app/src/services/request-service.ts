@@ -277,6 +277,10 @@ export const requestService = {
     return data;
   },
 
+  async deleteServiceRequest(requestId: string): Promise<void> {
+    await instance.delete(`${serviceRequestsUrl()}/${requestId}`);
+  },
+
   /**
    * Get paginated service requests.
    * GET {{url}}/:tenant/client/service-requests?page=1
@@ -338,16 +342,27 @@ export const requestService = {
   //   return data;
   // },
 
-
-  async addNote(id: string | number, details: string, images: File[], onUploadProgress?: (percent: number) => void) {
+  async addNote(
+    id: string | number,
+    details: string,
+    images: File[],
+    onUploadProgress?: (percent: number) => void,
+  ) {
     const formData = new FormData();
     formData.append("details", details);
     images.forEach((file, i) => formData.append(`images[${i}]`, file));
-    const { data } = await instance.post(`${serviceRequestsUrl()}/${id}/notes`, formData, {
-      onUploadProgress: onUploadProgress
-        ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
-        : undefined,
-    });
+    const { data } = await instance.post(
+      `${serviceRequestsUrl()}/${id}/notes`,
+      formData,
+      {
+        onUploadProgress: onUploadProgress
+          ? (e) => {
+              if (e.total)
+                onUploadProgress(Math.round((e.loaded * 100) / e.total));
+            }
+          : undefined,
+      },
+    );
     return data;
   },
   async showNote(
@@ -374,22 +389,33 @@ export const requestService = {
       formData.append("_method", "PUT");
       formData.append("details", details);
       newImages.forEach((file, i) => formData.append(`images[${i}]`, file));
-      deleteImageIds.forEach((id, i) => formData.append(`delete_images[${i}]`, id));
+      deleteImageIds.forEach((id, i) =>
+        formData.append(`delete_images[${i}]`, id),
+      );
       if (linkTo) {
         linkTo.forEach((link, i) => formData.append(`link_to[${i}]`, link));
       }
-      const { data } = await instance.post(`${serviceRequestsUrl()}/${id}/notes/${noteId}`, formData, {
-        onUploadProgress: onUploadProgress
-          ? (e) => { if (e.total) onUploadProgress(Math.round((e.loaded * 100) / e.total)) }
-          : undefined,
-      });
+      const { data } = await instance.post(
+        `${serviceRequestsUrl()}/${id}/notes/${noteId}`,
+        formData,
+        {
+          onUploadProgress: onUploadProgress
+            ? (e) => {
+                if (e.total)
+                  onUploadProgress(Math.round((e.loaded * 100) / e.total));
+              }
+            : undefined,
+        },
+      );
       return data;
     } else {
-      const { data } = await instance.put(`${serviceRequestsUrl()}/${id}/notes/${noteId}`, { details });
+      const { data } = await instance.put(
+        `${serviceRequestsUrl()}/${id}/notes/${noteId}`,
+        { details },
+      );
       return data;
     }
   },
-
 
   async deleteNote(
     id: string | number,
@@ -459,6 +485,22 @@ export function useUpdateRequestStatus() {
   });
 }
 
+export function useDeleteServiceRequest(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ requestId }: { requestId: string }) =>
+      requestService.deleteServiceRequest(requestId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
 export function useUpdateServiceRequest() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -481,26 +523,43 @@ export function useUpdateServiceRequest() {
   });
 }
 
-
-
-export function useAddNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useAddNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, details, images, onUploadProgress }: { id: string | number; details: string; images: File[]; onUploadProgress?: (p: number) => void }) =>
-      requestService.addNote(id, details, images, onUploadProgress),
+    mutationFn: ({
+      id,
+      details,
+      images,
+      onUploadProgress,
+    }: {
+      id: string | number;
+      details: string;
+      images: File[];
+      onUploadProgress?: (p: number) => void;
+    }) => requestService.addNote(id, details, images, onUploadProgress),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["service-request-notes", variables.id] });
-      queryClient.invalidateQueries({ queryKey: ["service-request-details", String(variables.id)] });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-notes", variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(variables.id)],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
   });
 }
 
-export function useEditNote(onError?: (error: any) => void, onSuccess?: () => void) {
+export function useEditNote(
+  onError?: (error: any) => void,
+  onSuccess?: () => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
@@ -521,11 +580,24 @@ export function useEditNote(onError?: (error: any) => void, onSuccess?: () => vo
       deleteImageIds: string[];
       onUploadProgress?: (p: number) => void;
       linkTo?: string[];
-    }) => requestService.editNote(id, noteId, details, newImages, deleteImageIds, onUploadProgress, linkTo ?? []),
+    }) =>
+      requestService.editNote(
+        id,
+        noteId,
+        details,
+        newImages,
+        deleteImageIds,
+        onUploadProgress,
+        linkTo ?? [],
+      ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["service-request-notes", variables.id] });
-      queryClient.invalidateQueries({ queryKey: ["service-request-details", String(variables.id)] });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-notes", variables.id],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["service-request-details", String(variables.id)],
+      });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -554,7 +626,10 @@ export function useDeleteNote(
   });
 }
 
-export function useShowNote(id: string | number | undefined, noteId: string | number | undefined) {
+export function useShowNote(
+  id: string | number | undefined,
+  noteId: string | number | undefined,
+) {
   return useQuery({
     queryKey: ["service-request-note", id, noteId],
     queryFn: async () => {

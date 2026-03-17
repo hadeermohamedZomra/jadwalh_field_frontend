@@ -838,6 +838,10 @@
   "productsServices.update": "تحديث",
   "productsServices.cancel": "إلغاء",
   "productsServices.close": "إغلاق",
-  "productsServices.imageCount": "{count} /1"
+  "productsServices.imageCount": "{count} /1",
+  "notFound.title": "الصفحة غير موجودة",
+  "notFound.description": "الصفحة التي تبحث عنها غير موجودة.",
+  "notFound.goBackToHome": "العودة إلى الرئيسية",
+  "notFound.goBackToHomeHint": "الصفحة التي تبحث عنها غير موجودة."
 }
 
