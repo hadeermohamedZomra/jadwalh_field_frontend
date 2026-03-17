@@ -4,7 +4,7 @@ import { HiOutlinePencil } from "react-icons/hi2";
 import type { ScheduleAssessment, ScheduleTeamMember } from "../../types";
 import { AssessmentCompletedModal } from "./AssessmentCompletedModal";
 import { useUpdateRequestStatus } from "@/services/request-service";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 const AVATAR_COLORS = [
   "#5B4CF5",
@@ -54,29 +54,69 @@ interface ScheduleCardProps {
 
 export function ScheduleCard({ assessments }: ScheduleCardProps) {
   if (!assessments.length) return null;
+  const intl = useIntl();
+  const navigate = useNavigate();
+  const { requestId } = useParams();
+
+  const firstAssessment = assessments[0];
+  const handleEditVisit = () => {
+    if (!requestId) return;
+    navigate(`/requests/${requestId}/edit`);
+  };
+
+  const handleAddVisit = () => {
+    if (!requestId) return;
+    navigate(`/requests/${requestId}/edit`);
+  };
 
   return (
-    <div className="flex flex-col gap-4">
-      {assessments.map((assessment) => (
-        <AssessmentBlock key={assessment.id} assessment={assessment} />
-      ))}
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-foreground">
+          {intl.formatMessage({ id: "requests.details.schedule.title" })}
+        </h3>
+        <button
+          type="button"
+          onClick={handleAddVisit}
+          className="text-sm font-medium text-[var(--color-text-primary)] hover:opacity-80 transition-opacity bg-transparent border-none cursor-pointer"
+        >
+          {intl.formatMessage({ id: "addRequest.addVisit" })}
+        </button>
+      </div>
+      <AssessmentBlock assessment={firstAssessment} onEditVisit={handleEditVisit} />
     </div>
   );
 }
 
-function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
+function AssessmentBlock({
+  assessment,
+  onEditVisit,
+}: {
+  assessment: ScheduleAssessment;
+  onEditVisit: () => void;
+}) {
   const intl = useIntl();
   const [modalOpen, setModalOpen] = useState(false);
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
   const { requestId } = useParams();
+  const navigate = useNavigate();
 
   const handleUpdateRequestStatus = useCallback((status: number) => {
     updateRequestStatus({
       requestId: requestId ?? "",
       status,
     });
-  }, [requestId]);
+  }, [requestId, updateRequestStatus]);
 
+  const handleConvertToJob = () => {
+    if (!requestId) return;
+    navigate(`/requests/${requestId}/edit?convert=job`);
+  };
+
+  const handleConvertToQuote = () => {
+    if (!requestId) return;
+    navigate(`/requests/${requestId}/edit?convert=quote`);
+  };
 
   return (
     <>
@@ -88,6 +128,7 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
           </h3>
           <button
             type="button"
+            onClick={onEditVisit}
             className="text-[#6B7280] hover:text-foreground transition-colors bg-transparent border-none cursor-pointer p-0"
             aria-label="Edit assessment"
           >
@@ -146,9 +187,13 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
               {intl.formatMessage({ id: "requests.details.schedule.team" })}
             </p>
             <div className="flex flex-col gap-1.5">
-              {assessment.teamMembers.map((member) => (
-                <TeamMemberAvatar key={member.id} member={member} />
-              ))}
+              {assessment.teamMembers.length > 0 ? (
+                assessment.teamMembers.map((member) => (
+                  <TeamMemberAvatar key={member.id} member={member} />
+                ))
+              ) : (
+                <p className="text-sm text-[#6B7280]">-</p>
+              )}
             </div>
             {assessment.teamReminderText && (
               <p className="text-xs italic text-[#6B7280] mt-1">
@@ -186,6 +231,8 @@ function AssessmentBlock({ assessment }: { assessment: ScheduleAssessment }) {
           handleUpdateRequestStatus(2);
           setModalOpen(false);
         }}
+        onConvertToJob={handleConvertToJob}
+        onConvertToQuote={handleConvertToQuote}
       />
     </>
   );

@@ -1,13 +1,21 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
-import { HiOutlineArchiveBox, HiOutlineClipboardDocumentCheck, HiXMark } from "react-icons/hi2";
+import {
+  HiOutlineArchiveBox,
+  HiOutlineBriefcase,
+  HiOutlineClipboardDocumentCheck,
+  HiOutlineDocumentText,
+  HiXMark,
+} from "react-icons/hi2";
 
 interface AssessmentCompletedModalProps {
   isOpen: boolean;
   onClose: () => void;
   onArchive: () => void;
   onLeaveAsCompleted: () => void;
+  onConvertToJob: () => void;
+  onConvertToQuote: () => void;
 }
 
 export function AssessmentCompletedModal({
@@ -15,6 +23,8 @@ export function AssessmentCompletedModal({
   onClose,
   onArchive,
   onLeaveAsCompleted,
+  onConvertToJob,
+  onConvertToQuote,
 }: AssessmentCompletedModalProps) {
   const intl = useIntl();
 
@@ -53,6 +63,30 @@ export function AssessmentCompletedModal({
 
         {/* Options */}
         <div className="flex flex-col">
+          {/* Convert to job */}
+          <button
+            type="button"
+            onClick={() => { onConvertToJob(); onClose(); }}
+            className="flex items-center gap-3 px-6 py-4 text-sm text-foreground hover:bg-[#F9FAFB] transition-colors bg-transparent border-none cursor-pointer text-start"
+          >
+            <HiOutlineBriefcase className="w-5 h-5 text-[#6B7280] shrink-0" />
+            {intl.formatMessage({ id: "requests.details.schedule.convertToJob" })}
+          </button>
+
+          <div className="border-t border-[#E5E7EB] mx-6" />
+
+          {/* Convert to quote */}
+          <button
+            type="button"
+            onClick={() => { onConvertToQuote(); onClose(); }}
+            className="flex items-center gap-3 px-6 py-4 text-sm text-foreground hover:bg-[#F9FAFB] transition-colors bg-transparent border-none cursor-pointer text-start"
+          >
+            <HiOutlineDocumentText className="w-5 h-5 text-[#6B7280] shrink-0" />
+            {intl.formatMessage({ id: "requests.details.schedule.convertToQuote" })}
+          </button>
+
+          <div className="border-t border-[#E5E7EB] mx-6" />
+
           {/* Archive */}
           <button
             type="button"

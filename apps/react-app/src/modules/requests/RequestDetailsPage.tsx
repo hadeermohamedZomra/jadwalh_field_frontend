@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -8,7 +8,11 @@ import {
   HiOutlinePencilSquare,
   HiOutlineEllipsisVertical,
 } from "react-icons/hi2";
-import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
+import {
+  SyncfusionButton,
+  DropdownMenu,
+  DeleteConfirmationModal,
+} from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   useServiceRequestDetails,
@@ -38,6 +42,8 @@ export function RequestDetailsPage() {
 
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
   const { mutate: deleteRequest } = useDeleteServiceRequest();
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const handleChangeStatus = useCallback(
     (status: number) => {
@@ -65,7 +71,17 @@ export function RequestDetailsPage() {
         },
       },
     );
-  }, [requestId, deleteRequest, navigate, handleChangeStatus]);
+  }, [requestId, deleteRequest, navigate, intl]);
+
+  const handleArchiveConfirm = useCallback(() => {
+    handleChangeStatus(1);
+    setShowArchiveConfirm(false);
+  }, [handleChangeStatus]);
+
+  const handleDeleteConfirm = useCallback(() => {
+    handleDeleteRequest();
+    setShowDeleteConfirm(false);
+  }, [handleDeleteRequest]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -76,7 +92,6 @@ export function RequestDetailsPage() {
     return <RequestDetailsSkeleton />;
   }
 
-
   if (isError || !request) {
     return (
       <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
@@ -86,6 +101,16 @@ export function RequestDetailsPage() {
       </div>
     );
   }
+
+  // const handleConvertToJob = () => {
+  //   if (!requestId) return;
+  //   navigate(`/requests/${requestId}/edit?convert=job`);
+  // };
+
+  // const handleConvertToQuote = () => {
+  //   if (!requestId) return;
+  //   navigate(`/requests/${requestId}/edit?convert=quote`);
+  // };
 
   return (
     <div
@@ -126,6 +151,13 @@ export function RequestDetailsPage() {
                 </span>
               </SyncfusionButton>
 
+              {/* <SyncfusionButton
+                variant="secondary"
+                onClick={handleConvertToJob}
+              >
+                {intl.formatMessage({ id: "requests.details.convertToJob" })}
+              </SyncfusionButton> */}
+
               <DropdownMenu
                 isRTL={isRTL}
                 width={160}
@@ -144,8 +176,8 @@ export function RequestDetailsPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        handleChangeStatus(1);
-                        close();  
+                        setShowArchiveConfirm(true);
+                        close();
                       }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >
@@ -154,7 +186,7 @@ export function RequestDetailsPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        handleDeleteRequest();
+                        setShowDeleteConfirm(true);
                         close();
                       }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
@@ -177,8 +209,31 @@ export function RequestDetailsPage() {
             <RequestClientCard request={request ?? undefined} />
             {request?.scheduleAssessments &&
               request?.scheduleAssessments.length > 0 && (
-                <ScheduleCard assessments={request?.scheduleAssessments ?? []} />
+                <ScheduleCard
+                  assessments={request?.scheduleAssessments ?? []}
+                />
               )}
+            {/* <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
+              <div className="flex items-center justify-between px-4 py-3 border-b-[0.5px] border-[#3C3C434A]/29">
+                <h3 className="text-sm font-semibold text-foreground">
+                  {intl.formatMessage({ id: "requests.details.quotation" })}
+                </h3>
+                <button
+                  type="button"
+                  onClick={handleConvertToQuote}
+                  className="text-sm font-medium text-[var(--color-text-primary)] hover:opacity-80 transition-opacity bg-transparent border-none cursor-pointer"
+                >
+                  {intl.formatMessage({
+                    id: "requests.details.convertToQuote",
+                  })}
+                </button>
+              </div>
+              <div className="px-4 py-4">
+                <p className="text-sm text-[#6B7280]">
+                  {intl.formatMessage({ id: "requests.details.noQuotation" })}
+                </p>
+              </div>
+            </div> */}
           </div>
 
           {/* Right column */}
@@ -195,6 +250,37 @@ export function RequestDetailsPage() {
           </div>
         </div>
       </div>
+
+      <DeleteConfirmationModal
+        isOpen={showArchiveConfirm}
+        title={intl.formatMessage({
+          id: "requests.details.archiveConfirmTitle",
+        })}
+        message={intl.formatMessage({
+          id: "requests.details.archiveConfirmMessage",
+        })}
+        onConfirm={handleArchiveConfirm}
+        onClose={() => setShowArchiveConfirm(false)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
+      />
+      <DeleteConfirmationModal
+        isOpen={showDeleteConfirm}
+        title={intl.formatMessage({
+          id: "requests.details.deleteConfirmTitle",
+        })}
+        message={intl.formatMessage({
+          id: "requests.details.deleteConfirmMessage",
+        })}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
+      />
     </div>
   );
 }

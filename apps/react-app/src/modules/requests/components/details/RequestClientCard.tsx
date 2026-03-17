@@ -41,16 +41,25 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
   const isRTL = intl.locale === "ar";
   const bg = avatarColor(request.clientName);
   const abbr = initials(request.clientName);
+  const clientImageUrl = request.clientImageUrl;
 
   return (
       <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-4 h-[80px] flex items-center gap-3">
           {/* Avatar */}
-          <div
-              className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
-              style={{ backgroundColor: bg }}
-          >
-              {abbr}
-          </div>
+          {clientImageUrl ? (
+              <img
+                  src={clientImageUrl}
+                  alt={request.clientName}
+                  className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#E5E7EB]"
+              />
+          ) : (
+              <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
+                  style={{ backgroundColor: bg }}
+              >
+                  {abbr}
+              </div>
+          )}
 
           {/* Info */}
           <div className="flex-1 min-w-0">
