@@ -6,7 +6,6 @@ import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
 import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
-import { toast } from "react-toastify";
 import { Navigate } from "react-router-dom";
 import {
   useAddClient,
@@ -173,7 +172,7 @@ function mapAddressResponse(address: any): PropertyAddress {
 function serializeContacts(contacts: ClientContact[]) {
   return JSON.stringify(
     contacts
-      .map(({ _localId, ...rest }) => rest)
+      .map(({ ...rest }) => rest)
       .sort((a, b) => {
         const aKey = a.id ?? a.email;
         const bKey = b.id ?? b.email;
@@ -185,7 +184,7 @@ function serializeContacts(contacts: ClientContact[]) {
 function serializeAddresses(addresses: PropertyAddress[]) {
   return JSON.stringify(
     addresses
-      .map(({ _localId, ...rest }) => rest)
+      .map(({ ...rest }) => rest)
       .sort((a, b) => {
         const aKey = a.id ?? a.short_address;
         const bKey = b.id ?? b.short_address;
@@ -720,7 +719,6 @@ export function ClientForm() {
           setIsAddContactModalOpen(false);
           setEditingContact(null);
         }}
-        isEditMode={!!editingContact}
         externalErrors={
           editingContact
             ? (contactErrors.get(
@@ -792,7 +790,6 @@ export function ClientForm() {
         }}
         isEditMode={!!editingAddress}
         initialValues={editingAddress ?? undefined}
-        isSaveInFront={true}
         externalErrors={
           editingAddress
             ? (addressErrors.get(
