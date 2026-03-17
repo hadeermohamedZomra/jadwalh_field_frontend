@@ -13,8 +13,10 @@ function NotFound() {
       </h1>
       <p>{intl.formatMessage({ id: "notFound.description" })}</p>
       <Link to="/">
-        {intl.formatMessage({ id: "notFound.goBackToHome" })}{" "}
-        {intl.formatMessage({ id: "nav.home" })}
+        {intl.formatMessage({ id: "notFound.goBackTo" })}{" "}
+        <span className="text-blue-500 hover:underline cursor-pointer">
+          {intl.formatMessage({ id: "nav.home" })}
+        </span>
       </Link>
     </div>
   );
