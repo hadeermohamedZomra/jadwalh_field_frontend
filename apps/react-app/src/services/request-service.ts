@@ -131,10 +131,10 @@ function mapNoteApiToNote(n: NoteApi): Note {
   };
 }
 
-function formatDateTime(date: string, time: string): string {
+function formatDateTime(date: string, time: string, locale = "en"): string {
   const d = new Date(`${date}T${time}`);
   if (isNaN(d.getTime())) return `${date} ${time}`;
-  return d.toLocaleString("en-US", {
+  return d.toLocaleString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -146,22 +146,22 @@ function formatDateTime(date: string, time: string): string {
 
 type FormatMessageFn = (descriptor: { id: string }) => string;
 
-function formatDate(date?: string): string | undefined {
+function formatDate(date?: string, locale = "en"): string | undefined {
   if (!date) return undefined;
   const d = new Date(date);
   if (isNaN(d.getTime())) return date;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
-function formatTime(time?: string): string | undefined {
+function formatTime(time?: string, locale = "en"): string | undefined {
   if (!time) return undefined;
   const d = new Date(`1970-01-01T${time}`);
   if (isNaN(d.getTime())) return time;
-  return d.toLocaleTimeString("en-US", {
+  return d.toLocaleTimeString(locale, {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
@@ -194,6 +194,7 @@ function getReminderLabel(
 function mapApiToRequestDetail(
   item: ServiceRequestViewApi,
   formatMessage: FormatMessageFn,
+  locale = "en",
 ): RequestDetail {
   const { status, statusKey, statusLabel } = parseStatus(
     String(item.status_value),
@@ -209,11 +210,12 @@ function mapApiToRequestDetail(
           id: "assessment-1",
           title: item.title,
           instructions: item.assessments.instructions || undefined,
-          startDate: formatDate(item.assessments.start_date),
-          startTime: formatTime(item.assessments.start_time),
+          startDate: formatDate(item.assessments.start_date, locale),
+          startTime: formatTime(item.assessments.start_time, locale),
           scheduledAt: formatDateTime(
             item.assessments.start_date,
             item.assessments.start_time,
+            locale,
           ),
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
@@ -245,7 +247,7 @@ function mapApiToRequestDetail(
     statusLabel,
     createdAt: item.created_at,
     requestNumber: item.request_id,
-    date: new Date(item.created_at).toLocaleString("en-US", {
+    date: new Date(item.created_at).toLocaleString(locale, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -491,12 +493,12 @@ export function useServiceRequestShow(id: string | undefined) {
 }
 
 export function useServiceRequestDetails(id: string | undefined) {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
   return useQuery({
-    queryKey: ["service-request-details", id],
+    queryKey: ["service-request-details", id, locale],
     queryFn: async () => {
       const item = await requestService.viewServiceRequest(id!);
-      return mapApiToRequestDetail(item, formatMessage);
+      return mapApiToRequestDetail(item, formatMessage, locale);
     },
     enabled: !!id,
     retry: false,

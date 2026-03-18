@@ -71,7 +71,7 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
+      {/* <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-foreground">
           {intl.formatMessage({ id: "requests.details.schedule.title" })}
         </h3>
@@ -82,7 +82,7 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
         >
           {intl.formatMessage({ id: "addRequest.addVisit" })}
         </button>
-      </div>
+      </div> */}
       <AssessmentBlock assessment={firstAssessment} onEditVisit={handleEditVisit} />
     </div>
   );
