@@ -1,9 +1,9 @@
 {
   "name": "next-app",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3001",
     "build": "next build --webpack",
-    "start": "next start"
+    "start": "next start --port 3001"
   },
   "dependencies": {
     "@jadwalh-field/api": "*",

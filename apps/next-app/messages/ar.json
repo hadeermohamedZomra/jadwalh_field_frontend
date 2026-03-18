@@ -10,5 +10,29 @@
   },
   "page": {
     "notFound": "الصفحة غير موجودة"
+  },
+  "auth": {
+    "signIn": "تسجيل الدخول",
+    "verifyEmailText": "أدخل بريدك الإلكتروني لاستلام رمز التحقق",
+    "emailPlaceholder": "البريد الإلكتروني",
+    "emailRequired": "يرجى إدخال بريدك الإلكتروني",
+    "invalidEmail": "يرجى إدخال بريد إلكتروني صحيح",
+    "continue": "متابعة",
+    "sendingCode": "جاري الإرسال…",
+    "errorGeneric": "حدث خطأ. يرجى المحاولة مرة أخرى.",
+    "confirmEmailTitle": "تأكيد بريدك الإلكتروني",
+    "enterOTPText": "أرسلنا رمزاً إلى {email}",
+    "resendCodeText": "لم تصلك الرسالة؟",
+    "resendCodeLink": "إعادة إرسال الرمز",
+    "resendCodeCompleted": "تم إرسال الرمز بنجاح",
+    "otpRequired": "يرجى إدخال رمز التحقق المرسل إلى بريدك",
+    "otpInvalid": "الرمز يجب أن يكون 3 أرقام. تحقق وحاول مرة أخرى",
+    "verifyAndContinue": "تحقق ومتابعة",
+    "verifying": "جاري التحقق…",
+    "changeEmail": "بريد خاطئ؟",
+    "changeEmailLink": "تغيير البريد",
+    "noEmailFound": "لم يتم العثور على بريد",
+    "goBack": "رجوع",
+    "logout": "تسجيل الخروج"
   }
 }

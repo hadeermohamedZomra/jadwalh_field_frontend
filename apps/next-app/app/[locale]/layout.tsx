@@ -17,10 +17,7 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
-      <div>
-        <h2>Locale Layout - Testing (Locale: {locale})</h2>
-        {children}
-      </div>
+      {children}
     </NextIntlClientProvider>
   )
 }

@@ -61,6 +61,20 @@ export interface RegisterDto {
 }
 
 export interface AuthResponse {
-  user: User
+  user: User & {
+    tenants?: { tenant: string; provisioning_status?: number }[]
+  }
   token: string
+  redirect_to?: number
+  data?: { email?: string; invitation_code?: string }
+}
+
+// OTP-based email login (send OTP → verify OTP)
+export interface SignInInputs {
+  email: string
+}
+
+export interface VerifyOtpInputs {
+  email: string
+  otp: string
 }
