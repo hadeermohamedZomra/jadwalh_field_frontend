@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -65,7 +65,8 @@ export function AddProductServiceModal({
 }: AddProductServiceModalProps) {
   const { formatMessage } = useIntl();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
-  const [isImageRemoved, setIsImageRemoved] = useState(false);
+  /** True when the item was opened with a backend image URL (used to detect deletion at submit). */
+  const hadInitialImage = useRef(false);
   const enums = useAppSelector((state) => state.enumsData.enums);
 
   const effectiveInitialData = initialData;
@@ -119,36 +120,34 @@ export function AddProductServiceModal({
     });
   }, [apiErrors, isOpen, setError]);
 
-  // Reset form when modal opens/closes (effectiveInitialData from show or list, snake_case)
+  // Reset form when modal opens/closes
   useEffect(() => {
     if (!isOpen) {
       reset(DEFAULT_VALUES);
       setUploadedFiles([]);
-      setIsImageRemoved(false);
+      hadInitialImage.current = false;
     } else if (effectiveInitialData) {
       const { id: _id, image_file, ...formValues } = effectiveInitialData;
       reset(formValues);
-      setIsImageRemoved(false);
-      if (image_file) {
-        const name =
-          image_file.file?.name?.trim() ||
-          (image_file.url ? "image.jpg" : "image.jpg");
+      if (image_file?.url) {
+        hadInitialImage.current = true;
         setUploadedFiles([
           {
             id: "initial",
             url: image_file.url,
-            name,
-            size: image_file.file?.size ?? 0,
-            file: image_file.file,
+            name: "image.jpg",
+            size: 0,
+            // no file property — this is a URL-only entry from the backend
           },
         ]);
       } else {
+        hadInitialImage.current = false;
         setUploadedFiles([]);
       }
     } else {
       reset({ ...DEFAULT_VALUES, service_duration: defaultServiceDuration });
       setUploadedFiles([]);
-      setIsImageRemoved(false);
+      hadInitialImage.current = false;
     }
   }, [isOpen, reset, effectiveInitialData, defaultServiceDuration]);
 
@@ -185,35 +184,35 @@ export function AddProductServiceModal({
       return;
     }
 
-    const firstFile = uploadedFiles[0];
     const payload: ProductServiceSettingsPayload = {
       ...data,
       item_type: normalizeItemTypeForPayload(data.item_type),
     };
 
     if (isEditMode) {
-      // Edit: same pattern as member profile image — no change = don't send; removed = removeImage; new file = image binary
-      if (isImageRemoved) {
-        payload.removeImage = true;
-      } else if (firstFile?.file) {
+      const firstFile = uploadedFiles[0];
+      const hasNewFile = firstFile?.file instanceof File;
+
+      if (hasNewFile) {
+        // Case: user removed the old image and uploaded a new one
+        payload.imageFile = { file: firstFile!.file!, url: firstFile!.url };
+      } else if (hadInitialImage.current && uploadedFiles.length === 0) {
+        // Case: user removed the image without replacing it
+        payload.remove_image = true;
+      }
+      // Default: URL image unchanged — do not send any image key
+    } else {
+      // Create mode: only send if a new file was selected
+      const firstFile = uploadedFiles[0];
+      if (firstFile?.file instanceof File) {
         payload.imageFile = { file: firstFile.file, url: firstFile.url };
       }
-      // else: had initial image and user didn't change it — omit imageFile and removeImage
-    } else {
-      // Create: only send image if user selected a file
-      payload.imageFile =
-        firstFile?.file ? { file: firstFile.file, url: firstFile.url } : null;
     }
 
     onSave(payload);
   };
 
   const handleFilesChange = (next: UploadedFile[]) => {
-    if (next.length === 0 && uploadedFiles.length >= 1 && isEditMode) {
-      setIsImageRemoved(true);
-    } else if (next.length >= 1 && next[0]?.file) {
-      setIsImageRemoved(false);
-    }
     setUploadedFiles(next);
   };
 

@@ -150,8 +150,8 @@ export function payloadToFormData(payload: ProductServiceSettingsPayload): FormD
   form.append("allow_quantity_selection", body.allow_quantity_selection ? "1" : "0");
   form.append("min_quantity", String(body.min_quantity));
   form.append("max_quantity", String(body.max_quantity));
-  if (payload.removeImage) {
-    form.append("removed-image", "1");
+  if (payload.remove_image) {
+    form.append("remove_image", "1");
   } else if (payload.imageFile?.file) {
     form.append("image", payload.imageFile.file);
   }
@@ -164,7 +164,8 @@ export interface ProductServiceItemMapped
   id: number;
   /** Backend display value for type column (e.g. "product") — show as-is when present. */
   item_type_value?: string | null;
-  image_file?: { file: File; url: string } | null;
+  /** `file` is only present when the user has selected a new local file; URL-only images omit it. */
+  image_file?: { file?: File; url: string } | null;
 }
 
 /**
@@ -205,10 +206,7 @@ export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServ
     min_quantity: Math.max(1, Math.round(Number(api.min_quantity) || 1)),
     max_quantity: Math.max(1, Math.round(Number(api.max_quantity) || 1)),
     image_file: api.image_url
-      ? {
-          file: new File([], "image.jpg", { type: "image/jpeg" }),
-          url: api.image_url,
-        }
+      ? { url: api.image_url }
       : null,
   };
 }

@@ -34,11 +34,21 @@ const productsAndServicesUrl = () =>
 const productsAndServicesItemUrl = (id: number) =>
   `${productsAndServicesUrl()}/${id}`;
 
+/** Settings section below product list: GET/PATCH .../member/settings/products-and-services */
+const productsAndServicesSettingsUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/products-and-services`;
+
+export interface ProductsAndServicesSettings {
+  show_costs: boolean;
+}
+
 export const productService = {
-  async getProductServices(): Promise<ProductServiceItemMapped[]> {
+  async getProductServices(params?: {
+    search?: string;
+  }): Promise<ProductServiceItemMapped[]> {
     const { data } = await instance.get<
       { data: ProductServiceApi[] } | ProductServiceApi[]
-    >(productsAndServicesUrl());
+    >(productsAndServicesUrl(), { params });
     const list = Array.isArray(data)
       ? data
       : Array.isArray((data as { data?: ProductServiceApi[] })?.data)
@@ -75,7 +85,7 @@ export const productService = {
     id: number,
     payload: ProductServiceSettingsPayload
   ): Promise<unknown> {
-    if (payload.imageFile?.file || payload.removeImage) {
+    if (payload.imageFile?.file || payload.remove_image) {
       const formData = payloadToFormData(payload);
       const { data } = await instance.put(
         productsAndServicesItemUrl(id),
@@ -95,14 +105,34 @@ export const productService = {
     const { data } = await instance.delete(productsAndServicesItemUrl(id));
     return data;
   },
+
+  async getProductsAndServicesSettings(): Promise<ProductsAndServicesSettings> {
+    const { data } = await instance.get<{
+      data: ProductsAndServicesSettings;
+    }>(productsAndServicesSettingsUrl());
+    return data.data;
+  },
+
+  async updateProductsAndServicesSettings(
+    payload: ProductsAndServicesSettings
+  ): Promise<{ data: ProductsAndServicesSettings }> {
+    const { data } = await instance.patch<{
+      data: ProductsAndServicesSettings;
+    }>(productsAndServicesSettingsUrl(), { data: payload });
+    return data;
+  },
 };
 
 const PRODUCTS_SERVICES_QUERY_KEY = ["settings", "products-services"];
+const PRODUCTS_SERVICES_SETTINGS_QUERY_KEY = [
+  "settings",
+  "products-services-settings",
+];
 
-export function useGetProductServices() {
+export function useGetProductServices(params?: { search?: string }) {
   return useQuery({
-    queryKey: PRODUCTS_SERVICES_QUERY_KEY,
-    queryFn: () => productService.getProductServices(),
+    queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params],
+    queryFn: () => productService.getProductServices(params),
     enabled: !!getAuthTenant(),
   });
 }
@@ -187,6 +217,45 @@ export function useDeleteProductService(
     mutationFn: (id: number) => productService.deleteProductService(id),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: PRODUCTS_SERVICES_QUERY_KEY });
+      const message =
+        getResponseMessage(data) ?? formatMessage({ id: "changedSuccessfully" });
+      toast.success(message);
+      onSuccess?.();
+    },
+    onError: (err) => {
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      if (status === 422 || status === 409) {
+        const msg = getBackendErrorMessage(err);
+        if (msg) toast.error(msg);
+      }
+      onError?.(err);
+    },
+  });
+}
+
+export function useGetProductsAndServicesSettings() {
+  return useQuery({
+    queryKey: PRODUCTS_SERVICES_SETTINGS_QUERY_KEY,
+    queryFn: () => productService.getProductsAndServicesSettings(),
+    enabled: !!getAuthTenant(),
+  });
+}
+
+export function useUpdateProductsAndServicesSettings(
+  onSuccess?: () => void,
+  onError?: (error: unknown) => void
+) {
+  const queryClient = useQueryClient();
+  const { formatMessage } = useIntl();
+
+  return useMutation({
+    mutationFn: (payload: ProductsAndServicesSettings) =>
+      productService.updateProductsAndServicesSettings(payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(
+        PRODUCTS_SERVICES_SETTINGS_QUERY_KEY,
+        data?.data ?? data
+      );
       const message =
         getResponseMessage(data) ?? formatMessage({ id: "changedSuccessfully" });
       toast.success(message);

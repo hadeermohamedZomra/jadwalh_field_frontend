@@ -328,20 +328,6 @@ export function FileUpload({
   const startUploadRef = useRef(startUpload)
   useEffect(() => { startUploadRef.current = startUpload }, [startUpload])
 
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    const handler = (e: Event) => {
-      const target = e.target as HTMLInputElement
-      if (target.files && target.files.length > 0) {
-        startUploadRef.current(Array.from(target.files))
-        target.value = ''
-      }
-    }
-    input.addEventListener('change', handler)
-    return () => input.removeEventListener('change', handler)
-  }, [])
-
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setIsDragging(false)
@@ -458,7 +444,18 @@ export function FileUpload({
               >
                 {intl.formatMessage({ id: 'fileUpload.browse' })}
                 <input
-                  ref={inputRef}
+                  ref={(el) => {
+                    inputRef.current = el
+                    if (el) {
+                      el.addEventListener('change', (e) => {
+                        const target = e.target as HTMLInputElement
+                        if (target.files && target.files.length > 0) {
+                          startUploadRef.current(Array.from(target.files))
+                          target.value = ''
+                        }
+                      })
+                    }
+                  }}
                   type="file"
                   accept={buildAcceptString(allowedTypes)}
                   multiple={maxFiles !== 1}
