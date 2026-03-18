@@ -46,6 +46,7 @@ interface SidebarProps {
 export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const featureFlags = useSelector(getFeatureFlags);
   const hasClientsIndex = useHasPermission("clients.index");
+  const hasServiceRequestsIndex = useHasPermission("clients.service_requests.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
 
   const navItems: NavItemConfig[] = [
@@ -68,7 +69,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.requests",
       icon: <HiOutlineInboxArrowDown color="#0D2B46" />,
       path: "/requests",
-      visible: isFeatureEnabled("service_requests"),
+      visible: isFeatureEnabled("service_requests") && hasServiceRequestsIndex,
     },
     {
       id: "jobs",
