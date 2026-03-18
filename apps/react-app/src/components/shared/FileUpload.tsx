@@ -46,6 +46,8 @@ export interface FileUploadProps {
   className?: string
   /** Optional class for the drop zone wrapper (e.g. for custom dashed border). When set, replaces default border. */
   dropZoneClassName?: string
+  /** When true, hide the browse/drop zone when value.length >= maxFiles (e.g. single image already set). */
+  hideBrowseWhenFull?: boolean
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -161,6 +163,7 @@ export function FileUpload({
   readOnly = false,
   className = '',
   dropZoneClassName,
+  hideBrowseWhenFull = false,
 }: FileUploadProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -325,20 +328,6 @@ export function FileUpload({
   const startUploadRef = useRef(startUpload)
   useEffect(() => { startUploadRef.current = startUpload }, [startUpload])
 
-  useEffect(() => {
-    const input = inputRef.current
-    if (!input) return
-    const handler = (e: Event) => {
-      const target = e.target as HTMLInputElement
-      if (target.files && target.files.length > 0) {
-        startUploadRef.current(Array.from(target.files))
-        target.value = ''
-      }
-    }
-    input.addEventListener('change', handler)
-    return () => input.removeEventListener('change', handler)
-  }, [])
-
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault()
     setIsDragging(false)
@@ -376,6 +365,8 @@ export function FileUpload({
   )
 
   const totalCount = value.length + inFlight.length
+  const isAtCapacity = maxFiles != null && totalCount >= maxFiles
+  const showDropZone = !hideBrowseWhenFull || !isAtCapacity
 
   // ── Read-only / view mode ────────────────────────────────────────────────
   if (readOnly) {
@@ -437,38 +428,51 @@ export function FileUpload({
       )}
 
       <div className={`rounded-lg overflow-hidden ${dropZoneClassName ?? 'border border-dashed border-[#D1D5DB]'}`}>
-        {/* Drop zone */}
-        <div
-          className={`px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
-            isDragging ? 'bg-indigo-50' : 'bg-white'
-          }`}
-          onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
-          onDragLeave={() => setIsDragging(false)}
-          onDrop={handleDrop}
-        >
-          <div className="flex items-center gap-3">
-            <label
-              className="relative w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer overflow-hidden"
-            >
-              {intl.formatMessage({ id: 'fileUpload.browse' })}
-              <input
-                ref={inputRef}
-                type="file"
-                accept={buildAcceptString(allowedTypes)}
-                multiple={maxFiles !== 1}
-                className="absolute inset-0 opacity-0 cursor-pointer"
-              />
-            </label>
-            <span className="text-sm text-[#9CA3AF]">
-              {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
-            </span>
+        {/* Drop zone — hidden when hideBrowseWhenFull and at capacity */}
+        {showDropZone && (
+          <div
+            className={`px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
+              isDragging ? 'bg-indigo-50' : 'bg-white'
+            }`}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+          >
+            <div className="flex items-center gap-3">
+              <label
+                className="relative w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer overflow-hidden"
+              >
+                {intl.formatMessage({ id: 'fileUpload.browse' })}
+                <input
+                  ref={(el) => {
+                    inputRef.current = el
+                    if (el) {
+                      el.addEventListener('change', (e) => {
+                        const target = e.target as HTMLInputElement
+                        if (target.files && target.files.length > 0) {
+                          startUploadRef.current(Array.from(target.files))
+                          target.value = ''
+                        }
+                      })
+                    }
+                  }}
+                  type="file"
+                  accept={buildAcceptString(allowedTypes)}
+                  multiple={maxFiles !== 1}
+                  className="absolute inset-0 opacity-0 cursor-pointer"
+                />
+              </label>
+              <span className="text-sm text-[#9CA3AF]">
+                {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
+              </span>
+            </div>
+            {feedback && feedback.kind === 'error' && (
+              <p className="text-xs text-red-500">
+                {feedback.text}
+              </p>
+            )}
           </div>
-          {feedback && feedback.kind === 'error' && (
-            <p className="text-xs text-red-500">
-              {feedback.text}
-            </p>
-          )}
-        </div>
+        )}
 
         {/* Confirmed + uploading items from value */}
         {value.map((item, index) => {

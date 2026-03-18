@@ -41,6 +41,7 @@ import {
   MAX_IMAGES,
   type AddRequestFormData,
 } from "./addRequest";
+import { useHasPermission } from "@/hooks/usePermission";
 
 export type { AddRequestFormData };
 
@@ -51,6 +52,8 @@ export function AddRequestForm() {
   const navigate = useNavigate();
   const { requestId } = useParams<{ requestId: string }>();
   const isEditMode = !!requestId;
+  const hasStore = useHasPermission("clients.service_requests.store");
+  const hasUpdate = useHasPermission("clients.service_requests.update");
   const { setHideSidebar } = useLayout();
   const noteObjectUrlsRef = useRef<string[]>([]);
   const overviewFilesRef = useRef<UploadedFile[]>([]);
@@ -76,6 +79,13 @@ export function AddRequestForm() {
   const { data: showData, isLoading: isShowLoading } = useServiceRequestShow(
     isEditMode ? requestId : undefined,
   );
+
+  useEffect(() => {
+    const allowed = isEditMode ? hasUpdate : hasStore;
+    if (!allowed) {
+      navigate("/requests", { replace: true });
+    }
+  }, [isEditMode, hasStore, hasUpdate, navigate]);
 
   const dummyTeamMembers = [
     { id: "1", name: "Ahmed Hassan" },

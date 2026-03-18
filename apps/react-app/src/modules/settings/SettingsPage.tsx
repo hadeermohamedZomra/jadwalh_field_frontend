@@ -10,6 +10,8 @@ import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { getFeatureFlags, getProfileData } from "@/store/profile.slice";
 import { useSelector } from "react-redux";
+import { useHasPermission } from "@/hooks/usePermission";
+import { useEffect } from "react";
 
 export default function SettingsPage() {
   const intl = useIntl();
@@ -21,8 +23,15 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const featureFlags = useSelector(getFeatureFlags);
+  const hasProductsServicesIndex = useHasPermission("products-and-services.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
   const profileData = useSelector(getProfileData);
+
+  useEffect(() => {
+    if (activeTab === "products-services" && !hasProductsServicesIndex) {
+      navigate("/settings/company-settings", { replace: true });
+    }
+  }, [activeTab, hasProductsServicesIndex, navigate]);
 
   const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 5;
 
@@ -35,7 +44,7 @@ export default function SettingsPage() {
           <div>business profile</div>
         ) : null;
       case "products-services":
-        return <ProductsServicesTab />;
+        return hasProductsServicesIndex ? <ProductsServicesTab /> : null;
       case "custom-fields":
         return isFeatureEnabled("custom-fields") ? (
           <div>custom fields</div>
@@ -94,7 +103,7 @@ export default function SettingsPage() {
       {
         id: "products-services",
         label: intl.formatMessage({ id: "settings.sidebar.productsServices" }),
-        visible: true,
+        visible: hasProductsServicesIndex,
       },
       {
         id: "custom-fields",

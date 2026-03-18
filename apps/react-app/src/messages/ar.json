@@ -403,7 +403,7 @@
   "auth.redirectingToDashboard": "سيتم توجيهك إلى لوحة التحكم خلال {seconds} ثوانٍ...",
   "settings.teamManagement": "إدارة المستخدمين ",
   "settings.teamManagementDescription": " إضافة وإدارة أعضاء الفريق الذين يحتاجون لتسجيل الدخول إلى فيلد في المكتب أو في الموقع. إرسالهم إلى مواقع العمل أو منحهم صلاحيات للوصول إلى المزيد من ميزات فيلد .",
-  "settings.addNew": "إضافة مستخدم جديد",
+  "settings.addNew": "إضافة جديد",
   "settings.enterName": "أدخل الاسم",
   "settings.name": "الاسم",
   "settings.emailAddress": "البريد الإلكتروني",

@@ -25,4 +25,6 @@ export interface ProductServiceSettingsFormValues {
 export interface ProductServiceSettingsPayload
   extends ProductServiceSettingsFormValues {
   imageFile?: { file: File; url: string } | null;
+  /** When true, request backend to remove the product image (edit only). */
+  remove_image?: boolean;
 }

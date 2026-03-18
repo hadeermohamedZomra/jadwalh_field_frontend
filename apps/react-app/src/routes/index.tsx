@@ -40,21 +40,38 @@ export const router = createBrowserRouter([
           </RequirePermission>
         ),
       },
+      /* Request routes: require clients.service_requests.index; details require .show */
       {
         path: 'requests',
-        element: routeConfig.requests.component,
+        element: (
+          <RequirePermission permission="clients.service_requests.index">
+            {routeConfig.requests.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'requests/new',
-        element: routeConfig.requestAdd.component,
+        element: (
+          <RequirePermission permission="clients.service_requests.index">
+            {routeConfig.requestAdd.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'requests/:requestId/edit',
-        element: routeConfig.requestEdit.component,
+        element: (
+          <RequirePermission permission="clients.service_requests.index">
+            {routeConfig.requestEdit.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'requests/:requestId',
-        element: routeConfig.requestDetails.component,
+        element: (
+          <RequirePermission permission="clients.service_requests.show">
+            {routeConfig.requestDetails.component}
+          </RequirePermission>
+        ),
       },
       {
         path: 'clients/new',

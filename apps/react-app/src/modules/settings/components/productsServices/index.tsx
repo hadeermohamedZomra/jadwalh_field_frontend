@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
 import {
@@ -26,8 +26,11 @@ import {
   useCreateProductService,
   useUpdateProductService,
   useDeleteProductService,
+  useGetProductsAndServicesSettings,
+  useUpdateProductsAndServicesSettings,
 } from "@/services/product-service";
 import { useAppSelector } from "@/store/hooks";
+import { useHasPermission } from "@/hooks/usePermission";
 import { AddProductServiceModal } from "./AddProductServiceModal";
 import type { ProductServiceItemMapped } from "./mappers";
 import type { ProductServiceSettingsPayload } from "./types";
@@ -44,16 +47,33 @@ export default function ProductsServicesTab() {
   const isRTL = locale === "ar";
   const containerWidthClass = isMobile ? "w-full" : "w-[630px] max-w-[630px]";
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [deletingItem, setDeletingItem] = useState<ProductServiceItem | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isCostsEnabled, setIsCostsEnabled] = useState(true);
   const [apiErrors, setApiErrors] = useState<Record<string, string[]> | null>(null);
   const gridRef = useRef<GridComponent | null>(null);
 
+  const hasStore = useHasPermission("products-and-services.store");
+  const hasUpdate = useHasPermission("products-and-services.update");
+  const hasDestroy = useHasPermission("products-and-services.destroy");
+  const hasActions = hasUpdate || hasDestroy;
+
+  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const updateSettingsMutation = useUpdateProductsAndServicesSettings();
+  const isCostsEnabled = productsServicesSettings?.show_costs ?? true;
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  const listParams = debouncedSearch
+    ? { search: debouncedSearch }
+    : undefined;
   const enums = useAppSelector((state) => state.enumsData.enums);
-  const { data: items = [], isLoading, isError } = useGetProductServices();
+  const { data: items = [], isLoading, isError } = useGetProductServices(listParams);
   const showQuery = useGetProductService(editingId);
   const createMutation = useCreateProductService();
   const updateMutation = useUpdateProductService();
@@ -76,14 +96,6 @@ export default function ProductsServicesTab() {
       ? formatMessage({ id: "productsServices.typeProduct" })
       : formatMessage({ id: "productsServices.typeService" });
   };
-
-  const filteredItems = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase();
-    if (!normalizedQuery) return items;
-    return items.filter((item) =>
-      item.name.toLowerCase().includes(normalizedQuery),
-    );
-  }, [items, searchQuery]);
 
   const forceActionsColumnWidth = () => {
     const grid = gridRef.current;
@@ -165,21 +177,23 @@ export default function ProductsServicesTab() {
       </div>
 
       <div className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}>
-        <SyncfusionButton
-          variant="primary"
-          onClick={openCreateModal}
-          fullWidth={false}
-          className="syncfusion-btn-compact"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "6px",
-          }}
-        >
-          <FiPlus size={16} />
-          {formatMessage({ id: "settings.addNew" })}
-        </SyncfusionButton>
+        {hasStore && (
+          <SyncfusionButton
+            variant="primary"
+            onClick={openCreateModal}
+            fullWidth={false}
+            className="syncfusion-btn-compact"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "6px",
+            }}
+          >
+            <FiPlus size={16} />
+            {formatMessage({ id: "settings.addNew" })}
+          </SyncfusionButton>
+        )}
 
         <div className="w-[148px] min-w-[148px] max-w-[148px]">
           <SyncfusionInput
@@ -205,7 +219,7 @@ export default function ProductsServicesTab() {
         <div className="px-4 py-8 text-center text-sm text-red-600">
           {formatMessage({ id: "productsServices.errorLoading" })}
         </div>
-      ) : filteredItems.length === 0 ? (
+      ) : items.length === 0 ? (
         <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
           {formatMessage({ id: "settings.noResults" })}
         </div>
@@ -214,9 +228,11 @@ export default function ProductsServicesTab() {
           <div className="hidden sm:block overflow-x-auto">
             <GridComponent
               ref={gridRef}
-              dataSource={filteredItems}
+              dataSource={items}
               allowSorting={true}
               allowPaging={true}
+              enableRtl={isRTL}
+              locale={locale}
               height={420}
               cssClass="team-management-grid products-services-grid"
               pageSettings={{ pageSize: PAGE_SIZE, currentPage }}
@@ -259,70 +275,76 @@ export default function ProductsServicesTab() {
                     </div>
                   )}
                 />
-                <ColumnDirective
-                  headerText={formatMessage({ id: "settings.actions" })}
-                  width={65}
-                  minWidth={65}
-                  maxWidth={65}
-                  textAlign="Left"
-                  template={(props: ProductServiceItem) => (
-                    <DropdownMenu
-                      width={170}
-                      isRTL={isRTL}
-                      trigger={
-                        <button
-                          className="hover:bg-gray-100 rounded cursor-pointer"
-                          aria-label={formatMessage({ id: "settings.actions" })}
-                          style={{
-                            width: "18px",
-                            minWidth: "18px",
-                            maxWidth: "18px",
-                            height: "18px",
-                            minHeight: "18px",
-                            maxHeight: "18px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            padding: "0",
-                          }}
-                        >
-                          <FiMoreHorizontal size={16} className="text-gray-600" />
-                        </button>
-                      }
-                    >
-                      {(close) => (
-                        <div className="py-1">
+                {hasActions && (
+                  <ColumnDirective
+                    headerText={formatMessage({ id: "settings.actions" })}
+                    width={65}
+                    minWidth={65}
+                    maxWidth={65}
+                    textAlign="Left"
+                    template={(props: ProductServiceItem) => (
+                      <DropdownMenu
+                        width={170}
+                        isRTL={isRTL}
+                        trigger={
                           <button
-                            onClick={() => {
-                              close();
-                              openEditModal(props);
+                            className="hover:bg-gray-100 rounded cursor-pointer"
+                            aria-label={formatMessage({ id: "settings.actions" })}
+                            style={{
+                              width: "18px",
+                              minWidth: "18px",
+                              maxWidth: "18px",
+                              height: "18px",
+                              minHeight: "18px",
+                              maxHeight: "18px",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              padding: "0",
                             }}
-                            className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
                           >
-                            {formatMessage({ id: "productsServices.edit" })}
+                            <FiMoreHorizontal size={16} className="text-gray-600" />
                           </button>
-                          <button
-                            onClick={() => {
-                              close();
-                              setDeletingItem(props);
-                            }}
-                            className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-gray-50 cursor-pointer"
-                          >
-                            {formatMessage({ id: "productsServices.delete" })}
-                          </button>
-                        </div>
-                      )}
-                    </DropdownMenu>
-                  )}
-                  customAttributes={{ class: "actions-col" }}
-                />
+                        }
+                      >
+                        {(close) => (
+                          <div className="py-1">
+                            {hasUpdate && (
+                              <button
+                                onClick={() => {
+                                  close();
+                                  openEditModal(props);
+                                }}
+                                className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
+                              >
+                                {formatMessage({ id: "productsServices.edit" })}
+                              </button>
+                            )}
+                            {hasDestroy && (
+                              <button
+                                onClick={() => {
+                                  close();
+                                  setDeletingItem(props);
+                                }}
+                                className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-gray-50 cursor-pointer"
+                              >
+                                {formatMessage({ id: "productsServices.delete" })}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </DropdownMenu>
+                    )}
+                    customAttributes={{ class: "actions-col" }}
+                  />
+                )}
               </ColumnsDirective>
               <Inject services={[Page, Sort]} />
             </GridComponent>
           </div>
 
           <div className="sm:hidden divide-y divide-[#F3F4F6]">
-            {filteredItems.map((item) => (
+            {items.map((item) => (
               <div
                 key={item.id}
                 className="px-4 py-3 flex items-start justify-between gap-3"
@@ -338,41 +360,47 @@ export default function ProductsServicesTab() {
                     {getItemTypeDisplay(item)}
                   </div>
                 </div>
-                <DropdownMenu
-                  width={170}
-                  isRTL={isRTL}
-                  trigger={
-                    <button
-                      className="hover:bg-gray-100 rounded cursor-pointer"
-                      aria-label={formatMessage({ id: "settings.actions" })}
-                    >
-                      <FiMoreHorizontal size={16} className="text-gray-600" />
-                    </button>
-                  }
-                >
-                  {(close) => (
-                    <div className="py-1">
+                {hasActions && (
+                  <DropdownMenu
+                    width={170}
+                    isRTL={isRTL}
+                    trigger={
                       <button
-                        onClick={() => {
-                          close();
-                          openEditModal(item);
-                        }}
-                        className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
+                        className="hover:bg-gray-100 rounded cursor-pointer"
+                        aria-label={formatMessage({ id: "settings.actions" })}
                       >
-                        {formatMessage({ id: "productsServices.edit" })}
+                        <FiMoreHorizontal size={16} className="text-gray-600" />
                       </button>
-                      <button
-                        onClick={() => {
-                          close();
-                          setDeletingItem(item);
-                        }}
-                        className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-gray-50 cursor-pointer"
-                      >
-                        {formatMessage({ id: "productsServices.delete" })}
-                      </button>
-                    </div>
-                  )}
-                </DropdownMenu>
+                    }
+                  >
+                    {(close) => (
+                      <div className="py-1">
+                        {hasUpdate && (
+                          <button
+                            onClick={() => {
+                              close();
+                              openEditModal(item);
+                            }}
+                            className="w-full text-start px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
+                          >
+                            {formatMessage({ id: "productsServices.edit" })}
+                          </button>
+                        )}
+                        {hasDestroy && (
+                          <button
+                            onClick={() => {
+                              close();
+                              setDeletingItem(item);
+                            }}
+                            className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-gray-50 cursor-pointer"
+                          >
+                            {formatMessage({ id: "productsServices.delete" })}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </DropdownMenu>
+                )}
               </div>
             ))}
           </div>
@@ -396,9 +424,11 @@ export default function ProductsServicesTab() {
           </div>
           <SwitchComponent
             checked={isCostsEnabled}
-            change={(e: { checked?: boolean; target?: { checked?: boolean } }) =>
-              setIsCostsEnabled(Boolean(e?.target?.checked ?? e?.checked))
-            }
+            disabled={updateSettingsMutation.isPending}
+            change={(e: { checked?: boolean; target?: { checked?: boolean } }) => {
+              const next = Boolean(e?.target?.checked ?? e?.checked);
+              updateSettingsMutation.mutate({ show_costs: next });
+            }}
           />
         </div>
       </div>

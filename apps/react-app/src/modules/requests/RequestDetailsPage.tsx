@@ -25,6 +25,7 @@ import { RequestClientCard } from "./components/details/RequestClientCard";
 import { ScheduleCard } from "./components/details/ScheduleCard";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
 import { toast } from "react-toastify";
+import { useHasPermission } from "@/hooks/usePermission";
 
 export function RequestDetailsPage() {
   const navigate = useNavigate();
@@ -34,6 +35,10 @@ export function RequestDetailsPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+  const hasUpdate = useHasPermission("clients.service_requests.update");
+  const hasUpdateStatus = useHasPermission("clients.service_requests.update_status");
+  const hasDestroy = useHasPermission("clients.service_requests.destroy");
+  const hasHeaderActions = hasUpdate || hasUpdateStatus || hasDestroy;
   const {
     data: request,
     isLoading,
@@ -136,67 +141,70 @@ export function RequestDetailsPage() {
             </button>
 
             {/* Header actions */}
-            <div className="flex items-center gap-2">
-              <SyncfusionButton
-                variant="secondary"
-                onClick={() =>
-                  requestId && navigate(`/requests/${requestId}/edit`)
-                }
-              >
-                <span className="flex items-center gap-2">
-                  <HiOutlinePencilSquare
-                    style={{ width: 16, height: 16, flexShrink: 0 }}
-                  />
-                  {intl.formatMessage({ id: "requests.details.edit" })}
-                </span>
-              </SyncfusionButton>
-
-              {/* <SyncfusionButton
-                variant="secondary"
-                onClick={handleConvertToJob}
-              >
-                {intl.formatMessage({ id: "requests.details.convertToJob" })}
-              </SyncfusionButton> */}
-
-              <DropdownMenu
-                isRTL={isRTL}
-                width={160}
-                trigger={
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
+            {hasHeaderActions && (
+              <div className="flex items-center gap-2">
+                {hasUpdate && (
+                  <SyncfusionButton
+                    variant="secondary"
+                    onClick={() =>
+                      requestId && navigate(`/requests/${requestId}/edit`)
+                    }
                   >
-                    <HiOutlineEllipsisVertical className="w-4 h-4" />
-                    {intl.formatMessage({ id: "settings.more" })}
-                  </button>
-                }
-              >
-                {(close) => (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowArchiveConfirm(true);
-                        close();
-                      }}
-                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                    >
-                      {intl.formatMessage({ id: "requests.details.archive" })}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowDeleteConfirm(true);
-                        close();
-                      }}
-                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                    >
-                      {intl.formatMessage({ id: "requests.details.delete" })}
-                    </button>
-                  </>
+                    <span className="flex items-center gap-2">
+                      <HiOutlinePencilSquare
+                        style={{ width: 16, height: 16, flexShrink: 0 }}
+                      />
+                      {intl.formatMessage({ id: "requests.details.edit" })}
+                    </span>
+                  </SyncfusionButton>
                 )}
-              </DropdownMenu>
-            </div>
+
+                {(hasUpdateStatus || hasDestroy) && (
+                  <DropdownMenu
+                    isRTL={isRTL}
+                    width={160}
+                    trigger={
+                      <button
+                        type="button"
+                        className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
+                      >
+                        <HiOutlineEllipsisVertical className="w-4 h-4" />
+                        {intl.formatMessage({ id: "settings.more" })}
+                      </button>
+                    }
+                  >
+                    {(close) => (
+                      <>
+                        {hasUpdateStatus && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowArchiveConfirm(true);
+                              close();
+                            }}
+                            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                          >
+                            {intl.formatMessage({ id: "requests.details.archive" })}
+                          </button>
+                        )}
+                        {hasDestroy && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowDeleteConfirm(true);
+                              close();
+                            }}
+                            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                          >
+                            {intl.formatMessage({ id: "requests.details.delete" })}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </DropdownMenu>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

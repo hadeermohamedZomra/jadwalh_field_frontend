@@ -10,6 +10,7 @@ import { RequestsListSkeleton } from "./components/cardList/RequestsListSkeleton
 import { ListingItemCard } from "@jadwalh-field/ui";
 import type { Request, RequestsFilters } from "./types";
 import { useServiceRequests } from "@/services";
+import { useHasPermission } from "@/hooks/usePermission";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -88,6 +89,10 @@ export function RequestsPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const hasStore = useHasPermission("clients.service_requests.store");
+  const hasShow = useHasPermission("clients.service_requests.show");
+  const hasView = useHasPermission("clients.service_requests.view");
+  const canViewRequest = hasShow || hasView;
 
   const filters: RequestsFilters = useMemo(
     () => ({
@@ -199,8 +204,9 @@ export function RequestsPage() {
     navigate("/requests/new");
   };
 
-  const handleRequestClick = (_request: Request) => {
-    navigate(`/requests/${_request.id}`);
+  const handleRequestClick = (request: Request) => {
+    if (!canViewRequest) return;
+    navigate(`/requests/${request.id}`);
   };
 
   if (isError) {
@@ -227,6 +233,42 @@ export function RequestsPage() {
           <h1 className="text-2xl font-bold text-gray-900">
             {intl.formatMessage({ id: "requests.title" })}
           </h1>
+          {hasStore && (
+            <ButtonComponent
+              onClick={handleNewRequest}
+              cssClass="e-primary"
+              style={{
+                backgroundColor: "#000000",
+                color: "white",
+                borderRadius: "8px",
+                padding: "8px 16px",
+                fontSize: "14px",
+                fontWeight: "500",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                outline: "none",
+                border: "none",
+                boxShadow: "none",
+              }}
+            >
+              <FiPlus size={16} />
+              {intl.formatMessage({ id: "requests.newRequest" })}
+            </ButtonComponent>
+          )}
+        </div>
+        <RequestsListSkeleton />
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex flex-col gap-6 min-h-0 isolate">
+      <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
+        <h1 className="text-2xl font-bold text-gray-900">
+          {intl.formatMessage({ id: "requests.title" })}
+        </h1>
+        {hasStore && (
           <ButtonComponent
             onClick={handleNewRequest}
             cssClass="e-primary"
@@ -248,39 +290,7 @@ export function RequestsPage() {
             <FiPlus size={16} />
             {intl.formatMessage({ id: "requests.newRequest" })}
           </ButtonComponent>
-        </div>
-        <RequestsListSkeleton />
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative flex flex-col gap-6 min-h-0 isolate">
-      <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <h1 className="text-2xl font-bold text-gray-900">
-          {intl.formatMessage({ id: "requests.title" })}
-        </h1>
-        <ButtonComponent
-          onClick={handleNewRequest}
-          cssClass="e-primary"
-          style={{
-            backgroundColor: "#000000",
-            color: "white",
-            borderRadius: "8px",
-            padding: "8px 16px",
-            fontSize: "14px",
-            fontWeight: "500",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            outline: "none",
-            border: "none",
-            boxShadow: "none",
-          }}
-        >
-          <FiPlus size={16} />
-          {intl.formatMessage({ id: "requests.newRequest" })}
-        </ButtonComponent>
+        )}
       </div>
 
       <RequestsStatsRow

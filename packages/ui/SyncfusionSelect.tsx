@@ -59,6 +59,10 @@ export function SyncfusionSelect({
 }: SyncfusionSelectProps) {
   const noRecordsMessage = useSelectNoRecordsMessage()
   const cssClass = ['e-outline', cssClassProp].filter(Boolean).join(' ')
+  const htmlAttrs: Record<string, string> = {
+    ...(props.htmlAttributes as Record<string, string> | undefined),
+    ...(id && { id }),
+  }
 
   return (
     <div className={`syncfusion-select-wrapper w-full ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
@@ -70,6 +74,7 @@ export function SyncfusionSelect({
         dataSource={dataSource as any}
         fields={fields}
         filterType={filterType}
+        htmlAttributes={Object.keys(htmlAttrs).length > 0 ? htmlAttrs : undefined}
         noRecordsTemplate={() => (
           <div style={noRecordsCenteredStyle}>{noRecordsMessage}</div>
         )}
