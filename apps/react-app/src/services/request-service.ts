@@ -144,7 +144,57 @@ function formatDateTime(date: string, time: string): string {
   });
 }
 
-function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
+type FormatMessageFn = (descriptor: { id: string }) => string;
+
+function formatDate(date?: string): string | undefined {
+  if (!date) return undefined;
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return date;
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatTime(time?: string): string | undefined {
+  if (!time) return undefined;
+  const d = new Date(`1970-01-01T${time}`);
+  if (isNaN(d.getTime())) return time;
+  return d.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function getReminderLabel(
+  reminder: number | undefined | null,
+  formatMessage: FormatMessageFn,
+): string | undefined {
+  if (reminder == null) return undefined;
+  switch (Number(reminder)) {
+    case 1:
+      return formatMessage({ id: "addRequest.teamReminder.atStart" });
+    case 2:
+      return formatMessage({ id: "addRequest.teamReminder.30min" });
+    case 3:
+      return formatMessage({ id: "addRequest.teamReminder.1hr" });
+    case 4:
+      return formatMessage({ id: "addRequest.teamReminder.2hr" });
+    case 5:
+      return formatMessage({ id: "addRequest.teamReminder.5hr" });
+    case 6:
+      return formatMessage({ id: "addRequest.teamReminder.24hr" });
+    default:
+      return String(reminder);
+  }
+}
+
+function mapApiToRequestDetail(
+  item: ServiceRequestViewApi,
+  formatMessage: FormatMessageFn,
+): RequestDetail {
   const { status, statusKey, statusLabel } = parseStatus(
     String(item.status_value),
   );
@@ -159,6 +209,8 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
           id: "assessment-1",
           title: item.title,
           instructions: item.assessments.instructions || undefined,
+          startDate: formatDate(item.assessments.start_date),
+          startTime: formatTime(item.assessments.start_time),
           scheduledAt: formatDateTime(
             item.assessments.start_date,
             item.assessments.start_time,
@@ -170,7 +222,7 @@ function mapApiToRequestDetail(item: ServiceRequestViewApi): RequestDetail {
             name: `Team Member ${uid}`,
           })),
           teamReminderText: item.assessments.reminder
-            ? `Team will be reminded ${item.assessments.reminder} hour(s) before`
+            ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
             : undefined,
           clientReminders: [],
         },
@@ -439,11 +491,12 @@ export function useServiceRequestShow(id: string | undefined) {
 }
 
 export function useServiceRequestDetails(id: string | undefined) {
+  const { formatMessage } = useIntl();
   return useQuery({
     queryKey: ["service-request-details", id],
     queryFn: async () => {
       const item = await requestService.viewServiceRequest(id!);
-      return mapApiToRequestDetail(item);
+      return mapApiToRequestDetail(item, formatMessage);
     },
     enabled: !!id,
     retry: false,

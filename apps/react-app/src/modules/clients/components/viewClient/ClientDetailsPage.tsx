@@ -23,6 +23,7 @@ import {
   useGetContact,
   useDeleteClient,
   useArchiveClient,
+  useGetProfileData,
 } from "@/services/client-service";
 import type { Contact as ContactPayload } from "@/services/types";
 import {
@@ -63,9 +64,11 @@ export function ClientDetailsPage() {
   const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
 
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
+  const { data: profileData, isPending: isProfilePending } =
+    useGetProfileData();
 
   const canViewClient = hasShow || hasViewClient;
-  if (!canViewClient) {
+  if (!canViewClient && profileData && !isProfilePending) {
     return <Navigate to="/clients" replace />;
   }
 

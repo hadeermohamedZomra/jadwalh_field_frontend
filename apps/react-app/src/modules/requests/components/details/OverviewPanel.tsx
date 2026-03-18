@@ -32,6 +32,12 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
           <span className="text-sm text-foreground">{request.date}</span>
         </OverviewRow>
 
+        <OverviewRow label={intl.formatMessage({ id: "requests.details.salesPerson" })}>
+          <span className="text-sm text-foreground">
+            {request.salesPerson || "-"}
+          </span>
+        </OverviewRow>
+
       </div>
 
       <div className="border-t-[0.5px] border-[#3C3C434A]/29 mx-4" />

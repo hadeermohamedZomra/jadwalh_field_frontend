@@ -7,6 +7,8 @@ export interface Request {
   title: string;
   /** Client or contact name */
   clientName: string;
+  /** Optional client avatar image */
+  clientImageUrl?: string;
   /** Client ID for navigation to client profile */
   clientId?: string;
   /** Company name if it exists */
@@ -54,7 +56,9 @@ export interface ScheduleAssessment {
   id: string;
   title: string;
   instructions?: string;
-  scheduledAt: string;
+  scheduledAt?: string;
+  startDate?: string;
+  startTime?: string;
   isCompleted: boolean;
   isArchived: boolean;
   teamMembers: ScheduleTeamMember[];
