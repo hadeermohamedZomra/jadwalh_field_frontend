@@ -49,3 +49,11 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* All Syncfusion controls and popups use project font (popups render in portal, outside body * inherit) */
+.e-control,
+.e-control *:not(.e-icons):not([class*="e-icon"]),
+.e-popup,
+.e-popup *:not(.e-icons):not([class*="e-icon"]) {
+  font-family: var(--font-inter) !important;
+}

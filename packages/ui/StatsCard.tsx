@@ -59,7 +59,7 @@ export function StatsCard({
       >
         <span
           style={{
-            fontFamily: 'Inter, sans-serif',
+            fontFamily: 'var(--font-sans)',
             fontWeight: 500,
             fontSize: 16,
             lineHeight: '24px',
@@ -96,7 +96,7 @@ export function StatsCard({
       >
         <span
           style={{
-            fontFamily: 'Inter, sans-serif',
+            fontFamily: 'var(--font-sans)',
             fontWeight: 700,
             fontSize: 20,
             lineHeight: '28px',
@@ -108,7 +108,7 @@ export function StatsCard({
         {percentageChange != null && percentageChange !== '' && (
           <span
             style={{
-              fontFamily: 'Inter, sans-serif',
+              fontFamily: 'var(--font-sans)',
               fontWeight: 500,
               fontSize: 14,
               lineHeight: '20px',
