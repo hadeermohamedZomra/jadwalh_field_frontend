@@ -58,7 +58,7 @@ export function ClientsPage() {
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
       status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
     }),
-    [searchParams],
+    [searchParams.toString()],
   );
 
   /** For display: when both Lead and Active are selected, show as "Lead and Active" so we don't show "selected 3". */
@@ -150,10 +150,20 @@ export function ClientsPage() {
   const enumsData = useSelector(getEnumsData);
   const statusOptions: FilterMultiselectOption[] = useMemo(() => {
     const raw = enumsData?.enums?.client_status_enums;
-    const base =
+    const base: FilterMultiselectOption[] =
       !Array.isArray(raw) || raw.length === 0
         ? DEFAULT_STATUS_OPTIONS
-        : raw.filter((o: { value: string }) => o.value !== "");
+        : raw
+            .filter((o: { value?: string | number; key?: string | number }) => o != null)
+            .map((o: { value?: string | number; label?: string; key?: string | number; name?: string; id?: string | number }) => {
+              const id = o.key ?? o.value ?? o.id;
+              const label = o.label ?? o.name ?? String(id ?? "");
+              return {
+                value: String(id ?? ""),
+                label: label,
+              };
+            })
+            .filter((o) => o.value !== "");
     const leadAndActiveOption: FilterMultiselectOption = {
       value: LEAD_AND_ACTIVE_VALUE,
       label: intl.formatMessage({ id: "clients.leadAndActive" }),

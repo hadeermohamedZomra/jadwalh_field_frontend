@@ -51,7 +51,7 @@ export function Header({
       if (profileData.provisioning_status !== 3) {
         navigate("/register/referral?showLoaderPage=true");
       }
-      if (profileData.role_key !== 1) {
+      if (profileData.status_key !== 2) {
         onLogout?.();
       }
     }

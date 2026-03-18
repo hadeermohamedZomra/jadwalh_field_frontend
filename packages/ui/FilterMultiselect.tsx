@@ -34,9 +34,10 @@ export function FilterMultiselect({
   const containerRef = useRef<HTMLDivElement>(null)
   const intl = useIntl()
 
-  const selectedSet = new Set(value)
+  const normalizedValue = (value ?? []).map((v) => String(v))
+  const selectedSet = new Set(normalizedValue)
   const selectedLabels = options
-    .filter((o) => selectedSet.has(o.value))
+    .filter((o) => selectedSet.has(String(o.value ?? "")))
     .map((o) => o.label)
   const displayText =
     selectedLabels.length === 0
@@ -46,9 +47,10 @@ export function FilterMultiselect({
         : `${selectedLabels.length} ${intl.formatMessage({ id: 'addClient.selected' })}`
 
   const toggleOption = (optionValue: string) => {
-    const next = selectedSet.has(optionValue)
-      ? value.filter((v) => v !== optionValue)
-      : [...value, optionValue]
+    const strVal = String(optionValue)
+    const next = selectedSet.has(strVal)
+      ? normalizedValue.filter((v) => v !== strVal)
+      : [...normalizedValue, strVal]
     onChange(next)
   }
 
@@ -87,13 +89,14 @@ export function FilterMultiselect({
           style={dropdownMinWidth ? { minWidth: dropdownMinWidth } : undefined}
         >
           {options.map((option) => {
-            const isSelected = selectedSet.has(option.value)
+            const optVal = String(option.value ?? "")
+            const isSelected = selectedSet.has(optVal)
             return (
               <li
                 key={option.value}
                 role="option"
                 aria-selected={isSelected}
-                onClick={() => toggleOption(option.value)}
+                onClick={() => toggleOption(optVal)}
                 className="px-3 py-1.5 text-sm cursor-pointer select-none hover:bg-gray-50 flex items-center gap-2"
               >
                 <span

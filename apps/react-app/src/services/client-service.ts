@@ -486,7 +486,6 @@ export function useEditClient(
     onSuccess: (response, variables) => {
       toast.success(formatMessage({ id: "editClient.clientUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
-      queryClient.invalidateQueries({ queryKey: ["clients", variables.id] });
       onSuccess?.(response);
     },
     onError: (error: any) => onError?.(error),

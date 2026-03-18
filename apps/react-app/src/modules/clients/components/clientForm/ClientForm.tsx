@@ -464,6 +464,7 @@ export function ClientForm() {
             reset({
               ...DEFAULT_VALUES,
               phone_country_code: getBrowserDialCode(),
+              lead_source_id: "",
             });
             setContacts([]);
             setAddresses([]);
