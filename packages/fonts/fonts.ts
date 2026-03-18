@@ -1,3 +1,4 @@
+/// <reference path="./fonts.d.ts" />
 import { css } from 'styled-components';
 
 import ExtraBold_woff2 from './Vazirmatn-VariableFont_wght.ttf';

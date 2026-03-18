@@ -4,7 +4,7 @@
 
 /* Tailwind theme: design tokens as utility classes (text-foreground, bg-primary, border-border, etc.) */
 @theme {
-  --font-sans: 'Baloo Bhaijaan 2', sans-serif;
+  --font-sans: 'Vazirmatn', sans-serif;
   --color-primary: #060606;
   --color-primary-foreground: #fff;
   --color-foreground: #111827;
