@@ -62,7 +62,6 @@ export function NoteModal({
 }: NoteModalProps) {
   const intl = useIntl();
 
-  console.log("editNote", editNote);
 
   const {
     handleSubmit,
