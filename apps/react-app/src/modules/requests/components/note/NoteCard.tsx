@@ -40,6 +40,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
   const showActions = onEdit != null || onDelete != null;
   const displayImages: NoteImage[] = note.attachments ?? (note as { images?: NoteImage[] }).images ?? [];
 
+  console.log(note, "note");
   return (
     <div className="px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
       <div className="flex items-center gap-3">

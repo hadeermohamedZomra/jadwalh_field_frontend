@@ -50,6 +50,7 @@ export function ClientsFilterToolbar({
           placeholder={intl.formatMessage({ id: 'clients.date' })}
         />
         <FilterMultiselect
+          key={`status-${JSON.stringify(statusValue ?? [])}`}
           options={resolvedStatusOptions}
           value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}

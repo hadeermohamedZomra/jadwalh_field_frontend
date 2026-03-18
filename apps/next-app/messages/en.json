@@ -10,5 +10,29 @@
   },
   "page": {
     "notFound": "Page Not Found"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "verifyEmailText": "Enter your email to receive a verification code",
+    "emailPlaceholder": "Email",
+    "emailRequired": "Please enter your email address",
+    "invalidEmail": "Please enter a valid email address",
+    "continue": "Continue",
+    "sendingCode": "Sending…",
+    "errorGeneric": "An error occurred. Please try again.",
+    "confirmEmailTitle": "Confirm your email",
+    "enterOTPText": "We sent a code to {email}",
+    "resendCodeText": "Didn't receive the code?",
+    "resendCodeLink": "Resend code",
+    "resendCodeCompleted": "The code has been sent successfully",
+    "otpRequired": "Please enter the verification code we sent to your email",
+    "otpInvalid": "The code should be 3 digits. Please check and try again",
+    "verifyAndContinue": "Verify and continue",
+    "verifying": "Verifying…",
+    "changeEmail": "Wrong email?",
+    "changeEmailLink": "Change email",
+    "noEmailFound": "No email found",
+    "goBack": "Go back",
+    "logout": "Log out"
   }
 }

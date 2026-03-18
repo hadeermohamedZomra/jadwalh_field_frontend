@@ -13,13 +13,13 @@
   --font-sans: var(--font-inter);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-primary: #060606;
+  --color-primary: #000000;
   --color-primary-foreground: #fff;
   --color-muted: #6b7280;
   --color-label: #374151;
   --color-border: #d1d5db;
   --color-border-subtle: rgba(60, 60, 67, 0.29);
-  --color-border-focus: #060606;
+  --color-border-focus: #000000;
   --color-input: #f9fafb;
   --color-accent: #4f46e5;
   --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
@@ -56,4 +56,15 @@ body {
 .e-popup,
 .e-popup *:not(.e-icons):not([class*="e-icon"]) {
   font-family: var(--font-inter) !important;
+/* Primary buttons: black (Syncfusion e-primary) */
+.syncfusion-btn-wrapper .e-btn.e-primary {
+  background-color: var(--color-primary) !important;
+  border-color: var(--color-primary) !important;
+}
+
+/* Auth pages: submit buttons with rounded corners and padding */
+[data-auth-form] .syncfusion-btn-wrapper .e-btn.e-primary {
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  font-weight: 500;
 }

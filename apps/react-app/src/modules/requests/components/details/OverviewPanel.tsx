@@ -9,6 +9,7 @@ interface OverviewPanelProps {
 export function OverviewPanel({ request }: OverviewPanelProps) {
   const intl = useIntl();
 
+
   return (
     <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
       {/* Header */}

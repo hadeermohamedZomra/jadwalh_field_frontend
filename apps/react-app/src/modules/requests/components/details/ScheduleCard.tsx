@@ -83,7 +83,10 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
           {intl.formatMessage({ id: "addRequest.addVisit" })}
         </button>
       </div> */}
-      <AssessmentBlock assessment={firstAssessment} onEditVisit={handleEditVisit} />
+      <AssessmentBlock
+        assessment={firstAssessment}
+        onEditVisit={handleEditVisit}
+      />
     </div>
   );
 }
@@ -101,12 +104,15 @@ function AssessmentBlock({
   const { requestId } = useParams();
   const navigate = useNavigate();
 
-  const handleUpdateRequestStatus = useCallback((status: number) => {
-    updateRequestStatus({
-      requestId: requestId ?? "",
-      status,
-    });
-  }, [requestId, updateRequestStatus]);
+  const handleUpdateRequestStatus = useCallback(
+    (status: number) => {
+      updateRequestStatus({
+        requestId: requestId ?? "",
+        status,
+      });
+    },
+    [requestId, updateRequestStatus],
+  );
 
   const handleConvertToJob = () => {
     if (!requestId) return;
@@ -158,7 +164,7 @@ function AssessmentBlock({
               {intl.formatMessage({ id: "requests.details.schedule.schedule" })}
             </p>
             <p className="text-sm font-medium text-foreground">
-              {assessment.scheduledAt}
+              {assessment.startDate && assessment.scheduledAt}
             </p>
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input

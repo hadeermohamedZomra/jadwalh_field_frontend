@@ -168,6 +168,41 @@ function formatTime(time?: string, locale = "en"): string | undefined {
   });
 }
 
+/** Parse API dates like "17/03/2026 04:20 PM" (DD/MM/YYYY HH:MM AM/PM), "17/03/2026", or ISO. */
+function parseApiDateTime(str: string | null | undefined): Date {
+  if (!str || typeof str !== "string") return new Date(NaN);
+  const trimmed = str.trim();
+  if (!trimmed) return new Date(NaN);
+  const iso = new Date(trimmed);
+  if (!isNaN(iso.getTime())) return iso;
+  const withTime = trimmed.match(
+    /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i,
+  );
+  if (withTime) {
+    const [, day, month, year, hour, minute, ampm] = withTime;
+    let h = parseInt(hour, 10);
+    if (ampm.toUpperCase() === "PM" && h !== 12) h += 12;
+    if (ampm.toUpperCase() === "AM" && h === 12) h = 0;
+    return new Date(
+      parseInt(year, 10),
+      parseInt(month, 10) - 1,
+      parseInt(day, 10),
+      h,
+      parseInt(minute, 10),
+    );
+  }
+  const dateOnly = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (dateOnly) {
+    const [, day, month, year] = dateOnly;
+    return new Date(
+      parseInt(year, 10),
+      parseInt(month, 10) - 1,
+      parseInt(day, 10),
+    );
+  }
+  return new Date(NaN);
+}
+
 function getReminderLabel(
   reminder: number | undefined | null,
   formatMessage: FormatMessageFn,
@@ -203,15 +238,18 @@ function mapApiToRequestDetail(
   const location = addr
     ? [addr.street, addr.city, addr.province].filter(Boolean).join(", ")
     : undefined;
-
   const scheduleAssessments = item.assessments
     ? [
         {
           id: "assessment-1",
           title: item.title,
           instructions: item.assessments.instructions || undefined,
-          startDate: formatDate(item.assessments.start_date, locale),
-          startTime: formatTime(item.assessments.start_time, locale),
+          startDate: item.assessments.start_date
+            ? formatDate(item.assessments.start_date, locale)
+            : undefined,
+          startTime: item.assessments.start_time
+            ? formatTime(item.assessments.start_time, locale)
+            : undefined,
           scheduledAt: formatDateTime(
             item.assessments.start_date,
             item.assessments.start_time,
@@ -219,13 +257,14 @@ function mapApiToRequestDetail(
           ),
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
-          teamMembers: item.assessments.user_ids.map((uid) => ({
+          teamMembers: item.assessments.users?.map((uid) => ({
             id: String(uid),
             name: `Team Member ${uid}`,
           })),
-          teamReminderText: item.assessments.reminder
-            ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
-            : undefined,
+          teamReminderText:
+            item.assessments.reminder_key !== 0
+              ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
+              : item.assessments.reminder_value,
           clientReminders: [],
         },
       ]
@@ -247,14 +286,18 @@ function mapApiToRequestDetail(
     statusLabel,
     createdAt: item.created_at,
     requestNumber: item.request_id,
-    date: new Date(item.created_at).toLocaleString(locale, {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    }),
+    date: (() => {
+      const d = parseApiDateTime(item.created_at);
+      if (isNaN(d.getTime())) return item.created_at ?? "";
+      return d.toLocaleString(locale, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    })(),
     salesPerson: "",
     description: item.overview_details ?? "",
     images: item.attachments?.map((a) => ({
@@ -498,6 +541,7 @@ export function useServiceRequestDetails(id: string | undefined) {
     queryKey: ["service-request-details", id, locale],
     queryFn: async () => {
       const item = await requestService.viewServiceRequest(id!);
+      debugger;
       return mapApiToRequestDetail(item, formatMessage, locale);
     },
     enabled: !!id,
