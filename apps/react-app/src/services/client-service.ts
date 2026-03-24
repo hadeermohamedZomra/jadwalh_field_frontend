@@ -869,8 +869,9 @@ export function useAddPropertyAddress(
       toast.success(
         formatMessage({ id: "addPropertyAddress.propertyAddressAddedSuccess" }),
       );
+      // Prefix must match useGetPropertyAddressesInfinite (["property-addresses", "infinite", ...])
       queryClient.invalidateQueries({
-        queryKey: ["property-addresses", variables.clientId],
+        queryKey: ["property-addresses"],
       });
       onSuccess?.(data);
     },
@@ -902,7 +903,7 @@ export function useEditPropertyAddress(
         }),
       );
       queryClient.invalidateQueries({
-        queryKey: ["property-addresses", variables.clientId],
+        queryKey: ["property-addresses"],
       });
       queryClient.invalidateQueries({
         queryKey: ["property-address", variables.clientId, variables.addressId],
@@ -1026,7 +1027,7 @@ export function useDeletePropertyAddress(
     }) => clientService.deletePropertyAddress(clientId, addressId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
-        queryKey: ["property-addresses", variables.clientId],
+        queryKey: ["property-addresses"],
       });
       onSuccess?.();
     },

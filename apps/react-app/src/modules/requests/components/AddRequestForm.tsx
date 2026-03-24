@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
@@ -24,7 +24,10 @@ import {
   useServiceRequestShow,
   type CreateServiceRequestPayload,
 } from "@/services/request-service";
-import type { ServiceRequestViewApi } from "@/services/types";
+import type {
+  PropertyAddressesListResponse,
+  ServiceRequestViewApi,
+} from "@/services/types";
 import {
   setFormErrorsFromBackendDetailed,
   getBackendErrorMessage,
@@ -769,19 +772,36 @@ export function AddRequestForm() {
     addPropertyMutation.mutate(
       { clientId: selectedClientIdNum, dto: data },
       {
-        onSuccess: (created: unknown) => {
+        onSuccess: async (created: unknown) => {
+          await queryClient.refetchQueries({
+            queryKey: ["property-addresses", "infinite", selectedClientIdNum],
+          });
           const raw = created as { id?: number; data?: { id?: number } };
-          const id = raw?.data?.id ?? raw?.id;
+          let id = raw?.data?.id ?? raw?.id;
+          if (id == null) {
+            const cached = queryClient.getQueryData<
+              InfiniteData<PropertyAddressesListResponse>
+            >([
+              "property-addresses",
+              "infinite",
+              selectedClientIdNum,
+              undefined,
+            ]);
+            const flat =
+              cached?.pages.flatMap((p) => p.data ?? []) ?? [];
+            const last = flat[flat.length - 1];
+            if (last) id = last.id;
+          }
+          const displayText =
+            data.short_address ||
+            (data.city && data.province
+              ? `${data.city}, ${data.province}`
+              : "") ||
+            data.title ||
+            null;
           if (id != null) {
             setValue("property_id", String(id));
-            setSelectedPropertyText(
-              data.short_address ||
-                (data.city && data.province
-                  ? `${data.city}, ${data.province}`
-                  : "") ||
-                data.title ||
-                null,
-            );
+            setSelectedPropertyText(displayText);
           }
           setIsAddPropertyModalOpen(false);
         },
