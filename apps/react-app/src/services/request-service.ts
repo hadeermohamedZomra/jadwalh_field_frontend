@@ -18,6 +18,7 @@ import type {
   ServiceRequestViewApi,
   ApiResponse,
   NoteApi,
+  User,
 } from "./types";
 import type { Request, RequestDetail } from "@/modules/requests/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
@@ -272,10 +273,24 @@ function mapApiToRequestDetail(
           ),
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
-          teamMembers: item.assessments.users?.map((uid) => ({
-            id: String(uid),
-            name: `Team Member ${uid}`,
-          })),
+          teamMembers: item.assessments.users?.map((uid: number | User) => {
+            if (typeof uid === "number") {
+              return {
+                id: String(uid),
+                name: `Team Member ${uid}`,
+                imageUrl: undefined,
+              };
+            }
+            const fromParts = [uid.first_name, uid.last_name]
+              .filter(Boolean)
+              .join(" ")
+              .trim();
+            return {
+              id: String(uid.id),
+              name: fromParts || uid.name?.trim() || `Team Member ${uid.first_name} ${uid.last_name}`,
+              imageUrl: uid.image_url ?? undefined,
+            };
+          }),
           teamReminderText:
             item.assessments.reminder_key !== 0
               ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder_key, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
@@ -288,7 +303,16 @@ function mapApiToRequestDetail(
   return {
     id: String(item.id),
     title: item.title,
-    clientName: item.client?.name ?? "",
+    clientName: (() => {
+      const c = item.client;
+      if (!c) return "";
+      const fromParts = [c.first_name, c.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      return fromParts || c.name || "";
+    })(),
+    clientImageUrl: item.client?.image_url ?? undefined,
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
     companyName: item.client?.company_name ?? undefined,

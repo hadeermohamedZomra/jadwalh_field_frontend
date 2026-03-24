@@ -68,18 +68,21 @@ import { useGetProductServices } from "@/services/product-service";
 export type { AddRequestFormData };
 
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
-function resolveAddRequestApiFieldPath(apiKey: string): Path<AddRequestFormData> | undefined {
+function resolveAddRequestApiFieldPath(
+  apiKey: string,
+): Path<AddRequestFormData> | undefined {
   /** API may return `start_date` / legacy `schedule_start_date` for the same field. */
-  const fromSchedulePayload: Partial<Record<string, Path<AddRequestFormData>>> = {
-    start_date: "start_date",
-    start_time: "start_time",
-    end_date: "end_date",
-    end_time: "end_time",
-    schedule_start_date: "start_date",
-    schedule_start_time: "start_time",
-    schedule_end_date: "end_date",
-    schedule_end_time: "end_time",
-  };
+  const fromSchedulePayload: Partial<Record<string, Path<AddRequestFormData>>> =
+    {
+      start_date: "start_date",
+      start_time: "start_time",
+      end_date: "end_date",
+      end_time: "end_time",
+      schedule_start_date: "start_date",
+      schedule_start_time: "start_time",
+      schedule_end_date: "end_date",
+      schedule_end_time: "end_time",
+    };
   if (fromSchedulePayload[apiKey]) return fromSchedulePayload[apiKey];
 
   const assessment: Partial<Record<string, Path<AddRequestFormData>>> = {
@@ -157,12 +160,15 @@ export function AddRequestForm() {
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
-  const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
+  const [editingServiceItem, setEditingServiceItem] =
+    useState<ProductServiceItem | null>(null);
   /** Per line item: flattened `products.{i}.*` errors for AddServiceProductModal when user opens it. */
-  const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] = useState<
-    Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>
-  >({});
-  const [noteModalBackendError, setNoteModalBackendError] = useState<unknown>(null);
+  const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] =
+    useState<Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>>(
+      {},
+    );
+  const [noteModalBackendError, setNoteModalBackendError] =
+    useState<unknown>(null);
   const [productErrorsByItemId, setProductErrorsByItemId] = useState<
     Record<string, string>
   >({});
@@ -322,7 +328,10 @@ export function AddRequestForm() {
         : formatRegisteredDate(),
     );
     setValue("service_details", d.overview_details ?? "");
-    setValue("onsite_assessment_instructions", d.assessments?.instructions ?? "");
+    setValue(
+      "onsite_assessment_instructions",
+      d.assessments?.instructions ?? "",
+    );
     setValue("start_date", d.assessments?.start_date ?? "");
     setValue("start_time", d.assessments?.start_time ?? "");
     setValue("end_date", d.assessments?.end_date ?? "");
@@ -537,7 +546,8 @@ export function AddRequestForm() {
         ),
       status: 1,
       onsite_assessment_title: data.onsite_assessment_title?.trim() ?? "",
-      onsite_assessment_instructions: data.onsite_assessment_instructions?.trim() ?? "",
+      onsite_assessment_instructions:
+        data.onsite_assessment_instructions?.trim() ?? "",
       start_date: formatDateForApi(data.start_date),
       start_time: formatTimeForApi(data.start_time),
       end_date: formatDateForApi(data.end_date),
@@ -717,49 +727,52 @@ export function AddRequestForm() {
   };
 
   const handleApiFieldErrors = (error: unknown) => {
-    setProductErrorsByItemId(mapProductErrorsToServiceItemIds(error, serviceItems));
+    setProductErrorsByItemId(
+      mapProductErrorsToServiceItemIds(error, serviceItems),
+    );
     const productIdx = getFirstProductErrorIndex(error);
     const noteIdx = getFirstNoteErrorIndex(error);
-    const { applied, unmappedMessages } = setFormErrorsFromBackendDetailed<AddRequestFormData>({
-      error,
-      setError,
-      skipUnmappedFields: true,
-      ignoreKeyPredicate: (key) =>
-        /^products\.\d+\./.test(key) || /^notes\.\d+\./.test(key),
-      fieldMap: {
-        title: "title",
-        client_id: "client_id",
-        property_id: "property_id",
-        address_id: "property_id",
-        registered_at: "registered_at",
-        created_at: "registered_at",
-        service_details: "service_details",
-        overview_details: "service_details",
-        attachments: "attachments",
-        onsite_assessment_title: "onsite_assessment_title",
-        onsite_assessment_instructions: "onsite_assessment_instructions",
-        instructions: "onsite_assessment_instructions",
-        start_date: "start_date",
-        start_time: "start_time",
-        end_date: "end_date",
-        end_time: "end_time",
-        schedule_start_date: "start_date",
-        schedule_start_time: "start_time",
-        schedule_end_date: "end_date",
-        schedule_end_time: "end_time",
-        schedule_later: "schedule_later",
-        schedule_anytime: "schedule_anytime",
-        is_schedule_later: "schedule_later",
-        is_any_time: "schedule_anytime",
-        assigned_team_member_ids: "assigned_team_member_ids",
-        user_ids: "assigned_team_member_ids",
-        email_team_when_assigned: "email_team_when_assigned",
-        is_send_email_for_users: "email_team_when_assigned",
-        team_reminder: "team_reminder",
-        reminder: "team_reminder",
-      },
-      fieldKeyResolver: resolveAddRequestApiFieldPath,
-    });
+    const { applied, unmappedMessages } =
+      setFormErrorsFromBackendDetailed<AddRequestFormData>({
+        error,
+        setError,
+        skipUnmappedFields: true,
+        ignoreKeyPredicate: (key) =>
+          /^products\.\d+\./.test(key) || /^notes\.\d+\./.test(key),
+        fieldMap: {
+          title: "title",
+          client_id: "client_id",
+          property_id: "property_id",
+          address_id: "property_id",
+          registered_at: "registered_at",
+          created_at: "registered_at",
+          service_details: "service_details",
+          overview_details: "service_details",
+          attachments: "attachments",
+          onsite_assessment_title: "onsite_assessment_title",
+          onsite_assessment_instructions: "onsite_assessment_instructions",
+          instructions: "onsite_assessment_instructions",
+          start_date: "start_date",
+          start_time: "start_time",
+          end_date: "end_date",
+          end_time: "end_time",
+          schedule_start_date: "start_date",
+          schedule_start_time: "start_time",
+          schedule_end_date: "end_date",
+          schedule_end_time: "end_time",
+          schedule_later: "schedule_later",
+          schedule_anytime: "schedule_anytime",
+          is_schedule_later: "schedule_later",
+          is_any_time: "schedule_anytime",
+          assigned_team_member_ids: "assigned_team_member_ids",
+          user_ids: "assigned_team_member_ids",
+          email_team_when_assigned: "email_team_when_assigned",
+          is_send_email_for_users: "email_team_when_assigned",
+          team_reminder: "team_reminder",
+          reminder: "team_reminder",
+        },
+        fieldKeyResolver: resolveAddRequestApiFieldPath,
+      });
     if (productIdx != null && serviceItems[productIdx]) {
       const nested = extractProductIndexFieldErrors(error, productIdx);
       if (nested && Object.keys(nested).length > 0) {
@@ -815,10 +828,12 @@ export function AddRequestForm() {
 
     if (hasScheduleApiError) {
       setTimeout(() => {
-        document.getElementById("add-request-onsite-assessment")?.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
+        document
+          .getElementById("add-request-onsite-assessment")
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
       }, 100);
     } else if (productIdx != null) {
       setTimeout(() => {

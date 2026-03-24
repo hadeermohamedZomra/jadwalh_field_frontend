@@ -3,735 +3,742 @@
  */
 
 export interface ApiResponse<T = any> {
-  data: T
-  message?: string
-  success?: boolean
+  data: T;
+  message?: string;
+  success?: boolean;
 }
 
 export interface PaginatedResponse<T> {
-  data: T[]
+  data: T[];
   meta: {
-    current_page: number
-    last_page: number
-    per_page: number
-    total: number
-  }
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
 }
 
 /** Nested address in service request API response */
 export interface ServiceRequestAddressApi {
-  id: number
-  city: string
-  province: string
-  street: string
+  id: number;
+  city: string;
+  province: string;
+  street: string;
 }
 
 /** Nested client in service request API response */
 export interface ServiceRequestClientApi {
-  id: number
-  name: string
-  email: string
+  id: number;
+  name: string;
+  email: string;
 }
 
 /** API item for GET {{url}}/:tenant/client/service-requests */
 export interface ServiceRequestApi {
-  id: number
-  status: string
-  request_name: string
-  created_at: string
-  address?: ServiceRequestAddressApi
-  client?: ServiceRequestClientApi
+  id: number;
+  status: string;
+  request_name: string;
+  created_at: string;
+  address?: ServiceRequestAddressApi;
+  client?: ServiceRequestClientApi;
 }
 
-export type ServiceRequestsListResponse = PaginatedResponse<ServiceRequestApi>
+export type ServiceRequestsListResponse = PaginatedResponse<ServiceRequestApi>;
 
 /** API response from GET {{url}}/:tenant/client/service-requests/view/:id */
 export interface ServiceRequestViewApi {
-  id: number
-  title: string
-  request_id: string
-  status_key: number
-  status_value: number
-  overview_details: string
-  created_at: string
+  id: number;
+  title: string;
+  request_id: string;
+  status_key: number;
+  status_value: number;
+  overview_details: string;
+  created_at: string;
   client: {
-    id: number
-    name: string
-    email: string
-    company_name: string | null
-  }
+    id: number;
+    name: string;
+    email: string;
+    company_name: string | null;
+    first_name?: string | null;
+    last_name?: string | null;
+    image_url?: string | null;
+  };
   address: {
-    id: number
-    title: string
-    street: string
-    city: string
-    province: string
-    short_address: string | null
-  }
+    id: number;
+    title: string;
+    street: string;
+    city: string;
+    province: string;
+    short_address: string | null;
+  };
   attachments: Array<{
-    id: number
-    url: string
-    name: string
-    type?: string
-    size?: number
-  }>
+    id: number;
+    url: string;
+    name: string;
+    type?: string;
+    size?: number;
+  }>;
   assessments: {
-    instructions: string
-    start_date: string
-    start_time: string
-    end_date: string
-    end_time: string
-    is_schedule_later: boolean
-    is_any_time: boolean
-    users: number[]
-    is_send_email_for_users: boolean
-    reminder_key: number
-    reminder_value: string
-  } | null
-  notes: NoteApi[]
-  products: unknown[]
+    instructions: string;
+    start_date: string;
+    start_time: string;
+    end_date: string;
+    end_time: string;
+    is_schedule_later: boolean;
+    is_any_time: boolean;
+    users: (number | User)[];
+    is_send_email_for_users: boolean;
+    reminder_key: number;
+    reminder_value: string;
+  } | null;
+  notes: NoteApi[];
+  products: unknown[];
 }
 
 export interface ValidationError {
-  [field: string]: string[]
+  [field: string]: string[];
 }
 
 export interface ApiError {
-  message: string
-  errors?: ValidationError
-  status?: number
+  message: string;
+  errors?: ValidationError;
+  status?: number;
 }
 
 // User types (profile from auth/me may include first_name, last_name)
 export interface User {
-  id: number
-  name: string
-  email: string
-  first_name?: string
-  last_name?: string
-  created_at?: string
-  updated_at?: string
+  id: number;
+  name: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  created_at?: string;
+  updated_at?: string;
+  image_url?: string | null;
 }
 
 export interface CreateUserDto {
-  name: string
-  email: string
-  password?: string
+  name: string;
+  email: string;
+  password?: string;
 }
 
 export interface UpdateUserDto {
-  name?: string
-  email?: string
+  name?: string;
+  email?: string;
 }
 
 // Auth types (OTP-based + Google, mirroring main app)
 export interface LoginDto {
-  email: string
-  password: string
+  email: string;
+  password: string;
 }
 
 export interface RegisterDto {
-  name: string
-  email: string
-  password: string
+  name: string;
+  email: string;
+  password: string;
 }
 
 export interface AuthResponse {
-  user: User
-  token: string
+  user: User;
+  token: string;
 }
 
 // Sign in / send OTP (email only or with name for register)
 export interface SignInInputs {
-  phone?: string
-  email?: string
-  first_name?: string
-  last_name?: string
+  phone?: string;
+  email?: string;
+  first_name?: string;
+  last_name?: string;
 }
 
 /** Payload for {{url}}/:connection/client/signup */
 export interface SignupPayload {
-  first_name: string
-  last_name: string
-  phone_country_code: string
-  phone_national_number: string
-  email: string
+  first_name: string;
+  last_name: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
 }
 
 /** Payload for POST {{url}}/:tenant/client/users/accept-invitation */
 export interface AcceptInvitationPayload {
-  first_name: string
-  last_name: string
-  phone_country_code: string
-  phone_national_number: string
-  email: string
-  token: string
+  first_name: string;
+  last_name: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
+  token: string;
 }
 
 export interface VerifyOtpInputs {
-  phone?: string
-  email?: string
-  otp: string
+  phone?: string;
+  email?: string;
+  otp: string;
 }
 
 export interface GoogleLoginInputs {
-  email: string
-  google_id: string
+  email: string;
+  google_id: string;
 }
 
 /** Same field names as SignupPayload for first_name, last_name, email, phone. */
 export interface GoogleAuthInputs {
-  first_name: string
-  last_name: string
-  email: string
-  google_id: string
-  phone_country_code?: string
-  phone_national_number?: string
+  first_name: string;
+  last_name: string;
+  email: string;
+  google_id: string;
+  phone_country_code?: string;
+  phone_national_number?: string;
 }
 
 // Registration step update payloads (PUT after initial POST)
 export interface BusinessInfoData {
-  company_name: string
-  industry_id: number
-  website?: string
+  company_name: string;
+  industry_id: number;
+  website?: string;
 }
 
 export interface CompanySizeData {
-  company_size: string
-  years_in_business: string
+  company_size: string;
+  years_in_business: string;
 }
 
 export interface GoalsData {
-  primary_goal: string
+  primary_goal: string;
 }
 
 export interface FocusAreasData {
-  focus_areas: string[]
+  focus_areas: string[];
 }
 
 export interface ReferralData {
-  referral_source: string
+  referral_source: string;
 }
 
 /** Payload for POST {{url}}/:tenant/client/business-profile (all steps after verify OTP) */
 export interface BusinessProfilePayload {
-  industry_key: string
-  company_name: string
-  website_url: string
-  employee_count: number
-  business_years: number
-  onboarding_goal: number
-  onboarding_focus_areas: number[]
-  acquisition_source: number
+  industry_key: string;
+  company_name: string;
+  website_url: string;
+  employee_count: number;
+  business_years: number;
+  onboarding_goal: number;
+  onboarding_focus_areas: number[];
+  acquisition_source: number;
 }
 
 export interface Industry {
-  id: number
-  name: string
-  code?: string
-  sort_order?: number
-  is_active?: number
+  id: number;
+  name: string;
+  code?: string;
+  sort_order?: number;
+  is_active?: number;
   /** Optional display label (e.g. localized); use for step 4 title when present */
-  label?: string
+  label?: string;
 }
 
 /** Country from system/client/countries (for phone code dropdown, same pattern as industries). */
 export interface Country {
-  id: number
-  name: string
+  id: number;
+  name: string;
   /** Phone dial code e.g. "966" or "+966" */
-  phone_code: string
+  phone_code: string;
   /** ISO 3166-1 alpha-2 e.g. "SA" */
-  code_alpha_2?: string
+  code_alpha_2?: string;
   /** Optional display label e.g. "+966" */
-  country_phone_code_label?: string
+  country_phone_code_label?: string;
 }
 
 /** API response from GET company details (nested structure) */
 export interface CompanyDetailsApiResponse {
   company_profile: {
-    company_name: string
-    phone_country_code: string
-    phone_national_number: string
-    email: string
-    cr_number?: string
-    tax_id?: string
-    address_title: string
-    street_1: string
-    city: string
-    province: string
-    short_address: string
-  }
+    company_name: string;
+    phone_country_code: string;
+    phone_national_number: string;
+    email: string;
+    cr_number?: string;
+    tax_id?: string;
+    address_title: string;
+    street_1: string;
+    city: string;
+    province: string;
+    short_address: string;
+  };
   regional_settings: {
-    country: string
-    timezone: string
-    date_format: string
-    time_format: string
-    first_day_of_week: string
-  }
+    country: string;
+    timezone: string;
+    date_format: string;
+    time_format: string;
+    first_day_of_week: string;
+  };
 }
 
 /** Flat form data (for form state and submit payload) */
 export interface CompanyFormData {
   company_profile: {
-    company_name: string
-    phone_country_code: string
-    phone_national_number: string
-    email: string
-    cr_number: string
-    tax_id: string
-    address_title: string
-    street_1: string
-    city: string
-    province: string
-    short_address: string
-  }
+    company_name: string;
+    phone_country_code: string;
+    phone_national_number: string;
+    email: string;
+    cr_number: string;
+    tax_id: string;
+    address_title: string;
+    street_1: string;
+    city: string;
+    province: string;
+    short_address: string;
+  };
   regional_settings: {
-    country: string
-    timezone: string
-    date_format: string
-    time_format: string
-    first_day_of_week: string
-  }
+    country: string;
+    timezone: string;
+    date_format: string;
+    time_format: string;
+    first_day_of_week: string;
+  };
 }
 
-
 export interface BusinessHours {
-  sunday: { is_open: number, start: string | null, end: string | null }
-  monday: { is_open: number, start: string | null, end: string | null }
-  tuesday: { is_open: number, start: string | null, end: string | null }
-  wednesday: { is_open: number, start: string | null, end: string | null }
-  thursday: { is_open: number, start: string | null, end: string | null }
-  friday: { is_open: number, start: string | null, end: string | null }
-  saturday: { is_open: number, start: string | null, end: string | null }
+  sunday: { is_open: number; start: string | null; end: string | null };
+  monday: { is_open: number; start: string | null; end: string | null };
+  tuesday: { is_open: number; start: string | null; end: string | null };
+  wednesday: { is_open: number; start: string | null; end: string | null };
+  thursday: { is_open: number; start: string | null; end: string | null };
+  friday: { is_open: number; start: string | null; end: string | null };
+  saturday: { is_open: number; start: string | null; end: string | null };
 }
 
 // Team management types
 export interface TeamMember {
-  id: number
-  first_name: string
-  last_name: string
-  full_name: string
-  email: string
-  phone_country_code: string
-  phone_national_number: string
-  image_url: string | null
-  role_key: number
-  role_value: string
-  status_key: number
-  status_value: string
-  street_1: string
-  city: string
-  province: string
-  short_address: string | null
-  invitation_language_key: number
-  invitation_language_value: string
-  survey: number
-  reassign_incomplete_invoice_reminders: number
-  schedules: ApiScheduleDay[]
+  id: number;
+  first_name: string;
+  last_name: string;
+  full_name: string;
+  email: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  image_url: string | null;
+  role_key: number;
+  role_value: string;
+  status_key: number;
+  status_value: string;
+  street_1: string;
+  city: string;
+  province: string;
+  short_address: string | null;
+  invitation_language_key: number;
+  invitation_language_value: string;
+  survey: number;
+  reassign_incomplete_invoice_reminders: number;
+  schedules: ApiScheduleDay[];
 }
 
 export interface AddTeamMemberDto {
-  first_name: string
-  last_name: string
-  email: string
-  phone_country_code: string
-  phone_national_number: string
-  role: string
-  street_1: string
-  city: string
-  province: string
-  short_address: string
-  image?: File
-  survey: number
-  reassign_incomplete_invoice_reminders: number
-  invitation_language: string
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  role: string;
+  street_1: string;
+  city: string;
+  province: string;
+  short_address: string;
+  image?: File;
+  survey: number;
+  reassign_incomplete_invoice_reminders: number;
+  invitation_language: string;
 }
 
 export interface EditTeamMemberDto {
-  first_name: string
-  last_name: string
-  email: string
-  phone_country_code: string
-  phone_national_number: string
-  role: string
-  street_1: string
-  city: string
-  province: string
-  short_address: string
-  image?: File
-  remove_image?: boolean
-  survey: number
-  reassign_incomplete_invoice_reminders: number
-  invitation_language: string
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  role: string;
+  street_1: string;
+  city: string;
+  province: string;
+  short_address: string;
+  image?: File;
+  remove_image?: boolean;
+  survey: number;
+  reassign_incomplete_invoice_reminders: number;
+  invitation_language: string;
 }
 
 // Schedule types (API contract)
 
 // GET response: array of day objects
 export interface ApiScheduleDay {
-  day: string
-  is_open: number
-  start: string | null
-  end: string | null
+  day: string;
+  is_open: number;
+  start: string | null;
+  end: string | null;
 }
 
-export type ApiScheduleResponse = ApiScheduleDay[]
+export type ApiScheduleResponse = ApiScheduleDay[];
 
 // PUT body: keyed object with boolean is_open
 export interface ApiScheduleDayWrite {
-  is_open: boolean
-  start: string | null
-  end: string | null
+  is_open: boolean;
+  start: string | null;
+  end: string | null;
 }
 
 export interface ApiScheduleWrite {
-  sunday: ApiScheduleDayWrite
-  monday: ApiScheduleDayWrite
-  tuesday: ApiScheduleDayWrite
-  wednesday: ApiScheduleDayWrite
-  thursday: ApiScheduleDayWrite
-  friday: ApiScheduleDayWrite
-  saturday: ApiScheduleDayWrite
+  sunday: ApiScheduleDayWrite;
+  monday: ApiScheduleDayWrite;
+  tuesday: ApiScheduleDayWrite;
+  wednesday: ApiScheduleDayWrite;
+  thursday: ApiScheduleDayWrite;
+  friday: ApiScheduleDayWrite;
+  saturday: ApiScheduleDayWrite;
 }
 
 export interface UpdateScheduleDto extends ApiScheduleWrite {
-  _method: "put"
+  _method: "put";
 }
 
 // Clients list (GET .../client/clients paginated response)
 export interface ClientListItemApi {
-  id: number
-  status_key: number
-  status_value: string
-  first_name: string
-  last_name: string
-  company_name: string | null
-  number_of_addresses: number
-  created_at: string
+  id: number;
+  status_key: number;
+  status_value: string;
+  first_name: string;
+  last_name: string;
+  company_name: string | null;
+  number_of_addresses: number;
+  created_at: string;
 }
 
 export interface ClientsListMeta {
-  current_page: number
-  from: number
-  last_page: number
-  links: Array<{ url: string | null; label: string; page: number | null; active: boolean }>
-  path: string
-  per_page: number
-  to: number
-  total: number
+  current_page: number;
+  from: number;
+  last_page: number;
+  links: Array<{
+    url: string | null;
+    label: string;
+    page: number | null;
+    active: boolean;
+  }>;
+  path: string;
+  per_page: number;
+  to: number;
+  total: number;
 }
 
 export interface ClientsListLinks {
-  first: string
-  last: string
-  prev: string | null
-  next: string | null
+  first: string;
+  last: string;
+  prev: string | null;
+  next: string | null;
 }
 
 export interface ClientsListStats {
-  lead: number
-  not_lead: number
-  all: number
+  lead: number;
+  not_lead: number;
+  all: number;
 }
 
 export interface ClientsListResponse {
-  data: ClientListItemApi[]
-  links: ClientsListLinks
-  meta: ClientsListMeta
-  stats: ClientsListStats
+  data: ClientListItemApi[];
+  links: ClientsListLinks;
+  meta: ClientsListMeta;
+  stats: ClientsListStats;
 }
 
 // Clients
 export interface ClientCommunicationSettingsApi {
-  outstanding_quote_follow_ups: number
-  overdue_invoice_follow_ups: number
-  upcoming_assessment_or_visit_reminders: number
-  job_closure_follow_ups: number
+  outstanding_quote_follow_ups: number;
+  overdue_invoice_follow_ups: number;
+  upcoming_assessment_or_visit_reminders: number;
+  job_closure_follow_ups: number;
 }
 
 export interface ClientContactApi {
-  id: number
-  title?: number
-  title_key?: number
-  title_value?: string
-  first_name: string
-  last_name: string
-  role: string
-  phone_country_code: string
-  phone_national_number: string
-  email?: string
-  job_closure_follow_ups?: number
-  upcoming_assessment_or_visit_reminders?: number
-  outstanding_quote_follow_ups?: number
-  overdue_invoice_follow_ups?: number
+  id: number;
+  title?: number;
+  title_key?: number;
+  title_value?: string;
+  first_name: string;
+  last_name: string;
+  role: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email?: string;
+  job_closure_follow_ups?: number;
+  upcoming_assessment_or_visit_reminders?: number;
+  outstanding_quote_follow_ups?: number;
+  overdue_invoice_follow_ups?: number;
 }
 
 export interface PropertyAddressApi {
-  id: number
-  title: string
-  short_address?: string
-  street: string
-  city: string
-  province: string
+  id: number;
+  title: string;
+  short_address?: string;
+  street: string;
+  city: string;
+  province: string;
 }
 
 export interface PropertyAddressesListResponse {
-  data: PropertyAddressApi[]
-  links: ClientsListLinks
-  meta: ClientsListMeta
+  data: PropertyAddressApi[];
+  links: ClientsListLinks;
+  meta: ClientsListMeta;
 }
 
 export interface PropertyAddressDetailApi extends PropertyAddressApi {
-  contacts: ClientContactApi[]
-  created_at?: string
+  contacts: ClientContactApi[];
+  created_at?: string;
 }
 
 export interface TagApi {
-  id: number
-  name: string
+  id: number;
+  name: string;
 }
 
 export interface NoteApi {
-  id: number
+  id: number;
   created_by: {
-    first_name: string
-    last_name: string
-    image_url: string | null
-  }
-  details: string
-  images: Array<{ id?: number; url?: string; name?: string; size?: number }>
-  created_at: string
-  attachments: NoteImage[]
+    first_name: string;
+    last_name: string;
+    image_url: string | null;
+  };
+  details: string;
+  images: Array<{ id?: number; url?: string; name?: string; size?: number }>;
+  created_at: string;
+  attachments: NoteImage[];
 }
 
 export interface NoteImage {
-  id: number
-  url: string
-  name: string
-  size?: number
+  id: number;
+  url: string;
+  name: string;
+  size?: number;
 }
 export interface Note {
-  id: string
-  authorFirstName: string
-  authorLastName: string
-  authorAvatar?: string
-  createdAt: string
-  content: string
-  images?: NoteImage[]
-  related_links?: string[]
+  id: string;
+  authorFirstName: string;
+  authorLastName: string;
+  authorAvatar?: string;
+  createdAt: string;
+  content: string;
+  images?: NoteImage[];
+  related_links?: string[];
 }
 
 /** Simplified contact shape returned by the view endpoint */
 export interface ClientViewContactApi {
-  id: number
-  title_key?: number
-  title_value?: string
-  first_name: string
-  last_name: string
-  phone_country_code: string
-  phone_national_number: string
+  id: number;
+  title_key?: number;
+  title_value?: string;
+  first_name: string;
+  last_name: string;
+  phone_country_code: string;
+  phone_national_number: string;
 }
 
 /** Response shape from GET .../clients/view/:id */
 export interface ClientViewApi {
-  id: number
-  title: number
-  first_name: string
-  last_name: string
-  company_name: string | null
-  tags: string[]
-  contacts: ClientViewContactApi[]
-  notes: NoteApi[]
+  id: number;
+  title: number;
+  first_name: string;
+  last_name: string;
+  company_name: string | null;
+  tags: string[];
+  contacts: ClientViewContactApi[];
+  notes: NoteApi[];
 }
 
 export interface ClientDetailApi {
-  id: number
-  title: number | string
-  first_name: string
-  last_name: string
-  company_name: string
-  is_company: number | boolean
-  email: string
-  phone_country_code: string
-  phone_national_number: string
-  lead_source_id: number | null
-  lead_source_name?: string | null
-  communication_settings: ClientCommunicationSettingsApi
-  contacts: ClientContactApi[]
-  addresses: PropertyAddressApi[]
-  tags?: TagApi[]
-  notes?: NoteApi[]
-  status_key?: number
-  created_at?: string
-  updated_at?: string
+  id: number;
+  title: number | string;
+  first_name: string;
+  last_name: string;
+  company_name: string;
+  is_company: number | boolean;
+  email: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  lead_source_id: number | null;
+  lead_source_name?: string | null;
+  communication_settings: ClientCommunicationSettingsApi;
+  contacts: ClientContactApi[];
+  addresses: PropertyAddressApi[];
+  tags?: TagApi[];
+  notes?: NoteApi[];
+  status_key?: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ClientCommunicationSettingsDto {
-  outstanding_quote_follow_ups: boolean
-  overdue_invoice_follow_ups: boolean
-  upcoming_assessment_or_visit_reminders: boolean
-  job_closure_follow_ups: boolean
+  outstanding_quote_follow_ups: boolean;
+  overdue_invoice_follow_ups: boolean;
+  upcoming_assessment_or_visit_reminders: boolean;
+  job_closure_follow_ups: boolean;
 }
 
 export interface ClientContactDto {
-  id?: number
-  title: number
-  first_name: string
-  last_name: string
-  role: string
-  phone_country_code: string
-  phone_national_number: string
-  email: string
-  job_closure_follow_ups: boolean
-  upcoming_assessment_or_visit_reminders: boolean
-  outstanding_quote_follow_ups: boolean
-  overdue_invoice_follow_ups: boolean
+  id?: number;
+  title: number;
+  first_name: string;
+  last_name: string;
+  role: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
+  job_closure_follow_ups: boolean;
+  upcoming_assessment_or_visit_reminders: boolean;
+  outstanding_quote_follow_ups: boolean;
+  overdue_invoice_follow_ups: boolean;
 }
 
 export interface PropertyAddressDto {
-  id?: number
-  title: string
-  short_address: string
-  street: string
-  city: string
-  province: string
+  id?: number;
+  title: string;
+  short_address: string;
+  street: string;
+  city: string;
+  province: string;
 }
 
 export interface AddClientDto {
-  title: number
-  first_name: string
-  last_name: string
-  company_name?: string | null
-  is_company: boolean
-  phone_country_code: string
-  phone_national_number: string
-  email: string
-  lead_source_id: number
+  title: number;
+  first_name: string;
+  last_name: string;
+  company_name?: string | null;
+  is_company: boolean;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
+  lead_source_id: number;
   /** API expects these four at root level, not nested */
-  job_closure_follow_ups: boolean
-  upcoming_assessment_or_visit_reminders: boolean
-  outstanding_quote_follow_ups: boolean
-  overdue_invoice_follow_ups: boolean
-  contacts: ClientContactDto[]
-  addresses: PropertyAddressDto[]
+  job_closure_follow_ups: boolean;
+  upcoming_assessment_or_visit_reminders: boolean;
+  outstanding_quote_follow_ups: boolean;
+  overdue_invoice_follow_ups: boolean;
+  contacts: ClientContactDto[];
+  addresses: PropertyAddressDto[];
 }
 
 export interface EditClientDto extends AddClientDto {
-  _method?: "PUT" | "put"
+  _method?: "PUT" | "put";
 }
 
 export interface LeadSourceApi {
-  id: number
-  name: string
+  id: number;
+  name: string;
 }
 
 export interface CreateLeadSourceDto {
-  name: string
+  name: string;
 }
 
 export interface Timezone {
-  id: number
-  label: string
-  code: string
+  id: number;
+  label: string;
+  code: string;
 }
 
-
 export interface ProfileDataApi {
-  full_name: string
-  email: string
-  company_name: string
-  image_url: string | null
-  permissions: string[]
-  features_flags: Record<string, boolean>
-  provisioning_status: number
-  role_key: number
-  role_value: string
-  status_key: number
-  status_value: string
+  full_name: string;
+  email: string;
+  company_name: string;
+  image_url: string | null;
+  permissions: string[];
+  features_flags: Record<string, boolean>;
+  provisioning_status: number;
+  role_key: number;
+  role_value: string;
+  status_key: number;
+  status_value: string;
 }
 
 export interface Contact {
-  id?: number
-  title: number | string
-  first_name: string
-  last_name: string
-  role: string
-  phone_country_code: string
-  phone_national_number: string
-  email: string
-  outstanding_quote_follow_ups: boolean
-  overdue_invoice_follow_ups: boolean
-  upcoming_assessment_or_visit_reminders: boolean
-  job_closure_follow_ups: boolean
+  id?: number;
+  title: number | string;
+  first_name: string;
+  last_name: string;
+  role: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
+  outstanding_quote_follow_ups: boolean;
+  overdue_invoice_follow_ups: boolean;
+  upcoming_assessment_or_visit_reminders: boolean;
+  job_closure_follow_ups: boolean;
 }
 
 // Products and Services (POST/PUT .../client/products-and-services)
 export interface ProductServiceCreateRequest {
-  item_type: number
-  name: string
-  description: string
-  cost: number
-  markup: number
-  unit_price: number
-  is_exempt_from_tax: boolean
-  is_online_booking_enabled: boolean
-  booking_type: number
-  service_duration: number
-  allow_quantity_selection: boolean
-  min_quantity: number
-  max_quantity: number
+  item_type: number;
+  name: string;
+  description: string;
+  cost: number;
+  markup: number;
+  unit_price: number;
+  is_exempt_from_tax: boolean;
+  is_online_booking_enabled: boolean;
+  booking_type: number;
+  service_duration: number;
+  allow_quantity_selection: boolean;
+  min_quantity: number;
+  max_quantity: number;
 }
 
 /** Nested image payload from products-and-services show/list (when not a flat `image_url` string). */
 export interface ProductServiceImageApi {
-  id?: number
-  image_name?: string | null
-  image_size?: string | null
-  image_url?: string | null
+  id?: number;
+  image_name?: string | null;
+  image_size?: string | null;
+  image_url?: string | null;
 }
 
 /** Slim row from GET .../member/products-and-services/list (catalog picker). */
 export interface ProductServiceListRowApi {
-  id: number
-  name: string
+  id: number;
+  name: string;
   /** Shown under the name in the add-request catalog dropdown when present. */
-  description?: string | null
-  unit_price?: number | string | null
+  description?: string | null;
+  unit_price?: number | string | null;
   /** Some list responses send camelCase. */
-  unitPrice?: number | string | null
-  image_url?: string | null
+  unitPrice?: number | string | null;
+  image_url?: string | null;
 }
 
 /** Envelope for list endpoint when items live under `products_and_services`. */
 export interface ProductsAndServicesListEnvelope {
-  products_and_services?: ProductServiceListRowApi[]
-  data?: ProductServiceApi[]
+  products_and_services?: ProductServiceListRowApi[];
+  data?: ProductServiceApi[];
 }
 
 /** List item from GET .../member/products-and-services/list (snake_case) */
 export interface ProductServiceApi {
-  id: number
-  item_type?: number
+  id: number;
+  item_type?: number;
   /** Numeric key when backend sends item_type_key instead of item_type */
-  item_type_key?: number
+  item_type_key?: number;
   /** Display/key from backend (e.g. "product", "service") — use for form and type column */
-  item_type_value?: string | null
-  name: string
-  description: string
-  cost: number
-  markup: number
-  unit_price: number
-  is_exempt_from_tax: boolean
-  is_online_booking_enabled: boolean
-  booking_type: number
-  service_duration?: number
+  item_type_value?: string | null;
+  name: string;
+  description: string;
+  cost: number;
+  markup: number;
+  unit_price: number;
+  is_exempt_from_tax: boolean;
+  is_online_booking_enabled: boolean;
+  booking_type: number;
+  service_duration?: number;
   /** Numeric key when backend sends service_duration_key instead of service_duration (e.g. 150 for 2h 30m) */
-  service_duration_key?: number
-  allow_quantity_selection: boolean
-  min_quantity: number
-  max_quantity: number
-  image_url?: string | null
+  service_duration_key?: number;
+  allow_quantity_selection: boolean;
+  min_quantity: number;
+  max_quantity: number;
+  image_url?: string | null;
   /** Some responses nest file metadata here instead of top-level `image_url`. */
-  image?: ProductServiceImageApi | null
+  image?: ProductServiceImageApi | null;
 }
