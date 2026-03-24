@@ -3,7 +3,10 @@ import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type {  ProductServiceApi } from "./types";
+import type {
+  ProductServiceApi,
+  ProductServiceListRowApi,
+} from "./types";
 import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
 import {
   payloadToApiBody,
@@ -12,6 +15,7 @@ import {
   type ProductServiceItemMapped,
 } from "@/modules/settings/components/productsServices/mappers";
 import { getBackendErrorMessage } from "@/utils/form-errors";
+import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 
 /** Extract success message from backend response (top-level or data.message). */
 function getResponseMessage(data: unknown): string | undefined {
@@ -31,6 +35,9 @@ function getResponseMessage(data: unknown): string | undefined {
 const productsAndServicesUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/products-and-services`;
 
+/** List/catalog GET (add-request modal, settings grid). */
+const productsAndServicesListUrl = () => `${productsAndServicesUrl()}/list`;
+
 const productsAndServicesItemUrl = (id: number) =>
   `${productsAndServicesUrl()}/${id}`;
 
@@ -38,22 +45,102 @@ const productsAndServicesItemUrl = (id: number) =>
 const productsAndServicesSettingsUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/settings/products-and-services`;
 
+const PRODUCT_LIST_DEFAULTS: Omit<ProductServiceApi, "id" | "name"> = {
+  description: "",
+  cost: 0,
+  markup: 0,
+  unit_price: 0,
+  is_exempt_from_tax: false,
+  is_online_booking_enabled: false,
+  booking_type: 1,
+  allow_quantity_selection: false,
+  min_quantity: 1,
+  max_quantity: 1,
+};
+
+/** Merge slim list rows (or full rows) into shape expected by apiItemToProductServiceItem. */
+function listRowToProductServiceApi(row: ProductServiceListRowApi): ProductServiceApi {
+  const r = row as ProductServiceListRowApi & Partial<ProductServiceApi>;
+  const listUnitPrice = coalesceUnitPriceFromApi(r.unit_price ?? r.unitPrice);
+  return {
+    ...PRODUCT_LIST_DEFAULTS,
+    ...r,
+    id: r.id,
+    name: r.name,
+    description: r.description ?? PRODUCT_LIST_DEFAULTS.description,
+    cost: Number(r.cost) || 0,
+    markup: Number(r.markup) || 0,
+    unit_price: listUnitPrice,
+    is_exempt_from_tax: Boolean(r.is_exempt_from_tax),
+    is_online_booking_enabled: Boolean(r.is_online_booking_enabled),
+    booking_type: Number(r.booking_type) || PRODUCT_LIST_DEFAULTS.booking_type,
+    allow_quantity_selection: Boolean(r.allow_quantity_selection),
+    min_quantity: Math.max(
+      1,
+      Math.round(Number(r.min_quantity) || PRODUCT_LIST_DEFAULTS.min_quantity),
+    ),
+    max_quantity: Math.max(
+      1,
+      Math.round(Number(r.max_quantity) || PRODUCT_LIST_DEFAULTS.max_quantity),
+    ),
+    image_url: r.image_url ?? null,
+  };
+}
+
+function parseProductServicesListPayload(data: unknown): ProductServiceApi[] {
+  if (data == null) return [];
+  if (Array.isArray(data)) {
+    return (data as ProductServiceListRowApi[]).map(listRowToProductServiceApi);
+  }
+  if (typeof data !== "object") return [];
+  const o = data as Record<string, unknown>;
+  if (Array.isArray(o.products_and_services)) {
+    return (o.products_and_services as ProductServiceListRowApi[]).map(
+      listRowToProductServiceApi,
+    );
+  }
+  if (Array.isArray(o.data)) {
+    return (o.data as ProductServiceListRowApi[]).map(listRowToProductServiceApi);
+  }
+  return [];
+}
+
+/** Settings grid: GET .../member/products-and-services (no /list) — `data` array or top-level array. */
+function parseProductServicesLegacyListPayload(data: unknown): ProductServiceApi[] {
+  if (data == null) return [];
+  if (Array.isArray(data)) {
+    return data as ProductServiceApi[];
+  }
+  if (typeof data !== "object") return [];
+  const inner = (data as { data?: ProductServiceApi[] }).data;
+  return Array.isArray(inner) ? inner : [];
+}
+
 export interface ProductsAndServicesSettings {
   show_costs: boolean;
 }
 
 export const productService = {
+  /** Settings products & services grid — GET base URL (no `/list`). */
   async getProductServices(params?: {
     search?: string;
   }): Promise<ProductServiceItemMapped[]> {
-    const { data } = await instance.get<
-      { data: ProductServiceApi[] } | ProductServiceApi[]
-    >(productsAndServicesUrl(), { params });
-    const list = Array.isArray(data)
-      ? data
-      : Array.isArray((data as { data?: ProductServiceApi[] })?.data)
-        ? (data as { data: ProductServiceApi[] }).data
-        : [];
+    const { data } = await instance.get<unknown>(productsAndServicesUrl(), {
+      params,
+    });
+    const list = parseProductServicesLegacyListPayload(data);
+    return list.map(apiItemToProductServiceItem);
+  },
+
+  /** Add-request catalog — GET .../products-and-services/list (`products_and_services` or `data` array). */
+  async getProductServicesCatalog(params?: {
+    search?: string;
+  }): Promise<ProductServiceItemMapped[]> {
+    const { data } = await instance.get<unknown>(
+      productsAndServicesListUrl(),
+      { params },
+    );
+    const list = parseProductServicesListPayload(data);
     return list.map(apiItemToProductServiceItem);
   },
 
@@ -131,12 +218,16 @@ const PRODUCTS_SERVICES_SETTINGS_QUERY_KEY = [
 
 export function useGetProductServices(
   params?: { search?: string },
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; useCatalogEndpoint?: boolean },
 ) {
   const enabledByCaller = options?.enabled ?? true;
+  const useCatalog = options?.useCatalogEndpoint === true;
   return useQuery({
-    queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params],
-    queryFn: () => productService.getProductServices(params),
+    queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params, useCatalog ? "catalog" : "settings"],
+    queryFn: () =>
+      useCatalog
+        ? productService.getProductServicesCatalog(params)
+        : productService.getProductServices(params),
     enabled: enabledByCaller && !!getAuthTenant(),
   });
 }

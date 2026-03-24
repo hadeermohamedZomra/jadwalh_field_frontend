@@ -689,7 +689,25 @@ export interface ProductServiceImageApi {
   image_url?: string | null
 }
 
-/** List item from GET .../client/products-and-services (snake_case) */
+/** Slim row from GET .../member/products-and-services/list (catalog picker). */
+export interface ProductServiceListRowApi {
+  id: number
+  name: string
+  /** Shown under the name in the add-request catalog dropdown when present. */
+  description?: string | null
+  unit_price?: number | string | null
+  /** Some list responses send camelCase. */
+  unitPrice?: number | string | null
+  image_url?: string | null
+}
+
+/** Envelope for list endpoint when items live under `products_and_services`. */
+export interface ProductsAndServicesListEnvelope {
+  products_and_services?: ProductServiceListRowApi[]
+  data?: ProductServiceApi[]
+}
+
+/** List item from GET .../member/products-and-services/list (snake_case) */
 export interface ProductServiceApi {
   id: number
   item_type?: number

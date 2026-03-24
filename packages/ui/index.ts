@@ -3,6 +3,8 @@ export { SyncfusionInput } from './SyncfusionInput'
 export { SyncfusionDatePicker } from './SyncfusionDatePicker'
 export { SyncfusionTimePicker } from './SyncfusionTimePicker'
 export { SyncfusionSelect } from './SyncfusionSelect'
+export { SyncfusionComboBox } from './SyncfusionComboBox'
+export type { SyncfusionComboBoxProps } from './SyncfusionComboBox'
 export {
   SelectNoRecordsContext,
   useSelectNoRecordsMessage,

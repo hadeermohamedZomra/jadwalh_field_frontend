@@ -6,6 +6,7 @@ import type {
 import type { ProductServiceSettingsPayload, ProductServiceSettingsFormValues } from "./types";
 import type { ItemType, BookingType } from "./types";
 import { store } from "@/store/store";
+import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 
 type ItemTypeEnumEntry = { label: string; value: string };
 
@@ -217,6 +218,10 @@ function resolveItemTypeFromApi(api: ProductServiceApi): ItemType {
 export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServiceItemMapped {
   const cost = Number(api.cost) || 0;
   const markup = Number(api.markup) || 0;
+  const apiWithPrice = api as ProductServiceApi & { unitPrice?: unknown };
+  const unit_price = coalesceUnitPriceFromApi(
+    apiWithPrice.unit_price ?? apiWithPrice.unitPrice,
+  );
 
   return {
     id: api.id,
@@ -226,7 +231,7 @@ export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServ
     description: api.description ?? "",
     cost,
     markup: Math.round(markup * 100) / 100,
-    unit_price: Number(api.unit_price) || 0,
+    unit_price,
     is_exempt_from_tax: Boolean(api.is_exempt_from_tax),
     is_online_booking_enabled: Boolean(api.is_online_booking_enabled),
     booking_type: apiToBookServiceAs(api.booking_type),

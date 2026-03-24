@@ -159,7 +159,7 @@
   "addRequest.addServiceProduct.total": "Total",
   "addRequest.addServiceProduct.unitCost": "Unit cost",
   "addRequest.addServiceProduct.markupPercent": "Markup (%)",
-  "addRequest.addServiceProduct.calculationsDisclaimer": "These calculations won't be visible to your client's",
+  "addRequest.addServiceProduct.calculationsDisclaimer": "These calculations won't be visible to your client.",
   "addRequest.addServiceProduct.shareImages": "Share images of the work to be done",
   "addRequest.addServiceProduct.attachmentsForProduct": "Attachments for this product",
   "addRequest.addServiceProduct.attachmentsCount": "{count, plural, one {# attachment} other {# attachments}}",

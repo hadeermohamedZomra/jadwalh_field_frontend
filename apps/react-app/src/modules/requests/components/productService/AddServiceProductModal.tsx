@@ -2,12 +2,14 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
-import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SearchableSelect } from "@jadwalh-field/ui";
+import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SyncfusionComboBox } from "@jadwalh-field/ui";
+import type { ChangeEventArgs, FilteringEventArgs } from "@syncfusion/ej2-dropdowns";
 import { ErrorMessage } from "@hookform/error-message";
 import {
   setFormErrorsFromBackend,
   getBackendErrorMessage,
 } from "@/utils/form-errors";
+import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { useGetProductServices } from "@/services/product-service";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 import type { ProductServiceFormValues, AddServiceProductSavePayload, ProductAttachment } from "../types";
@@ -23,6 +25,13 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
   unitCost: undefined,
   markupPercent: 100,
 };
+
+/** unitPrice = unitCost × (1 + markup/100) → derive cost for display when only price is known. */
+function unitCostFromPriceAndMarkup(unitPrice: number, markupPercent: number): number {
+  const m = 1 + markupPercent / 100;
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isFinite(m) || m <= 0) return 0;
+  return Math.round((unitPrice / m) * 100) / 100;
+}
 
 /** Initial values when opening the modal for editing an existing item */
 export interface AddServiceProductInitialData {
@@ -63,7 +72,10 @@ export function AddServiceProductModal({
     data: catalogList = [],
     isLoading: isCatalogLoading,
     isError: isCatalogError,
-  } = useGetProductServices(undefined, { enabled: isOpen });
+  } = useGetProductServices(undefined, {
+    enabled: isOpen,
+    useCatalogEndpoint: true,
+  });
 
   const {
     control,
@@ -77,28 +89,57 @@ export function AddServiceProductModal({
     defaultValues: DEFAULT_VALUES,
   });
 
-  const nameOptions = useMemo(
+  const comboRows = useMemo(
     () =>
       catalogList.map((item) => ({
-        value: String(item.id),
-        text: item.name,
+        id: String(item.id),
+        name: item.name,
         description: item.description?.trim() || undefined,
       })),
     [catalogList],
   );
+
+  const handleCatalogComboFiltering = useCallback((args: FilteringEventArgs) => {
+    args.preventDefaultAction = true;
+    const q = (args.text ?? "").trim().toLowerCase();
+    const filtered = !q
+      ? comboRows
+      : comboRows.filter(
+          (row) =>
+            row.name.toLowerCase().includes(q) ||
+            (row.description != null && row.description.toLowerCase().includes(q)),
+        );
+    args.updateData(filtered);
+  }, [comboRows]);
 
   const [selectedNameValue, setSelectedNameValue] = useState("");
 
   const applyCatalogItemToForm = useCallback(
     (item: (typeof catalogList)[0]) => {
       setValue("description", item.description ?? "");
-      setValue("unitPrice", Number(item.unit_price) || 0);
+      const price = coalesceUnitPriceFromApi(item.unit_price);
+      setValue("unitPrice", price);
       const defaultQty = item.allow_quantity_selection
         ? Math.max(1, Math.round(Number(item.min_quantity) || 1))
         : 1;
       setValue("qty", defaultQty);
-      setValue("unitCost", undefined);
-      setValue("markupPercent", undefined);
+
+      const apiCost = Number(item.cost);
+      const apiMarkup = Number(item.markup);
+      if (apiCost > 0) {
+        setValue("unitCost", apiCost);
+        setValue(
+          "markupPercent",
+          Number.isFinite(apiMarkup) ? apiMarkup : DEFAULT_VALUES.markupPercent,
+        );
+      } else if (price > 0) {
+        const markup = DEFAULT_VALUES.markupPercent;
+        setValue("markupPercent", markup);
+        setValue("unitCost", unitCostFromPriceAndMarkup(price, markup));
+      } else {
+        setValue("unitCost", undefined);
+        setValue("markupPercent", undefined);
+      }
     },
     [setValue],
   );
@@ -142,13 +183,16 @@ export function AddServiceProductModal({
       setProductFiles([]);
       setSelectedNameValue("");
     } else if (initialData) {
+      const price = initialData.unitPrice;
+      const markup = DEFAULT_VALUES.markupPercent;
       reset({
         title: initialData.title,
         description: initialData.description,
         qty: initialData.qty,
-        unitPrice: initialData.unitPrice,
-        unitCost: undefined,
-        markupPercent: undefined,
+        unitPrice: price,
+        unitCost:
+          price > 0 ? unitCostFromPriceAndMarkup(price, markup) : undefined,
+        markupPercent: price > 0 ? markup : undefined,
       });
       setSelectedNameValue(
         initialData.productId != null ? String(initialData.productId) : "",
@@ -214,19 +258,6 @@ export function AddServiceProductModal({
     }
     onClearBackendError();
   }, [backendError, onClearBackendError, setError]);
-
-  const getSelectedCatalogText = useCallback(
-    (value: string) => {
-      if (!value) return undefined;
-      const fromCatalog = catalogList.find((p) => String(p.id) === value)?.name;
-      if (fromCatalog) return fromCatalog;
-      if (initialData?.productId != null && String(initialData.productId) === value) {
-        return initialData.title || undefined;
-      }
-      return undefined;
-    },
-    [catalogList, initialData],
-  );
 
   const handleSave = (data: ProductServiceFormValues) => {
     const productId = Number.parseInt(selectedNameValue, 10);
@@ -313,19 +344,41 @@ export function AddServiceProductModal({
             required: formatMessage({ id: "addRequest.validation.lineItemNameRequired" }),
           }}
           render={({ field }) => (
-            <SearchableSelect
+            <SyncfusionComboBox
               id="add-service-name"
               label={formatMessage({ id: "addRequest.addServiceProduct.name" })}
               placeholder={formatMessage({ id: "addRequest.addServiceProduct.namePlaceholder" })}
-              searchPlaceholder={formatMessage({ id: "addRequest.addServiceProduct.searchName" })}
-              value={selectedNameValue}
-              options={nameOptions}
+              dataSource={comboRows}
+              fields={{ value: "id", text: "name" }}
+              value={selectedNameValue || null}
               error={!!errors.title}
               disabled={catalogBlocked}
-              getSelectedText={getSelectedCatalogText}
-              onChange={(val) => {
-                setSelectedNameValue(val);
-                const item = catalogList.find((p) => String(p.id) === val);
+              zIndex={10_000_000}
+              allowFiltering
+              allowCustom={false}
+              filtering={handleCatalogComboFiltering}
+              itemTemplate={(data: { name: string; description?: string }) => (
+                <div className="py-1 text-start">
+                  <div className="text-[14px] font-normal leading-5 text-[#111827]">
+                    {data.name}
+                  </div>
+                  {data.description ? (
+                    <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-[#374151]">
+                      {data.description}
+                    </div>
+                  ) : null}
+                </div>
+              )}
+              change={(e: ChangeEventArgs) => {
+                const v = e.value;
+                if (v == null || v === "") {
+                  setSelectedNameValue("");
+                  field.onChange("");
+                  return;
+                }
+                const idStr = String(v);
+                setSelectedNameValue(idStr);
+                const item = catalogList.find((p) => String(p.id) === idStr);
                 if (item) {
                   applyCatalogItemToForm(item);
                   field.onChange(item.name);
@@ -369,7 +422,7 @@ export function AddServiceProductModal({
           <div className="mb-2 text-sm font-medium text-[var(--color-text-primary)]">
             {formatMessage({ id: "addRequest.addServiceProduct.pricing" })}
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="add-service-pricing-grid grid grid-cols-3 gap-2">
             <Controller
               name="qty"
               control={control}
@@ -386,12 +439,12 @@ export function AddServiceProductModal({
                 />
               )}
             />
-            <div className="relative">
-              <FormLabel htmlFor="add-service-unit-price">
+            <div className="relative flex flex-col gap-1">
+              <FormLabel htmlFor="add-service-unit-price" className="mb-0!">
                 {formatMessage({ id: "addRequest.addServiceProduct.unitPrice" })}
               </FormLabel>
               <details ref={unitPriceDetailsRef} className="unit-price-details group">
-                <summary className="w-full flex items-center justify-between gap-2 min-h-[34px] h-[34px] px-3 border rounded bg-[#f9fafb] text-left text-sm leading-5 text-[#374151] outline-none box-border border-[#d1d5db] hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <summary className="box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border border-[#d1d5db] bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-[#374151] outline-none hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden">
                   <span className={unitPrice > 0 ? "" : "text-[#9ca3af]"}>
                     {unitPrice > 0 ? String(unitPrice) : "0"}
                   </span>
@@ -436,7 +489,7 @@ export function AddServiceProductModal({
                       />
                     )}
                   />
-                  <p className="text-xs text-[var(--color-text-muted)]">
+                  <p className="break-words text-xs leading-snug text-[var(--color-text-muted)]">
                     {formatMessage({ id: "addRequest.addServiceProduct.calculationsDisclaimer" })}
                   </p>
                 </div>
@@ -446,7 +499,7 @@ export function AddServiceProductModal({
               <label className="block text-sm text-[var(--color-text-secondary)]">
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
               </label>
-              <div className="flex h-[34px] items-center rounded border border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[var(--color-text-primary)]">
+              <div className="flex h-[30px] min-h-[30px] items-center rounded border border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[var(--color-text-primary)]">
                 {Number.isNaN(total) ? "—" : total.toFixed(2)}
               </div>
             </div>

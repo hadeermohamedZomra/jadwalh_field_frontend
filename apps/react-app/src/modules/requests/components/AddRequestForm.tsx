@@ -59,7 +59,9 @@ export type { AddRequestFormData };
 
 export function AddRequestForm() {
   const { formatMessage, locale } = useIntl();
-  const { data: productCatalog = [] } = useGetProductServices();
+  const { data: productCatalog = [] } = useGetProductServices(undefined, {
+    useCatalogEndpoint: true,
+  });
   const catalogById = useMemo(
     () => new Map(productCatalog.map((p) => [p.id, p])),
     [productCatalog],

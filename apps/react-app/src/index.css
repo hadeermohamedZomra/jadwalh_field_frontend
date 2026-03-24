@@ -319,6 +319,28 @@ body[dir="ltr"] {
     height: 28px !important;
   }
 
+  /* Add Service / Product pricing row: 30px + #F9FAFB (match modal inputs); hide Qty spinners */
+  .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group {
+    min-height: 30px !important;
+    height: 30px !important;
+    background: #f9fafb !important;
+  }
+  .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group .e-input {
+    min-height: 28px !important;
+    height: 28px !important;
+    line-height: 28px !important;
+    background: #f9fafb !important;
+  }
+  .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-outer-spin-button,
+  .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .add-service-product-modal .add-service-pricing-grid input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
   .add-member-form .syncfusion-input-wrapper .e-input-group,
   .add-member-form .syncfusion-select-wrapper .e-input-group {
     height: 38px !important;
