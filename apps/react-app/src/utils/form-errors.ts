@@ -10,8 +10,26 @@ interface BackendErrorData {
 
 interface BackendErrorResponse {
   response?: {
-    data?: BackendErrorData
+    data?: BackendErrorData & { data?: { errors?: BackendFieldErrors } }
   }
+}
+
+/**
+ * Reads Laravel-style `errors` from `response.data.errors` or nested `response.data.data.errors`.
+ */
+export function getBackendValidationErrors(error: unknown): BackendFieldErrors | undefined {
+  const e = error as BackendErrorResponse
+  const data = e?.response?.data
+  if (!data || typeof data !== 'object') return undefined
+  const top = data.errors
+  if (top != null && typeof top === 'object' && !Array.isArray(top)) {
+    return top as BackendFieldErrors
+  }
+  const inner = data.data?.errors
+  if (inner != null && typeof inner === 'object' && !Array.isArray(inner)) {
+    return inner as BackendFieldErrors
+  }
+  return undefined
 }
 
 interface SetFormErrorsFromBackendParams<TFieldValues extends FieldValues> {
@@ -47,8 +65,7 @@ export function setFormErrorsFromBackend<TFieldValues extends FieldValues>({
   fieldMap = {},
   skipUnmappedFields = false,
 }: SetFormErrorsFromBackendParams<TFieldValues>): boolean {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return false
 
   let hasAppliedError = false
@@ -98,8 +115,7 @@ export function setFormErrorsFromBackendDetailed<TFieldValues extends FieldValue
   applied: boolean
   unmappedMessages: string[]
 } {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') {
     return { applied: false, unmappedMessages: [] }
   }
@@ -143,7 +159,12 @@ export function setFormErrorsFromBackendDetailed<TFieldValues extends FieldValue
  */
 export function getBackendErrorMessage(error: unknown): string | undefined {
   const e = error as BackendErrorResponse
-  return e?.response?.data?.message ?? e?.response?.data?.error
+  const data = e?.response?.data
+  if (!data || typeof data !== 'object') return undefined
+  const msg = (data as BackendErrorData).message ?? (data as BackendErrorData).error
+  if (typeof msg === 'string' && msg.length > 0) return msg
+  const nested = (data as { data?: { message?: string } }).data?.message
+  return typeof nested === 'string' ? nested : undefined
 }
 
 /** Matches contact.0.title, contacts.0.first_name, etc. */
@@ -157,8 +178,7 @@ export function extractContactErrorsFromBackend(error: unknown): Map<
   number,
   Record<string, string>
 > {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return new Map()
 
   const byIndex = new Map<number, Record<string, string>>()
@@ -195,8 +215,7 @@ const PRODUCTS_ERROR_KEY_REGEX = /^products\.(\d+)\./
 export function getFirstProductErrorIndex(
   error: unknown,
 ): number | null {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return null
   for (const field of Object.keys(apiErrors)) {
     const m = field.match(PRODUCTS_ERROR_KEY_REGEX)
@@ -210,8 +229,7 @@ export function extractProductIndexFieldErrors(
   error: unknown,
   index: number,
 ): Record<string, string | string[]> | undefined {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return undefined
   const prefix = `products.${index}.`
   const out: Record<string, string | string[]> = {}
@@ -222,6 +240,47 @@ export function extractProductIndexFieldErrors(
     out[sub] = v as string | string[]
   })
   return Object.keys(out).length ? out : undefined
+}
+
+/**
+ * All validation messages per `products.{index}.*` line, deduped and joined for list UI.
+ */
+export function extractProductErrorsByLineIndex(error: unknown): Map<number, string> {
+  const apiErrors = getBackendValidationErrors(error)
+  if (!apiErrors || typeof apiErrors !== 'object') return new Map()
+
+  const messagesByIndex = new Map<number, string[]>()
+  Object.entries(apiErrors).forEach(([key, value]) => {
+    const m = key.match(/^products\.(\d+)\./)
+    if (!m) return
+    const idx = parseInt(m[1], 10)
+    if (!Number.isFinite(idx)) return
+    const msg = getFirstErrorMessage(value as string | string[] | undefined)
+    if (!msg) return
+    const list = messagesByIndex.get(idx) ?? []
+    list.push(msg)
+    messagesByIndex.set(idx, list)
+  })
+
+  const out = new Map<number, string>()
+  messagesByIndex.forEach((msgs, idx) => {
+    out.set(idx, [...new Set(msgs)].join(' '))
+  })
+  return out
+}
+
+/** Map API line index → `serviceItems[index].id` for stable card-level errors. */
+export function mapProductErrorsToServiceItemIds(
+  error: unknown,
+  serviceItems: { id: string }[],
+): Record<string, string> {
+  const byLine = extractProductErrorsByLineIndex(error)
+  const out: Record<string, string> = {}
+  byLine.forEach((message, idx) => {
+    const item = serviceItems[idx]
+    if (item) out[item.id] = message
+  })
+  return out
 }
 
 /** Synthetic error object for passing flattened product field errors into a child form. */
@@ -235,8 +294,7 @@ const NOTES_ERROR_KEY_REGEX = /^notes\.(\d+)\./
 
 /** First note index in Laravel-style `notes.N.field` validation keys. */
 export function getFirstNoteErrorIndex(error: unknown): number | null {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return null
   for (const field of Object.keys(apiErrors)) {
     const m = field.match(NOTES_ERROR_KEY_REGEX)
@@ -250,8 +308,7 @@ export function extractNoteIndexFieldErrors(
   error: unknown,
   index: number,
 ): Record<string, string | string[]> | undefined {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return undefined
   const prefix = `notes.${index}.`
   const out: Record<string, string | string[]> = {}
@@ -275,8 +332,7 @@ export function extractAddressErrorsFromBackend(error: unknown): Map<
   number,
   Record<string, string>
 > {
-  const e = error as BackendErrorResponse
-  const apiErrors = e?.response?.data?.errors
+  const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return new Map()
 
   const byIndex = new Map<number, Record<string, string>>()

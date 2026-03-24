@@ -262,6 +262,13 @@ export function RequestDetailsSection({
             <span className="text-sm font-semibold text-[var(--color-text-primary)]">
               {registeredAt}
             </span>
+            <ErrorMessage
+              errors={errors}
+              name="registered_at"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal, HiOutlinePaperClip } from "react-icons/hi2";
-import { DropdownMenu } from "@jadwalh-field/ui";
+import { DropdownMenu, FieldErrorMessage } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 
 export interface ServiceItemCardProps {
@@ -8,6 +8,8 @@ export interface ServiceItemCardProps {
   /** Resolved title for the card (e.g. catalog name when item.title is empty). */
   headline?: string;
   formatCurrency: (value: number) => string;
+  /** API validation summary for this line (e.g. `products.{index}.*`). */
+  validationMessage?: string;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -16,15 +18,21 @@ export function ServiceItemCard({
   item,
   headline,
   formatCurrency,
+  validationMessage,
   onEdit,
   onDelete,
 }: ServiceItemCardProps) {
   const { formatMessage } = useIntl();
   const attachmentCount = item.attachments?.length ?? 0;
   const titleLine = headline?.trim() || item.title?.trim() || "";
+  const hasValidation = Boolean(validationMessage?.trim());
 
   return (
-    <div className="flex items-start justify-between gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
+    <div
+      className={`flex items-start justify-between gap-4 rounded-lg border bg-[#F9FAFB] px-4 py-3 ${
+        hasValidation ? "border-red-400" : "border-[#E5E7EB]"
+      }`}
+    >
       <div className="min-w-0 flex-1">
         <div className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]">
           {titleLine ||
@@ -51,6 +59,9 @@ export function ServiceItemCard({
               )}
             </span>
           </div>
+        )}
+        {hasValidation && (
+          <FieldErrorMessage message={validationMessage!} className="mt-2" />
         )}
       </div>
       <div className="relative shrink-0">
