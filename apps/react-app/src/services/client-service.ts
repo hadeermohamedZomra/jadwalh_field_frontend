@@ -221,7 +221,7 @@ export const clientService = {
         formData.append(`delete_attachments[${i}]`, id),
       );
       const { data } = await instance.post(
-        `${clientsUrl()}/notes/${noteId}`,
+        `${clientUrl()}/notes/${noteId}`,
         formData,
         {
           onUploadProgress: onUploadProgress
