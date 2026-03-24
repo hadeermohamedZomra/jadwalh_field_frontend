@@ -86,10 +86,9 @@ export function NoteModal({
   useEffect(() => {
     const wasOpen = prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
-
     if (isOpen && !wasOpen) {
-      reset({ content: editNote?.content ?? "", linkTo: [] });
-      const serverImages = (editNote?.images ?? []).map(toUploadedFile);
+      reset({ content: editNote?.content ?? "", linkTo: editNote?.linkTo ?? [] });
+      const serverImages = (editNote?.attachments ?? []).map(toUploadedFile);
       setImages(serverImages);
       imagesRef.current = serverImages;
       initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));

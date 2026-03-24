@@ -483,7 +483,7 @@ export function useEditClient(
   return useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: EditClientDto }) =>
       clientService.editClient(id, dto),
-    onSuccess: (response, variables) => {
+    onSuccess: (response) => {
       toast.success(formatMessage({ id: "editClient.clientUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.(response);
@@ -708,6 +708,7 @@ export function useAddNote(
   const queryClient = useQueryClient();
 
   return useMutation({
+
     mutationFn: ({
       moduleId,
       module,
@@ -733,13 +734,14 @@ export function useAddNote(
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      if (variables.module === 1) {
+      const mod = Number(variables.module);
+      if (mod === 1) {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (variables.module === 2) {
+      } else if (mod === 2) {
         queryClient.invalidateQueries({
-          queryKey: ["service-request-details", variables.moduleId],
+          queryKey: ["service-request-details"],
         });
       }
       onSuccess?.();
@@ -787,13 +789,14 @@ export function useEditNote(
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      if (variables.module === 1) {
+      const mod = Number(variables.module);
+      if (mod === 1) {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (variables.module === 2) {
+      } else if (mod === 2) {
         queryClient.invalidateQueries({
-          queryKey: ["service-request-details", variables.moduleId],
+          queryKey: ["service-request-details"],
         });
       }
       onSuccess?.();
@@ -818,13 +821,14 @@ export function useDeleteNote(
       noteId: number;
     }) => clientService.deleteNote(noteId),
     onSuccess: (_, variables) => {
-      if (variables.module === 1) {
+      const mod = Number(variables.module);
+      if (mod === 1) {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (variables.module === 2) {
+      } else if (mod === 2) {
         queryClient.invalidateQueries({
-          queryKey: ["service-request-details", variables.moduleId],
+          queryKey: ["service-request-details"],
         });
       }
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));

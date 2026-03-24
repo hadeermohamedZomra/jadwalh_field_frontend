@@ -791,7 +791,7 @@
   "addPropertyAddress.propertyAddressAddedSuccess": "تمت إضافة عنوان العقار بنجاح",
   "editPropertyAddress.propertyAddressUpdatedSuccess": "تم تحديث عنوان العقار بنجاح",
   "addClient.addressTitleFallback": "عنوان العنوان",
-  "addClient.street1LabelCompact": "الشارع1",
+  "addClient.street1LabelCompact": "الشارع",
   "addClient.billingContact": "تعيين كجهة اتصال للفواتير",
   "addClient.selected":"مختارة",
   "common.goBackHome":"العودة إلى الرئيسية",

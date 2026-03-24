@@ -83,9 +83,10 @@ export interface ServiceRequestViewApi {
     end_time: string
     is_schedule_later: boolean
     is_any_time: boolean
-    reminder: number
-    user_ids: number[]
+    users: number[]
     is_send_email_for_users: boolean
+    reminder_key: number
+    reminder_value: string
   } | null
   notes: NoteApi[]
   products: unknown[]

@@ -72,6 +72,7 @@ export interface RequestDetail extends Request {
   salesPerson: string;
   description: string;
   images?: RequestDetailImage[];
+  attachments?: RequestDetailImage[];
   scheduleAssessments?: ScheduleAssessment[];
   notes?: Note[];
 }
