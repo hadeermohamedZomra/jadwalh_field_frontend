@@ -1,5 +1,7 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
+import { ErrorMessage } from "@hookform/error-message";
+import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
@@ -73,14 +75,30 @@ export function OverviewSection({
             </p>
           )}
         </div>
-        <FileUpload
-          title={formatMessage({ id: "addRequest.shareImages" })}
-          maxFiles={maxImages}
-          maxFileSize={MAX_FILE_SIZE}
-          allowedTypes={["image"]}
-          value={overviewFiles}
-          onChange={onOverviewFilesChange}
-          dropZoneClassName="border-dashed-lg"
+        <Controller name="attachments" control={control} render={() => null} />
+        <div
+          className={
+            errors.attachments
+              ? "rounded-lg border border-red-400 p-1"
+              : undefined
+          }
+        >
+          <FileUpload
+            title={formatMessage({ id: "addRequest.shareImages" })}
+            maxFiles={maxImages}
+            maxFileSize={MAX_FILE_SIZE}
+            allowedTypes={["image"]}
+            value={overviewFiles}
+            onChange={onOverviewFilesChange}
+            dropZoneClassName="border-dashed-lg"
+          />
+        </div>
+        <ErrorMessage
+          errors={errors}
+          name="attachments"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-1" />
+          )}
         />
       </div>
     </div>

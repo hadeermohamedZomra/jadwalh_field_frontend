@@ -1,7 +1,13 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
-import { SyncfusionInput } from "@jadwalh-field/ui";
-import type { Control, FieldErrors } from "react-hook-form";
+import { ErrorMessage } from "@hookform/error-message";
+import { SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
+import type {
+  Control,
+  FieldErrors,
+  UseFormClearErrors,
+  UseFormTrigger,
+} from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 import { ScheduleFields } from "./ScheduleFields";
 import { TeamAssignField, type TeamMember } from "./TeamAssignField";
@@ -11,6 +17,9 @@ export interface OnSiteAssessmentSectionProps {
   control: Control<AddRequestFormData>;
   errors: FieldErrors<AddRequestFormData>;
   setValue: (name: keyof AddRequestFormData, value: string | boolean | string[]) => void;
+  clearErrors: UseFormClearErrors<AddRequestFormData>;
+  trigger: UseFormTrigger<AddRequestFormData>;
+  scheduleFormSubmitted: boolean;
   scheduleLater: boolean;
   scheduleAnytime: boolean;
   teamMembers: TeamMember[];
@@ -24,6 +33,9 @@ export function OnSiteAssessmentSection({
   control,
   errors,
   setValue,
+  clearErrors,
+  trigger,
+  scheduleFormSubmitted,
   scheduleLater,
   scheduleAnytime,
   teamMembers,
@@ -35,6 +47,7 @@ export function OnSiteAssessmentSection({
 
   return (
     <div
+      id="add-request-onsite-assessment"
       className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
     >
       <div className="flex items-center px-4 md:px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
@@ -55,7 +68,15 @@ export function OnSiteAssessmentSection({
                 change={(e: { value?: string }) =>
                   field.onChange((e as { value?: string })?.value ?? "")
                 }
+                error={!!errors.onsite_assessment_title}
               />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="onsite_assessment_title"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
             )}
           />
         </div>
@@ -76,8 +97,20 @@ export function OnSiteAssessmentSection({
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 rows={4}
-                className="min-h-[114px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:border-[#060606] focus:bg-[#F9FAFB] focus:ring-0"
+                aria-invalid={!!errors.onsite_assessment_instructions}
+                className={`min-h-[114px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:ring-0 ${
+                  errors.onsite_assessment_instructions
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#D1D5DB] focus:border-[#060606] focus:bg-[#F9FAFB]"
+                }`}
               />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="onsite_assessment_instructions"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
             )}
           />
         </div>
@@ -91,6 +124,9 @@ export function OnSiteAssessmentSection({
             errors={errors}
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}
+            clearErrors={clearErrors}
+            trigger={trigger}
+            scheduleFormSubmitted={scheduleFormSubmitted}
           />
         </div>
 
