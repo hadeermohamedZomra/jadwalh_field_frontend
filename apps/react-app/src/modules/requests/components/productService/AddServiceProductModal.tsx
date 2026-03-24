@@ -6,9 +6,10 @@ import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SyncfusionComboBo
 import type { ChangeEventArgs, FilteringEventArgs } from "@syncfusion/ej2-dropdowns";
 import { ErrorMessage } from "@hookform/error-message";
 import {
-  setFormErrorsFromBackend,
+  setFormErrorsFromBackendDetailed,
   getBackendErrorMessage,
 } from "@/utils/form-errors";
+import type { Path } from "react-hook-form";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { useGetProductServices } from "@/services/product-service";
 import { FileUpload, type UploadedFile } from "@/components/shared";
@@ -24,7 +25,15 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
   unitPrice: 0,
   unitCost: undefined,
   markupPercent: 100,
+  attachments: "",
 };
+
+function resolveProductModalApiFieldPath(apiKey: string): Path<ProductServiceFormValues> | undefined {
+  if (apiKey === "attachments" || /^attachments\.\d+$/.test(apiKey)) {
+    return "attachments";
+  }
+  return undefined;
+}
 
 /** unitPrice = unitCost × (1 + markup/100) → derive cost for display when only price is known. */
 function unitCostFromPriceAndMarkup(unitPrice: number, markupPercent: number): number {
@@ -83,10 +92,13 @@ export function AddServiceProductModal({
     watch,
     setValue,
     setError,
+    clearErrors,
+    trigger,
     formState: { errors },
     reset,
   } = useForm<ProductServiceFormValues>({
     defaultValues: DEFAULT_VALUES,
+    reValidateMode: "onChange",
   });
 
   const comboRows = useMemo(
@@ -140,8 +152,9 @@ export function AddServiceProductModal({
         setValue("unitCost", undefined);
         setValue("markupPercent", undefined);
       }
+      clearErrors(["qty", "unitPrice"]);
     },
-    [setValue],
+    [setValue, clearErrors],
   );
 
   const unitPriceDetailsRef = useRef<HTMLDetailsElement>(null);
@@ -169,9 +182,11 @@ export function AddServiceProductModal({
     const cost = unitCost != null && unitCost !== "" ? Number(unitCost) : NaN;
     const markup = markupPercent != null && markupPercent !== "" ? Number(markupPercent) : NaN;
     if (Number.isNaN(cost) || cost < 0) return;
-    const computed = cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100);
-    setValue("unitPrice", Math.round(computed * 100) / 100);
-  }, [unitCost, markupPercent, setValue]);
+    const computed = Math.round(cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100) / 100;
+    setValue("unitPrice", computed, { shouldValidate: true, shouldDirty: true });
+    if (computed > 0) clearErrors("unitPrice");
+    void trigger("qty");
+  }, [unitCost, markupPercent, setValue, clearErrors, trigger]);
 
   useEffect(() => {
     productFilesRef.current = productFiles;
@@ -193,6 +208,7 @@ export function AddServiceProductModal({
         unitCost:
           price > 0 ? unitCostFromPriceAndMarkup(price, markup) : undefined,
         markupPercent: price > 0 ? markup : undefined,
+        attachments: "",
       });
       setSelectedNameValue(
         initialData.productId != null ? String(initialData.productId) : "",
@@ -238,26 +254,36 @@ export function AddServiceProductModal({
   }, []);
 
   useEffect(() => {
-    if (!backendError || !onClearBackendError) return;
-    const hasFieldErrors = setFormErrorsFromBackend<ProductServiceFormValues>({
-      error: backendError,
-      setError,
-      skipUnmappedFields: true,
-      fieldMap: {
-        title: "title",
-        description: "description",
-        qty: "qty",
-        unitPrice: "unitPrice",
-        quantity: "qty",
-        unit_price: "unitPrice",
-      },
+    if (!isOpen || !backendError) return;
+    queueMicrotask(() => {
+      const { applied, unmappedMessages } =
+        setFormErrorsFromBackendDetailed<ProductServiceFormValues>({
+          error: backendError,
+          setError,
+          skipUnmappedFields: true,
+          fieldMap: {
+            title: "title",
+            description: "description",
+            qty: "qty",
+            unitPrice: "unitPrice",
+            quantity: "qty",
+            unit_price: "unitPrice",
+            product_id: "title",
+            unit_cost: "unitCost",
+            mark_up: "markupPercent",
+            total: "unitPrice",
+            attachments: "attachments",
+          },
+          fieldKeyResolver: resolveProductModalApiFieldPath,
+        });
+      unmappedMessages.forEach((msg) => toast.error(msg));
+      if (!applied && unmappedMessages.length === 0) {
+        const fallbackMessage = getBackendErrorMessage(backendError);
+        if (fallbackMessage) toast.error(fallbackMessage);
+      }
+      onClearBackendError?.();
     });
-    if (!hasFieldErrors) {
-      const fallbackMessage = getBackendErrorMessage(backendError);
-      if (fallbackMessage) toast.error(fallbackMessage);
-    }
-    onClearBackendError();
-  }, [backendError, onClearBackendError, setError]);
+  }, [isOpen, backendError, onClearBackendError, setError]);
 
   const handleSave = (data: ProductServiceFormValues) => {
     const productId = Number.parseInt(selectedNameValue, 10);
@@ -265,6 +291,23 @@ export function AddServiceProductModal({
       setError("title", {
         type: "validate",
         message: formatMessage({ id: "addRequest.addServiceProduct.selectFromCatalog" }),
+      });
+      return;
+    }
+
+    const q = Number(data.qty);
+    const p = Number(data.unitPrice);
+    if (!Number.isFinite(q) || q <= 0) {
+      setError("qty", {
+        type: "validate",
+        message: formatMessage({ id: "addRequest.addServiceProduct.validation.qtyMin" }),
+      });
+      return;
+    }
+    if (!Number.isFinite(p) || p <= 0) {
+      setError("unitPrice", {
+        type: "validate",
+        message: formatMessage({ id: "addRequest.addServiceProduct.validation.unitPriceMin" }),
       });
       return;
     }
@@ -412,8 +455,20 @@ export function AddServiceProductModal({
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 rows={3}
-                className="min-h-[80px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:border-[#060606] focus:ring-0"
+                aria-invalid={!!errors.description}
+                className={`min-h-[80px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:ring-0 ${
+                  errors.description
+                    ? "border-red-400 focus:border-red-500"
+                    : "border-[#D1D5DB] focus:border-[#060606]"
+                }`}
               />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="description"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
             )}
           />
         </div>
@@ -426,6 +481,17 @@ export function AddServiceProductModal({
             <Controller
               name="qty"
               control={control}
+              rules={{
+                validate: (value) => {
+                  const q = Number(value);
+                  if (!Number.isFinite(q) || q <= 0) {
+                    return formatMessage({
+                      id: "addRequest.addServiceProduct.validation.qtyMin",
+                    });
+                  }
+                  return true;
+                },
+              }}
               render={({ field }) => (
                 <SyncfusionInput
                   id="add-service-qty"
@@ -435,7 +501,10 @@ export function AddServiceProductModal({
                   change={(e: { value?: string }) => {
                     const v = (e as { value?: string })?.value;
                     field.onChange(v === "" || v == null ? 0 : Number(v) || 0);
+                    clearErrors("qty");
+                    void trigger("unitPrice");
                   }}
+                  error={!!errors.qty}
                 />
               )}
             />
@@ -444,7 +513,13 @@ export function AddServiceProductModal({
                 {formatMessage({ id: "addRequest.addServiceProduct.unitPrice" })}
               </FormLabel>
               <details ref={unitPriceDetailsRef} className="unit-price-details group">
-                <summary className="box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border border-[#d1d5db] bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-[#374151] outline-none hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden">
+                <summary
+                  className={`box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-[#374151] outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
+                    errors.unitPrice || errors.qty
+                      ? "border-red-400 focus:border-red-500"
+                      : "border-[#d1d5db] focus:border-[#060606]"
+                  }`}
+                >
                   <span className={unitPrice > 0 ? "" : "text-[#9ca3af]"}>
                     {unitPrice > 0 ? String(unitPrice) : "0"}
                   </span>
@@ -468,9 +543,11 @@ export function AddServiceProductModal({
                         type="number"
                         label={formatMessage({ id: "addRequest.addServiceProduct.unitCost" })}
                         value={field.value == null || field.value === "" ? "" : String(field.value)}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
+                        change={(e: { value?: string }) => {
+                          field.onChange((e as { value?: string })?.value ?? "");
+                          clearErrors("unitPrice");
+                        }}
+                        error={!!errors.unitCost}
                       />
                     )}
                   />
@@ -483,9 +560,11 @@ export function AddServiceProductModal({
                         type="number"
                         label={formatMessage({ id: "addRequest.addServiceProduct.markupPercent" })}
                         value={field.value == null || field.value === "" ? "" : String(field.value)}
-                        change={(e: { value?: string }) =>
-                          field.onChange((e as { value?: string })?.value ?? "")
-                        }
+                        change={(e: { value?: string }) => {
+                          field.onChange((e as { value?: string })?.value ?? "");
+                          clearErrors("unitPrice");
+                        }}
+                        error={!!errors.markupPercent}
                       />
                     )}
                   />
@@ -499,21 +578,103 @@ export function AddServiceProductModal({
               <label className="block text-sm text-[var(--color-text-secondary)]">
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
               </label>
-              <div className="flex h-[30px] min-h-[30px] items-center rounded border border-[#D1D5DB] bg-[#F9FAFB] px-3 text-sm text-[var(--color-text-primary)]">
+              <div
+                className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-[var(--color-text-primary)] ${
+                  errors.unitPrice || errors.qty ? "border-red-400" : "border-[#D1D5DB]"
+                }`}
+              >
                 {Number.isNaN(total) ? "—" : total.toFixed(2)}
               </div>
             </div>
           </div>
+          <Controller
+            name="unitPrice"
+            control={control}
+            rules={{
+              validate: (value) => {
+                const p = Number(value);
+                if (!Number.isFinite(p) || p <= 0) {
+                  return formatMessage({
+                    id: "addRequest.addServiceProduct.validation.unitPriceMin",
+                  });
+                }
+                return true;
+              },
+            }}
+            render={({ field }) => (
+              <input
+                type="hidden"
+                name={field.name}
+                ref={field.ref}
+                value={
+                  field.value === undefined || field.value === null
+                    ? ""
+                    : String(field.value)
+                }
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  const n = raw === "" ? 0 : Number(raw);
+                  field.onChange(Number.isFinite(n) ? n : 0);
+                }}
+                onBlur={field.onBlur}
+              />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="qty"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="unitPrice"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="unitCost"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="markupPercent"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
+            )}
+          />
         </div>
 
-        <FileUpload
-          title={formatMessage({ id: "addRequest.addServiceProduct.attachmentsForProduct" })}
-          maxFiles={MAX_IMAGES}
-          maxFileSize={MAX_FILE_SIZE}
-          allowedTypes={["image"]}
-          value={productFiles}
-          onChange={setProductFiles}
-          dropZoneClassName="border-dashed-lg"
+        <Controller name="attachments" control={control} render={() => null} />
+        <div
+          className={
+            errors.attachments ? "rounded-lg border border-red-400 p-1" : undefined
+          }
+        >
+          <FileUpload
+            title={formatMessage({ id: "addRequest.addServiceProduct.attachmentsForProduct" })}
+            maxFiles={MAX_IMAGES}
+            maxFileSize={MAX_FILE_SIZE}
+            allowedTypes={["image"]}
+            value={productFiles}
+            onChange={(files) => {
+              setProductFiles(files);
+              clearErrors("attachments");
+            }}
+            dropZoneClassName="border-dashed-lg"
+          />
+        </div>
+        <ErrorMessage
+          errors={errors}
+          name="attachments"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-1" />
+          )}
         />
       </form>
     </Modal>

@@ -40,10 +40,10 @@ export interface CreateServiceRequestPayload {
   status: number;
   onsite_assessment_title: string;
   onsite_assessment_instructions: string;
-  schedule_start_date: string;
-  schedule_start_time: string;
-  schedule_end_date: string;
-  schedule_end_time: string;
+  start_date: string;
+  start_time: string;
+  end_date: string;
+  end_time: string;
   schedule_later: boolean;
   schedule_anytime: boolean;
   email_team_when_assigned: boolean;

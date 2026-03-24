@@ -18,6 +18,10 @@ export interface ProductServiceSectionProps {
   onBeforeOpenAddModal?: () => void;
   /** Card title when stored title is empty (e.g. resolve name from catalog by productId). */
   getServiceLineHeadline?: (item: ProductServiceItem) => string;
+  /** `item.id` → API validation text for `products.{index}.*` on last save attempt. */
+  serviceItemErrors?: Record<string, string>;
+  /** Optional hook to clear per-line errors when removing a row. */
+  onRemoveServiceItem?: (item: ProductServiceItem) => void;
 }
 
 export function ProductServiceSection({
@@ -31,6 +35,8 @@ export function ProductServiceSection({
   formatCurrency = defaultFormatCurrency,
   onBeforeOpenAddModal,
   getServiceLineHeadline,
+  serviceItemErrors,
+  onRemoveServiceItem,
 }: ProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -41,8 +47,17 @@ export function ProductServiceSection({
   const serviceVat = 0;
   const serviceTotal = serviceSubtotal + serviceVat;
 
+  const removeItem = (item: ProductServiceItem) => {
+    if (onRemoveServiceItem) {
+      onRemoveServiceItem(item);
+      return;
+    }
+    setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
+  };
+
   return (
     <div
+      id="add-request-product-service"
       className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
     >
       <div className="flex items-center px-4 md:px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
@@ -79,14 +94,13 @@ export function ProductServiceSection({
                 item={item}
                 headline={getServiceLineHeadline?.(item)}
                 formatCurrency={formatCurrency}
+                validationMessage={serviceItemErrors?.[item.id]}
                 onEdit={() => {
                   onBeforeOpenAddModal?.();
                   setEditingServiceItem(item);
                   setIsAddServiceModalOpen(true);
                 }}
-                onDelete={() => {
-                  setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
-                }}
+                onDelete={() => removeItem(item)}
               />
             ))}
             <SyncfusionButton
