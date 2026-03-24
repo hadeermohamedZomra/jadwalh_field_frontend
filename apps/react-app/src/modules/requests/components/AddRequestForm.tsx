@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
 import NoteModal from "./note/NoteModal";
-import type { NoteFormData, RequestNote } from "./note/NoteModal";
+import type { NoteFormData, NoteModalProps, RequestNote } from "./note/NoteModal";
 import type { ProductServiceItem, ProductAttachment, AddServiceProductSavePayload } from "./types";
 import { AddServiceProductModal } from "./productService/AddServiceProductModal";
 import {
   useGetClients,
   useGetPropertyAddressesInfinite,
   useAddPropertyAddress,
+  useGetProfileData,
   clientService,
 } from "@/services/client-service";
 import {
@@ -23,8 +24,19 @@ import {
   useServiceRequestShow,
   type CreateServiceRequestPayload,
 } from "@/services/request-service";
-import type { ServiceRequestViewApi } from "@/services/types";
-import { setFormErrorsFromBackend, getBackendErrorMessage } from "@/utils/form-errors";
+import type {
+  PropertyAddressesListResponse,
+  ServiceRequestViewApi,
+} from "@/services/types";
+import {
+  setFormErrorsFromBackendDetailed,
+  getBackendErrorMessage,
+  getFirstProductErrorIndex,
+  extractProductIndexFieldErrors,
+  wrapFieldErrorsAsAxiosShape,
+  getFirstNoteErrorIndex,
+  extractNoteIndexFieldErrors,
+} from "@/utils/form-errors";
 import { AddClientModal } from "./AddClientModal";
 import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
 import type { PropertyAddress } from "@/modules/clients/types";
@@ -41,24 +53,42 @@ import {
   MAX_IMAGES,
   type AddRequestFormData,
 } from "./addRequest";
-import { useHasPermission } from "@/hooks/usePermission";
+import { useGetProductServices } from "@/services/product-service";
 
 export type { AddRequestFormData };
 
 export function AddRequestForm() {
   const { formatMessage, locale } = useIntl();
+  const { data: productCatalog = [] } = useGetProductServices(undefined, {
+    useCatalogEndpoint: true,
+  });
+  const catalogById = useMemo(
+    () => new Map(productCatalog.map((p) => [p.id, p])),
+    [productCatalog],
+  );
+  const getServiceLineHeadline = (item: ProductServiceItem) =>
+    item.title?.trim() ||
+    (item.productId != null ? catalogById.get(item.productId)?.name?.trim() : undefined) ||
+    "";
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const navigate = useNavigate();
   const { requestId } = useParams<{ requestId: string }>();
   const isEditMode = !!requestId;
-  const hasStore = useHasPermission("clients.service_requests.store");
-  const hasUpdate = useHasPermission("clients.service_requests.update");
+  /** Same source as route guards (RequirePermission); Redux profile is still [] until Header syncs — that caused refresh → /requests. */
+  const { data: profileData, isSuccess: isProfileReady } = useGetProfileData();
+  const permissions = profileData?.permissions;
+  const hasStore =
+    Array.isArray(permissions) &&
+    permissions.includes("clients.service_requests.store");
+  const hasUpdate =
+    Array.isArray(permissions) &&
+    permissions.includes("clients.service_requests.update");
   const { setHideSidebar } = useLayout();
   const noteObjectUrlsRef = useRef<string[]>([]);
   const overviewFilesRef = useRef<UploadedFile[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
-  const [editNote, setEditNote] = useState<RequestNote | null>(null);
+  const [editNote, setEditNote] = useState<NoteModalProps["editNote"]>(null);
   const [notes, setNotes] = useState<RequestNote[]>([]);
   const [overviewFiles, setOverviewFiles] = useState<UploadedFile[]>([]);
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
@@ -71,6 +101,8 @@ export function AddRequestForm() {
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
+  const [serviceProductBackendError, setServiceProductBackendError] = useState<unknown>(null);
+  const [noteModalBackendError, setNoteModalBackendError] = useState<unknown>(null);
 
   const queryClient = useQueryClient();
   const createRequestMutation = useCreateServiceRequest();
@@ -81,11 +113,12 @@ export function AddRequestForm() {
   );
 
   useEffect(() => {
+    if (!isProfileReady) return;
     const allowed = isEditMode ? hasUpdate : hasStore;
     if (!allowed) {
       navigate("/requests", { replace: true });
     }
-  }, [isEditMode, hasStore, hasUpdate, navigate]);
+  }, [isProfileReady, isEditMode, hasStore, hasUpdate, navigate]);
 
   const dummyTeamMembers = [
     { id: "1", name: "Ahmed Hassan" },
@@ -260,8 +293,10 @@ export function AddRequestForm() {
         const attachments: ProductAttachment[] = rawAttachments.map((a) =>
           typeof a === "string" ? { url: a, name: a.split("/").pop() ?? "file" } : a,
         );
+        const pid = p.product_id != null ? Number(p.product_id) : undefined;
         return {
-          id: String(p.product_id ?? i),
+          id: `line-${requestId}-${i}`,
+          productId: Number.isFinite(pid) ? pid : undefined,
           title: "",
           description: p.description ?? "",
           qty: Number(p.quantity) || 0,
@@ -305,7 +340,11 @@ export function AddRequestForm() {
     };
   }, []);
 
-  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
+  const handleNoteSave = (
+    data: NoteFormData,
+    noteId?: string,
+    _onUploadProgress?: (percent: number) => void,
+  ) => {
     const imageUrls: RequestNote["images"] = [
       ...data.existingImages.map((img) => ({ id: img.id, url: img.url, name: img.name ?? "" })),
       ...data.newImageItems.map((item, i) => {
@@ -326,9 +365,11 @@ export function AddRequestForm() {
     }
     setEditNote(null);
     setIsNoteModalOpen(false);
+    setNoteModalBackendError(null);
   };
 
   const handleNoteEdit = (note: RequestNote) => {
+    setNoteModalBackendError(null);
     setEditNote(note);
     setIsNoteModalOpen(true);
   };
@@ -351,7 +392,6 @@ export function AddRequestForm() {
   const handleSaveClick = (e: unknown) =>
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
-  /** Map team_reminder form value to API reminder number (0 = none, 1+ = option) */
   const mapReminderToApi = (value: string): number => {
     const map: Record<string, number> = {
       none: 0,
@@ -390,45 +430,69 @@ export function AddRequestForm() {
       .map((id) => Number(id))
       .filter((n) => !Number.isNaN(n));
 
+    const teamReminder = data.team_reminder ?? "none";
+    const reminderNum = mapReminderToApi(teamReminder);
+
     return {
       title: data.title.trim(),
       client_id: clientIdNum,
+      property_id: addressIdNum,
       address_id: addressIdNum,
-      overview_details: data.service_details?.trim() ?? "",
+      service_details: data.service_details?.trim() ?? "",
       attachments: overviewFiles
         .map((f) => f.url)
         .filter((url): url is string => typeof url === "string" && url.length > 0),
       status: 1,
-      instructions: data.onsite_assessment_instructions?.trim() ?? "",
-      start_date: formatDateForApi(data.schedule_start_date),
-      start_time: formatTimeForApi(data.schedule_start_time),
-      end_date: formatDateForApi(data.schedule_end_date),
-      end_time: formatTimeForApi(data.schedule_end_time),
+      onsite_assessment_title: data.onsite_assessment_title?.trim() ?? "",
+      onsite_assessment_instructions: data.onsite_assessment_instructions?.trim() ?? "",
+      schedule_start_date: formatDateForApi(data.schedule_start_date),
+      schedule_start_time: formatTimeForApi(data.schedule_start_time),
+      schedule_end_date: formatDateForApi(data.schedule_end_date),
+      schedule_end_time: formatTimeForApi(data.schedule_end_time),
+      schedule_later: data.schedule_later,
+      schedule_anytime: data.schedule_anytime,
       is_schedule_later: data.schedule_later ? 1 : 0,
       is_any_time: data.schedule_anytime ? 1 : 0,
+      email_team_when_assigned: data.email_team_when_assigned,
       is_send_email_for_users: data.email_team_when_assigned ? 1 : 0,
+      assigned_team_member_ids: userIds,
       user_ids: userIds,
-      reminder: mapReminderToApi(data.team_reminder ?? "none"),
-      notes: notes.map((n) => ({
-        details: n.content?.trim() ?? "",
-        attachments: (n.images ?? []).map((img) => img.url).filter((url): url is string => typeof url === "string" && url.length > 0),
-      })),
+      team_reminder: teamReminder,
+      reminder: reminderNum,
+      notes: notes.map((n) => {
+        const text = n.content?.trim() ?? "";
+        return {
+          content: text,
+          details: text,
+          attachments: (n.images ?? [])
+            .map((img) => img.url)
+            .filter((url): url is string => typeof url === "string" && url.length > 0),
+        };
+      }),
       products: serviceItems.map((item) => {
         const qty = Number(item.qty) || 0;
         const unitPrice = Number(item.unitPrice) || 0;
         const unitCost = 0;
         const markUp = 0;
         const serviceRequestId = isEditMode && requestId ? parseInt(requestId, 10) : 0;
-        const attachmentUrls = (item.attachments ?? []).map((a) => (typeof a === "string" ? a : a.url));
+        const attachmentUrls = (item.attachments ?? []).map((a) =>
+          typeof a === "string" ? a : a.url,
+        );
+        const catalogProductId =
+          item.productId != null && Number.isFinite(item.productId) && item.productId > 0
+            ? item.productId
+            : 0;
         return {
           service_request_id: Number.isFinite(serviceRequestId) ? serviceRequestId : 0,
-          product_id: 1,
+          product_id: catalogProductId,
+          title: item.title?.trim() ?? "",
+          description: item.description?.trim() ?? "",
+          qty,
           quantity: qty,
           unit_cost: unitCost,
           mark_up: markUp,
-          unit_price: unitPrice,
+          unitPrice,
           total: qty * unitPrice,
-          description: item.description?.trim() ?? "",
           attachments: attachmentUrls,
         };
       }),
@@ -442,22 +506,44 @@ export function AddRequestForm() {
 
     formData.append("title", payload.title);
     formData.append("client_id", String(payload.client_id));
+    formData.append("property_id", String(payload.property_id));
     formData.append("address_id", String(payload.address_id));
-    formData.append("overview_details", payload.overview_details);
+    formData.append("service_details", payload.service_details);
     formData.append("status", String(payload.status));
-    formData.append("instructions", payload.instructions);
-    formData.append("start_date", payload.start_date);
-    formData.append("start_time", payload.start_time);
-    formData.append("end_date", payload.end_date);
-    formData.append("end_time", payload.end_time);
+    formData.append("onsite_assessment_title", payload.onsite_assessment_title);
+    formData.append(
+      "onsite_assessment_instructions",
+      payload.onsite_assessment_instructions,
+    );
+    formData.append("schedule_start_date", payload.schedule_start_date);
+    formData.append("schedule_start_time", payload.schedule_start_time);
+    formData.append("schedule_end_date", payload.schedule_end_date);
+    formData.append("schedule_end_time", payload.schedule_end_time);
+    formData.append("schedule_later", payload.schedule_later ? "1" : "0");
+    formData.append("schedule_anytime", payload.schedule_anytime ? "1" : "0");
     formData.append("is_schedule_later", String(payload.is_schedule_later));
     formData.append("is_any_time", String(payload.is_any_time));
-    formData.append("is_send_email_for_users", String(payload.is_send_email_for_users));
+    formData.append(
+      "email_team_when_assigned",
+      payload.email_team_when_assigned ? "1" : "0",
+    );
+    formData.append(
+      "is_send_email_for_users",
+      String(payload.is_send_email_for_users),
+    );
+    formData.append("team_reminder", payload.team_reminder);
     formData.append("reminder", String(payload.reminder));
-    payload.user_ids.forEach((id, i) => formData.append(`user_ids[${i}]`, String(id)));
+    payload.assigned_team_member_ids.forEach((id, i) =>
+      formData.append(`assigned_team_member_ids[${i}]`, String(id)),
+    );
+    payload.user_ids.forEach((id, i) =>
+      formData.append(`user_ids[${i}]`, String(id)),
+    );
 
     notes.forEach((note, i) => {
-      formData.append(`notes[${i}][details]`, note.content?.trim() ?? "");
+      const noteText = note.content?.trim() ?? "";
+      formData.append(`notes[${i}][content]`, noteText);
+      formData.append(`notes[${i}][details]`, noteText);
       (note.images ?? [])
         .filter((img): img is typeof img & { file: File } => img.file != null)
         .forEach((img, j) => {
@@ -469,12 +555,18 @@ export function AddRequestForm() {
       const serviceRequestId = isEditMode && requestId ? parseInt(requestId, 10) : 0;
       const qty = Number(item.qty) || 0;
       const unitPrice = Number(item.unitPrice) || 0;
+      const catalogProductId =
+        item.productId != null && Number.isFinite(item.productId) && item.productId > 0
+          ? item.productId
+          : 0;
       formData.append(`products[${i}][service_request_id]`, String(Number.isFinite(serviceRequestId) ? serviceRequestId : 0));
-      formData.append(`products[${i}][product_id]`, "1");
+      formData.append(`products[${i}][product_id]`, String(catalogProductId));
+      formData.append(`products[${i}][title]`, item.title?.trim() ?? "");
+      formData.append(`products[${i}][qty]`, String(qty));
       formData.append(`products[${i}][quantity]`, String(qty));
       formData.append(`products[${i}][unit_cost]`, "0");
       formData.append(`products[${i}][mark_up]`, "0");
-      formData.append(`products[${i}][unit_price]`, String(unitPrice));
+      formData.append(`products[${i}][unitPrice]`, String(unitPrice));
       formData.append(`products[${i}][total]`, String(qty * unitPrice));
       formData.append(`products[${i}][description]`, item.description?.trim() ?? "");
       (item.attachments ?? []).forEach((attachment, j) => {
@@ -512,26 +604,102 @@ export function AddRequestForm() {
   };
 
   const handleApiFieldErrors = (error: unknown) => {
-    const applied = setFormErrorsFromBackend<AddRequestFormData>({
+    const productIdx = getFirstProductErrorIndex(error);
+    const noteIdx = getFirstNoteErrorIndex(error);
+    const { applied, unmappedMessages } = setFormErrorsFromBackendDetailed<AddRequestFormData>({
       error,
       setError,
       skipUnmappedFields: true,
+      ignoreKeyPredicate: (key) =>
+        /^products\.\d+\./.test(key) || /^notes\.\d+\./.test(key),
       fieldMap: {
         title: "title",
         client_id: "client_id",
-        address_id: "property_id",
         property_id: "property_id",
-        overview_details: "service_details",
-        instructions: "onsite_assessment_instructions",
+        address_id: "property_id",
+        registered_at: "registered_at",
         service_details: "service_details",
+        overview_details: "service_details",
+        onsite_assessment_title: "onsite_assessment_title",
+        onsite_assessment_instructions: "onsite_assessment_instructions",
+        instructions: "onsite_assessment_instructions",
+        schedule_start_date: "schedule_start_date",
+        schedule_start_time: "schedule_start_time",
+        schedule_end_date: "schedule_end_date",
+        schedule_end_time: "schedule_end_time",
         start_date: "schedule_start_date",
         start_time: "schedule_start_time",
         end_date: "schedule_end_date",
         end_time: "schedule_end_time",
+        schedule_later: "schedule_later",
+        schedule_anytime: "schedule_anytime",
+        is_schedule_later: "schedule_later",
+        is_any_time: "schedule_anytime",
+        assigned_team_member_ids: "assigned_team_member_ids",
+        user_ids: "assigned_team_member_ids",
+        email_team_when_assigned: "email_team_when_assigned",
+        is_send_email_for_users: "email_team_when_assigned",
+        team_reminder: "team_reminder",
+        reminder: "team_reminder",
+      },
+      fieldKeyResolver: (apiKey) => {
+        if (/^(assigned_team_member_ids|user_ids)(\.\d+)?$/.test(apiKey)) {
+          return "assigned_team_member_ids";
+        }
+        return undefined;
       },
     });
+    const openedProductModal = productIdx != null && !!serviceItems[productIdx];
+
+    if (openedProductModal) {
+      const nested = extractProductIndexFieldErrors(error, productIdx);
+      setServiceProductBackendError(
+        nested ? wrapFieldErrorsAsAxiosShape(nested) : error,
+      );
+      setEditingServiceItem(serviceItems[productIdx]);
+      setIsAddServiceModalOpen(true);
+      setNoteModalBackendError(null);
+    } else {
+      setServiceProductBackendError(null);
+      if (productIdx != null) {
+        const nested = extractProductIndexFieldErrors(error, productIdx);
+        if (nested) {
+          Object.values(nested).forEach((v) => {
+            const msg = Array.isArray(v) ? v[0] : v;
+            if (typeof msg === "string") toast.error(msg);
+          });
+        }
+      }
+    }
+
+    if (!openedProductModal && noteIdx != null && notes[noteIdx]) {
+      const nested = extractNoteIndexFieldErrors(error, noteIdx);
+      setNoteModalBackendError(
+        nested ? wrapFieldErrorsAsAxiosShape(nested) : error,
+      );
+      setEditNote(notes[noteIdx]);
+      setIsNoteModalOpen(true);
+    } else if (!openedProductModal) {
+      setNoteModalBackendError(null);
+      if (noteIdx != null) {
+        const nested = extractNoteIndexFieldErrors(error, noteIdx);
+        if (nested) {
+          Object.values(nested).forEach((v) => {
+            const msg = Array.isArray(v) ? v[0] : v;
+            if (typeof msg === "string") toast.error(msg);
+          });
+        }
+      }
+    }
+
     if (applied) scrollToFirstError();
-    if (!applied) {
+    unmappedMessages.forEach((msg) => toast.error(msg));
+    if (
+      !applied &&
+      unmappedMessages.length === 0 &&
+      productIdx == null &&
+      noteIdx == null
+    ) {
       const message = getBackendErrorMessage(error);
       toast.error(message || formatMessage({ id: "addRequest.saveFailed" }));
     }
@@ -606,19 +774,36 @@ export function AddRequestForm() {
     addPropertyMutation.mutate(
       { clientId: selectedClientIdNum, dto: data },
       {
-        onSuccess: (created: unknown) => {
+        onSuccess: async (created: unknown) => {
+          await queryClient.refetchQueries({
+            queryKey: ["property-addresses", "infinite", selectedClientIdNum],
+          });
           const raw = created as { id?: number; data?: { id?: number } };
-          const id = raw?.data?.id ?? raw?.id;
+          let id = raw?.data?.id ?? raw?.id;
+          if (id == null) {
+            const cached = queryClient.getQueryData<
+              InfiniteData<PropertyAddressesListResponse>
+            >([
+              "property-addresses",
+              "infinite",
+              selectedClientIdNum,
+              undefined,
+            ]);
+            const flat =
+              cached?.pages.flatMap((p) => p.data ?? []) ?? [];
+            const last = flat[flat.length - 1];
+            if (last) id = last.id;
+          }
+          const displayText =
+            data.short_address ||
+            (data.city && data.province
+              ? `${data.city}, ${data.province}`
+              : "") ||
+            data.title ||
+            null;
           if (id != null) {
             setValue("property_id", String(id));
-            setSelectedPropertyText(
-              data.short_address ||
-                (data.city && data.province
-                  ? `${data.city}, ${data.province}`
-                  : "") ||
-                data.title ||
-                null,
-            );
+            setSelectedPropertyText(displayText);
           }
           setIsAddPropertyModalOpen(false);
         },
@@ -634,6 +819,7 @@ export function AddRequestForm() {
           i.id === editingServiceItem.id
             ? {
                 ...i,
+                productId: payload.productId,
                 title: payload.title,
                 description: payload.description,
                 qty: payload.qty,
@@ -647,6 +833,7 @@ export function AddRequestForm() {
     } else {
       const item: ProductServiceItem = {
         id: crypto.randomUUID?.() ?? String(Date.now()),
+        productId: payload.productId,
         title: payload.title,
         description: payload.description,
         qty: payload.qty,
@@ -735,6 +922,7 @@ export function AddRequestForm() {
           <OnSiteAssessmentSection
             containerWidth={containerWidth}
             control={control}
+            errors={errors}
             setValue={setValue}
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}
@@ -753,12 +941,15 @@ export function AddRequestForm() {
             isAddServiceModalOpen={isAddServiceModalOpen}
             setIsAddServiceModalOpen={setIsAddServiceModalOpen}
             formatCurrency={formatCurrency}
+            onBeforeOpenAddModal={() => setServiceProductBackendError(null)}
+            getServiceLineHeadline={getServiceLineHeadline}
           />
 
           <NotesSection
             containerWidth={containerWidth}
             notes={notes}
             onAddNote={() => {
+              setNoteModalBackendError(null);
               setEditNote(null);
               setIsNoteModalOpen(true);
             }}
@@ -785,20 +976,37 @@ export function AddRequestForm() {
         isOpen={isNoteModalOpen}
         editNote={editNote}
         onClose={() => {
+          setNoteModalBackendError(null);
           setEditNote(null);
           setIsNoteModalOpen(false);
         }}
         onSave={handleNoteSave}
+        backendError={noteModalBackendError ?? undefined}
+        onClearBackendError={() => setNoteModalBackendError(null)}
       />
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         onClose={() => {
+          setServiceProductBackendError(null);
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
         }}
         onSave={handleAddServiceSave}
-        initialData={editingServiceItem}
+        initialData={
+          editingServiceItem
+            ? {
+                productId: editingServiceItem.productId,
+                title: editingServiceItem.title,
+                description: editingServiceItem.description,
+                qty: editingServiceItem.qty,
+                unitPrice: editingServiceItem.unitPrice,
+                attachments: editingServiceItem.attachments,
+              }
+            : null
+        }
+        backendError={serviceProductBackendError ?? undefined}
+        onClearBackendError={() => setServiceProductBackendError(null)}
       />
     </div>
   );

@@ -221,7 +221,7 @@ export const clientService = {
         formData.append(`delete_attachments[${i}]`, id),
       );
       const { data } = await instance.post(
-        `${clientsUrl()}/notes/${noteId}`,
+        `${clientUrl()}/notes/${noteId}`,
         formData,
         {
           onUploadProgress: onUploadProgress
@@ -483,7 +483,7 @@ export function useEditClient(
   return useMutation({
     mutationFn: ({ id, dto }: { id: number; dto: EditClientDto }) =>
       clientService.editClient(id, dto),
-    onSuccess: (response, variables) => {
+    onSuccess: (response) => {
       toast.success(formatMessage({ id: "editClient.clientUpdatedSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.(response);
@@ -708,6 +708,7 @@ export function useAddNote(
   const queryClient = useQueryClient();
 
   return useMutation({
+
     mutationFn: ({
       moduleId,
       module,
@@ -733,13 +734,14 @@ export function useAddNote(
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      if (variables.module === 1) {
+      const mod = Number(variables.module);
+      if (mod === 1) {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (variables.module === 2) {
+      } else if (mod === 2) {
         queryClient.invalidateQueries({
-          queryKey: ["service-request-details", variables.moduleId],
+          queryKey: ["service-request-details"],
         });
       }
       onSuccess?.();
@@ -787,13 +789,14 @@ export function useEditNote(
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      if (variables.module === 1) {
+      const mod = Number(variables.module);
+      if (mod === 1) {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (variables.module === 2) {
+      } else if (mod === 2) {
         queryClient.invalidateQueries({
-          queryKey: ["service-request-details", variables.moduleId],
+          queryKey: ["service-request-details"],
         });
       }
       onSuccess?.();
@@ -818,13 +821,14 @@ export function useDeleteNote(
       noteId: number;
     }) => clientService.deleteNote(noteId),
     onSuccess: (_, variables) => {
-      if (variables.module === 1) {
+      const mod = Number(variables.module);
+      if (mod === 1) {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (variables.module === 2) {
+      } else if (mod === 2) {
         queryClient.invalidateQueries({
-          queryKey: ["service-request-details", variables.moduleId],
+          queryKey: ["service-request-details"],
         });
       }
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));
@@ -869,8 +873,9 @@ export function useAddPropertyAddress(
       toast.success(
         formatMessage({ id: "addPropertyAddress.propertyAddressAddedSuccess" }),
       );
+      // Prefix must match useGetPropertyAddressesInfinite (["property-addresses", "infinite", ...])
       queryClient.invalidateQueries({
-        queryKey: ["property-addresses", variables.clientId],
+        queryKey: ["property-addresses"],
       });
       onSuccess?.(data);
     },
@@ -902,7 +907,7 @@ export function useEditPropertyAddress(
         }),
       );
       queryClient.invalidateQueries({
-        queryKey: ["property-addresses", variables.clientId],
+        queryKey: ["property-addresses"],
       });
       queryClient.invalidateQueries({
         queryKey: ["property-address", variables.clientId, variables.addressId],
@@ -1026,7 +1031,7 @@ export function useDeletePropertyAddress(
     }) => clientService.deletePropertyAddress(clientId, addressId),
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
-        queryKey: ["property-addresses", variables.clientId],
+        queryKey: ["property-addresses"],
       });
       onSuccess?.();
     },

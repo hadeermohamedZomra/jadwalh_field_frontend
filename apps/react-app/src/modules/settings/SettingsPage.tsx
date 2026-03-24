@@ -8,9 +8,8 @@ import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
 import { SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import { getFeatureFlags, getProfileData } from "@/store/profile.slice";
-import { useSelector } from "react-redux";
-import { useHasPermission } from "@/hooks/usePermission";
+import { useGetProfileData } from "@/services/client-service";
+import { FiLoader } from "react-icons/fi";
 import { useEffect } from "react";
 
 export default function SettingsPage() {
@@ -22,18 +21,36 @@ export default function SettingsPage() {
   }>();
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const featureFlags = useSelector(getFeatureFlags);
-  const hasProductsServicesIndex = useHasPermission("products-and-services.index");
+  const { data: profileData, isPending: isProfilePending } = useGetProfileData();
+
+  const featureFlags = profileData?.features_flags ?? {};
+  const hasProductsServicesIndex =
+    Array.isArray(profileData?.permissions) &&
+    profileData.permissions.includes("products-and-services.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
-  const profileData = useSelector(getProfileData);
+
+  const isAdmin =
+    profileData?.role_key === 1 || profileData?.role_key === 5;
 
   useEffect(() => {
+    if (isProfilePending || !profileData) return;
+    if (!isAdmin) {
+      navigate("/", { replace: true });
+    }
+  }, [isProfilePending, profileData, isAdmin, navigate]);
+
+  useEffect(() => {
+    if (isProfilePending || !profileData) return;
     if (activeTab === "products-services" && !hasProductsServicesIndex) {
       navigate("/settings/company-settings", { replace: true });
     }
-  }, [activeTab, hasProductsServicesIndex, navigate]);
-
-  const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 5;
+  }, [
+    activeTab,
+    hasProductsServicesIndex,
+    navigate,
+    isProfilePending,
+    profileData,
+  ]);
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -177,11 +194,19 @@ export default function SettingsPage() {
     ];
   };
 
-  if (!isAdmin) {
-    navigate("/");
+  if (isProfilePending || !profileData) {
+    return (
+      <div className="flex items-center justify-center min-h-[200px] text-gray-500">
+        <FiLoader className="animate-spin" />
+      </div>
+    );
   }
 
-  return isAdmin ? (
+  if (!isAdmin) {
+    return null;
+  }
+
+  return (
     <div
       className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
@@ -234,7 +259,5 @@ export default function SettingsPage() {
         </main>
       </div>
     </div>
-  ) : (
-    <div />
   );
 }

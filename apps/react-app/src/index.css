@@ -4,7 +4,7 @@
 
 /* Tailwind theme: design tokens as utility classes (text-foreground, bg-primary, border-border, etc.) */
 @theme {
-  --font-sans: 'Baloo Bhaijaan 2', sans-serif;
+  --font-sans: 'Vazirmatn', sans-serif;
   --color-primary: #060606;
   --color-primary-foreground: #fff;
   --color-foreground: #111827;
@@ -135,6 +135,14 @@ body[dir="ltr"] {
 .e-grid,
 .e-grid * {
   font-family: var(--font-inter);
+}
+
+/* All Syncfusion controls and popups use project font (popups render in portal, outside body * inherit) */
+.e-control,
+.e-control *:not(.e-icons):not([class*="e-icon"]),
+.e-popup,
+.e-popup *:not(.e-icons):not([class*="e-icon"]) {
+  font-family: var(--font-inter) !important;
 }
 
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
@@ -319,6 +327,28 @@ body[dir="ltr"] {
     height: 28px !important;
   }
 
+  /* Add Service / Product pricing row: 30px + #F9FAFB (match modal inputs); hide Qty spinners */
+  .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group {
+    min-height: 30px !important;
+    height: 30px !important;
+    background: #f9fafb !important;
+  }
+  .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group .e-input {
+    min-height: 28px !important;
+    height: 28px !important;
+    line-height: 28px !important;
+    background: #f9fafb !important;
+  }
+  .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-outer-spin-button,
+  .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .add-service-product-modal .add-service-pricing-grid input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
   .add-member-form .syncfusion-input-wrapper .e-input-group,
   .add-member-form .syncfusion-select-wrapper .e-input-group {
     height: 38px !important;
@@ -338,6 +368,8 @@ body[dir="ltr"] {
     align-items: center !important;
     width: 100% !important;
     padding: 0 12px !important;
+    /* Syncfusion theme hard-codes "Inter"; we only load Baloo — Arabic then falls back to system UI. Match app typography. */
+    font-family: var(--font-sans) !important;
   }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
@@ -352,6 +384,7 @@ body[dir="ltr"] {
     border: none !important;
     border-radius: 4px;
     background: #f9fafb !important;
+    font-family: var(--font-sans) !important;
     font-size: 14px !important;
     line-height: 20px !important;
     text-indent: 0 !important;
@@ -405,6 +438,7 @@ body[dir="ltr"] {
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
     margin-right: 12px !important;
     margin-left: 0px !important;
+    font-family: var(--font-inter) !important;
   }
 
   [dir="rtl"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
@@ -449,6 +483,7 @@ body[dir="ltr"] {
     font-size: 14px !important;
     line-height: 20px !important;
     color: #374151 !important;
+    font-family: var(--font-inter) !important;
     outline: none;
     box-sizing: border-box;
   }
@@ -516,6 +551,12 @@ body[dir="ltr"] {
     border-radius: 20px !important;
   }
 
+  /* DDL popup is portaled to body; Syncfusion still sets Inter there — align list + empty state with app font */
+  .e-popup.e-ddl .e-dropdownbase .e-list-item,
+  .e-popup.e-ddl .e-dropdownbase.e-nodata {
+    font-family: var(--font-sans) !important;
+  }
+
   /* Phone code dropdown: always show scrollbar in the country list */
   .phone-code-select.e-popup .e-list-parent,
   .phone-code-select.e-popup .e-content,
@@ -572,6 +613,7 @@ body[dir="ltr"] {
     border: 1px solid #d1d5db !important;
     background: #f9fafb !important;
     font-size: 16px !important;
+    font-family: var(--font-inter) !important;
     text-align: center;
   }
 
@@ -600,6 +642,7 @@ body[dir="ltr"] {
   .syncfusion-chip-radio-option .e-radio+label .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
+    font-family: var(--font-inter) !important;
   }
 
   .syncfusion-chip-radio-option .e-radio+label {
@@ -610,6 +653,7 @@ body[dir="ltr"] {
     color: #374151 !important;
     font-size: 14px !important;
     font-weight: 500 !important;
+    font-family: var(--font-inter) !important;
     min-height: auto !important;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
@@ -643,6 +687,7 @@ body[dir="ltr"] {
   .syncfusion-pill-radio-option .e-radio+label .e-label {
     padding-left: 0 !important;
     padding-right: 0 !important;
+    font-family: var(--font-inter) !important;
   }
 
   .syncfusion-pill-radio-option .e-radio+label {
@@ -653,6 +698,7 @@ body[dir="ltr"] {
     color: #374151 !important;
     font-size: 14px !important;
     font-weight: 500 !important;
+    font-family: var(--font-inter) !important;
     min-height: auto !important;
     transition: border-color 0.15s, background-color 0.15s, color 0.15s;
   }
@@ -745,6 +791,7 @@ body[dir="ltr"] {
     color: #374151 !important;
     font-size: 14px !important;
     font-weight: 500 !important;
+    font-family: var(--font-inter) !important;
     white-space: nowrap !important;
   }
 
@@ -801,6 +848,7 @@ body[dir="ltr"] {
     padding: 0 16px !important;
     height: 36px !important;
     font-size: 14px !important;
+    font-family: var(--font-inter) !important;
     text-transform: capitalize !important;
   }
 

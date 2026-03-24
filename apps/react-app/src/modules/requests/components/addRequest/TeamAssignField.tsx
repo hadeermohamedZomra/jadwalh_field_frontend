@@ -2,8 +2,9 @@ import { useIntl } from "react-intl";
 import { useRef, useEffect, useState } from "react";
 import { Controller } from "react-hook-form";
 import { HiXMark, HiCheck } from "react-icons/hi2";
-import { SyncfusionCheckbox, SyncfusionSelect } from "@jadwalh-field/ui";
-import type { Control } from "react-hook-form";
+import { ErrorMessage } from "@hookform/error-message";
+import { SyncfusionCheckbox, SyncfusionSelect, FieldErrorMessage } from "@jadwalh-field/ui";
+import type { Control, FieldErrors } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 import { TEAM_REMINDER_OPTIONS } from "./constants";
 
@@ -14,6 +15,7 @@ export interface TeamMember {
 
 export interface TeamAssignFieldProps {
   control: Control<AddRequestFormData>;
+  errors: FieldErrors<AddRequestFormData>;
   setValue: (name: keyof AddRequestFormData, value: string | boolean | string[]) => void;
   teamMembers: TeamMember[];
   assignedTeamMemberIds: string[];
@@ -23,6 +25,7 @@ export interface TeamAssignFieldProps {
 
 export function TeamAssignField({
   control,
+  errors,
   setValue,
   teamMembers,
   assignedTeamMemberIds,
@@ -30,6 +33,10 @@ export function TeamAssignField({
   setTeamDropdownOpen,
 }: TeamAssignFieldProps) {
   const { formatMessage } = useIntl();
+  const showTeamEmailReminder =
+    assignedTeamMemberIds.length > 0 ||
+    !!errors.email_team_when_assigned ||
+    !!errors.team_reminder;
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchText, setSearchText] = useState("");
@@ -125,7 +132,11 @@ export function TeamAssignField({
           id="assign-to-input"
           tabIndex={-1}
           onClick={handleContainerClick}
-          className="flex min-h-[38px] min-w-0 flex-wrap items-center gap-2 rounded border border-[#D1D5DB] bg-[#F3F4F6] px-3 py-0 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus-within:border-[#060606] focus-within:ring-0"
+          className={`flex min-h-[38px] min-w-0 flex-wrap items-center gap-2 rounded border bg-[#F3F4F6] px-3 py-0 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus-within:ring-0 ${
+            errors.assigned_team_member_ids
+              ? "border-red-400 focus-within:border-red-500"
+              : "border-[#D1D5DB] focus-within:border-[#060606]"
+          }`}
         >
           {selectedMembers.map((member) => (
             <span
@@ -205,10 +216,16 @@ export function TeamAssignField({
             )}
           </div>
         )}
+        <ErrorMessage
+          errors={errors}
+          name="assigned_team_member_ids"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-1" />
+          )}
+        />
       </div>
 
-      {/* Email + Reminder: only when at least one assigned */}
-      {assignedTeamMemberIds.length > 0 && (
+      {showTeamEmailReminder && (
         <>
           <Controller
             name="email_team_when_assigned"
@@ -220,6 +237,13 @@ export function TeamAssignField({
                 change={(checked) => field.onChange(checked)}
                 label={formatMessage({ id: "addRequest.emailTeamWhenAssigned" })}
               />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="email_team_when_assigned"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
             )}
           />
           <Controller
@@ -239,7 +263,15 @@ export function TeamAssignField({
                   text: formatMessage({ id: opt.textKey }),
                 }))}
                 fields={{ value: "value", text: "text" }}
+                error={!!errors.team_reminder}
               />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="team_reminder"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
             )}
           />
         </>

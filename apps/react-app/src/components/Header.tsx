@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Cookies from "js-cookie";
 import { COOKIES_KEYS } from "@/constants/globalConstants";
 import { FiSearch } from "react-icons/fi";
@@ -44,18 +44,32 @@ export function Header({
   const { data: profileData } = useGetProfileData();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const onLogoutRef = useRef(onLogout);
+  onLogoutRef.current = onLogout;
 
   useEffect(() => {
-    if (profileData) {
-      dispatch(setProfile(profileData));
-      if (profileData.provisioning_status !== 3) {
-        navigate("/register/referral?showLoaderPage=true");
-      }
-      if (profileData.status_key !== 2) {
-        onLogout?.();
-      }
+    if (!profileData) return;
+
+    dispatch(setProfile(profileData));
+
+    // Only redirect when the API explicitly says workspace is not ready (3).
+    // If `provisioning_status` is omitted/null, `!== 3` was true and users on
+    // deep links (e.g. /requests) were sent through RegisterReferral → WorkspaceLoader → "/".
+    const provisioningStatus = profileData.provisioning_status;
+    const needsProvisioningFlow =
+      typeof provisioningStatus === "number" && provisioningStatus !== 3;
+
+    // Team member status: 2 = active. Omitting `status_key` must not log everyone out.
+    const statusKey = profileData.status_key;
+    const isInactiveAccount =
+      typeof statusKey === "number" && statusKey !== 2;
+
+    if (needsProvisioningFlow) {
+      navigate("/register/referral?showLoaderPage=true");
+    } else if (isInactiveAccount) {
+      onLogoutRef.current?.();
     }
-  }, [profileData]);
+  }, [profileData, dispatch, navigate]);
 
   const getInitials = (name: string) => {
     return name

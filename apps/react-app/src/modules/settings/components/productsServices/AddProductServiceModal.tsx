@@ -135,8 +135,8 @@ export function AddProductServiceModal({
           {
             id: "initial",
             url: image_file.url,
-            name: "image.jpg",
-            size: 0,
+            name: image_file.name ?? "image.jpg",
+            size: image_file.size ?? 0,
             // no file property — this is a URL-only entry from the backend
           },
         ]);

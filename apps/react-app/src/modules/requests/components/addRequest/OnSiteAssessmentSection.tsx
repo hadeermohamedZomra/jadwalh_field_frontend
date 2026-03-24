@@ -1,7 +1,7 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { SyncfusionInput } from "@jadwalh-field/ui";
-import type { Control } from "react-hook-form";
+import type { Control, FieldErrors } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 import { ScheduleFields } from "./ScheduleFields";
 import { TeamAssignField, type TeamMember } from "./TeamAssignField";
@@ -9,6 +9,7 @@ import { TeamAssignField, type TeamMember } from "./TeamAssignField";
 export interface OnSiteAssessmentSectionProps {
   containerWidth: string;
   control: Control<AddRequestFormData>;
+  errors: FieldErrors<AddRequestFormData>;
   setValue: (name: keyof AddRequestFormData, value: string | boolean | string[]) => void;
   scheduleLater: boolean;
   scheduleAnytime: boolean;
@@ -21,6 +22,7 @@ export interface OnSiteAssessmentSectionProps {
 export function OnSiteAssessmentSection({
   containerWidth,
   control,
+  errors,
   setValue,
   scheduleLater,
   scheduleAnytime,
@@ -86,6 +88,7 @@ export function OnSiteAssessmentSection({
           </h3>
           <ScheduleFields
             control={control}
+            errors={errors}
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}
           />
@@ -93,6 +96,7 @@ export function OnSiteAssessmentSection({
 
         <TeamAssignField
           control={control}
+          errors={errors}
           setValue={setValue}
           teamMembers={teamMembers}
           assignedTeamMemberIds={assignedTeamMemberIds}

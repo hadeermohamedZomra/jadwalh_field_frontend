@@ -1,5 +1,10 @@
 /* ── react-toastify: match dark success toast (bottom-center, rounded, green check, grey close) ── */
 
+/* Above Syncfusion / modal overlays */
+.Toastify__toast-container {
+  z-index: 2147483647 !important;
+}
+
 /* Enter: slide up from below. Exit: same animation reversed (slide down) */
 @keyframes toast-slide-up {
   from {

@@ -292,6 +292,13 @@ export function Modal({
           overflow-y: auto !important;
           pointer-events: auto !important;
         }
+        /* Add Service/Product: footer has z-index 10 — lift content so dropdowns (SearchableSelect) paint above footer */
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
+          position: relative !important;
+          z-index: 20 !important;
+          overflow: visible !important;
+          overflow-y: visible !important;
+        }
           .e-dialog .e-footer-content {
             text-align: ${!isRTL ? "right" : "left"} !important;
 }

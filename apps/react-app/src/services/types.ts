@@ -83,9 +83,10 @@ export interface ServiceRequestViewApi {
     end_time: string
     is_schedule_later: boolean
     is_any_time: boolean
-    reminder: number
-    user_ids: number[]
+    users: number[]
     is_send_email_for_users: boolean
+    reminder_key: number
+    reminder_value: string
   } | null
   notes: NoteApi[]
   products: unknown[]
@@ -682,7 +683,33 @@ export interface ProductServiceCreateRequest {
   max_quantity: number
 }
 
-/** List item from GET .../client/products-and-services (snake_case) */
+/** Nested image payload from products-and-services show/list (when not a flat `image_url` string). */
+export interface ProductServiceImageApi {
+  id?: number
+  image_name?: string | null
+  image_size?: string | null
+  image_url?: string | null
+}
+
+/** Slim row from GET .../member/products-and-services/list (catalog picker). */
+export interface ProductServiceListRowApi {
+  id: number
+  name: string
+  /** Shown under the name in the add-request catalog dropdown when present. */
+  description?: string | null
+  unit_price?: number | string | null
+  /** Some list responses send camelCase. */
+  unitPrice?: number | string | null
+  image_url?: string | null
+}
+
+/** Envelope for list endpoint when items live under `products_and_services`. */
+export interface ProductsAndServicesListEnvelope {
+  products_and_services?: ProductServiceListRowApi[]
+  data?: ProductServiceApi[]
+}
+
+/** List item from GET .../member/products-and-services/list (snake_case) */
 export interface ProductServiceApi {
   id: number
   item_type?: number
@@ -705,4 +732,6 @@ export interface ProductServiceApi {
   min_quantity: number
   max_quantity: number
   image_url?: string | null
+  /** Some responses nest file metadata here instead of top-level `image_url`. */
+  image?: ProductServiceImageApi | null
 }
