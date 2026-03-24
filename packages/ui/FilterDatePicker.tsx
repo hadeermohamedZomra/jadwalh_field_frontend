@@ -1,12 +1,16 @@
 import { DatePickerComponent } from '@syncfusion/ej2-react-calendars'
 import type { ChangedEventArgs } from '@syncfusion/ej2-react-calendars'
 import { FiX } from 'react-icons/fi'
+import { useIntl } from 'react-intl'
 
 export interface FilterDatePickerProps {
   value?: string
   onChange?: (value: string) => void
   placeholder?: string
-  /** Date format string passed to Syncfusion (default: 'MM/dd/yyyy') */
+  /**
+   * Date format for Syncfusion display.
+   * When omitted, uses dd/MM/yyyy for Arabic and MM/dd/yyyy for English.
+   */
   format?: string
   className?: string
 }
@@ -21,14 +25,30 @@ export interface FilterDatePickerProps {
  * We render our own clear button and use a key transition to safely remount
  * the picker when the value is reset.
  */
+function intlLocaleToSyncfusionCulture(locale: string): 'ar' | 'en' {
+  return locale.toLowerCase().startsWith('ar') ? 'ar' : 'en'
+}
+
 export function FilterDatePicker({
   value,
   onChange,
   placeholder = 'Date',
-  format = 'MM/dd/yyyy',
+  format: formatProp,
   className = '',
 }: FilterDatePickerProps) {
-  const dateValue = value ? new Date(value) : undefined
+  const intl = useIntl()
+  const culture = intlLocaleToSyncfusionCulture(intl.locale)
+  const format =
+    formatProp ?? (culture === 'ar' ? 'dd/MM/yyyy' : 'MM/dd/yyyy')
+
+  const dateValue =
+    value && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())
+      ? new Date(`${value.trim()}T00:00:00`)
+      : value
+        ? new Date(value)
+        : undefined
+  const safeDate =
+    dateValue && !Number.isNaN(dateValue.getTime()) ? dateValue : undefined
 
   function handleChange(args: ChangedEventArgs) {
     if (!args.value) return
@@ -49,13 +69,15 @@ export function FilterDatePicker({
         to clear its own internal DOM nodes.
       */}
       <DatePickerComponent
-        key={value ? 'filled' : 'empty'}
+        key={`${culture}-${value ? 'filled' : 'empty'}`}
         cssClass="e-outline"
-        value={dateValue}
+        value={safeDate}
         placeholder={placeholder}
         format={format}
         change={handleChange}
         showClearButton={false}
+        locale={culture}
+        enableRtl={culture === 'ar'}
       />
 
       {value && (

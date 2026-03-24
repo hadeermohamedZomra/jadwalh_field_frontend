@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react'
 import { useIntl } from 'react-intl'
 import { L10n, setCulture } from '@syncfusion/ej2-base'
+import '../syncfusion-cldr'
 // License is registered in main.tsx before any Syncfusion components load
 import '@syncfusion/ej2-base/styles/tailwind.css'
 import '@syncfusion/ej2-buttons/styles/tailwind.css'
@@ -40,6 +41,9 @@ L10n.load({
       SortAscending: 'ترتيب تصاعدي',
       SortDescending: 'ترتيب تنازلي',
     },
+    calendar: { today: 'اليوم' },
+    datepicker: { today: 'اليوم' },
+    datetimepicker: { today: 'اليوم' },
   },
 })
 
@@ -56,7 +60,8 @@ export function SyncfusionProvider({ children }: SyncfusionProviderProps) {
   const { locale } = useIntl()
 
   useEffect(() => {
-    setCulture(locale === 'ar' ? 'ar' : 'en')
+    const isAr = locale.toLowerCase().startsWith('ar')
+    setCulture(isAr ? 'ar' : 'en')
   }, [locale])
 
   return <>{children}</>

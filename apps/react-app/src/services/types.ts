@@ -501,6 +501,7 @@ export interface NoteApi {
   details: string
   images: Array<{ id?: number; url?: string; name?: string; size?: number }>
   created_at: string
+  attachments: NoteImage[]
 }
 
 export interface NoteImage {
