@@ -1,21 +1,25 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
+import { ErrorMessage } from "@hookform/error-message";
 import {
   SyncfusionDatePicker,
   SyncfusionTimePicker,
   SyncfusionCheckbox,
+  FieldErrorMessage,
 } from "@jadwalh-field/ui";
-import type { Control } from "react-hook-form";
+import type { Control, FieldErrors } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 
 export interface ScheduleFieldsProps {
   control: Control<AddRequestFormData>;
+  errors: FieldErrors<AddRequestFormData>;
   scheduleLater: boolean;
   scheduleAnytime: boolean;
 }
 
 export function ScheduleFields({
   control,
+  errors,
   scheduleLater,
   scheduleAnytime,
 }: ScheduleFieldsProps) {
@@ -108,6 +112,22 @@ export function ScheduleFields({
               change={(checked) => field.onChange(checked)}
               label={formatMessage({ id: "addRequest.anytime" })}
             />
+          )}
+        />
+      </div>
+      <div className="col-span-full flex flex-col gap-1">
+        <ErrorMessage
+          errors={errors}
+          name="schedule_later"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-0" />
+          )}
+        />
+        <ErrorMessage
+          errors={errors}
+          name="schedule_anytime"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-0" />
           )}
         />
       </div>

@@ -28,32 +28,48 @@ import { useIntl } from "react-intl";
 const serviceRequestsUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/service-requests`;
 
-/** Payload for creating a service request (POST) */
+/**
+ * Payload for create/update service request.
+ * Keys match add-request form field names and product modal fields (qty, unitPrice, title, description).
+ */
 export interface CreateServiceRequestPayload {
   title: string;
   client_id: number;
-  address_id: number;
-  overview_details: string;
+  property_id: number;
+  service_details: string;
   attachments: string[];
   status: number;
-  instructions: string;
-  start_date: string;
-  start_time: string;
-  end_date: string;
-  end_time: string;
+  onsite_assessment_title: string;
+  onsite_assessment_instructions: string;
+  schedule_start_date: string;
+  schedule_start_time: string;
+  schedule_end_date: string;
+  schedule_end_time: string;
+  schedule_later: boolean;
+  schedule_anytime: boolean;
+  email_team_when_assigned: boolean;
+  assigned_team_member_ids: number[];
+  team_reminder: string;
+  /** Integer reminder for validators that expect `reminder` (0–6). */
+  reminder: number;
+  /** Alias some APIs validate as `address_id`. */
+  address_id: number;
   is_schedule_later: 0 | 1;
   is_any_time: 0 | 1;
   is_send_email_for_users: 0 | 1;
+  /** Alias some APIs expect `user_ids`. */
   user_ids: number[];
-  reminder: number;
-  notes: Array<{ details: string; attachments: string[] }>;
+  notes: Array<{ content: string; details: string; attachments: string[] }>;
   products: Array<{
     service_request_id: number;
     product_id: number;
+    title: string;
+    qty: number;
+    /** Laravel often validates `quantity` while UI uses `qty`. */
     quantity: number;
     unit_cost: number;
     mark_up: number;
-    unit_price: number;
+    unitPrice: number;
     total: number;
     description: string;
     attachments?: string[];

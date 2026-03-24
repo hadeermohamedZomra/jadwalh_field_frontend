@@ -46,6 +46,8 @@ export interface RequestNoteImage {
 
   export interface ProductServiceItem {
     id: string;
+    /** Catalog id from GET .../products-and-services (sent as product_id on save). */
+    productId?: number;
     title: string;
     description: string;
     qty: number;
@@ -65,6 +67,8 @@ export interface RequestNoteImage {
 
   /** Payload from Add Service Product modal including optional image files and attachments */
   export interface AddServiceProductSavePayload extends ProductServiceFormData {
+    /** Selected row from products-and-services list. */
+    productId: number;
     imageFiles?: Array<{ file: File; url: string }>;
     /** Attachments to store on the product (url/name + file when new). */
     attachments?: ProductAttachment[];

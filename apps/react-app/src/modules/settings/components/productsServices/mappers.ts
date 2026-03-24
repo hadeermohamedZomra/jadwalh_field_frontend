@@ -1,4 +1,8 @@
-import type { ProductServiceCreateRequest, ProductServiceApi } from "@/services/types";
+import type {
+  ProductServiceCreateRequest,
+  ProductServiceApi,
+  ProductServiceImageApi,
+} from "@/services/types";
 import type { ProductServiceSettingsPayload, ProductServiceSettingsFormValues } from "./types";
 import type { ItemType, BookingType } from "./types";
 import { store } from "@/store/store";
@@ -158,6 +162,26 @@ export function payloadToFormData(payload: ProductServiceSettingsPayload): FormD
   return form;
 }
 
+/** Resolve preview URL and labels from flat or nested API image fields. */
+export function resolveProductServiceImageFromApi(api: ProductServiceApi): {
+  url: string;
+  name?: string;
+  size?: string;
+} | null {
+  const nested: ProductServiceImageApi | null | undefined = api.image;
+  const fromNested =
+    nested && typeof nested === "object" && nested.image_url
+      ? String(nested.image_url).trim()
+      : "";
+  const fromFlat = api.image_url != null ? String(api.image_url).trim() : "";
+  const url = fromNested || fromFlat;
+  if (!url) return null;
+  const meta = nested && typeof nested === "object" ? nested : null;
+  const name = meta?.image_name != null ? String(meta.image_name) : undefined;
+  const size = meta?.image_size != null ? String(meta.image_size) : undefined;
+  return { url, name, size };
+}
+
 /** Grid/list item: same keys as API (snake_case). id + form shape + image_file from API. */
 export interface ProductServiceItemMapped
   extends ProductServiceSettingsFormValues {
@@ -165,7 +189,12 @@ export interface ProductServiceItemMapped
   /** Backend display value for type column (e.g. "product") — show as-is when present. */
   item_type_value?: string | null;
   /** `file` is only present when the user has selected a new local file; URL-only images omit it. */
-  image_file?: { file?: File; url: string } | null;
+  image_file?: {
+    file?: File;
+    url: string;
+    name?: string;
+    size?: string | number;
+  } | null;
 }
 
 /**
@@ -205,8 +234,14 @@ export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServ
     allow_quantity_selection: Boolean(api.allow_quantity_selection),
     min_quantity: Math.max(1, Math.round(Number(api.min_quantity) || 1)),
     max_quantity: Math.max(1, Math.round(Number(api.max_quantity) || 1)),
-    image_file: api.image_url
-      ? { url: api.image_url }
-      : null,
+    image_file: (() => {
+      const resolved = resolveProductServiceImageFromApi(api);
+      if (!resolved) return null;
+      return {
+        url: resolved.url,
+        ...(resolved.name != null ? { name: resolved.name } : {}),
+        ...(resolved.size != null ? { size: resolved.size } : {}),
+      };
+    })(),
   };
 }

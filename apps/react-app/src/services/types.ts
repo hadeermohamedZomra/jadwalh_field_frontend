@@ -681,6 +681,14 @@ export interface ProductServiceCreateRequest {
   max_quantity: number
 }
 
+/** Nested image payload from products-and-services show/list (when not a flat `image_url` string). */
+export interface ProductServiceImageApi {
+  id?: number
+  image_name?: string | null
+  image_size?: string | null
+  image_url?: string | null
+}
+
 /** List item from GET .../client/products-and-services (snake_case) */
 export interface ProductServiceApi {
   id: number
@@ -704,4 +712,6 @@ export interface ProductServiceApi {
   min_quantity: number
   max_quantity: number
   image_url?: string | null
+  /** Some responses nest file metadata here instead of top-level `image_url`. */
+  image?: ProductServiceImageApi | null
 }

@@ -1,84 +1,19 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "react-toastify";
 import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SearchableSelect } from "@jadwalh-field/ui";
 import { ErrorMessage } from "@hookform/error-message";
+import {
+  setFormErrorsFromBackend,
+  getBackendErrorMessage,
+} from "@/utils/form-errors";
+import { useGetProductServices } from "@/services/product-service";
 import { FileUpload, type UploadedFile } from "@/components/shared";
-import type { ProductServiceFormData, ProductServiceFormValues, AddServiceProductSavePayload, ProductAttachment } from "../types";
+import type { ProductServiceFormValues, AddServiceProductSavePayload, ProductAttachment } from "../types";
 
 const MAX_IMAGES = 3;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
-
-interface ServiceNameOption {
-  value: string;
-  text: string;
-  description: string;
-}
-
-/** Dummy product/service options for the Name dropdown */
-const SERVICE_NAME_OPTIONS: ServiceNameOption[] = [
-  {
-    value: "assessment",
-    text: "Assessment visit",
-    description:
-      "Organize a meeting to discuss milestones and next steps for the project.",
-  },
-  {
-    value: "inspection",
-    text: "Site inspection",
-    description: "Visit the property to assess the job before you do the work.",
-  },
-  {
-    value: "ac-maintenance",
-    text: "AC maintenance",
-    description: "Regular servicing, filter cleaning, and performance check for air conditioning units.",
-  },
-  {
-    value: "plumbing-repair",
-    text: "Plumbing repair",
-    description: "Fix leaks, unblock drains, replace fixtures, or repair piping.",
-  },
-  {
-    value: "electrical-installation",
-    text: "Electrical installation",
-    description: "Install outlets, switches, lighting, or electrical panels.",
-  },
-  {
-    value: "painting",
-    text: "Painting (interior/exterior)",
-    description: "Interior or exterior painting, touch-ups, or full repaint.",
-  },
-  {
-    value: "carpentry",
-    text: "Carpentry",
-    description: "Custom furniture, shelving, doors, or woodwork repairs.",
-  },
-  {
-    value: "deep-cleaning",
-    text: "Deep cleaning",
-    description: "Thorough cleaning of premises including floors, windows, and fixtures.",
-  },
-  {
-    value: "pest-control",
-    text: "Pest control",
-    description: "Inspection and treatment for pests (insects, rodents, etc.).",
-  },
-  {
-    value: "landscaping",
-    text: "Landscaping",
-    description: "Garden design, lawn care, trimming, and outdoor maintenance.",
-  },
-  {
-    value: "handyman",
-    text: "Handyman service",
-    description: "General small repairs, assembly, and odd jobs.",
-  },
-  {
-    value: "appliance-repair",
-    text: "Appliance repair",
-    description: "Repair of washing machines, refrigerators, ovens, and other appliances.",
-  },
-];
 
 const DEFAULT_VALUES: ProductServiceFormValues = {
   title: "",
@@ -91,6 +26,8 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
 
 /** Initial values when opening the modal for editing an existing item */
 export interface AddServiceProductInitialData {
+  /** Catalog id from products-and-services (preferred for restoring the dropdown). */
+  productId?: number;
   title: string;
   description: string;
   qty: number;
@@ -105,6 +42,9 @@ export interface AddServiceProductModalProps {
   onSave: (data: AddServiceProductSavePayload) => void;
   /** When provided, form is pre-filled (edit mode) */
   initialData?: AddServiceProductInitialData | null;
+  /** Server validation for this line item (same pattern as request NoteModal). */
+  backendError?: unknown;
+  onClearBackendError?: () => void;
 }
 
 export function AddServiceProductModal({
@@ -112,16 +52,25 @@ export function AddServiceProductModal({
   onClose,
   onSave,
   initialData,
+  backendError,
+  onClearBackendError,
 }: AddServiceProductModalProps) {
   const { formatMessage } = useIntl();
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
 
   const {
+    data: catalogList = [],
+    isLoading: isCatalogLoading,
+    isError: isCatalogError,
+  } = useGetProductServices(undefined, { enabled: isOpen });
+
+  const {
     control,
     handleSubmit,
     watch,
     setValue,
+    setError,
     formState: { errors },
     reset,
   } = useForm<ProductServiceFormValues>({
@@ -130,15 +79,29 @@ export function AddServiceProductModal({
 
   const nameOptions = useMemo(
     () =>
-      SERVICE_NAME_OPTIONS.map((o) => ({
-        value: o.value,
-        text: o.text,
-        description: o.description,
+      catalogList.map((item) => ({
+        value: String(item.id),
+        text: item.name,
+        description: item.description?.trim() || undefined,
       })),
-    [],
+    [catalogList],
   );
 
   const [selectedNameValue, setSelectedNameValue] = useState("");
+
+  const applyCatalogItemToForm = useCallback(
+    (item: (typeof catalogList)[0]) => {
+      setValue("description", item.description ?? "");
+      setValue("unitPrice", Number(item.unit_price) || 0);
+      const defaultQty = item.allow_quantity_selection
+        ? Math.max(1, Math.round(Number(item.min_quantity) || 1))
+        : 1;
+      setValue("qty", defaultQty);
+      setValue("unitCost", undefined);
+      setValue("markupPercent", undefined);
+    },
+    [setValue],
+  );
 
   const unitPriceDetailsRef = useRef<HTMLDetailsElement>(null);
 
@@ -164,12 +127,9 @@ export function AddServiceProductModal({
   useEffect(() => {
     const cost = unitCost != null && unitCost !== "" ? Number(unitCost) : NaN;
     const markup = markupPercent != null && markupPercent !== "" ? Number(markupPercent) : NaN;
-    if (Number.isNaN(cost)) {
-      setValue("unitPrice", 0);
-    } else {
-      const computed = cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100);
-      setValue("unitPrice", Math.round(computed * 100) / 100);
-    }
+    if (Number.isNaN(cost) || cost < 0) return;
+    const computed = cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100);
+    setValue("unitPrice", Math.round(computed * 100) / 100);
   }, [unitCost, markupPercent, setValue]);
 
   useEffect(() => {
@@ -190,8 +150,9 @@ export function AddServiceProductModal({
         unitCost: undefined,
         markupPercent: undefined,
       });
-      const option = SERVICE_NAME_OPTIONS.find((o) => o.text === initialData.title);
-      setSelectedNameValue(option?.value ?? "");
+      setSelectedNameValue(
+        initialData.productId != null ? String(initialData.productId) : "",
+      );
       const atts = initialData.attachments ?? [];
       setProductFiles(
         atts.map((a, i) => ({
@@ -202,9 +163,24 @@ export function AddServiceProductModal({
         })),
       );
     } else {
+      reset(DEFAULT_VALUES);
       setProductFiles([]);
+      setSelectedNameValue("");
     }
   }, [isOpen, reset, initialData]);
+
+  /** When catalog loads after edit open, bind dropdown to productId or name match. */
+  useEffect(() => {
+    if (!isOpen || !initialData || catalogList.length === 0) return;
+    if (initialData.productId != null) {
+      setSelectedNameValue(String(initialData.productId));
+      return;
+    }
+    if (initialData.title?.trim()) {
+      const match = catalogList.find((p) => p.name === initialData.title);
+      if (match) setSelectedNameValue(String(match.id));
+    }
+  }, [isOpen, initialData, catalogList]);
 
   useEffect(() => {
     return () => {
@@ -217,7 +193,51 @@ export function AddServiceProductModal({
     };
   }, []);
 
+  useEffect(() => {
+    if (!backendError || !onClearBackendError) return;
+    const hasFieldErrors = setFormErrorsFromBackend<ProductServiceFormValues>({
+      error: backendError,
+      setError,
+      skipUnmappedFields: true,
+      fieldMap: {
+        title: "title",
+        description: "description",
+        qty: "qty",
+        unitPrice: "unitPrice",
+        quantity: "qty",
+        unit_price: "unitPrice",
+      },
+    });
+    if (!hasFieldErrors) {
+      const fallbackMessage = getBackendErrorMessage(backendError);
+      if (fallbackMessage) toast.error(fallbackMessage);
+    }
+    onClearBackendError();
+  }, [backendError, onClearBackendError, setError]);
+
+  const getSelectedCatalogText = useCallback(
+    (value: string) => {
+      if (!value) return undefined;
+      const fromCatalog = catalogList.find((p) => String(p.id) === value)?.name;
+      if (fromCatalog) return fromCatalog;
+      if (initialData?.productId != null && String(initialData.productId) === value) {
+        return initialData.title || undefined;
+      }
+      return undefined;
+    },
+    [catalogList, initialData],
+  );
+
   const handleSave = (data: ProductServiceFormValues) => {
+    const productId = Number.parseInt(selectedNameValue, 10);
+    if (!Number.isFinite(productId) || productId <= 0) {
+      setError("title", {
+        type: "validate",
+        message: formatMessage({ id: "addRequest.addServiceProduct.selectFromCatalog" }),
+      });
+      return;
+    }
+
     const imageFiles =
       productFiles.length > 0
         ? productFiles
@@ -232,6 +252,7 @@ export function AddServiceProductModal({
       }))
       .filter((a) => a.url.length > 0);
     const payload: AddServiceProductSavePayload = {
+      productId,
       title: data.title,
       description: data.description,
       qty: Number(data.qty) || 0,
@@ -244,6 +265,8 @@ export function AddServiceProductModal({
     onSave(payload);
     onClose();
   };
+
+  const catalogBlocked = isCatalogLoading || isCatalogError || catalogList.length === 0;
 
   return (
     <Modal
@@ -268,6 +291,21 @@ export function AddServiceProductModal({
       ]}
     >
       <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+        {isCatalogLoading && (
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            {formatMessage({ id: "addRequest.addServiceProduct.catalogLoading" })}
+          </p>
+        )}
+        {isCatalogError && (
+          <p className="text-sm text-red-600">
+            {formatMessage({ id: "addRequest.addServiceProduct.catalogError" })}
+          </p>
+        )}
+        {!isCatalogLoading && !isCatalogError && catalogList.length === 0 && (
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            {formatMessage({ id: "addRequest.addServiceProduct.catalogEmpty" })}
+          </p>
+        )}
         <Controller
           name="title"
           control={control}
@@ -283,12 +321,14 @@ export function AddServiceProductModal({
               value={selectedNameValue}
               options={nameOptions}
               error={!!errors.title}
+              disabled={catalogBlocked}
+              getSelectedText={getSelectedCatalogText}
               onChange={(val) => {
                 setSelectedNameValue(val);
-                const opt = SERVICE_NAME_OPTIONS.find((o) => o.value === val);
-                if (opt) {
-                  field.onChange(opt.text);
-                  setValue("description", opt.description);
+                const item = catalogList.find((p) => String(p.id) === val);
+                if (item) {
+                  applyCatalogItemToForm(item);
+                  field.onChange(item.name);
                 }
               }}
             />

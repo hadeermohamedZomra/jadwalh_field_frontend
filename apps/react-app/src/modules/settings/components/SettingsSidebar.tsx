@@ -21,7 +21,7 @@ import { HiOutlineDesktopComputer } from "react-icons/hi";
 import type { NavCategory } from "../types";
 import { useSelector } from "react-redux";
 import { getFeatureFlags } from "@/store/profile.slice";
-import { useHasPermission } from "@/hooks/usePermission";
+import { useGetProfileData } from "@/services/client-service";
 
 export function SettingsSidebar() {
   const intl = useIntl();
@@ -30,7 +30,10 @@ export function SettingsSidebar() {
   }>();
 
   const featureFlags = useSelector(getFeatureFlags);
-  const hasProductsServicesIndex = useHasPermission("products-and-services.index");
+  const { data: profileData } = useGetProfileData();
+  const hasProductsServicesIndex =
+    Array.isArray(profileData?.permissions) &&
+    profileData.permissions.includes("products-and-services.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
   const getNavigationCategories = (): NavCategory[] => [
     {

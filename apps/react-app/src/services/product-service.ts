@@ -129,11 +129,15 @@ const PRODUCTS_SERVICES_SETTINGS_QUERY_KEY = [
   "products-services-settings",
 ];
 
-export function useGetProductServices(params?: { search?: string }) {
+export function useGetProductServices(
+  params?: { search?: string },
+  options?: { enabled?: boolean },
+) {
+  const enabledByCaller = options?.enabled ?? true;
   return useQuery({
     queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params],
     queryFn: () => productService.getProductServices(params),
-    enabled: !!getAuthTenant(),
+    enabled: enabledByCaller && !!getAuthTenant(),
   });
 }
 

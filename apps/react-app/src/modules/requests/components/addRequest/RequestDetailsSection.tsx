@@ -115,29 +115,45 @@ export function RequestDetailsSection({
         <div className="flex flex-col gap-4 w-full">
           <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
             {showClientPropertyCard ? (
-              <ClientPropertyCard
-                clientDisplayText={clientDisplayText}
-                propertyDisplayText={propertyDisplayText}
-                menuOpen={clientSettingsMenuOpen}
-                onMenuToggle={() => setClientSettingsMenuOpen((prev) => !prev)}
-                onMenuClose={() => setClientSettingsMenuOpen(false)}
-                onViewProfile={() => {
-                  if (clientId) onViewClientProfile(clientId);
-                }}
-                onEditClient={onEditClient}
-                onChangeClient={() => {
-                  setValue("client_id", "");
-                  setValue("property_id", "");
-                  setSelectedClientName(null);
-                  setSelectedPropertyText(null);
-                  setForceShowClientPropertySelects(true);
-                }}
-                onChangeProperty={() => {
-                  setValue("property_id", "");
-                  setSelectedPropertyText(null);
-                  setForceShowClientPropertySelects(true);
-                }}
-              />
+              <div className="flex w-full flex-col gap-2">
+                <ClientPropertyCard
+                  clientDisplayText={clientDisplayText}
+                  propertyDisplayText={propertyDisplayText}
+                  menuOpen={clientSettingsMenuOpen}
+                  onMenuToggle={() => setClientSettingsMenuOpen((prev) => !prev)}
+                  onMenuClose={() => setClientSettingsMenuOpen(false)}
+                  onViewProfile={() => {
+                    if (clientId) onViewClientProfile(clientId);
+                  }}
+                  onEditClient={onEditClient}
+                  onChangeClient={() => {
+                    setValue("client_id", "");
+                    setValue("property_id", "");
+                    setSelectedClientName(null);
+                    setSelectedPropertyText(null);
+                    setForceShowClientPropertySelects(true);
+                  }}
+                  onChangeProperty={() => {
+                    setValue("property_id", "");
+                    setSelectedPropertyText(null);
+                    setForceShowClientPropertySelects(true);
+                  }}
+                />
+                <ErrorMessage
+                  errors={errors}
+                  name="client_id"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-0" />
+                  )}
+                />
+                <ErrorMessage
+                  errors={errors}
+                  name="property_id"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-0" />
+                  )}
+                />
+              </div>
             ) : (
               <>
                 <div className="w-full md:flex-1">

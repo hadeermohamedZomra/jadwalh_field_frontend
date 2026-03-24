@@ -338,6 +338,8 @@ body[dir="ltr"] {
     align-items: center !important;
     width: 100% !important;
     padding: 0 12px !important;
+    /* Syncfusion theme hard-codes "Inter"; we only load Baloo — Arabic then falls back to system UI. Match app typography. */
+    font-family: var(--font-sans) !important;
   }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
@@ -352,6 +354,7 @@ body[dir="ltr"] {
     border: none !important;
     border-radius: 4px;
     background: #f9fafb !important;
+    font-family: var(--font-sans) !important;
     font-size: 14px !important;
     line-height: 20px !important;
     text-indent: 0 !important;
@@ -514,6 +517,12 @@ body[dir="ltr"] {
   .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
     background: #f9fafb !important;
     border-radius: 20px !important;
+  }
+
+  /* DDL popup is portaled to body; Syncfusion still sets Inter there — align list + empty state with app font */
+  .e-popup.e-ddl .e-dropdownbase .e-list-item,
+  .e-popup.e-ddl .e-dropdownbase.e-nodata {
+    font-family: var(--font-sans) !important;
   }
 
   /* Phone code dropdown: always show scrollbar in the country list */
