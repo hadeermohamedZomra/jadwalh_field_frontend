@@ -519,7 +519,7 @@ export interface Note {
   createdAt: string
   content: string
   images?: NoteImage[]
-  linkTo?: string[]
+  related_links?: string[]
 }
 
 /** Simplified contact shape returned by the view endpoint */

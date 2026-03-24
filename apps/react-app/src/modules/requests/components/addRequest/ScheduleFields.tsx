@@ -27,7 +27,7 @@ export function ScheduleFields({
 
   return (
     <div className="grid gap-4 w-full grid-cols-1 md:grid-cols-[minmax(200px,1fr)_minmax(200px,1fr)_auto]">
-      <div className="min-w-0">
+      <div className="min-w-0 flex flex-col gap-1">
         <Controller
           name="schedule_start_date"
           control={control}
@@ -41,8 +41,15 @@ export function ScheduleFields({
             />
           )}
         />
+        <ErrorMessage
+          errors={errors}
+          name="schedule_start_date"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-0" />
+          )}
+        />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex flex-col gap-1">
         <Controller
           name="schedule_start_time"
           control={control}
@@ -54,6 +61,13 @@ export function ScheduleFields({
               change={(value) => field.onChange(value)}
               disabled={scheduleLater}
             />
+          )}
+        />
+        <ErrorMessage
+          errors={errors}
+          name="schedule_start_time"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-0" />
           )}
         />
       </div>
@@ -71,7 +85,7 @@ export function ScheduleFields({
           )}
         />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex flex-col gap-1">
         <Controller
           name="schedule_end_date"
           control={control}
@@ -85,8 +99,15 @@ export function ScheduleFields({
             />
           )}
         />
+        <ErrorMessage
+          errors={errors}
+          name="schedule_end_date"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-0" />
+          )}
+        />
       </div>
-      <div className="min-w-0">
+      <div className="min-w-0 flex flex-col gap-1">
         <Controller
           name="schedule_end_time"
           control={control}
@@ -98,6 +119,13 @@ export function ScheduleFields({
               change={(value) => field.onChange(value)}
               disabled={scheduleAnytime}
             />
+          )}
+        />
+        <ErrorMessage
+          errors={errors}
+          name="schedule_end_time"
+          render={({ message }) => (
+            <FieldErrorMessage message={message} className="mt-0" />
           )}
         />
       </div>
