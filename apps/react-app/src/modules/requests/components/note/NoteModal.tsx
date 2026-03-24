@@ -34,7 +34,8 @@ interface NoteFormValues {
 
 export interface NoteModalProps {
   isOpen: boolean;
-  editNote: Note | null;
+  /** Full `Note` from list views, or lightweight `RequestNote` on add/edit request. */
+  editNote: Note | RequestNote | null;
   onClose: () => void;
   onSave: (
     data: NoteFormData,

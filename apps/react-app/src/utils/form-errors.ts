@@ -74,6 +74,70 @@ export function setFormErrorsFromBackend<TFieldValues extends FieldValues>({
   return hasAppliedError
 }
 
+export interface SetFormErrorsFromBackendDetailedParams<TFieldValues extends FieldValues>
+  extends SetFormErrorsFromBackendParams<TFieldValues> {
+  /** Map dotted / indexed API keys (e.g. user_ids.0) to a form path. */
+  fieldKeyResolver?: (apiKey: string) => Path<TFieldValues> | undefined
+  /** Skip these keys entirely (no setError, not counted as unmapped). Caller handles them. */
+  ignoreKeyPredicate?: (apiKey: string) => boolean
+}
+
+/**
+ * Like setFormErrorsFromBackend but returns messages for API keys that were not
+ * applied to the form (skipped or unknown), so callers can toast them.
+ */
+export function setFormErrorsFromBackendDetailed<TFieldValues extends FieldValues>({
+  error,
+  setError,
+  keyPrefixesToStrip = [],
+  fieldMap = {},
+  skipUnmappedFields = false,
+  fieldKeyResolver,
+  ignoreKeyPredicate,
+}: SetFormErrorsFromBackendDetailedParams<TFieldValues>): {
+  applied: boolean
+  unmappedMessages: string[]
+} {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') {
+    return { applied: false, unmappedMessages: [] }
+  }
+
+  let hasAppliedError = false
+  const unmappedMessages: string[] = []
+
+  Object.entries(apiErrors).forEach(([field, value]) => {
+    if (ignoreKeyPredicate?.(field)) return
+
+    const message = getFirstErrorMessage(value)
+    if (!message) return
+
+    const normalizedField = normalizeFieldKey(field, keyPrefixesToStrip)
+    const resolvedPath =
+      fieldKeyResolver?.(field) ??
+      fieldKeyResolver?.(normalizedField) ??
+      fieldMap[field] ??
+      fieldMap[normalizedField]
+
+    if (resolvedPath !== undefined) {
+      setError(resolvedPath, { type: 'server', message })
+      hasAppliedError = true
+      return
+    }
+
+    if (skipUnmappedFields) {
+      unmappedMessages.push(message)
+      return
+    }
+
+    setError(normalizedField as Path<TFieldValues>, { type: 'server', message })
+    hasAppliedError = true
+  })
+
+  return { applied: hasAppliedError, unmappedMessages }
+}
+
 /**
  * Extracts a non-field backend message for toast/fallback scenarios.
  */
@@ -123,6 +187,81 @@ export function extractContactErrorsFromBackend(error: unknown): Map<
  */
 export function isContactErrorKey(field: string): boolean {
   return CONTACT_ERROR_KEY_REGEX.test(field)
+}
+
+const PRODUCTS_ERROR_KEY_REGEX = /^products\.(\d+)\./
+
+/** First product index mentioned in Laravel-style `products.N.field` validation keys. */
+export function getFirstProductErrorIndex(
+  error: unknown,
+): number | null {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') return null
+  for (const field of Object.keys(apiErrors)) {
+    const m = field.match(PRODUCTS_ERROR_KEY_REGEX)
+    if (m) return parseInt(m[1], 10)
+  }
+  return null
+}
+
+/** Strip `products.{index}.` prefix so a modal can map errors to its fields. */
+export function extractProductIndexFieldErrors(
+  error: unknown,
+  index: number,
+): Record<string, string | string[]> | undefined {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') return undefined
+  const prefix = `products.${index}.`
+  const out: Record<string, string | string[]> = {}
+  Object.entries(apiErrors).forEach(([k, v]) => {
+    if (!k.startsWith(prefix)) return
+    const sub = k.slice(prefix.length)
+    if (v === undefined) return
+    out[sub] = v as string | string[]
+  })
+  return Object.keys(out).length ? out : undefined
+}
+
+/** Synthetic error object for passing flattened product field errors into a child form. */
+export function wrapFieldErrorsAsAxiosShape(
+  errors: Record<string, string | string[]>,
+): { response: { data: { errors: Record<string, string | string[]> } } } {
+  return { response: { data: { errors } } }
+}
+
+const NOTES_ERROR_KEY_REGEX = /^notes\.(\d+)\./
+
+/** First note index in Laravel-style `notes.N.field` validation keys. */
+export function getFirstNoteErrorIndex(error: unknown): number | null {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') return null
+  for (const field of Object.keys(apiErrors)) {
+    const m = field.match(NOTES_ERROR_KEY_REGEX)
+    if (m) return parseInt(m[1], 10)
+  }
+  return null
+}
+
+/** Strip `notes.{index}.` prefix for the note modal (details → content mapping there). */
+export function extractNoteIndexFieldErrors(
+  error: unknown,
+  index: number,
+): Record<string, string | string[]> | undefined {
+  const e = error as BackendErrorResponse
+  const apiErrors = e?.response?.data?.errors
+  if (!apiErrors || typeof apiErrors !== 'object') return undefined
+  const prefix = `notes.${index}.`
+  const out: Record<string, string | string[]> = {}
+  Object.entries(apiErrors).forEach(([k, v]) => {
+    if (!k.startsWith(prefix)) return
+    const sub = k.slice(prefix.length)
+    if (v === undefined) return
+    out[sub] = v as string | string[]
+  })
+  return Object.keys(out).length ? out : undefined
 }
 
 /** Matches address.0.street, addresses.0.city, etc. */

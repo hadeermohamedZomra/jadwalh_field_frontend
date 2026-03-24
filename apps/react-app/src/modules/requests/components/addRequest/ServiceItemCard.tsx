@@ -5,6 +5,8 @@ import type { ProductServiceItem } from "../types";
 
 export interface ServiceItemCardProps {
   item: ProductServiceItem;
+  /** Resolved title for the card (e.g. catalog name when item.title is empty). */
+  headline?: string;
   formatCurrency: (value: number) => string;
   onEdit: () => void;
   onDelete: () => void;
@@ -12,18 +14,21 @@ export interface ServiceItemCardProps {
 
 export function ServiceItemCard({
   item,
+  headline,
   formatCurrency,
   onEdit,
   onDelete,
 }: ServiceItemCardProps) {
   const { formatMessage } = useIntl();
   const attachmentCount = item.attachments?.length ?? 0;
+  const titleLine = headline?.trim() || item.title?.trim() || "";
 
   return (
     <div className="flex items-start justify-between gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
       <div className="min-w-0 flex-1">
         <div className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]">
-          {item.title}
+          {titleLine ||
+            formatMessage({ id: "addRequest.addServiceProduct.unnamedLine" })}
         </div>
         <p className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[var(--color-text-secondary)]">
           {item.description}

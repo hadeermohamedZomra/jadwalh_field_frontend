@@ -14,6 +14,10 @@ export interface ProductServiceSectionProps {
   isAddServiceModalOpen: boolean;
   setIsAddServiceModalOpen: (v: boolean) => void;
   formatCurrency?: (value: number) => string;
+  /** Called before opening the add/edit product modal from UI (not when parent opens after API error). */
+  onBeforeOpenAddModal?: () => void;
+  /** Card title when stored title is empty (e.g. resolve name from catalog by productId). */
+  getServiceLineHeadline?: (item: ProductServiceItem) => string;
 }
 
 export function ProductServiceSection({
@@ -25,6 +29,8 @@ export function ProductServiceSection({
   isAddServiceModalOpen,
   setIsAddServiceModalOpen,
   formatCurrency = defaultFormatCurrency,
+  onBeforeOpenAddModal,
+  getServiceLineHeadline,
 }: ProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -53,7 +59,10 @@ export function ProductServiceSection({
           <SyncfusionButton
             type="button"
             variant="primary"
-            onClick={() => setIsAddServiceModalOpen(true)}
+            onClick={() => {
+              onBeforeOpenAddModal?.();
+              setIsAddServiceModalOpen(true);
+            }}
           >
             <span className="flex items-center gap-2">
               <span>+</span>
@@ -68,8 +77,10 @@ export function ProductServiceSection({
               <ServiceItemCard
                 key={item.id}
                 item={item}
+                headline={getServiceLineHeadline?.(item)}
                 formatCurrency={formatCurrency}
                 onEdit={() => {
+                  onBeforeOpenAddModal?.();
                   setEditingServiceItem(item);
                   setIsAddServiceModalOpen(true);
                 }}
@@ -82,6 +93,7 @@ export function ProductServiceSection({
               type="button"
               variant="outline"
               onClick={() => {
+                onBeforeOpenAddModal?.();
                 setEditingServiceItem(null);
                 setIsAddServiceModalOpen(true);
               }}

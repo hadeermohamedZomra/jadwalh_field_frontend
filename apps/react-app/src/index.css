@@ -319,6 +319,28 @@ body[dir="ltr"] {
     height: 28px !important;
   }
 
+  /* Add Service / Product pricing row: 30px + #F9FAFB (match modal inputs); hide Qty spinners */
+  .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group {
+    min-height: 30px !important;
+    height: 30px !important;
+    background: #f9fafb !important;
+  }
+  .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group .e-input {
+    min-height: 28px !important;
+    height: 28px !important;
+    line-height: 28px !important;
+    background: #f9fafb !important;
+  }
+  .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-outer-spin-button,
+  .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .add-service-product-modal .add-service-pricing-grid input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
   .add-member-form .syncfusion-input-wrapper .e-input-group,
   .add-member-form .syncfusion-select-wrapper .e-input-group {
     height: 38px !important;
@@ -338,6 +360,8 @@ body[dir="ltr"] {
     align-items: center !important;
     width: 100% !important;
     padding: 0 12px !important;
+    /* Syncfusion theme hard-codes "Inter"; we only load Baloo — Arabic then falls back to system UI. Match app typography. */
+    font-family: var(--font-sans) !important;
   }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
@@ -352,6 +376,7 @@ body[dir="ltr"] {
     border: none !important;
     border-radius: 4px;
     background: #f9fafb !important;
+    font-family: var(--font-sans) !important;
     font-size: 14px !important;
     line-height: 20px !important;
     text-indent: 0 !important;
@@ -514,6 +539,12 @@ body[dir="ltr"] {
   .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
     background: #f9fafb !important;
     border-radius: 20px !important;
+  }
+
+  /* DDL popup is portaled to body; Syncfusion still sets Inter there — align list + empty state with app font */
+  .e-popup.e-ddl .e-dropdownbase .e-list-item,
+  .e-popup.e-ddl .e-dropdownbase.e-nodata {
+    font-family: var(--font-sans) !important;
   }
 
   /* Phone code dropdown: always show scrollbar in the country list */

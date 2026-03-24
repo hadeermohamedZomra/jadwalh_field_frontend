@@ -50,7 +50,7 @@ function mockItem(id: number) {
 }
 
 function addProductsServicesMocks(page: import('@playwright/test').Page) {
-  page.route('**/client/products-and-services', (route) => {
+  page.route('**/member/products-and-services', (route) => {
     if (route.request().method() === 'GET') {
       return route.fulfill({
         status: 200,
@@ -65,7 +65,7 @@ function addProductsServicesMocks(page: import('@playwright/test').Page) {
     }
     return route.continue()
   })
-  page.route('**/client/products-and-services/*', (route) => {
+  page.route('**/member/products-and-services/*', (route) => {
     const url = route.request().url()
     const id = parseInt(url.split('/').filter(Boolean).pop() ?? '0', 10)
     if (route.request().method() === 'GET') {
@@ -323,7 +323,7 @@ test.describe('Products & Services – Edit and Delete', () => {
     authenticatedPage: page,
   }) => {
     const deletedIds: number[] = []
-    await page.route('**/client/products-and-services', async (route) => {
+    await page.route('**/member/products-and-services', async (route) => {
       if (route.request().method() === 'GET') {
         const remaining = MOCK_LIST.filter((i) => !deletedIds.includes(i.id))
         return route.fulfill({
@@ -333,7 +333,7 @@ test.describe('Products & Services – Edit and Delete', () => {
       }
       return route.continue()
     })
-    await page.route('**/client/products-and-services/*', async (route) => {
+    await page.route('**/member/products-and-services/*', async (route) => {
       const url = route.request().url()
       const id = parseInt(url.split('/').filter(Boolean).pop() ?? '0', 10)
       if (route.request().method() === 'DELETE') {
