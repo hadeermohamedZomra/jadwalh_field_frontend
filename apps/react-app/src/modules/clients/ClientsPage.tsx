@@ -275,7 +275,7 @@ export function ClientsPage() {
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-[18px] font-semibold text-foreground">
           {intl.formatMessage({ id: "clients.title" })}
         </h1>
         {hasStore && (
