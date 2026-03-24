@@ -283,7 +283,7 @@ export function ClientsPage() {
             onClick={handleNewClient}
             cssClass="e-primary"
             style={{
-              backgroundColor: "#000000",
+              backgroundColor: "#060606",
               color: "white",
               borderRadius: "8px",
               padding: "0px 16px",
@@ -299,7 +299,7 @@ export function ClientsPage() {
               boxShadow: "none",
             }}
           >
-            <FiPlus size={16} />
+            <FiPlus size={18} />
             {intl.formatMessage({ id: "clients.newClient" })}
           </ButtonComponent>
         )}

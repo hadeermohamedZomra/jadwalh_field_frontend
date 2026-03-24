@@ -54,7 +54,7 @@ export function FilterSearchInput({
           onChange(v)
         }}
         placeholder={placeholder}
-        className="w-full h-[30px] bg-background border border-border rounded-lg shadow-sm pl-3 pr-9 text-sm text-gray-700 placeholder:text-gray-400 outline-none focus:border-border-focus transition-colors"
+        className="w-full h-[30px] bg-background border border-border rounded-lg shadow-sm pl-3 pr-9 text-sm text-label placeholder:text-gray-400 outline-none focus:border-border-focus transition-colors"
       />
       {showClear ? (
         <button

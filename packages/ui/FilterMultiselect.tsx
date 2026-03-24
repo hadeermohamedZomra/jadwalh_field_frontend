@@ -69,7 +69,7 @@ export function FilterMultiselect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-full min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
+        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-full min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-label whitespace-nowrap hover:border-gray-400 transition-colors"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -113,7 +113,7 @@ export function FilterMultiselect({
                     </svg>
                   )}
                 </span>
-                <span className={isSelected ? 'font-medium text-gray-900' : 'text-gray-700'}>
+                <span className={isSelected ? 'font-medium text-gray-900' : 'text-label'}>
                   {option.label}
                 </span>
               </li>
