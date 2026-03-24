@@ -83,7 +83,7 @@ function parseStatus(apiStatus?: string): {
 } {
   const normalized = (apiStatus ?? "").toLowerCase();
   if (normalized.includes("pending")) {
-    return { status: "pending", statusKey: 1, statusLabel: "Pending" };
+    return { status: "pending", statusKey: 1, statusLabel: "Pending"  };
   }
   if (normalized.includes("progress") || normalized.includes("in progress")) {
     return { status: "active", statusKey: 2, statusLabel: "In Progress" };
@@ -109,7 +109,9 @@ function buildLocation(
 }
 
 function mapApiToRequest(item: ServiceRequestApi): Request {
-  const { status, statusKey, statusLabel } = parseStatus(item.status);
+  const { status, statusKey, statusLabel } = parseStatus(
+    String(item.status_value),
+  );
   const addr = item.address;
   return {
     id: String(item.id),
@@ -123,6 +125,7 @@ function mapApiToRequest(item: ServiceRequestApi): Request {
     city: addr?.city,
     province: addr?.province,
     status,
+    statusValue: item.status_value,
     statusKey,
     statusLabel,
     createdAt: item.created_at ?? "",
@@ -287,7 +290,10 @@ function mapApiToRequestDetail(
               .trim();
             return {
               id: String(uid.id),
-              name: fromParts || uid.name?.trim() || `Team Member ${uid.first_name} ${uid.last_name}`,
+              name:
+                fromParts ||
+                uid.name?.trim() ||
+                `Team Member ${uid.first_name} ${uid.last_name}`,
               imageUrl: uid.image_url ?? undefined,
             };
           }),
@@ -322,6 +328,7 @@ function mapApiToRequestDetail(
     province: addr?.province,
     status,
     statusKey,
+    statusValue: String(item.status_value),
     statusLabel,
     createdAt: item.created_at,
     requestNumber: item.request_id,

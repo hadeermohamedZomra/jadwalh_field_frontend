@@ -37,6 +37,7 @@ export interface ServiceRequestClientApi {
 export interface ServiceRequestApi {
   id: number;
   status: string;
+  status_value: string;
   request_name: string;
   created_at: string;
   address?: ServiceRequestAddressApi;
