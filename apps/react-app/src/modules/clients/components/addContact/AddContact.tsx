@@ -440,38 +440,38 @@ render={({ field }) => (
                   name="outstanding_quote_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.outstandingQuote",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
                 <Controller
                   name="overdue_invoice_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.overdueInvoice",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
               </div>
@@ -495,38 +495,38 @@ render={({ field }) => (
                   name="upcoming_assessment_or_visit_reminders"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.assessmentReminders",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
                 <Controller
                   name="job_closure_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.jobClosure",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
               </div>

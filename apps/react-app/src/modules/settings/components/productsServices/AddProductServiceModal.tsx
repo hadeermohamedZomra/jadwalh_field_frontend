@@ -588,7 +588,7 @@ export function AddProductServiceModal({
 
               {/* Online Booking Toggle */}
               <div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex touch-manipulation items-center gap-3">
                       <Controller
                           name="is_online_booking_enabled"
                           control={control}
@@ -596,12 +596,7 @@ export function AddProductServiceModal({
                               <SwitchComponent
                                   id="ps-online-booking"
                                   checked={field.value}
-                                  change={(e: any) => {
-                                      const checked = !!(
-                                          e?.target?.checked ?? e?.checked
-                                      );
-                                      field.onChange(checked);
-                                  }}
+                                  change={() => field.onChange(!field.value)}
                               />
                           )}
                       />

@@ -130,6 +130,27 @@ export function BusinessHoursTab() {
     }))
   }
 
+  const toggleDayOpen = (dayKey: (typeof DAY_KEYS)[number]) => {
+    setDayTimeErrors((prev) => {
+      const next = new Set(prev)
+      next.delete(dayKey)
+      return next
+    })
+    setModalBusinessHours((prev) => {
+      const day = prev[dayKey]
+      const opening = day.is_open !== 1
+      return {
+        ...prev,
+        [dayKey]: {
+          ...day,
+          is_open: opening ? 1 : 0,
+          start: opening ? day.start ?? '09:00' : null,
+          end: opening ? day.end ?? '22:00' : null,
+        },
+      }
+    })
+  }
+
   useEffect(() => {
     if (dayTimeErrors.size > 0) {
       document
@@ -358,17 +379,10 @@ export function BusinessHoursTab() {
                 return (
                   <div key={dayKey} className="flex flex-col gap-1">
                     <div className="flex flex-col md:flex-row  items-start md:items-center gap-4 ">
-                      <div className="flex  items-start md:items-center gap-4  w-[152px] min-w-[152px] max-w-[152px]">
+                      <div className="flex touch-manipulation items-start md:items-center gap-4  w-[152px] min-w-[152px] max-w-[152px]">
                         <SwitchComponent
                           id={`switch-${dayKey}`}
-                          change={(e: any) => {
-                            const checked = !!(e?.target?.checked ?? e?.checked)
-                            updateDay(dayKey, {
-                              is_open: checked ? 1 : 0,
-                              start: checked ? day.start ?? '09:00' : null,
-                              end: checked ? day.end ?? '22:00' : null,
-                            })
-                          }}
+                          change={() => toggleDayOpen(dayKey)}
                           checked={day.is_open === 1}
                         />
                         <label htmlFor={`switch-${dayKey}`} className="text-sm text-[#374151] w-[60px]">
