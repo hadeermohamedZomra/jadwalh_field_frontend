@@ -15,7 +15,6 @@ import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { useCountries } from "@/services/auth-service";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
-import { useMediaQuery } from "usehooks-ts";
 import type { Contact } from "@/services/types";
 
 export interface AddContactModalProps {
@@ -45,7 +44,6 @@ export function AddContactModal({
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
-  const isMobile = useMediaQuery("(max-width: 768px)");
   const { data: countriesList } = useCountries();
   const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
   const titleOptions =
@@ -163,7 +161,7 @@ export function AddContactModal({
           className="add-contact-modal-form flex flex-col gap-4"
           onSubmit={handleSave}
         >
-          <div className="flex w-full flex-col gap-2 md:flex-row">
+          <div className="flex w-full min-w-0 flex-col gap-2 min-[551px]:flex-row min-[551px]:items-start">
             <Controller
               name="title"
               control={control}
@@ -174,9 +172,7 @@ export function AddContactModal({
                     : formatMessage({ id: "validation.select" }),
               }}
               render={({ field }) => (
-                <div
-                  className={`flex flex-col gap-1 ${!isMobile ? "max-w-[117px] w-[117px] shrink-0" : "w-full"}`}
-                >
+                <div className="flex w-full flex-col gap-1 min-[551px]:w-[117px] min-[551px]:min-w-[117px] min-[551px]:max-w-[117px] min-[551px]:shrink-0">
                   <SyncfusionSelect
                     key={titleOptions.find((o) => o.value === field.value)?.value ?? field.value}
                     label={formatMessage({
@@ -206,7 +202,7 @@ export function AddContactModal({
                 </div>
               )}
             />
-            <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-2">
+            <div className="flex min-w-0 w-full flex-1 flex-row gap-2">
               <Controller
                 name="first_name"
                 control={control}

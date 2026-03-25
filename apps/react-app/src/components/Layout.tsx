@@ -86,7 +86,7 @@ function LayoutInner() {
             }`}
           >
             <main
-              className={`flex-1 p-6 bg-[#EEEEEE] overflow-y-auto h-[calc(100vh-4rem)] thin-scrollbar ${
+              className={`flex min-h-0 flex-1 flex-col items-stretch p-6 bg-[#EEEEEE] overflow-y-auto h-[calc(100vh-4rem)] thin-scrollbar ${
                 !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"
               }`}
             >

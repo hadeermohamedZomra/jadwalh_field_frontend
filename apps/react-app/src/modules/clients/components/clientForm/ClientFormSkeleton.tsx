@@ -108,14 +108,14 @@ export function ClientFormSkeleton() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile
     ? "w-full"
-    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]";
+    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0";
   const headerWidth = isMobile
     ? "w-full"
     : "w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]";
 
   return (
     <div
-      className={`min-h-screen bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
+      className={`bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
       aria-busy="true"
       aria-label="Loading form"
     >
@@ -137,7 +137,7 @@ export function ClientFormSkeleton() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-5 pb-10">
+        <div className="flex w-full max-w-full flex-col items-center gap-5 pb-10">
           {/* Primary contact card: primary fields + Communication + nested Additional contacts */}
           <SectionCardSkeleton className={containerWidth}>
             <div className="flex w-full flex-col items-start gap-2 md:flex-row">

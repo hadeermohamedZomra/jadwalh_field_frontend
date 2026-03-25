@@ -505,7 +505,7 @@ export function ClientForm() {
     editClientMutation.isPending;
   const containerWidth = isMobile
     ? "w-full"
-    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]";
+    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0";
 
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
@@ -515,6 +515,7 @@ export function ClientForm() {
     <FormProvider {...methods}>
       <form
         id="client-form"
+        className="w-full shrink-0"
         onSubmit={handleSubmit(
           (data) => onSubmit(data, false),
           scrollToFirstError,
@@ -522,9 +523,9 @@ export function ClientForm() {
         autoComplete="off"
       >
         <div
-          className={`min-h-screen bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+          className={`bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
         >
-          <div className="w-full flex flex-col items-center">
+          <div className="flex w-full max-w-full flex-col items-center">
             <ClientFormHeader
               isEditMode={isEditMode}
               isMobile={isMobile}
@@ -544,9 +545,9 @@ export function ClientForm() {
               }
             />
 
-            <div className="flex flex-col gap-5 pb-10">
+            <div className="flex w-full max-w-full flex-col items-center gap-5 pb-4">
               <div
-                className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
+                className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
               >
                 <PrimaryContactSection>
                   <CommunicationSection

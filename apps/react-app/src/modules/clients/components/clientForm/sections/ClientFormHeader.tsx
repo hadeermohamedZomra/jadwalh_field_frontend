@@ -23,25 +23,31 @@ export function ClientFormHeader({
   const isRTL = locale === "ar";
 
   // Layout main has p-6 (24px). -mt-2 compensates so header top is 16px from main top; mb-7 = 28px to form.
+  // Below md: stack title and actions so the title is not squeezed between fixed-width buttons.
   return (
     <div className="w-full flex items-center justify-center -mt-2 mb-7">
       <div
-        className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]"}`}
+        className={`flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2 ${
+          isMobile ? "w-full" : "w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]"
+        }`}
       >
-        <div className="flex gap-2 items-center cursor-pointer" onClick={onBack}>
+        <div
+          className="flex min-w-0 w-full cursor-pointer items-center gap-2 md:w-auto md:flex-1 md:overflow-hidden"
+          onClick={onBack}
+        >
           {isRTL ? (
             <HiMiniArrowRight className="h-[20px] w-[20px] shrink-0" />
           ) : (
             <HiMiniArrowLeft className="h-[20px] w-[20px] shrink-0" />
           )}
-          <p className="text-[18px] leading-[28px] text-[#111827] font-semibold">
+          <p className="text-[18px] font-semibold leading-[28px] text-[#111827] md:truncate">
             {formatMessage({
               id: isEditMode ? "editClient.title" : "addClient.title",
             })}
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 md:w-auto md:shrink-0 md:justify-end">
           {isEditMode ? (
             <>
               <SyncfusionButton
