@@ -45,7 +45,7 @@
   "requests.status": "Status",
   "requests.search": "Search…",
   "requests.createdAt": "Created",
-  "requests.lastActiveAt": "Last active at",
+  "requests.lastActiveAt": "Last activity",
   "requests.pending": "Pending",
   "requests.inProgress": "In Progress",
   "requests.totalRequests": "Total Requests",
