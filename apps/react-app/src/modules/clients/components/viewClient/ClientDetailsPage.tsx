@@ -56,8 +56,6 @@ export function ClientDetailsPage() {
   const queryClient = useQueryClient();
   const numericClientId = clientId ? Number(clientId) : null;
 
-  const hasShow = useHasPermission("clients.show");
-  const hasViewClient = useHasPermission("clients.viewClient");
   const hasUpdate = useHasPermission("clients.update");
   const hasContactsStore = useHasPermission("clients.contacts.store");
   const hasContactsUpdate = useHasPermission("clients.contacts.update");
@@ -67,8 +65,13 @@ export function ClientDetailsPage() {
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
 
-  const canViewClient = hasShow || hasViewClient;
-  if (!canViewClient && profileData && !isProfilePending) {
+  /** Use profile query permissions, not Redux — on a fresh tab Redux may be empty until Header syncs. */
+  const canViewClientFromProfile =
+    Array.isArray(profileData?.permissions) &&
+    (profileData.permissions.includes("clients.show") ||
+      profileData.permissions.includes("clients.viewClient"));
+
+  if (!isProfilePending && profileData && !canViewClientFromProfile) {
     return <Navigate to="/clients" replace />;
   }
 

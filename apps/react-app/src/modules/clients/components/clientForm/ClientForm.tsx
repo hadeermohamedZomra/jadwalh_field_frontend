@@ -210,7 +210,6 @@ export function ClientForm() {
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
 
   const { data: profileData, isPending: isProfilePending } = useGetProfileData();
-  const permissions = profileData?.permissions ?? [];
   const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
   const hasContactsStore = useHasPermission("clients.contacts.store");
   const hasContactsUpdate = useHasPermission("clients.contacts.update");
@@ -220,18 +219,6 @@ export function ClientForm() {
   const hasAddressesDestroy = useHasPermission("clients.addresses.destroy");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
   const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
-
-  const canAccessForm =
-    Array.isArray(permissions) &&
-    (isEditMode
-      ? permissions.includes("clients.update")
-      : permissions.includes("clients.store"));
-  if (isProfilePending || !profileData) {
-    return <ClientFormSkeleton />;
-  }
-  if (!canAccessForm) {
-    return <Navigate to="/clients" replace />;
-  }
 
   const { data: clientData, isLoading: isClientLoading } = useGetClient(
     isEditMode ? parsedClientId : null,
@@ -333,6 +320,21 @@ export function ClientForm() {
   );
 
   const hasUnsavedChanges = isDirty || contactsDirty || addressesDirty;
+
+  /** Gate after all hooks: use profile.permissions from the query (not `?? []`), and avoid full reload wiping Redux mid-check. */
+  if (
+    isProfilePending ||
+    !profileData ||
+    !Array.isArray(profileData.permissions)
+  ) {
+    return <ClientFormSkeleton />;
+  }
+  const canAccessForm = isEditMode
+    ? profileData.permissions.includes("clients.update")
+    : profileData.permissions.includes("clients.store");
+  if (!canAccessForm) {
+    return <Navigate to="/clients" replace />;
+  }
 
   const scrollToFirstError = () => {
     setTimeout(() => {
