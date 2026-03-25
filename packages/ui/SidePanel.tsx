@@ -17,9 +17,9 @@ export function SidePanel({ title, addLabel, onAdd, children }: SidePanelProps) 
           <button
             type="button"
             onClick={onAdd}
-            className="flex items-center gap-1.5 px-3 h-[34px] w-[80px] justify-center text-xs font-medium text-foreground border-[0.5px] border-[#3C3C434A]/29 rounded-lg hover:bg-gray-100 transition-colors bg-white cursor-pointer shrink-0"
+            className="box-border flex h-[34px] w-[80px] min-h-[34px] min-w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-gray-100"
           >
-            <HiPlus className="w-4 h-4" />
+            <HiPlus className="h-[16px] w-[16px] shrink-0" aria-hidden />
             {addLabel}
           </button>
         )}

@@ -504,7 +504,9 @@ export function ClientForm() {
     validateClientMutation.isPending ||
     addClientMutation.isPending ||
     editClientMutation.isPending;
-  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+  const containerWidth = isMobile
+    ? "w-full"
+    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]";
 
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
@@ -545,54 +547,48 @@ export function ClientForm() {
 
             <div className="flex flex-col gap-5 pb-10">
               <div
-                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+                className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
               >
-                <PrimaryContactSection />
-              </div>
-
-              <div
-                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-              >
-                <CommunicationSection
-                  leadSources={leadSources}
-                  onOpenCommunicationSettings={() =>
-                    setIsCommunicationSettingsOpen(true)
-                  }
-                  onOpenCreateLeadSource={
-                    hasLeadSourceStore
-                      ? () => setIsCreateLeadSourceOpen(true)
-                      : undefined
-                  }
-                  showLeadSource={hasLeadSourceIndex}
-                />
-              </div>
-
-              {(hasContactsStore ||
-                hasContactsUpdate ||
-                hasContactsDestroy) && (
-                <div className={containerWidth}>
-                  <AdditionalContactsSection
-                    contacts={contacts}
-                    {...(hasContactsStore && {
-                      onAdd: () => {
-                        setEditingContact(null);
-                        setIsAddContactModalOpen(true);
-                      },
-                    })}
-                    {...(hasContactsUpdate && {
-                      onEdit: (contact: ClientContact) => {
-                        setEditingContact(contact);
-                        setIsAddContactModalOpen(true);
-                      },
-                    })}
-                    {...(hasContactsDestroy && {
-                      onDelete: (contact: ClientContact) =>
-                        setDeleteTarget({ type: "contact", item: contact }),
-                    })}
-                    contactErrors={contactErrors}
+                <PrimaryContactSection>
+                  <CommunicationSection
+                    embedded
+                    leadSources={leadSources}
+                    onOpenCommunicationSettings={() =>
+                      setIsCommunicationSettingsOpen(true)
+                    }
+                    onOpenCreateLeadSource={
+                      hasLeadSourceStore
+                        ? () => setIsCreateLeadSourceOpen(true)
+                        : undefined
+                    }
+                    showLeadSource={hasLeadSourceIndex}
                   />
-                </div>
-              )}
+                  {(hasContactsStore ||
+                    hasContactsUpdate ||
+                    hasContactsDestroy) && (
+                    <AdditionalContactsSection
+                      contacts={contacts}
+                      {...(hasContactsStore && {
+                        onAdd: () => {
+                          setEditingContact(null);
+                          setIsAddContactModalOpen(true);
+                        },
+                      })}
+                      {...(hasContactsUpdate && {
+                        onEdit: (contact: ClientContact) => {
+                          setEditingContact(contact);
+                          setIsAddContactModalOpen(true);
+                        },
+                      })}
+                      {...(hasContactsDestroy && {
+                        onDelete: (contact: ClientContact) =>
+                          setDeleteTarget({ type: "contact", item: contact }),
+                      })}
+                      contactErrors={contactErrors}
+                    />
+                  )}
+                </PrimaryContactSection>
+              </div>
 
               {(hasAddressesStore ||
                 hasAddressesUpdate ||

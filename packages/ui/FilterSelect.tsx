@@ -46,7 +46,7 @@ export function FilterSelect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 h-[30px] bg-background border border-border rounded-lg shadow-sm text-sm text-gray-700 whitespace-nowrap hover:border-gray-400 transition-colors"
+        className="inline-flex items-center gap-1.5 px-3 h-[30px] bg-background border border-border rounded-lg shadow-sm text-sm text-label whitespace-nowrap hover:border-gray-400 transition-colors"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -75,7 +75,7 @@ export function FilterSelect({
               className={`px-3 py-1.5 text-sm cursor-pointer select-none hover:bg-gray-50 ${
                 option.value === value
                   ? 'font-medium text-gray-900'
-                  : 'text-gray-700'
+                  : 'text-label'
               }`}
             >
               {option.label}

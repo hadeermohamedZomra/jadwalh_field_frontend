@@ -238,7 +238,7 @@ export function RequestsPage() {
               onClick={handleNewRequest}
               cssClass="e-primary"
               style={{
-                backgroundColor: "#000000",
+                backgroundColor: "#060606",
                 color: "white",
                 borderRadius: "8px",
                 padding: "8px 16px",
@@ -252,7 +252,7 @@ export function RequestsPage() {
                 boxShadow: "none",
               }}
             >
-              <FiPlus size={16} />
+              <FiPlus size={18} />
               {intl.formatMessage({ id: "requests.newRequest" })}
             </ButtonComponent>
           )}
@@ -265,7 +265,7 @@ export function RequestsPage() {
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <h1 className="text-2xl font-bold text-gray-900">
+        <h1 className="text-[18px] font-semibold text-foreground">
           {intl.formatMessage({ id: "requests.title" })}
         </h1>
         {hasStore && (
@@ -273,7 +273,7 @@ export function RequestsPage() {
             onClick={handleNewRequest}
             cssClass="e-primary"
             style={{
-              backgroundColor: "#000000",
+              backgroundColor: "#060606",
               color: "white",
               borderRadius: "8px",
               padding: "8px 16px",
@@ -287,7 +287,7 @@ export function RequestsPage() {
               boxShadow: "none",
             }}
           >
-            <FiPlus size={16} />
+            <FiPlus size={18} />
             {intl.formatMessage({ id: "requests.newRequest" })}
           </ButtonComponent>
         )}

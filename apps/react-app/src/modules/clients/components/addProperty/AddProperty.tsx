@@ -137,7 +137,7 @@ export function AddPropertyModal({
           ? "clients.addProperty.editTitle"
           : "clients.addProperty.addTitle",
       })}
-      maxWidth="640px"
+      maxWidth="548px"
       buttons={[
         {
           click: onClose,
@@ -154,7 +154,10 @@ export function AddPropertyModal({
         },
       ]}
     >
-      <form className="flex flex-col gap-5" onSubmit={handleSave}>
+      <form
+        className="add-property-modal-form flex flex-col gap-5"
+        onSubmit={handleSave}
+      >
         <Controller
           name="title"
           control={control}
@@ -227,7 +230,16 @@ export function AddPropertyModal({
             />
             <button
               type="button"
-              className="h-[38px] w-[67px] !text-center mt-5.5 rounded-lg border border-[#D1D5DB] text-sm font-medium text-[#374151] bg-[#F9FAFB] hover:bg-[#F9FAFB]"
+              className="flex shrink-0 items-center justify-center rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] text-sm font-medium text-[#374151] hover:bg-[#F9FAFB] sm:self-end"
+              style={{
+                width: "67px",
+                height: "38px",
+                minWidth: "67px",
+                minHeight: "38px",
+                maxWidth: "67px",
+                maxHeight: "38px",
+                boxSizing: "border-box",
+              }}
               onClick={handleCheckShortAddress}
               disabled={isCheckingAddress}
             >

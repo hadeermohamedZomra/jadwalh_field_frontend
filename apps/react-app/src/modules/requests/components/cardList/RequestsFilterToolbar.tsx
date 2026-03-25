@@ -42,9 +42,13 @@ export function RequestsFilterToolbar({
     <div
       className={`flex flex-wrap items-center justify-between gap-4 ${className}`}
     >
-      <h2 className="text-sm font-medium text-gray-700">
-        {intl.formatMessage({ id: "requests.allRequests" })}{" "}
-        <span className="text-gray-500">({totalCount})</span>
+      <h2 className="text-[18px] text-foreground">
+        <span className="font-semibold">
+          {intl.formatMessage({ id: "requests.allRequests" })}
+        </span>{" "}
+        <span className="text-[12px] font-normal text-muted">
+          ({totalCount})
+        </span>
       </h2>
 
       <div className="flex flex-wrap items-center gap-3">

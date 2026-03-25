@@ -82,6 +82,14 @@ function parseStatus(apiStatus?: string): {
   statusLabel: string;
 } {
   const normalized = (apiStatus ?? "").toLowerCase();
+  if (normalized.includes("archiv")) {
+    return {
+      status: "archived",
+      /** Distinct from pending (1), in progress (2), completed (3) for list filters/stats. */
+      statusKey: 4,
+      statusLabel: apiStatus?.trim() || "Archived",
+    };
+  }
   if (normalized.includes("pending")) {
     return { status: "pending", statusKey: 1, statusLabel: "Pending"  };
   }

@@ -25,8 +25,8 @@ function FilterToolbarSkeleton() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-4" aria-hidden>
       <div className="flex items-center gap-1">
-        <div className="h-4 w-24 bg-gray-200 rounded animate-pulse" />
-        <div className="h-4 w-8 bg-gray-200 rounded animate-pulse" />
+        <div className="h-[18px] w-24 bg-gray-200 rounded animate-pulse" />
+        <div className="h-3 w-10 bg-gray-200 rounded animate-pulse" />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <div className="h-[38px] w-[140px] bg-gray-200 rounded-lg animate-pulse" />

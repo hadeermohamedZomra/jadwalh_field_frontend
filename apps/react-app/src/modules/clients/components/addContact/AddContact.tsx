@@ -139,7 +139,7 @@ export function AddContactModal({
         isOpen={isOpen}
         onClose={onClose}
         title={formatMessage({ id: "clients.addContact.title" })}
-        maxWidth="560px"
+        maxWidth="548px"
         buttons={[
           {
             click: () => onClose(),
@@ -159,7 +159,10 @@ export function AddContactModal({
           },
         ]}
       >
-        <form className="flex flex-col gap-4" onSubmit={handleSave}>
+        <form
+          className="add-contact-modal-form flex flex-col gap-4"
+          onSubmit={handleSave}
+        >
           <div className="flex w-full flex-col gap-2 md:flex-row">
             <Controller
               name="title"
@@ -172,7 +175,7 @@ export function AddContactModal({
               }}
               render={({ field }) => (
                 <div
-                  className={`flex flex-col gap-1 ${!isMobile ? "w-[117px]" : "w-full"}`}
+                  className={`flex flex-col gap-1 ${!isMobile ? "max-w-[117px] w-[117px] shrink-0" : "w-full"}`}
                 >
                   <SyncfusionSelect
                     key={titleOptions.find((o) => o.value === field.value)?.value ?? field.value}
@@ -434,14 +437,14 @@ render={({ field }) => (
                 id: "clients.addContact.communicationSettings",
               })}
             </h3>
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+            <div className="w-[516px] max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4">
               <div className="flex flex-col gap-4">
                 <Controller
                   name="outstanding_quote_follow_ups"
                   control={control}
                   render={({ field }) => (
                     <label className="flex items-center justify-between gap-3">
-                      <span className="text-sm text-[#374151]">
+                      <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.outstandingQuote",
                         })}
@@ -460,7 +463,7 @@ render={({ field }) => (
                   control={control}
                   render={({ field }) => (
                     <label className="flex items-center justify-between gap-3">
-                      <span className="text-sm text-[#374151]">
+                      <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.overdueInvoice",
                         })}
@@ -489,14 +492,14 @@ render={({ field }) => (
                 {formatMessage({ id: "clients.addContact.configure" })}
               </button>
             </div>
-            <div className="rounded-xl border border-[#E5E7EB] bg-white p-4">
+            <div className="w-[516px] max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4">
               <div className="flex flex-col gap-4">
                 <Controller
                   name="upcoming_assessment_or_visit_reminders"
                   control={control}
                   render={({ field }) => (
                     <label className="flex items-center justify-between gap-3">
-                      <span className="text-sm text-[#374151]">
+                      <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.assessmentReminders",
                         })}
@@ -515,7 +518,7 @@ render={({ field }) => (
                   control={control}
                   render={({ field }) => (
                     <label className="flex items-center justify-between gap-3">
-                      <span className="text-sm text-[#374151]">
+                      <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.jobClosure",
                         })}

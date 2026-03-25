@@ -1,7 +1,12 @@
 import { useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import { HiOutlineUser, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import {
+  HiOutlineUser,
+  HiOutlineEllipsisHorizontal,
+  HiOutlinePencilSquare,
+  HiOutlineXCircle,
+} from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import type { Note, NoteImage } from "./types";
@@ -62,7 +67,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
 
         {showActions && (
           <DropdownMenu
-            width={128}
+            width={148}
             trigger={
               <button
                 type="button"
@@ -78,18 +83,32 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                 {onEdit != null && (
                   <button
                     type="button"
-                    onClick={() => { onEdit(note); close(); }}
-                    className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                    onClick={() => {
+                      onEdit(note);
+                      close();
+                    }}
+                    className="flex w-full items-center justify-start gap-2 px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                   >
+                    <HiOutlinePencilSquare
+                      className="h-4 w-4 shrink-0 text-[#374151]"
+                      aria-hidden
+                    />
                     {intl.formatMessage({ id: "client.details.notes.edit" })}
                   </button>
                 )}
                 {onDelete != null && (
                   <button
                     type="button"
-                    onClick={() => { onDelete(note.id); close(); }}
-                    className="w-full text-start px-3 py-1.5 text-sm text-[#374151] bg-transparent border-none cursor-pointer"
+                    onClick={() => {
+                      onDelete(note.id);
+                      close();
+                    }}
+                    className="flex w-full items-center justify-start gap-2 px-3 py-1.5 text-sm text-[#374151] bg-transparent border-none cursor-pointer hover:bg-gray-50"
                   >
+                    <HiOutlineXCircle
+                      className="h-4 w-4 shrink-0 text-[#374151]"
+                      aria-hidden
+                    />
                     {intl.formatMessage({ id: "client.details.notes.delete" })}
                   </button>
                 )}
