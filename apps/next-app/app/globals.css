@@ -56,6 +56,8 @@ body {
 .e-popup,
 .e-popup *:not(.e-icons):not([class*="e-icon"]) {
   font-family: var(--font-inter) !important;
+}
+
 /* Primary buttons: black (Syncfusion e-primary) */
 .syncfusion-btn-wrapper .e-btn.e-primary {
   background-color: var(--color-primary) !important;

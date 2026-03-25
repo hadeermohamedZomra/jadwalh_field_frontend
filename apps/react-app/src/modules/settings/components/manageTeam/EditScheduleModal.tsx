@@ -41,6 +41,22 @@ export function EditScheduleModal({
         }));
     };
 
+    const toggleDayOpen = (dayKey: (typeof DAY_KEYS)[number]) => {
+        setLocalSchedule((prev) => {
+            const day = prev[dayKey];
+            const opening = day.is_open !== 1;
+            return {
+                ...prev,
+                [dayKey]: {
+                    ...day,
+                    is_open: opening ? 1 : 0,
+                    start: opening ? day.start ?? "09:00" : null,
+                    end: opening ? day.end ?? "17:00" : null,
+                },
+            };
+        });
+    };
+
     const timeToDate = (time: string | null) => {
         if (!time) return undefined;
         return dayjs(`1970-01-01T${time}`).toDate();
@@ -113,20 +129,10 @@ export function EditScheduleModal({
                             key={dayKey}
                             className="flex flex-row items-center justify-between w-full min-h-[64px]"
                         >
-                            <div className="flex items-center gap-4">
+                            <div className="flex touch-manipulation items-center gap-4">
                                 <SwitchComponent
                                     id={`schedule-switch-${dayKey}`}
-                                    onChange={(e: any) => {
-                                        updateDay(dayKey, {
-                                            is_open: e.target.checked ? 1 : 0,
-                                            start: e.target.checked
-                                                ? (day.start ?? "09:00")
-                                                : null,
-                                            end: e.target.checked
-                                                ? (day.end ?? "17:00")
-                                                : null,
-                                        });
-                                    }}
+                                    change={() => toggleDayOpen(dayKey)}
                                     checked={day.is_open === 1}
                                 />
                                 <label

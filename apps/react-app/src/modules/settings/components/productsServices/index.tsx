@@ -413,7 +413,7 @@ export default function ProductsServicesTab() {
         className={`${containerWidthClass} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden mt-4 mb-12`}
       >
         <div className="px-4 py-4">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex touch-manipulation items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-sm font-medium text-foreground">
               {formatMessage({ id: "productsServices.costsToggleTitle" })}
@@ -422,14 +422,16 @@ export default function ProductsServicesTab() {
               {formatMessage({ id: "productsServices.costsToggleDescription" })}
             </p>
           </div>
-          <SwitchComponent
-            checked={isCostsEnabled}
-            disabled={updateSettingsMutation.isPending}
-            change={(e: { checked?: boolean; target?: { checked?: boolean } }) => {
-              const next = Boolean(e?.target?.checked ?? e?.checked);
-              updateSettingsMutation.mutate({ show_costs: next });
-            }}
-          />
+          <span className="inline-flex shrink-0 items-center pt-0.5">
+            <SwitchComponent
+              checked={isCostsEnabled}
+              disabled={updateSettingsMutation.isPending}
+              change={() => {
+                if (updateSettingsMutation.isPending) return;
+                updateSettingsMutation.mutate({ show_costs: !isCostsEnabled });
+              }}
+            />
+          </span>
         </div>
       </div>
       </div>
