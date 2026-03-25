@@ -382,7 +382,6 @@ export function ClientForm() {
       first_name: data.first_name,
       last_name: data.last_name,
       title: data.title,
-      email: data.email,
       phone_country_code: data.phone_country_code,
       phone_national_number: data.phone_national_number,
       company_name: data.company_name,

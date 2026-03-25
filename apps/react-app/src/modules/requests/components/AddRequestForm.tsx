@@ -1080,6 +1080,7 @@ export function AddRequestForm() {
               setForceShowClientPropertySelects
             }
             setValue={setValue}
+            clearErrors={clearErrors}
             onOpenAddClientModal={() => setIsAddClientModalOpen(true)}
             onOpenAddPropertyModal={() => setIsAddPropertyModalOpen(true)}
             onViewClientProfile={(id) => navigate(`/clients/${id}`)}

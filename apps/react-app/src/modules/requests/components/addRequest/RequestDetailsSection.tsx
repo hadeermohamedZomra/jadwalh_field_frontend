@@ -23,6 +23,7 @@ export interface RequestDetailsSectionProps {
   forceShowClientPropertySelects: boolean;
   setForceShowClientPropertySelects: (v: boolean) => void;
   setValue: (name: keyof AddRequestFormData, value: string) => void;
+  clearErrors: (name: keyof AddRequestFormData) => void;
   onOpenAddClientModal: () => void;
   onOpenAddPropertyModal: () => void;
   onViewClientProfile: (clientId: string) => void;
@@ -48,6 +49,7 @@ export function RequestDetailsSection({
   forceShowClientPropertySelects,
   setForceShowClientPropertySelects,
   setValue,
+  clearErrors,
   onOpenAddClientModal,
   onOpenAddPropertyModal,
   onViewClientProfile,
@@ -120,7 +122,7 @@ export function RequestDetailsSection({
                   clientDisplayText={clientDisplayText}
                   propertyDisplayText={propertyDisplayText}
                   menuOpen={clientSettingsMenuOpen}
-                  onMenuToggle={() => setClientSettingsMenuOpen((prev) => !prev)}
+                  onMenuToggle={() => setClientSettingsMenuOpen(!clientSettingsMenuOpen)}
                   onMenuClose={() => setClientSettingsMenuOpen(false)}
                   onViewProfile={() => {
                     if (clientId) onViewClientProfile(clientId);
@@ -129,12 +131,14 @@ export function RequestDetailsSection({
                   onChangeClient={() => {
                     setValue("client_id", "");
                     setValue("property_id", "");
+                    clearErrors("client_id");
                     setSelectedClientName(null);
                     setSelectedPropertyText(null);
                     setForceShowClientPropertySelects(true);
                   }}
                   onChangeProperty={() => {
                     setValue("property_id", "");
+                    clearErrors("property_id");
                     setSelectedPropertyText(null);
                     setForceShowClientPropertySelects(true);
                   }}

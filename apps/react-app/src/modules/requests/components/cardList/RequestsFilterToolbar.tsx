@@ -62,6 +62,7 @@ export function RequestsFilterToolbar({
           value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: "requests.status" })}
+          className="w-[157px]"
         />
         <FilterSearchInput
           value={searchValue}
