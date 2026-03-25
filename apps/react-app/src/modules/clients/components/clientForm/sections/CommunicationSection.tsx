@@ -116,7 +116,7 @@ export function CommunicationSection({
             }}
             render={({ field }) => (
               <SyncfusionInput
-                type="email"
+                type="text"
                 id="client-email"
                 label={formatMessage({ id: 'addClient.email' })}
                 placeholder={formatMessage({ id: 'addClient.emailPlaceholder' })}
@@ -166,7 +166,7 @@ export function CommunicationSection({
                   fields={{ text: 'text', value: 'value' }}
                   label={formatMessage({ id: 'addClient.leadSource' })}
                   placeholder={formatMessage({ id: 'addClient.leadSourcePlaceholder' })}
-                  value={field.value === '' ? null : field.value}
+                  value={field.value === '' ? undefined : field.value}
                   change={(e: { value?: string }) => {
                     const selected = (e as { value?: string })?.value ?? ''
                     if (selected === CREATE_LEAD_SOURCE_VALUE && onOpenCreateLeadSource) {

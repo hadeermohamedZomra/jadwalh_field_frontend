@@ -30,7 +30,6 @@ import {
   localScheduleToApi,
 } from "./utils/schedule";
 import {
-  toPlusCode,
   buildAddDto,
   buildEditDto,
   syncfusionChangeHandler,
@@ -584,7 +583,7 @@ export function AddMemberForm() {
                     }}
                     render={({ field }) => (
                       <SyncfusionInput
-                        type="email"
+                        type="text"
                         label={formatMessage({
                           id: "addMember.email",
                         })}

@@ -402,7 +402,6 @@ render={({ field }) => (
               render={({ field }) => (
                 <div className="flex flex-col gap-1">
                   <SyncfusionInput
-                    type="email"
                     label={formatMessage({
                       id: "clients.addContact.email",
                     })}

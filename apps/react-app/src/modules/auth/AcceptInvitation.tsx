@@ -42,7 +42,7 @@ export function AcceptInvitation() {
       phone_number: '',
     },
   })
-  const { control, handleSubmit, formState: { errors, isValid }, clearErrors, setError } = methods
+  const { control, handleSubmit, formState: { errors }, clearErrors, setError } = methods
 
   const { mutateAsync: acceptInvitation, isPending } = useMutation({
     mutationFn: (payload: AcceptInvitationFormValues) =>
@@ -169,10 +169,10 @@ export function AcceptInvitation() {
               }}
               render={({ field }) => (
                 <SyncfusionInput
-                  id="email"
+                  id="text"
                   label={formatMessage({ id: 'auth.emailPlaceholder' })}
                   placeholder={formatMessage({ id: 'auth.emailPlaceholder' })}
-                  type="email"
+                  type="text"
                   value={field.value}
                   disabled
                   change={(e: { value?: string }) => field.onChange((e as { value?: string })?.value ?? '')}
