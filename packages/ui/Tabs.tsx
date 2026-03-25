@@ -42,13 +42,13 @@ export function Tabs({ tabs, activeTab: controlledTab, onTabChange }: TabsProps)
 
   return (
       <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 overflow-hidden">
-          <div className="flex border-b-[0.5px] border-[#3C3C434A]/29 px-4 bg-[#F9FAFB]">
+          <div className="flex h-12 items-stretch border-b-[0.5px] border-[#3C3C434A]/29 px-4 bg-[#F9FAFB]">
               {tabs.map((tab, i) => (
                   <button
                       key={tab.label}
                       type="button"
                       onClick={() => handleTabChange(i)}
-                      className={`shrink-0 px-0 py-4 me-6 text-sm font-medium border-b-2 -mb-px transition-colors bg-transparent cursor-pointer border-x-0 border-t-0 ${
+                      className={`shrink-0 px-0 h-full inline-flex items-center me-6 text-sm font-medium border-b-2 -mb-px transition-colors bg-transparent cursor-pointer border-x-0 border-t-0 ${
                           activeTab === i
                               ? "border-b-[#4F46E5] text-[#4F46E5]"
                               : "border-b-transparent text-muted hover:text-foreground"

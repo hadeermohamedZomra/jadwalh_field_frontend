@@ -287,10 +287,16 @@ export function Modal({
         }
         .e-dialog.custom-modal-dialog .e-dlg-content {
           padding: 16px !important;
-          padding-top: 0px !important;
           max-height: 70vh !important;
           overflow-y: auto !important;
           pointer-events: auto !important;
+          scrollbar-width: none !important;
+          -ms-overflow-style: none !important;
+        }
+        .e-dialog.custom-modal-dialog .e-dlg-content::-webkit-scrollbar {
+          display: none !important;
+          width: 0 !important;
+          height: 0 !important;
         }
         /* Add Service/Product: footer has z-index 10 — lift content so dropdowns (SearchableSelect) paint above footer */
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
@@ -303,7 +309,7 @@ export function Modal({
             text-align: ${!isRTL ? "right" : "left"} !important;
 }
         .e-dialog.custom-modal-dialog .e-dlg-footer-content {
-          padding: 16px 24px !important;
+          padding: 16px !important;
           border-top: 1px solid #E5E7EB !important;
           display: flex !important;
           justify-content: flex-end !important;

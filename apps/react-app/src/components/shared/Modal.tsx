@@ -68,7 +68,7 @@ export function Modal({
           box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-header {
-          padding: 20px 24px !important;
+          padding: 16px !important;
           border-bottom: 1px solid #E5E7EB !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
@@ -84,12 +84,12 @@ export function Modal({
           color: var(--color-text-secondary) !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-content {
-          padding: 20px 24px !important;
+          padding: 16px !important;
           max-height: 70vh !important;
           overflow-y: auto !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-footer-content {
-          padding: 16px 24px !important;
+          padding: 16px !important;
           border-top: 1px solid #E5E7EB !important;
           display: flex !important;
           justify-content: flex-end !important;

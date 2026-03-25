@@ -172,11 +172,11 @@ export function ClientDetailsPage() {
               className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
             >
               {isRTL ? (
-                <HiMiniArrowRight className="w-4 h-4" />
+                <HiMiniArrowRight className="h-[20px] w-[20px] shrink-0" />
               ) : (
-                <HiMiniArrowLeft className="w-4 h-4" />
+                <HiMiniArrowLeft className="h-[20px] w-[20px] shrink-0" />
               )}
-              <span className="text-lg font-semibold">
+              <span className="text-[18px] leading-[28px] font-semibold">
                 {intl.formatMessage({ id: "client.details.title" })}
               </span>
             </button>
