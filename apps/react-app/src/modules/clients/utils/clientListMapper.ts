@@ -10,7 +10,14 @@ const STATUS_KEY_TO_BADGE: Record<number, StatusBadgeStatus> = {
   2: "blocked",   // محظور (Blocked)
 };
 
-function statusKeyToBadgeStatus(statusKey: number): StatusBadgeStatus {
+function clientBadgeStatus(
+  statusKey: number,
+  statusValue?: string | null,
+): StatusBadgeStatus {
+  const v = (statusValue ?? "").toLowerCase();
+  if (v.includes("archiv")) {
+    return "archived";
+  }
   return STATUS_KEY_TO_BADGE[statusKey] ?? "active";
 }
 
@@ -59,7 +66,7 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
     id: String(item.id),
     name,
     subtitle: item.company_name ?? undefined,
-    status: statusKeyToBadgeStatus(item.status_key),
+    status: clientBadgeStatus(item.status_key, item.status_value),
     statusKey: item.status_key,
     statusLabel: item.status_value?.trim() || "—",
     lastActiveAt: item.created_at ?? '',

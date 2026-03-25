@@ -104,10 +104,21 @@ export function ListingItemCard(props: ListingItemCardProps) {
         ${className}
       `}
     >
-      <div className="flex items-center justify-between gap-2 shrink-0">
-        <StatusBadge status={status} label={statusLabel} />
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
-          <span className="text-xs text-gray-500 truncate">
+      <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
+        <div className="shrink-0 min-w-0">
+          <StatusBadge status={status} label={statusLabel} />
+        </div>
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-0">
+          <span
+            className="truncate min-w-0"
+            style={{
+              fontSize: 12,
+              lineHeight: '18px',
+              letterSpacing: 0,
+              color: '#6B7280',
+              marginTop: '2px',
+            }}
+          >
             {variant === 'request' && (props as ListingItemCardRequestProps).requestedDate != null
               ? (props as ListingItemCardRequestProps).requestedLabel != null
                 ? `${(props as ListingItemCardRequestProps).requestedLabel} ${(props as ListingItemCardRequestProps).requestedDate}`
@@ -130,14 +141,27 @@ export function ListingItemCard(props: ListingItemCardProps) {
       {variant === 'client' ? (
         <>
           <div className="flex flex-col gap-0.5">
-            <h3 className="text-sm font-semibold text-gray-900 truncate">{props.name}</h3>
+            <h3
+              className="truncate font-semibold"
+              style={{
+                fontSize: 14,
+                lineHeight: '20px',
+                letterSpacing: 0,
+                color: '#111827',
+              }}
+            >
+              {props.name}
+            </h3>
             {props.subtitle && (
               <p className="text-xs text-gray-500 truncate">{props.subtitle}</p>
             )}
           </div>
-          <div className="flex items-center gap-4 text-xs text-gray-500 mt-auto">
-            <span className="flex items-center gap-1.5">
-              <FiMapPin className="shrink-0 text-gray-400" size={14} />
+          <div className="flex items-center gap-4 mt-auto">
+            <span
+              className="flex items-center gap-1.5"
+              style={{ color: '#6B7280', fontSize: 12 }}
+            >
+              <FiMapPin className="shrink-0 mb-[2px]" size={12} aria-hidden />
               {props.addressLabel}
             </span>
           </div>
@@ -157,8 +181,11 @@ export function ListingItemCard(props: ListingItemCardProps) {
             )}
           </div>
           {props.clientEmail && (
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 shrink-0 min-w-0">
-              <FiMail className="shrink-0 text-gray-400" size={14} />
+            <div
+              className="flex items-center gap-1.5 shrink-0 min-w-0"
+              style={{ color: '#6B7280', fontSize: 12 }}
+            >
+              <FiMail className="shrink-0 mb-[2px]" size={12} aria-hidden />
               <span className="truncate">{props.clientEmail}</span>
             </div>
           )}
