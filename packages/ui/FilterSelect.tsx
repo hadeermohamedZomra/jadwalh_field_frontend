@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { FiChevronDown } from 'react-icons/fi'
+import { useFilterDropdownFixedStyle } from './useFilterDropdownPosition'
 
 export interface FilterSelectOption {
   value: string
@@ -27,6 +28,7 @@ export function FilterSelect({
 }: FilterSelectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, 0)
 
   const selected = options.find((o) => o.value === value)
   const displayText = selected?.label ?? placeholder
@@ -61,7 +63,8 @@ export function FilterSelect({
       {open && (
         <ul
           role="listbox"
-          className="absolute z-50 top-full mt-1 min-w-full bg-background border border-border rounded-lg shadow-md py-1 overflow-hidden"
+          className="fixed min-w-0 bg-background border border-border rounded-lg shadow-md py-1 overflow-x-hidden overflow-y-auto overscroll-contain"
+          style={menuFixedStyle}
         >
           {options.map((option) => (
             <li

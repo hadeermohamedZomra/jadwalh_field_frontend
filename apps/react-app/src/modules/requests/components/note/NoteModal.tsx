@@ -346,7 +346,7 @@ export function NoteModal({
                 control={control}
                 render={({ field }) => (
                   <div className="border-dashed-lg rounded-lg p-4">
-                    <div className="grid grid-cols-3 rounded-md px-4 py-3">
+                    <div className="grid grid-cols-1 gap-1.5 rounded-md px-4 py-2 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-0 sm:py-3">
                       {(
                         [
                           { value: 1, label: quotesLabel },
@@ -356,11 +356,11 @@ export function NoteModal({
                       ).map(({ value, label }) => (
                         <label
                           key={value}
-                          className="flex items-center gap-2 text-sm text-label cursor-pointer select-none"
+                          className="flex min-h-10 items-center gap-2 text-sm text-label cursor-pointer select-none sm:min-h-0"
                         >
                           <input
                             type="checkbox"
-                            className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
+                            className="h-4 w-4 shrink-0 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
                             checked={field.value.includes(value.toString())}
                             onChange={(e) => {
                               if (e.target.checked) {

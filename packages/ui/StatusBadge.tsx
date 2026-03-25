@@ -43,10 +43,8 @@ const statusConfig: Record<StatusBadgeStatus, { backgroundColor: string; color: 
     backgroundColor: BADGE_BACKGROUNDS[0],
     color: BADGE_FOREGROUNDS[0],
   },
-  blocked: {
-    backgroundColor: BADGE_BACKGROUNDS[0],
-    color: BADGE_FOREGROUNDS[0],
-  },
+  /** Same neutral treatment as archived (restricted / not active). */
+  blocked: THIRD_BADGE,
 }
 
 const defaultLabels: Record<StatusBadgeStatus, string> = {
