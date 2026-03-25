@@ -172,7 +172,7 @@ export function AddContactModal({
               }}
               render={({ field }) => (
                 <div
-                  className={`flex flex-col gap-1 ${!isMobile ? "w-[117px]" : "w-full"}`}
+                  className={`flex flex-col gap-1 ${!isMobile ? "max-w-[117px] w-[117px] shrink-0" : "w-full"}`}
                 >
                   <SyncfusionSelect
                     key={titleOptions.find((o) => o.value === field.value)?.value ?? field.value}

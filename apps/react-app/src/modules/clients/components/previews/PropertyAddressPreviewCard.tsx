@@ -26,7 +26,7 @@ export function PropertyAddressPreviewCard({
   return (
     <div className="flex flex-col gap-1">
       <div
-        className={`rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 flex flex-col gap-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
+        className={`box-border flex h-[160px] min-h-[160px] max-h-[160px] flex-col gap-2 overflow-y-auto rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] p-3 ${errors.length > 0 ? 'border-red-300' : ''} ${className}`}
       >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -43,12 +43,12 @@ export function PropertyAddressPreviewCard({
             trigger={
               <button
                 type="button"
-                className="p-1 hover:bg-gray-100 rounded cursor-pointer"
+                className="flex h-[20px] w-[20px] shrink-0 cursor-pointer items-center justify-center rounded p-0 hover:bg-gray-100"
                 aria-label={formatMessage({ id: 'addClient.moreActions' })}
               >
                 <FiMoreHorizontal
-                  size={18}
-                  className="text-[var(--color-text-primary)]"
+                  className="h-[20px] w-[20px] text-[var(--color-text-primary)]"
+                  aria-hidden
                 />
               </button>
             }
@@ -94,7 +94,7 @@ export function PropertyAddressPreviewCard({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
         <div className="min-w-0">
           <p className="text-[12px] leading-[18px] text-[var(--color-text-secondary)]">
             {formatMessage({ id: 'addClient.city' })}

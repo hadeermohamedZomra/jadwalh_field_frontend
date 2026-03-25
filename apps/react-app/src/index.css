@@ -162,8 +162,7 @@ body[dir="ltr"] {
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   }
 
-  .syncfusion-btn-wrapper .e-btn.e-primary,
-  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
+  .syncfusion-btn-wrapper .e-btn.e-primary {
     border: 1px solid #060606 !important;
     background: #060606 !important;
     color: white !important;
@@ -171,6 +170,33 @@ body[dir="ltr"] {
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 16px !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
+    border: 1px solid #000000 !important;
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    text-transform: capitalize !important;
+    padding: 0 16px !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-dlg-footer-content {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 12px !important;
   }
 
   /* Use inherit for text; exclude icon elements so Syncfusion e-icons font works */
@@ -315,16 +341,56 @@ body[dir="ltr"] {
     box-sizing: border-box;
   }
 
-  /* Inputs in Modals: keep height at 30px */
+  /* Inputs in Modals: height + #F9FAFB fill */
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group {
     min-height: 30px !important;
     height: 30px !important;
+    background: #f9fafb !important;
   }
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input {
     min-height: 28px !important;
     height: 28px !important;
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input-value {
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group.e-input-focus,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group.e-input-focus {
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input,
+  .custom-modal-dialog .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input-in-wrap,
+  .custom-modal-dialog .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input-in-wrap {
+    background: #f9fafb !important;
+  }
+
+  /* Add property (client) modal: 38px inputs */
+  .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group,
+  .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group {
+    min-height: 38px !important;
+    height: 38px !important;
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group .e-input,
+  .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input {
+    min-height: 36px !important;
+    height: 36px !important;
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
+  .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
+    background: #f9fafb !important;
+  }
+  .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input-value {
+    background: #f9fafb !important;
   }
 
   /* Add Service / Product pricing row: 30px + #F9FAFB (match modal inputs); hide Qty spinners */

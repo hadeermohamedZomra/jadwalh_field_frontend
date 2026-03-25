@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useIntl } from 'react-intl'
 import { Controller, useFormContext } from 'react-hook-form'
 import { ErrorMessage } from '@hookform/error-message'
@@ -16,13 +17,19 @@ import {
   maxLengthChangeHandler,
   syncfusionChangeHandler,
 } from '../utils/form'
+import { ClientFormSectionHeader } from './ClientFormSectionHeader'
 
 interface PrimaryContactSectionProps {
   /** When true, hide the "Primary contact details" header (e.g. in modal). */
   hideHeader?: boolean;
+  /** Rendered after primary fields inside the same card (e.g. Communication, Additional contacts). */
+  children?: ReactNode;
 }
 
-export function PrimaryContactSection({ hideHeader = false }: PrimaryContactSectionProps = {}) {
+export function PrimaryContactSection({
+  hideHeader = false,
+  children,
+}: PrimaryContactSectionProps) {
   const { formatMessage, locale } = useIntl()
   const isRTL = locale === 'ar'
   const enums: any = useGetEnums()
@@ -48,21 +55,24 @@ export function PrimaryContactSection({ hideHeader = false }: PrimaryContactSect
   return (
     <>
       {!hideHeader && (
-        <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
-          <h2 className="text-lg font-medium text-[var(--color-text-primary)] py-3">
-            {formatMessage({ id: 'addClient.primaryContactDetails' })}
-          </h2>
-        </div>
+        <ClientFormSectionHeader
+          title={formatMessage({ id: 'addClient.primaryContactDetails' })}
+          description={formatMessage({
+            id: 'addClient.primaryContactDescription',
+          })}
+        />
       )}
 
-      <div className={hideHeader ? "flex flex-col gap-5" : "p-4 flex flex-col gap-5"}>
-        {!hideHeader && (
-          <p className="text-sm text-[var(--color-text-secondary)]">
-            {formatMessage({ id: 'addClient.primaryContactDescription' })}
-          </p>
-        )}
+      <div
+        className={
+          hideHeader
+            ? "flex flex-col gap-5"
+            : "flex flex-col gap-5 p-6"
+        }
+      >
+        <div className="flex flex-col gap-5">
         <div className="flex flex-col md:flex-row gap-2 w-full items-start">
-          <div className="w-full md:w-[106px] md:min-w-[106px]">
+          <div className="w-full md:max-w-[117px] md:w-[117px] md:shrink-0">
             <Controller
               name="title"
               control={control}
@@ -216,6 +226,9 @@ export function PrimaryContactSection({ hideHeader = false }: PrimaryContactSect
           label={formatMessage({ id: 'addClient.companyAccountToggle' })}
           enableRtl={isRTL}
         />
+        </div>
+
+        {children}
       </div>
     </>
   )

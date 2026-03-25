@@ -18,6 +18,8 @@ interface CommunicationSectionProps {
   showLeadSource?: boolean
   /** When true, hide the section header bar (e.g. in modal). */
   hideHeader?: boolean
+  /** When true, subsection inside Primary contact card: title only, no gray bar (full page form). */
+  embedded?: boolean
   /** When false, hide the "Communication settings" link (e.g. in modal). Default true. */
   showCommunicationSettingsLink?: boolean
 }
@@ -28,6 +30,7 @@ export function CommunicationSection({
   onOpenCreateLeadSource,
   showLeadSource = true,
   hideHeader = false,
+  embedded = false,
   showCommunicationSettingsLink = true,
 }: CommunicationSectionProps) {
   const { formatMessage } = useIntl()
@@ -39,17 +42,8 @@ export function CommunicationSection({
     formState: { errors },
   } = useFormContext<ClientFormData>()
 
-  return (
+  const fields = (
     <>
-      {!hideHeader && (
-        <div className="flex items-center px-4 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-          <h2 className="text-lg font-medium text-[#111827] py-3">
-            {formatMessage({ id: 'addClient.communicationSection' })}
-          </h2>
-        </div>
-      )}
-
-      <div className={hideHeader ? "flex flex-col gap-5" : "p-4 flex flex-col gap-5"}>
         <div>
           <Controller
             name="phone_country_code"
@@ -191,12 +185,38 @@ export function CommunicationSection({
           <button
             type="button"
             onClick={onOpenCommunicationSettings}
-            className="text-start text-sm text-[#111827] underline cursor-pointer"
+            className="cursor-pointer text-start text-sm text-[#4F46E5] underline"
           >
             {formatMessage({ id: 'addClient.communicationSettingsLink' })}
           </button>
         )}
+    </>
+  )
+
+  if (hideHeader) {
+    return <div className="flex flex-col gap-5">{fields}</div>
+  }
+
+  if (embedded) {
+    return (
+      <div className="flex flex-col gap-5">
+        <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+          {formatMessage({ id: 'addClient.communicationSection' })}
+        </h2>
+        {fields}
       </div>
+    )
+  }
+
+  return (
+    <>
+      <div className="flex items-center gap-4 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4">
+        <h2 className="py-3 text-lg font-semibold text-[var(--color-text-primary)]">
+          {formatMessage({ id: 'addClient.communicationSection' })}
+        </h2>
+      </div>
+
+      <div className="flex flex-col gap-5 p-4">{fields}</div>
     </>
   )
 }

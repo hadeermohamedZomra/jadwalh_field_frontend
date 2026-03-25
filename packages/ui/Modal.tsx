@@ -313,10 +313,12 @@ export function Modal({
           position: relative !important;
         }
 
-        .e-dialog.custom-modal-dialog .e-footer-content .e-primary {
-        margin-left: 0 !important;
-        background: #000000 !important;
-      }
+        .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
+          margin-left: 0 !important;
+          border: 1px solid #000000 !important;
+          background: #000000 !important;
+          color: #ffffff !important;
+        }
         .e-overlay,
         .e-dlg-overlay {
           background-color: rgba(0, 0, 0, 0.5) !important;

@@ -1,4 +1,5 @@
 import { useIntl } from 'react-intl'
+import { FiPlus } from 'react-icons/fi'
 import { SyncfusionButton } from '@jadwalh-field/ui'
 import type { ClientContact } from '../../../types'
 import { ContactPreviewCard } from '../../previews/ContactPreviewCard'
@@ -22,28 +23,38 @@ export function AdditionalContactsSection({
   const { formatMessage } = useIntl()
 
   return (
-    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
-      <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
-        <h2 className="text-lg font-medium text-[var(--color-text-primary)]">
+    <div className="w-full rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-[var(--color-bg-input)]">
+      <div className="flex items-center rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] px-4 py-3">
+        <h2 className="text-[14px] font-medium leading-5 text-[#000000]">
           {formatMessage({ id: 'addClient.additionalContacts' })}
         </h2>
+      </div>
+
+      <div className="flex flex-col gap-5 p-4">
+      <div className="flex flex-col gap-[8px]">
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: 'addClient.additionalContactsDescription' })}
+        </p>
+
         {onAdd != null && (
-          <SyncfusionButton variant="outline" onClick={onAdd}>
-            {formatMessage({ id: 'addClient.addContact' })}
+          <SyncfusionButton
+            variant="outline"
+            onClick={onAdd}
+            className="w-[134px]"
+            style={{ height: "34px", minHeight: "34px" }}
+          >
+            <span className="flex w-full items-center justify-center gap-2">
+              <FiPlus className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="mt-[2px] leading-none">
+                {formatMessage({ id: 'addClient.addContact' })}
+              </span>
+            </span>
           </SyncfusionButton>
         )}
       </div>
 
-      <p className="px-4 pt-3 text-sm text-[var(--color-text-secondary)]">
-        {formatMessage({ id: 'addClient.additionalContactsDescription' })}
-      </p>
-
-      {contacts.length === 0 ? (
-        <div className="p-4 text-sm text-[var(--color-text-secondary)]">
-          {formatMessage({ id: 'addClient.noAdditionalContacts' })}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3 p-4">
+      {contacts.length > 0 && (
+        <div className="flex flex-col gap-5">
           {contacts.map((contact, index) => (
             <ContactPreviewCard
               key={contact._localId}
@@ -55,6 +66,7 @@ export function AdditionalContactsSection({
           ))}
         </div>
       )}
+      </div>
     </div>
   )
 }
