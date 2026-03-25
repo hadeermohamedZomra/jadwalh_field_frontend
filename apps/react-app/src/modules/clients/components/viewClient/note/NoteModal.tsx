@@ -21,12 +21,12 @@ export interface NoteFormData {
   newImageItems: Array<{ file: File; url: string }>;
   existingImages: NoteImage[];
   deleteImageIds?: string[];
-  linkTo?: string[];
+  related_links?: string[];
 }
 
 interface NoteFormValues {
   content: string;
-  linkTo: string[];
+  related_links: string[];
 }
 
 // ─── NoteModal ────────────────────────────────────────────────────────────────
@@ -57,7 +57,7 @@ export function NoteModal({
     reset,
     control,
     formState: { errors },
-  } = useForm<NoteFormValues>({ defaultValues: { content: "", linkTo: [] } });
+  } = useForm<NoteFormValues>({ defaultValues: { content: "", related_links: [] } });
 
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -71,7 +71,7 @@ export function NoteModal({
     prevIsOpenRef.current = isOpen;
 
     if (isOpen && !wasOpen) {
-      reset({ content: editNote?.content ?? "", linkTo: [] });
+      reset({ content: editNote?.content ?? "", related_links: editNote?.related_links ?? [] });
       const serverFiles = (editNote?.images ?? []).map(toUploadedFile);
       setFiles(serverFiles);
       filesRef.current = serverFiles;
@@ -116,7 +116,7 @@ export function NoteModal({
     }
 
     onSave(
-      { content: data.content.trim(), newImageItems, existingImages, deleteImageIds, linkTo: data.linkTo },
+      { content: data.content.trim(), newImageItems, existingImages, deleteImageIds, related_links: data.related_links },
       editNote?.id,
       (percent) => {
         const localFiles = filesRef.current.filter((f) => f.file != null);
@@ -206,7 +206,7 @@ export function NoteModal({
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium text-label">{linkToRelatedLabel}</label>
               <Controller
-                name="linkTo"
+                name="related_links"
                 control={control}
                 render={({ field }) => (
                   <div className="border-dashed-lg rounded-lg p-4">

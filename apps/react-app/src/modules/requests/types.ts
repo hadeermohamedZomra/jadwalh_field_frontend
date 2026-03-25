@@ -22,6 +22,7 @@ export interface Request {
   /** Property province */
   province?: string;
   status: StatusBadgeStatus;
+  statusValue: string;
   /** Status id for filtering (e.g. 1 = Pending, 2 = In Progress, 3 = Completed) */
   statusKey: number;
   statusLabel: string;

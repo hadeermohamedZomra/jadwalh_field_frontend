@@ -81,6 +81,8 @@ export interface RequestNoteImage {
     unitPrice: number;
     unitCost?: number;
     markupPercent?: number;
+    /** Server-only: maps API `attachments` / `attachments.N` on the product line. */
+    attachments: string;
   }
   
 

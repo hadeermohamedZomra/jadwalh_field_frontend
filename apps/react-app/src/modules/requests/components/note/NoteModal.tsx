@@ -24,12 +24,12 @@ export interface NoteFormData {
   newImageItems: Array<{ file: File; url: string }>;
   existingImages: NoteImage[];
   deleteImageIds?: string[];
-  linkTo?: string[];
+  related_links?: string[];
 }
 
 interface NoteFormValues {
   content: string;
-  linkTo: string[];
+  related_links: string[];
 }
 
 export interface NoteModalProps {
@@ -70,7 +70,7 @@ export function NoteModal({
     control,
     setError,
     formState: { errors },
-  } = useForm<NoteFormValues>({ defaultValues: { content: "", linkTo: [] } });
+  } = useForm<NoteFormValues>({ defaultValues: { content: "", related_links: [] } });
 
   /**
    * All images (existing + newly picked) live here as UploadedFile[].
@@ -88,8 +88,8 @@ export function NoteModal({
     const wasOpen = prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
     if (isOpen && !wasOpen) {
-      reset({ content: editNote?.content ?? "", linkTo: editNote?.linkTo ?? [] });
-      const serverImages = (editNote?.attachments ?? []).map(toUploadedFile);
+      reset({ content: editNote?.content ?? "", related_links: editNote?.related_links ?? [] });
+      const serverImages = (editNote?.attachments ?? []).map((img: NoteImage) => toUploadedFile(img));
       setImages(serverImages);
       imagesRef.current = serverImages;
       initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));
@@ -119,7 +119,7 @@ export function NoteModal({
       fieldMap: {
         details: "content",
         content: "content",
-        link_to: "linkTo",
+        related_links: "related_links",
       },
     });
     if (!hasFieldErrors) {
@@ -172,7 +172,7 @@ export function NoteModal({
         newImageItems,
         existingImages,
         deleteImageIds,
-        linkTo: data.linkTo,
+        related_links: data.related_links,
       },
       editNote?.id,
       (percent) => {
@@ -342,16 +342,16 @@ export function NoteModal({
                 {linkToRelatedLabel}
               </label>
               <Controller
-                name="linkTo"
+                name="related_links"
                 control={control}
                 render={({ field }) => (
                   <div className="border-dashed-lg rounded-lg p-4">
                     <div className="grid grid-cols-3 rounded-md px-4 py-3">
                       {(
                         [
-                          { value: "quotes", label: quotesLabel },
-                          { value: "jobs", label: jobsLabel },
-                          { value: "invoices", label: invoicesLabel },
+                          { value: 1, label: quotesLabel },
+                          { value: 2, label: jobsLabel },
+                          { value: 3, label: invoicesLabel },
                         ] as const
                       ).map(({ value, label }) => (
                         <label
@@ -361,13 +361,13 @@ export function NoteModal({
                           <input
                             type="checkbox"
                             className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
-                            checked={field.value.includes(value)}
+                            checked={field.value.includes(value.toString())}
                             onChange={(e) => {
                               if (e.target.checked) {
-                                field.onChange([...field.value, value]);
+                                field.onChange([...field.value, value.toString()]);
                               } else {
                                 field.onChange(
-                                  field.value.filter((v) => v !== value),
+                                  field.value.filter((v) => v !== value.toString()),
                                 );
                               }
                             }}

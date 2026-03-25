@@ -18,6 +18,7 @@ import type {
   ServiceRequestViewApi,
   ApiResponse,
   NoteApi,
+  User,
 } from "./types";
 import type { Request, RequestDetail } from "@/modules/requests/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
@@ -40,10 +41,10 @@ export interface CreateServiceRequestPayload {
   status: number;
   onsite_assessment_title: string;
   onsite_assessment_instructions: string;
-  schedule_start_date: string;
-  schedule_start_time: string;
-  schedule_end_date: string;
-  schedule_end_time: string;
+  start_date: string;
+  start_time: string;
+  end_date: string;
+  end_time: string;
   schedule_later: boolean;
   schedule_anytime: boolean;
   email_team_when_assigned: boolean;
@@ -82,7 +83,7 @@ function parseStatus(apiStatus?: string): {
 } {
   const normalized = (apiStatus ?? "").toLowerCase();
   if (normalized.includes("pending")) {
-    return { status: "pending", statusKey: 1, statusLabel: "Pending" };
+    return { status: "pending", statusKey: 1, statusLabel: "Pending"  };
   }
   if (normalized.includes("progress") || normalized.includes("in progress")) {
     return { status: "active", statusKey: 2, statusLabel: "In Progress" };
@@ -108,7 +109,9 @@ function buildLocation(
 }
 
 function mapApiToRequest(item: ServiceRequestApi): Request {
-  const { status, statusKey, statusLabel } = parseStatus(item.status);
+  const { status, statusKey, statusLabel } = parseStatus(
+    String(item.status_value),
+  );
   const addr = item.address;
   return {
     id: String(item.id),
@@ -122,6 +125,7 @@ function mapApiToRequest(item: ServiceRequestApi): Request {
     city: addr?.city,
     province: addr?.province,
     status,
+    statusValue: item.status_value,
     statusKey,
     statusLabel,
     createdAt: item.created_at ?? "",
@@ -272,10 +276,27 @@ function mapApiToRequestDetail(
           ),
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
-          teamMembers: item.assessments.users?.map((uid) => ({
-            id: String(uid),
-            name: `Team Member ${uid}`,
-          })),
+          teamMembers: item.assessments.users?.map((uid: number | User) => {
+            if (typeof uid === "number") {
+              return {
+                id: String(uid),
+                name: `Team Member ${uid}`,
+                imageUrl: undefined,
+              };
+            }
+            const fromParts = [uid.first_name, uid.last_name]
+              .filter(Boolean)
+              .join(" ")
+              .trim();
+            return {
+              id: String(uid.id),
+              name:
+                fromParts ||
+                uid.name?.trim() ||
+                `Team Member ${uid.first_name} ${uid.last_name}`,
+              imageUrl: uid.image_url ?? undefined,
+            };
+          }),
           teamReminderText:
             item.assessments.reminder_key !== 0
               ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder_key, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
@@ -288,7 +309,16 @@ function mapApiToRequestDetail(
   return {
     id: String(item.id),
     title: item.title,
-    clientName: item.client?.name ?? "",
+    clientName: (() => {
+      const c = item.client;
+      if (!c) return "";
+      const fromParts = [c.first_name, c.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      return fromParts || c.name || "";
+    })(),
+    clientImageUrl: item.client?.image_url ?? undefined,
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
     companyName: item.client?.company_name ?? undefined,
@@ -298,6 +328,7 @@ function mapApiToRequestDetail(
     province: addr?.province,
     status,
     statusKey,
+    statusValue: String(item.status_value),
     statusLabel,
     createdAt: item.created_at,
     requestNumber: item.request_id,

@@ -45,8 +45,6 @@ export function RequestDetailsPage() {
     isError,
   } = useServiceRequestDetails(requestId);
 
-  console.log(request, "request");
-  console.log(isError, "error");
 
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
   const { mutate: deleteRequest } = useDeleteServiceRequest();

@@ -13,4 +13,5 @@ export interface Note {
   createdAt: string
   content: string
   images?: NoteImage[]
+  related_links?: string[]
 }

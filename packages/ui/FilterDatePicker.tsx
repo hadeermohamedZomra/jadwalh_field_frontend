@@ -78,6 +78,7 @@ export function FilterDatePicker({
         showClearButton={false}
         locale={culture}
         enableRtl={culture === 'ar'}
+        allowEdit={false}
       />
 
       {value && (

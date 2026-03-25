@@ -174,14 +174,14 @@ export const clientService = {
     details: string,
     images: File[],
     onUploadProgress?: (percent: number) => void,
-    linkTo?: string[],
+    related_links?: string[],
   ) {
     const formData = new FormData();
     formData.append("details", details);
     formData.append("module_id", moduleId.toString());
     formData.append("module", module.toString());
-    if (linkTo) {
-      linkTo.forEach((link, i) => formData.append(`link_to[${i}]`, link));
+    if (related_links) {
+      related_links.forEach((link, i) => formData.append(`related_links[${i}]`, link));
     }
     images.forEach((file, i) => formData.append(`attachments[${i}]`, file));
     const { data } = await instance.post(`${clientUrl()}/notes`, formData, {
@@ -203,7 +203,7 @@ export const clientService = {
     newImages: File[],
     deleteImageIds: string[],
     onUploadProgress?: (percent: number) => void,
-    linkTo?: string[],
+    related_links?: string[],
   ) {
     if (newImages.length > 0 || deleteImageIds.length > 0) {
       const formData = new FormData();
@@ -211,8 +211,8 @@ export const clientService = {
       formData.append("details", details);
       formData.append("module_id", moduleId.toString());
       formData.append("module", module.toString());
-      if (linkTo) {
-        linkTo.forEach((link, i) => formData.append(`link_to[${i}]`, link));
+      if (related_links) {
+        related_links.forEach((link, i) => formData.append(`related_links[${i}]`, link));
       }
       newImages.forEach((file, i) =>
         formData.append(`attachments[${i}]`, file),
@@ -236,7 +236,7 @@ export const clientService = {
     } else {
       const { data } = await instance.put(`${clientUrl()}/notes/${noteId}`, {
         details,
-        link_to: linkTo,
+        related_links: related_links,
       });
       return data;
     }
@@ -715,14 +715,14 @@ export function useAddNote(
       details,
       attachments,
       onUploadProgress,
-      linkTo,
+      related_links,
     }: {
       moduleId: number;
       module: number;
       details: string;
       attachments: File[];
       onUploadProgress?: (p: number) => void;
-      linkTo?: string[];
+      related_links?: string[];
     }) =>
       clientService.addNote(
         moduleId,
@@ -730,7 +730,7 @@ export function useAddNote(
         details,
         attachments,
         onUploadProgress,
-        linkTo,
+        related_links,
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
@@ -766,7 +766,7 @@ export function useEditNote(
       newImages,
       deleteImageIds,
       onUploadProgress,
-      linkTo,
+      related_links,
     }: {
       moduleId: number;
       module: number;
@@ -775,7 +775,7 @@ export function useEditNote(
       newImages: File[];
       deleteImageIds: string[];
       onUploadProgress?: (p: number) => void;
-      linkTo?: string[];
+      related_links?: string[];
     }) =>
       clientService.editNote(
         moduleId,
@@ -785,7 +785,7 @@ export function useEditNote(
         newImages,
         deleteImageIds,
         onUploadProgress,
-        linkTo,
+        related_links,
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
@@ -869,7 +869,7 @@ export function useAddPropertyAddress(
       clientId: number;
       dto: PropertyAddress;
     }) => clientService.addPropertyAddress(clientId, dto),
-    onSuccess: (data, variables) => {
+    onSuccess: (data) => {
       toast.success(
         formatMessage({ id: "addPropertyAddress.propertyAddressAddedSuccess" }),
       );
@@ -1029,7 +1029,7 @@ export function useDeletePropertyAddress(
       clientId: number;
       addressId: number;
     }) => clientService.deletePropertyAddress(clientId, addressId),
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["property-addresses"],
       });

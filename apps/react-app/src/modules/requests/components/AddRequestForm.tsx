@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { useForm } from "react-hook-form";
+import { useForm, type Path } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -8,8 +8,16 @@ import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
 import NoteModal from "./note/NoteModal";
-import type { NoteFormData, NoteModalProps, RequestNote } from "./note/NoteModal";
-import type { ProductServiceItem, ProductAttachment, AddServiceProductSavePayload } from "./types";
+import type {
+  NoteFormData,
+  NoteModalProps,
+  RequestNote,
+} from "./note/NoteModal";
+import type {
+  ProductServiceItem,
+  ProductAttachment,
+  AddServiceProductSavePayload,
+} from "./types";
 import { AddServiceProductModal } from "./productService/AddServiceProductModal";
 import {
   useGetClients,
@@ -36,6 +44,8 @@ import {
   wrapFieldErrorsAsAxiosShape,
   getFirstNoteErrorIndex,
   extractNoteIndexFieldErrors,
+  mapProductErrorsToServiceItemIds,
+  getBackendValidationErrors,
 } from "@/utils/form-errors";
 import { AddClientModal } from "./AddClientModal";
 import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
@@ -57,6 +67,49 @@ import { useGetProductServices } from "@/services/product-service";
 
 export type { AddRequestFormData };
 
+/** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
+function resolveAddRequestApiFieldPath(
+  apiKey: string,
+): Path<AddRequestFormData> | undefined {
+  /** API may return `start_date` / legacy `schedule_start_date` for the same field. */
+  const fromSchedulePayload: Partial<Record<string, Path<AddRequestFormData>>> =
+    {
+      start_date: "start_date",
+      start_time: "start_time",
+      end_date: "end_date",
+      end_time: "end_time",
+      schedule_start_date: "start_date",
+      schedule_start_time: "start_time",
+      schedule_end_date: "end_date",
+      schedule_end_time: "end_time",
+    };
+  if (fromSchedulePayload[apiKey]) return fromSchedulePayload[apiKey];
+
+  const assessment: Partial<Record<string, Path<AddRequestFormData>>> = {
+    "assessments.start_date": "start_date",
+    "assessments.start_time": "start_time",
+    "assessments.end_date": "end_date",
+    "assessments.end_time": "end_time",
+    "assessments.is_schedule_later": "schedule_later",
+    "assessments.is_any_time": "schedule_anytime",
+    "assessments.is_send_email_for_users": "email_team_when_assigned",
+    "assessments.instructions": "onsite_assessment_instructions",
+    "assessments.title": "onsite_assessment_title",
+    "assessments.reminder": "team_reminder",
+  };
+  if (assessment[apiKey]) return assessment[apiKey];
+  if (/^assessments\.user_ids(\.\d+)?$/.test(apiKey)) {
+    return "assigned_team_member_ids";
+  }
+  if (/^(assigned_team_member_ids|user_ids)(\.\d+)?$/.test(apiKey)) {
+    return "assigned_team_member_ids";
+  }
+  if (apiKey === "attachments" || /^attachments\.\d+$/.test(apiKey)) {
+    return "attachments";
+  }
+  return undefined;
+}
+
 export function AddRequestForm() {
   const { formatMessage, locale } = useIntl();
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
@@ -68,7 +121,9 @@ export function AddRequestForm() {
   );
   const getServiceLineHeadline = (item: ProductServiceItem) =>
     item.title?.trim() ||
-    (item.productId != null ? catalogById.get(item.productId)?.name?.trim() : undefined) ||
+    (item.productId != null
+      ? catalogById.get(item.productId)?.name?.trim()
+      : undefined) ||
     "";
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -94,20 +149,35 @@ export function AddRequestForm() {
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
   const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
   const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
-  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] = useState(false);
-  const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
-  const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
+  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
+    useState(false);
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(
+    null,
+  );
+  const [selectedPropertyText, setSelectedPropertyText] = useState<
+    string | null
+  >(null);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
-  const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
-  const [serviceProductBackendError, setServiceProductBackendError] = useState<unknown>(null);
-  const [noteModalBackendError, setNoteModalBackendError] = useState<unknown>(null);
+  const [editingServiceItem, setEditingServiceItem] =
+    useState<ProductServiceItem | null>(null);
+  /** Per line item: flattened `products.{i}.*` errors for AddServiceProductModal when user opens it. */
+  const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] =
+    useState<Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>>(
+      {},
+    );
+  const [noteModalBackendError, setNoteModalBackendError] =
+    useState<unknown>(null);
+  const [productErrorsByItemId, setProductErrorsByItemId] = useState<
+    Record<string, string>
+  >({});
 
   const queryClient = useQueryClient();
   const createRequestMutation = useCreateServiceRequest();
   const updateRequestMutation = useUpdateServiceRequest();
-  const isSaving = createRequestMutation.isPending || updateRequestMutation.isPending;
+  const isSaving =
+    createRequestMutation.isPending || updateRequestMutation.isPending;
   const { data: showData, isLoading: isShowLoading } = useServiceRequestShow(
     isEditMode ? requestId : undefined,
   );
@@ -130,9 +200,13 @@ export function AddRequestForm() {
     handleSubmit,
     setValue,
     setError,
+    clearErrors,
+    trigger,
     watch,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<AddRequestFormData>({
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     defaultValues: {
       ...DEFAULT_VALUES,
       registered_at: formatRegisteredDate(),
@@ -162,16 +236,26 @@ export function AddRequestForm() {
       c.company_name ||
       String(c.id),
   }));
-  const propertyOptions = (propertyPages?.pages ?? []).flatMap(
-    (p: { data?: { id: number; short_address?: string; city: string; province: string; title: string }[] }) => p.data ?? [],
-  ).map((a) => ({
-    value: String(a.id),
-    text:
-      a.short_address ||
-      (a.city && a.province ? `${a.city}, ${a.province}` : "") ||
-      a.title ||
-      String(a.id),
-  }));
+  const propertyOptions = (propertyPages?.pages ?? [])
+    .flatMap(
+      (p: {
+        data?: {
+          id: number;
+          short_address?: string;
+          city: string;
+          province: string;
+          title: string;
+        }[];
+      }) => p.data ?? [],
+    )
+    .map((a) => ({
+      value: String(a.id),
+      text:
+        a.short_address ||
+        (a.city && a.province ? `${a.city}, ${a.province}` : "") ||
+        a.title ||
+        String(a.id),
+    }));
 
   useEffect(() => {
     if (!clientId) {
@@ -188,17 +272,19 @@ export function AddRequestForm() {
 
   useEffect(() => {
     if (scheduleLater) {
-      setValue("schedule_start_date", "");
-      setValue("schedule_start_time", "");
+      setValue("start_date", "");
+      setValue("start_time", "");
+      clearErrors(["start_date", "start_time"]);
     }
-  }, [scheduleLater, setValue]);
+  }, [scheduleLater, setValue, clearErrors]);
 
   useEffect(() => {
     if (scheduleAnytime) {
-      setValue("schedule_end_date", "");
-      setValue("schedule_end_time", "");
+      setValue("end_date", "");
+      setValue("end_time", "");
+      clearErrors(["end_date", "end_time"]);
     }
-  }, [scheduleAnytime, setValue]);
+  }, [scheduleAnytime, setValue, clearErrors]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -242,16 +328,19 @@ export function AddRequestForm() {
         : formatRegisteredDate(),
     );
     setValue("service_details", d.overview_details ?? "");
-    setValue("onsite_assessment_instructions", d.assessments?.instructions ?? "");
-    setValue("schedule_start_date", d.assessments?.start_date ?? "");
-    setValue("schedule_start_time", d.assessments?.start_time ?? "");
-    setValue("schedule_end_date", d.assessments?.end_date ?? "");
-    setValue("schedule_end_time", d.assessments?.end_time ?? "");
+    setValue(
+      "onsite_assessment_instructions",
+      d.assessments?.instructions ?? "",
+    );
+    setValue("start_date", d.assessments?.start_date ?? "");
+    setValue("start_time", d.assessments?.start_time ?? "");
+    setValue("end_date", d.assessments?.end_date ?? "");
+    setValue("end_time", d.assessments?.end_time ?? "");
     setValue("schedule_later", !!d.assessments?.is_schedule_later);
     setValue("schedule_anytime", !!d.assessments?.is_any_time);
     setValue(
       "assigned_team_member_ids",
-      (d.assessments?.user_ids ?? []).map(String),
+      (d.assessments?.users ?? []).map(String),
     );
     setValue(
       "email_team_when_assigned",
@@ -259,7 +348,7 @@ export function AddRequestForm() {
     );
     setValue(
       "team_reminder",
-      mapApiReminderToForm(Number(d.assessments?.reminder) ?? 0),
+      mapApiReminderToForm(Number(d.assessments?.reminder_key ?? 0)),
     );
     setSelectedClientName(d.client?.name ?? null);
     setSelectedPropertyText(
@@ -291,7 +380,9 @@ export function AddRequestForm() {
       products.map((p, i) => {
         const rawAttachments = p.attachments ?? [];
         const attachments: ProductAttachment[] = rawAttachments.map((a) =>
-          typeof a === "string" ? { url: a, name: a.split("/").pop() ?? "file" } : a,
+          typeof a === "string"
+            ? { url: a, name: a.split("/").pop() ?? "file" }
+            : a,
         );
         const pid = p.product_id != null ? Number(p.product_id) : undefined;
         return {
@@ -340,23 +431,28 @@ export function AddRequestForm() {
     };
   }, []);
 
-  const handleNoteSave = (
-    data: NoteFormData,
-    noteId?: string,
-    _onUploadProgress?: (percent: number) => void,
-  ) => {
-    const imageUrls: RequestNote["images"] = [
-      ...data.existingImages.map((img) => ({ id: img.id, url: img.url, name: img.name ?? "" })),
+  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
+    const imageUrls: RequestNote["attachments"] = [
+      ...data.existingImages.map((img) => ({
+        id: img.id,
+        url: img.url,
+        name: img.name ?? "",
+      })),
       ...data.newImageItems.map((item, i) => {
         const url = URL.createObjectURL(item.file);
         noteObjectUrlsRef.current.push(url);
-        return { id: `new-${noteId ?? "add"}-${i}`, url, name: item.file.name, file: item.file };
+        return {
+          id: `new-${noteId ?? "add"}-${i}`,
+          url,
+          name: item.file.name,
+          file: item.file,
+        };
       }),
     ];
     const note: RequestNote = {
       id: noteId ?? crypto.randomUUID(),
       content: data.content.trim(),
-      images: imageUrls.length > 0 ? imageUrls : undefined,
+      attachments: imageUrls.length > 0 ? imageUrls : undefined,
     };
     if (noteId) {
       setNotes((prev) => prev.map((n) => (n.id === noteId ? note : n)));
@@ -376,11 +472,13 @@ export function AddRequestForm() {
 
   const handleNoteDelete = (id: string) => {
     const note = notes.find((n) => n.id === id);
-    if (note?.images) {
-      note.images.forEach((img) => {
+    if (note?.attachments) {
+      note.attachments.forEach((img) => {
         if (img.url.startsWith("blob:")) {
           URL.revokeObjectURL(img.url);
-          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter((u) => u !== img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter(
+            (u) => u !== img.url,
+          );
         }
       });
     }
@@ -423,7 +521,9 @@ export function AddRequestForm() {
     return "";
   };
 
-  const buildSubmitPayload = (data: AddRequestFormData): CreateServiceRequestPayload => {
+  const buildSubmitPayload = (
+    data: AddRequestFormData,
+  ): CreateServiceRequestPayload => {
     const clientIdNum = selectedClientIdNum ?? 0;
     const addressIdNum = propertyId ? parseInt(propertyId, 10) : 0;
     const userIds = (data.assigned_team_member_ids ?? [])
@@ -441,14 +541,17 @@ export function AddRequestForm() {
       service_details: data.service_details?.trim() ?? "",
       attachments: overviewFiles
         .map((f) => f.url)
-        .filter((url): url is string => typeof url === "string" && url.length > 0),
+        .filter(
+          (url): url is string => typeof url === "string" && url.length > 0,
+        ),
       status: 1,
       onsite_assessment_title: data.onsite_assessment_title?.trim() ?? "",
-      onsite_assessment_instructions: data.onsite_assessment_instructions?.trim() ?? "",
-      schedule_start_date: formatDateForApi(data.schedule_start_date),
-      schedule_start_time: formatTimeForApi(data.schedule_start_time),
-      schedule_end_date: formatDateForApi(data.schedule_end_date),
-      schedule_end_time: formatTimeForApi(data.schedule_end_time),
+      onsite_assessment_instructions:
+        data.onsite_assessment_instructions?.trim() ?? "",
+      start_date: formatDateForApi(data.start_date),
+      start_time: formatTimeForApi(data.start_time),
+      end_date: formatDateForApi(data.end_date),
+      end_time: formatTimeForApi(data.end_time),
       schedule_later: data.schedule_later,
       schedule_anytime: data.schedule_anytime,
       is_schedule_later: data.schedule_later ? 1 : 0,
@@ -464,9 +567,11 @@ export function AddRequestForm() {
         return {
           content: text,
           details: text,
-          attachments: (n.images ?? [])
+          attachments: (n.attachments ?? [])
             .map((img) => img.url)
-            .filter((url): url is string => typeof url === "string" && url.length > 0),
+            .filter(
+              (url): url is string => typeof url === "string" && url.length > 0,
+            ),
         };
       }),
       products: serviceItems.map((item) => {
@@ -474,16 +579,21 @@ export function AddRequestForm() {
         const unitPrice = Number(item.unitPrice) || 0;
         const unitCost = 0;
         const markUp = 0;
-        const serviceRequestId = isEditMode && requestId ? parseInt(requestId, 10) : 0;
+        const serviceRequestId =
+          isEditMode && requestId ? parseInt(requestId, 10) : 0;
         const attachmentUrls = (item.attachments ?? []).map((a) =>
           typeof a === "string" ? a : a.url,
         );
         const catalogProductId =
-          item.productId != null && Number.isFinite(item.productId) && item.productId > 0
+          item.productId != null &&
+          Number.isFinite(item.productId) &&
+          item.productId > 0
             ? item.productId
             : 0;
         return {
-          service_request_id: Number.isFinite(serviceRequestId) ? serviceRequestId : 0,
+          service_request_id: Number.isFinite(serviceRequestId)
+            ? serviceRequestId
+            : 0,
           product_id: catalogProductId,
           title: item.title?.trim() ?? "",
           description: item.description?.trim() ?? "",
@@ -515,10 +625,10 @@ export function AddRequestForm() {
       "onsite_assessment_instructions",
       payload.onsite_assessment_instructions,
     );
-    formData.append("schedule_start_date", payload.schedule_start_date);
-    formData.append("schedule_start_time", payload.schedule_start_time);
-    formData.append("schedule_end_date", payload.schedule_end_date);
-    formData.append("schedule_end_time", payload.schedule_end_time);
+    formData.append("start_date", payload.start_date);
+    formData.append("start_time", payload.start_time);
+    formData.append("end_date", payload.end_date);
+    formData.append("end_time", payload.end_time);
     formData.append("schedule_later", payload.schedule_later ? "1" : "0");
     formData.append("schedule_anytime", payload.schedule_anytime ? "1" : "0");
     formData.append("is_schedule_later", String(payload.is_schedule_later));
@@ -544,22 +654,32 @@ export function AddRequestForm() {
       const noteText = note.content?.trim() ?? "";
       formData.append(`notes[${i}][content]`, noteText);
       formData.append(`notes[${i}][details]`, noteText);
-      (note.images ?? [])
+      (note.attachments ?? [])
         .filter((img): img is typeof img & { file: File } => img.file != null)
         .forEach((img, j) => {
-          formData.append(`notes[${i}][attachments][${j}]`, img.file, img.name || img.file.name);
+          formData.append(
+            `notes[${i}][attachments][${j}]`,
+            img.file,
+            img.name || img.file.name,
+          );
         });
     });
 
     serviceItems.forEach((item, i) => {
-      const serviceRequestId = isEditMode && requestId ? parseInt(requestId, 10) : 0;
+      const serviceRequestId =
+        isEditMode && requestId ? parseInt(requestId, 10) : 0;
       const qty = Number(item.qty) || 0;
       const unitPrice = Number(item.unitPrice) || 0;
       const catalogProductId =
-        item.productId != null && Number.isFinite(item.productId) && item.productId > 0
+        item.productId != null &&
+        Number.isFinite(item.productId) &&
+        item.productId > 0
           ? item.productId
           : 0;
-      formData.append(`products[${i}][service_request_id]`, String(Number.isFinite(serviceRequestId) ? serviceRequestId : 0));
+      formData.append(
+        `products[${i}][service_request_id]`,
+        String(Number.isFinite(serviceRequestId) ? serviceRequestId : 0),
+      );
       formData.append(`products[${i}][product_id]`, String(catalogProductId));
       formData.append(`products[${i}][title]`, item.title?.trim() ?? "");
       formData.append(`products[${i}][qty]`, String(qty));
@@ -568,7 +688,10 @@ export function AddRequestForm() {
       formData.append(`products[${i}][mark_up]`, "0");
       formData.append(`products[${i}][unitPrice]`, String(unitPrice));
       formData.append(`products[${i}][total]`, String(qty * unitPrice));
-      formData.append(`products[${i}][description]`, item.description?.trim() ?? "");
+      formData.append(
+        `products[${i}][description]`,
+        item.description?.trim() ?? "",
+      );
       (item.attachments ?? []).forEach((attachment, j) => {
         if (attachment.file != null) {
           formData.append(
@@ -604,82 +727,81 @@ export function AddRequestForm() {
   };
 
   const handleApiFieldErrors = (error: unknown) => {
+    setProductErrorsByItemId(
+      mapProductErrorsToServiceItemIds(error, serviceItems),
+    );
     const productIdx = getFirstProductErrorIndex(error);
     const noteIdx = getFirstNoteErrorIndex(error);
-    const { applied, unmappedMessages } = setFormErrorsFromBackendDetailed<AddRequestFormData>({
-      error,
-      setError,
-      skipUnmappedFields: true,
-      ignoreKeyPredicate: (key) =>
-        /^products\.\d+\./.test(key) || /^notes\.\d+\./.test(key),
-      fieldMap: {
-        title: "title",
-        client_id: "client_id",
-        property_id: "property_id",
-        address_id: "property_id",
-        registered_at: "registered_at",
-        service_details: "service_details",
-        overview_details: "service_details",
-        onsite_assessment_title: "onsite_assessment_title",
-        onsite_assessment_instructions: "onsite_assessment_instructions",
-        instructions: "onsite_assessment_instructions",
-        schedule_start_date: "schedule_start_date",
-        schedule_start_time: "schedule_start_time",
-        schedule_end_date: "schedule_end_date",
-        schedule_end_time: "schedule_end_time",
-        start_date: "schedule_start_date",
-        start_time: "schedule_start_time",
-        end_date: "schedule_end_date",
-        end_time: "schedule_end_time",
-        schedule_later: "schedule_later",
-        schedule_anytime: "schedule_anytime",
-        is_schedule_later: "schedule_later",
-        is_any_time: "schedule_anytime",
-        assigned_team_member_ids: "assigned_team_member_ids",
-        user_ids: "assigned_team_member_ids",
-        email_team_when_assigned: "email_team_when_assigned",
-        is_send_email_for_users: "email_team_when_assigned",
-        team_reminder: "team_reminder",
-        reminder: "team_reminder",
-      },
-      fieldKeyResolver: (apiKey) => {
-        if (/^(assigned_team_member_ids|user_ids)(\.\d+)?$/.test(apiKey)) {
-          return "assigned_team_member_ids";
-        }
-        return undefined;
-      },
-    });
-    const openedProductModal = productIdx != null && !!serviceItems[productIdx];
-
-    if (openedProductModal) {
+    const { applied, unmappedMessages } =
+      setFormErrorsFromBackendDetailed<AddRequestFormData>({
+        error,
+        setError,
+        skipUnmappedFields: true,
+        ignoreKeyPredicate: (key) =>
+          /^products\.\d+\./.test(key) || /^notes\.\d+\./.test(key),
+        fieldMap: {
+          title: "title",
+          client_id: "client_id",
+          property_id: "property_id",
+          address_id: "property_id",
+          registered_at: "registered_at",
+          created_at: "registered_at",
+          service_details: "service_details",
+          overview_details: "service_details",
+          attachments: "attachments",
+          onsite_assessment_title: "onsite_assessment_title",
+          onsite_assessment_instructions: "onsite_assessment_instructions",
+          instructions: "onsite_assessment_instructions",
+          start_date: "start_date",
+          start_time: "start_time",
+          end_date: "end_date",
+          end_time: "end_time",
+          schedule_start_date: "start_date",
+          schedule_start_time: "start_time",
+          schedule_end_date: "end_date",
+          schedule_end_time: "end_time",
+          schedule_later: "schedule_later",
+          schedule_anytime: "schedule_anytime",
+          is_schedule_later: "schedule_later",
+          is_any_time: "schedule_anytime",
+          assigned_team_member_ids: "assigned_team_member_ids",
+          user_ids: "assigned_team_member_ids",
+          email_team_when_assigned: "email_team_when_assigned",
+          is_send_email_for_users: "email_team_when_assigned",
+          team_reminder: "team_reminder",
+          reminder: "team_reminder",
+        },
+        fieldKeyResolver: resolveAddRequestApiFieldPath,
+      });
+    if (productIdx != null && serviceItems[productIdx]) {
       const nested = extractProductIndexFieldErrors(error, productIdx);
-      setServiceProductBackendError(
-        nested ? wrapFieldErrorsAsAxiosShape(nested) : error,
-      );
-      setEditingServiceItem(serviceItems[productIdx]);
-      setIsAddServiceModalOpen(true);
-      setNoteModalBackendError(null);
-    } else {
-      setServiceProductBackendError(null);
-      if (productIdx != null) {
-        const nested = extractProductIndexFieldErrors(error, productIdx);
-        if (nested) {
-          Object.values(nested).forEach((v) => {
-            const msg = Array.isArray(v) ? v[0] : v;
-            if (typeof msg === "string") toast.error(msg);
-          });
-        }
+      if (nested && Object.keys(nested).length > 0) {
+        const itemId = serviceItems[productIdx].id;
+        setProductModalFieldErrorsByItemId((prev) => ({
+          ...prev,
+          [itemId]: wrapFieldErrorsAsAxiosShape(nested),
+        }));
       }
     }
 
-    if (!openedProductModal && noteIdx != null && notes[noteIdx]) {
+    if (productIdx != null && !serviceItems[productIdx]) {
+      const nested = extractProductIndexFieldErrors(error, productIdx);
+      if (nested) {
+        Object.values(nested).forEach((v) => {
+          const msg = Array.isArray(v) ? v[0] : v;
+          if (typeof msg === "string") toast.error(msg);
+        });
+      }
+    }
+
+    if (noteIdx != null && notes[noteIdx]) {
       const nested = extractNoteIndexFieldErrors(error, noteIdx);
       setNoteModalBackendError(
         nested ? wrapFieldErrorsAsAxiosShape(nested) : error,
       );
       setEditNote(notes[noteIdx]);
       setIsNoteModalOpen(true);
-    } else if (!openedProductModal) {
+    } else {
       setNoteModalBackendError(null);
       if (noteIdx != null) {
         const nested = extractNoteIndexFieldErrors(error, noteIdx);
@@ -692,7 +814,37 @@ export function AddRequestForm() {
       }
     }
 
-    if (applied) scrollToFirstError();
+    const apiErrKeys = Object.keys(getBackendValidationErrors(error) ?? {});
+    const hasScheduleApiError = apiErrKeys.some(
+      (k) =>
+        k === "start_date" ||
+        k === "start_time" ||
+        k === "end_date" ||
+        k === "end_time" ||
+        k.startsWith("schedule_start_") ||
+        k.startsWith("schedule_end_") ||
+        /^assessments\.(start|end)_(date|time)$/.test(k),
+    );
+
+    if (hasScheduleApiError) {
+      setTimeout(() => {
+        document
+          .getElementById("add-request-onsite-assessment")
+          ?.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+      }, 100);
+    } else if (productIdx != null) {
+      setTimeout(() => {
+        document.getElementById("add-request-product-service")?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }, 100);
+    } else if (applied) {
+      scrollToFirstError();
+    }
     unmappedMessages.forEach((msg) => toast.error(msg));
     if (
       !applied &&
@@ -706,20 +858,31 @@ export function AddRequestForm() {
   };
 
   const onSubmit = (data: AddRequestFormData) => {
+    clearErrors();
+    setProductErrorsByItemId({});
+    setProductModalFieldErrorsByItemId({});
     const hasOverviewFiles = overviewFiles.some((f) => f.file != null);
-    const hasNoteFiles = notes.some((n) => (n.images ?? []).some((img) => img.file != null));
+    const hasNoteFiles = notes.some((n) =>
+      (n.attachments ?? []).some((img) => img.file != null),
+    );
     const hasProductFiles = serviceItems.some((p) =>
-      (p.attachments ?? []).some((a) => typeof a !== "string" && a.file != null),
+      (p.attachments ?? []).some(
+        (a) => typeof a !== "string" && a.file != null,
+      ),
     );
     const useFormData = hasOverviewFiles || hasNoteFiles || hasProductFiles;
-    const payload = useFormData ? buildSubmitFormData(data) : buildSubmitPayload(data);
+    const payload = useFormData
+      ? buildSubmitFormData(data)
+      : buildSubmitPayload(data);
 
     if (isEditMode && requestId) {
       updateRequestMutation.mutate(
         { requestId, payload },
         {
           onSuccess: () => {
-            toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
+            toast.success(
+              formatMessage({ id: "addRequest.savedSuccessfully" }),
+            );
             navigate("/requests");
           },
           onError: handleApiFieldErrors,
@@ -789,8 +952,7 @@ export function AddRequestForm() {
               selectedClientIdNum,
               undefined,
             ]);
-            const flat =
-              cached?.pages.flatMap((p) => p.data ?? []) ?? [];
+            const flat = cached?.pages.flatMap((p) => p.data ?? []) ?? [];
             const last = flat[flat.length - 1];
             if (last) id = last.id;
           }
@@ -813,6 +975,19 @@ export function AddRequestForm() {
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
     const attachments: ProductAttachment[] = payload.attachments ?? [];
+    const clearedId = editingServiceItem?.id;
+    if (clearedId) {
+      setProductErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[clearedId];
+        return next;
+      });
+      setProductModalFieldErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[clearedId];
+        return next;
+      });
+    }
     if (editingServiceItem) {
       setServiceItems((prev) =>
         prev.map((i) =>
@@ -826,8 +1001,8 @@ export function AddRequestForm() {
                 unitPrice: payload.unitPrice,
                 attachments,
               }
-            : i
-        )
+            : i,
+        ),
       );
       setEditingServiceItem(null);
     } else {
@@ -882,7 +1057,10 @@ export function AddRequestForm() {
           titleKey={isEditMode ? "addRequest.editTitle" : undefined}
         />
 
-        <form className="flex flex-col gap-5 pb-10" onSubmit={handleSubmit(onSubmit)}>
+        <form
+          className="flex flex-col gap-5 pb-10"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           <RequestDetailsSection
             containerWidth={containerWidth}
             control={control}
@@ -898,7 +1076,9 @@ export function AddRequestForm() {
             clientSettingsMenuOpen={clientSettingsMenuOpen}
             setClientSettingsMenuOpen={setClientSettingsMenuOpen}
             forceShowClientPropertySelects={forceShowClientPropertySelects}
-            setForceShowClientPropertySelects={setForceShowClientPropertySelects}
+            setForceShowClientPropertySelects={
+              setForceShowClientPropertySelects
+            }
             setValue={setValue}
             onOpenAddClientModal={() => setIsAddClientModalOpen(true)}
             onOpenAddPropertyModal={() => setIsAddPropertyModalOpen(true)}
@@ -915,7 +1095,10 @@ export function AddRequestForm() {
             control={control}
             errors={errors}
             overviewFiles={overviewFiles}
-            onOverviewFilesChange={setOverviewFiles}
+            onOverviewFilesChange={(files) => {
+              setOverviewFiles(files);
+              clearErrors("attachments");
+            }}
             maxImages={MAX_IMAGES}
           />
 
@@ -924,6 +1107,9 @@ export function AddRequestForm() {
             control={control}
             errors={errors}
             setValue={setValue}
+            clearErrors={clearErrors}
+            trigger={trigger}
+            scheduleFormSubmitted={isSubmitted}
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}
             teamMembers={dummyTeamMembers}
@@ -941,8 +1127,22 @@ export function AddRequestForm() {
             isAddServiceModalOpen={isAddServiceModalOpen}
             setIsAddServiceModalOpen={setIsAddServiceModalOpen}
             formatCurrency={formatCurrency}
-            onBeforeOpenAddModal={() => setServiceProductBackendError(null)}
+            onBeforeOpenAddModal={() => {}}
             getServiceLineHeadline={getServiceLineHeadline}
+            serviceItemErrors={productErrorsByItemId}
+            onRemoveServiceItem={(item) => {
+              setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
+              setProductErrorsByItemId((prev) => {
+                const next = { ...prev };
+                delete next[item.id];
+                return next;
+              });
+              setProductModalFieldErrorsByItemId((prev) => {
+                const next = { ...prev };
+                delete next[item.id];
+                return next;
+              });
+            }}
           />
 
           <NotesSection
@@ -988,7 +1188,6 @@ export function AddRequestForm() {
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         onClose={() => {
-          setServiceProductBackendError(null);
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
         }}
@@ -1005,8 +1204,11 @@ export function AddRequestForm() {
               }
             : null
         }
-        backendError={serviceProductBackendError ?? undefined}
-        onClearBackendError={() => setServiceProductBackendError(null)}
+        backendError={
+          editingServiceItem
+            ? productModalFieldErrorsByItemId[editingServiceItem.id]
+            : undefined
+        }
       />
     </div>
   );

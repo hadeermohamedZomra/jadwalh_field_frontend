@@ -434,11 +434,23 @@ body[dir="ltr"] {
     }
   }
 
-  /* Checkbox: gap between checkbox and label */
+  /* Checkbox: gap, label typography (16px, gray-900) */
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
     margin-right: 12px !important;
     margin-left: 0px !important;
     font-family: var(--font-inter) !important;
+    color: #111827 !important;
+    font-size: 16px !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper:hover .e-label,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:hover .e-label {
+    color: #111827 !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper.e-checkbox-disabled .e-label,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper.e-checkbox-disabled .e-label {
+    color: #9ca3af !important;
   }
 
   [dir="rtl"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
@@ -449,6 +461,67 @@ body[dir="ltr"] {
   [dir="ltr"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label {
     margin-left: 12px !important;
     margin-right: 0px !important;
+  }
+
+  /* SyncfusionCheckbox: design spec 20×20, 4px radius (default theme is 16×16) */
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame {
+    width: 20px !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    min-height: 20px !important;
+    border-radius: 4px !important;
+    line-height: 18px !important;
+  }
+
+  /* Unchecked / idle border (Tailwind gray-300) */
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame:not(.e-check):not(.e-stop) {
+    border-color: #d1d5db !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper:hover .e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:hover .e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus + .e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus + .e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:active + .e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:active + .e-frame:not(.e-check):not(.e-stop) {
+    border-color: #d1d5db !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-check,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-check {
+    font-size: 12px !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-stop,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-stop {
+    font-size: 12px !important;
+    line-height: 18px !important;
+  }
+
+  /* No focus ring / outline on checkbox (Syncfusion default uses box-shadow ring) */
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame,
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper:focus .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:focus .e-frame,
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper.e-focus .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper.e-focus .e-frame,
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper:focus-within .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:focus-within .e-frame,
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus + .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus + .e-frame,
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:active + .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:active + .e-frame {
+    outline: none !important;
+    outline-offset: 0 !important;
+    -webkit-box-shadow: none !important;
+    box-shadow: none !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox {
+    outline: none !important;
   }
 
   /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border); width fits content only */

@@ -16,13 +16,13 @@ export interface Note {
   content: string;
   attachments?: NoteImage[];
   images?: NoteImage[];
-  linkTo?: string[];
+  related_links?: string[];
 }
 
 export interface NoteFormData {
   content: string;
   images: NoteImage[];
-  linkTo?: string[];
+  related_links?: string[];
   id?: string;
 }
 
@@ -31,5 +31,6 @@ export type RequestNoteImage = NoteImage;
 export interface RequestNote {
   id: string;
   content: string;
-  images?: RequestNoteImage[];
+  attachments?: RequestNoteImage[];
+  related_links?: string[];
 }

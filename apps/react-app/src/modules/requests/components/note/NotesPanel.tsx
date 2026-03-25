@@ -163,7 +163,7 @@ export function NotesPanel({
         newImages: images,
         deleteImageIds,
         onUploadProgress,
-        linkTo: data.linkTo ?? [],
+        related_links: data.related_links ?? [],
       });
     } else {
       const authorFirstName = profile?.full_name?.split(" ")[0] ?? "";
@@ -183,7 +183,7 @@ export function NotesPanel({
             size: item.file.size,
           }),
         ),
-        linkTo: data.linkTo ?? [],
+        related_links: data.related_links ?? [],
       };
       if (isInAddView) {
         onChange?.([newNote, ...notes]);
@@ -194,7 +194,7 @@ export function NotesPanel({
           module: Number(moduleInfo.module),
           details: data.content,
           attachments: images,
-          linkTo: data.linkTo ?? [],
+          related_links: data.related_links ?? [],
           onUploadProgress,
         });
       }
