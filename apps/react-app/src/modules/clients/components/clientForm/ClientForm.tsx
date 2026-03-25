@@ -103,7 +103,7 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
       ? mapBoolean((data as any).is_company)
       : mapBoolean((data as any).is_company_account);
   return {
-    title: mapTitle(data.title),
+    title: mapTitle(data.title_key ?? data.title),
     first_name: data.first_name ?? "",
     last_name: data.last_name ?? "",
     company_name: data.company_name ?? "",
@@ -142,7 +142,7 @@ function mapContactResponse(contact: any): ClientContact {
   return {
     _localId: crypto.randomUUID(),
     id: contact.id,
-    title: mapTitle(contact.title),
+    title: mapTitle(contact.title_key ?? contact.title),
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
@@ -209,7 +209,8 @@ export function ClientForm() {
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
 
-  const { data: profileData, isPending: isProfilePending } = useGetProfileData();
+  const { data: profileData, isPending: isProfilePending } =
+    useGetProfileData();
   const permissions = profileData?.permissions ?? [];
   const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
   const hasContactsStore = useHasPermission("clients.contacts.store");
@@ -435,6 +436,7 @@ export function ClientForm() {
       runAddOrEdit();
     }
   };
+
 
   const onSubmitAndCreateAnother = (
     data: ClientFormData,
@@ -718,7 +720,9 @@ export function ClientForm() {
         externalErrors={
           editingContact
             ? (contactErrors.get(
-                contacts.findIndex((c) => c._localId === editingContact._localId),
+                contacts.findIndex(
+                  (c) => c._localId === editingContact._localId,
+                ),
               ) ?? {})
             : {}
         }
@@ -726,7 +730,7 @@ export function ClientForm() {
           editingContact
             ? {
                 id: editingContact.id,
-                title: editingContact.title,
+                title: editingContact.title_key ?? editingContact.title,
                 first_name: editingContact.first_name,
                 last_name: editingContact.last_name,
                 role: editingContact.role,
@@ -747,7 +751,7 @@ export function ClientForm() {
           const contact: ClientContact = {
             _localId: editingContact?._localId ?? crypto.randomUUID(),
             id: editingContact?.id ?? data.id,
-            title: mapTitle(data.title),
+            title: mapTitle(data.title_key ?? data.title),
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",

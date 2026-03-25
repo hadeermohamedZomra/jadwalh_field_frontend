@@ -39,6 +39,7 @@
   "requests.emptyState": "No requests yet",
   "requests.emptyStateHint": "When you receive requests they will appear here.",
   "requests.noItems": "No items",
+  "requests.loadingMore": "Loading more…",
   "requests.requested": "Requested",
   "requests.requestedDate": "Requested date",
   "requests.date": "Date",

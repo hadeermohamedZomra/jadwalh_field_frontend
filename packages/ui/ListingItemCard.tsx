@@ -108,7 +108,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <div className="shrink-0 min-w-0">
           <StatusBadge status={status} label={statusLabel} />
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-0">
+        <div className="flex min-w-0 flex-1 items-center gap-1 justify-end">
           <span
             className="truncate min-w-0"
             style={{

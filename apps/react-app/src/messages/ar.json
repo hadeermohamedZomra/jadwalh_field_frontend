@@ -47,6 +47,7 @@
   "requests.emptyState": "لا توجد طلبات بعد",
   "requests.emptyStateHint": "عند استلام طلبات ستظهر هنا.",
   "requests.noItems": "لا توجد بيانات",
+  "requests.loadingMore": "جاري تحميل المزيد…",
   "requests.requested": "تاريخ الطلب",
   "requests.requestedDate": "تاريخ الطلب",
   "requests.date": "التاريخ",

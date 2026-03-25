@@ -18,6 +18,7 @@ export interface ClientContact {
   _localId: string
   id?: number
   title: ClientTitle
+  title_key?: ClientTitle
   first_name: string
   last_name: string
   role: string

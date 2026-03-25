@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import { FiPlus } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
@@ -9,14 +9,12 @@ import { RequestsStatsRow } from "./components/cardList/RequestsStatsRow";
 import { RequestsListSkeleton } from "./components/cardList/RequestsListSkeleton";
 import { ListingItemCard } from "@jadwalh-field/ui";
 import type { Request, RequestsFilters } from "./types";
-import { useServiceRequests } from "@/services";
+import { useInfiniteServiceRequests } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
-const SEARCH_PARAM_PAGE = "page";
-
 const STATUS_OPTIONS = [
   { value: "1", label: "Pending" },
   { value: "2", label: "In Progress" },
@@ -103,37 +101,66 @@ export function RequestsPage() {
     [searchParams],
   );
 
-  const page = Math.max(
-    1,
-    parseInt(searchParams.get(SEARCH_PARAM_PAGE) ?? "1", 10) || 1,
-  );
-
   const apiParams = useMemo(
     () => ({
-      page,
       search: filters.search?.trim() || undefined,
       date: filters.date || undefined,
       status: filters.status?.length
         ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
         : undefined,
     }),
-    [page, filters.search, filters.date, filters.status],
+    [filters.search, filters.date, filters.status],
   );
 
-  const { data, isLoading, isError, error } = useServiceRequests(apiParams);
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteServiceRequests(apiParams);
+
+  const allLoadedRequests = useMemo(
+    () => data?.pages.flatMap((p) => p.data) ?? [],
+    [data?.pages],
+  );
+
+  const firstPageMeta = data?.pages?.[0]?.meta;
 
   const requests: Request[] = useMemo(() => {
-    if (!data?.data) return [];
-    return filterRequests(data.data, filters);
-  }, [data?.data, filters]);
+    if (!allLoadedRequests.length) return [];
+    return filterRequests(allLoadedRequests, filters);
+  }, [allLoadedRequests, filters]);
 
   const stats = useMemo(() => {
-    const list = data?.data ?? [];
+    const list = allLoadedRequests;
     const pending = list.filter((r) => r.statusKey === 1).length;
     const inProgress = list.filter((r) => r.statusKey === 2).length;
-    const total = data?.meta?.total ?? list.length;
+    const total = firstPageMeta?.total ?? list.length;
     return { pending, inProgress, total };
-  }, [data?.data, data?.meta?.total]);
+  }, [allLoadedRequests, firstPageMeta?.total]);
+
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const [entry] = entries;
+        if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage();
+        }
+      },
+      { root: null, rootMargin: "120px", threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const hasActiveFilters = useMemo(
     () =>
@@ -161,7 +188,6 @@ export function RequestsPage() {
           if (str === undefined || str === "") next.delete(param);
           else next.set(param, str);
         }
-        next.set(SEARCH_PARAM_PAGE, "1");
         return next;
       },
       { replace: true },
@@ -226,7 +252,7 @@ export function RequestsPage() {
     );
   }
 
-  if (isLoading) {
+  if (isPending) {
     return (
       <div className="relative flex flex-col gap-6 min-h-0 isolate">
         <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
@@ -305,7 +331,7 @@ export function RequestsPage() {
 
       <div className="relative">
         <RequestsFilterToolbar
-          totalCount={data?.meta?.total ?? requests.length}
+          totalCount={firstPageMeta?.total ?? requests.length}
           dateValue={filters.date ?? ""}
           statusValue={filters.status ?? []}
           searchValue={filters.search ?? ""}
@@ -330,34 +356,48 @@ export function RequestsPage() {
           )}
         </div>
       ) : (
-        <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
-          {requests.map((request) => {
-            const requestedDate = formatListingDate(request.createdAt);
-            const propertyDisplay = formatProperty(request);
-            return (
-              <ListingItemCard
-                key={request.id}
-                variant="request"
-                status={request.status}
-                statusLabel={request.statusLabel}
-                lastActiveAt={request.createdAt}
-                lastActiveLabel={intl.formatMessage({
-                  id: "requests.lastActiveAt",
-                })}
-                clientName={request.clientName}
-                companyName={request.companyName}
-                requestTitle={request.title}
-                location={propertyDisplay || undefined}
-                clientEmail={request.clientEmail}
-                requestedLabel={intl.formatMessage({
-                  id: "requests.requestedDate",
-                })}
-                requestedDate={requestedDate}
-                onClick={() => handleRequestClick(request)}
-              />
-            );
-          })}
-        </div>
+        <>
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
+            {requests.map((request) => {
+              const requestedDate = formatListingDate(request.createdAt);
+              const propertyDisplay = formatProperty(request);
+              return (
+                <ListingItemCard
+                  key={request.id}
+                  variant="request"
+                  status={request.status}
+                  statusLabel={request.statusLabel}
+                  lastActiveAt={request.createdAt}
+                  lastActiveLabel={intl.formatMessage({
+                    id: "requests.lastActiveAt",
+                  })}
+                  clientName={request.clientName}
+                  companyName={request.companyName}
+                  requestTitle={request.title}
+                  location={propertyDisplay || undefined}
+                  clientEmail={request.clientEmail}
+                  requestedLabel={intl.formatMessage({
+                    id: "requests.requestedDate",
+                  })}
+                  requestedDate={requestedDate}
+                  onClick={() => handleRequestClick(request)}
+                />
+              );
+            })}
+          </div>
+          {hasNextPage && (
+            <div
+              ref={loadMoreRef}
+              className="flex min-h-[48px] items-center justify-center py-4"
+              aria-hidden
+            />
+          )}
+          {isFetchingNextPage && (
+            <p className="text-center text-sm text-gray-500 py-2">
+              {intl.formatMessage({ id: "requests.loadingMore" })}
+            </p>
+          )}
+        </>
       )}
     </div>
   );

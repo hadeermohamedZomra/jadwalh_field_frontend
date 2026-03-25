@@ -557,6 +557,7 @@ export interface ClientViewApi {
 export interface ClientDetailApi {
   id: number;
   title: number | string;
+  title_key?: number;
   first_name: string;
   last_name: string;
   company_name: string;
@@ -662,6 +663,7 @@ export interface ProfileDataApi {
 export interface Contact {
   id?: number;
   title: number | string;
+  title_key?: number;
   first_name: string;
   last_name: string;
   role: string;

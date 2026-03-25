@@ -6,6 +6,7 @@
 
 import {
   useQuery,
+  useInfiniteQuery,
   useMutation,
   useQueryClient,
   keepPreviousData,
@@ -507,6 +508,27 @@ export function useServiceRequests(params?: GetServiceRequestsParams) {
     queryKey: ["service-requests", params],
     queryFn: () => requestService.getServiceRequests(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** Paginated list with infinite scroll; pass filters without `page` — page comes from the query. */
+export function useInfiniteServiceRequests(
+  params: Omit<GetServiceRequestsParams, "page"> | undefined,
+) {
+  return useInfiniteQuery({
+    queryKey: ["service-requests", "infinite", params],
+    queryFn: ({ pageParam }) =>
+      requestService.getServiceRequests({
+        ...params,
+        page: pageParam as number,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const m = lastPage.meta;
+      if (m == null) return undefined;
+      if (m.current_page >= m.last_page) return undefined;
+      return m.current_page + 1;
+    },
   });
 }
 
