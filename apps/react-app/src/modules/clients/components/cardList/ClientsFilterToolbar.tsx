@@ -55,7 +55,7 @@ export function ClientsFilterToolbar({
           value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: 'clients.status' })}
-          className="min-w-[110px]"
+          className="w-[157px]"
           dropdownMinWidth="200px"
         />
         <FilterSearchInput

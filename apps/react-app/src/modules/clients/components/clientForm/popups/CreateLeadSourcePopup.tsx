@@ -8,7 +8,7 @@ import { useCreateLeadSource } from '@/services/client-service'
 import type { LeadSourceApi } from '@/services/types'
 import {
   MAX_LEAD_SOURCE_LENGTH,
-  maxLengthChangeHandler,
+  syncfusionChangeHandler,
 } from '../utils/form'
 
 interface CreateLeadSourcePopupProps {
@@ -28,6 +28,7 @@ export function CreateLeadSourcePopup({
 }: CreateLeadSourcePopupProps) {
   const { formatMessage } = useIntl()
   const methods = useForm<CreateLeadSourceFormData>({
+    mode: 'onChange',
     defaultValues: { name: '' },
   })
 
@@ -79,6 +80,10 @@ export function CreateLeadSourcePopup({
           control={control}
           rules={{
             required: formatMessage({ id: 'addClient.validation.leadSourceNameRequired' }),
+            maxLength: {
+              value: MAX_LEAD_SOURCE_LENGTH,
+              message: formatMessage({ id: 'validation.maxLength50' }),
+            },
             pattern: {
               value: FORM_REGEX_VALIDATORS.textOnly,
               message: formatMessage({ id: 'addClient.validation.leadSourceLettersOnly' }),
@@ -89,7 +94,7 @@ export function CreateLeadSourcePopup({
               label={formatMessage({ id: 'addClient.leadSourceName' })}
               placeholder={formatMessage({ id: 'addClient.leadSourceNamePlaceholder' })}
               value={field.value}
-              change={maxLengthChangeHandler(field.onChange, MAX_LEAD_SOURCE_LENGTH)}
+              change={syncfusionChangeHandler(field.onChange)}
               focus={() => clearErrors('name')}
               error={!!errors.name}
             />
