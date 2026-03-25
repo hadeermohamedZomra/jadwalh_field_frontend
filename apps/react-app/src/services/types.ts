@@ -335,6 +335,11 @@ export interface TeamMember {
   schedules: ApiScheduleDay[];
 }
 
+export interface User {
+  id: number;
+  name: string;
+}
+
 export interface AddTeamMemberDto {
   first_name: string;
   last_name: string;
@@ -451,6 +456,12 @@ export interface ClientsListResponse {
   stats: ClientsListStats;
 }
 
+export interface AllClientsListResponse {
+  clients: ClientListItemApi[];
+  links: ClientsListLinks;
+  meta: ClientsListMeta;
+  stats: ClientsListStats;
+}
 // Clients
 export interface ClientCommunicationSettingsApi {
   outstanding_quote_follow_ups: number;
@@ -487,6 +498,12 @@ export interface PropertyAddressApi {
 
 export interface PropertyAddressesListResponse {
   data: PropertyAddressApi[];
+  links: ClientsListLinks;
+  meta: ClientsListMeta;
+}
+
+export interface AllPropertyAddressesListResponse {
+  addresses: PropertyAddressApi[];
   links: ClientsListLinks;
   meta: ClientsListMeta;
 }

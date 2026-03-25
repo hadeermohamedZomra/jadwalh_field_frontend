@@ -20,11 +20,11 @@ import type {
 } from "./types";
 import { AddServiceProductModal } from "./productService/AddServiceProductModal";
 import {
-  useGetClients,
-  useGetPropertyAddressesInfinite,
+  useGetAllClients,
   useAddPropertyAddress,
   useGetProfileData,
   clientService,
+  useGetAllPropertyAddresses,
 } from "@/services/client-service";
 import {
   useCreateServiceRequest,
@@ -64,6 +64,7 @@ import {
   type AddRequestFormData,
 } from "./addRequest";
 import { useGetProductServices } from "@/services/product-service";
+import { useGetAllTeamMembers } from "@/services/team-service";
 
 export type { AddRequestFormData };
 
@@ -115,6 +116,13 @@ export function AddRequestForm() {
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
+
+  const { data: usersResponse } = useGetAllTeamMembers();
+  const teamMembers = usersResponse?.map((user) => ({
+    id: String(user.id),
+    name: user.name,
+  }));
+
   const catalogById = useMemo(
     () => new Map(productCatalog.map((p) => [p.id, p])),
     [productCatalog],
@@ -190,11 +198,6 @@ export function AddRequestForm() {
     }
   }, [isProfileReady, isEditMode, hasStore, hasUpdate, navigate]);
 
-  const dummyTeamMembers = [
-    { id: "1", name: "Ahmed Hassan" },
-    { id: "2", name: "Sara Mohamed" },
-    { id: "3", name: "Omar Ali" },
-  ];
   const {
     control,
     handleSubmit,
@@ -222,40 +225,24 @@ export function AddRequestForm() {
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
-  const { data: clientsResponse } = useGetClients();
-  const { data: propertyPages } = useGetPropertyAddressesInfinite(
+  const { data: clientsResponse } = useGetAllClients();
+  const { data: propertyPages } = useGetAllPropertyAddresses(
     selectedClientIdNum,
     undefined,
   );
   const addPropertyMutation = useAddPropertyAddress();
 
-  const clientOptions = (clientsResponse?.data ?? []).map((c) => ({
+  const clientOptions = (clientsResponse?.clients ?? []).map((c) => ({
     value: String(c.id),
     text:
       [c.first_name, c.last_name].filter(Boolean).join(" ").trim() ||
       c.company_name ||
       String(c.id),
   }));
-  const propertyOptions = (propertyPages?.pages ?? [])
-    .flatMap(
-      (p: {
-        data?: {
-          id: number;
-          short_address?: string;
-          city: string;
-          province: string;
-          title: string;
-        }[];
-      }) => p.data ?? [],
-    )
-    .map((a) => ({
-      value: String(a.id),
-      text:
-        a.short_address ||
-        (a.city && a.province ? `${a.city}, ${a.province}` : "") ||
-        a.title ||
-        String(a.id),
-    }));
+  const propertyOptions = (propertyPages?.addresses ?? []).map((p) => ({
+    value: String(p.id),
+    text: p.title,
+  }));
 
   useEffect(() => {
     if (!clientId) {
@@ -1113,7 +1100,7 @@ export function AddRequestForm() {
             scheduleFormSubmitted={isSubmitted}
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}
-            teamMembers={dummyTeamMembers}
+            teamMembers={teamMembers ?? []}
             assignedTeamMemberIds={assignedTeamMemberIds}
             teamDropdownOpen={teamDropdownOpen}
             setTeamDropdownOpen={setTeamDropdownOpen}

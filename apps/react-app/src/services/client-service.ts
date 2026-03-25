@@ -14,6 +14,7 @@ import type {
   ClientDetailApi,
   ClientViewApi,
   ClientsListResponse,
+  AllClientsListResponse,
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,
@@ -21,6 +22,7 @@ import type {
   ProfileDataApi,
   PropertyAddressDetailApi,
   PropertyAddressesListResponse,
+  AllPropertyAddressesListResponse,
   Note,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
@@ -60,6 +62,18 @@ export const clientService = {
         ? { ...params, status: params.status }
         : params,
     });
+    return data;
+  },
+
+  async getClientsList(params?: GetClientsParams) {
+    const { data } = await instance.get<AllClientsListResponse>(
+      `${clientsUrl()}/list`,
+      {
+        params: params?.status?.length
+          ? { ...params, status: params.status }
+          : params,
+      },
+    );
     return data;
   },
 
@@ -181,7 +195,9 @@ export const clientService = {
     formData.append("module_id", moduleId.toString());
     formData.append("module", module.toString());
     if (related_links) {
-      related_links.forEach((link, i) => formData.append(`related_links[${i}]`, link));
+      related_links.forEach((link, i) =>
+        formData.append(`related_links[${i}]`, link),
+      );
     }
     images.forEach((file, i) => formData.append(`attachments[${i}]`, file));
     const { data } = await instance.post(`${clientUrl()}/notes`, formData, {
@@ -212,7 +228,9 @@ export const clientService = {
       formData.append("module_id", moduleId.toString());
       formData.append("module", module.toString());
       if (related_links) {
-        related_links.forEach((link, i) => formData.append(`related_links[${i}]`, link));
+        related_links.forEach((link, i) =>
+          formData.append(`related_links[${i}]`, link),
+        );
       }
       newImages.forEach((file, i) =>
         formData.append(`attachments[${i}]`, file),
@@ -265,6 +283,14 @@ export const clientService = {
     const { data } = await instance.get<PropertyAddressesListResponse>(
       `${clientsUrl()}/${clientId}/addresses`,
       { params },
+    );
+    return data;
+  },
+
+  async getAllPropertyAddresses(clientId: number, search?: string) {
+    const { data } = await instance.get<AllPropertyAddressesListResponse>(
+      `${clientsUrl()}/${clientId}/addresses/list`,
+      { params: { search } },
     );
     return data;
   },
@@ -371,6 +397,22 @@ export const clientService = {
 };
 
 export function useGetClients(params?: GetClientsParams) {
+  return useQuery({
+    queryKey: ["clients", params],
+    queryFn: () => clientService.getClients(params),
+    enabled: !!getAuthTenant(),
+  });
+}
+
+export function useGetAllClients(params?: GetClientsParams) {
+  return useQuery({
+    queryKey: ["clients", params],
+    queryFn: () => clientService.getClientsList(params),
+    enabled: !!getAuthTenant(),
+  });
+}
+
+export function useGetClientList(params?: GetClientsParams) {
   return useQuery({
     queryKey: ["clients", params],
     queryFn: () => clientService.getClients(params),
@@ -708,7 +750,6 @@ export function useAddNote(
   const queryClient = useQueryClient();
 
   return useMutation({
-
     mutationFn: ({
       moduleId,
       module,
@@ -953,6 +994,17 @@ export function useGetPropertyAddress(
     queryKey: ["property-address", clientId, addressId],
     queryFn: () => clientService.getPropertyAddress(clientId!, addressId!),
     enabled: !!clientId && !!addressId && !!getAuthTenant(),
+  });
+}
+
+export function useGetAllPropertyAddresses(
+  clientId: number | null,
+  search?: string,
+) {
+  return useQuery({
+    queryKey: ["property-addresses", "all", clientId, search],
+    queryFn: () => clientService.getAllPropertyAddresses(clientId!, search),
+    enabled: !!clientId && !!getAuthTenant(),
   });
 }
 

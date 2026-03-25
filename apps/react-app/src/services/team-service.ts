@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { TeamMember, AddTeamMemberDto, EditTeamMemberDto, PaginatedResponse, ApiScheduleResponse, ApiScheduleWrite, UpdateScheduleDto } from "./types";
+import type {
+  TeamMember,
+  AddTeamMemberDto,
+  EditTeamMemberDto,
+  PaginatedResponse,
+  ApiScheduleResponse,
+  ApiScheduleWrite,
+  UpdateScheduleDto,
+  User,
+} from "./types";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
@@ -8,12 +17,23 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/member/users`;
 
 export const teamService = {
-  async getTeamMembers(params?: { page?: number; limit?: number; search?: string }) {
+  async getTeamMembers(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  }) {
     const { data } = await instance.get<PaginatedResponse<TeamMember>>(
       usersUrl(),
       { params },
     );
     return data;
+  },
+
+  async getAllTeamMembers() {
+    const { data } = await instance.get<{ data: User[] }>(
+      `${usersUrl()}/list`,
+    );
+    return data.data;
   },
 
   async addTeamMember(dto: AddTeamMemberDto) {
@@ -32,7 +52,10 @@ export const teamService = {
       formData.append("image", dto.image);
     }
     formData.append("survey", String(dto.survey));
-    formData.append("reassign_incomplete_invoice_reminders", String(dto.reassign_incomplete_invoice_reminders));
+    formData.append(
+      "reassign_incomplete_invoice_reminders",
+      String(dto.reassign_incomplete_invoice_reminders),
+    );
     formData.append("invitation_language", dto.invitation_language);
 
     const { data } = await instance.post(usersUrl(), formData);
@@ -40,7 +63,9 @@ export const teamService = {
   },
 
   async getTeamMember(id: number) {
-    const { data } = await instance.get<{ data: TeamMember }>(`${usersUrl()}/${id}`);
+    const { data } = await instance.get<{ data: TeamMember }>(
+      `${usersUrl()}/${id}`,
+    );
     return data.data;
   },
 
@@ -63,7 +88,10 @@ export const teamService = {
       formData.append("remove_image", "1");
     }
     formData.append("survey", String(dto.survey));
-    formData.append("reassign_incomplete_invoice_reminders", String(dto.reassign_incomplete_invoice_reminders));
+    formData.append(
+      "reassign_incomplete_invoice_reminders",
+      String(dto.reassign_incomplete_invoice_reminders),
+    );
     formData.append("invitation_language", dto.invitation_language);
 
     const { data } = await instance.post(`${usersUrl()}/${id}`, formData);
@@ -81,12 +109,17 @@ export const teamService = {
   },
 
   async resendInvitation(id: number) {
-    const { data } = await instance.post(`${usersUrl()}/${id}/resend-invitation`, { user: id });
+    const { data } = await instance.post(
+      `${usersUrl()}/${id}/resend-invitation`,
+      { user: id },
+    );
     return data;
   },
 
   async getUserSchedule(id: number) {
-    const { data } = await instance.get<{ data: ApiScheduleResponse }>(`${usersUrl()}/${id}/schedule`);
+    const { data } = await instance.get<{ data: ApiScheduleResponse }>(
+      `${usersUrl()}/${id}/schedule`,
+    );
     return data.data;
   },
 
@@ -97,14 +130,21 @@ export const teamService = {
   },
 };
 
-export function useGetTeamMembers(params?: { page?: number; limit?: number; search?: string }) {
+export function useGetTeamMembers(params?: {
+  page?: number;
+  limit?: number;
+  search?: string;
+}) {
   return useQuery({
     queryKey: ["team-members", params],
     queryFn: () => teamService.getTeamMembers(params),
   });
 }
 
-export function useAddTeamMember(onSuccess?: () => void, onError?: (error: any) => void) {
+export function useAddTeamMember(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
@@ -129,7 +169,10 @@ export function useGetTeamMember(id: number | null) {
   });
 }
 
-export function useEditTeamMember(onSuccess?: () => void, onError?: (error: any) => void) {
+export function useEditTeamMember(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
@@ -202,14 +245,28 @@ export function useUpdateUserSchedule(onSuccess?: () => void) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, schedule }: { id: number; schedule: ApiScheduleWrite }) =>
-      teamService.updateUserSchedule(id, schedule),
+    mutationFn: ({
+      id,
+      schedule,
+    }: {
+      id: number;
+      schedule: ApiScheduleWrite;
+    }) => teamService.updateUserSchedule(id, schedule),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["user-schedule", variables.id] });
+      queryClient.invalidateQueries({
+        queryKey: ["user-schedule", variables.id],
+      });
       onSuccess?.();
     },
     onError: () => {
       toast.error(formatMessage({ id: "editMember.scheduleUpdateFailed" }));
     },
+  });
+}
+
+export function useGetAllTeamMembers() {
+  return useQuery({
+    queryKey: ["team-members", "all"],
+    queryFn: () => teamService.getAllTeamMembers(),
   });
 }
