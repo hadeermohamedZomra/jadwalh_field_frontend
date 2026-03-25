@@ -205,22 +205,24 @@ export function PropertyDetailsPage() {
         {/* Page header */}
         <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
           <div
-            className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
+            className={`flex min-w-0 flex-col gap-3 py-[15px] md:flex-row md:items-center md:justify-between md:gap-2 ${containerWidth} mx-auto`}
           >
             <button
               type="button"
               onClick={handleBack}
-              className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
+              className="flex min-w-0 w-full items-center gap-2 bg-transparent border-none p-0 text-start text-[#111827] transition-opacity hover:opacity-70 md:w-auto md:flex-1 md:overflow-hidden"
             >
               {isRTL ? (
-                <HiMiniArrowRight className="w-4 h-4" />
+                <HiMiniArrowRight className="h-4 w-4 shrink-0" />
               ) : (
-                <HiMiniArrowLeft className="w-4 h-4" />
+                <HiMiniArrowLeft className="h-4 w-4 shrink-0" />
               )}
-              <span className="text-lg font-semibold">{property.title}</span>
+              <span className="min-w-0 text-lg font-semibold md:truncate">
+                {property.title}
+              </span>
             </button>
 
-            <div className="flex items-center gap-3">
+            <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0 md:justify-end md:gap-3">
               <SyncfusionButton variant="primary" disabled>
                 <span className="flex items-center gap-2">
                   <HiOutlineMapPin className="w-4 h-4" />

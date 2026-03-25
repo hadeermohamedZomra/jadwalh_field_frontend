@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { FiChevronDown } from 'react-icons/fi'
 import { useIntl } from 'react-intl'
+import { parseMinWidthPx, useFilterDropdownFixedStyle } from './useFilterDropdownPosition'
 
 export interface FilterMultiselectOption {
   value: string
@@ -33,6 +34,8 @@ export function FilterMultiselect({
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const intl = useIntl()
+  const minMenuPx = parseMinWidthPx(dropdownMinWidth)
+  const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, minMenuPx)
 
   const normalizedValue = (value ?? []).map((v) => String(v))
   const selectedSet = new Set(normalizedValue)
@@ -85,8 +88,8 @@ export function FilterMultiselect({
         <ul
           role="listbox"
           aria-multiselectable="true"
-          className={`absolute z-50 top-full mt-1 bg-background border border-border rounded-lg shadow-md py-1 overflow-hidden max-h-[240px] overflow-y-auto ${dropdownMinWidth ? '' : 'min-w-full'}`}
-          style={dropdownMinWidth ? { minWidth: dropdownMinWidth } : undefined}
+          className="fixed bg-background border border-border rounded-lg shadow-md py-1 overflow-x-hidden overflow-y-auto overscroll-contain"
+          style={menuFixedStyle}
         >
           {options.map((option) => {
             const optVal = String(option.value ?? "")

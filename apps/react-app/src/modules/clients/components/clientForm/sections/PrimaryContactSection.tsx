@@ -67,7 +67,7 @@ export function PrimaryContactSection({
         className={
           hideHeader
             ? "flex flex-col gap-5"
-            : "flex flex-col gap-5 p-6"
+            : "flex flex-col gap-5 px-6 pt-6 pb-3"
         }
       >
         <div className="flex flex-col gap-5">

@@ -224,15 +224,15 @@ export function PhoneInput({
   return (
     <div className={className}>
       {label && <FormLabel>{label}</FormLabel>}
-      {/* Inputs always LTR: phone code on the left, phone number on the right */}
+      {/* Inputs always LTR: code + number. Stack on narrow screens so the number field is full width. */}
       <div
-        className="flex gap-2"
+        className="flex flex-col gap-2 sm:flex-row"
         dir="ltr"
-        style={{ direction: "ltr", flexDirection: "row" }}
+        style={{ direction: "ltr" }}
       >
         <div
           style={{ width: 140, minWidth: 140 }}
-          className="phone-code-dropdown-wrapper"
+          className="phone-code-dropdown-wrapper shrink-0"
         >
           <SyncfusionSelect
             cssClass="phone-code-select"
@@ -265,7 +265,11 @@ export function PhoneInput({
             error={countryCodeError}
           />
         </div>
-        <div className={fullWidth ? "flex-1 min-w-0" : ""}>
+        <div
+          className={
+            fullWidth ? "w-full min-w-0 sm:flex-1" : "w-full min-w-0 sm:w-auto"
+          }
+        >
           <SyncfusionInput
             value={phoneNumber}
             placeholder={numberPlaceholder}

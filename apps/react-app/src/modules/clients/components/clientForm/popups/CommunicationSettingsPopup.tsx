@@ -25,10 +25,10 @@ export function CommunicationSettingsPopup({
     if (isOpen) setLocalSettings(value)
   }, [isOpen, value])
 
-  const updateSetting = (key: keyof CommunicationSettings, checked: boolean) => {
+  const toggleSetting = (key: keyof CommunicationSettings) => {
     setLocalSettings((prev) => ({
       ...prev,
-      [key]: checked,
+      [key]: !prev[key],
     }))
   }
 
@@ -87,35 +87,29 @@ export function CommunicationSettingsPopup({
             </button>
           </div>
 
-          <label className="flex items-center justify-between gap-3">
+          <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
             <span className="text-sm text-[#374151]">
               {formatMessage({ id: 'addClient.outstandingQuoteFollowups' })}
             </span>
-            <SwitchComponent
-              checked={localSettings.outstanding_quote_follow_ups}
-              change={(e: any) =>
-                updateSetting(
-                  'outstanding_quote_follow_ups',
-                  !!(e?.target?.checked ?? e?.checked),
-                )
-              }
-            />
-          </label>
+            <span className="inline-flex shrink-0 items-center">
+              <SwitchComponent
+                checked={localSettings.outstanding_quote_follow_ups}
+                change={() => toggleSetting('outstanding_quote_follow_ups')}
+              />
+            </span>
+          </div>
 
-          <label className="flex items-center justify-between gap-3">
+          <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
             <span className="text-sm text-[#374151]">
               {formatMessage({ id: 'addClient.overdueInvoiceFollowups' })}
             </span>
-            <SwitchComponent
-              checked={localSettings.overdue_invoice_follow_ups}
-              change={(e: any) =>
-                updateSetting(
-                  'overdue_invoice_follow_ups',
-                  !!(e?.target?.checked ?? e?.checked),
-                )
-              }
-            />
-          </label>
+            <span className="inline-flex shrink-0 items-center">
+              <SwitchComponent
+                checked={localSettings.overdue_invoice_follow_ups}
+                change={() => toggleSetting('overdue_invoice_follow_ups')}
+              />
+            </span>
+          </div>
         </div>
 
         <div className="border border-[#E5E7EB] rounded-lg p-3 flex flex-col gap-3">
@@ -133,35 +127,29 @@ export function CommunicationSettingsPopup({
             </button>
           </div>
 
-          <label className="flex items-center justify-between gap-3">
+          <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
             <span className="text-sm text-[#374151]">
               {formatMessage({ id: 'addClient.upcomingAssessmentOrVisitReminders' })}
             </span>
-            <SwitchComponent
-              checked={localSettings.upcoming_assessment_or_visit_reminders}
-              change={(e: any) =>
-                updateSetting(
-                  'upcoming_assessment_or_visit_reminders',
-                  !!(e?.target?.checked ?? e?.checked),
-                )
-              }
-            />
-          </label>
+            <span className="inline-flex shrink-0 items-center">
+              <SwitchComponent
+                checked={localSettings.upcoming_assessment_or_visit_reminders}
+                change={() => toggleSetting('upcoming_assessment_or_visit_reminders')}
+              />
+            </span>
+          </div>
 
-          <label className="flex items-center justify-between gap-3">
+          <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
             <span className="text-sm text-[#374151]">
               {formatMessage({ id: 'addClient.jobClosureFollowups' })}
             </span>
-            <SwitchComponent
-              checked={localSettings.job_closure_follow_ups}
-              change={(e: any) =>
-                updateSetting(
-                  'job_closure_follow_ups',
-                  !!(e?.target?.checked ?? e?.checked),
-                )
-              }
-            />
-          </label>
+            <span className="inline-flex shrink-0 items-center">
+              <SwitchComponent
+                checked={localSettings.job_closure_follow_ups}
+                change={() => toggleSetting('job_closure_follow_ups')}
+              />
+            </span>
+          </div>
         </div>
       </div>
     </Modal>

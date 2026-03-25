@@ -15,7 +15,6 @@ import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { useCountries } from "@/services/auth-service";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
-import { useMediaQuery } from "usehooks-ts";
 import type { Contact } from "@/services/types";
 
 export interface AddContactModalProps {
@@ -45,7 +44,6 @@ export function AddContactModal({
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
   const enums: any = useGetEnums();
-  const isMobile = useMediaQuery("(max-width: 768px)");
   const { data: countriesList } = useCountries();
   const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
   const titleOptions =
@@ -163,7 +161,7 @@ export function AddContactModal({
           className="add-contact-modal-form flex flex-col gap-4"
           onSubmit={handleSave}
         >
-          <div className="flex w-full flex-col gap-2 md:flex-row">
+          <div className="flex w-full min-w-0 flex-col gap-2 min-[551px]:flex-row min-[551px]:items-start">
             <Controller
               name="title"
               control={control}
@@ -174,9 +172,7 @@ export function AddContactModal({
                     : formatMessage({ id: "validation.select" }),
               }}
               render={({ field }) => (
-                <div
-                  className={`flex flex-col gap-1 ${!isMobile ? "max-w-[117px] w-[117px] shrink-0" : "w-full"}`}
-                >
+                <div className="flex w-full flex-col gap-1 min-[551px]:w-[117px] min-[551px]:min-w-[117px] min-[551px]:max-w-[117px] min-[551px]:shrink-0">
                   <SyncfusionSelect
                     key={titleOptions.find((o) => o.value === field.value)?.value ?? field.value}
                     label={formatMessage({
@@ -206,7 +202,7 @@ export function AddContactModal({
                 </div>
               )}
             />
-            <div className="flex min-w-0 flex-1 flex-col md:flex-row gap-2">
+            <div className="flex min-w-0 w-full flex-1 flex-row gap-2">
               <Controller
                 name="first_name"
                 control={control}
@@ -443,38 +439,38 @@ render={({ field }) => (
                   name="outstanding_quote_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.outstandingQuote",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
                 <Controller
                   name="overdue_invoice_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.overdueInvoice",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
               </div>
@@ -498,38 +494,38 @@ render={({ field }) => (
                   name="upcoming_assessment_or_visit_reminders"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.assessmentReminders",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
                 <Controller
                   name="job_closure_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <label className="flex items-center justify-between gap-3">
+                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
                       <span className="text-sm text-foreground">
                         {formatMessage({
                           id: "clients.addContact.jobClosure",
                         })}
                       </span>
-                      <SwitchComponent
-                        checked={field.value}
-                        change={(e: any) =>
-                          field.onChange(!!(e?.target?.checked ?? e?.checked))
-                        }
-                      />
-                    </label>
+                      <span className="inline-flex shrink-0 items-center">
+                        <SwitchComponent
+                          checked={field.value}
+                          change={() => field.onChange(!field.value)}
+                        />
+                      </span>
+                    </div>
                   )}
                 />
               </div>

@@ -209,9 +209,7 @@ export function ClientForm() {
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
 
-  const { data: profileData, isPending: isProfilePending } =
-    useGetProfileData();
-  const permissions = profileData?.permissions ?? [];
+  const { data: profileData, isPending: isProfilePending } = useGetProfileData();
   const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
   const hasContactsStore = useHasPermission("clients.contacts.store");
   const hasContactsUpdate = useHasPermission("clients.contacts.update");
@@ -221,18 +219,6 @@ export function ClientForm() {
   const hasAddressesDestroy = useHasPermission("clients.addresses.destroy");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
   const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
-
-  const canAccessForm =
-    Array.isArray(permissions) &&
-    (isEditMode
-      ? permissions.includes("clients.update")
-      : permissions.includes("clients.store"));
-  if (isProfilePending || !profileData) {
-    return <ClientFormSkeleton />;
-  }
-  if (!canAccessForm) {
-    return <Navigate to="/clients" replace />;
-  }
 
   const { data: clientData, isLoading: isClientLoading } = useGetClient(
     isEditMode ? parsedClientId : null,
@@ -334,6 +320,21 @@ export function ClientForm() {
   );
 
   const hasUnsavedChanges = isDirty || contactsDirty || addressesDirty;
+
+  /** Gate after all hooks: use profile.permissions from the query (not `?? []`), and avoid full reload wiping Redux mid-check. */
+  if (
+    isProfilePending ||
+    !profileData ||
+    !Array.isArray(profileData.permissions)
+  ) {
+    return <ClientFormSkeleton />;
+  }
+  const canAccessForm = isEditMode
+    ? profileData.permissions.includes("clients.update")
+    : profileData.permissions.includes("clients.store");
+  if (!canAccessForm) {
+    return <Navigate to="/clients" replace />;
+  }
 
   const scrollToFirstError = () => {
     setTimeout(() => {
@@ -507,7 +508,7 @@ export function ClientForm() {
     editClientMutation.isPending;
   const containerWidth = isMobile
     ? "w-full"
-    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0 basis-[960px]";
+    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0";
 
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
@@ -517,6 +518,7 @@ export function ClientForm() {
     <FormProvider {...methods}>
       <form
         id="client-form"
+        className="w-full shrink-0"
         onSubmit={handleSubmit(
           (data) => onSubmit(data, false),
           scrollToFirstError,
@@ -524,9 +526,9 @@ export function ClientForm() {
         autoComplete="off"
       >
         <div
-          className={`min-h-screen bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+          className={`bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
         >
-          <div className="w-full flex flex-col items-center">
+          <div className="flex w-full max-w-full flex-col items-center">
             <ClientFormHeader
               isEditMode={isEditMode}
               isMobile={isMobile}
@@ -546,9 +548,9 @@ export function ClientForm() {
               }
             />
 
-            <div className="flex flex-col gap-5 pb-10">
+            <div className="flex w-full max-w-full flex-col items-center gap-5 pb-4">
               <div
-                className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
+                className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
               >
                 <PrimaryContactSection>
                   <CommunicationSection
