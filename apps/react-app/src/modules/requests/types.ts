@@ -46,11 +46,14 @@ export interface RequestDetailImage {
   id: string;
   url: string;
   name: string;
+  /** API may send a formatted string (e.g. "99.33 KB") or a byte size as number */
+  size?: string | number;
 }
 
 export interface ScheduleTeamMember {
   id: string;
   name: string;
+  imageUrl?: string;
 }
 
 export interface ScheduleAssessment {
@@ -70,7 +73,6 @@ export interface ScheduleAssessment {
 export interface RequestDetail extends Request {
   requestNumber: string;
   date: string;
-  salesPerson: string;
   description: string;
   images?: RequestDetailImage[];
   attachments?: RequestDetailImage[];

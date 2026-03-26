@@ -10,30 +10,32 @@ function OverviewPanelSkeleton() {
       <div className="flex items-center justify-between px-4 py-2 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 min-h-[48px]">
         <SkeletonLine className="w-20 h-4" />
       </div>
-      <div className="px-4 pt-3 pb-2 flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <SkeletonLine className="w-16 h-3" />
-          <SkeletonLine className="w-20 h-5 rounded-full" />
+      <div className="px-4 pt-3 pb-4 flex flex-col">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <SkeletonLine className="w-14 h-3" />
+            <SkeletonLine className="w-20 h-5 rounded-full" />
+          </div>
+          <div className="flex items-center justify-between">
+            <SkeletonLine className="w-20 h-3" />
+            <SkeletonLine className="w-16 h-3" />
+          </div>
+          <div className="flex items-center justify-between">
+            <SkeletonLine className="w-12 h-3" />
+            <SkeletonLine className="w-28 h-3" />
+          </div>
         </div>
-        <div className="flex items-center justify-between">
-          <SkeletonLine className="w-20 h-3" />
-          <SkeletonLine className="w-16 h-3" />
+        <div className="border-t-[0.5px] border-[#3C3C434A]/29 -mx-4 mt-3" aria-hidden />
+        <div className="pt-3">
+          <SkeletonLine className="w-20 h-3 mb-2" />
+          <SkeletonLine className="w-full h-3 mb-1" />
+          <SkeletonLine className="w-3/4 h-3" />
         </div>
-        <div className="flex items-center justify-between">
-          <SkeletonLine className="w-12 h-3" />
-          <SkeletonLine className="w-28 h-3" />
+        <div className="border-t-[0.5px] border-[#3C3C434A]/29 -mx-4 mt-3" aria-hidden />
+        <div className="pt-3">
+          <SkeletonLine className="w-48 h-3 mb-2" />
+          <div className="size-8 rounded-lg bg-gray-200 animate-pulse shrink-0 border border-[#E5E7EB]" />
         </div>
-      </div>
-      <div className="border-t-[0.5px] border-[#3C3C434A]/29 mx-4" />
-      <div className="px-4 pt-3 pb-3">
-        <SkeletonLine className="w-20 h-3 mb-2" />
-        <SkeletonLine className="w-full h-3 mb-1" />
-        <SkeletonLine className="w-3/4 h-3" />
-      </div>
-      <div className="border-t-[0.5px] border-[#3C3C434A]/29 mx-4" />
-      <div className="px-4 pt-3 pb-4">
-        <SkeletonLine className="w-16 h-3 mb-2" />
-        <div className="w-14 h-14 rounded-lg bg-gray-200 animate-pulse" />
       </div>
     </div>
   );

@@ -31,6 +31,11 @@ export interface ServiceRequestClientApi {
   id: number;
   name: string;
   email: string;
+  /** When `0`, `title_value` is omitted from the display name. */
+  title_key?: number | null;
+  title_value?: string | null;
+  first_name?: string | null;
+  last_name?: string | null;
 }
 
 /** API item for GET {{url}}/:tenant/client/service-requests */
@@ -38,7 +43,11 @@ export interface ServiceRequestApi {
   id: number;
   status: string;
   status_value: string;
-  request_name: string;
+  /** When present, preferred over parsing `status_value` for `service_request_status_enum`. */
+  status_key?: number;
+  /** Present on some API versions; list mapper falls back to `request_name`. */
+  title?: string;
+  request_name?: string;
   created_at: string;
   address?: ServiceRequestAddressApi;
   client?: ServiceRequestClientApi;
@@ -52,7 +61,10 @@ export interface ServiceRequestViewApi {
   title: string;
   request_id: string;
   status_key: number;
-  status_value: number;
+  /** Localized label or numeric id depending on API version. */
+  status_value: string | number;
+  /** Optional slug / secondary label when `status_value` is numeric. */
+  status?: string;
   overview_details: string;
   created_at: string;
   client: {
@@ -60,6 +72,9 @@ export interface ServiceRequestViewApi {
     name: string;
     email: string;
     company_name: string | null;
+    /** When `0`, `title_value` is omitted from the display name. */
+    title_key?: number | null;
+    title_value?: string | null;
     first_name?: string | null;
     last_name?: string | null;
     image_url?: string | null;
@@ -72,12 +87,12 @@ export interface ServiceRequestViewApi {
     province: string;
     short_address: string | null;
   };
-  attachments: Array<{
+  attachments?: Array<{
     id: number;
     url: string;
     name: string;
     type?: string;
-    size?: number;
+    size?: string | number;
   }>;
   assessments: {
     instructions: string;

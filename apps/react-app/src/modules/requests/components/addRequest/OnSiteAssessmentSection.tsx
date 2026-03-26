@@ -1,7 +1,7 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
+import { FieldErrorMessage } from "@jadwalh-field/ui";
 import type {
   Control,
   FieldErrors,
@@ -56,30 +56,6 @@ export function OnSiteAssessmentSection({
         </h2>
       </div>
       <div className="px-4 md:px-6 py-4 flex flex-col gap-5">
-        <div className="w-full">
-          <Controller
-            name="onsite_assessment_title"
-            control={control}
-            render={({ field }) => (
-              <SyncfusionInput
-                id="onsite-assessment-title"
-                label={formatMessage({ id: "addRequest.onsiteTitle" })}
-                value={field.value}
-                change={(e: { value?: string }) =>
-                  field.onChange((e as { value?: string })?.value ?? "")
-                }
-                error={!!errors.onsite_assessment_title}
-              />
-            )}
-          />
-          <ErrorMessage
-            errors={errors}
-            name="onsite_assessment_title"
-            render={({ message }) => (
-              <FieldErrorMessage message={message} className="mt-1" />
-            )}
-          />
-        </div>
         <div>
           <label
             htmlFor="onsite-assessment-instructions"

@@ -16,13 +16,12 @@ export interface AddRequestFormData {
   client_id: string;
   property_id: string;
   registered_at: string;
-  service_details: string;
+  overview_details: string;
   /**
    * Not submitted from this field (overview files use local state). Same key as API `attachments` /
    * `attachments.N` so server validation maps here.
    */
   attachments: string;
-  onsite_assessment_title: string;
   onsite_assessment_instructions: string;
   /** Same keys as backend validation (`start_date`, `end_date`, …). Payload maps to `schedule_*` when sending. */
   start_date: string;
@@ -41,9 +40,8 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   client_id: "",
   property_id: "",
   registered_at: "",
-  service_details: "",
+  overview_details: "",
   attachments: "",
-  onsite_assessment_title: "",
   onsite_assessment_instructions: "",
   start_date: "",
   end_date: "",

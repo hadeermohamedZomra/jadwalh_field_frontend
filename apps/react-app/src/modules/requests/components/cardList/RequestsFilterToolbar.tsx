@@ -5,6 +5,7 @@ import {
   FilterDatePicker,
 } from "@jadwalh-field/ui";
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
+import { SERVICE_REQUEST_STATUS_FILTER_OPTIONS } from "../../service-request-status";
 
 export interface RequestsFilterToolbarProps {
   totalCount: number;
@@ -18,11 +19,7 @@ export interface RequestsFilterToolbarProps {
   className?: string;
 }
 
-const DEFAULT_STATUS_OPTIONS: FilterMultiselectOption[] = [
-  { value: "1", label: "Pending" },
-  { value: "2", label: "In Progress" },
-  { value: "3", label: "Completed" },
-];
+const DEFAULT_STATUS_OPTIONS = SERVICE_REQUEST_STATUS_FILTER_OPTIONS;
 
 export function RequestsFilterToolbar({
   totalCount,
@@ -58,11 +55,13 @@ export function RequestsFilterToolbar({
           placeholder={intl.formatMessage({ id: "requests.date" })}
         />
         <FilterMultiselect
+          key={`status-${JSON.stringify(statusValue ?? [])}`}
           options={resolvedStatusOptions}
           value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: "requests.status" })}
           className="w-[157px]"
+          dropdownMinWidth="220px"
         />
         <FilterSearchInput
           value={searchValue}

@@ -172,10 +172,12 @@ export function ListingItemCard(props: ListingItemCardProps) {
             <h3 className="text-base font-semibold text-gray-900 truncate">
               {props.clientName}
             </h3>
+            {(props.requestTitle ?? '').trim() !== '' && (
+              <p className="text-sm text-gray-500 truncate">{props.requestTitle}</p>
+            )}
             {props.companyName && (
               <p className="text-sm text-gray-600 truncate">{props.companyName}</p>
             )}
-            <p className="text-sm text-gray-500 truncate">{props.requestTitle}</p>
             {props.location && (
               <p className="text-sm text-gray-500 truncate min-w-0">{props.location}</p>
             )}
