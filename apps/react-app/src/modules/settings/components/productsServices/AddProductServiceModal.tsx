@@ -18,6 +18,7 @@ import type {
   ItemType,
 } from "./types";
 import type { ProductServiceItemMapped } from "./mappers";
+import { AddProductServiceModalSkeleton } from "./AddProductServiceModalSkeleton";
 
 const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   item_type: "",
@@ -66,6 +67,7 @@ export function AddProductServiceModal({
   apiErrors,
   showCosts = true,
 }: AddProductServiceModalProps) {
+  const costsVisible = Boolean(showCosts);
   const { formatMessage } = useIntl();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   /** True when the item was opened with a backend image URL (used to detect deletion at submit). */
@@ -109,11 +111,11 @@ export function AddProductServiceModal({
 
   // Auto-calculate unit_price from cost + markup when cost fields are shown
   useEffect(() => {
-    if (!showCosts) return;
+    if (!costsVisible) return;
     const c = Number(cost) || 0;
     const m = Number(markup) || 0;
     setValue("unit_price", Math.round((c + m) * 100) / 100);
-  }, [cost, markup, setValue, showCosts]);
+  }, [cost, markup, setValue, costsVisible]);
 
   // Apply API validation errors to form (keys match field names)
   useEffect(() => {
@@ -281,8 +283,11 @@ export function AddProductServiceModal({
           ]}
       >
           {isLoadingEdit ? (
-              <div className="flex items-center justify-center py-12 text-sm text-[#6B7280]">
-                  {formatMessage({ id: "loading" })}
+              <div className="py-1" role="status" aria-busy="true">
+                  <span className="sr-only">
+                      {formatMessage({ id: "loading" })}
+                  </span>
+                  <AddProductServiceModalSkeleton />
               </div>
           ) : isShowError ? (
               <div className="flex items-center justify-center py-12 text-sm text-red-600">
@@ -450,10 +455,10 @@ export function AddProductServiceModal({
                   </div>
                   <div
                       className={
-                          showCosts ? "grid grid-cols-3 gap-2" : "grid grid-cols-1 gap-2"
+                          costsVisible ? "grid grid-cols-3 gap-2" : "grid grid-cols-1 gap-2"
                       }
                   >
-                      {showCosts && (
+                      {costsVisible && (
                           <>
                               {/* Cost */}
                               <Controller
