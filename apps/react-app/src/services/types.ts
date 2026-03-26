@@ -94,17 +94,24 @@ export interface ServiceRequestViewApi {
     type?: string;
     size?: string | number;
   }>;
+  /** Some show payloads put assignees here instead of nested under assessments. */
+  user_ids?: (number | string)[];
   assessments: {
-    instructions: string;
-    start_date: string;
-    start_time: string;
-    end_date: string;
-    end_time: string;
+    instructions: string | null;
+    start_date: string | null;
+    start_time: string | null;
+    end_date: string | null;
+    end_time: string | null;
     is_schedule_later: boolean;
     is_any_time: boolean;
-    users: (number | User)[];
+    /** Full user objects or numeric ids (when API sends `users`). */
+    users?: (number | User)[];
+    /** Id-only assignees (when API omits `users`); e.g. `["1"]` or `[1]`. */
+    user_ids?: (number | string)[];
     is_send_email_for_users: boolean;
-    reminder_key: number;
+    reminder_key?: number;
+    /** Alias used by some APIs instead of `reminder_key`. */
+    reminder?: number;
     reminder_value: string;
   } | null;
   notes: NoteApi[];

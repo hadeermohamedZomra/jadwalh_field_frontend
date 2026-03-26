@@ -22,7 +22,8 @@ export interface AddRequestFormData {
    * `attachments.N` so server validation maps here.
    */
   attachments: string;
-  onsite_assessment_instructions: string;
+  /** On-site assessment instructions (sent as `instructions` on create/update). */
+  instructions: string;
   /** Same keys as backend validation (`start_date`, `end_date`, …). Payload maps to `schedule_*` when sending. */
   start_date: string;
   end_date: string;
@@ -42,7 +43,7 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   registered_at: "",
   overview_details: "",
   attachments: "",
-  onsite_assessment_instructions: "",
+  instructions: "",
   start_date: "",
   end_date: "",
   schedule_later: true,
