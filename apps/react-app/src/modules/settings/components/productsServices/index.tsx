@@ -450,6 +450,7 @@ export default function ProductsServicesTab() {
           editLoading={!!editingId && (showQuery.isLoading || showQuery.isFetching)}
           editError={!!editingId && !!showQuery.isError}
           apiErrors={apiErrors}
+          showCosts={isCostsEnabled}
         />
       )}
 

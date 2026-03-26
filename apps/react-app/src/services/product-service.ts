@@ -120,6 +120,22 @@ export interface ProductsAndServicesSettings {
   show_costs: boolean;
 }
 
+/** Response body is `{ data: { show_costs: boolean } }`. */
+function parseProductsAndServicesSettingsInner(
+  inner: unknown,
+  defaultWhenMissing: boolean
+): ProductsAndServicesSettings {
+  if (
+    inner !== null &&
+    typeof inner === "object" &&
+    !Array.isArray(inner) &&
+    typeof (inner as ProductsAndServicesSettings).show_costs === "boolean"
+  ) {
+    return { show_costs: (inner as ProductsAndServicesSettings).show_costs };
+  }
+  return { show_costs: defaultWhenMissing };
+}
+
 export const productService = {
   /** Settings products & services grid — GET base URL (no `/list`). */
   async getProductServices(params?: {
@@ -194,18 +210,19 @@ export const productService = {
   },
 
   async getProductsAndServicesSettings(): Promise<ProductsAndServicesSettings> {
-    const { data } = await instance.get<{
-      data: ProductsAndServicesSettings;
-    }>(productsAndServicesSettingsUrl());
-    return data.data;
+    const { data } = await instance.get<{ data: unknown }>(
+      productsAndServicesSettingsUrl()
+    );
+    return parseProductsAndServicesSettingsInner(data?.data, true);
   },
 
   async updateProductsAndServicesSettings(
-    payload: ProductsAndServicesSettings
-  ): Promise<{ data: ProductsAndServicesSettings }> {
-    const { data } = await instance.patch<{
-      data: ProductsAndServicesSettings;
-    }>(productsAndServicesSettingsUrl(), { data: payload });
+    payload: Partial<ProductsAndServicesSettings>
+  ): Promise<unknown> {
+    const { data } = await instance.put(
+      productsAndServicesSettingsUrl(),
+      payload
+    );
     return data;
   },
 };
@@ -344,13 +361,23 @@ export function useUpdateProductsAndServicesSettings(
   const { formatMessage } = useIntl();
 
   return useMutation({
-    mutationFn: (payload: ProductsAndServicesSettings) =>
+    mutationFn: (payload: Partial<ProductsAndServicesSettings>) =>
       productService.updateProductsAndServicesSettings(payload),
-    onSuccess: (data) => {
-      queryClient.setQueryData(
-        PRODUCTS_SERVICES_SETTINGS_QUERY_KEY,
-        data?.data ?? data
-      );
+    onSuccess: (data, variables: Partial<ProductsAndServicesSettings>) => {
+      const inner =
+        data &&
+        typeof data === "object" &&
+        "data" in data &&
+        !Array.isArray((data as { data: unknown }).data)
+          ? (data as { data: unknown }).data
+          : undefined;
+      const fromApi = parseProductsAndServicesSettingsInner(inner, true);
+      queryClient.setQueryData(PRODUCTS_SERVICES_SETTINGS_QUERY_KEY, {
+        show_costs:
+          variables.show_costs !== undefined
+            ? variables.show_costs
+            : fromApi.show_costs,
+      });
       const message =
         getResponseMessage(data) ?? formatMessage({ id: "changedSuccessfully" });
       toast.success(message);
