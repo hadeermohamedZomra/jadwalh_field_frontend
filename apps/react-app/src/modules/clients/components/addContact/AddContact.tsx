@@ -112,11 +112,7 @@ export function AddContactModal({
   }, [isOpen, initialValues, reset]);
 
   useEffect(() => {
-    if (
-      isOpen &&
-      externalErrors &&
-      Object.keys(externalErrors).length > 0
-    ) {
+    if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
       Object.entries(externalErrors).forEach(([field, message]) => {
         setError(field as keyof Contact, { type: "server", message });
       });
@@ -136,7 +132,11 @@ export function AddContactModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={formatMessage({ id: "clients.addContact.title" })}
+        title={
+          initialValues
+            ? formatMessage({ id: "addClient.editContact" })
+            : formatMessage({ id: "clients.addContact.title" })
+        }
         maxWidth="548px"
         buttons={[
           {
@@ -174,7 +174,10 @@ export function AddContactModal({
               render={({ field }) => (
                 <div className="flex w-full flex-col gap-1 min-[551px]:w-[117px] min-[551px]:min-w-[117px] min-[551px]:max-w-[117px] min-[551px]:shrink-0">
                   <SyncfusionSelect
-                    key={titleOptions.find((o) => o.value === field.value)?.value ?? field.value}
+                    key={
+                      titleOptions.find((o) => o.value === field.value)
+                        ?.value ?? field.value
+                    }
                     label={formatMessage({
                       id: "clients.addContact.titleLabel",
                     })}
@@ -215,8 +218,8 @@ export function AddContactModal({
                     message: formatMessage({ id: "validation.alphaOnly" }),
                   },
                 }}
-render={({ field }) => (
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                render={({ field }) => (
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <SyncfusionInput
                       label={formatMessage({
                         id: "clients.addContact.firstName",
@@ -253,8 +256,8 @@ render={({ field }) => (
                     message: formatMessage({ id: "validation.alphaOnly" }),
                   },
                 }}
-render={({ field }) => (
-                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                render={({ field }) => (
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <SyncfusionInput
                       label={formatMessage({
                         id: "clients.addContact.lastName",
@@ -336,6 +339,7 @@ render={({ field }) => (
             <h3 className="text-lg font-semibold text-[#111827]">
               {formatMessage({ id: "clients.addContact.communication" })}
             </h3>
+
             <div className="flex flex-col gap-1">
               <Controller
                 name="phone_country_code"
@@ -345,15 +349,21 @@ render={({ field }) => (
                     name="phone_national_number"
                     control={control}
                     rules={{
-                      required: formatMessage({ id: 'addClient.validation.phoneRequired' }),
+                      required: formatMessage({
+                        id: "addClient.validation.phoneRequired",
+                      }),
                       pattern: {
                         value: FORM_REGEX_VALIDATORS.numbersOnly,
-                        message: formatMessage({ id: 'addClient.validation.phoneDigitsOnly' }),
+                        message: formatMessage({
+                          id: "addClient.validation.phoneDigitsOnly",
+                        }),
                       },
                       validate: (value) =>
                         (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
                           ? true
-                          : formatMessage({ id: 'addClient.validation.phoneLength' }),
+                          : formatMessage({
+                              id: "addClient.validation.phoneLength",
+                            }),
                     }}
                     render={({ field: numberField }) => (
                       <PhoneInput
@@ -428,11 +438,18 @@ render={({ field }) => (
           <div className="border-b border-[#E5E7EB]" />
 
           <div className="flex flex-col gap-4">
-            <h3 className="text-lg font-semibold text-[#111827]">
-              {formatMessage({
-                id: "clients.addContact.communicationSettings",
-              })}
-            </h3>
+            <div className="flex flex-col gap-1">
+              <h3 className="text-lg font-semibold text-[#111827]">
+                {formatMessage({
+                  id: "clients.addContact.communicationSettings",
+                })}
+              </h3>
+              <p className="text-sm text-[#374151]">
+                {formatMessage({
+                  id: "addClient.contact.communicationSettingsDesc",
+                })}
+              </p>
+            </div>
             <div className="w-[516px] max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4">
               <div className="flex flex-col gap-4">
                 <Controller

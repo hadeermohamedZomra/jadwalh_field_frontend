@@ -81,7 +81,7 @@ export function ClientDetailsPage() {
   const contacts = (clientData?.contacts ?? []).map((c) => ({
     id: String(c.id),
     name: [c.first_name, c.last_name].filter(Boolean).join(" "),
-    phone: `+${c.phone_country_code}${c.phone_national_number}`,
+    phone: `${c.phone_country_code}${c.phone_national_number}`,
     title: c.title_key !== 0 ? c.title_value : undefined,
   }));
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote);

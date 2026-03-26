@@ -161,6 +161,7 @@ export function ContactsPanel({
               },
             },
           ]}
+          title={intl.formatMessage({ id: "addClient.deleteContactNote" })}
         >
           <p className="text-sm text-label">
             {intl.formatMessage({ id: "addClient.deleteContactConfirm" })}
