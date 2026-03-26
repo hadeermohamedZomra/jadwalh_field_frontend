@@ -97,6 +97,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
               },
             },
           ]}
+          title={intl.formatMessage({ id: "client.details.deleteTag.deleteTagNote" })}
         >
           <p className="text-sm text-[var(--color-text-label)]">
             {intl.formatMessage({

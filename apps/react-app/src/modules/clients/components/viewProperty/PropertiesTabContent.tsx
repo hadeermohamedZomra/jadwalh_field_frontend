@@ -327,6 +327,7 @@ export function PropertiesTabContent() {
               },
             },
           ]}
+          title={formatMessage({ id: "property.details.deleteAddress.deleteAddressNote" })}
         >
           <p className="text-sm text-[#374151]">
             {formatMessage({ id: "property.details.deleteAddress.confirm" })}

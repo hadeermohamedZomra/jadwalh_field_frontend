@@ -67,6 +67,8 @@ export function FilterDatePicker({
         key switches between 'filled' and 'empty' only when the value transitions
         to/from empty — safely remounting Syncfusion instead of letting it try
         to clear its own internal DOM nodes.
+        Arabic: use Narrow for calendar header row — CLDR "short" is still long words
+        (أحد، إثنين…); Narrow is single-letter days per ar/gregorian (ح، ن، ث…).
       */}
       <DatePickerComponent
         key={`${culture}-${value ? 'filled' : 'empty'}`}
@@ -79,6 +81,7 @@ export function FilterDatePicker({
         locale={culture}
         enableRtl={culture === 'ar'}
         allowEdit={false}
+        dayHeaderFormat={culture === 'ar' ? 'Narrow' : 'Short'}
       />
 
       {value && (

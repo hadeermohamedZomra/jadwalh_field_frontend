@@ -84,6 +84,7 @@ export function PropertyInfoCard({ property }: PropertyInfoCardProps) {
               },
             },
           ]}
+          title={intl.formatMessage({ id: "client.details.deleteTag.deleteTagNote" })}
         >
           <p className="text-sm text-[#374151]">
             {intl.formatMessage({

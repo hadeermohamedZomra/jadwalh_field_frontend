@@ -859,5 +859,14 @@
   "notFound.goBackToHome": "Go back to home",
   "notFound.goBackToHomeHint": "The page you're looking for doesn't exist.",
   "requests.details.schedule.teamReminderText": "Team will be reminded",
-  "requests.details.schedule.teamReminderTextHour": "hour(s) before"
+  "requests.details.schedule.teamReminderTextHour": "hour(s) before",
+  "client.details.notes.deleteNoteTitle":"Delete note?",
+  "client.details.deleteTag.deleteTagNote":"Delete tag?",
+  "addClient.deleteContactNote":"Delete contact?",
+  "addClient.editContact":"Edit contact",
+  "requests.details.schedule.archiveAssesment":"Archive assesment",
+  "client.contact.deleteConfirm":"Are you sure you want to delete this contact?",
+  "property.details.deleteAddress.deleteAddressNote":"Delete address?",
+  "addClient.contact.communicationSettingsDesc":"Automated communications send emails and SMS to the client for key updates. They can be toggled on or off per client.",
+  "client.contact.deleteConfirmMessage":"Are you sure you want to delete this contact?"
 }

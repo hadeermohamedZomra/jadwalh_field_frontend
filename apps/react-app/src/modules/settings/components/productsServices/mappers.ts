@@ -178,8 +178,16 @@ export function resolveProductServiceImageFromApi(api: ProductServiceApi): {
   const url = fromNested || fromFlat;
   if (!url) return null;
   const meta = nested && typeof nested === "object" ? nested : null;
-  const name = meta?.image_name != null ? String(meta.image_name) : undefined;
-  const size = meta?.image_size != null ? String(meta.image_size) : undefined;
+  const nameFromNested =
+    meta?.image_name != null ? String(meta.image_name) : undefined;
+  const sizeFromNested =
+    meta?.image_size != null ? String(meta.image_size) : undefined;
+  const nameFromTop =
+    api.image_name != null ? String(api.image_name) : undefined;
+  const sizeFromTop =
+    api.image_size != null ? String(api.image_size) : undefined;
+  const name = nameFromNested ?? nameFromTop;
+  const size = sizeFromNested ?? sizeFromTop;
   return { url, name, size };
 }
 

@@ -781,6 +781,9 @@ export interface ProductServiceApi {
   min_quantity: number;
   max_quantity: number;
   image_url?: string | null;
+  /** Present on some show/detail responses next to `image_url`. */
+  image_name?: string | null;
+  image_size?: string | null;
   /** Some responses nest file metadata here instead of top-level `image_url`. */
   image?: ProductServiceImageApi | null;
 }

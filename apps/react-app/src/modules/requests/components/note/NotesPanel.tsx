@@ -250,6 +250,7 @@ export function NotesPanel({
           isOpen={!!pendingDeleteId}
           onClose={() => setPendingDeleteId(null)}
           maxWidth="400px"
+          title={intl.formatMessage({ id: "client.details.notes.deleteNoteTitle" })}
           buttons={[
             {
               click: () => setPendingDeleteId(null),
