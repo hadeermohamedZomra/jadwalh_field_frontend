@@ -51,6 +51,8 @@ export interface AddProductServiceModalProps {
   editError?: boolean;
   /** API validation errors (e.g. from 422). Keys match form field names for direct setError. */
   apiErrors?: Record<string, string[]> | null;
+  /** When false, cost and markup fields are hidden; unit price is edited directly. */
+  showCosts?: boolean;
 }
 
 export function AddProductServiceModal({
@@ -62,6 +64,7 @@ export function AddProductServiceModal({
   editLoading = false,
   editError = false,
   apiErrors,
+  showCosts = true,
 }: AddProductServiceModalProps) {
   const { formatMessage } = useIntl();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
@@ -104,12 +107,13 @@ export function AddProductServiceModal({
     durationOptions[0]?.value ??
     "1h";
 
-  // Auto-calculate unit_price from cost + markup
+  // Auto-calculate unit_price from cost + markup when cost fields are shown
   useEffect(() => {
+    if (!showCosts) return;
     const c = Number(cost) || 0;
     const m = Number(markup) || 0;
     setValue("unit_price", Math.round((c + m) * 100) / 100);
-  }, [cost, markup, setValue]);
+  }, [cost, markup, setValue, showCosts]);
 
   // Apply API validation errors to form (keys match field names)
   useEffect(() => {
@@ -444,88 +448,96 @@ export function AddProductServiceModal({
                   <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
                       {formatMessage({ id: "productsServices.pricing" })}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                      {/* Cost */}
-                      <Controller
-                          name="cost"
-                          control={control}
-                          render={({ field }) => (
-                              <SyncfusionInput
-                                  id="ps-cost"
-                                  type="number"
-                                  label={formatMessage({
-                                      id: "productsServices.cost",
-                                  })}
-                                  value={
-                                      field.value === 0
-                                          ? "0.00"
-                                          : String(field.value)
-                                  }
-                                  change={(e: { value?: string }) => {
-                                      const v = (e as { value?: string })
-                                          ?.value;
-                                      field.onChange(
-                                          v === "" || v == null ? 0 : Number(v),
+                  <div
+                      className={
+                          showCosts ? "grid grid-cols-3 gap-2" : "grid grid-cols-1 gap-2"
+                      }
+                  >
+                      {showCosts && (
+                          <>
+                              {/* Cost */}
+                              <Controller
+                                  name="cost"
+                                  control={control}
+                                  render={({ field }) => (
+                                      <SyncfusionInput
+                                          id="ps-cost"
+                                          type="number"
+                                          label={formatMessage({
+                                              id: "productsServices.cost",
+                                          })}
+                                          value={
+                                              field.value === 0
+                                                  ? "0.00"
+                                                  : String(field.value)
+                                          }
+                                          change={(e: { value?: string }) => {
+                                              const v = (e as { value?: string })
+                                                  ?.value;
+                                              field.onChange(
+                                                  v === "" || v == null ? 0 : Number(v),
+                                              );
+                                          }}
+                                          htmlAttributes={{
+                                              min: "0",
+                                              max: "9999",
+                                              step: "0.01",
+                                              onBlur: () => {
+                                                  field.onChange(
+                                                      formatNumericOnBlur(field.value, {
+                                                          min: 0,
+                                                          max: 9999,
+                                                      }),
+                                                  );
+                                              },
+                                          } as unknown as Record<string, string>}
+                                      />
+                                  )}
+                              />
+                              {/* Markup (%) - form stores absolute markup; display as percentage */}
+                              <Controller
+                                  name="markup"
+                                  control={control}
+                                  render={({ field }) => {
+                                      const c = Number(cost) || 0;
+                                      const displayPct = c !== 0 ? (Number(field.value) / c) * 100 : 0;
+                                      return (
+                                          <SyncfusionInput
+                                              id="ps-markup"
+                                              type="number"
+                                              label={formatMessage({
+                                                  id: "productsServices.markupPercent",
+                                              })}
+                                              value={
+                                                  displayPct === 0
+                                                      ? "0"
+                                                      : String(Math.round(displayPct * 100) / 100)
+                                              }
+                                              change={(e: { value?: string }) => {
+                                                  const v = (e as { value?: string })?.value;
+                                                  const pct = v === "" || v == null ? 0 : Number(v);
+                                                  const absMarkup = c * (pct / 100);
+                                                  field.onChange(Math.round(absMarkup * 100) / 100);
+                                              }}
+                                              htmlAttributes={{
+                                                  min: "-9999",
+                                                  max: "9999",
+                                                  step: "0.01",
+                                                  onBlur: () => {
+                                                      field.onChange(
+                                                          formatNumericOnBlur(field.value, {
+                                                              max: 9999,
+                                                              min: -9999,
+                                                          }),
+                                                      );
+                                                  },
+                                              } as unknown as Record<string, string>}
+                                          />
                                       );
                                   }}
-                                  htmlAttributes={{
-                                      min: "0",
-                                      max: "9999",
-                                      step: "0.01",
-                                      onBlur: () => {
-                                          field.onChange(
-                                              formatNumericOnBlur(field.value, {
-                                                  min: 0,
-                                                  max: 9999,
-                                              }),
-                                          );
-                                      },
-                                  } as unknown as Record<string, string>}
                               />
-                          )}
-                      />
-                      {/* Markup (%) - form stores absolute markup; display as percentage */}
-                      <Controller
-                          name="markup"
-                          control={control}
-                          render={({ field }) => {
-                              const c = Number(cost) || 0;
-                              const displayPct = c !== 0 ? (Number(field.value) / c) * 100 : 0;
-                              return (
-                                  <SyncfusionInput
-                                      id="ps-markup"
-                                      type="number"
-                                      label={formatMessage({
-                                          id: "productsServices.markupPercent",
-                                      })}
-                                      value={
-                                          displayPct === 0
-                                              ? "0"
-                                              : String(Math.round(displayPct * 100) / 100)
-                                      }
-                                      change={(e: { value?: string }) => {
-                                          const v = (e as { value?: string })?.value;
-                                          const pct = v === "" || v == null ? 0 : Number(v);
-                                          const absMarkup = c * (pct / 100);
-                                          field.onChange(Math.round(absMarkup * 100) / 100);
-                                      }}
-                                      htmlAttributes={{
-                                          min: "-9999",
-                                          max: "9999",
-                                          step: "0.01",
-                                          onBlur: () => {
-                                              field.onChange(
-                                                  formatNumericOnBlur(field.value, {
-                                                      max: 9999,
-                                                      min: -9999,
-                                                  }),
-                                              );
-                                          },
-                                      } as unknown as Record<string, string>}
-                                  />
-                              );
-                          }}
-                      />
+                          </>
+                      )}
                       {/* Unit Price */}
                       <Controller
                           name="unit_price"

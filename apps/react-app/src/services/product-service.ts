@@ -201,11 +201,12 @@ export const productService = {
   },
 
   async updateProductsAndServicesSettings(
-    payload: ProductsAndServicesSettings
-  ): Promise<{ data: ProductsAndServicesSettings }> {
-    const { data } = await instance.patch<{
-      data: ProductsAndServicesSettings;
-    }>(productsAndServicesSettingsUrl(), { data: payload });
+    payload: Partial<ProductsAndServicesSettings>
+  ): Promise<unknown> {
+    const { data } = await instance.put(
+      productsAndServicesSettingsUrl(),
+      payload
+    );
     return data;
   },
 };
@@ -344,7 +345,7 @@ export function useUpdateProductsAndServicesSettings(
   const { formatMessage } = useIntl();
 
   return useMutation({
-    mutationFn: (payload: ProductsAndServicesSettings) =>
+    mutationFn: (payload: Partial<ProductsAndServicesSettings>) =>
       productService.updateProductsAndServicesSettings(payload),
     onSuccess: (data) => {
       queryClient.setQueryData(
