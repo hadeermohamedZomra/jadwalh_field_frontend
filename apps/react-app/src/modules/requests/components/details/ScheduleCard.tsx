@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
-import { HiOutlinePencil } from "react-icons/hi2";
+// import { HiOutlinePencil } from "react-icons/hi2";
 import type { ScheduleAssessment, ScheduleTeamMember } from "../../types";
 import { AssessmentCompletedModal } from "./AssessmentCompletedModal";
 import { useUpdateRequestStatus } from "@/services/request-service";
@@ -33,17 +33,30 @@ function initials(name: string): string {
     .join("");
 }
 
+/** Same footprint as schedule skeleton placeholder (`w-7 h-7`). */
 function TeamMemberAvatar({ member }: { member: ScheduleTeamMember }) {
   const bg = avatarColor(member.name);
+  const className =
+    "w-7 h-7 rounded-full shrink-0 border border-[#E5E7EB] object-cover";
+  if (member.imageUrl) {
+    return (
+      <img
+        src={member.imageUrl}
+        alt=""
+        aria-label={member.name}
+        className={className}
+      />
+    );
+  }
   return (
-    <div className="flex items-center gap-2">
-      <div
-        className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-white text-xs font-semibold select-none"
-        style={{ backgroundColor: bg }}
-      >
-        {initials(member.name)}
-      </div>
-      <span className="text-sm text-foreground">{member.name}</span>
+    <div
+      className={`${className} flex items-center justify-center text-white text-xs font-semibold select-none`}
+      style={{ backgroundColor: bg }}
+      title={member.name}
+      role="img"
+      aria-label={member.name}
+    >
+      {initials(member.name)}
     </div>
   );
 }
@@ -130,34 +143,43 @@ function AssessmentBlock({
         {/* Header */}
         <div className="flex items-start justify-between mb-3">
           <h3 className="text-base font-bold text-foreground">
-            {assessment.title}
+            {intl.formatMessage({ id: "addRequest.onSiteAssessment" })}
           </h3>
-          <button
+          {/* <button
             type="button"
             onClick={onEditVisit}
             className="text-[#6B7280] hover:text-foreground transition-colors bg-transparent border-none cursor-pointer p-0"
             aria-label="Edit assessment"
           >
             <HiOutlinePencil className="w-5 h-5" />
-          </button>
+          </button> */}
         </div>
-
-        {/* Instructions */}
-        {assessment.instructions && (
-          <div className="mb-4">
-            <p className="text-xs text-[#6B7280] mb-1">
-              {intl.formatMessage({
-                id: "requests.details.schedule.instructions",
-              })}
-            </p>
-            <p className="text-sm text-foreground">{assessment.instructions}</p>
-          </div>
-        )}
 
         <div className="border-t-[0.5px] border-[#3C3C434A]/29 mb-4" />
 
-        {/* Three-column grid */}
-        <div className="grid grid-cols-3 gap-4">
+        {/* Instruction (from assessments.instructions), above schedule / team */}
+        <div className="mb-4">
+          <p className="text-xs text-[#6B7280] mb-1">
+            {intl.formatMessage({
+              id: "requests.details.schedule.instruction",
+            })}
+          </p>
+          <p
+            className={
+              assessment.instructions?.trim()
+                ? "text-sm text-foreground"
+                : "text-sm italic text-[#6B7280]"
+            }
+          >
+            {assessment.instructions?.trim()
+              ? assessment.instructions
+              : intl.formatMessage({
+                  id: "requests.details.schedule.noInstruction",
+                })}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
           {/* Schedule column */}
           <div className="flex flex-col gap-2">
             <p className="text-xs text-[#6B7280]">
@@ -192,10 +214,21 @@ function AssessmentBlock({
             <p className="text-xs text-[#6B7280]">
               {intl.formatMessage({ id: "requests.details.schedule.team" })}
             </p>
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
               {assessment.teamMembers.length > 0 ? (
                 assessment.teamMembers.map((member) => (
-                  <TeamMemberAvatar key={member.id} member={member} />
+                  <div
+                    key={member.id}
+                    className="flex items-center gap-2 min-w-0"
+                  >
+                    <TeamMemberAvatar member={member} />
+                    <span
+                      className="text-sm text-foreground truncate"
+                      title={member.name}
+                    >
+                      {member.name}
+                    </span>
+                  </div>
                 ))
               ) : (
                 <p className="text-sm text-[#6B7280]">-</p>
@@ -206,22 +239,6 @@ function AssessmentBlock({
                 {assessment.teamReminderText}
               </p>
             )}
-          </div>
-
-          {/* Assessment Reminder column */}
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-[#6B7280]">
-              {intl.formatMessage({
-                id: "requests.details.schedule.assessmentReminder",
-              })}
-            </p>
-            <div className="flex flex-col gap-1">
-              {assessment.clientReminders.map((reminder, i) => (
-                <p key={i} className="text-sm text-foreground">
-                  {reminder}
-                </p>
-              ))}
-            </div>
           </div>
         </div>
       </div>

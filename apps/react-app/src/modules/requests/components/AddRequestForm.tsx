@@ -30,8 +30,10 @@ import {
   useCreateServiceRequest,
   useUpdateServiceRequest,
   useServiceRequestShow,
+  formatServiceRequestClientDisplayName,
   type CreateServiceRequestPayload,
 } from "@/services/request-service";
+import { ServiceRequestStatusEnum } from "@/modules/requests/service-request-status";
 import type {
   PropertyAddressesListResponse,
   ServiceRequestViewApi,
@@ -95,7 +97,6 @@ function resolveAddRequestApiFieldPath(
     "assessments.is_any_time": "schedule_anytime",
     "assessments.is_send_email_for_users": "email_team_when_assigned",
     "assessments.instructions": "onsite_assessment_instructions",
-    "assessments.title": "onsite_assessment_title",
     "assessments.reminder": "team_reminder",
   };
   if (assessment[apiKey]) return assessment[apiKey];
@@ -314,7 +315,7 @@ export function AddRequestForm() {
           })
         : formatRegisteredDate(),
     );
-    setValue("service_details", d.overview_details ?? "");
+    setValue("overview_details", d.overview_details ?? "");
     setValue(
       "onsite_assessment_instructions",
       d.assessments?.instructions ?? "",
@@ -337,7 +338,9 @@ export function AddRequestForm() {
       "team_reminder",
       mapApiReminderToForm(Number(d.assessments?.reminder_key ?? 0)),
     );
-    setSelectedClientName(d.client?.name ?? null);
+    setSelectedClientName(
+      formatServiceRequestClientDisplayName(d.client) || null,
+    );
     setSelectedPropertyText(
       d.address?.short_address ??
         (d.address
@@ -525,14 +528,14 @@ export function AddRequestForm() {
       client_id: clientIdNum,
       property_id: addressIdNum,
       address_id: addressIdNum,
-      service_details: data.service_details?.trim() ?? "",
+      overview_details: data.overview_details?.trim() ?? "",
       attachments: overviewFiles
         .map((f) => f.url)
         .filter(
           (url): url is string => typeof url === "string" && url.length > 0,
         ),
-      status: 1,
-      onsite_assessment_title: data.onsite_assessment_title?.trim() ?? "",
+      status: ServiceRequestStatusEnum.New,
+      onsite_assessment_title: "",
       onsite_assessment_instructions:
         data.onsite_assessment_instructions?.trim() ?? "",
       start_date: formatDateForApi(data.start_date),
@@ -605,7 +608,7 @@ export function AddRequestForm() {
     formData.append("client_id", String(payload.client_id));
     formData.append("property_id", String(payload.property_id));
     formData.append("address_id", String(payload.address_id));
-    formData.append("service_details", payload.service_details);
+    formData.append("overview_details", payload.overview_details);
     formData.append("status", String(payload.status));
     formData.append("onsite_assessment_title", payload.onsite_assessment_title);
     formData.append(
@@ -733,10 +736,9 @@ export function AddRequestForm() {
           address_id: "property_id",
           registered_at: "registered_at",
           created_at: "registered_at",
-          service_details: "service_details",
-          overview_details: "service_details",
+          service_details: "overview_details",
+          overview_details: "overview_details",
           attachments: "attachments",
-          onsite_assessment_title: "onsite_assessment_title",
           onsite_assessment_instructions: "onsite_assessment_instructions",
           instructions: "onsite_assessment_instructions",
           start_date: "start_date",

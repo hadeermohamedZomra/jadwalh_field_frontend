@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
 import { FiPlus } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
@@ -11,15 +12,15 @@ import { ListingItemCard } from "@jadwalh-field/ui";
 import type { Request, RequestsFilters } from "./types";
 import { useInfiniteServiceRequests } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
+import { getEnumsData } from "@/store/enums.slice";
+import {
+  getServiceRequestStatusFilterOptionsFromEnums,
+  ServiceRequestStatusEnum,
+} from "./service-request-status";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
-const STATUS_OPTIONS = [
-  { value: "1", label: "Pending" },
-  { value: "2", label: "In Progress" },
-  { value: "3", label: "Completed" },
-];
 
 const MIN_SEARCH_LENGTH = 3;
 
@@ -34,25 +35,6 @@ function filterRequests(
   filters: RequestsFilters,
 ): Request[] {
   let result = [...requests];
-
-  const searchTrim = filters.search?.trim() ?? "";
-  const searchActive = searchTrim.length >= MIN_SEARCH_LENGTH;
-  if (searchActive) {
-    const q = searchTrim.toLowerCase();
-    result = result.filter(
-      (r) =>
-        r.title.toLowerCase().includes(q) ||
-        r.clientName.toLowerCase().includes(q) ||
-        (r.companyName?.toLowerCase().includes(q) ?? false) ||
-        (r.location?.toLowerCase().includes(q) ?? false) ||
-        (r.serviceType?.toLowerCase().includes(q) ?? false) ||
-        (r.code?.toLowerCase().includes(q) ?? false) ||
-        (r.clientEmail?.toLowerCase().includes(q) ?? false) ||
-        (r.street?.toLowerCase().includes(q) ?? false) ||
-        (r.city?.toLowerCase().includes(q) ?? false) ||
-        (r.province?.toLowerCase().includes(q) ?? false),
-    );
-  }
 
   if (filters.status?.length) {
     const statusKeys = filters.status
@@ -87,6 +69,11 @@ export function RequestsPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const enumsData = useSelector(getEnumsData);
+  const statusFilterOptions = useMemo(
+    () => getServiceRequestStatusFilterOptionsFromEnums(enumsData?.enums),
+    [enumsData?.enums],
+  );
   const hasStore = useHasPermission("clients.service_requests.store");
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
@@ -103,7 +90,10 @@ export function RequestsPage() {
 
   const apiParams = useMemo(
     () => ({
-      search: filters.search?.trim() || undefined,
+      search:
+        (filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
+          ? filters.search!.trim()
+          : undefined,
       date: filters.date || undefined,
       status: filters.status?.length
         ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
@@ -136,8 +126,12 @@ export function RequestsPage() {
 
   const stats = useMemo(() => {
     const list = allLoadedRequests;
-    const pending = list.filter((r) => r.statusKey === 1).length;
-    const inProgress = list.filter((r) => r.statusKey === 2).length;
+    const pending = list.filter(
+      (r) => r.statusKey === ServiceRequestStatusEnum.New,
+    ).length;
+    const inProgress = list.filter(
+      (r) => r.statusKey === ServiceRequestStatusEnum.AssessmentComplete,
+    ).length;
     const total = firstPageMeta?.total ?? list.length;
     return { pending, inProgress, total };
   }, [allLoadedRequests, firstPageMeta?.total]);
@@ -170,60 +164,76 @@ export function RequestsPage() {
     [filters.search, filters.status, filters.date],
   );
 
-  const updateFilter = (
-    key: keyof RequestsFilters,
-    value: string | string[],
-  ) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        if (key === "status") {
-          next.delete(SEARCH_PARAM_STATUS);
-          const arr = value as string[];
-          arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
-        } else {
-          const param =
-            key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
-          const str = value as string;
-          if (str === undefined || str === "") next.delete(param);
-          else next.set(param, str);
-        }
-        return next;
-      },
-      { replace: true },
-    );
-  };
+  const updateFilter = useCallback(
+    (key: keyof RequestsFilters, value: string | string[]) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (key === "status") {
+            next.delete(SEARCH_PARAM_STATUS);
+            const arr = value as string[];
+            arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
+          } else {
+            const param =
+              key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
+            const str = value as string;
+            if (str === undefined || str === "") next.delete(param);
+            else next.set(param, str);
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
 
-  const overviewItems = useMemo(
-    () => [
+  const overviewItems = useMemo(() => {
+    const list = allLoadedRequests;
+    const overdueCount = list.filter(
+      (r) => r.statusKey === ServiceRequestStatusEnum.Overdue,
+    ).length;
+    const unscheduledCount = list.filter(
+      (r) => r.statusKey === ServiceRequestStatusEnum.Unscheduled,
+    ).length;
+    return [
       {
         labelKey: "requests.overviewNew",
         count: stats.pending,
-        dotColor: "#16a34a",
-        onClick: () => updateFilter("status", ["1"]),
+        dotColor: "#2563eb",
+        onClick: () =>
+          updateFilter("status", [String(ServiceRequestStatusEnum.New)]),
       },
       {
         labelKey: "requests.overviewAssessmentComplete",
         count: stats.inProgress,
-        dotColor: "#2563eb",
-        onClick: () => updateFilter("status", ["2"]),
+        dotColor: "#16a34a",
+        onClick: () =>
+          updateFilter("status", [
+            String(ServiceRequestStatusEnum.AssessmentComplete),
+          ]),
       },
       {
         labelKey: "requests.overviewOverdue",
-        count: 0,
+        count: overdueCount,
         dotColor: "#dc2626",
+        onClick: () =>
+          updateFilter("status", [String(ServiceRequestStatusEnum.Overdue)]),
       },
       {
         labelKey: "requests.overviewUnscheduled",
-        count: 0,
+        count: unscheduledCount,
         dotColor: "#9ca3af",
+        onClick: () =>
+          updateFilter("status", [String(ServiceRequestStatusEnum.Unscheduled)]),
       },
-    ],
-    [stats.pending, stats.inProgress],
-  );
+    ];
+  }, [allLoadedRequests, stats.pending, stats.inProgress, updateFilter]);
 
-  const handlePendingClick = () => updateFilter("status", ["1"]);
-  const handleInProgressClick = () => updateFilter("status", ["2"]);
+  const handlePendingClick = () =>
+    updateFilter("status", [String(ServiceRequestStatusEnum.New)]);
+  const handleInProgressClick = () =>
+    updateFilter("status", [String(ServiceRequestStatusEnum.AssessmentComplete)]);
   const handleTotalClick = () => updateFilter("status", []);
 
   const handleNewRequest = () => {
@@ -335,7 +345,7 @@ export function RequestsPage() {
           dateValue={filters.date ?? ""}
           statusValue={filters.status ?? []}
           searchValue={filters.search ?? ""}
-          statusOptions={STATUS_OPTIONS}
+          statusOptions={statusFilterOptions}
           onDateChange={(value) => updateFilter("date", value)}
           onStatusChange={(value) => updateFilter("status", value)}
           onSearchChange={(value) => updateFilter("search", value)}
@@ -345,11 +355,14 @@ export function RequestsPage() {
       {requests.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
           <p className="text-base font-medium text-gray-700">
-            {hasActiveFilters
-              ? intl.formatMessage({ id: "requests.noItems" })
-              : intl.formatMessage({ id: "requests.emptyState" })}
+            {(filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
+              ? intl.formatMessage({ id: "requests.noSearchResults" })
+              : hasActiveFilters
+                ? intl.formatMessage({ id: "requests.noItems" })
+                : intl.formatMessage({ id: "requests.emptyState" })}
           </p>
-          {!hasActiveFilters && (
+          {!hasActiveFilters &&
+            (filters.search?.trim().length ?? 0) < MIN_SEARCH_LENGTH && (
             <p className="mt-2 max-w-md text-sm text-gray-500">
               {intl.formatMessage({ id: "requests.emptyStateHint" })}
             </p>

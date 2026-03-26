@@ -6,6 +6,14 @@ export type StatusBadgeStatus =
   | 'active' // status_key 1
   | 'pending' // status_key 2
   | 'blocked' // status_key 3
+  /** service_request_status_enum */
+  | 'assessment_complete'
+  | 'converted'
+  | 'new'
+  | 'overdue'
+  | 'today'
+  | 'unscheduled'
+  | 'upcoming'
 
 export interface StatusBadgeProps {
   status: StatusBadgeStatus
@@ -45,6 +53,34 @@ const statusConfig: Record<StatusBadgeStatus, { backgroundColor: string; color: 
   },
   /** Same neutral treatment as archived (restricted / not active). */
   blocked: THIRD_BADGE,
+  assessment_complete: {
+    backgroundColor: '#D1FAE5',
+    color: '#059669',
+  },
+  converted: {
+    backgroundColor: '#DCFCE7',
+    color: '#15803D',
+  },
+  new: {
+    backgroundColor: '#DBEAFE',
+    color: '#1D4ED8',
+  },
+  overdue: {
+    backgroundColor: '#FEE2E2',
+    color: '#DC2626',
+  },
+  today: {
+    backgroundColor: '#FEF3C7',
+    color: '#D97706',
+  },
+  unscheduled: {
+    backgroundColor: '#F3F4F6',
+    color: '#6B7280',
+  },
+  upcoming: {
+    backgroundColor: '#EEF2FF',
+    color: '#4338CA',
+  },
 }
 
 const defaultLabels: Record<StatusBadgeStatus, string> = {
@@ -55,6 +91,13 @@ const defaultLabels: Record<StatusBadgeStatus, string> = {
   active: 'Active',
   pending: 'Pending',
   blocked: 'Blocked',
+  assessment_complete: 'Assessment Complete',
+  converted: 'Converted',
+  new: 'New',
+  overdue: 'Overdue',
+  today: 'Today',
+  unscheduled: 'Unscheduled',
+  upcoming: 'Upcoming',
 }
 
 /**

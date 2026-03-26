@@ -21,8 +21,12 @@ import type {
   NoteApi,
   User,
 } from "./types";
-import type { Request, RequestDetail } from "@/modules/requests/types";
-import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+import type {
+  Request,
+  RequestDetail,
+  ScheduleTeamMember,
+} from "@/modules/requests/types";
+import { resolveServiceRequestStatus } from "@/modules/requests/service-request-status";
 import type { Note } from "@/modules/requests/components/note/types";
 import { useIntl } from "react-intl";
 
@@ -37,7 +41,7 @@ export interface CreateServiceRequestPayload {
   title: string;
   client_id: number;
   property_id: number;
-  service_details: string;
+  overview_details: string;
   attachments: string[];
   status: number;
   onsite_assessment_title: string;
@@ -77,36 +81,6 @@ export interface CreateServiceRequestPayload {
   }>;
 }
 
-function parseStatus(apiStatus?: string): {
-  status: StatusBadgeStatus;
-  statusKey: number;
-  statusLabel: string;
-} {
-  const normalized = (apiStatus ?? "").toLowerCase();
-  if (normalized.includes("archiv")) {
-    return {
-      status: "archived",
-      /** Distinct from pending (1), in progress (2), completed (3) for list filters/stats. */
-      statusKey: 4,
-      statusLabel: apiStatus?.trim() || "Archived",
-    };
-  }
-  if (normalized.includes("pending")) {
-    return { status: "pending", statusKey: 1, statusLabel: "Pending"  };
-  }
-  if (normalized.includes("progress") || normalized.includes("in progress")) {
-    return { status: "active", statusKey: 2, statusLabel: "In Progress" };
-  }
-  if (normalized.includes("completed")) {
-    return { status: "client", statusKey: 3, statusLabel: "Completed" };
-  }
-  return {
-    status: "pending",
-    statusKey: 1,
-    statusLabel: apiStatus ?? "Pending",
-  };
-}
-
 function buildLocation(
   address?: ServiceRequestApi["address"],
 ): string | undefined {
@@ -117,15 +91,192 @@ function buildLocation(
   return parts.length ? parts.join(", ") : undefined;
 }
 
+function coerceListTitle(value: unknown): string {
+  if (value == null) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+}
+
+/**
+ * List index rows vary by API version: `title`, `request_name`, or camelCase aliases.
+ */
+function titleFromServiceRequestListRow(item: ServiceRequestApi): string {
+  const r = item as Record<string, unknown>;
+  for (const key of [
+    "title",
+    "request_name",
+    "requestName",
+    "request_title",
+    "requestTitle",
+  ] as const) {
+    const s = coerceListTitle(r[key]);
+    if (s) return s;
+  }
+  return "";
+}
+
+const defaultServiceRequestsListMeta = (): ServiceRequestsListResponse["meta"] => ({
+  current_page: 1,
+  last_page: 1,
+  per_page: 15,
+  total: 0,
+});
+
+/**
+ * Normalize service-requests index payloads: custom `{ data, meta }`, Laravel paginator
+ * (`data` + `current_page` siblings), or one-level wrapper `{ data: { data, ... } }`.
+ */
+function parseServiceRequestsListPayload(body: unknown): {
+  rows: ServiceRequestApi[];
+  meta: ServiceRequestsListResponse["meta"];
+} {
+  if (body == null) {
+    return { rows: [], meta: defaultServiceRequestsListMeta() };
+  }
+
+  if (Array.isArray(body)) {
+    const rows = body as ServiceRequestApi[];
+    return {
+      rows,
+      meta: {
+        current_page: 1,
+        last_page: 1,
+        per_page: Math.max(rows.length, 1),
+        total: rows.length,
+      },
+    };
+  }
+
+  if (typeof body !== "object") {
+    return { rows: [], meta: defaultServiceRequestsListMeta() };
+  }
+
+  const o = body as Record<string, unknown>;
+
+  if (Array.isArray(o.service_requests)) {
+    const rows = o.service_requests as ServiceRequestApi[];
+    return {
+      rows,
+      meta: {
+        current_page: 1,
+        last_page: 1,
+        per_page: Math.max(rows.length, 1),
+        total: rows.length,
+      },
+    };
+  }
+
+  if (Array.isArray(o.data)) {
+    const rows = o.data as ServiceRequestApi[];
+    if (o.meta && typeof o.meta === "object") {
+      const m = o.meta as Record<string, unknown>;
+      return {
+        rows,
+        meta: {
+          current_page: Number(m.current_page) || 1,
+          last_page: Number(m.last_page) || 1,
+          per_page: Number(m.per_page) || 15,
+          total: Number(m.total) || rows.length,
+        },
+      };
+    }
+    if (typeof o.current_page === "number") {
+      return {
+        rows,
+        meta: {
+          current_page: o.current_page,
+          last_page: Number(o.last_page) || 1,
+          per_page: Number(o.per_page) || 15,
+          total: Number(o.total) || rows.length,
+        },
+      };
+    }
+    return {
+      rows,
+      meta: {
+        current_page: 1,
+        last_page: 1,
+        per_page: 15,
+        total: rows.length,
+      },
+    };
+  }
+
+  const inner = o.data;
+  if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+    const inObj = inner as Record<string, unknown>;
+    if (Array.isArray(inObj.data)) {
+      const rows = inObj.data as ServiceRequestApi[];
+      const meta: ServiceRequestsListResponse["meta"] =
+        typeof inObj.current_page === "number"
+          ? {
+              current_page: inObj.current_page as number,
+              last_page: Number(inObj.last_page) || 1,
+              per_page: Number(inObj.per_page) || 15,
+              total: Number(inObj.total) || rows.length,
+            }
+          : {
+              current_page: 1,
+              last_page: 1,
+              per_page: 15,
+              total: rows.length,
+            };
+      return { rows, meta };
+    }
+  }
+
+  return { rows: [], meta: defaultServiceRequestsListMeta() };
+}
+
+/** Flatten JSON:API-style `{ id, attributes: { title, ... } }` rows from the index. */
+function normalizeServiceRequestListRow(raw: ServiceRequestApi): ServiceRequestApi {
+  const o = raw as Record<string, unknown>;
+  const attrs = o.attributes;
+  if (attrs && typeof attrs === "object" && !Array.isArray(attrs)) {
+    const { attributes: _a, ...rest } = o;
+    return { ...(rest as object), ...(attrs as object) } as ServiceRequestApi;
+  }
+  return raw;
+}
+
+/**
+ * Display name for service-request client: first/last (and title when `title_key !== 0`).
+ * When `title_key === 0`, `title_value` is not shown. Falls back to `name` when no parts.
+ */
+export function formatServiceRequestClientDisplayName(
+  c:
+    | {
+        title_key?: number | null;
+        title_value?: string | null;
+        first_name?: string | null;
+        last_name?: string | null;
+        name?: string | null;
+      }
+    | undefined
+    | null,
+): string {
+  if (!c) return "";
+  const first = (c.first_name ?? "").trim();
+  const last = (c.last_name ?? "").trim();
+  const nameParts = [first, last].filter(Boolean).join(" ").trim();
+  const showTitle = c.title_key != null && Number(c.title_key) !== 0;
+  const title = showTitle ? (c.title_value ?? "").trim() : "";
+  const combined = [title, nameParts].filter(Boolean).join(" ").trim();
+  return combined || (c.name ?? "").trim() || "";
+}
+
 function mapApiToRequest(item: ServiceRequestApi): Request {
-  const { status, statusKey, statusLabel } = parseStatus(
-    String(item.status_value),
-  );
+  const { status, statusKey, statusLabel } = resolveServiceRequestStatus({
+    status_key: item.status_key,
+    status_value: item.status_value,
+    status: item.status,
+  });
   const addr = item.address;
   return {
     id: String(item.id),
-    title: item.request_name ?? "",
-    clientName: item.client?.name ?? "",
+    title: titleFromServiceRequestListRow(item),
+    clientName: formatServiceRequestClientDisplayName(item.client),
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
     companyName: undefined,
@@ -254,14 +405,52 @@ function getReminderLabel(
   }
 }
 
+/** View API may send snake_case, camelCase, `image` vs `image_url`, or omit `name`. */
+function mapAssessmentUsersToTeamMembers(
+  users: (number | User)[] | undefined,
+): ScheduleTeamMember[] {
+  if (!users?.length) return [];
+  return users.map((uid, index) => {
+    if (typeof uid === "number") {
+      return {
+        id: String(uid),
+        name: `Team member #${uid}`,
+        imageUrl: undefined,
+      };
+    }
+    const u = uid as User & {
+      firstName?: string | null;
+      lastName?: string | null;
+      image?: string | null;
+    };
+    const fn = u.first_name ?? u.firstName;
+    const ln = u.last_name ?? u.lastName;
+    const fromParts = [fn, ln].filter(Boolean).join(" ").trim();
+    const display =
+      fromParts ||
+      (typeof u.name === "string" ? u.name.trim() : "") ||
+      (u.id != null ? `Team member #${u.id}` : `Team member ${index + 1}`);
+    const idStr = u.id != null ? String(u.id) : `member-${index}`;
+    const rawImg = u.image_url ?? u.image;
+    return {
+      id: idStr,
+      name: display,
+      imageUrl:
+        typeof rawImg === "string" && rawImg.length > 0 ? rawImg : undefined,
+    };
+  });
+}
+
 function mapApiToRequestDetail(
   item: ServiceRequestViewApi,
   formatMessage: FormatMessageFn,
   locale = "en",
 ): RequestDetail {
-  const { status, statusKey, statusLabel } = parseStatus(
-    String(item.status_value),
-  );
+  const { status, statusKey, statusLabel } = resolveServiceRequestStatus({
+    status_key: item.status_key,
+    status_value: item.status_value,
+    status: item.status,
+  });
   const addr = item.address;
   const location = addr
     ? [addr.street, addr.city, addr.province].filter(Boolean).join(", ")
@@ -285,27 +474,7 @@ function mapApiToRequestDetail(
           ),
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
-          teamMembers: item.assessments.users?.map((uid: number | User) => {
-            if (typeof uid === "number") {
-              return {
-                id: String(uid),
-                name: `Team Member ${uid}`,
-                imageUrl: undefined,
-              };
-            }
-            const fromParts = [uid.first_name, uid.last_name]
-              .filter(Boolean)
-              .join(" ")
-              .trim();
-            return {
-              id: String(uid.id),
-              name:
-                fromParts ||
-                uid.name?.trim() ||
-                `Team Member ${uid.first_name} ${uid.last_name}`,
-              imageUrl: uid.image_url ?? undefined,
-            };
-          }),
+          teamMembers: mapAssessmentUsersToTeamMembers(item.assessments.users),
           teamReminderText:
             item.assessments.reminder_key !== 0
               ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder_key, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
@@ -318,15 +487,7 @@ function mapApiToRequestDetail(
   return {
     id: String(item.id),
     title: item.title,
-    clientName: (() => {
-      const c = item.client;
-      if (!c) return "";
-      const fromParts = [c.first_name, c.last_name]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-      return fromParts || c.name || "";
-    })(),
+    clientName: formatServiceRequestClientDisplayName(item.client),
     clientImageUrl: item.client?.image_url ?? undefined,
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
@@ -353,12 +514,12 @@ function mapApiToRequestDetail(
         hour12: true,
       });
     })(),
-    salesPerson: "",
     description: item.overview_details ?? "",
     attachments: item.attachments?.map((a) => ({
       id: String(a.id),
       url: a.url,
       name: a.name,
+      size: a.size,
     })),
     scheduleAssessments,
     notes: (item.notes ?? []).map(mapNoteApiToNote),
@@ -440,13 +601,13 @@ export const requestService = {
   async getServiceRequests(
     params?: GetServiceRequestsParams,
   ): Promise<{ data: Request[]; meta: ServiceRequestsListResponse["meta"] }> {
-    const { data } = await instance.get<ServiceRequestsListResponse>(
-      serviceRequestsUrl(),
-      { params: params ?? { page: 1 } },
-    );
+    const { data: body } = await instance.get<unknown>(serviceRequestsUrl(), {
+      params: params ?? { page: 1 },
+    });
+    const { rows, meta } = parseServiceRequestsListPayload(body);
     return {
-      data: (data.data ?? []).map(mapApiToRequest),
-      meta: data.meta,
+      data: rows.map((row) => mapApiToRequest(normalizeServiceRequestListRow(row))),
+      meta,
     };
   },
 

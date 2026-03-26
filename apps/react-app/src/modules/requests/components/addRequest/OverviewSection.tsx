@@ -42,13 +42,13 @@ export function OverviewSection({
             {formatMessage({ id: "addRequest.serviceDetails" })}
           </h3>
           <label
-            htmlFor="request-service-details"
+            htmlFor="request-overview-details"
             className="mb-1 block text-sm text-[var(--color-text-secondary)]"
           >
             {formatMessage({ id: "addRequest.serviceDetailsHint" })}
           </label>
           <Controller
-            name="service_details"
+            name="overview_details"
             control={control}
             rules={{
               maxLength: {
@@ -58,20 +58,20 @@ export function OverviewSection({
             }}
             render={({ field }) => (
               <textarea
-                id="request-service-details"
+                id="request-overview-details"
                 {...field}
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 maxLength={500}
                 rows={4}
                 className="min-h-[114px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:border-[#060606] focus:bg-[#F9FAFB] focus:ring-0"
-                aria-invalid={!!errors.service_details}
+                aria-invalid={!!errors.overview_details}
               />
             )}
           />
-          {errors.service_details && (
+          {errors.overview_details && (
             <p className="mt-1 text-sm text-red-500">
-              {errors.service_details.message as string}
+              {errors.overview_details.message as string}
             </p>
           )}
         </div>
