@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useState, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { StatusBadge } from "@jadwalh-field/ui";
-import type { RequestDetail, RequestDetailImage } from "../../types";
+import type { RequestDetail } from "../../types";
 import { ImageLightbox } from "../note/ImageLightbox";
 import { AttachmentTypeBadge, isAttachmentImage } from "@/components/shared/AttachmentTypeBadge";
 
