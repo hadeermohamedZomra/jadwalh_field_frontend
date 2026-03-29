@@ -288,13 +288,7 @@ export function ClientDetailsPage() {
               {intl.formatMessage(
                 { id: "client.details.createdOn" },
                 {
-                  date: intl.formatDate(client?.created_at, {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }),
+                  date: client?.created_at,
                 },
               )}
             </p>

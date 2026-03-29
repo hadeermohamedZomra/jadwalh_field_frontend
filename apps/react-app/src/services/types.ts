@@ -611,6 +611,7 @@ export interface ClientViewApi {
   tags: string[];
   contacts: ClientViewContactApi[];
   notes: NoteApi[];
+  created_at: string;
 }
 
 export interface ClientDetailApi {
