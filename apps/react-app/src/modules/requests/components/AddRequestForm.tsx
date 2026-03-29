@@ -156,6 +156,8 @@ export function AddRequestForm() {
   const [editNote, setEditNote] = useState<NoteModalProps["editNote"]>(null);
   const [notes, setNotes] = useState<RequestNote[]>([]);
   const [overviewFiles, setOverviewFiles] = useState<UploadedFile[]>([]);
+  const [overviewDeletedAttachmentIds, setOverviewDeletedAttachmentIds] =
+    useState<string[]>([]);
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
   const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
   const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
@@ -398,6 +400,7 @@ export function AddRequestForm() {
         size: a.size ?? 0,
       })),
     );
+    setOverviewDeletedAttachmentIds([]);
   }, [
     isEditMode,
     requestId,
@@ -563,17 +566,27 @@ export function AddRequestForm() {
     const teamReminder = data.team_reminder ?? "none";
     const reminderNum = mapReminderToApi(teamReminder);
 
+    const overviewNonBlobUrls = overviewFiles
+      .map((f) => f.url)
+      .filter(
+        (url): url is string =>
+          typeof url === "string" &&
+          url.length > 0 &&
+          !url.startsWith("blob:"),
+      );
+
     return {
       title: data.title.trim(),
       client_id: clientIdNum,
       property_id: addressIdNum,
       address_id: addressIdNum,
       overview_details: data.overview_details?.trim() ?? "",
-      attachments: overviewFiles
-        .map((f) => f.url)
-        .filter(
-          (url): url is string => typeof url === "string" && url.length > 0,
-        ),
+      ...(overviewNonBlobUrls.length === 0 ? { attachments: [] as string[] } : {}),
+      ...(isEditMode && overviewDeletedAttachmentIds.length > 0
+        ? {
+            delete_attachments: overviewDeletedAttachmentIds.map(String),
+          }
+        : {}),
       status: ServiceRequestStatusEnum.New,
       instructions: data.instructions?.trim() ?? "",
       start_date: formatDateForApi(data.start_date),
@@ -695,6 +708,15 @@ export function AddRequestForm() {
     payload.user_ids.forEach((id, i) =>
       formData.append(`user_ids[${i}]`, String(id)),
     );
+
+    if (
+      isEditMode &&
+      overviewDeletedAttachmentIds.length > 0
+    ) {
+      overviewDeletedAttachmentIds.forEach((id, j) =>
+        formData.append(`delete_attachments[${j}]`, String(id)),
+      );
+    }
 
     notes.forEach((note, i) => {
       const noteText = note.content?.trim() ?? "";
@@ -1170,6 +1192,21 @@ export function AddRequestForm() {
             errors={errors}
             overviewFiles={overviewFiles}
             onOverviewFilesChange={(files) => {
+              const prev = overviewFilesRef.current;
+              if (isEditMode) {
+                const nextIds = new Set(files.map((f) => f.id));
+                const removedServer = prev.filter(
+                  (f) => !nextIds.has(f.id) && f.file == null,
+                );
+                if (removedServer.length > 0) {
+                  setOverviewDeletedAttachmentIds((d) => [
+                    ...new Set([
+                      ...d,
+                      ...removedServer.map((f) => String(f.id)),
+                    ]),
+                  ]);
+                }
+              }
               setOverviewFiles(files);
               clearErrors("attachments");
             }}
