@@ -33,4 +33,9 @@ export interface RequestNote {
   content: string;
   attachments?: RequestNoteImage[];
   related_links?: string[];
+  /**
+   * Server attachment ids the user removed in the note modal (edit request flow).
+   * Sent as `delete_attachments` on service-request update so the API can drop files.
+   */
+  deletedAttachmentIds?: string[];
 }

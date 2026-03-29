@@ -12,11 +12,41 @@ import {
 import type { Path } from "react-hook-form";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { useGetProductServices } from "@/services/product-service";
+import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 import type { ProductServiceFormValues, AddServiceProductSavePayload, ProductAttachment } from "../types";
 
-const MAX_IMAGES = 3;
+const MAX_IMAGES = 1;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+
+/** Map catalog product image into a single FileUpload row (URL-only, no `file` until user replaces). */
+function catalogImageToUploadedFile(item: ProductServiceItemMapped): UploadedFile | null {
+  const img = item.image_file;
+  if (!img?.url?.trim()) return null;
+  const url = img.url.trim();
+  let name = img.name?.trim();
+  if (!name) {
+    try {
+      const u = new URL(url);
+      const seg = u.pathname.split("/").filter(Boolean).pop();
+      name = seg || "image";
+    } catch {
+      name = url.split("/").pop() ?? "image";
+    }
+  }
+  const size =
+    typeof img.size === "number"
+      ? img.size
+      : typeof img.size === "string"
+        ? img.size
+        : 0;
+  return {
+    id: `catalog-${item.id}`,
+    url,
+    name,
+    size,
+  };
+}
 
 const DEFAULT_VALUES: ProductServiceFormValues = {
   title: "",
@@ -76,6 +106,8 @@ export function AddServiceProductModal({
   const { formatMessage } = useIntl();
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
+  /** Avoid re-injecting catalog image after user clears attachment or when catalog refetches. */
+  const catalogAttachmentHydratedRef = useRef(false);
 
   const {
     data: catalogList = [],
@@ -194,6 +226,7 @@ export function AddServiceProductModal({
 
   useEffect(() => {
     if (!isOpen) {
+      catalogAttachmentHydratedRef.current = false;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
@@ -240,6 +273,27 @@ export function AddServiceProductModal({
       const match = catalogList.find((p) => p.name === initialData.title);
       if (match) setSelectedNameValue(String(match.id));
     }
+  }, [isOpen, initialData, catalogList]);
+
+  /** Edit mode: no saved attachments → show catalog product image in FileUpload once when list loads. */
+  useEffect(() => {
+    if (!isOpen || !initialData || catalogList.length === 0) return;
+    if (catalogAttachmentHydratedRef.current) return;
+    const atts = initialData.attachments ?? [];
+    if (atts.length > 0) {
+      catalogAttachmentHydratedRef.current = true;
+      return;
+    }
+    const pid = initialData.productId;
+    const item =
+      pid != null
+        ? catalogList.find((p) => p.id === pid)
+        : initialData.title?.trim()
+          ? catalogList.find((p) => p.name === initialData.title)
+          : undefined;
+    const uploaded = item ? catalogImageToUploadedFile(item) : null;
+    if (uploaded) setProductFiles([uploaded]);
+    catalogAttachmentHydratedRef.current = true;
   }, [isOpen, initialData, catalogList]);
 
   useEffect(() => {
@@ -417,6 +471,8 @@ export function AddServiceProductModal({
                 if (v == null || v === "") {
                   setSelectedNameValue("");
                   field.onChange("");
+                  setProductFiles([]);
+                  clearErrors("attachments");
                   return;
                 }
                 const idStr = String(v);
@@ -425,6 +481,9 @@ export function AddServiceProductModal({
                 if (item) {
                   applyCatalogItemToForm(item);
                   field.onChange(item.name);
+                  const uploaded = catalogImageToUploadedFile(item);
+                  setProductFiles(uploaded ? [uploaded] : []);
+                  clearErrors("attachments");
                 }
               }}
             />

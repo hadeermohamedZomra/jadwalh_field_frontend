@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import { SidePanel, Modal } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
-import type { Note, NoteImage } from "./types";
+import type { Note } from "./types";
 import { NoteCard } from "./NoteCard";
 import { NoteModal, type NoteFormData } from "./NoteModal";
 import {
@@ -148,13 +148,10 @@ export function NotesPanel({
     const images = data.newImageItems.map((item) => item.file);
 
     if (noteId) {
-      const originalImages = editingNote?.attachments ?? [];
-      const keptIds = new Set(
-        data.existingImages.map((img: NoteImage) => img.id),
-      );
-      const deleteImageIds = originalImages
-        .filter((img: NoteImage) => !keptIds.has(img.id))
-        .map((img: NoteImage) => img.id);
+      // Use IDs from the modal — it compares the live file list to what was loaded.
+      // Recomputing from `editingNote` breaks when API returns numeric attachment ids
+      // but the form uses strings (Set.has fails and every file is sent as deleted).
+      const deleteImageIds = data.deleteImageIds ?? [];
       clientEditMutation.mutate({
         moduleId: moduleInfo.moduleId,
         module: Number(moduleInfo.module),
