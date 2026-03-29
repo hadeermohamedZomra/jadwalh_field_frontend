@@ -297,8 +297,8 @@ export function AddServiceProductModal({
       setProductFiles(
         atts.map((a, i) => ({
           id: `existing-${i}`,
-          url: typeof a === "string" ? a : a.url,
-          name: typeof a === "string" ? (a.split("/").pop() ?? "file") : a.name,
+          url: a.url,
+          name: a.name,
           size: 0,
         })),
       );
@@ -485,7 +485,7 @@ export function AddServiceProductModal({
         onSubmit={(e) => e.preventDefault()}
       >
         {isCatalogLoading && (
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-(--color-text-secondary)">
             {formatMessage({
               id: "addRequest.addServiceProduct.catalogLoading",
             })}
@@ -533,11 +533,11 @@ export function AddServiceProductModal({
                   description?: string;
                 }) => (
                   <div className="py-1 text-start">
-                    <div className="text-[14px] font-normal leading-5 text-[#111827]">
+                    <div className="text-[14px] font-normal leading-5 text-foreground">
                       {data.name}
                     </div>
                     {data.description ? (
-                      <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-[#374151]">
+                      <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-label">
                         {data.description}
                       </div>
                     ) : null}
@@ -730,7 +730,7 @@ export function AddServiceProductModal({
                       />
                     )}
                   />
-                  <p className="break-words text-xs leading-snug text-[var(--color-text-muted)]">
+                  <p className="wrap-break-word text-xs leading-snug text-(--color-text-muted)">
                     {formatMessage({
                       id: "addRequest.addServiceProduct.calculationsDisclaimer",
                     })}
@@ -741,7 +741,7 @@ export function AddServiceProductModal({
             <div className="flex flex-col gap-1">
               <FormLabel>
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
-              </label>
+              </FormLabel>
               <div
                 className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
                   errors.unitPrice || errors.qty
