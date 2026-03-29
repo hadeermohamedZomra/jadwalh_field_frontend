@@ -171,20 +171,26 @@ export function AddServiceProductModal({
     [catalogList],
   );
 
-  const handleCatalogComboFiltering = useCallback((args: FilteringEventArgs) => {
-    args.preventDefaultAction = true;
-    const q = (args.text ?? "").trim().toLowerCase();
-    const filtered = !q
-      ? comboRows
-      : comboRows.filter(
-          (row) =>
-            row.name.toLowerCase().includes(q) ||
-            (row.description != null && row.description.toLowerCase().includes(q)),
-        );
-    args.updateData(
-      filtered as unknown as Parameters<NonNullable<FilteringEventArgs["updateData"]>>[0],
-    );
-  }, [comboRows]);
+  const handleCatalogComboFiltering = useCallback(
+    (args: FilteringEventArgs) => {
+      args.preventDefaultAction = true;
+      const q = (args.text ?? "").trim().toLowerCase();
+      const filtered = !q
+        ? comboRows
+        : comboRows.filter(
+            (row) =>
+              row.name.toLowerCase().includes(q) ||
+              (row.description != null &&
+                row.description.toLowerCase().includes(q)),
+          );
+      args.updateData(
+        filtered as unknown as Parameters<
+          NonNullable<FilteringEventArgs["updateData"]>
+        >[0],
+      );
+    },
+    [comboRows],
+  );
 
   const [selectedNameValue, setSelectedNameValue] = useState("");
 
@@ -208,7 +214,10 @@ export function AddServiceProductModal({
         );
       } else if (price > 0) {
         setValue("markupPercent", DEFAULT_MARKUP_PERCENT);
-        setValue("unitCost", unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT));
+        setValue(
+          "unitCost",
+          unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT),
+        );
       } else {
         setValue("unitCost", undefined);
         setValue("markupPercent", undefined);
@@ -275,7 +284,9 @@ export function AddServiceProductModal({
         qty: initialData.qty,
         unitPrice: price,
         unitCost:
-          price > 0 ? unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT) : undefined,
+          price > 0
+            ? unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT)
+            : undefined,
         markupPercent: price > 0 ? DEFAULT_MARKUP_PERCENT : undefined,
         attachments: "",
       });
@@ -728,12 +739,14 @@ export function AddServiceProductModal({
               </details>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="block text-sm text-(--color-text-secondary)">
+              <FormLabel>
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
               </FormLabel>
               <div
                 className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
-                  errors.unitPrice || errors.qty ? "border-red-400" : "border-[#D1D5DB]"
+                  errors.unitPrice || errors.qty
+                    ? "border-red-400"
+                    : "border-[#D1D5DB]"
                 }`}
               >
                 {Number.isNaN(total) ? "—" : total.toFixed(2)}
@@ -770,7 +783,6 @@ export function AddServiceProductModal({
                   field.onChange(Number.isFinite(n) ? n : 0);
                 }}
                 onBlur={field.onBlur}
-                
               />
             )}
           />
