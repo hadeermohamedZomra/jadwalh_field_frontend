@@ -42,7 +42,7 @@ export function mapApiContactToUi(api: ClientContactApi): Contact {
   return {
     id: String(api.id),
     name: `${api.first_name} ${api.last_name}`,
-    phone: `+${api.phone_country_code} ${api.phone_national_number}`,
+    phone: `${api.phone_country_code} ${api.phone_national_number}`,
     title: api.title_key !== 0 ? api.title_value : undefined,
   };
 }

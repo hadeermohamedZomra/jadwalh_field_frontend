@@ -67,7 +67,6 @@ interface ScheduleCardProps {
 
 export function ScheduleCard({ assessments }: ScheduleCardProps) {
   if (!assessments.length) return null;
-  const intl = useIntl();
   const navigate = useNavigate();
   const { requestId } = useParams();
 
@@ -77,10 +76,6 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
     navigate(`/requests/${requestId}/edit`);
   };
 
-  const handleAddVisit = () => {
-    if (!requestId) return;
-    navigate(`/requests/${requestId}/edit`);
-  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -106,7 +101,6 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
 
 function AssessmentBlock({
   assessment,
-  onEditVisit,
 }: {
   assessment: ScheduleAssessment;
   onEditVisit: () => void;

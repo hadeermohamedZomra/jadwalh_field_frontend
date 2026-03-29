@@ -142,6 +142,7 @@ export function CommunicationSection({
               }}
               render={({ field }) => (
                 <SyncfusionSelect
+                  key={`lead-source-${field.value || 'empty'}`}
                   id="client-lead-source"
                   dataSource={[
                     ...leadSources.map((item) => ({
