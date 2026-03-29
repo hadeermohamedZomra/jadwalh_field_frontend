@@ -99,6 +99,7 @@ export function RequestDetailsSection({
                   label={formatMessage({ id: "addRequest.titleLabel" })}
                   placeholder={formatMessage({ id: "addRequest.titlePlaceholder" })}
                   value={field.value}
+                  maxLength={100}
                   change={(e: { value?: string }) =>
                     field.onChange((e as { value?: string })?.value ?? "")
                   }

@@ -311,7 +311,7 @@ export function ClientsPage() {
         <>
           <ClientsStatsRow
             newLeadsCount={stats?.lead ?? 0}
-            newClientsCount={stats?.not_lead ?? 0}
+            newClientsCount={stats?.active ?? 0}
             totalNewClientsCount={stats?.all ?? 0}
             onNewLeadsClick={() => updateFilter("status", ["0"])}
             onNewClientsClick={() => updateFilter("status", ["1"])}

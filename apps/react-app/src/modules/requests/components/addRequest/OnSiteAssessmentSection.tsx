@@ -73,6 +73,7 @@ export function OnSiteAssessmentSection({
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 rows={4}
+                maxLength={500}
                 aria-invalid={!!errors.instructions}
                 className={`min-h-[114px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:ring-0 ${
                   errors.instructions
