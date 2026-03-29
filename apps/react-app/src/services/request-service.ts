@@ -70,6 +70,8 @@ export interface CreateServiceRequestPayload {
   /** Alias some APIs expect `user_ids`. */
   user_ids: number[];
   notes: Array<{
+    /** Existing note id from API (omit for brand-new notes). */
+    id?: number;
     content: string;
     details: string;
     /**
@@ -95,6 +97,8 @@ export interface CreateServiceRequestPayload {
     total: number;
     description: string;
     attachments?: string[];
+    /** Remove the product line image (multipart or JSON), aligned with settings `remove_image`. */
+    remove_image?: boolean;
   }>;
 }
 

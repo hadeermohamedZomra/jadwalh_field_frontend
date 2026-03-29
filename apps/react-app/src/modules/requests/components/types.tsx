@@ -54,6 +54,11 @@ export interface RequestNoteImage {
     unitPrice: number;
     /** Attachments (url/name for display; file when added in browser for submit). */
     attachments?: ProductAttachment[];
+    /**
+     * When true (edit flow), submit `remove_image` for this line — same as settings product modal
+     * when the user clears an image that existed on the request.
+     */
+    removeProductImage?: boolean;
   }
   
   export interface ProductServiceFormData {
@@ -69,7 +74,10 @@ export interface RequestNoteImage {
   export interface AddServiceProductSavePayload extends ProductServiceFormData {
     /** Selected row from products-and-services list. */
     productId: number;
-    imageFiles?: Array<{ file: File; url: string }>;
+    /** New image file to upload (multipart field `image`), same pattern as settings product modal. */
+    imageFile?: { file: File; url: string } | null;
+    /** When true, backend should remove the line’s product image (edit: had a saved image, user cleared it). */
+    remove_image?: boolean;
     /** Attachments to store on the product (url/name + file when new). */
     attachments?: ProductAttachment[];
   }
