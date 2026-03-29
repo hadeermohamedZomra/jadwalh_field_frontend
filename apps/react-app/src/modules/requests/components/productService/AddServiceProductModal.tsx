@@ -730,7 +730,7 @@ export function AddServiceProductModal({
             <div className="flex flex-col gap-1">
               <label className="block text-sm text-(--color-text-secondary)">
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
-              </FormLabel>
+              </label>
               <div
                 className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
                   errors.unitPrice || errors.qty ? "border-red-400" : "border-[#D1D5DB]"
