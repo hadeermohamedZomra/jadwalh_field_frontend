@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { Controller, useForm, type Path } from "react-hook-form";
+import { useForm, type Path } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -1041,8 +1041,6 @@ export function AddRequestForm() {
           className="flex flex-col gap-5 pb-10"
           onSubmit={handleSubmit(onSubmit)}
         >
-          {/* Title is not shown in the UI; kept registered for edit payload and API `title`. */}
-          <Controller name="title" control={control} render={() => null} />
           <RequestDetailsSection
             containerWidth={containerWidth}
             control={control}

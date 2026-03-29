@@ -1,7 +1,7 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { SearchableSelect, FieldErrorMessage } from "@jadwalh-field/ui";
+import { SearchableSelect, FieldErrorMessage, SyncfusionInput } from "@jadwalh-field/ui";
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 import { ClientPropertyCard } from "./ClientPropertyCard";
@@ -76,6 +76,45 @@ export function RequestDetailsSection({
         </h2>
       </div>
       <div className="px-4 md:px-6 py-4 flex flex-col gap-5">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
+          <div className="w-full md:flex-1">
+            <Controller
+              name="title"
+              control={control}
+              rules={{
+                required: formatMessage({ id: "addRequest.validation.titleRequired" }),
+                maxLength: {
+                  value: 100,
+                  message: formatMessage({ id: "addRequest.validation.titleMaxLength" }),
+                },
+                pattern: {
+                  value:
+                    /^[\w\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF-]+$/,
+                  message: formatMessage({ id: "addRequest.validation.titleNoSpecialChars" }),
+                },
+              }}
+              render={({ field }) => (
+                <SyncfusionInput
+                  id="request-title"
+                  label={formatMessage({ id: "addRequest.titleLabel" })}
+                  placeholder={formatMessage({ id: "addRequest.titlePlaceholder" })}
+                  value={field.value}
+                  change={(e: { value?: string }) =>
+                    field.onChange((e as { value?: string })?.value ?? "")
+                  }
+                  error={!!errors.title}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="title"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+        </div>
         <div className="flex flex-col gap-4 w-full">
           <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
             {showClientPropertyCard ? (
