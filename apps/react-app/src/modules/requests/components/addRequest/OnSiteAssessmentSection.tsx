@@ -96,6 +96,7 @@ export function OnSiteAssessmentSection({
             {formatMessage({ id: "addRequest.schedule" })}
           </h3>
           <ScheduleFields
+            setValue={setValue}
             control={control}
             errors={errors}
             scheduleLater={scheduleLater}

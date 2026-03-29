@@ -16,6 +16,7 @@ export interface Note {
   content: string;
   attachments?: NoteImage[];
   images?: NoteImage[];
+  /** String ids `"1"` | `"2"` | `"3"` to match note modal checkboxes. */
   related_links?: string[];
 }
 
