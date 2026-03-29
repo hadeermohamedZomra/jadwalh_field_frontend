@@ -548,7 +548,12 @@ export interface NoteApi {
     image_url: string | null;
   };
   details: string;
-  images: Array<{ id?: number; url?: string; name?: string; size?: number }>;
+  images: Array<{
+    id?: number;
+    url?: string;
+    name?: string;
+    size?: string | number;
+  }>;
   created_at: string;
   attachments: NoteImage[];
 }
@@ -557,7 +562,8 @@ export interface NoteImage {
   id: number;
   url: string;
   name: string;
-  size?: number;
+  /** API may send a byte count or a formatted string (e.g. "99.33 KB"). */
+  size?: string | number;
 }
 export interface Note {
   id: string;

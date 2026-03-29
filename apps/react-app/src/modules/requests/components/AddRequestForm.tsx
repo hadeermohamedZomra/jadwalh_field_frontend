@@ -346,15 +346,22 @@ export function AddRequestForm() {
           : null),
     );
     setNotes(
-      (d.notes ?? []).map((n) => ({
-        id: String(n.id),
-        content: n.details ?? "",
-        images: n.images?.map((img) => ({
-          id: String(img.id ?? img.url),
-          url: img.url ?? "",
-          name: img.name ?? "",
-        })),
-      })),
+      (d.notes ?? []).map((n) => {
+        const fromApi =
+          n.attachments != null && n.attachments.length > 0
+            ? n.attachments
+            : (n.images ?? []);
+        return {
+          id: String(n.id),
+          content: n.details ?? "",
+          attachments: fromApi.map((img) => ({
+            id: String(img.id ?? img.url ?? ""),
+            url: img.url ?? "",
+            name: img.name ?? "",
+            size: img.size,
+          })),
+        };
+      }),
     );
     const products = (d.products ?? []) as Array<{
       product_id?: number;
@@ -418,8 +425,12 @@ export function AddRequestForm() {
     };
   }, []);
 
-  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
-    const imageUrls: RequestNote["attachments"] = [
+  const handleNoteSave = (
+    data: NoteFormData,
+    noteId?: string,
+    _onUploadProgress?: (percent: number) => void,
+  ) => {
+    const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
         id: img.id,
         url: img.url,
@@ -436,10 +447,43 @@ export function AddRequestForm() {
         };
       }),
     ];
+
+    const nextUrlSet = new Set(imageUrls.map((x) => x.url));
+    if (noteId) {
+      const prev = notes.find((n) => n.id === noteId);
+      prev?.attachments?.forEach((img) => {
+        if (!nextUrlSet.has(img.url) && img.url.startsWith("blob:")) {
+          URL.revokeObjectURL(img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter(
+            (u) => u !== img.url,
+          );
+        }
+      });
+    }
+
+    const serverDeletes = (data.deleteImageIds ?? []).filter(
+      (id) => !id.startsWith("new-"),
+    );
+    const prevNote = noteId ? notes.find((n) => n.id === noteId) : undefined;
+    const deletedAttachmentIds =
+      noteId != null && isEditMode && serverDeletes.length > 0
+        ? [
+            ...new Set([
+              ...(prevNote?.deletedAttachmentIds ?? []),
+              ...serverDeletes,
+            ]),
+          ]
+        : noteId != null
+          ? (prevNote?.deletedAttachmentIds ?? [])
+          : undefined;
+
     const note: RequestNote = {
       id: noteId ?? crypto.randomUUID(),
       content: data.content.trim(),
       attachments: imageUrls.length > 0 ? imageUrls : undefined,
+      ...(deletedAttachmentIds != null && deletedAttachmentIds.length > 0
+        ? { deletedAttachmentIds }
+        : {}),
     };
     if (noteId) {
       setNotes((prev) => prev.map((n) => (n.id === noteId ? note : n)));
@@ -549,15 +593,37 @@ export function AddRequestForm() {
       reminder: reminderNum,
       notes: notes.map((n) => {
         const text = n.content?.trim() ?? "";
-        return {
+        const nonBlobUrls = (n.attachments ?? [])
+          .map((img) => img.url)
+          .filter(
+            (url): url is string =>
+              typeof url === "string" &&
+              url.length > 0 &&
+              !url.startsWith("blob:"),
+          );
+        const row: {
+          content: string;
+          details: string;
+          attachments?: string[];
+          delete_attachments?: string[];
+        } = {
           content: text,
           details: text,
-          attachments: (n.attachments ?? [])
-            .map((img) => img.url)
-            .filter(
-              (url): url is string => typeof url === "string" && url.length > 0,
-            ),
         };
+        // API validates notes.*.attachments.* as multipart files — sending https URLs in JSON fails.
+        // When only server URLs remain, omit `attachments` so the backend keeps files unless
+        // `delete_attachments` lists removals.
+        if (nonBlobUrls.length === 0) {
+          row.attachments = [];
+        }
+        if (
+          isEditMode &&
+          n.deletedAttachmentIds != null &&
+          n.deletedAttachmentIds.length > 0
+        ) {
+          row.delete_attachments = n.deletedAttachmentIds.map(String);
+        }
+        return row;
       }),
       products: serviceItems.map((item) => {
         const qty = Number(item.qty) || 0;
@@ -635,6 +701,15 @@ export function AddRequestForm() {
       const noteText = note.content?.trim() ?? "";
       formData.append(`notes[${i}][content]`, noteText);
       formData.append(`notes[${i}][details]`, noteText);
+      if (
+        isEditMode &&
+        note.deletedAttachmentIds != null &&
+        note.deletedAttachmentIds.length > 0
+      ) {
+        note.deletedAttachmentIds.forEach((id, j) =>
+          formData.append(`notes[${i}][delete_attachments][${j}]`, String(id)),
+        );
+      }
       (note.attachments ?? [])
         .filter((img): img is typeof img & { file: File } => img.file != null)
         .forEach((img, j) => {

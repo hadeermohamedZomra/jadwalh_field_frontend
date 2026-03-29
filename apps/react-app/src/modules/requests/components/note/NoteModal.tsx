@@ -49,7 +49,12 @@ export interface NoteModalProps {
 
 /** Convert a NoteImage to the UploadedFile shape expected by ImageUpload */
 function toUploadedFile(img: NoteImage): UploadedFile {
-  return { id: img.id, url: img.url, name: img.name, size: img.size ?? 0 };
+  return {
+    id: String(img.id),
+    url: img.url,
+    name: img.name,
+    size: img.size ?? 0,
+  };
 }
 
 export function NoteModal({
