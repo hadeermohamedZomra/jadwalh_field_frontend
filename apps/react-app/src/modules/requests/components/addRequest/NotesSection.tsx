@@ -1,6 +1,6 @@
 import { useIntl } from "react-intl";
 import { NoteList, type NoteListItem } from "@/components/shared/NoteList";
-import type { RequestNote } from "../types";
+import type { RequestNote, RequestNoteImage } from "../note/types";
 
 export interface NotesSectionProps {
   containerWidth: string;
@@ -10,16 +10,31 @@ export interface NotesSectionProps {
   onDeleteNote: (noteId: string) => void;
 }
 
+function noteFilesForPreview(note: RequestNote): RequestNoteImage[] | undefined {
+  const fromAttachments = note.attachments;
+  if (fromAttachments != null && fromAttachments.length > 0) {
+    return fromAttachments;
+  }
+  const legacy = (note as RequestNote & { images?: RequestNoteImage[] }).images;
+  if (legacy != null && legacy.length > 0) {
+    return legacy;
+  }
+  return undefined;
+}
+
 function mapRequestNotesToNoteListItems(notes: RequestNote[]): NoteListItem[] {
-  return notes.map((note) => ({
-    id: note.id,
-    content: note.content,
-    images: note.images?.map((img) => ({
-      id: img.id,
-      url: img.url,
-      name: img.name,
-    })),
-  }));
+  return notes.map((note) => {
+    const files = noteFilesForPreview(note);
+    return {
+      id: note.id,
+      content: note.content,
+      images: files?.map((img) => ({
+        id: img.id,
+        url: img.url,
+        name: img.name,
+      })),
+    };
+  });
 }
 
 export function NotesSection({

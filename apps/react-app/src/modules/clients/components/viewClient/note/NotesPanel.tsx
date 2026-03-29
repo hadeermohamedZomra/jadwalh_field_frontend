@@ -67,11 +67,7 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     const images = data.newImageItems.map((item) => item.file);
 
     if (noteId) {
-      const originalImages = editingNote?.images ?? [];
-      const keptIds = new Set(data.existingImages.map((img) => img.id));
-      const deleteImageIds = originalImages
-        .filter((img) => !keptIds.has(img.id))
-        .map((img) => img.id);
+      const deleteImageIds = data.deleteImageIds ?? [];
 
       editNoteMutation.mutate({
         clientId,

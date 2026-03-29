@@ -63,7 +63,17 @@ export interface CreateServiceRequestPayload {
   is_send_email_for_users: 0 | 1;
   /** Alias some APIs expect `user_ids`. */
   user_ids: number[];
-  notes: Array<{ content: string; details: string; attachments: string[] }>;
+  notes: Array<{
+    content: string;
+    details: string;
+    /**
+     * Only for JSON submits with no file uploads per note. Do not send remote URLs here —
+     * the API validates these as uploaded files. Omit when preserving existing server files.
+     */
+    attachments?: string[];
+    /** Existing note attachment ids to remove (service request update). */
+    delete_attachments?: string[];
+  }>;
   products: Array<{
     service_request_id: number;
     product_id: number;
