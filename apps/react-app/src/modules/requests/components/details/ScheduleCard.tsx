@@ -179,8 +179,7 @@ function AssessmentBlock({
               {intl.formatMessage({ id: "requests.details.schedule.schedule" })}
             </p>
             <p className="text-sm font-medium text-foreground">
-              {assessment.startDate && assessment.startDate !== null ? assessment.startDate : ""}
-              {assessment.scheduledAt && assessment.scheduledAt !== null ? assessment.scheduledAt : ""}
+              {assessment.scheduledAt && assessment.scheduledAt !== null ? assessment.scheduledAt : intl.formatMessage({ id: "requests.details.schedule.notScheduled" })}
             </p>
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input

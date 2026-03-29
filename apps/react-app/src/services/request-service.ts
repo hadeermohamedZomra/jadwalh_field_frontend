@@ -111,7 +111,7 @@ function coerceListTitle(value: unknown): string {
  * List index rows vary by API version: `title`, `request_name`, or camelCase aliases.
  */
 function titleFromServiceRequestListRow(item: ServiceRequestApi): string {
-  const r = item as Record<string, unknown>;
+  const r = item as unknown as Record<string, unknown>;
   for (const key of [
     "title",
     "request_name",
@@ -240,10 +240,11 @@ function parseServiceRequestsListPayload(body: unknown): {
 
 /** Flatten JSON:API-style `{ id, attributes: { title, ... } }` rows from the index. */
 function normalizeServiceRequestListRow(raw: ServiceRequestApi): ServiceRequestApi {
-  const o = raw as Record<string, unknown>;
+  const o = raw as unknown as Record<string, unknown>;
   const attrs = o.attributes;
   if (attrs && typeof attrs === "object" && !Array.isArray(attrs)) {
-    const { attributes: _a, ...rest } = o;
+    const rest = { ...(o as Record<string, unknown>) };
+    delete rest.attributes;
     return { ...(rest as object), ...(attrs as object) } as ServiceRequestApi;
   }
   return raw;
@@ -302,6 +303,24 @@ function mapApiToRequest(item: ServiceRequestApi): Request {
   };
 }
 
+/** Checkbox values in the form are string ids `"1"` | `"2"` | `"3"`; numbers never match `.includes("2")`. */
+function mapNoteApiRelatedLinksToFormIds(
+  raw: NoteApi["related_links"] | undefined,
+): string[] {
+  if (raw == null || !Array.isArray(raw)) return [];
+  return raw
+    .map((link) => {
+      if (typeof link === "number") return String(link);
+      if (typeof link === "string") return link;
+      if (link && typeof link === "object" && "id" in link) {
+        const id = (link as { id: unknown }).id;
+        if (id != null && id !== "") return String(id);
+      }
+      return "";
+    })
+    .filter((s) => s.length > 0);
+}
+
 function mapNoteApiToNote(n: NoteApi): Note {
   return {
     id: String(n.id),
@@ -310,6 +329,7 @@ function mapNoteApiToNote(n: NoteApi): Note {
     authorAvatar: n.created_by?.image_url ?? undefined,
     createdAt: n.created_at,
     content: n.details,
+    related_links: mapNoteApiRelatedLinksToFormIds(n.related_links),
     attachments: n.attachments?.map((img: NoteApi["attachments"][number]) => ({
       id: String(img.id ?? ""),
       url: img.url ?? "",
@@ -779,6 +799,8 @@ export function useUpdateRequestStatus() {
     }) => requestService.updateRequestStatus(requestId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-request-details"] });
+      queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+
     },
   });
 }

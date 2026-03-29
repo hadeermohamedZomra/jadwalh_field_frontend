@@ -213,6 +213,7 @@
   "addRequest.validation.scheduleStartTimeRequired": "وقت البداية مطلوب",
   "addRequest.validation.scheduleEndDateRequired": "تاريخ النهاية مطلوب",
   "addRequest.validation.scheduleEndTimeRequired": "وقت النهاية مطلوب",
+  "addRequest.validation.endDateMustBeAfterStartDate": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية",
   "addRequest.savedSuccessfully": "تم الحفظ بنجاح",
   "addRequest.saveFailed": "فشل حفظ الطلب. يرجى المحاولة مرة أخرى.",
   "header.language": "اللغة",
@@ -880,5 +881,7 @@
   "notFound.goBackToHomeHint": "الصفحة التي تبحث عنها غير موجودة.",
   "requests.details.schedule.teamReminderText": "سيتم تذكير الفريق",
   "requests.details.schedule.teamReminderTextHour": "ساعة قبل",
+  "requests.details.schedule.notScheduled": "غير مجدول",
+  "addRequest.validation.scheduleError": "تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء",
   "addClient.contact.communicationSettingsDesc": "ترسل الاتصالات المؤتمتة رسائل البريد الإلكتروني والرسائل النصية القصيرة إلى العميل للحصول على التحديثات الرئيسية. يمكن تشغيلها أو إيقاف تشغيلها لكل عميل."
 }

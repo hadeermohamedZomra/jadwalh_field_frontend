@@ -556,6 +556,8 @@ export interface NoteApi {
   }>;
   created_at: string;
   attachments: NoteImage[];
+  /** Omitted on some list payloads; objects use `id` for checkbox ids (1–3). */
+  related_links?: { id: number; value: string }[];
 }
 
 export interface NoteImage {

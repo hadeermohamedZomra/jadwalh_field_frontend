@@ -28,6 +28,10 @@ export interface ScheduleFieldsProps {
   trigger: UseFormTrigger<AddRequestFormData>;
   /** True after at least one submit attempt — re-validates schedule fields on change. */
   scheduleFormSubmitted: boolean;
+  setValue: (
+    name: keyof AddRequestFormData,
+    value: string | boolean | string[],
+  ) => void;
 }
 
 function ScheduleFieldErrorSlot({
@@ -58,6 +62,7 @@ export function ScheduleFields({
   clearErrors,
   trigger,
   scheduleFormSubmitted,
+  setValue,
 }: ScheduleFieldsProps) {
   const { formatMessage } = useIntl();
 
@@ -178,7 +183,23 @@ export function ScheduleFields({
               <SyncfusionCheckbox
                 id="schedule-later"
                 checked={field.value}
-                change={(checked) => field.onChange(checked)}
+                change={(checked) => {
+                  field.onChange(checked);
+                  clearErrors(["start_date", "end_date"]);
+                  if (!checked) {
+                    setValue(
+                      "start_date",
+                      new Date().toISOString().split("T")[0],
+                    );
+                    setValue(
+                      "end_date",
+                      new Date().toISOString().split("T")[0],
+                    );
+                  } else {
+                    setValue("start_date", "");
+                    setValue("end_date", "");
+                  }
+                }}
                 label={formatMessage({ id: "addRequest.scheduleLater" })}
               />
             )}

@@ -428,7 +428,6 @@ export function AddRequestForm() {
   const handleNoteSave = (
     data: NoteFormData,
     noteId?: string,
-    _onUploadProgress?: (percent: number) => void,
   ) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
@@ -916,6 +915,25 @@ export function AddRequestForm() {
     clearErrors();
     setProductErrorsByItemId({});
     setProductModalFieldErrorsByItemId({});
+
+    if (!data.schedule_later) {
+      const start = data.start_date?.trim() ?? "";
+      const end = data.end_date?.trim() ?? "";
+      if (start && end && start > end) {
+        const msg = formatMessage({
+          id: "addRequest.validation.endDateMustBeAfterStartDate",
+        });
+        setError("end_date", { type: "manual", message: msg });
+        toast.error(msg);
+        setTimeout(() => {
+          document
+            .getElementById("add-request-onsite-assessment")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 100);
+        return;
+      }
+    }
+
     const hasOverviewFiles = overviewFiles.some((f) => f.file != null);
     const hasNoteFiles = notes.some((n) =>
       (n.attachments ?? []).some((img) => img.file != null),
