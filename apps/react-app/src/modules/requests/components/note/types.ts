@@ -1,3 +1,7 @@
+import type { NoteRelatedLinks } from "./noteRelatedLinks";
+
+export type { NoteRelatedLinks } from "./noteRelatedLinks";
+
 export interface NoteImage {
   id: string;
   url: string;
@@ -16,14 +20,13 @@ export interface Note {
   content: string;
   attachments?: NoteImage[];
   images?: NoteImage[];
-  /** String ids `"1"` | `"2"` | `"3"` to match note modal checkboxes. */
-  related_links?: string[];
+  related_links?: NoteRelatedLinks;
 }
 
 export interface NoteFormData {
   content: string;
   images: NoteImage[];
-  related_links?: string[];
+  related_links?: NoteRelatedLinks;
   id?: string;
 }
 
@@ -33,7 +36,7 @@ export interface RequestNote {
   id: string;
   content: string;
   attachments?: RequestNoteImage[];
-  related_links?: string[];
+  related_links?: NoteRelatedLinks;
   /**
    * Server attachment ids the user removed in the note modal (edit request flow).
    * Sent as `delete_attachments` on service-request update so the API can drop files.

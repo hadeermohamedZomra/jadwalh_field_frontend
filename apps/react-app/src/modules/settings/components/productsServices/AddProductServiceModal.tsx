@@ -442,6 +442,7 @@ export function AddProductServiceModal({
                   maxFiles={1}
                   maxFileSize={2 * 1024 * 1024}
                   allowedTypes={["image"]}
+                  imageExtensionOnly
                   value={uploadedFiles}
                   onChange={handleFilesChange}
                   hideBrowseWhenFull

@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import { StatusBadge } from "@jadwalh-field/ui";
 import type { RequestDetail, RequestDetailImage } from "../../types";
 import { ImageLightbox } from "../note/ImageLightbox";
+import { AttachmentTypeBadge, isAttachmentImage } from "@/components/shared/AttachmentTypeBadge";
 
 interface OverviewPanelProps {
   request: RequestDetail;
@@ -15,7 +16,7 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
   const overviewAttachments =
     request.attachments?.length ? request.attachments : request.images ?? [];
   const imageAttachments = useMemo(
-    () => overviewAttachments.filter((f) => isImageAttachment(f)),
+    () => overviewAttachments.filter((f) => isAttachmentImage(f.name, f.url)),
     [overviewAttachments],
   );
 
@@ -71,7 +72,7 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
                   const title = [file.name, formatAttachmentSize(file.size)]
                     .filter(Boolean)
                     .join(" · ");
-                  if (isImageAttachment(file)) {
+                  if (isAttachmentImage(file.name, file.url)) {
                     const idx = imageAttachments.findIndex((x) => x.id === file.id);
                     return (
                       <button
@@ -96,11 +97,12 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                       title={title || undefined}
-                      className="shrink-0 size-8 rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F3F4F6] hover:border-[#D1D5DB] transition-colors flex items-center justify-center p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#060606]"
+                      className="shrink-0 size-8 rounded-md overflow-hidden block transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#060606]"
                     >
-                      <span className="text-[7px] font-medium text-[#6B7280] text-center leading-tight line-clamp-2 break-all">
-                        {file.name}
-                      </span>
+                      <AttachmentTypeBadge
+                        fileName={file.name}
+                        className="size-full min-h-0 min-w-0 rounded-md text-[6px] leading-none"
+                      />
                     </a>
                   );
                 })}
@@ -132,12 +134,6 @@ function OverviewRow({ label, children }: { label: string; children: ReactNode }
       <div className="flex-1 flex justify-end min-w-0">{children}</div>
     </div>
   );
-}
-
-function isImageAttachment(file: RequestDetailImage): boolean {
-  const name = file.name.toLowerCase();
-  const path = file.url.split("?")[0]?.toLowerCase() ?? "";
-  return /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(name) || /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(path);
 }
 
 function formatAttachmentSize(size: string | number | undefined): string | null {

@@ -556,8 +556,19 @@ export interface NoteApi {
   }>;
   created_at: string;
   attachments: NoteImage[];
-  /** Omitted on some list payloads; objects use `id` for checkbox ids (1–3). */
-  related_links?: { id: number; value: string }[];
+  /**
+   * Omitted on some list payloads. Backend may send:
+   * - `[{ id, value }, ...]`
+   * - `{ quotes?: { id, value } | number, jobs?: ..., invoices?: ... }`
+   */
+  related_links?:
+    | { id: number; value: string }[]
+    | Partial<
+        Record<
+          "quotes" | "jobs" | "invoices",
+          number | { id: number; value: string }
+        >
+      >;
 }
 
 export interface NoteImage {
@@ -575,7 +586,8 @@ export interface Note {
   createdAt: string;
   content: string;
   images?: NoteImage[];
-  related_links?: string[];
+  /** Linked entity ids: quotes / jobs / invoices (see note modal). */
+  related_links?: { quotes?: number; jobs?: number; invoices?: number };
 }
 
 /** Simplified contact shape returned by the view endpoint */

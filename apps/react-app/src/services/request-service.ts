@@ -27,6 +27,7 @@ import type {
 } from "@/modules/requests/types";
 import { resolveServiceRequestStatus } from "@/modules/requests/service-request-status";
 import type { Note } from "@/modules/requests/components/note/types";
+import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import { useIntl } from "react-intl";
 
 const serviceRequestsUrl = () =>
@@ -78,6 +79,8 @@ export interface CreateServiceRequestPayload {
     attachments?: string[];
     /** Existing note attachment ids to remove (service request update). */
     delete_attachments?: string[];
+    /** Linked quote / job / invoice ids by type. */
+    related_links?: Record<string, number>;
   }>;
   products: Array<{
     service_request_id: number;
@@ -308,24 +311,6 @@ function mapApiToRequest(item: ServiceRequestApi): Request {
   };
 }
 
-/** Checkbox values in the form are string ids `"1"` | `"2"` | `"3"`; numbers never match `.includes("2")`. */
-function mapNoteApiRelatedLinksToFormIds(
-  raw: NoteApi["related_links"] | undefined,
-): string[] {
-  if (raw == null || !Array.isArray(raw)) return [];
-  return raw
-    .map((link) => {
-      if (typeof link === "number") return String(link);
-      if (typeof link === "string") return link;
-      if (link && typeof link === "object" && "id" in link) {
-        const id = (link as { id: unknown }).id;
-        if (id != null && id !== "") return String(id);
-      }
-      return "";
-    })
-    .filter((s) => s.length > 0);
-}
-
 function mapNoteApiToNote(n: NoteApi): Note {
   return {
     id: String(n.id),
@@ -334,7 +319,7 @@ function mapNoteApiToNote(n: NoteApi): Note {
     authorAvatar: n.created_by?.image_url ?? undefined,
     createdAt: n.created_at,
     content: n.details,
-    related_links: mapNoteApiRelatedLinksToFormIds(n.related_links),
+    related_links: mapNoteApiRelatedLinks(n.related_links),
     attachments: n.attachments?.map((img: NoteApi["attachments"][number]) => ({
       id: String(img.id ?? ""),
       url: img.url ?? "",

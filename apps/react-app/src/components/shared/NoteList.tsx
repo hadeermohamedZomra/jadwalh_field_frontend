@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
-import { FiFileText } from "react-icons/fi";
 import { HiOutlineDocumentPlus, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
+import { AttachmentTypeBadge, isAttachmentImage } from "./AttachmentTypeBadge";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 
@@ -106,25 +106,41 @@ export function NoteList({
                   )}
                   {note.images != null && note.images.length > 0 && (
                     <div className="flex gap-2 mt-3 flex-wrap">
-                      {note.images.map((img) => (
-                        <div
-                          key={img.id}
-                          className="w-20 h-20 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] overflow-hidden shrink-0"
-                        >
-                          {img.url.startsWith("blob:") ||
-                          img.url.startsWith("http") ? (
-                            <img
-                              src={img.url}
-                              alt={img.name ?? ""}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <FiFileText className="w-6 h-6 text-[var(--color-text-muted)]" />
+                      {note.images.map((img) => {
+                        const fileName = img.name?.trim() || img.url.split("/").pop()?.split("?")[0] || "file";
+                        const showImage =
+                          (img.url.startsWith("blob:") || img.url.startsWith("http")) &&
+                          isAttachmentImage(fileName, img.url);
+                        if (showImage) {
+                          return (
+                            <div
+                              key={img.id}
+                              className="w-20 h-20 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] overflow-hidden shrink-0"
+                            >
+                              <img
+                                src={img.url}
+                                alt={img.name ?? ""}
+                                className="w-full h-full object-cover"
+                              />
                             </div>
-                          )}
-                        </div>
-                      ))}
+                          );
+                        }
+                        return (
+                          <a
+                            key={img.id}
+                            href={img.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={img.name}
+                            className="w-20 h-20 rounded-lg overflow-hidden shrink-0 block transition-opacity hover:opacity-90"
+                          >
+                            <AttachmentTypeBadge
+                              fileName={fileName}
+                              className="size-full min-h-0 min-w-0 rounded-lg text-xs"
+                            />
+                          </a>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

@@ -18,6 +18,8 @@ import type { ProductServiceFormValues, AddServiceProductSavePayload, ProductAtt
 
 const MAX_IMAGES = 1;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+/** Numeric default for markup when deriving cost from price (avoid `string` from form value typing). */
+const DEFAULT_MARKUP_PERCENT = 100;
 
 /** Map catalog product image into a single FileUpload row (URL-only, no `file` until user replaces). */
 function catalogImageToUploadedFile(item: ProductServiceItemMapped): UploadedFile | null {
@@ -54,7 +56,7 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
   qty: 0,
   unitPrice: 0,
   unitCost: undefined,
-  markupPercent: 100,
+  markupPercent: DEFAULT_MARKUP_PERCENT,
   attachments: "",
 };
 
@@ -153,7 +155,9 @@ export function AddServiceProductModal({
             row.name.toLowerCase().includes(q) ||
             (row.description != null && row.description.toLowerCase().includes(q)),
         );
-    args.updateData(filtered);
+    args.updateData(
+      filtered as unknown as Parameters<NonNullable<FilteringEventArgs["updateData"]>>[0],
+    );
   }, [comboRows]);
 
   const [selectedNameValue, setSelectedNameValue] = useState("");
@@ -174,12 +178,11 @@ export function AddServiceProductModal({
         setValue("unitCost", apiCost);
         setValue(
           "markupPercent",
-          Number.isFinite(apiMarkup) ? apiMarkup : DEFAULT_VALUES.markupPercent,
+          Number.isFinite(apiMarkup) ? apiMarkup : DEFAULT_MARKUP_PERCENT,
         );
       } else if (price > 0) {
-        const markup = DEFAULT_VALUES.markupPercent;
-        setValue("markupPercent", markup);
-        setValue("unitCost", unitCostFromPriceAndMarkup(price, markup));
+        setValue("markupPercent", DEFAULT_MARKUP_PERCENT);
+        setValue("unitCost", unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT));
       } else {
         setValue("unitCost", undefined);
         setValue("markupPercent", undefined);
@@ -232,15 +235,14 @@ export function AddServiceProductModal({
       setSelectedNameValue("");
     } else if (initialData) {
       const price = initialData.unitPrice;
-      const markup = DEFAULT_VALUES.markupPercent;
       reset({
         title: initialData.title,
         description: initialData.description,
         qty: initialData.qty,
         unitPrice: price,
         unitCost:
-          price > 0 ? unitCostFromPriceAndMarkup(price, markup) : undefined,
-        markupPercent: price > 0 ? markup : undefined,
+          price > 0 ? unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT) : undefined,
+        markupPercent: price > 0 ? DEFAULT_MARKUP_PERCENT : undefined,
         attachments: "",
       });
       setSelectedNameValue(
@@ -250,8 +252,8 @@ export function AddServiceProductModal({
       setProductFiles(
         atts.map((a, i) => ({
           id: `existing-${i}`,
-          url: typeof a === "string" ? a : a.url,
-          name: typeof a === "string" ? a.split("/").pop() ?? "file" : a.name,
+          url: a.url,
+          name: a.name,
           size: 0,
         })),
       );
@@ -351,14 +353,14 @@ export function AddServiceProductModal({
 
     const q = Number(data.qty);
     const p = Number(data.unitPrice);
-    if (!Number.isFinite(q) || q <= 0) {
+    if (!Number.isFinite(q) || q < 0) {
       setError("qty", {
         type: "validate",
         message: formatMessage({ id: "addRequest.addServiceProduct.validation.qtyMin" }),
       });
       return;
     }
-    if (!Number.isFinite(p) || p <= 0) {
+    if (!Number.isFinite(p) || p < 0) {
       setError("unitPrice", {
         type: "validate",
         message: formatMessage({ id: "addRequest.addServiceProduct.validation.unitPriceMin" }),
@@ -420,7 +422,7 @@ export function AddServiceProductModal({
     >
       <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
         {isCatalogLoading && (
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-(--color-text-secondary)">
             {formatMessage({ id: "addRequest.addServiceProduct.catalogLoading" })}
           </p>
         )}
@@ -430,7 +432,7 @@ export function AddServiceProductModal({
           </p>
         )}
         {!isCatalogLoading && !isCatalogError && catalogList.length === 0 && (
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-(--color-text-secondary)">
             {formatMessage({ id: "addRequest.addServiceProduct.catalogEmpty" })}
           </p>
         )}
@@ -456,11 +458,11 @@ export function AddServiceProductModal({
               filtering={handleCatalogComboFiltering}
               itemTemplate={(data: { name: string; description?: string }) => (
                 <div className="py-1 text-start">
-                  <div className="text-[14px] font-normal leading-5 text-[#111827]">
+                  <div className="text-[14px] font-normal leading-5 text-foreground">
                     {data.name}
                   </div>
                   {data.description ? (
-                    <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-[#374151]">
+                    <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-label">
                       {data.description}
                     </div>
                   ) : null}
@@ -500,7 +502,7 @@ export function AddServiceProductModal({
         <div>
           <label
             htmlFor="add-service-details"
-            className="mb-1 block text-sm text-[var(--color-text-secondary)]"
+            className="mb-1 block text-sm text-(--color-text-secondary)"
           >
             {formatMessage({ id: "addRequest.addServiceProduct.details" })}
           </label>
@@ -515,7 +517,7 @@ export function AddServiceProductModal({
                 onChange={(e) => field.onChange(e.target.value)}
                 rows={3}
                 aria-invalid={!!errors.description}
-                className={`min-h-[80px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:ring-0 ${
+                className={`min-h-[80px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-(--color-text-primary) shadow-sm outline-none focus:ring-0 ${
                   errors.description
                     ? "border-red-400 focus:border-red-500"
                     : "border-[#D1D5DB] focus:border-[#060606]"
@@ -533,7 +535,7 @@ export function AddServiceProductModal({
         </div>
 
         <div>
-          <div className="mb-2 text-sm font-medium text-[var(--color-text-primary)]">
+          <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
             {formatMessage({ id: "addRequest.addServiceProduct.pricing" })}
           </div>
           <div className="add-service-pricing-grid grid grid-cols-3 gap-2">
@@ -543,7 +545,7 @@ export function AddServiceProductModal({
               rules={{
                 validate: (value) => {
                   const q = Number(value);
-                  if (!Number.isFinite(q) || q <= 0) {
+                  if (!Number.isFinite(q) || q < 0) {
                     return formatMessage({
                       id: "addRequest.addServiceProduct.validation.qtyMin",
                     });
@@ -573,17 +575,17 @@ export function AddServiceProductModal({
               </FormLabel>
               <details ref={unitPriceDetailsRef} className="unit-price-details group">
                 <summary
-                  className={`box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-[#374151] outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
+                  className={`box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-label outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
                     errors.unitPrice || errors.qty
                       ? "border-red-400 focus:border-red-500"
-                      : "border-[#d1d5db] focus:border-[#060606]"
+                      : "border-border focus:border-[#060606]"
                   }`}
                 >
                   <span className={unitPrice > 0 ? "" : "text-[#9ca3af]"}>
                     {unitPrice > 0 ? String(unitPrice) : "0"}
                   </span>
                   <svg
-                    className="shrink-0 w-4 h-4 text-[#6b7280] transition-transform group-open:rotate-180"
+                    className="shrink-0 w-4 h-4 text-muted transition-transform group-open:rotate-180"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -627,18 +629,18 @@ export function AddServiceProductModal({
                       />
                     )}
                   />
-                  <p className="break-words text-xs leading-snug text-[var(--color-text-muted)]">
+                  <p className="wrap-break-word text-xs leading-snug text-(--color-text-muted)">
                     {formatMessage({ id: "addRequest.addServiceProduct.calculationsDisclaimer" })}
                   </p>
                 </div>
               </details>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="block text-sm text-[var(--color-text-secondary)]">
+              <label className="block text-sm text-(--color-text-secondary)">
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
               </label>
               <div
-                className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-[var(--color-text-primary)] ${
+                className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
                   errors.unitPrice || errors.qty ? "border-red-400" : "border-[#D1D5DB]"
                 }`}
               >
@@ -652,7 +654,7 @@ export function AddServiceProductModal({
             rules={{
               validate: (value) => {
                 const p = Number(value);
-                if (!Number.isFinite(p) || p <= 0) {
+                if (!Number.isFinite(p) || p < 0) {
                   return formatMessage({
                     id: "addRequest.addServiceProduct.validation.unitPriceMin",
                   });
@@ -709,7 +711,7 @@ export function AddServiceProductModal({
           />
         </div>
 
-        <Controller name="attachments" control={control} render={() => null} />
+        <Controller name="attachments" control={control} render={() => <></>} />
         <div
           className={
             errors.attachments ? "rounded-lg border border-red-400 p-1" : undefined
@@ -720,12 +722,14 @@ export function AddServiceProductModal({
             maxFiles={MAX_IMAGES}
             maxFileSize={MAX_FILE_SIZE}
             allowedTypes={["image"]}
+            imageExtensionOnly
             value={productFiles}
             onChange={(files) => {
               setProductFiles(files);
               clearErrors("attachments");
             }}
             dropZoneClassName="border-dashed-lg"
+            hideBrowseWhenFull
           />
         </div>
         <ErrorMessage

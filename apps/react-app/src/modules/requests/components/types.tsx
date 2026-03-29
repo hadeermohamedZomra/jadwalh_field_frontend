@@ -79,8 +79,8 @@ export interface RequestNoteImage {
     description: string;
     qty: number;
     unitPrice: number;
-    unitCost?: number;
-    markupPercent?: number;
+    unitCost?: number | string;
+    markupPercent?: number | string;
     /** Server-only: maps API `attachments` / `attachments.N` on the product line. */
     attachments: string;
   }

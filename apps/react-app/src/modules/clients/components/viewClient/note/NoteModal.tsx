@@ -7,7 +7,20 @@ import { FileUpload, type UploadedFile } from "@/components/shared";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import type { Note, NoteImage } from "./types";
+import type { NoteRelatedLinks } from "@/modules/requests/components/note/types";
+import {
+  NOTE_RELATED_LINK_KEYS,
+  NOTE_RELATED_LINK_TYPE_IDS,
+  normalizeNoteRelatedLinks,
+  type NoteRelatedLinkKey,
+} from "@/modules/requests/components/note/noteRelatedLinks";
 import { ImageLightbox } from "./ImageLightbox";
+
+const RELATED_LINK_LABEL_ID: Record<NoteRelatedLinkKey, string> = {
+  quotes: "client.details.notes.quotes",
+  jobs: "client.details.notes.jobs",
+  invoices: "client.details.notes.invoices",
+};
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -21,12 +34,12 @@ export interface NoteFormData {
   newImageItems: Array<{ file: File; url: string }>;
   existingImages: NoteImage[];
   deleteImageIds?: string[];
-  related_links?: string[];
+  related_links?: NoteRelatedLinks;
 }
 
 interface NoteFormValues {
   content: string;
-  related_links: string[];
+  related_links: NoteRelatedLinks;
 }
 
 // ─── NoteModal ────────────────────────────────────────────────────────────────
@@ -34,6 +47,7 @@ interface NoteFormValues {
 export interface NoteModalProps {
   isOpen: boolean;
   editNote: Note | null;
+  availableRelatedIds?: NoteRelatedLinks;
   onClose: () => void;
   onSave: (data: NoteFormData, noteId: string | undefined, onUploadProgress: (percent: number) => void) => void;
   isSubmitting?: boolean;
@@ -51,6 +65,7 @@ function toUploadedFile(img: NoteImage): UploadedFile {
 export function NoteModal({
   isOpen,
   editNote,
+  availableRelatedIds,
   onClose,
   onSave,
   isSubmitting = false,
@@ -62,12 +77,13 @@ export function NoteModal({
     reset,
     control,
     formState: { errors },
-  } = useForm<NoteFormValues>({ defaultValues: { content: "", related_links: [] } });
+  } = useForm<NoteFormValues>({ defaultValues: { content: "", related_links: {} } });
 
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const initialServerIdsRef = useRef<Set<string>>(new Set());
+  const initialRelatedLinksRef = useRef<NoteRelatedLinks>({});
   const filesRef = useRef<UploadedFile[]>([]);
   const prevIsOpenRef = useRef(false);
 
@@ -76,7 +92,14 @@ export function NoteModal({
     prevIsOpenRef.current = isOpen;
 
     if (isOpen && !wasOpen) {
-      reset({ content: editNote?.content ?? "", related_links: editNote?.related_links ?? [] });
+      const normalizedLinks = normalizeNoteRelatedLinks(
+        editNote?.related_links,
+      );
+      initialRelatedLinksRef.current = editNote ? { ...normalizedLinks } : {};
+      reset({
+        content: editNote?.content ?? "",
+        related_links: normalizedLinks,
+      });
       const serverFiles = (editNote?.images ?? []).map(toUploadedFile);
       setFiles(serverFiles);
       filesRef.current = serverFiles;
@@ -121,7 +144,16 @@ export function NoteModal({
     }
 
     onSave(
-      { content: data.content.trim(), newImageItems, existingImages, deleteImageIds, related_links: data.related_links },
+      {
+        content: data.content.trim(),
+        newImageItems,
+        existingImages,
+        deleteImageIds,
+        related_links:
+          data.related_links && Object.keys(data.related_links).length > 0
+            ? data.related_links
+            : undefined,
+      },
       editNote?.id,
       (percent) => {
         const localFiles = filesRef.current.filter((f) => f.file != null);
@@ -158,9 +190,6 @@ export function NoteModal({
   const modalTitle = intl.formatMessage({ id: editNote ? "client.details.notes.editTitle" : "client.details.notes.addTitle" });
   const leaveNoteLabel = intl.formatMessage({ id: "client.details.notes.leaveNote" });
   const linkToRelatedLabel = intl.formatMessage({ id: "client.details.notes.linkToRelated" });
-  const quotesLabel = intl.formatMessage({ id: "client.details.notes.quotes" });
-  const jobsLabel = intl.formatMessage({ id: "client.details.notes.jobs" });
-  const invoicesLabel = intl.formatMessage({ id: "client.details.notes.invoices" });
 
   if (!isOpen) return null;
 
@@ -213,33 +242,47 @@ export function NoteModal({
               <Controller
                 name="related_links"
                 control={control}
-                render={({ field }) => (
-                  <div className="border-dashed-lg rounded-lg p-4">
-                    <div className="grid grid-cols-1 gap-1.5 rounded-md px-4 py-2 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-0 sm:py-3">
-                    {([
-                      { value: "quotes", label: quotesLabel },
-                      { value: "jobs", label: jobsLabel },
-                      { value: "invoices", label: invoicesLabel },
-                    ] as const).map(({ value, label }) => (
-                      <label key={value} className="flex min-h-10 items-center gap-2 text-sm text-label cursor-pointer select-none sm:min-h-0">
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 shrink-0 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
-                          checked={field.value.includes(value)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              field.onChange([...field.value, value]);
-                            } else {
-                              field.onChange(field.value.filter((v) => v !== value));
-                            }
-                          }}
-                        />
-                        {label}
-                      </label>
-                    ))}
+                render={({ field }) => {
+                  const value = field.value ?? {};
+                  return (
+                    <div className="border-dashed-lg rounded-lg p-4">
+                      <div className="grid grid-cols-1 gap-1.5 rounded-md px-4 py-2 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-0 sm:py-3">
+                        {NOTE_RELATED_LINK_KEYS.map((key) => {
+                          const checked = value[key] != null;
+                          const label = intl.formatMessage({
+                            id: RELATED_LINK_LABEL_ID[key],
+                          });
+                          return (
+                            <label
+                              key={key}
+                              className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-label sm:min-h-0"
+                            >
+                              <input
+                                type="checkbox"
+                                className="h-4 w-4 shrink-0 cursor-pointer rounded border-[#D1D5DB] accent-foreground"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const next: NoteRelatedLinks = { ...value };
+                                  if (e.target.checked) {
+                                    next[key] =
+                                      availableRelatedIds?.[key] ??
+                                      value[key] ??
+                                      initialRelatedLinksRef.current[key] ??
+                                      NOTE_RELATED_LINK_TYPE_IDS[key];
+                                  } else {
+                                    delete next[key];
+                                  }
+                                  field.onChange(next);
+                                }}
+                              />
+                              {label}
+                            </label>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                }}
               />
             </div>
 
