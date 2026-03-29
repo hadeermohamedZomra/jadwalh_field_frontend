@@ -13,6 +13,11 @@ import type {
   NoteModalProps,
   RequestNote,
 } from "./note/NoteModal";
+import {
+  appendNoteRelatedLinksToFormData,
+  mapNoteApiRelatedLinks,
+  noteRelatedLinksToApiRecord,
+} from "./note/noteRelatedLinks";
 import type {
   ProductServiceItem,
   ProductAttachment,
@@ -362,6 +367,9 @@ export function AddRequestForm() {
             name: img.name ?? "",
             size: img.size,
           })),
+          related_links: mapNoteApiRelatedLinks(
+            (n as { related_links?: unknown }).related_links,
+          ),
         };
       }),
     );
@@ -483,6 +491,7 @@ export function AddRequestForm() {
       id: noteId ?? crypto.randomUUID(),
       content: data.content.trim(),
       attachments: imageUrls.length > 0 ? imageUrls : undefined,
+      related_links: data.related_links ?? {},
       ...(deletedAttachmentIds != null && deletedAttachmentIds.length > 0
         ? { deletedAttachmentIds }
         : {}),
@@ -618,10 +627,15 @@ export function AddRequestForm() {
           details: string;
           attachments?: string[];
           delete_attachments?: string[];
+          related_links?: Record<string, number>;
         } = {
           content: text,
           details: text,
         };
+        if (n.related_links != null) {
+          row.related_links =
+            noteRelatedLinksToApiRecord(n.related_links) ?? {};
+        }
         // API validates notes.*.attachments.* as multipart files — sending https URLs in JSON fails.
         // When only server URLs remain, omit `attachments` so the backend keeps files unless
         // `delete_attachments` lists removals.
@@ -740,6 +754,13 @@ export function AddRequestForm() {
             img.name || img.file.name,
           );
         });
+      if (note.related_links != null) {
+        appendNoteRelatedLinksToFormData(
+          formData,
+          `notes[${i}][related_links]`,
+          note.related_links,
+        );
+      }
     });
 
     serviceItems.forEach((item, i) => {

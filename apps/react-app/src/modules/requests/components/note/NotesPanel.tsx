@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import { SidePanel, Modal } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
-import type { Note } from "./types";
+import type { Note, NoteRelatedLinks } from "./types";
 import { NoteCard } from "./NoteCard";
 import { NoteModal, type NoteFormData } from "./NoteModal";
 import {
@@ -18,6 +18,8 @@ interface NotesPanelProps {
   onChange?: (notes: Note[]) => void;
   isInAddView?: boolean;
   moduleInfo: { moduleId: number; module: number };
+  /** Ids to associate when the user checks quotes / jobs / invoices (e.g. current quote on a request). */
+  availableRelatedIds?: NoteRelatedLinks;
 }
 
 let _nextNoteId = 1;
@@ -27,6 +29,7 @@ export function NotesPanel({
   onChange,
   isInAddView = true,
   moduleInfo,
+  availableRelatedIds,
 }: NotesPanelProps) {
   const intl = useIntl();
   const profile = useSelector(getProfileData);
@@ -160,7 +163,7 @@ export function NotesPanel({
         newImages: images,
         deleteImageIds,
         onUploadProgress,
-        related_links: data.related_links ?? [],
+        related_links: data.related_links,
       });
     } else {
       const authorFirstName = profile?.full_name?.split(" ")[0] ?? "";
@@ -180,7 +183,7 @@ export function NotesPanel({
             size: item.file.size,
           }),
         ),
-        related_links: data.related_links ?? [],
+        related_links: data.related_links ?? {},
       };
       if (isInAddView) {
         onChange?.([newNote, ...notes]);
@@ -191,7 +194,7 @@ export function NotesPanel({
           module: Number(moduleInfo.module),
           details: data.content,
           attachments: images,
-          related_links: data.related_links ?? [],
+          related_links: data.related_links,
           onUploadProgress,
         });
       }
@@ -233,6 +236,7 @@ export function NotesPanel({
       <NoteModal
         isOpen={showNoteModal}
         editNote={editingNote}
+        availableRelatedIds={availableRelatedIds}
         onClose={handleModalClose}
         onSave={handleNoteSave}
         backendError={backendError}

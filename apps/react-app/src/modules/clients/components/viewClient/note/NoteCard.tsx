@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import {
@@ -11,6 +11,7 @@ import { DropdownMenu } from "@jadwalh-field/ui";
 import { getProfileData } from "@/store/profile.slice";
 import type { Note } from "./types";
 import { ImageLightbox } from "./ImageLightbox";
+import { AttachmentTypeBadge, isAttachmentImage } from "@/components/shared/AttachmentTypeBadge";
 
 export interface NoteCardProps {
   note: Note;
@@ -43,6 +44,12 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
     minute: "2-digit",
   });
   const showActions = onEdit != null || onDelete != null;
+
+  const displayAttachments = note.images ?? [];
+  const imageAttachments = useMemo(
+    () => displayAttachments.filter((a) => isAttachmentImage(a.name, a.url)),
+    [displayAttachments],
+  );
 
   return (
     <div className="px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
@@ -134,29 +141,51 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </button>
       )}
 
-      {/* Image thumbnails */}
-      {note.images && note.images.length > 0 && (
+      {/* Attachments: images (lightbox) vs PDF / Excel (badge + open in new tab) */}
+      {displayAttachments.length > 0 && (
         <div className="flex gap-2 mt-3 flex-wrap">
-          {note.images.map((img, i) => (
-            <button
-              key={img.id}
-              type="button"
-              onClick={() => setLightboxIndex(i)}
-              className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
-            >
-              <img
-                src={img.url}
-                alt=""
-                className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
-              />
-            </button>
-          ))}
+          {displayAttachments.map((att) => {
+            const title = att.name?.trim() || undefined;
+            if (isAttachmentImage(att.name, att.url)) {
+              const idx = imageAttachments.findIndex((x) => x.id === att.id);
+              return (
+                <button
+                  key={att.id}
+                  type="button"
+                  title={title}
+                  onClick={() => setLightboxIndex(idx >= 0 ? idx : 0)}
+                  className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
+                >
+                  <img
+                    src={att.url}
+                    alt=""
+                    className="w-16 h-16 object-cover rounded-md border border-[#E5E7EB]"
+                  />
+                </button>
+              );
+            }
+            return (
+              <a
+                key={att.id}
+                href={att.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={title}
+                className="shrink-0 w-16 h-16 rounded-md overflow-hidden block transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#060606]"
+              >
+                <AttachmentTypeBadge
+                  fileName={att.name}
+                  className="size-full min-h-0 min-w-0 rounded-md text-[10px]"
+                />
+              </a>
+            );
+          })}
         </div>
       )}
 
-      {lightboxIndex !== null && note.images && (
+      {lightboxIndex !== null && imageAttachments.length > 0 && (
         <ImageLightbox
-          images={note.images}
+          images={imageAttachments}
           index={lightboxIndex}
           onClose={() => setLightboxIndex(null)}
           onChange={setLightboxIndex}

@@ -3,7 +3,6 @@ import {
   useQuery,
   useQueryClient,
   useInfiniteQuery,
-  keepPreviousData,
 } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
@@ -26,6 +25,12 @@ import type {
   Note,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
+import {
+  appendNoteRelatedLinksToFormData,
+  mapNoteApiRelatedLinks,
+  noteRelatedLinksToApiRecord,
+} from "@/modules/requests/components/note/noteRelatedLinks";
+import type { NoteRelatedLinks } from "@/modules/requests/components/note/types";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
@@ -176,10 +181,14 @@ export const clientService = {
   },
 
   async getNoteData(noteId: number) {
-    const { data } = await instance.get<{ data: Note }>(
+    const { data } = await instance.get<{ data: Note & { related_links?: unknown } }>(
       `${clientUrl()}/notes/${noteId}`,
     );
-    return data.data;
+    const row = data.data;
+    return {
+      ...row,
+      related_links: mapNoteApiRelatedLinks(row.related_links),
+    };
   },
 
   async addNote(
@@ -188,17 +197,13 @@ export const clientService = {
     details: string,
     images: File[],
     onUploadProgress?: (percent: number) => void,
-    related_links?: string[],
+    related_links?: NoteRelatedLinks,
   ) {
     const formData = new FormData();
     formData.append("details", details);
     formData.append("module_id", moduleId.toString());
     formData.append("module", module.toString());
-    if (related_links) {
-      related_links.forEach((link, i) =>
-        formData.append(`related_links[${i}]`, link),
-      );
-    }
+    appendNoteRelatedLinksToFormData(formData, "related_links", related_links);
     images.forEach((file, i) => formData.append(`attachments[${i}]`, file));
     const { data } = await instance.post(`${clientUrl()}/notes`, formData, {
       onUploadProgress: onUploadProgress
@@ -219,7 +224,7 @@ export const clientService = {
     newImages: File[],
     deleteImageIds: string[],
     onUploadProgress?: (percent: number) => void,
-    related_links?: string[],
+    related_links?: NoteRelatedLinks,
   ) {
     if (newImages.length > 0 || deleteImageIds.length > 0) {
       const formData = new FormData();
@@ -227,11 +232,7 @@ export const clientService = {
       formData.append("details", details);
       formData.append("module_id", moduleId.toString());
       formData.append("module", module.toString());
-      if (related_links) {
-        related_links.forEach((link, i) =>
-          formData.append(`related_links[${i}]`, link),
-        );
-      }
+      appendNoteRelatedLinksToFormData(formData, "related_links", related_links);
       newImages.forEach((file, i) =>
         formData.append(`attachments[${i}]`, file),
       );
@@ -254,7 +255,7 @@ export const clientService = {
     } else {
       const { data } = await instance.put(`${clientUrl()}/notes/${noteId}`, {
         details,
-        related_links: related_links,
+        related_links: noteRelatedLinksToApiRecord(related_links) ?? {},
       });
       return data;
     }
@@ -440,7 +441,6 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
       return current_page < last_page ? current_page + 1 : undefined;
     },
     enabled: !!getAuthTenant(),
-    placeholderData: keepPreviousData,
   });
 }
 
@@ -763,7 +763,7 @@ export function useAddNote(
       details: string;
       attachments: File[];
       onUploadProgress?: (p: number) => void;
-      related_links?: string[];
+      related_links?: NoteRelatedLinks;
     }) =>
       clientService.addNote(
         moduleId,
@@ -816,7 +816,7 @@ export function useEditNote(
       newImages: File[];
       deleteImageIds: string[];
       onUploadProgress?: (p: number) => void;
-      related_links?: string[];
+      related_links?: NoteRelatedLinks;
     }) =>
       clientService.editNote(
         moduleId,
@@ -982,7 +982,6 @@ export function useGetPropertyAddressesInfinite(
       return current_page < last_page ? current_page + 1 : undefined;
     },
     enabled: !!clientId && !!getAuthTenant(),
-    placeholderData: keepPreviousData,
   });
 }
 

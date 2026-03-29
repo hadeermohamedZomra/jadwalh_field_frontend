@@ -70,21 +70,34 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
       const deleteImageIds = data.deleteImageIds ?? [];
 
       editNoteMutation.mutate({
-        clientId,
+        moduleId: clientId,
+        module: 1,
         noteId: Number(noteId),
         details: data.content,
         newImages: images,
         deleteImageIds,
         onUploadProgress,
+        related_links: data.related_links,
       });
     } else {
-      addNoteMutation.mutate({ clientId, details: data.content, images, onUploadProgress });
+      addNoteMutation.mutate({
+        moduleId: clientId,
+        module: 1,
+        details: data.content,
+        attachments: images,
+        onUploadProgress,
+        related_links: data.related_links,
+      });
     }
   };
 
   const handleDeleteConfirm = () => {
     if (!pendingDeleteId) return;
-    deleteNoteMutation.mutate({ clientId, noteId: Number(pendingDeleteId) });
+    deleteNoteMutation.mutate({
+      moduleId: clientId,
+      module: 1,
+      noteId: Number(pendingDeleteId),
+    });
   };
 
   return (
