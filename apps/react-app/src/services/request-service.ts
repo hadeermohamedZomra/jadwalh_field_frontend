@@ -42,7 +42,13 @@ export interface CreateServiceRequestPayload {
   client_id: number;
   property_id: number;
   overview_details: string;
-  attachments: string[];
+  /**
+   * Do not send remote URLs here for JSON — API validates as files. Omit when only
+   * preserving existing overview files; use `[]` when none remain.
+   */
+  attachments?: string[];
+  /** Overview attachment ids to remove (service request update). */
+  delete_attachments?: string[];
   status: number;
   instructions: string;
   start_date: string;
