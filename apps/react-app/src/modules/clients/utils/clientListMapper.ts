@@ -1,4 +1,5 @@
 import type { ClientContactApi, ClientDetailApi, ClientViewApi, ClientListItemApi, Contact as ContactPayload, NoteApi, PropertyAddressApi } from "@/services/types";
+import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import type { Client, ClientDetail, Contact, Note,PropertyDetail } from "../types";
 import type { Contact as ContactDto } from "@/services/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
@@ -128,5 +129,6 @@ export function mapNoteApiToNote(n: NoteApi): Note {
     createdAt: n.created_at,
     content: n.details,
     images: n.attachments?.map((img) => ({ id: String(img.id ?? ''), url: img.url ?? '', name: img.name ?? '', size: img.size })),
+    related_links: mapNoteApiRelatedLinks(n.related_links),
   };
 }

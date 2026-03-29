@@ -5,6 +5,8 @@ export interface NoteImage {
   size?: string | number
 }
 
+import type { NoteRelatedLinks } from "@/modules/requests/components/note/types"
+
 export interface Note {
   id: string
   authorFirstName: string
@@ -13,5 +15,5 @@ export interface Note {
   createdAt: string
   content: string
   images?: NoteImage[]
-  related_links?: string[]
+  related_links?: NoteRelatedLinks
 }

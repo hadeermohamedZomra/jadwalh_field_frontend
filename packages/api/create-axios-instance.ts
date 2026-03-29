@@ -1,4 +1,5 @@
-import axios, { AxiosInstance, InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
+import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { toast } from "react-toastify";
 import {
   getAuthToken,
@@ -30,6 +31,12 @@ export function createAxiosInstance(
       if (token) {
         requestConfig.headers.set("Authorization", `Bearer ${token}`);
       }
+      requestConfig.headers.set(
+        "Cache-Control",
+        "no-cache, no-store, max-age=0, must-revalidate",
+      );
+      requestConfig.headers.set("Pragma", "no-cache");
+      requestConfig.headers.set("Expires", "0");
       requestConfig.headers["Access-Control-Allow-Credentials"] = "true";
       requestConfig.headers["Access-Control-Allow-Origin"] = "*";
 

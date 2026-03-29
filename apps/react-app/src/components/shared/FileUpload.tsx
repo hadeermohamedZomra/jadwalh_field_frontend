@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { HiOutlineTrash, HiArrowPath, HiXMark } from 'react-icons/hi2'
 import { useIntl } from 'react-intl'
+import { AttachmentTypeBadge } from './AttachmentTypeBadge'
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
@@ -48,6 +49,11 @@ export interface FileUploadProps {
   dropZoneClassName?: string
   /** When true, hide the browse/drop zone when value.length >= maxFiles (e.g. single image already set). */
   hideBrowseWhenFull?: boolean
+  /**
+   * When true and `image` is in `allowedTypes`, only filenames with a known image extension are accepted
+   * (not generic `image/*` MIME). Use for product images where extension must match.
+   */
+  imageExtensionOnly?: boolean
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -85,12 +91,26 @@ function formatSize(size: string | number): string {
   return `${(size / (1024 * 1024)).toFixed(1)} MB`
 }
 
-function isImageFile(file: File): boolean {
-  return file.type.startsWith('image/') || /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(file.name)
+/** Allowed image extensions for product uploads (`imageExtensionOnly`). */
+const IMAGE_EXTENSION_PATTERN = /\.(jpe?g|png|gif|webp|bmp|svg)$/i
+
+function hasImageExtension(file: File): boolean {
+  return IMAGE_EXTENSION_PATTERN.test(file.name)
 }
 
-function isAllowedFile(file: File, types: AllowedFileType[]): boolean {
-  if (types.includes('image') && isImageFile(file)) return true
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/') || hasImageExtension(file)
+}
+
+function isAllowedFile(
+  file: File,
+  types: AllowedFileType[],
+  imageExtensionOnly?: boolean,
+): boolean {
+  if (types.includes('image')) {
+    const imageOk = imageExtensionOnly ? hasImageExtension(file) : isImageFile(file)
+    if (imageOk) return true
+  }
   if (types.includes('pdf') && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)))
     return true
   if (
@@ -103,9 +123,15 @@ function isAllowedFile(file: File, types: AllowedFileType[]): boolean {
   return false
 }
 
-function buildAcceptString(types: AllowedFileType[]): string {
+function buildAcceptString(types: AllowedFileType[], imageExtensionOnly?: boolean): string {
   const parts: string[] = []
-  if (types.includes('image')) parts.push('image/*')
+  if (types.includes('image')) {
+    if (imageExtensionOnly) {
+      parts.push('.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg')
+    } else {
+      parts.push('image/*')
+    }
+  }
   if (types.includes('pdf')) parts.push('application/pdf', '.pdf')
   if (types.includes('excel'))
     parts.push(
@@ -117,36 +143,9 @@ function buildAcceptString(types: AllowedFileType[]): string {
   return parts.join(',')
 }
 
-function getExtLabel(file: File): string {
-  return (file.name.split('.').pop() ?? '').toUpperCase()
-}
-
-function getTypeBadgeStyle(file: File): { bg: string; color: string } {
-  if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name))
-    return { bg: '#FEE2E2', color: '#DC2626' }
-  if (/vnd\.ms-excel|openxmlformats.*spreadsheet|\.xlsx?$/i.test(file.type + file.name))
-    return { bg: '#D1FAE5', color: '#059669' }
-  return { bg: '#E5E7EB', color: '#6B7280' }
-}
-
 let _counter = 0
 function nextId() {
   return `local-${++_counter}`
-}
-
-
-// ── File type badge (for non-images) ─────────────────────────────────────────
-
-function FileTypeBadge({ file }: { file: File }) {
-  const { bg, color } = getTypeBadgeStyle(file)
-  return (
-    <div
-      className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] flex items-center justify-center text-xs font-bold"
-      style={{ backgroundColor: bg, color }}
-    >
-      {getExtLabel(file)}
-    </div>
-  )
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -164,6 +163,7 @@ export function FileUpload({
   className = '',
   dropZoneClassName,
   hideBrowseWhenFull = false,
+  imageExtensionOnly = false,
 }: FileUploadProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -263,10 +263,14 @@ export function FileUpload({
       const validFiles: File[] = []
       const oversizedFiles: File[] = []
       for (const file of files) {
-        if (!isAllowedFile(file, allowedTypes)) {
+        if (!isAllowedFile(file, allowedTypes, imageExtensionOnly)) {
           setFeedback({
             kind: 'error',
-            text: intl.formatMessage({ id: 'fileUpload.invalidType' }),
+            text: intl.formatMessage({
+              id: imageExtensionOnly
+                ? 'fileUpload.invalidImageExtension'
+                : 'fileUpload.invalidType',
+            }),
           })
           return
         }
@@ -279,7 +283,10 @@ export function FileUpload({
 
       if (oversizedFiles.length > 0) {
         const newRejected: RejectedFile[] = oversizedFiles.map((file) => {
-          const previewUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined
+          const previewUrl =
+            (imageExtensionOnly ? hasImageExtension(file) : isImageFile(file))
+              ? URL.createObjectURL(file)
+              : undefined
           if (previewUrl) previewUrlsRef.current.push(previewUrl)
           return { localId: nextId(), file, reason: intl.formatMessage({ id: 'fileUpload.fileTooLarge' }), previewUrl }
         })
@@ -309,7 +316,10 @@ export function FileUpload({
 
       // Immediate upload pattern: show in-flight progress bars
       const newEntries: InFlightFile[] = allowed.map((file) => {
-        const previewUrl = isImageFile(file) ? URL.createObjectURL(file) : undefined
+        const previewUrl =
+          (imageExtensionOnly ? hasImageExtension(file) : isImageFile(file))
+            ? URL.createObjectURL(file)
+            : undefined
         if (previewUrl) previewUrlsRef.current.push(previewUrl)
         return { localId: nextId(), file, progress: 0, previewUrl }
       })
@@ -322,7 +332,7 @@ export function FileUpload({
         onChange(next)
       }))
     },
-    [value, inFlight, maxFiles, maxFileSize, runSingleUpload, intl, allowedTypes]
+    [value, inFlight, maxFiles, maxFileSize, runSingleUpload, intl, allowedTypes, imageExtensionOnly]
   )
 
   const startUploadRef = useRef(startUpload)
@@ -399,12 +409,7 @@ export function FileUpload({
                     className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                   />
                 ) : (
-                  <div
-                    className="w-full h-full flex items-center justify-center text-sm font-bold"
-                    style={getTypeBadgeStyle(f as unknown as File)}
-                  >
-                    {(f.name.split('.').pop() ?? '').toUpperCase()}
-                  </div>
+                  <AttachmentTypeBadge fileName={f.name} className="w-full h-full text-sm" />
                 )}
               </button>
             ))}
@@ -457,7 +462,7 @@ export function FileUpload({
                     }
                   }}
                   type="file"
-                  accept={buildAcceptString(allowedTypes)}
+                  accept={buildAcceptString(allowedTypes, imageExtensionOnly)}
                   multiple={maxFiles !== 1}
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />
@@ -503,11 +508,8 @@ export function FileUpload({
                               />
                           </button>
                       ) : (
-                          <FileTypeBadge
-                              file={
-                                  item.file ??
-                                  ({ name: item.name, type: "" } as File)
-                              }
+                          <AttachmentTypeBadge
+                              fileName={item.file?.name ?? item.name}
                           />
                       )}
 
@@ -583,7 +585,7 @@ export function FileUpload({
                   <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <FileTypeBadge file={item.file} />
+                <AttachmentTypeBadge fileName={item.file.name} />
               )}
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
@@ -612,7 +614,7 @@ export function FileUpload({
                   <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
                 </div>
               ) : (
-                <FileTypeBadge file={item.file} />
+                <AttachmentTypeBadge fileName={item.file.name} />
               )}
 
               {/* Info + progress / done / error */}
