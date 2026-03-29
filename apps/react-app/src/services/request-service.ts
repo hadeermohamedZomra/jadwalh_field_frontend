@@ -9,7 +9,6 @@ import {
   useInfiniteQuery,
   useMutation,
   useQueryClient,
-  keepPreviousData,
 } from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
@@ -737,7 +736,6 @@ export function useServiceRequests(params?: GetServiceRequestsParams) {
   return useQuery({
     queryKey: ["service-requests", params],
     queryFn: () => requestService.getServiceRequests(params),
-    placeholderData: keepPreviousData,
   });
 }
 

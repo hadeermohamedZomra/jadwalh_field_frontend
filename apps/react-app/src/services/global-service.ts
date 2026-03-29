@@ -33,7 +33,6 @@ export const useGetEnums = () => {
   const { data: enumsData } = useQuery({
     queryKey: ["enums", lang],
     queryFn: () => globalService.getEnums(),
-    staleTime: Infinity,
   });
 
   useEffect(() => {
