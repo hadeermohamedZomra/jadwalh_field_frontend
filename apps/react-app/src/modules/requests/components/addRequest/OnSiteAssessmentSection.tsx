@@ -58,24 +58,24 @@ export function OnSiteAssessmentSection({
       <div className="px-4 md:px-6 py-4 flex flex-col gap-5">
         <div>
           <label
-            htmlFor="onsite-assessment-instructions"
+            htmlFor="assessment-instructions"
             className="mb-1 block text-sm text-[var(--color-text-secondary)]"
           >
             {formatMessage({ id: "addRequest.onsiteInstructions" })}
           </label>
           <Controller
-            name="onsite_assessment_instructions"
+            name="instructions"
             control={control}
             render={({ field }) => (
               <textarea
-                id="onsite-assessment-instructions"
+                id="assessment-instructions"
                 {...field}
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 rows={4}
-                aria-invalid={!!errors.onsite_assessment_instructions}
+                aria-invalid={!!errors.instructions}
                 className={`min-h-[114px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-[var(--color-text-primary)] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus:ring-0 ${
-                  errors.onsite_assessment_instructions
+                  errors.instructions
                     ? "border-red-400 focus:border-red-500"
                     : "border-[#D1D5DB] focus:border-[#060606] focus:bg-[#F9FAFB]"
                 }`}
@@ -84,7 +84,7 @@ export function OnSiteAssessmentSection({
           />
           <ErrorMessage
             errors={errors}
-            name="onsite_assessment_instructions"
+            name="instructions"
             render={({ message }) => (
               <FieldErrorMessage message={message} className="mt-1" />
             )}
