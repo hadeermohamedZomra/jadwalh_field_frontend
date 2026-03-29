@@ -518,11 +518,11 @@ function mapApiToRequestDetail(
           startTime: item.assessments.start_time
             ? formatTime(item.assessments.start_time, locale)
             : undefined,
-          scheduledAt: formatDateTime(
+          scheduledAt:  item.assessments.start_date && item.assessments.start_time ? formatDateTime(
             item.assessments.start_date,
             item.assessments.start_time,
             locale,
-          ),
+          ) : undefined,
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
           teamMembers: mapAssessmentUsersToTeamMembers(

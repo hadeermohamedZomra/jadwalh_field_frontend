@@ -76,7 +76,6 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
     navigate(`/requests/${requestId}/edit`);
   };
 
-
   return (
     <div className="flex flex-col gap-3">
       {/* <div className="flex items-center justify-between">
@@ -180,7 +179,8 @@ function AssessmentBlock({
               {intl.formatMessage({ id: "requests.details.schedule.schedule" })}
             </p>
             <p className="text-sm font-medium text-foreground">
-              {assessment.startDate ? assessment.startDate : assessment.scheduledAt}
+              {assessment.startDate && assessment.startDate !== null ? assessment.startDate : ""}
+              {assessment.scheduledAt && assessment.scheduledAt !== null ? assessment.scheduledAt : ""}
             </p>
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
