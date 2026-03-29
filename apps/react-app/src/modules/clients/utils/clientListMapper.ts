@@ -43,7 +43,7 @@ export function mapApiContactToUi(api: ClientContactApi): Contact {
   return {
     id: String(api.id),
     name: `${api.first_name} ${api.last_name}`,
-    phone: `${api.phone_country_code} ${api.phone_national_number}`,
+    phone: `${api.phone_country_code}${api.phone_national_number}`,
     title: api.title_key !== 0 ? api.title_value : undefined,
   };
 }
@@ -81,7 +81,7 @@ export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDe
     name: [api.first_name, api.last_name].filter(Boolean).join(" "),
     company: api.company_name ?? '',
     tags: (api.tags ?? []).map((t) => ({ id: String(t.id), label: t.name })),
-    createdAt: api.created_at ?? '',
+    created_at: api.created_at ?? '',
   };
 }
 
@@ -91,7 +91,7 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     name: [api.first_name, api.last_name].filter(Boolean).join(" "),
     company: api.company_name ?? '',
     tags: (api.tags ?? []).map((label, i) => ({ id: String(i), label })),
-    createdAt: '',
+    created_at: api.created_at ?? '',
   };
 }
 
