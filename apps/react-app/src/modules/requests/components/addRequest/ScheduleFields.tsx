@@ -231,7 +231,7 @@ export function ScheduleFields({
                   placeholder={formatMessage({ id: "addRequest.startTime" })}
                   value={field.value}
                   change={(value) => onStartTimeChange(field, value)}
-                  disabled={scheduleAnytime}
+                  disabled={scheduleAnytime || scheduleLater}
                   error={!!errors.start_time}
                 />
               )}
@@ -259,7 +259,7 @@ export function ScheduleFields({
                   placeholder={formatMessage({ id: "addRequest.endTime" })}
                   value={field.value}
                   change={(value) => onEndTimeChange(field, value)}
-                  disabled={scheduleAnytime}
+                  disabled={scheduleAnytime  || scheduleLater}
                   error={!!errors.end_time}
                 />
               )}
@@ -274,8 +274,18 @@ export function ScheduleFields({
             render={({ field }) => (
               <SyncfusionCheckbox
                 id="schedule-anytime"
+                disabled={scheduleLater}
                 checked={field.value}
-                change={(checked) => field.onChange(checked)}
+                change={(checked) => {
+                  field.onChange(checked);
+                  if (!checked) {
+                    setValue("start_time", "09:00");
+                    setValue("end_time", "10:00");
+                  } else {
+                    setValue("start_time", "");
+                    setValue("end_time", "");
+                  }
+                }}
                 label={formatMessage({ id: "addRequest.anytime" })}
               />
             )}

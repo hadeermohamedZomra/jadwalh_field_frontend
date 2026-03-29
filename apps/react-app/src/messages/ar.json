@@ -73,7 +73,7 @@
   "requests.details.date": "التاريخ",
   "requests.details.description": "الوصف",
   "requests.details.images": "المرفقات",
-  "requests.details.attachments": "المرفق",
+  "requests.details.attachments": "المرفقات",
   "requests.details.noAttachments": "لا توجد مرفقات",
   "requests.details.notFound": "الطلب غير موجود",
   "requests.details.edit": "تعديل",
@@ -169,6 +169,7 @@
   "addRequest.addServiceProduct.namePlaceholder": "اختر خدمة أو منتج",
   "addRequest.addServiceProduct.searchName": "بحث…",
   "addRequest.addServiceProduct.details": "التفاصيل",
+  "addRequest.addServiceProduct.description": "الوصف",
   "addRequest.addServiceProduct.pricing": "التسعير",
   "addRequest.addServiceProduct.qty": "الكمية",
   "addRequest.addServiceProduct.unitPrice": "سعر الوحدة",
@@ -883,6 +884,8 @@
   "requests.details.schedule.teamReminderText": "سيتم تذكير الفريق",
   "requests.details.schedule.teamReminderTextHour": "ساعة قبل",
   "requests.details.schedule.notScheduled": "غير مجدول",
+  "requests.details.requestDate": "تاريخ الطلب",
+  "requests.details.requestDescription": "وصف الطلب",
   "addRequest.validation.scheduleError": "تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء",
   "addClient.contact.communicationSettingsDesc": "ترسل الاتصالات المؤتمتة رسائل البريد الإلكتروني والرسائل النصية القصيرة إلى العميل للحصول على التحديثات الرئيسية. يمكن تشغيلها أو إيقاف تشغيلها لكل عميل."
 }

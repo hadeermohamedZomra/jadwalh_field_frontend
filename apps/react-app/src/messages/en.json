@@ -159,6 +159,7 @@
   "addRequest.addServiceProduct.namePlaceholder": "Select service or product",
   "addRequest.addServiceProduct.searchName": "Search…",
   "addRequest.addServiceProduct.details": "Details",
+  "addRequest.addServiceProduct.description": "Description",
   "addRequest.addServiceProduct.pricing": "Pricing",
   "addRequest.addServiceProduct.qty": "Qty",
   "addRequest.addServiceProduct.unitPrice": "Unit price",
@@ -870,6 +871,8 @@
   "client.contact.deleteConfirm":"Are you sure you want to delete this contact?",
   "property.details.deleteAddress.deleteAddressNote":"Delete address?",
   "requests.details.schedule.notScheduled": "Not scheduled",
+  "requests.details.requestDate": "Request date",
+  "requests.details.requestDescription": "Request description",
   "addRequest.validation.scheduleError": "Start date must be before end date",
   "addClient.contact.communicationSettingsDesc":"Automated communications send emails and SMS to the client for key updates. They can be toggled on or off per client.",
   "client.contact.deleteConfirmMessage":"Are you sure you want to delete this contact?"

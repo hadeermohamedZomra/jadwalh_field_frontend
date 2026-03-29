@@ -467,7 +467,7 @@ export interface ClientsListLinks {
 
 export interface ClientsListStats {
   lead: number;
-  not_lead: number;
+  active: number;
   all: number;
 }
 

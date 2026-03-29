@@ -2,8 +2,17 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
-import { Modal, SyncfusionInput, FieldErrorMessage, FormLabel, SyncfusionComboBox } from "@jadwalh-field/ui";
-import type { ChangeEventArgs, FilteringEventArgs } from "@syncfusion/ej2-dropdowns";
+import {
+  Modal,
+  SyncfusionInput,
+  FieldErrorMessage,
+  FormLabel,
+  SyncfusionComboBox,
+} from "@jadwalh-field/ui";
+import type {
+  ChangeEventArgs,
+  FilteringEventArgs,
+} from "@syncfusion/ej2-dropdowns";
 import { ErrorMessage } from "@hookform/error-message";
 import {
   setFormErrorsFromBackendDetailed,
@@ -14,7 +23,11 @@ import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { useGetProductServices } from "@/services/product-service";
 import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 import { FileUpload, type UploadedFile } from "@/components/shared";
-import type { ProductServiceFormValues, AddServiceProductSavePayload, ProductAttachment } from "../types";
+import type {
+  ProductServiceFormValues,
+  AddServiceProductSavePayload,
+  ProductAttachment,
+} from "../types";
 
 const MAX_IMAGES = 1;
 const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
@@ -22,7 +35,9 @@ const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 const DEFAULT_MARKUP_PERCENT = 100;
 
 /** Map catalog product image into a single FileUpload row (URL-only, no `file` until user replaces). */
-function catalogImageToUploadedFile(item: ProductServiceItemMapped): UploadedFile | null {
+function catalogImageToUploadedFile(
+  item: ProductServiceItemMapped,
+): UploadedFile | null {
   const img = item.image_file;
   if (!img?.url?.trim()) return null;
   const url = img.url.trim();
@@ -60,7 +75,9 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
   attachments: "",
 };
 
-function resolveProductModalApiFieldPath(apiKey: string): Path<ProductServiceFormValues> | undefined {
+function resolveProductModalApiFieldPath(
+  apiKey: string,
+): Path<ProductServiceFormValues> | undefined {
   if (apiKey === "attachments" || /^attachments\.\d+$/.test(apiKey)) {
     return "attachments";
   }
@@ -68,9 +85,18 @@ function resolveProductModalApiFieldPath(apiKey: string): Path<ProductServiceFor
 }
 
 /** unitPrice = unitCost × (1 + markup/100) → derive cost for display when only price is known. */
-function unitCostFromPriceAndMarkup(unitPrice: number, markupPercent: number): number {
+function unitCostFromPriceAndMarkup(
+  unitPrice: number,
+  markupPercent: number,
+): number {
   const m = 1 + markupPercent / 100;
-  if (!Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isFinite(m) || m <= 0) return 0;
+  if (
+    !Number.isFinite(unitPrice) ||
+    unitPrice <= 0 ||
+    !Number.isFinite(m) ||
+    m <= 0
+  )
+    return 0;
   return Math.round((unitPrice / m) * 100) / 100;
 }
 
@@ -215,10 +241,18 @@ export function AddServiceProductModal({
 
   useEffect(() => {
     const cost = unitCost != null && unitCost !== "" ? Number(unitCost) : NaN;
-    const markup = markupPercent != null && markupPercent !== "" ? Number(markupPercent) : NaN;
+    const markup =
+      markupPercent != null && markupPercent !== ""
+        ? Number(markupPercent)
+        : NaN;
     if (Number.isNaN(cost) || cost < 0) return;
-    const computed = Math.round(cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100) / 100;
-    setValue("unitPrice", computed, { shouldValidate: true, shouldDirty: true });
+    const computed =
+      Math.round(cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100) /
+      100;
+    setValue("unitPrice", computed, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
     if (computed > 0) clearErrors("unitPrice");
     void trigger("qty");
   }, [unitCost, markupPercent, setValue, clearErrors, trigger]);
@@ -252,8 +286,8 @@ export function AddServiceProductModal({
       setProductFiles(
         atts.map((a, i) => ({
           id: `existing-${i}`,
-          url: a.url,
-          name: a.name,
+          url: typeof a === "string" ? a : a.url,
+          name: typeof a === "string" ? (a.split("/").pop() ?? "file") : a.name,
           size: 0,
         })),
       );
@@ -346,7 +380,9 @@ export function AddServiceProductModal({
     if (!Number.isFinite(productId) || productId <= 0) {
       setError("title", {
         type: "validate",
-        message: formatMessage({ id: "addRequest.addServiceProduct.selectFromCatalog" }),
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.selectFromCatalog",
+        }),
       });
       return;
     }
@@ -356,14 +392,18 @@ export function AddServiceProductModal({
     if (!Number.isFinite(q) || q < 0) {
       setError("qty", {
         type: "validate",
-        message: formatMessage({ id: "addRequest.addServiceProduct.validation.qtyMin" }),
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.validation.qtyMin",
+        }),
       });
       return;
     }
     if (!Number.isFinite(p) || p < 0) {
       setError("unitPrice", {
         type: "validate",
-        message: formatMessage({ id: "addRequest.addServiceProduct.validation.unitPriceMin" }),
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.validation.unitPriceMin",
+        }),
       });
       return;
     }
@@ -374,13 +414,14 @@ export function AddServiceProductModal({
             .filter((u) => u.file != null)
             .map((u) => ({ file: u.file!, url: u.url }))
         : undefined;
-    const attachments: AddServiceProductSavePayload["attachments"] = productFiles
-      .map((f) => ({
-        url: f.url,
-        name: f.name || (f.file?.name ?? "file"),
-        file: f.file,
-      }))
-      .filter((a) => a.url.length > 0);
+    const attachments: AddServiceProductSavePayload["attachments"] =
+      productFiles
+        .map((f) => ({
+          url: f.url,
+          name: f.name || (f.file?.name ?? "file"),
+          file: f.file,
+        }))
+        .filter((a) => a.url.length > 0);
     const payload: AddServiceProductSavePayload = {
       productId,
       title: data.title,
@@ -388,7 +429,8 @@ export function AddServiceProductModal({
       qty: Number(data.qty) || 0,
       unitPrice: Number(data.unitPrice) || 0,
       unitCost: data.unitCost != null ? Number(data.unitCost) : undefined,
-      markupPercent: data.markupPercent != null ? Number(data.markupPercent) : undefined,
+      markupPercent:
+        data.markupPercent != null ? Number(data.markupPercent) : undefined,
       imageFiles,
       attachments: attachments.length > 0 ? attachments : undefined,
     };
@@ -396,7 +438,8 @@ export function AddServiceProductModal({
     onClose();
   };
 
-  const catalogBlocked = isCatalogLoading || isCatalogError || catalogList.length === 0;
+  const catalogBlocked =
+    isCatalogLoading || isCatalogError || catalogList.length === 0;
 
   return (
     <Modal
@@ -405,11 +448,17 @@ export function AddServiceProductModal({
       title={formatMessage({ id: "addRequest.addServiceProduct.modalTitle" })}
       maxWidth="520px"
       className="add-service-product-modal"
-      closeButtonLabel={formatMessage({ id: "addRequest.addServiceProduct.close" })}
+      closeButtonLabel={formatMessage({
+        id: "addRequest.addServiceProduct.close",
+      })}
       buttons={[
         {
           click: onClose,
-          buttonModel: { content: formatMessage({ id: "addRequest.addServiceProduct.cancel" }) },
+          buttonModel: {
+            content: formatMessage({
+              id: "addRequest.addServiceProduct.cancel",
+            }),
+          },
         },
         {
           click: () => handleSubmit(handleSave)(),
@@ -420,10 +469,15 @@ export function AddServiceProductModal({
         },
       ]}
     >
-      <form className="flex flex-col gap-4" onSubmit={(e) => e.preventDefault()}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(e) => e.preventDefault()}
+      >
         {isCatalogLoading && (
-          <p className="text-sm text-(--color-text-secondary)">
-            {formatMessage({ id: "addRequest.addServiceProduct.catalogLoading" })}
+          <p className="text-sm text-[var(--color-text-secondary)]">
+            {formatMessage({
+              id: "addRequest.addServiceProduct.catalogLoading",
+            })}
           </p>
         )}
         {isCatalogError && (
@@ -436,76 +490,84 @@ export function AddServiceProductModal({
             {formatMessage({ id: "addRequest.addServiceProduct.catalogEmpty" })}
           </p>
         )}
-        <Controller
-          name="title"
-          control={control}
-          rules={{
-            required: formatMessage({ id: "addRequest.validation.lineItemNameRequired" }),
-          }}
-          render={({ field }) => (
-            <SyncfusionComboBox
-              id="add-service-name"
-              label={formatMessage({ id: "addRequest.addServiceProduct.name" })}
-              placeholder={formatMessage({ id: "addRequest.addServiceProduct.namePlaceholder" })}
-              dataSource={comboRows}
-              fields={{ value: "id", text: "name" }}
-              value={selectedNameValue || null}
-              error={!!errors.title}
-              disabled={catalogBlocked}
-              zIndex={10_000_000}
-              allowFiltering
-              allowCustom={false}
-              filtering={handleCatalogComboFiltering}
-              itemTemplate={(data: { name: string; description?: string }) => (
-                <div className="py-1 text-start">
-                  <div className="text-[14px] font-normal leading-5 text-foreground">
-                    {data.name}
-                  </div>
-                  {data.description ? (
-                    <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-label">
-                      {data.description}
+        <div className="flex flex-col gap-0">
+          <Controller
+            name="title"
+            control={control}
+            rules={{
+              required: formatMessage({
+                id: "addRequest.validation.lineItemNameRequired",
+              }),
+            }}
+            render={({ field }) => (
+              <SyncfusionComboBox
+                id="add-service-name"
+                label={formatMessage({
+                  id: "addRequest.addServiceProduct.name",
+                })}
+                placeholder={formatMessage({
+                  id: "addRequest.addServiceProduct.namePlaceholder",
+                })}
+                dataSource={comboRows}
+                fields={{ value: "id", text: "name" }}
+                value={selectedNameValue || null}
+                error={!!errors.title}
+                disabled={catalogBlocked}
+                zIndex={10_000_000}
+                allowFiltering
+                allowCustom={false}
+                filtering={handleCatalogComboFiltering}
+                itemTemplate={(data: {
+                  name: string;
+                  description?: string;
+                }) => (
+                  <div className="py-1 text-start">
+                    <div className="text-[14px] font-normal leading-5 text-[#111827]">
+                      {data.name}
                     </div>
-                  ) : null}
-                </div>
-              )}
-              change={(e: ChangeEventArgs) => {
-                const v = e.value;
-                if (v == null || v === "") {
-                  setSelectedNameValue("");
-                  field.onChange("");
-                  setProductFiles([]);
-                  clearErrors("attachments");
-                  return;
-                }
-                const idStr = String(v);
-                setSelectedNameValue(idStr);
-                const item = catalogList.find((p) => String(p.id) === idStr);
-                if (item) {
-                  applyCatalogItemToForm(item);
-                  field.onChange(item.name);
-                  const uploaded = catalogImageToUploadedFile(item);
-                  setProductFiles(uploaded ? [uploaded] : []);
-                  clearErrors("attachments");
-                }
-              }}
-            />
-          )}
-        />
-        <ErrorMessage
-          errors={errors}
-          name="title"
-          render={({ message }) => (
-            <FieldErrorMessage message={message} className="mt-1" />
-          )}
-        />
+                    {data.description ? (
+                      <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-[#374151]">
+                        {data.description}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+                change={(e: ChangeEventArgs) => {
+                  const v = e.value;
+                  if (v == null || v === "") {
+                    setSelectedNameValue("");
+                    field.onChange("");
+                    setProductFiles([]);
+                    clearErrors("attachments");
+                    return;
+                  }
+                  const idStr = String(v);
+                  setSelectedNameValue(idStr);
+                  const item = catalogList.find((p) => String(p.id) === idStr);
+                  if (item) {
+                    applyCatalogItemToForm(item);
+                    field.onChange(item.name);
+                    const uploaded = catalogImageToUploadedFile(item);
+                    setProductFiles(uploaded ? [uploaded] : []);
+                    clearErrors("attachments");
+                  }
+                }}
+              />
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="title"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
+            )}
+          />
+        </div>
 
         <div>
-          <label
-            htmlFor="add-service-details"
-            className="mb-1 block text-sm text-(--color-text-secondary)"
-          >
-            {formatMessage({ id: "addRequest.addServiceProduct.details" })}
-          </label>
+          <FormLabel htmlFor="add-service-details">
+            {formatMessage({ id: "addRequest.addServiceProduct.description" })}
+          </FormLabel>
           <Controller
             name="description"
             control={control}
@@ -516,6 +578,7 @@ export function AddServiceProductModal({
                 value={field.value ?? ""}
                 onChange={(e) => field.onChange(e.target.value)}
                 rows={3}
+                maxLength={500}
                 aria-invalid={!!errors.description}
                 className={`min-h-[80px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-(--color-text-primary) shadow-sm outline-none focus:ring-0 ${
                   errors.description
@@ -557,7 +620,9 @@ export function AddServiceProductModal({
                 <SyncfusionInput
                   id="add-service-qty"
                   type="number"
-                  label={formatMessage({ id: "addRequest.addServiceProduct.qty" })}
+                  label={formatMessage({
+                    id: "addRequest.addServiceProduct.qty",
+                  })}
                   value={field.value === 0 ? "" : String(field.value)}
                   change={(e: { value?: string }) => {
                     const v = (e as { value?: string })?.value;
@@ -571,9 +636,14 @@ export function AddServiceProductModal({
             />
             <div className="relative flex flex-col gap-1">
               <FormLabel htmlFor="add-service-unit-price" className="mb-0!">
-                {formatMessage({ id: "addRequest.addServiceProduct.unitPrice" })}
+                {formatMessage({
+                  id: "addRequest.addServiceProduct.unitPrice",
+                })}
               </FormLabel>
-              <details ref={unitPriceDetailsRef} className="unit-price-details group">
+              <details
+                ref={unitPriceDetailsRef}
+                className="unit-price-details group"
+              >
                 <summary
                   className={`box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-label outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
                     errors.unitPrice || errors.qty
@@ -591,7 +661,11 @@ export function AddServiceProductModal({
                     stroke="currentColor"
                     strokeWidth={2}
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M19 9l-7 7-7-7"
+                    />
                   </svg>
                 </summary>
                 <div className="absolute z-50 mt-1 left-0 right-0 rounded-lg border border-[#E5E7EB] bg-white p-4 space-y-3 shadow-lg">
@@ -602,10 +676,18 @@ export function AddServiceProductModal({
                       <SyncfusionInput
                         id="add-service-unit-cost"
                         type="number"
-                        label={formatMessage({ id: "addRequest.addServiceProduct.unitCost" })}
-                        value={field.value == null || field.value === "" ? "" : String(field.value)}
+                        label={formatMessage({
+                          id: "addRequest.addServiceProduct.unitCost",
+                        })}
+                        value={
+                          field.value == null || field.value === ""
+                            ? ""
+                            : String(field.value)
+                        }
                         change={(e: { value?: string }) => {
-                          field.onChange((e as { value?: string })?.value ?? "");
+                          field.onChange(
+                            (e as { value?: string })?.value ?? "",
+                          );
                           clearErrors("unitPrice");
                         }}
                         error={!!errors.unitCost}
@@ -619,18 +701,28 @@ export function AddServiceProductModal({
                       <SyncfusionInput
                         id="add-service-markup"
                         type="number"
-                        label={formatMessage({ id: "addRequest.addServiceProduct.markupPercent" })}
-                        value={field.value == null || field.value === "" ? "" : String(field.value)}
+                        label={formatMessage({
+                          id: "addRequest.addServiceProduct.markupPercent",
+                        })}
+                        value={
+                          field.value == null || field.value === ""
+                            ? ""
+                            : String(field.value)
+                        }
                         change={(e: { value?: string }) => {
-                          field.onChange((e as { value?: string })?.value ?? "");
+                          field.onChange(
+                            (e as { value?: string })?.value ?? "",
+                          );
                           clearErrors("unitPrice");
                         }}
                         error={!!errors.markupPercent}
                       />
                     )}
                   />
-                  <p className="wrap-break-word text-xs leading-snug text-(--color-text-muted)">
-                    {formatMessage({ id: "addRequest.addServiceProduct.calculationsDisclaimer" })}
+                  <p className="break-words text-xs leading-snug text-[var(--color-text-muted)]">
+                    {formatMessage({
+                      id: "addRequest.addServiceProduct.calculationsDisclaimer",
+                    })}
                   </p>
                 </div>
               </details>
@@ -638,7 +730,7 @@ export function AddServiceProductModal({
             <div className="flex flex-col gap-1">
               <label className="block text-sm text-(--color-text-secondary)">
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
-              </label>
+              </FormLabel>
               <div
                 className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
                   errors.unitPrice || errors.qty ? "border-red-400" : "border-[#D1D5DB]"
@@ -678,6 +770,7 @@ export function AddServiceProductModal({
                   field.onChange(Number.isFinite(n) ? n : 0);
                 }}
                 onBlur={field.onBlur}
+                
               />
             )}
           />
@@ -714,11 +807,15 @@ export function AddServiceProductModal({
         <Controller name="attachments" control={control} render={() => <></>} />
         <div
           className={
-            errors.attachments ? "rounded-lg border border-red-400 p-1" : undefined
+            errors.attachments
+              ? "rounded-lg border border-red-400 p-1"
+              : undefined
           }
         >
           <FileUpload
-            title={formatMessage({ id: "addRequest.addServiceProduct.attachmentsForProduct" })}
+            title={formatMessage({
+              id: "addRequest.addServiceProduct.attachmentsForProduct",
+            })}
             maxFiles={MAX_IMAGES}
             maxFileSize={MAX_FILE_SIZE}
             allowedTypes={["image"]}
