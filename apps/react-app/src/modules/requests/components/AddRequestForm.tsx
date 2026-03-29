@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { useForm, type Path } from "react-hook-form";
+import { Controller, useForm, type Path } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
@@ -31,6 +31,7 @@ import {
   useUpdateServiceRequest,
   useServiceRequestShow,
   formatServiceRequestClientDisplayName,
+  assignedTeamIdsFromShowRequest,
   type CreateServiceRequestPayload,
 } from "@/services/request-service";
 import { ServiceRequestStatusEnum } from "@/modules/requests/service-request-status";
@@ -96,7 +97,7 @@ function resolveAddRequestApiFieldPath(
     "assessments.is_schedule_later": "schedule_later",
     "assessments.is_any_time": "schedule_anytime",
     "assessments.is_send_email_for_users": "email_team_when_assigned",
-    "assessments.instructions": "onsite_assessment_instructions",
+    "assessments.instructions": "instructions",
     "assessments.reminder": "team_reminder",
   };
   if (assessment[apiKey]) return assessment[apiKey];
@@ -316,27 +317,23 @@ export function AddRequestForm() {
         : formatRegisteredDate(),
     );
     setValue("overview_details", d.overview_details ?? "");
-    setValue(
-      "onsite_assessment_instructions",
-      d.assessments?.instructions ?? "",
-    );
+    setValue("instructions", d.assessments?.instructions ?? "");
     setValue("start_date", d.assessments?.start_date ?? "");
     setValue("start_time", d.assessments?.start_time ?? "");
     setValue("end_date", d.assessments?.end_date ?? "");
     setValue("end_time", d.assessments?.end_time ?? "");
     setValue("schedule_later", !!d.assessments?.is_schedule_later);
     setValue("schedule_anytime", !!d.assessments?.is_any_time);
-    setValue(
-      "assigned_team_member_ids",
-      (d.assessments?.users ?? []).map(String),
-    );
+    setValue("assigned_team_member_ids", assignedTeamIdsFromShowRequest(d));
     setValue(
       "email_team_when_assigned",
       !!d.assessments?.is_send_email_for_users,
     );
     setValue(
       "team_reminder",
-      mapApiReminderToForm(Number(d.assessments?.reminder_key ?? 0)),
+      mapApiReminderToForm(
+        Number(d.assessments?.reminder_key ?? d.assessments?.reminder ?? 0),
+      ),
     );
     setSelectedClientName(
       formatServiceRequestClientDisplayName(d.client) || null,
@@ -535,9 +532,7 @@ export function AddRequestForm() {
           (url): url is string => typeof url === "string" && url.length > 0,
         ),
       status: ServiceRequestStatusEnum.New,
-      onsite_assessment_title: "",
-      onsite_assessment_instructions:
-        data.onsite_assessment_instructions?.trim() ?? "",
+      instructions: data.instructions?.trim() ?? "",
       start_date: formatDateForApi(data.start_date),
       start_time: formatTimeForApi(data.start_time),
       end_date: formatDateForApi(data.end_date),
@@ -610,11 +605,7 @@ export function AddRequestForm() {
     formData.append("address_id", String(payload.address_id));
     formData.append("overview_details", payload.overview_details);
     formData.append("status", String(payload.status));
-    formData.append("onsite_assessment_title", payload.onsite_assessment_title);
-    formData.append(
-      "onsite_assessment_instructions",
-      payload.onsite_assessment_instructions,
-    );
+    formData.append("instructions", payload.instructions);
     formData.append("start_date", payload.start_date);
     formData.append("start_time", payload.start_time);
     formData.append("end_date", payload.end_date);
@@ -739,8 +730,8 @@ export function AddRequestForm() {
           service_details: "overview_details",
           overview_details: "overview_details",
           attachments: "attachments",
-          onsite_assessment_instructions: "onsite_assessment_instructions",
-          instructions: "onsite_assessment_instructions",
+          instructions: "instructions",
+          onsite_assessment_instructions: "instructions",
           start_date: "start_date",
           start_time: "start_time",
           end_date: "end_date",
@@ -1050,6 +1041,8 @@ export function AddRequestForm() {
           className="flex flex-col gap-5 pb-10"
           onSubmit={handleSubmit(onSubmit)}
         >
+          {/* Title is not shown in the UI; kept registered for edit payload and API `title`. */}
+          <Controller name="title" control={control} render={() => null} />
           <RequestDetailsSection
             containerWidth={containerWidth}
             control={control}

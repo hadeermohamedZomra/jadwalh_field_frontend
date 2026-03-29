@@ -44,8 +44,7 @@ export interface CreateServiceRequestPayload {
   overview_details: string;
   attachments: string[];
   status: number;
-  onsite_assessment_title: string;
-  onsite_assessment_instructions: string;
+  instructions: string;
   start_date: string;
   start_time: string;
   end_date: string;
@@ -405,6 +404,58 @@ function getReminderLabel(
   }
 }
 
+/** IDs for edit form `assigned_team_member_ids`; show API sends `users` as number[] or User[]. */
+export function mapAssessmentUsersToIdStrings(
+  users: (number | User)[] | undefined,
+): string[] {
+  if (!users?.length) return [];
+  return users
+    .map((u) => {
+      if (typeof u === "number" && Number.isFinite(u)) return String(u);
+      const id = (u as User).id;
+      return id != null ? String(id) : "";
+    })
+    .filter(Boolean);
+}
+
+function normalizeAssessmentUserIdsRaw(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((id) => (id == null ? "" : String(id).trim()))
+    .filter((s) => s.length > 0);
+}
+
+/**
+ * Edit/show payloads may use `assessments.users`, `assessments.user_ids`, or top-level `user_ids`.
+ */
+export function assignedTeamIdsFromShowRequest(
+  d: ServiceRequestViewApi,
+): string[] {
+  const a = d.assessments;
+  const fromUsers = mapAssessmentUsersToIdStrings(a?.users);
+  if (fromUsers.length > 0) return fromUsers;
+  const fromNested = normalizeAssessmentUserIdsRaw(a?.user_ids);
+  if (fromNested.length > 0) return fromNested;
+  return normalizeAssessmentUserIdsRaw(d.user_ids);
+}
+
+function assessmentUsersForTeamDisplay(
+  assessments: NonNullable<ServiceRequestViewApi["assessments"]>,
+): (number | User)[] {
+  if (assessments.users?.length) return assessments.users;
+  const ids = normalizeAssessmentUserIdsRaw(assessments.user_ids)
+    .map((s) => Number(s))
+    .filter((n) => Number.isFinite(n));
+  return ids;
+}
+
+function assessmentReminderKey(
+  assessments: NonNullable<ServiceRequestViewApi["assessments"]>,
+): number {
+  const k = assessments.reminder_key ?? assessments.reminder;
+  return Number(k) || 0;
+}
+
 /** View API may send snake_case, camelCase, `image` vs `image_url`, or omit `name`. */
 function mapAssessmentUsersToTeamMembers(
   users: (number | User)[] | undefined,
@@ -474,10 +525,12 @@ function mapApiToRequestDetail(
           ),
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
-          teamMembers: mapAssessmentUsersToTeamMembers(item.assessments.users),
+          teamMembers: mapAssessmentUsersToTeamMembers(
+            assessmentUsersForTeamDisplay(item.assessments),
+          ),
           teamReminderText:
-            item.assessments.reminder_key !== 0
-              ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(item.assessments.reminder_key, formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
+            assessmentReminderKey(item.assessments) !== 0
+              ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(assessmentReminderKey(item.assessments), formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
               : item.assessments.reminder_value,
           clientReminders: [],
         },
