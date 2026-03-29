@@ -51,10 +51,7 @@ export function FilterMultiselect({
 
   const toggleOption = (optionValue: string) => {
     const strVal = String(optionValue)
-    const next = selectedSet.has(strVal)
-      ? normalizedValue.filter((v) => v !== strVal)
-      : [...normalizedValue, strVal]
-    onChange(next)
+    onChange([strVal])
   }
 
   useEffect(() => {
@@ -102,7 +99,7 @@ export function FilterMultiselect({
                 onClick={() => toggleOption(optVal)}
                 className="px-3 py-1.5 text-sm cursor-pointer select-none hover:bg-gray-50 flex items-center gap-2"
               >
-                <span
+                {/* <span
                   className={`inline-flex h-4 w-4 shrink-0 rounded border items-center justify-center ${
                     isSelected
                       ? 'bg-gray-900 border-gray-900'
@@ -115,7 +112,7 @@ export function FilterMultiselect({
                       <path d="M1 4l2.5 2.5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   )}
-                </span>
+                </span> */}
                 <span className={isSelected ? 'font-medium text-gray-900' : 'text-label'}>
                   {option.label}
                 </span>

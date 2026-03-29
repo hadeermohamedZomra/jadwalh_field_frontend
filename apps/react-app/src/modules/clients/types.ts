@@ -117,7 +117,7 @@ export interface ClientDetail {
   name: string
   company: string
   tags: ClientTag[]
-  createdAt: string
+  created_at: string
 }
 
 export interface Contact {

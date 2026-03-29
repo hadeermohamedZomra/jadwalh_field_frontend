@@ -202,6 +202,7 @@ export function ClientsPage() {
     isFetchingNextPage,
     isLoading,
     isError,
+    isPending,
   } = useGetClientsInfinite(apiParams);
 
   const clients: Client[] = useMemo(() => {
@@ -271,6 +272,42 @@ export function ClientsPage() {
     if (archiveConfirmClientId == null) return;
     archiveClientMutation.mutate(Number(archiveConfirmClientId));
   };
+
+  if (isPending) {
+    return (
+      <div className="relative flex flex-col gap-6 min-h-0 isolate">
+        <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
+          <h1 className="text-2xl font-bold text-gray-900">
+            {intl.formatMessage({ id: "clients.title" })}
+          </h1>
+          {hasStore && (
+            <ButtonComponent
+              onClick={handleNewClient}
+              cssClass="e-primary"
+              style={{
+                backgroundColor: "#060606",
+                color: "white",
+                borderRadius: "8px",
+                padding: "8px 16px",
+                fontSize: "14px",
+                fontWeight: "500",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                outline: "none",
+                border: "none",
+                boxShadow: "none",
+              }}
+            >
+              <FiPlus size={18} />
+              {intl.formatMessage({ id: "clients.newClient" })}
+            </ButtonComponent>
+          )}
+        </div>
+        <ClientsListSkeleton />
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
