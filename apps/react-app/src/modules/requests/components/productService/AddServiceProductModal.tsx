@@ -134,6 +134,8 @@ export function AddServiceProductModal({
   const { formatMessage } = useIntl();
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
+  /** True when the line was opened with a saved request image (URL-only rows), for `remove_image` on clear. */
+  const hadInitialImage = useRef(false);
   /** Avoid re-injecting catalog image after user clears attachment or when catalog refetches. */
   const catalogAttachmentHydratedRef = useRef(false);
 
@@ -273,11 +275,14 @@ export function AddServiceProductModal({
   useEffect(() => {
     if (!isOpen) {
       catalogAttachmentHydratedRef.current = false;
+      hadInitialImage.current = false;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
     } else if (initialData) {
       const price = initialData.unitPrice;
+      const atts = initialData.attachments ?? [];
+      hadInitialImage.current = atts.length > 0;
       reset({
         title: initialData.title,
         description: initialData.description,
@@ -293,16 +298,17 @@ export function AddServiceProductModal({
       setSelectedNameValue(
         initialData.productId != null ? String(initialData.productId) : "",
       );
-      const atts = initialData.attachments ?? [];
       setProductFiles(
         atts.map((a, i) => ({
           id: `existing-${i}`,
           url: a.url,
           name: a.name,
           size: 0,
+          file: a.file,
         })),
       );
     } else {
+      hadInitialImage.current = false;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
@@ -419,12 +425,23 @@ export function AddServiceProductModal({
       return;
     }
 
-    const imageFiles =
-      productFiles.length > 0
-        ? productFiles
-            .filter((u) => u.file != null)
-            .map((u) => ({ file: u.file!, url: u.url }))
-        : undefined;
+    const isEditLine = !!initialData;
+    const firstFile = productFiles[0];
+    const hasNewFile = firstFile?.file instanceof File;
+
+    let imageFile: AddServiceProductSavePayload["imageFile"];
+    let remove_image: boolean | undefined;
+
+    if (isEditLine) {
+      if (hasNewFile && firstFile.file) {
+        imageFile = { file: firstFile.file, url: firstFile.url };
+      } else if (hadInitialImage.current && productFiles.length === 0) {
+        remove_image = true;
+      }
+    } else if (hasNewFile && firstFile.file) {
+      imageFile = { file: firstFile.file, url: firstFile.url };
+    }
+
     const attachments: AddServiceProductSavePayload["attachments"] =
       productFiles
         .map((f) => ({
@@ -442,7 +459,8 @@ export function AddServiceProductModal({
       unitCost: data.unitCost != null ? Number(data.unitCost) : undefined,
       markupPercent:
         data.markupPercent != null ? Number(data.markupPercent) : undefined,
-      imageFiles,
+      ...(imageFile ? { imageFile } : {}),
+      ...(remove_image ? { remove_image: true } : {}),
       attachments: attachments.length > 0 ? attachments : undefined,
     };
     onSave(payload);

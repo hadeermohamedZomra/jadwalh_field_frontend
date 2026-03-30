@@ -652,6 +652,7 @@ export function AddRequestForm() {
               !url.startsWith("blob:"),
           );
         const row: {
+          id?: number | string;
           content: string;
           details: string;
           attachments?: string[];
@@ -661,6 +662,9 @@ export function AddRequestForm() {
           content: text,
           details: text,
         };
+        if (n.id && /^\d+$/.test(n.id)) {
+          row.id = parseInt(n.id, 10);
+        }
         if (n.related_links != null) {
           row.related_links =
             noteRelatedLinksToApiRecord(n.related_links) ?? {};
@@ -687,16 +691,23 @@ export function AddRequestForm() {
         const markUp = 0;
         const serviceRequestId =
           isEditMode && requestId ? parseInt(requestId, 10) : 0;
-        const attachmentUrls = (item.attachments ?? []).map((a) =>
-          typeof a === "string" ? a : a.url,
-        );
+        const nonBlobUrls = (item.attachments ?? [])
+          .map((a) => (typeof a === "string" ? a : a.url))
+          .filter(
+            (url): url is string =>
+              typeof url === "string" &&
+              url.length > 0 &&
+              !url.startsWith("blob:"),
+          );
         const catalogProductId =
           item.productId != null &&
           Number.isFinite(item.productId) &&
           item.productId > 0
             ? item.productId
             : 0;
-        return {
+        // Same as notes: do not send remote URLs as `attachments` in JSON (API expects files).
+        // Omit the key when server URLs remain so the backend keeps them; `[]` when none.
+        const row: CreateServiceRequestPayload["products"][number] = {
           service_request_id: Number.isFinite(serviceRequestId)
             ? serviceRequestId
             : 0,
@@ -709,8 +720,10 @@ export function AddRequestForm() {
           mark_up: markUp,
           unitPrice,
           total: qty * unitPrice,
-          attachments: attachmentUrls,
+          ...(nonBlobUrls.length === 0 ? { attachments: [] as string[] } : {}),
+          ...(item.removeProductImage ? { remove_image: true } : {}),
         };
+        return row;
       }),
     };
   };
@@ -763,6 +776,9 @@ export function AddRequestForm() {
 
     notes.forEach((note, i) => {
       const noteText = note.content?.trim() ?? "";
+      if (note.id && /^\d+$/.test(note.id)) {
+        formData.append(`notes[${i}][id]`, note.id);
+      }
       formData.append(`notes[${i}][content]`, noteText);
       formData.append(`notes[${i}][details]`, noteText);
       if (
@@ -819,19 +835,20 @@ export function AddRequestForm() {
         `products[${i}][description]`,
         item.description?.trim() ?? "",
       );
-      (item.attachments ?? []).forEach((attachment, j) => {
-        if (attachment.file != null) {
-          formData.append(
-            `products[${i}][attachments][${j}]`,
-            attachment.file,
-            attachment.name || attachment.file.name,
-          );
-          return;
-        }
-        if (attachment.url) {
-          formData.append(`products[${i}][attachments][${j}]`, attachment.url);
-        }
-      });
+      if (item.removeProductImage) {
+        formData.append(`products[${i}][remove_image]`, "1");
+      }
+      const imageAttachment = (item.attachments ?? []).find(
+        (a): a is ProductAttachment & { file: File } =>
+          typeof a !== "string" && a.file != null,
+      );
+      if (imageAttachment?.file) {
+        formData.append(
+          `products[${i}][image]`,
+          imageAttachment.file,
+          imageAttachment.name || imageAttachment.file.name,
+        );
+      }
     });
 
     overviewFiles.forEach((f, index) => {
@@ -1015,7 +1032,12 @@ export function AddRequestForm() {
         (a) => typeof a !== "string" && a.file != null,
       ),
     );
-    const useFormData = hasOverviewFiles || hasNoteFiles || hasProductFiles;
+    const hasProductImageRemoval = serviceItems.some((p) => p.removeProductImage);
+    const useFormData =
+      hasOverviewFiles ||
+      hasNoteFiles ||
+      hasProductFiles ||
+      hasProductImageRemoval;
     const payload = useFormData
       ? buildSubmitFormData(data)
       : buildSubmitPayload(data);
@@ -1117,6 +1139,11 @@ export function AddRequestForm() {
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
     const attachments: ProductAttachment[] = payload.attachments ?? [];
+    const removeProductImage = payload.remove_image
+      ? true
+      : payload.imageFile
+        ? false
+        : (editingServiceItem?.removeProductImage ?? false);
     const clearedId = editingServiceItem?.id;
     if (clearedId) {
       setProductErrorsByItemId((prev) => {
@@ -1142,6 +1169,7 @@ export function AddRequestForm() {
                 qty: payload.qty,
                 unitPrice: payload.unitPrice,
                 attachments,
+                removeProductImage,
               }
             : i,
         ),
@@ -1156,6 +1184,7 @@ export function AddRequestForm() {
         qty: payload.qty,
         unitPrice: payload.unitPrice,
         attachments,
+        removeProductImage,
       };
       setServiceItems((prev) => [...prev, item]);
     }
