@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { Controller, useFormContext } from 'react-hook-form'
 import { ErrorMessage } from '@hookform/error-message'
@@ -7,14 +8,20 @@ import { getBrowserDialCode } from '@jadwalh-field/utils'
 import { useCountries } from '@/services/auth-service'
 import type { LeadSourceApi } from '@/services/types'
 import type { ClientFormData } from '../../../types'
-import { syncfusionChangeHandler } from '../utils/form'
+import {
+  BUILTIN_LEAD_SOURCE_COUNT,
+  syncfusionChangeHandler,
+} from '../utils/form'
 
 const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
+const EDIT_CUSTOM_LEAD_SOURCES_VALUE = '__edit_custom_lead_sources__'
 
 interface CommunicationSectionProps {
   leadSources: LeadSourceApi[]
   onOpenCommunicationSettings?: () => void
   onOpenCreateLeadSource?: () => void
+  /** Opens the modal to edit or delete custom lead sources (only for non-built-in selections). */
+  onOpenEditCustomLeadSources?: () => void
   showLeadSource?: boolean
   /** When true, hide the section header bar (e.g. in modal). */
   hideHeader?: boolean
@@ -28,6 +35,7 @@ export function CommunicationSection({
   leadSources,
   onOpenCommunicationSettings,
   onOpenCreateLeadSource,
+  onOpenEditCustomLeadSources,
   showLeadSource = true,
   hideHeader = false,
   embedded = false,
@@ -41,6 +49,13 @@ export function CommunicationSection({
     clearErrors,
     formState: { errors },
   } = useFormContext<ClientFormData>()
+
+  const [actionKeyCounter, setActionKeyCounter] = useState(0)
+  const bumpActionKey = useCallback(() => setActionKeyCounter((c) => c + 1), [])
+
+  const hasCustomSources = leadSources.length > BUILTIN_LEAD_SOURCE_COUNT
+  const showEditCustomLeadSourceOption =
+    !!onOpenEditCustomLeadSources && hasCustomSources
 
   const fields = (
     <>
@@ -142,7 +157,7 @@ export function CommunicationSection({
               }}
               render={({ field }) => (
                 <SyncfusionSelect
-                  key={`lead-source-${field.value || 'empty'}`}
+                  key={`lead-source-${field.value || 'empty'}-${leadSources.length}-${actionKeyCounter}`}
                   id="client-lead-source"
                   dataSource={[
                     ...leadSources.map((item) => ({
@@ -157,6 +172,16 @@ export function CommunicationSection({
                           },
                         ]
                       : []),
+                    ...(showEditCustomLeadSourceOption
+                      ? [
+                          {
+                            value: EDIT_CUSTOM_LEAD_SOURCES_VALUE,
+                            text: formatMessage({
+                              id: 'addClient.editCustomLeadSourceOption',
+                            }),
+                          },
+                        ]
+                      : []),
                   ]}
                   fields={{ text: 'text', value: 'value' }}
                   label={formatMessage({ id: 'addClient.leadSource' })}
@@ -165,7 +190,16 @@ export function CommunicationSection({
                   change={(e: { value?: string }) => {
                     const selected = (e as { value?: string })?.value ?? ''
                     if (selected === CREATE_LEAD_SOURCE_VALUE && onOpenCreateLeadSource) {
+                      bumpActionKey()
                       onOpenCreateLeadSource()
+                      return
+                    }
+                    if (
+                      selected === EDIT_CUSTOM_LEAD_SOURCES_VALUE &&
+                      onOpenEditCustomLeadSources
+                    ) {
+                      bumpActionKey()
+                      onOpenEditCustomLeadSources()
                       return
                     }
                     field.onChange(selected)

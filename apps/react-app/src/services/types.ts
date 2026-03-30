@@ -700,6 +700,10 @@ export interface CreateLeadSourceDto {
   name: string;
 }
 
+export interface UpdateLeadSourceDto {
+  name: string;
+}
+
 export interface Timezone {
   id: number;
   label: string;

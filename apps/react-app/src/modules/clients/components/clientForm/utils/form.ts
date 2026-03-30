@@ -12,6 +12,7 @@ import type {
   ClientContactDto,
   Contact,
   EditClientDto,
+  LeadSourceApi,
   PropertyAddressDto,
 } from '@/services/types'
 
@@ -20,6 +21,24 @@ export const MAX_COMPANY_NAME_LENGTH = 100
 export const MAX_ROLE_LENGTH = 100
 export const MAX_ADDRESS_LENGTH = 100
 export const MAX_LEAD_SOURCE_LENGTH = 50
+
+/** First N entries from the lead-source list API are built-in defaults; the rest are custom. */
+export const BUILTIN_LEAD_SOURCE_COUNT = 5
+
+export function isCustomLeadSourceSelection(
+  leadSources: LeadSourceApi[],
+  selectedId: string | undefined,
+): boolean {
+  if (!selectedId) return false
+  const idx = leadSources.findIndex((x) => String(x.id) === selectedId)
+  return idx >= BUILTIN_LEAD_SOURCE_COUNT
+}
+
+export function getCustomLeadSources(
+  leadSources: LeadSourceApi[],
+): LeadSourceApi[] {
+  return leadSources.slice(BUILTIN_LEAD_SOURCE_COUNT)
+}
 
 export function syncfusionChangeHandler(
   onChange: (value: string) => void,
