@@ -6,20 +6,68 @@ import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
 /** Map API status_key to badge: Lead=0, Active=1, Blocked=2 */
 const STATUS_KEY_TO_BADGE: Record<number, StatusBadgeStatus> = {
-  0: "pending",   // عميل محتمل (Lead)
-  1: "active",    // نشط (Active)
-  2: "blocked",   // محظور (Blocked)
+  0: "pending", // عميل محتمل (Lead)
+  1: "active", // نشط (Active)
+  2: "blocked", // محظور (Blocked)
 };
 
-function clientBadgeStatus(
-  statusKey: number,
+function parseClientStatusKey(raw: unknown): number | undefined {
+  if (raw == null) return undefined;
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.trunc(raw);
+  if (typeof raw === "string") {
+    const t = raw.trim();
+    if (t === "") return undefined;
+    if (/^-?\d+$/.test(t)) return parseInt(t, 10);
+  }
+  return undefined;
+}
+
+/** Archived: English "archiv…" or Arabic مؤرشف (must run before numeric `status_key` — API may send wrong key). */
+function isArchivedStatusLabel(value?: string | null): boolean {
+  const raw = (value ?? "").trim();
+  if (!raw) return false;
+  if (raw.toLowerCase().includes("archiv")) return true;
+  return raw.includes("مؤرشف");
+}
+
+/** When `status_key` is missing or unknown, infer from localized labels. */
+function inferClientBadgeFromLabel(value?: string | null): StatusBadgeStatus | undefined {
+  const s = (value ?? "").trim().toLowerCase();
+  if (!s) return undefined;
+  if (isArchivedStatusLabel(value)) return "archived";
+  if (s.includes("block") || s.includes("محظور")) return "blocked";
+  if (
+    s.includes("lead") ||
+    s.includes("pending") ||
+    s.includes("prospect") ||
+    s.includes("محتمل")
+  ) {
+    return "pending";
+  }
+  if (s.includes("active") || s.includes("client") || s.includes("نشط")) {
+    return "active";
+  }
+  return undefined;
+}
+
+/**
+ * Maps API `status_key` / `status_value` to `StatusBadge` keys (same as client list).
+ * Accepts string keys from JSON; infers from `status_value` when the key is absent.
+ */
+export function clientBadgeStatus(
+  statusKey: unknown,
   statusValue?: string | null,
 ): StatusBadgeStatus {
-  const v = (statusValue ?? "").toLowerCase();
-  if (v.includes("archiv")) {
+  if (isArchivedStatusLabel(statusValue)) {
     return "archived";
   }
-  return STATUS_KEY_TO_BADGE[statusKey] ?? "active";
+  const key = parseClientStatusKey(statusKey);
+  if (key === 0 || key === 1 || key === 2) {
+    return STATUS_KEY_TO_BADGE[key];
+  }
+  const inferred = inferClientBadgeFromLabel(statusValue);
+  if (inferred) return inferred;
+  return "active";
 }
 
 export function mapAddressContactToFormValues(api: ClientContactApi): ContactDto {

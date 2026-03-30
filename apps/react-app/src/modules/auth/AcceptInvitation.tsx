@@ -30,6 +30,8 @@ export function AcceptInvitation() {
   const token = searchParams.get('token') ?? ''
   const email = searchParams.get('email') ?? ''
   const firstname = searchParams.get('firstname') ?? ''
+  const phone_code = searchParams.get('phonecode') ?? '+20'
+  const phone_number = searchParams.get('phonenumber') ?? ''
   const lastname = searchParams.get('lastname') ?? ''
 
   const methods = useForm<AcceptInvitationFormValues>({
@@ -38,8 +40,8 @@ export function AcceptInvitation() {
       first_name: firstname,
       last_name: lastname,
       email,
-      phone_code: '+20',
-      phone_number: '',
+      phone_code: phone_code,
+      phone_number: phone_number,
     },
   })
   const { control, handleSubmit, formState: { errors }, clearErrors, setError } = methods
@@ -50,8 +52,8 @@ export function AcceptInvitation() {
         first_name: payload.first_name,
         last_name: payload.last_name,
         email: payload.email,
-        phone_country_code: payload.phone_code ?? '+20',
-        phone_national_number: payload.phone_number ?? '',
+        phone_country_code: payload.phone_code,
+        phone_national_number: payload.phone_number,
         token,
       }),
     onSuccess: (data) => {

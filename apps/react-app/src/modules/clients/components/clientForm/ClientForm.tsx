@@ -234,18 +234,6 @@ export function ClientForm() {
     null,
   );
   const [duplicateClients, setDuplicateClients] = useState<any[]>([
-    {
-      id: "1",
-      name: "John Doe",
-      email: "john.doe@example.com",
-      phone: "1234567890",
-    },
-    {
-      id: "2",
-      name: "Jane Doe",
-      email: "jane.doe@example.com",
-      phone: "1234567890",
-    },
   ]);
 
   const addClientMutation = useAddClient();

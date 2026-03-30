@@ -1,14 +1,19 @@
 import { useIntl } from "react-intl";
 import { Modal, StatusBadge } from "@jadwalh-field/ui";
-import type { ClientStatus } from "../../../types";
-import { useNavigate } from "react-router-dom";
+import { clientBadgeStatus } from "../../../utils/clientListMapper";
 
 export interface DuplicateClientCard {
   id: string | number;
-  name: string;
+  first_name: string;
+  last_name: string;
   email?: string;
-  phone?: string;
-  status?: ClientStatus;
+  phone_country_code?: string;
+  phone_national_number?: string;
+  /** Prefer `status_key`; some responses use `statusKey` or send the key as a string. */
+  status_key?: number | string;
+  statusKey?: number | string;
+  /** API display label (localized); not a StatusBadge slug. */
+  status_value: string;
   profile_url?: string;
 }
 
@@ -17,12 +22,6 @@ interface ClientValidationPopupProps {
   clients: DuplicateClientCard[];
   onClose: () => void;
   onSaveAnyway: () => void;
-  onOpenClient?: (client: DuplicateClientCard) => void;
-}
-
-function buildContactLine(client: DuplicateClientCard): string {
-  const parts = [client.email, client.phone].filter(Boolean);
-  return parts.length ? parts.join(" - ") : "";
 }
 
 export function ClientValidationPopup({
@@ -30,10 +29,8 @@ export function ClientValidationPopup({
   clients,
   onClose,
   onSaveAnyway,
-  onOpenClient,
 }: ClientValidationPopupProps) {
   const { formatMessage } = useIntl();
-  const navigate = useNavigate();
 
   if (!isOpen) return null;
 
@@ -67,9 +64,27 @@ export function ClientValidationPopup({
 
         <ul className="flex flex-col gap-2">
           {clients.map((client) => {
-            const contactLine = buildContactLine(client);
+            const badgeStatus = clientBadgeStatus(
+              client.status_key,
+              client.status_value,
+            );
+            const statusLabel =
+              typeof client.status_value === "string" &&
+              client.status_value.trim().length > 0
+                ? client.status_value.trim()
+                : undefined;
+            /** `pending` (lead) maps to `clients.lead` in messages, not `clients.pending`. */
+            const statusMessageId =
+              badgeStatus === "pending"
+                ? "clients.pending"
+                : (`clients.${badgeStatus}` as const);
+
             const handleOpen = () => {
-              window.open(`/clients/${client.id}`, "_blank", "noopener,noreferrer");
+              window.open(
+                `/clients/${client.id}`,
+                "_blank",
+                "noopener,noreferrer",
+              );
               return;
             };
 
@@ -85,26 +100,30 @@ export function ClientValidationPopup({
                     "
                   aria-label={formatMessage(
                     { id: "addClient.duplicateClientCardLabel" },
-                    { name: client.name },
+                    { name: client.first_name + " " + client.last_name },
                   )}
                 >
                   <div className="min-w-0">
                     <div className="text-sm font-medium text-[#111827] truncate">
-                      {client.name}
+                      {client.first_name} {client.last_name}
                     </div>
-                    {contactLine ? (
-                      <div className="text-xs text-[#6B7280] truncate">
-                        {contactLine}
-                      </div>
-                    ) : null}
+
+                    <div className="text-xs text-[#6B7280] truncate">
+                      {client.email &&
+                      client.phone_country_code &&
+                      client.phone_national_number
+                        ? `${client.email} - ${client.phone_country_code}${client.phone_national_number}`
+                        : client.email ||
+                          `${client.phone_country_code}${client.phone_national_number}`}
+                    </div>
                   </div>
 
-                  {client.status ? (
-                    <StatusBadge
-                      status={client.status}
-                      label={formatMessage({ id: `clients.${client.status}` })}
-                    />
-                  ) : null}
+                  <StatusBadge
+                    status={badgeStatus}
+                    label={
+                      statusLabel ?? formatMessage({ id: statusMessageId })
+                    }
+                  />
                 </button>
               </li>
             );
