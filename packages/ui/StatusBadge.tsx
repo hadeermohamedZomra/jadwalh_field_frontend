@@ -106,6 +106,15 @@ const defaultLabels: Record<StatusBadgeStatus, string> = {
   upcoming: "Upcoming",
 };
 
+const FALLBACK_STATUS: StatusBadgeStatus = "new";
+
+function resolveBadgeStatus(status: unknown): StatusBadgeStatus {
+  if (typeof status === "string" && status in statusConfig) {
+    return status as StatusBadgeStatus;
+  }
+  return FALLBACK_STATUS;
+}
+
 /**
  * Small pill badge with colored dot and status label.
  * Dot and label use the same foreground color; background is a soft tint per status.
@@ -115,8 +124,9 @@ export function StatusBadge({
   label,
   className = "",
 }: StatusBadgeProps) {
-  const config = statusConfig[status];
-  const text = label ?? defaultLabels[status];
+  const safeStatus = resolveBadgeStatus(status);
+  const config = statusConfig[safeStatus];
+  const text = label ?? defaultLabels[safeStatus];
 
   return (
     <span
@@ -124,8 +134,8 @@ export function StatusBadge({
       style={{
         padding: "3px 6px",
         borderRadius: "6px",
-        backgroundColor: config?.backgroundColor,
-        color: config?.color,
+        backgroundColor: config.backgroundColor,
+        color: config.color,
       }}
       role="status"
     >
