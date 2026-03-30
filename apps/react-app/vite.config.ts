@@ -15,5 +15,9 @@ export default defineConfig({
   server: {
     port: parseInt(process.env.VITE_DEV_PORT || '3000', 10),
     host: process.env.VITE_DEV_HOST || 'localhost',
+    // Avoid stale dev responses when the browser caches localhost (use with DevTools "Disable cache" if needed)
+    headers: {
+      'Cache-Control': 'no-store',
+    },
   },
 })
