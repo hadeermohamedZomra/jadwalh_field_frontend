@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import type { MouseEvent as ReactMouseEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
+import type { MouseEvent as ReactMouseEvent } from 'react'
 import { FiChevronDown, FiX } from 'react-icons/fi'
 import { useIntl } from 'react-intl'
 import { parseMinWidthPx, useFilterDropdownFixedStyle } from './useFilterDropdownPosition'
@@ -55,7 +55,8 @@ export function FilterMultiselect({
     onChange([strVal])
   }
 
-  const clearSelection = (e: ReactMouseEvent | ReactKeyboardEvent) => {
+  const clearSelection = (e: ReactMouseEvent) => {
+    e.preventDefault()
     e.stopPropagation()
     onChange([])
     setOpen(false)
@@ -71,39 +72,41 @@ export function FilterMultiselect({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  const hasSelection = normalizedValue.length > 0
+  const toggleOpen = () => setOpen((prev) => !prev)
+
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-1.5 px-3 h-[30px] w-full min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-label whitespace-nowrap hover:border-gray-400 transition-colors"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        <span className="truncate min-w-0 flex-1 text-start">{displayText}</span>
-        {normalizedValue.length > 0 && (
+      <div className="relative h-[30px] w-full min-w-[120px] max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
+        <button
+          type="button"
+          onClick={toggleOpen}
+          className="inline-flex h-full w-full items-center gap-1.5 px-3 pe-2 text-sm text-label"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+        >
           <span
-            role="button"
-            tabIndex={0}
-            className="inline-flex shrink-0 items-center justify-center rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-            aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
+            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? 'pe-6' : 'pe-1'}`}
+          >
+            {displayText}
+          </span>
+          <FiChevronDown
+            size={14}
+            className={`shrink-0 text-gray-400 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            aria-hidden
+          />
+        </button>
+        {hasSelection && (
+          <button
+            type="button"
             onClick={clearSelection}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                clearSelection(e)
-              }
-            }}
+            aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
+            className="absolute end-8 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700"
           >
             <FiX size={14} aria-hidden />
-          </span>
+          </button>
         )}
-        <FiChevronDown
-          size={14}
-          className={`text-gray-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-          aria-hidden
-        />
-      </button>
+      </div>
 
       {open && (
         <ul

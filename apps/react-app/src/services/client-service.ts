@@ -39,11 +39,11 @@ const leadSourcesUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/lead-source`;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
-  { id: -1, name: "Existing client" },
-  { id: -2, name: "Facebook" },
-  { id: -3, name: "Flyer" },
-  { id: -4, name: "Google" },
-  { id: -5, name: "Instagram" },
+  { id: -1, name: "Existing client", is_custom: 0 },
+  { id: -2, name: "Facebook", is_custom: 0 },
+  { id: -3, name: "Flyer", is_custom: 0 },
+  { id: -4, name: "Google", is_custom: 0 },
+  { id: -5, name: "Instagram", is_custom: 0 },
 ];
 
 function normalizeLeadSourcePayload(payload: any): LeadSourceApi[] {
