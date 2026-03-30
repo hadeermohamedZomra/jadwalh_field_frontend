@@ -119,12 +119,12 @@ export default function CompanyProfile() {
   // Auto-set timezone from browser only when backend sent no timezone (main-app parity)
   useEffect(() => {
     if (hasSavedTimezone) return;
-    if (!timezonesList?.length) return;
+    if (timezonesList && !timezonesList?.length) return;
     const currentTimezone = watch("timezone");
     if (currentTimezone != null && String(currentTimezone).trim() !== "")
       return;
     const browserTz = getBrowserTimezone();
-    const existsInList = timezonesList.some((tz) => tz.code === browserTz);
+    const existsInList = timezonesList && timezonesList?.some((tz) => tz.code === browserTz);
     if (existsInList) {
       setValue("timezone", browserTz);
     }
@@ -203,7 +203,7 @@ export default function CompanyProfile() {
 
   const submitHandler = useCallback(
     async (data: CompanyProfileFormData) => {
-      let canSaveShortAddress = shortAddressValid === true;
+      const canSaveShortAddress = shortAddressValid === true;
 
       // if (data.short_address?.trim()) {
       //   if (shortAddressValid !== true) {

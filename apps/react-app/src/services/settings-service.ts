@@ -67,13 +67,8 @@ export function useGetCompanyDetails() {
   const profileData = useSelector(getProfileData);
   const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 2;
 
-  if (!isAdmin) {
-    return {
-      data: null,
-      isLoading: false,
-      isError: false,
-    };
-  }
+  // Always call useQuery (Rules of Hooks). Skipping it when !isAdmin shifted every
+  // subsequent useQuery in the same component (e.g. useGetTimezone) and crashed React Query.
   return useQuery({
     queryKey: ["settings", "company-details"],
     queryFn: () => settingsService.getCompanyDetails(),

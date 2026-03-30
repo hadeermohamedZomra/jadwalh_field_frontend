@@ -6,6 +6,9 @@ import {
   GridComponent,
   ColumnsDirective,
   ColumnDirective,
+  Inject,
+  Page,
+  Sort,
 } from "@syncfusion/ej2-react-grids";
 import { FiPlus } from "react-icons/fi";
 import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
@@ -14,15 +17,25 @@ import { TeamManagementListSkeleton } from "./TeamManagementListSkeleton";
 import { useGetTeamMembers } from "@/services/team-service";
 import type { TeamMember } from "@/services/types";
 import "./teamManagementGrid.css";
+import "../productsServices/productsServicesGrid.css";
+
+/** Load enough rows for client-side paging (same pattern as products & services settings). */
+const TEAM_LIST_FETCH_LIMIT = 30;
+
+const PAGE_SIZE = 5;
 
 export default function TeamManagementList() {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
+  const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
   const { data, isLoading } = useGetTeamMembers({
     search: searchQuery || undefined,
+    page: 1,
+    limit: TEAM_LIST_FETCH_LIMIT,
   });
 
   const gridRef = useRef<GridComponent | null>(null);
@@ -53,14 +66,12 @@ export default function TeamManagementList() {
         navigate(`/settings/manage-team/${props.id}/edit`);
       }}
     >
-        <div>{props.full_name}</div>
-        <div>{props.role_value}</div>
-      </div>
-    );
-
-  const actionsTemplate = (props: TeamMember) => (
-    <ActionMenu member={props} />
+      <div>{props.full_name}</div>
+      <div>{props.role_value}</div>
+    </div>
   );
+
+  const actionsTemplate = (props: TeamMember) => <ActionMenu member={props} />;
 
   return (
     <div
@@ -83,7 +94,9 @@ export default function TeamManagementList() {
       </div>
 
       {/* Controls */}
-      <div className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}>
+      <div
+        className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}
+      >
         <SyncfusionButton
           onClick={() => {
             scrollToTop();
@@ -115,7 +128,11 @@ export default function TeamManagementList() {
               id: "settings.enterName",
             })}
             value={searchQuery}
-            input={(e: any) => setSearchQuery(e.value || "")}
+            input={(e: any) => {
+              setSearchQuery(e.value || "");
+              setCurrentPage(1);
+              gridRef.current?.goToPage(1);
+            }}
           />
         </div>
       </div>
@@ -134,8 +151,20 @@ export default function TeamManagementList() {
               ref={gridRef}
               dataSource={teamMembers}
               allowSorting={true}
-              height="auto"
-              cssClass="team-management-grid"
+              allowPaging={true}
+              enableRtl={isRTL}
+              locale={locale}
+              height={420}
+              cssClass="team-management-grid products-services-grid"
+              pageSettings={{ pageSize: PAGE_SIZE, currentPage }}
+              actionComplete={(args: {
+                requestType?: string;
+                currentPage?: number;
+              }) => {
+                if (args?.requestType === "paging") {
+                  setCurrentPage(args.currentPage ?? 1);
+                }
+              }}
               dataBound={forceActionsColumnWidth}
               created={forceActionsColumnWidth}
             >
@@ -165,6 +194,7 @@ export default function TeamManagementList() {
                   customAttributes={{ class: "actions-col" }}
                 />
               </ColumnsDirective>
+              <Inject services={[Page, Sort]} />
             </GridComponent>
           </div>
 
