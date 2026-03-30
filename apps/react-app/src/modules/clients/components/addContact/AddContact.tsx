@@ -132,6 +132,7 @@ export function AddContactModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
+        className="add-contact-modal-dialog"
         title={
           initialValues
             ? formatMessage({ id: "addClient.editContact" })
@@ -451,19 +452,20 @@ export function AddContactModal({
               </p>
             </div>
             <div className="w-[516px] max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4">
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-[16px]">
                 <Controller
                   name="outstanding_quote_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
-                      <span className="text-sm text-foreground">
+                    <div className="flex min-h-[20px] items-center justify-between gap-3 touch-manipulation">
+                      <span className="text-sm leading-6 text-foreground">
                         {formatMessage({
                           id: "clients.addContact.outstandingQuote",
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
                         <SwitchComponent
+                          cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
                         />
@@ -475,14 +477,15 @@ export function AddContactModal({
                   name="overdue_invoice_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
-                      <span className="text-sm text-foreground">
+                    <div className="flex min-h-[20px] items-center justify-between gap-3 touch-manipulation">
+                      <span className="text-sm leading-6 text-foreground">
                         {formatMessage({
                           id: "clients.addContact.overdueInvoice",
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
                         <SwitchComponent
+                          cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
                         />
@@ -506,19 +509,20 @@ export function AddContactModal({
               </button>
             </div>
             <div className="w-[516px] max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4">
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-[16px]">
                 <Controller
                   name="upcoming_assessment_or_visit_reminders"
                   control={control}
                   render={({ field }) => (
-                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
-                      <span className="text-sm text-foreground">
+                    <div className="flex min-h-[20px] items-center justify-between gap-3 touch-manipulation">
+                      <span className="text-sm leading-6 text-foreground">
                         {formatMessage({
                           id: "clients.addContact.assessmentReminders",
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
                         <SwitchComponent
+                          cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
                         />
@@ -530,14 +534,15 @@ export function AddContactModal({
                   name="job_closure_follow_ups"
                   control={control}
                   render={({ field }) => (
-                    <div className="flex min-h-11 items-center justify-between gap-3 touch-manipulation">
-                      <span className="text-sm text-foreground">
+                    <div className="flex min-h-[20px] items-center justify-between gap-3 touch-manipulation">
+                      <span className="text-sm leading-6 text-foreground">
                         {formatMessage({
                           id: "clients.addContact.jobClosure",
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
                         <SwitchComponent
+                          cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
                         />

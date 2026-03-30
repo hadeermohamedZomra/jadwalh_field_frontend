@@ -106,7 +106,15 @@ export function ListingItemCard(props: ListingItemCardProps) {
     >
       <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
         <div className="shrink-0 min-w-0">
-          <StatusBadge status={status} label={statusLabel} />
+          <StatusBadge
+            status={status}
+            label={statusLabel}
+            className={
+              variant === 'client'
+                ? 'min-h-[24px] min-w-[55px] justify-center'
+                : ''
+            }
+          />
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-1 justify-end">
           <span
