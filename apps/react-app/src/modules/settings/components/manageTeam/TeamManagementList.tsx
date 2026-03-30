@@ -22,7 +22,7 @@ import "../productsServices/productsServicesGrid.css";
 /** Load enough rows for client-side paging (same pattern as products & services settings). */
 const TEAM_LIST_FETCH_LIMIT = 30;
 
-const PAGE_SIZE = 5;
+const PAGE_SIZE = 8;
 
 export default function TeamManagementList() {
   const { formatMessage, locale } = useIntl();
