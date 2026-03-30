@@ -1,4 +1,5 @@
 import { useIntl } from "react-intl";
+import { Link } from "react-router-dom";
 import { Modal, StatusBadge } from "@jadwalh-field/ui";
 import { clientBadgeStatus } from "../../../utils/clientListMapper";
 
@@ -80,24 +81,17 @@ export function ClientValidationPopup({
                 ? "clients.pending"
                 : (`clients.${badgeStatus}` as const);
 
-            const handleOpen = () => {
-              window.open(
-                `/clients/${client.id}`,
-                "_blank",
-                "noopener,noreferrer",
-              );
-              return;
-            };
-
             return (
               <li key={client.id}>
-                <button
-                  type="button"
-                  onClick={handleOpen}
+                <Link
+                  to={`/clients/${client.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                   className="
-                      w-full text-left border border-[#E5E7EB] rounded-lg
+                      block w-full text-left border border-[#E5E7EB] rounded-lg
                       px-3 py-2 flex items-center justify-between gap-3
-                      cursor-pointer hover:bg-[#F9FAFB]
+                      cursor-pointer hover:bg-[#F9FAFB] no-underline text-inherit
                     "
                   aria-label={formatMessage(
                     { id: "addClient.duplicateClientCardLabel" },
@@ -125,7 +119,7 @@ export function ClientValidationPopup({
                       statusLabel ?? formatMessage({ id: statusMessageId })
                     }
                   />
-                </button>
+                </Link>
               </li>
             );
           })}
