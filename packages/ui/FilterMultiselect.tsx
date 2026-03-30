@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { FiChevronDown } from 'react-icons/fi'
+import type { MouseEvent as ReactMouseEvent, KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { FiChevronDown, FiX } from 'react-icons/fi'
 import { useIntl } from 'react-intl'
 import { parseMinWidthPx, useFilterDropdownFixedStyle } from './useFilterDropdownPosition'
 
@@ -54,6 +55,12 @@ export function FilterMultiselect({
     onChange([strVal])
   }
 
+  const clearSelection = (e: ReactMouseEvent | ReactKeyboardEvent) => {
+    e.stopPropagation()
+    onChange([])
+    setOpen(false)
+  }
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
@@ -69,11 +76,28 @@ export function FilterMultiselect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center justify-between gap-2 px-3 h-[30px] w-full min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-label whitespace-nowrap hover:border-gray-400 transition-colors"
+        className="inline-flex items-center justify-between gap-1.5 px-3 h-[30px] w-full min-w-[120px] max-w-full bg-background border border-border rounded-lg shadow-sm text-sm text-label whitespace-nowrap hover:border-gray-400 transition-colors"
         aria-haspopup="listbox"
         aria-expanded={open}
       >
-        <span className="truncate min-w-0">{displayText}</span>
+        <span className="truncate min-w-0 flex-1 text-start">{displayText}</span>
+        {normalizedValue.length > 0 && (
+          <span
+            role="button"
+            tabIndex={0}
+            className="inline-flex shrink-0 items-center justify-center rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
+            onClick={clearSelection}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                clearSelection(e)
+              }
+            }}
+          >
+            <FiX size={14} aria-hidden />
+          </span>
+        )}
         <FiChevronDown
           size={14}
           className={`text-gray-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
