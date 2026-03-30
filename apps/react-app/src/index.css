@@ -210,6 +210,16 @@ body[dir="ltr"] {
     font-family: "e-icons" !important;
   }
 
+  /* Edit custom lead sources modal: native icon buttons must receive clicks (dialog overlay / flex text row) */
+  .e-dialog.custom-modal-dialog.edit-custom-lead-sources-modal .e-dlg-content {
+    pointer-events: auto !important;
+  }
+  .e-dialog.custom-modal-dialog.edit-custom-lead-sources-modal .edit-custom-lead-sources-modal-body {
+    pointer-events: auto !important;
+    position: relative;
+    z-index: 1;
+  }
+
   /* Compact primary: same look as primary but reduced height and padding */
   .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
     height: 30px !important;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -15,7 +15,11 @@ import {
   DEFAULT_COMMUNICATION_SETTINGS,
   type ClientFormData,
 } from "@/modules/clients/types";
-import { buildAddDto } from "@/modules/clients/components/clientForm/utils/form";
+import {
+  buildAddDto,
+  getCustomLeadSources,
+} from "@/modules/clients/components/clientForm/utils/form";
+import { EditCustomLeadSourcesModal } from "@/modules/clients/components/clientForm/popups/EditCustomLeadSourcesModal";
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
 export type AddClientModalFormData = ClientFormData;
@@ -54,6 +58,10 @@ export function AddClientModal({
 
   const hasStore = useHasPermission("clients.store");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
+  const hasLeadSourceUpdate = useHasPermission("clients.lead_source.update");
+  const hasLeadSourceDestroy = useHasPermission("clients.lead_source.destroy");
+  const canManageCustomLeadSources =
+    hasLeadSourceUpdate || hasLeadSourceDestroy;
 
   const { data: leadSourcesResponse = [] } = useGetLeadSources();
   const addClientMutation = useAddClient();
@@ -71,7 +79,15 @@ export function AddClientModal({
     },
   });
 
-  const { handleSubmit, reset, setError } = methods;
+  const { handleSubmit, reset, setError, setValue, watch } = methods;
+  const selectedLeadSourceId = watch("lead_source_id");
+  const [isEditCustomLeadSourcesOpen, setIsEditCustomLeadSourcesOpen] =
+    useState(false);
+
+  const customLeadSources = useMemo(
+    () => getCustomLeadSources(leadSources),
+    [leadSources],
+  );
 
   const handleApiFieldErrors = (error: unknown) => {
     const applied = setFormErrorsFromBackend<AddClientModalFormData>({
@@ -205,10 +221,29 @@ export function AddClientModal({
               showLeadSource={!!hasLeadSourceIndex}
               hideHeader
               showCommunicationSettingsLink={false}
+              onOpenEditCustomLeadSources={
+                canManageCustomLeadSources
+                  ? () => setIsEditCustomLeadSourcesOpen(true)
+                  : undefined
+              }
             />
           </form>
         </FormProvider>
       </Modal>
+
+      <EditCustomLeadSourcesModal
+        isOpen={isEditCustomLeadSourcesOpen}
+        onClose={() => setIsEditCustomLeadSourcesOpen(false)}
+        customSources={customLeadSources}
+        selectedLeadSourceId={selectedLeadSourceId}
+        canUpdate={hasLeadSourceUpdate}
+        canDestroy={hasLeadSourceDestroy}
+        onDeletedSelectedSource={(id) => {
+          if (selectedLeadSourceId === String(id)) {
+            setValue("lead_source_id", "", { shouldDirty: true });
+          }
+        }}
+      />
     </>
   );
 }
