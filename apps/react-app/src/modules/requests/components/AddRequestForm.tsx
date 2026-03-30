@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { useForm, type Path } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
@@ -40,10 +40,7 @@ import {
   type CreateServiceRequestPayload,
 } from "@/services/request-service";
 import { ServiceRequestStatusEnum } from "@/modules/requests/service-request-status";
-import type {
-  PropertyAddressesListResponse,
-  ServiceRequestViewApi,
-} from "@/services/types";
+import type { ServiceRequestViewApi } from "@/services/types";
 import {
   setFormErrorsFromBackendDetailed,
   getBackendErrorMessage,
@@ -75,6 +72,36 @@ import { useGetProductServices } from "@/services/product-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 
 export type { AddRequestFormData };
+
+/** Must match `useGetAllPropertyAddresses` (same `search` arg, including `undefined`). */
+const allPropertyAddressesQueryKey = (
+  clientId: number,
+  search?: string,
+) => ["property-addresses", "all", clientId, search] as const;
+
+/** POST `/addresses` body shape varies; normalize to a usable id for the form. */
+function extractCreatedPropertyAddressId(created: unknown): number | null {
+  if (created == null || typeof created !== "object") return null;
+  const o = created as Record<string, unknown>;
+  const tryNum = (v: unknown): number | null => {
+    if (v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const nested = o.data;
+  if (nested && typeof nested === "object") {
+    const d = nested as Record<string, unknown>;
+    const fromData = tryNum(d.id);
+    if (fromData != null) return fromData;
+  }
+  const fromRoot = tryNum(o.id);
+  if (fromRoot != null) return fromRoot;
+  const addr = (o as { address?: { id?: unknown } }).address;
+  if (addr && typeof addr === "object" && addr.id != null) {
+    return tryNum(addr.id);
+  }
+  return null;
+}
 
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
 function resolveAddRequestApiFieldPath(
@@ -174,6 +201,8 @@ export function AddRequestForm() {
   const [selectedPropertyText, setSelectedPropertyText] = useState<
     string | null
   >(null);
+  /** Remount property SearchableSelect after add so trigger shows the new selection reliably. */
+  const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
@@ -1054,34 +1083,31 @@ export function AddRequestForm() {
       { clientId: selectedClientIdNum, dto: data },
       {
         onSuccess: async (created: unknown) => {
-          await queryClient.refetchQueries({
-            queryKey: ["property-addresses", "infinite", selectedClientIdNum],
+          const fresh = await queryClient.fetchQuery({
+            queryKey: allPropertyAddressesQueryKey(selectedClientIdNum, undefined),
+            queryFn: () =>
+              clientService.getAllPropertyAddresses(selectedClientIdNum, undefined),
           });
-          const raw = created as { id?: number; data?: { id?: number } };
-          let id = raw?.data?.id ?? raw?.id;
-          if (id == null) {
-            const cached = queryClient.getQueryData<
-              InfiniteData<PropertyAddressesListResponse>
-            >([
-              "property-addresses",
-              "infinite",
-              selectedClientIdNum,
-              undefined,
-            ]);
-            const flat = cached?.pages.flatMap((p) => p.data ?? []) ?? [];
-            const last = flat[flat.length - 1];
-            if (last) id = last.id;
+          let idNum = extractCreatedPropertyAddressId(created);
+          if (idNum == null && fresh.addresses?.length) {
+            idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
           }
-          const displayText =
+          let displayText: string | null =
             data.short_address ||
             (data.city && data.province
               ? `${data.city}, ${data.province}`
               : "") ||
             data.title ||
             null;
-          if (id != null) {
-            setValue("property_id", String(id));
+          if (idNum != null) {
+            const match = fresh.addresses?.find((a) => a.id === idNum);
+            if (match?.title) displayText = match.title;
+            setValue("property_id", String(idNum), {
+              shouldDirty: true,
+              shouldTouch: true,
+            });
             setSelectedPropertyText(displayText);
+            setPropertySelectResetKey((k) => k + 1);
           }
           setIsAddPropertyModalOpen(false);
         },
@@ -1205,6 +1231,7 @@ export function AddRequestForm() {
             }}
             selectedClientIdNum={selectedClientIdNum ?? null}
             registeredAt={registeredAt}
+            propertySelectResetKey={propertySelectResetKey}
           />
 
           <OverviewSection

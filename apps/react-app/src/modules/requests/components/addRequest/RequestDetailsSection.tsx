@@ -30,6 +30,8 @@ export interface RequestDetailsSectionProps {
   onEditClient: () => void;
   selectedClientIdNum: number | null;
   registeredAt: string;
+  /** Bump after adding a property so the property select remounts with the new value/label. */
+  propertySelectResetKey: number;
 }
 
 export function RequestDetailsSection({
@@ -56,6 +58,7 @@ export function RequestDetailsSection({
   onEditClient,
   selectedClientIdNum,
   registeredAt,
+  propertySelectResetKey,
 }: RequestDetailsSectionProps) {
   const { formatMessage } = useIntl();
   const hasClientAndProperty = Boolean(clientId && propertyId);
@@ -215,6 +218,7 @@ export function RequestDetailsSection({
                     }}
                     render={({ field }) => (
                       <SearchableSelect
+                        key={`request-property-${propertySelectResetKey}`}
                         id="request-property"
                         label={formatMessage({ id: "addRequest.selectProperty" })}
                         placeholder={formatMessage({ id: "addRequest.propertyList" })}
@@ -238,9 +242,8 @@ export function RequestDetailsSection({
                         }}
                         error={!!errors.property_id}
                         getSelectedText={(value) =>
-                          value === propertyId && selectedPropertyText
-                            ? selectedPropertyText
-                            : undefined
+                          propertyOptions.find((o) => o.value === value)?.text ??
+                          (value && selectedPropertyText ? selectedPropertyText : undefined)
                         }
                       />
                     )}

@@ -1,11 +1,16 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
+import { toast } from "react-toastify";
 import { Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { useAddClient, useGetLeadSources } from "@/services/client-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import type { LeadSourceApi } from "@/services/types";
+import {
+  getBackendErrorMessage,
+  setFormErrorsFromBackend,
+} from "@/utils/form-errors";
 import {
   DEFAULT_COMMUNICATION_SETTINGS,
   type ClientFormData,
@@ -13,7 +18,7 @@ import {
 import { buildAddDto } from "@/modules/clients/components/clientForm/utils/form";
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
-export interface AddClientModalFormData extends ClientFormData {}
+export type AddClientModalFormData = ClientFormData;
 
 const DEFAULT_CLIENT_VALUES: ClientFormData = {
   title: 0,
@@ -66,11 +71,37 @@ export function AddClientModal({
     },
   });
 
-  const {
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = methods;
+  const { handleSubmit, reset, setError } = methods;
+
+  const handleApiFieldErrors = (error: unknown) => {
+    const applied = setFormErrorsFromBackend<AddClientModalFormData>({
+      error,
+      setError,
+      skipUnmappedFields: true,
+      fieldMap: {
+        title: "title",
+        first_name: "first_name",
+        last_name: "last_name",
+        company_name: "company_name",
+        email: "email",
+        phone_country_code: "phone_country_code",
+        phone_national_number: "phone_national_number",
+        lead_source_id: "lead_source_id",
+        is_company: "is_company",
+      },
+    });
+    if (!applied) {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
+    }
+    setTimeout(() => {
+      document
+        .querySelector(
+          ".syncfusion-input-has-error, .syncfusion-select-has-error, .contact-preview-error, .address-preview-error",
+        )
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -82,7 +113,6 @@ export function AddClientModal({
   }, [isOpen, reset]);
 
   const onSubmit = handleSubmit((data: AddClientModalFormData) => {
-    if (!hasStore) return;
     const clientFormData: ClientFormData = {
       title: data.title,
       first_name: data.first_name,
@@ -129,6 +159,7 @@ export function AddClientModal({
             propertyDisplayText,
           });
         },
+        onError: handleApiFieldErrors,
       },
     );
   });
