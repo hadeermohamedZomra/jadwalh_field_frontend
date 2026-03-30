@@ -17,6 +17,7 @@ import type {
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,
+  UpdateLeadSourceDto,
   Contact,
   ProfileDataApi,
   PropertyAddressDetailApi,
@@ -148,6 +149,20 @@ export const clientService = {
     const { data } = await instance.post<
       { data: LeadSourceApi } | LeadSourceApi
     >(leadSourcesUrl(), dto);
+    return (data as any)?.data ?? data;
+  },
+
+  async getLeadSource(id: number) {
+    const { data } = await instance.get<
+      { data: LeadSourceApi } | LeadSourceApi
+    >(`${leadSourcesUrl()}/${id}`);
+    return (data as any)?.data ?? data;
+  },
+
+  async updateLeadSource(id: number, dto: UpdateLeadSourceDto) {
+    const { data } = await instance.put<
+      { data: LeadSourceApi } | LeadSourceApi
+    >(`${leadSourcesUrl()}/${id}`, dto);
     return (data as any)?.data ?? data;
   },
 
@@ -604,16 +619,58 @@ export function useCreateLeadSource(
   });
 }
 
+export function useGetLeadSource(id: number | null, enabled = true) {
+  return useQuery({
+    queryKey: ["client-lead-source", id],
+    queryFn: () => clientService.getLeadSource(id!),
+    enabled: !!id && enabled && !!getAuthTenant(),
+  });
+}
+
+export function useUpdateLeadSource(
+  onSuccess?: (source: LeadSourceApi) => void,
+  onError?: (error: any) => void,
+) {
+  const queryClient = useQueryClient();
+  const { formatMessage } = useIntl();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      dto,
+    }: {
+      id: number;
+      dto: UpdateLeadSourceDto;
+    }) => clientService.updateLeadSource(id, dto),
+    onSuccess: (source) => {
+      queryClient.invalidateQueries({ queryKey: ["client-lead-sources"] });
+      queryClient.invalidateQueries({
+        queryKey: ["client-lead-source", source.id],
+      });
+      toast.success(
+        formatMessage({ id: "addClient.leadSourceUpdatedSuccess" }),
+      );
+      onSuccess?.(source);
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
 export function useDeleteLeadSource(
   onSuccess?: () => void,
   onError?: (error: any) => void,
 ) {
   const queryClient = useQueryClient();
+  const { formatMessage } = useIntl();
 
   return useMutation({
     mutationFn: (id: number) => clientService.deleteLeadSource(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       queryClient.invalidateQueries({ queryKey: ["client-lead-sources"] });
+      queryClient.removeQueries({ queryKey: ["client-lead-source", id] });
+      toast.success(
+        formatMessage({ id: "addClient.leadSourceDeletedSuccess" }),
+      );
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

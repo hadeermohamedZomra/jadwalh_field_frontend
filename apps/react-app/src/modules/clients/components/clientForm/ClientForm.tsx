@@ -37,7 +37,8 @@ import { AdditionalContactsSection } from "./sections/AdditionalContactsSection"
 import { PropertyAddressesSection } from "./sections/PropertyAddressesSection";
 import { CommunicationSettingsPopup } from "./popups/CommunicationSettingsPopup";
 import { CreateLeadSourcePopup } from "./popups/CreateLeadSourcePopup";
-import { buildAddDto, buildEditDto } from "./utils/form";
+import { EditCustomLeadSourcesModal } from "./popups/EditCustomLeadSourcesModal";
+import { buildAddDto, buildEditDto, getCustomLeadSources } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import "./clientForm.css";
@@ -219,6 +220,10 @@ export function ClientForm() {
   const hasAddressesDestroy = useHasPermission("clients.addresses.destroy");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
   const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
+  const hasLeadSourceUpdate = useHasPermission("clients.lead_source.update");
+  const hasLeadSourceDestroy = useHasPermission("clients.lead_source.destroy");
+  const canManageCustomLeadSources =
+    hasLeadSourceUpdate || hasLeadSourceDestroy;
 
   const { data: clientData, isLoading: isClientLoading } = useGetClient(
     isEditMode ? parsedClientId : null,
@@ -244,6 +249,8 @@ export function ClientForm() {
   const [contacts, setContacts] = useState<ClientContact[]>([]);
   const [addresses, setAddresses] = useState<PropertyAddress[]>([]);
   const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false);
+  const [isEditCustomLeadSourcesOpen, setIsEditCustomLeadSourcesOpen] =
+    useState(false);
   const [isCommunicationSettingsOpen, setIsCommunicationSettingsOpen] =
     useState(false);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget>(null);
@@ -281,6 +288,12 @@ export function ClientForm() {
   } = methods;
 
   const communicationSettings = watch("communication_settings");
+  const selectedLeadSourceId = watch("lead_source_id");
+
+  const customLeadSources = useMemo(
+    () => getCustomLeadSources(leadSources),
+    [leadSources],
+  );
 
   useEffect(() => {
     if (!clientData || isFormHydrated) return;
@@ -552,6 +565,11 @@ export function ClientForm() {
                         ? () => setIsCreateLeadSourceOpen(true)
                         : undefined
                     }
+                    onOpenEditCustomLeadSources={
+                      canManageCustomLeadSources
+                        ? () => setIsEditCustomLeadSourcesOpen(true)
+                        : undefined
+                    }
                     showLeadSource={hasLeadSourceIndex}
                   />
                   {(hasContactsStore ||
@@ -631,6 +649,20 @@ export function ClientForm() {
             return [...prev, source];
           });
           setValue("lead_source_id", String(source.id), { shouldDirty: true });
+        }}
+      />
+
+      <EditCustomLeadSourcesModal
+        isOpen={isEditCustomLeadSourcesOpen}
+        onClose={() => setIsEditCustomLeadSourcesOpen(false)}
+        customSources={customLeadSources}
+        selectedLeadSourceId={selectedLeadSourceId}
+        canUpdate={hasLeadSourceUpdate}
+        canDestroy={hasLeadSourceDestroy}
+        onDeletedSelectedSource={(id) => {
+          if (selectedLeadSourceId === String(id)) {
+            setValue("lead_source_id", "", { shouldDirty: true });
+          }
         }}
       />
 
