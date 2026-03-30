@@ -7,6 +7,7 @@ export interface DuplicateClientCard {
   first_name: string;
   last_name: string;
   email?: string;
+  company_name?: string;
   phone_country_code?: string;
   phone_national_number?: string;
   /** Prefer `status_key`; some responses use `statusKey` or send the key as a string. */
@@ -109,11 +110,11 @@ export function ClientValidationPopup({
                     </div>
 
                     <div className="text-xs text-[#6B7280] truncate">
-                      {client.email &&
+                      {client.company_name &&
                       client.phone_country_code &&
                       client.phone_national_number
-                        ? `${client.email} - ${client.phone_country_code}${client.phone_national_number}`
-                        : client.email ||
+                        ? `${client.company_name} - ${client.phone_country_code}${client.phone_national_number}`
+                        : client.company_name ||
                           `${client.phone_country_code}${client.phone_national_number}`}
                     </div>
                   </div>
