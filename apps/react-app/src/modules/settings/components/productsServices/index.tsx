@@ -9,7 +9,6 @@ import {
   Page,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import {
   FiMoreHorizontal,
   FiPlus,
@@ -17,6 +16,7 @@ import {
 import {
   SyncfusionButton,
   SyncfusionInput,
+  SyncfusionSwitch,
   DropdownMenu,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
@@ -423,7 +423,7 @@ export default function ProductsServicesTab() {
             </p>
           </div>
           <span className="inline-flex shrink-0 items-center pt-0.5">
-            <SwitchComponent
+            <SyncfusionSwitch
               checked={isCostsEnabled}
               disabled={updateSettingsMutation.isPending}
               change={() => {

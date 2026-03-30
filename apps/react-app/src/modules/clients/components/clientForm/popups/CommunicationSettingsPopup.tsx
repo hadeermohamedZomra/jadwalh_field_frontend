@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
 import { toast } from 'react-toastify'
-import { SwitchComponent } from '@syncfusion/ej2-react-buttons'
-import { Modal } from '@jadwalh-field/ui'
+import { Modal, SyncfusionSwitch } from '@jadwalh-field/ui'
 import type { CommunicationSettings } from '../../../types'
 
 interface CommunicationSettingsPopupProps {
@@ -92,7 +91,7 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.outstandingQuoteFollowups' })}
             </span>
             <span className="inline-flex shrink-0 items-center">
-              <SwitchComponent
+              <SyncfusionSwitch
                 checked={localSettings.outstanding_quote_follow_ups}
                 change={() => toggleSetting('outstanding_quote_follow_ups')}
               />
@@ -104,7 +103,7 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.overdueInvoiceFollowups' })}
             </span>
             <span className="inline-flex shrink-0 items-center">
-              <SwitchComponent
+              <SyncfusionSwitch
                 checked={localSettings.overdue_invoice_follow_ups}
                 change={() => toggleSetting('overdue_invoice_follow_ups')}
               />
@@ -132,7 +131,7 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.upcomingAssessmentOrVisitReminders' })}
             </span>
             <span className="inline-flex shrink-0 items-center">
-              <SwitchComponent
+              <SyncfusionSwitch
                 checked={localSettings.upcoming_assessment_or_visit_reminders}
                 change={() => toggleSetting('upcoming_assessment_or_visit_reminders')}
               />
@@ -144,7 +143,7 @@ export function CommunicationSettingsPopup({
               {formatMessage({ id: 'addClient.jobClosureFollowups' })}
             </span>
             <span className="inline-flex shrink-0 items-center">
-              <SwitchComponent
+              <SyncfusionSwitch
                 checked={localSettings.job_closure_follow_ups}
                 change={() => toggleSetting('job_closure_follow_ups')}
               />

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
-import { Modal } from "@jadwalh-field/ui";
+import { Modal, SyncfusionSwitch } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import type { MemberSchedule, DaySchedule } from "../../types";
 import { DAY_KEYS, getDayLabels } from "../../constants";
@@ -130,7 +129,7 @@ export function EditScheduleModal({
                             className="flex flex-row items-center justify-between w-full min-h-[64px]"
                         >
                             <div className="flex touch-manipulation items-center gap-4">
-                                <SwitchComponent
+                                <SyncfusionSwitch
                                     id={`schedule-switch-${dayKey}`}
                                     change={() => toggleDayOpen(dayKey)}
                                     checked={day.is_open === 1}

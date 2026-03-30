@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import {
   Modal,
   SyncfusionInput,
   SyncfusionSelect,
+  SyncfusionSwitch,
   SyncfusionCheckbox,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
@@ -611,7 +611,7 @@ export function AddProductServiceModal({
                           name="is_online_booking_enabled"
                           control={control}
                           render={({ field }) => (
-                              <SwitchComponent
+                              <SyncfusionSwitch
                                   id="ps-online-booking"
                                   checked={field.value}
                                   change={() => field.onChange(!field.value)}

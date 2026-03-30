@@ -32,6 +32,8 @@ export type {
 export type { ChipRadioOption, SyncfusionChipRadioProps } from './SyncfusionChipRadio'
 export type { SyncfusionPillRadioProps } from './SyncfusionPillRadio'
 export type { SyncfusionCheckboxProps } from './SyncfusionCheckbox'
+export { SyncfusionSwitch } from './SyncfusionSwitch'
+export type { SyncfusionSwitchProps } from './SyncfusionSwitch'
 export type { SyncfusionDatePickerProps } from './SyncfusionDatePicker'
 export type { SyncfusionTimePickerProps } from './SyncfusionTimePicker'
 export type { SyncfusionPillCheckboxProps } from './SyncfusionPillCheckbox'

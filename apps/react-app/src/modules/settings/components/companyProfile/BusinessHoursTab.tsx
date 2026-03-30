@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useIntl } from 'react-intl'
-import { ButtonComponent, SwitchComponent } from '@syncfusion/ej2-react-buttons'
-import { Modal, FieldErrorMessage, SyncfusionTimePicker } from '@jadwalh-field/ui'
+import { ButtonComponent } from '@syncfusion/ej2-react-buttons'
+import { Modal, FieldErrorMessage, SyncfusionTimePicker, SyncfusionSwitch } from '@jadwalh-field/ui'
 import { BusinessHoursTabSkeleton } from './BusinessHoursTabSekelton'
 import { toast } from 'react-toastify'
 import type { BusinessHours, DaySchedule } from '../../types'
@@ -264,7 +264,7 @@ export function BusinessHoursTab() {
                   <div key={dayKey} className="flex flex-col gap-1">
                     <div className="flex flex-col md:flex-row  items-start md:items-center gap-4 ">
                       <div className="flex touch-manipulation items-start md:items-center gap-4  w-[152px] min-w-[152px] max-w-[152px]">
-                        <SwitchComponent
+                        <SyncfusionSwitch
                           id={`switch-${dayKey}`}
                           change={() => toggleDayOpen(dayKey)}
                           checked={day.is_open === 1}

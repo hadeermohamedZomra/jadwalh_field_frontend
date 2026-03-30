@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import {
   Modal,
   SyncfusionInput,
   SyncfusionSelect,
+  SyncfusionSwitch,
   FieldErrorMessage,
   PhoneInput,
   mapCountriesToPhoneOptions,
@@ -464,7 +464,7 @@ export function AddContactModal({
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
-                        <SwitchComponent
+                        <SyncfusionSwitch
                           cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
@@ -484,7 +484,7 @@ export function AddContactModal({
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
-                        <SwitchComponent
+                        <SyncfusionSwitch
                           cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
@@ -521,7 +521,7 @@ export function AddContactModal({
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
-                        <SwitchComponent
+                        <SyncfusionSwitch
                           cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
@@ -541,7 +541,7 @@ export function AddContactModal({
                         })}
                       </span>
                       <span className="inline-flex shrink-0 items-center">
-                        <SwitchComponent
+                        <SyncfusionSwitch
                           cssClass="e-small add-contact-switch"
                           checked={field.value}
                           change={() => field.onChange(!field.value)}
