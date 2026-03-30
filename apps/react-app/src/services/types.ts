@@ -694,6 +694,8 @@ export interface EditClientDto extends AddClientDto {
 export interface LeadSourceApi {
   id: number;
   name: string;
+  /** When true or 1, user-defined; used instead of positional "first N built-in" heuristics. */
+  is_custom?: boolean | number | null;
 }
 
 export interface CreateLeadSourceDto {
