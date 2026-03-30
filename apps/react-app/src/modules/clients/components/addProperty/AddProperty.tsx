@@ -50,6 +50,7 @@ export function AddPropertyModal({
 
 
   const handleSave = handleSubmit((data) => {
+    clearErrors();
     onSave(data as PropertyAddress);
   });
 

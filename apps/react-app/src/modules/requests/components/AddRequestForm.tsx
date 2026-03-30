@@ -652,7 +652,7 @@ export function AddRequestForm() {
               !url.startsWith("blob:"),
           );
         const row: {
-          id?: number | string;
+          id?: number;
           content: string;
           details: string;
           attachments?: string[];
@@ -1252,8 +1252,15 @@ export function AddRequestForm() {
             }
             setValue={setValue}
             clearErrors={clearErrors}
-            onOpenAddClientModal={() => setIsAddClientModalOpen(true)}
-            onOpenAddPropertyModal={() => setIsAddPropertyModalOpen(true)}
+            onOpenAddClientModal={() => {
+              setIsAddClientModalOpen(true);
+              clearErrors("client_id");
+              clearErrors("property_id");
+            }}
+            onOpenAddPropertyModal={() => {
+              setIsAddPropertyModalOpen(true);
+              clearErrors("property_id");
+            }}
             onViewClientProfile={(id) => navigate(`/clients/${id}`)}
             onEditClient={() => {
               if (clientId) navigate(`/clients/${clientId}/edit`);

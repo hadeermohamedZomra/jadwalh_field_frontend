@@ -196,8 +196,17 @@ export function ScheduleFields({
                       new Date().toISOString().split("T")[0],
                     );
                   } else {
+                    setValue("schedule_anytime", true);
                     setValue("start_date", "");
                     setValue("end_date", "");
+                    setValue("start_time", "");
+                    setValue("end_time", "");
+                    clearErrors([
+                      "start_date",
+                      "end_date",
+                      "start_time",
+                      "end_time",
+                    ]);
                   }
                 }}
                 label={formatMessage({ id: "addRequest.scheduleLater" })}
@@ -259,7 +268,7 @@ export function ScheduleFields({
                   placeholder={formatMessage({ id: "addRequest.endTime" })}
                   value={field.value}
                   change={(value) => onEndTimeChange(field, value)}
-                  disabled={scheduleAnytime  || scheduleLater}
+                  disabled={scheduleAnytime || scheduleLater}
                   error={!!errors.end_time}
                 />
               )}
