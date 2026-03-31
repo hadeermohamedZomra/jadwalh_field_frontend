@@ -21,8 +21,8 @@ import {
   getBrowserRegion,
   getBrowserTimezone,
 } from "@jadwalh-field/utils";
-import { SyncfusionButton, Modal } from "@jadwalh-field/ui";
-import { useNavigate, useBlocker } from "react-router-dom";
+import { Modal } from "@jadwalh-field/ui";
+import { useBlocker } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { getPermissions } from "@/store/profile.slice";
 
@@ -30,7 +30,6 @@ type CompanyProfileFormData = CompanyFormData;
 
 export default function CompanyProfile() {
   const { formatMessage } = useIntl();
-  const navigate = useNavigate();
   const [errors] = useState<FormErrors>({});
   const [shortAddressValid, setShortAddressValid] = useState<boolean | null>(
     null,
@@ -124,15 +123,15 @@ export default function CompanyProfile() {
     if (currentTimezone != null && String(currentTimezone).trim() !== "")
       return;
     const browserTz = getBrowserTimezone();
-    const existsInList = timezonesList && timezonesList?.some((tz) => tz.code === browserTz);
+    const existsInList =
+      timezonesList && timezonesList?.some((tz) => tz.code === browserTz);
     if (existsInList) {
       setValue("timezone", browserTz);
     }
   }, [timezonesList, hasSavedTimezone, setValue, watch]);
 
-  const { mutateAsync: saveCompanyDetails, isPending: isSavingCompanyDetails } =
-    useSetCompanyDetails(
-      (error: unknown) => {
+  const { mutateAsync: saveCompanyDetails } =
+    useSetCompanyDetails((error: unknown) => {
       const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
         error,
         setError,
@@ -295,8 +294,8 @@ export default function CompanyProfile() {
           onSubmit={handleSubmit(submitHandler, scrollToFirstError)}
           autoComplete="off"
         >
-          <div className="flex gap-5 flex-col">
-            <div className="flex gap-5 flex-col p-1">
+          <div className="flex gap-5 flex-col mb-4">
+            <div className="flex gap-5 flex-col p-0.5">
               <CompanyDetailsTab
                 formErrors={errors}
                 shortAddressValid={shortAddressValid}
@@ -305,28 +304,6 @@ export default function CompanyProfile() {
               <RegionalDetails formErrors={errors} />
             </div>
             <BusinessHoursTab />
-            <div className="flex justify-between mb-4">
-              {Array.isArray(permissions) &&
-                permissions.includes("settings.update") && (
-                  <SyncfusionButton
-                    type="submit"
-                    variant="primary"
-                    disabled={isSavingCompanyDetails}
-                  >
-                    {isSavingCompanyDetails
-                      ? formatMessage({ id: "loading" })
-                      : formatMessage({ id: "settings.saveChanges" })}
-                  </SyncfusionButton>
-                )}
-              <SyncfusionButton
-                type="button"
-                variant="outline"
-                onClick={() => navigate("/home")}
-                disabled={isSavingCompanyDetails}
-              >
-                {formatMessage({ id: "settings.cancel" })}
-              </SyncfusionButton>
-            </div>
           </div>
         </form>
       </FormProvider>

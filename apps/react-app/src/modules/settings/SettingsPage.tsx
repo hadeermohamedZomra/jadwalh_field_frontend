@@ -285,7 +285,7 @@ export default function SettingsPage() {
                 />
               </div>
             )}
-            <div className={`${isMobile ? "w-full" : ""} overflow-y-auto thin-scrollbar max-h-[calc(100vh-150px)]`}>
+            <div className={`${isMobile ? "w-full" : ""} p-0.5 pt-0 overflow-y-auto thin-scrollbar max-h-[calc(100vh-150px)]`}>
               {renderActiveTab()}
             </div>
           </div>
