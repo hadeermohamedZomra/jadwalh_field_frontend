@@ -1,35 +1,12 @@
 import type { ReactNode } from 'react'
-import { FiMapPin, FiMail } from 'react-icons/fi'
+import { FiCalendar, FiMapPin, FiMail } from 'react-icons/fi'
 import { StatusBadge } from './StatusBadge'
 import type { StatusBadgeStatus } from './StatusBadge'
 
-/** Parse date: supports DD/MM/YYYY and ISO strings */
-function parseDate(dateStr: string): Date | null {
-  const s = String(dateStr).trim()
-  if (!s) return null
-  const dmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s)
-  if (dmy) {
-    const [, day, month, year] = dmy
-    const d = new Date(Number(year), Number(month) - 1, Number(day))
-    return Number.isNaN(d.getTime()) ? null : d
-  }
-  const d = new Date(s)
-  return Number.isNaN(d.getTime()) ? null : d
-}
-
-function formatLastActiveDate(dateStr: string): string {
-  if (dateStr == null || String(dateStr).trim() === '') return '—'
-  try {
-    const d = parseDate(dateStr)
-    if (!d) return '—'
-    return d.toLocaleDateString('en-US', {
-      month: '2-digit',
-      day: '2-digit',
-      year: 'numeric',
-    })
-  } catch {
-    return '—'
-  }
+/** Show API date/time strings as returned (no locale formatting). */
+function rawLastActiveOrDash(dateStr: string): string {
+  const s = String(dateStr ?? '').trim()
+  return s === '' ? '—' : s
 }
 
 /** Shared props for both variants */
@@ -49,7 +26,7 @@ export interface ListingItemCardClientProps extends ListingItemCardBase {
   name: string
   subtitle?: string
   addressLabel: string
-  /** Optional actions (e.g. three-dots dropdown) rendered in header row after "Last active at". Clicks are stopped from propagating to card. */
+  /** Optional actions (e.g. three-dots dropdown) in the header row. Clicks are stopped from propagating to card. */
   actions?: ReactNode
 }
 
@@ -67,7 +44,7 @@ export interface ListingItemCardRequestProps extends ListingItemCardBase {
   clientEmail?: string
   /** Label for "Requested" (i18n) */
   requestedLabel?: string
-  /** Formatted request date (e.g. "Mar 9, 2026") */
+  /** Request created_at from API, shown as-is (e.g. same string as backend) */
   requestedDate?: string
   /** Relative time (e.g. "1 min ago") - shown in header when provided */
   relativeTime?: string
@@ -90,7 +67,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
     className = '',
   } = props
 
-  const formattedDate = formatLastActiveDate(lastActiveAt)
+  const lastActiveDisplay = rawLastActiveOrDash(lastActiveAt)
 
   return (
     <article
@@ -117,22 +94,32 @@ export function ListingItemCard(props: ListingItemCardProps) {
           />
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-1 justify-end">
-          <span
-            className="truncate min-w-0"
-            style={{
-              fontSize: 12,
-              lineHeight: '18px',
-              letterSpacing: 0,
-              color: '#6B7280',
-              marginTop: '2px',
-            }}
-          >
-            {variant === 'request' && (props as ListingItemCardRequestProps).requestedDate != null
-              ? (props as ListingItemCardRequestProps).requestedLabel != null
-                ? `${(props as ListingItemCardRequestProps).requestedLabel} ${(props as ListingItemCardRequestProps).requestedDate}`
-                : (props as ListingItemCardRequestProps).requestedDate
-              : `${lastActiveLabel} ${formattedDate}`}
-          </span>
+          {variant === 'request' && (
+            <span
+              className="truncate min-w-0"
+              style={{
+                fontSize: 12,
+                lineHeight: '18px',
+                letterSpacing: 0,
+                color: '#6B7280',
+                marginTop: '2px',
+              }}
+            >
+              {(() => {
+                const req = props as ListingItemCardRequestProps
+                const requestedRaw =
+                  req.requestedDate != null
+                    ? rawLastActiveOrDash(req.requestedDate)
+                    : null
+                if (requestedRaw != null) {
+                  return req.requestedLabel != null
+                    ? `${req.requestedLabel} ${requestedRaw}`
+                    : requestedRaw
+                }
+                return `${lastActiveLabel} ${lastActiveDisplay}`
+              })()}
+            </span>
+          )}
           {variant === 'client' && (props as ListingItemCardClientProps).actions != null && (
             <div
               className="shrink-0 flex items-center"
@@ -164,13 +151,21 @@ export function ListingItemCard(props: ListingItemCardProps) {
               <p className="text-xs text-gray-500 truncate">{props.subtitle}</p>
             )}
           </div>
-          <div className="flex items-center gap-4 mt-auto">
+          <div className="flex items-center gap-4 mt-auto min-w-0 flex-wrap">
             <span
-              className="flex items-center gap-1.5"
+              className="flex min-w-0 items-center gap-1.5"
+              style={{ color: '#6B7280', fontSize: 12 }}
+              aria-label={`${lastActiveLabel} ${lastActiveDisplay}`}
+            >
+              <FiCalendar className="shrink-0 mb-[2px]" size={12} aria-hidden />
+              <span className="truncate">{lastActiveDisplay}</span>
+            </span>
+            <span
+              className="flex min-w-0 items-center gap-1.5"
               style={{ color: '#6B7280', fontSize: 12 }}
             >
               <FiMapPin className="shrink-0 mb-[2px]" size={12} aria-hidden />
-              {props.addressLabel}
+              <span className="truncate">{props.addressLabel}</span>
             </span>
           </div>
         </>

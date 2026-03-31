@@ -439,7 +439,13 @@ export interface ClientListItemApi {
   last_name: string;
   company_name: string | null;
   number_of_addresses: number;
-  created_at: string;
+  /** Displayed as "last activity"; backend may send snake_case or camelCase */
+  created_at?: string | null;
+  createdAt?: string | null;
+  last_active_at?: string | null;
+  lastActiveAt?: string | null;
+  updated_at?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface ClientsListMeta {

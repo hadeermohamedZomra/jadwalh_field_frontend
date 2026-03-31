@@ -109,6 +109,23 @@ export function mapApiPropertyToUi(api: PropertyAddressApi): PropertyDetail {
   };
 }
 
+/** List rows may use snake_case, camelCase, or dedicated "last activity" keys depending on API version. */
+function lastActiveFromListItem(item: ClientListItemApi): string {
+  const row = item as ClientListItemApi & Record<string, unknown>;
+  const candidates = [
+    row.created_at,
+    row.createdAt,
+    row.last_active_at,
+    row.lastActiveAt,
+    row.updated_at,
+    row.updatedAt,
+  ];
+  for (const c of candidates) {
+    if (c != null && String(c).trim() !== "") return String(c).trim();
+  }
+  return "";
+}
+
 export function mapClientListItemToClient(item: ClientListItemApi): Client {
   const name = [item.first_name, item.last_name].filter(Boolean).join(" ") || "—";
   return {
@@ -118,7 +135,7 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
     status: clientBadgeStatus(item.status_key, item.status_value),
     statusKey: item.status_key,
     statusLabel: item.status_value?.trim() || "—",
-    lastActiveAt: item.created_at ?? '',
+    lastActiveAt: lastActiveFromListItem(item),
     addressCount: item.number_of_addresses,
   };
 }
