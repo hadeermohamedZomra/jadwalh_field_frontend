@@ -137,6 +137,8 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
     statusLabel: item.status_value?.trim() || "—",
     lastActiveAt: lastActiveFromListItem(item),
     addressCount: item.number_of_addresses,
+    title_value: item.title_value ?? '',
+    title_key: item.title_key ?? undefined,
   };
 }
 
@@ -157,6 +159,8 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     company: api.company_name ?? '',
     tags: (api.tags ?? []).map((label, i) => ({ id: String(i), label })),
     created_at: api.created_at ?? '',
+    title_value: api.title_value ?? '',
+    title_key: api.title_key ?? 0,
   };
 }
 

@@ -391,7 +391,7 @@ export function ClientsPage() {
                     lastActiveLabel={intl.formatMessage({
                       id: "clients.lastActiveAt",
                     })}
-                    name={client.name}
+                    name={`${client.title_key !== 0 ? `${client.title_value}` : ""} ${client.name}`}
                     subtitle={client.subtitle}
                     addressLabel={
                       client.addressCount === 1

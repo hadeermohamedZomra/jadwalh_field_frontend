@@ -446,6 +446,8 @@ export interface ClientListItemApi {
   lastActiveAt?: string | null;
   updated_at?: string | null;
   updatedAt?: string | null;
+  title_key?: number;
+  title_value?: string;
 }
 
 export interface ClientsListMeta {
@@ -618,6 +620,8 @@ export interface ClientViewApi {
   contacts: ClientViewContactApi[];
   notes: NoteApi[];
   created_at: string;
+  title_key?: number;
+  title_value?: string;
 }
 
 export interface ClientDetailApi {
