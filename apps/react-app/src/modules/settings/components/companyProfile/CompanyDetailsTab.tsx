@@ -26,7 +26,6 @@ interface CompanyDetailsTabProps {
 type CompanyProfileFormData = CompanyFormData;
 
 export function CompanyDetailsTab({
-  formErrors: _formErrors,
   shortAddressValid = null,
   onShortAddressValidChange,
 }: CompanyDetailsTabProps) {

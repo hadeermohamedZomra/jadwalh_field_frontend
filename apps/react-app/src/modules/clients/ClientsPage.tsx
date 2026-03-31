@@ -12,6 +12,7 @@ import {
   useGetClientsInfinite,
   useDeleteClient,
   useArchiveClient,
+  useUnarchiveClient,
 } from "@/services/client-service";
 import { getEnumsData } from "@/store/enums.slice";
 import {
@@ -262,6 +263,8 @@ export function ClientsPage() {
     setArchiveConfirmClientId(null),
   );
 
+  const unarchiveClientMutation = useUnarchiveClient();
+
   const handleEditClient = (client: Client) => {
     navigate(`/clients/${client.id}/edit`);
   };
@@ -464,7 +467,9 @@ export function ClientsPage() {
                                   className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
                                   onClick={() => {
                                     close();
-                                    setArchiveConfirmClientId(client.id);
+                                    unarchiveClientMutation.mutate(
+                                      Number(client.id),
+                                    );
                                   }}
                                 >
                                   {intl.formatMessage({

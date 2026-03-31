@@ -23,6 +23,7 @@ import {
   useGetContact,
   useDeleteClient,
   useArchiveClient,
+  useUnarchiveClient,
   useGetProfileData,
 } from "@/services/client-service";
 import type { Contact as ContactPayload } from "@/services/types";
@@ -107,6 +108,9 @@ export function ClientDetailsPage() {
   });
   const archiveClientMutation = useArchiveClient(() => {
     setShowArchiveConfirm(false);
+    navigate("/clients");
+  });
+  const unarchiveClientMutation = useUnarchiveClient(() => {
     navigate("/clients");
   });
 
@@ -235,8 +239,9 @@ export function ClientDetailsPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        setShowDeleteConfirm(true);
-                        close();
+                        if (numericClientId) {
+                          unarchiveClientMutation.mutate(numericClientId);
+                        }
                       }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >

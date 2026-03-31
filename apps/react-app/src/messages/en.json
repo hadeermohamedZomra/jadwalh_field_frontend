@@ -600,6 +600,7 @@
   "client.list.archiveConfirmMessage": "This client will be moved to archived.",
   "client.list.deleteSuccess": "Client deleted successfully",
   "client.list.archiveSuccess": "Client archived successfully",
+  "client.list.unarchiveSuccess": "Client unarchived successfully",
   "client.card.jobsCount": "{count, plural, one {# job} other {# jobs}}",
   "client.details.title": "Client details",
   "client.details.back": "Back to clients",

@@ -699,6 +699,7 @@
   "client.list.archiveConfirmMessage": "سيتم نقل العميل إلى الأرشيف.",
   "client.list.deleteSuccess": "تم حذف العميل بنجاح",
   "client.list.archiveSuccess": "تم أرشفة العميل بنجاح",
+  "client.list.unarchiveSuccess": "تم إلغاء الأرشفة العميل بنجاح",
   "client.card.jobsCount": "{count, plural, one {# أمر عمل} other {# أوامر عمل}}",
   "client.details.title": "تفاصيل العميل",
   "client.details.back": "العودة إلى العملاء",

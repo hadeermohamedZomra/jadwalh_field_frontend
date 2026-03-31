@@ -80,6 +80,8 @@ export function SyncfusionTimePicker({
         change={handleChange}
         showClearButton={false}
         enabled={!disabled}
+        openOnFocus
+        allowEdit={false}
       />
     </div>
   );

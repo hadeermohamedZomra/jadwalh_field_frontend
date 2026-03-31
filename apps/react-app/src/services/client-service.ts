@@ -133,6 +133,11 @@ export const clientService = {
     return data;
   },
 
+  async unarchiveClient(id: number) {
+    const { data } = await instance.post(`${clientsUrl()}/${id}/unarchive`);
+    return data;
+  },
+
   async getLeadSources() {
     try {
       const { data } = await instance.get<
@@ -587,6 +592,25 @@ export function useArchiveClient(
     mutationFn: (id: number) => clientService.archiveClient(id),
     onSuccess: () => {
       toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      onSuccess?.();
+    },
+    onError: (error: any) => onError?.(error),
+  });
+}
+
+
+export function useUnarchiveClient(
+  onSuccess?: () => void,
+  onError?: (error: any) => void,
+) {
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => clientService.unarchiveClient(id),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "client.list.unarchiveSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.();
     },
