@@ -1,12 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
-import { Modal, SyncfusionSwitch } from "@jadwalh-field/ui";
+import { Modal, SyncfusionSwitch, SyncfusionTimePicker } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import type { MemberSchedule, DaySchedule } from "../../types";
 import { DAY_KEYS, getDayLabels } from "../../constants";
 import { useAppSelector } from "@/store/hooks";
-import { dayjs } from "@/utils/date";
 import "./editScheduleModal.css";
 
 interface EditScheduleModalProps {
@@ -29,6 +27,11 @@ export function EditScheduleModal({
         JSON.parse(JSON.stringify(schedule)),
     );
 
+    useEffect(() => {
+        if (isOpen) {
+            setLocalSchedule(JSON.parse(JSON.stringify(schedule)));
+        }
+    }, [isOpen, schedule]);
 
     const updateDay = (
         dayKey: (typeof DAY_KEYS)[number],
@@ -55,13 +58,6 @@ export function EditScheduleModal({
             };
         });
     };
-
-    const timeToDate = (time: string | null) => {
-        if (!time) return undefined;
-        return dayjs(`1970-01-01T${time}`).toDate();
-    };
-
-    const dateToTime = (date: Date) => dayjs(date).format("HH:mm");
 
     const handleSave = () => {
         const hasAtLeastOneDay = DAY_KEYS.some(
@@ -100,7 +96,7 @@ export function EditScheduleModal({
             isOpen={isOpen}
             onClose={onClose}
             title={formatMessage({ id: "addMember.editScheduleTitle" })}
-            maxWidth="564px"
+            maxWidth="548px"
             className="schedule-modal"
             buttons={[
                 {
@@ -120,80 +116,62 @@ export function EditScheduleModal({
                 },
             ]}
         >
-            <div className="flex flex-col gap-4 px-2">
+            <div className="flex flex-col gap-4">
                 {DAY_KEYS.map((dayKey) => {
                     const day = localSchedule[dayKey];
                     return (
-                        <div
-                            key={dayKey}
-                            className="flex flex-row items-center justify-between w-full min-h-[64px]"
-                        >
-                            <div className="flex touch-manipulation items-center gap-4">
-                                <SyncfusionSwitch
-                                    id={`schedule-switch-${dayKey}`}
-                                    change={() => toggleDayOpen(dayKey)}
-                                    checked={day.is_open === 1}
-                                />
-                                <label
-                                    htmlFor={`schedule-switch-${dayKey}`}
-                                    className="text-sm w-[85px] text-[#111827]"
-                                >
-                                    {dayLabels[dayKey] ?? dayKey}
-                                </label>
-                            </div>
-                            <div className="flex gap-[14px] w-[346px]">
-                                <div className="flex flex-col gap-1 w-[166px]">
-                                    <span className="h-[20px] text-sm text-[#111827] text-label font-medium">
-                                        {formatMessage({
-                                            id: "addMember.startTime",
-                                        })}
-                                    </span>
-                                    <div className="relative">
-                                        <TimePickerComponent
-                                            value={timeToDate(day.start)}
-                                            format="HH:mm"
-                                            step={30}
-                                            enabled={day.is_open === 1}
-                                            allowEdit={false}
-                                            showClearButton={false}
+                        <div key={dayKey} className="flex flex-col gap-1">
+                            <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
+                                <div className="flex touch-manipulation items-start md:items-center gap-4 w-[152px] min-w-[152px] max-w-[152px]">
+                                    <SyncfusionSwitch
+                                        id={`schedule-switch-${dayKey}`}
+                                        change={() => toggleDayOpen(dayKey)}
+                                        checked={day.is_open === 1}
+                                    />
+                                    <label
+                                        htmlFor={`schedule-switch-${dayKey}`}
+                                        className="text-sm text-label min-w-0 flex-1"
+                                    >
+                                        {dayLabels[dayKey] ?? dayKey}
+                                    </label>
+                                </div>
+                                <div className="flex items-center gap-4 flex-1 min-w-0 w-full">
+                                    <div className="flex-1 min-w-0">
+                                        <SyncfusionTimePicker
+                                            id={`${dayKey}-start`}
+                                            label={formatMessage({
+                                                id: "addMember.startTime",
+                                            })}
+                                            value={day.start ?? ""}
                                             placeholder={formatMessage({
                                                 id: "addMember.startTime",
                                             })}
-                                            
-                                            change={(e: any) => {
+                                            disabled={day.is_open !== 1}
+                                            step={30}
+                                            change={(value) =>
                                                 updateDay(dayKey, {
-                                                    start: e.value
-                                                        ? dateToTime(e.value)
-                                                        : null,
-                                                });
-                                            }}
-                                            cssClass={`time-picker-schedule ${day.is_open === 1 ? "" : "e-disabled"}`}
+                                                    start: value || null,
+                                                })
+                                            }
                                         />
                                     </div>
-                                </div>
-                                <div className="flex flex-col gap-1 w-[166px]">
-                                    <span className="h-[20px] text-sm text-label font-medium">
-                                        {formatMessage({ id: "addMember.endTime" })}
-                                    </span>
-                                    <div className="relative">
-                                        <TimePickerComponent
-                                            value={timeToDate(day.end)}
-                                            format="HH:mm"
-                                            step={30}
-                                            enabled={day.is_open === 1}
+                                    <div className="flex-1 min-w-0">
+                                        <SyncfusionTimePicker
+                                            id={`${dayKey}-end`}
+                                            label={formatMessage({
+                                                id: "addMember.endTime",
+                                            })}
+                                            value={day.end ?? ""}
                                             placeholder={formatMessage({
                                                 id: "addMember.endTime",
                                             })}
-                                            showClearButton={false}
-                                            allowEdit={false}
-                                            change={(e: any) => {
+                                            disabled={day.is_open !== 1}
+                                            step={30}
+                                            change={(value) =>
                                                 updateDay(dayKey, {
-                                                    end: e.value
-                                                        ? dateToTime(e.value)
-                                                        : null,
-                                                });
-                                            }}
-                                            cssClass={`time-picker-schedule ${day.is_open === 1 ? "" : "e-disabled"}`}
+                                                    end: value || null,
+                                                })
+                                            }
                                         />
                                     </div>
                                 </div>
