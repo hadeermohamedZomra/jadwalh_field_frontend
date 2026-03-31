@@ -81,10 +81,18 @@ export function useSetCompanyDetails(
   onSuccess?: () => void | undefined,
 ) {
   const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CompanyFormData) =>
-      settingsService.setCompanyDetails(data),
+    mutationFn: async (data: CompanyFormData) => {
+      const result = await settingsService.setCompanyDetails(data);
+      // Refetch before resolve so Header (useGetProfileData → setProfile) shows new company name without reload.
+      await Promise.all([
+        queryClient.refetchQueries({ queryKey: ["settings", "company-details"] }),
+        queryClient.refetchQueries({ queryKey: ["profile-data"] }),
+      ]);
+      return result;
+    },
     onSuccess: () => {
       toast.success(formatMessage({ id: "changedSuccessfully" }));
       onSuccess && onSuccess();

@@ -188,7 +188,6 @@ export default function CompanyProfile() {
     await saveCompanyDetails(savedData);
     submittedSuccessfullyRef.current = true;
     reset(data);
-    window.location.reload();
   };
 
   const scrollToFirstError = () => {
