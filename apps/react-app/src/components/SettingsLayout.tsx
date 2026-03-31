@@ -21,7 +21,7 @@ function SettingsLayout() {
 
   return (
     <div
-      className="min-h-screen flex flex-col w-full"
+      className="flex flex-col w-full"
       dir={isRTL ? "rtl" : "ltr"}
     >
       <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />

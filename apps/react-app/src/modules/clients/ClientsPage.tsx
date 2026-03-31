@@ -154,15 +154,26 @@ export function ClientsPage() {
       !Array.isArray(raw) || raw.length === 0
         ? DEFAULT_STATUS_OPTIONS
         : raw
-            .filter((o: { value?: string | number; key?: string | number }) => o != null)
-            .map((o: { value?: string | number; label?: string; key?: string | number; name?: string; id?: string | number }) => {
-              const id = o.key ?? o.value ?? o.id;
-              const label = o.label ?? o.name ?? String(id ?? "");
-              return {
-                value: String(id ?? ""),
-                label: label,
-              };
-            })
+            .filter(
+              (o: { value?: string | number; key?: string | number }) =>
+                o != null,
+            )
+            .map(
+              (o: {
+                value?: string | number;
+                label?: string;
+                key?: string | number;
+                name?: string;
+                id?: string | number;
+              }) => {
+                const id = o.key ?? o.value ?? o.id;
+                const label = o.label ?? o.name ?? String(id ?? "");
+                return {
+                  value: String(id ?? ""),
+                  label: label,
+                };
+              },
+            )
             .filter((o) => o.value !== "");
     const leadAndActiveOption: FilterMultiselectOption = {
       value: LEAD_AND_ACTIVE_VALUE,
@@ -273,42 +284,6 @@ export function ClientsPage() {
     archiveClientMutation.mutate(Number(archiveConfirmClientId));
   };
 
-  if (isPending) {
-    return (
-      <div className="relative flex flex-col gap-6 min-h-0 isolate">
-        <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-          <h1 className="text-2xl font-bold text-gray-900">
-            {intl.formatMessage({ id: "clients.title" })}
-          </h1>
-          {hasStore && (
-            <ButtonComponent
-              onClick={handleNewClient}
-              cssClass="e-primary"
-              style={{
-                backgroundColor: "#060606",
-                color: "white",
-                borderRadius: "8px",
-                padding: "8px 16px",
-                fontSize: "14px",
-                fontWeight: "500",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                outline: "none",
-                border: "none",
-                boxShadow: "none",
-              }}
-            >
-              <FiPlus size={18} />
-              {intl.formatMessage({ id: "clients.newClient" })}
-            </ButtonComponent>
-          )}
-        </div>
-        <ClientsListSkeleton />
-      </div>
-    );
-  }
-
   return (
     <div className="relative flex flex-col gap-6 min-h-0 isolate">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
@@ -342,30 +317,36 @@ export function ClientsPage() {
         )}
       </div>
 
-      {isLoading ? (
+      {isPending ? (
         <ClientsListSkeleton />
       ) : (
         <>
-          <ClientsStatsRow
-            newLeadsCount={stats?.lead ?? 0}
-            newClientsCount={stats?.active ?? 0}
-            totalNewClientsCount={stats?.all ?? 0}
-            onNewLeadsClick={() => updateFilter("status", ["0"])}
-            onNewClientsClick={() => updateFilter("status", ["1"])}
-          />
+          {isLoading ? (
+            <ClientsListSkeleton />
+          ) : (
+            <>
+              <ClientsStatsRow
+                newLeadsCount={stats?.lead ?? 0}
+                newClientsCount={stats?.active ?? 0}
+                totalNewClientsCount={stats?.all ?? 0}
+                onNewLeadsClick={() => updateFilter("status", ["0"])}
+                onNewClientsClick={() => updateFilter("status", ["1"])}
+              />
 
-          <div className="relative">
-            <ClientsFilterToolbar
-              totalCount={totalCount}
-              dateValue={filters.date ?? ""}
-              statusValue={statusValueForDisplay}
-              searchValue={filters.search ?? ""}
-              statusOptions={statusOptions}
-              onDateChange={(value) => updateFilter("date", value)}
-              onStatusChange={handleStatusChange}
-              onSearchChange={(value) => updateFilter("search", value)}
-            />
-          </div>
+              <div className="relative">
+                <ClientsFilterToolbar
+                  totalCount={totalCount}
+                  dateValue={filters.date ?? ""}
+                  statusValue={statusValueForDisplay}
+                  searchValue={filters.search ?? ""}
+                  statusOptions={statusOptions}
+                  onDateChange={(value) => updateFilter("date", value)}
+                  onStatusChange={handleStatusChange}
+                  onSearchChange={(value) => updateFilter("search", value)}
+                />
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -463,7 +444,7 @@ export function ClientsPage() {
                                   })}
                                 </button>
                               )}
-                              {hasArchive && (
+                              {hasArchive && client.statusKey !== 2 && (
                                 <button
                                   type="button"
                                   className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
@@ -474,6 +455,20 @@ export function ClientsPage() {
                                 >
                                   {intl.formatMessage({
                                     id: "client.list.archive",
+                                  })}
+                                </button>
+                              )}
+                              {client.statusKey === 2 && (
+                                <button
+                                  type="button"
+                                  className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
+                                  onClick={() => {
+                                    close();
+                                    setArchiveConfirmClientId(client.id);
+                                  }}
+                                >
+                                  {intl.formatMessage({
+                                    id: "client.list.unarchive",
                                   })}
                                 </button>
                               )}

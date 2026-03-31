@@ -113,11 +113,11 @@ export function AddMemberForm() {
     (opt: { value: string }) => opt.value !== "1",
   ).length;
   const { data: countriesList } = useCountries();
-  const phoneCountryOptions = mapCountriesToPhoneOptions(
-    countriesList ?? [],
-  );
+  const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
+
 
   const isOwner = memberData?.role_key === 1;
+  
   // user_status_enums: Pending=1, Active=2, Deactivated=3, Banned=4
   const isPending = (memberData?.status_key ?? 1) === 1;
   const isInactive = (memberData?.status_key ?? 1) === 3;
@@ -147,6 +147,7 @@ export function AddMemberForm() {
     getValues,
     formState: { errors },
   } = methods;
+
 
   const baselineEstablished = useRef(false);
 
@@ -215,7 +216,6 @@ export function AddMemberForm() {
     }, 80);
     return () => clearTimeout(id);
   }, [isFormHydrated, roleOptionsLength, isEditMode, reset, getValues]);
-
 
   const handleScheduleSave = (newSchedule: MemberSchedule) => {
     setSchedule(newSchedule);
@@ -288,21 +288,21 @@ export function AddMemberForm() {
           saveScheduleAndNavigate(newId, schedule);
         }
         reset({
-            image: null,
-            first_name: "",
-            last_name: "",
-            phone_code: defaultCountryCode,
-            phone_number: "",
-            email: "",
-            street_1: "",
-            city: "",
-            province: "",
-            short_address: "",
-            schedule: DEFAULT_MEMBER_SCHEDULE,
-            permission_level: "2" as PermissionLevel,
-            reassign_invoice_reminders: false,
-            surveys_opt_in: false,
-            invitation_language: "2" as string,
+          image: null,
+          first_name: "",
+          last_name: "",
+          phone_code: defaultCountryCode,
+          phone_number: "",
+          email: "",
+          street_1: "",
+          city: "",
+          province: "",
+          short_address: "",
+          schedule: DEFAULT_MEMBER_SCHEDULE,
+          permission_level: "2" as PermissionLevel,
+          reassign_invoice_reminders: false,
+          surveys_opt_in: false,
+          invitation_language: "2" as string,
         });
         setSchedule(DEFAULT_MEMBER_SCHEDULE);
         setPhotoPreview(null);
@@ -448,73 +448,71 @@ export function AddMemberForm() {
 
                 {/* Full Name */}
                 <div className="flex w-full  gap-1">
-                <div className="flex flex-col gap-1 w-full">
-                  <Controller
-                    name="first_name"
-                    control={control}
-                    rules={{
-                      required: formatMessage({
-                        id: "addClient.validation.firstNameRequired",
-                      }),
-                    }}
-                    render={({ field }) => (
-                      <SyncfusionInput
-                        label={formatMessage({
-                          id: "addClient.firstName",
-                        })}
-                        placeholder={formatMessage({
-                          id: "addClient.firstNamePlaceholder",
-                        })}
-                        value={field.value}
-                        change={syncfusionChangeHandler(field.onChange)}
-                        focus={() => clearErrors("first_name")}
-                        error={!!errors.first_name}
-                      />
-                    )}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="first_name"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
+                  <div className="flex flex-col gap-1 w-full">
+                    <Controller
+                      name="first_name"
+                      control={control}
+                      rules={{
+                        required: formatMessage({
+                          id: "addClient.validation.firstNameRequired",
+                        }),
+                      }}
+                      render={({ field }) => (
+                        <SyncfusionInput
+                          label={formatMessage({
+                            id: "addClient.firstName",
+                          })}
+                          placeholder={formatMessage({
+                            id: "addClient.firstNamePlaceholder",
+                          })}
+                          value={field.value}
+                          change={syncfusionChangeHandler(field.onChange)}
+                          focus={() => clearErrors("first_name")}
+                          error={!!errors.first_name}
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="first_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1 w-full">
+                    <Controller
+                      name="last_name"
+                      control={control}
+                      rules={{
+                        required: formatMessage({
+                          id: "addClient.validation.lastNameRequired",
+                        }),
+                      }}
+                      render={({ field }) => (
+                        <SyncfusionInput
+                          label={formatMessage({
+                            id: "addClient.lastName",
+                          })}
+                          placeholder={formatMessage({
+                            id: "addClient.lastNamePlaceholder",
+                          })}
+                          value={field.value}
+                          change={syncfusionChangeHandler(field.onChange)}
+                          focus={() => clearErrors("last_name")}
+                          error={!!errors.last_name}
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="last_name"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-col gap-1 w-full">
-                  <Controller
-                    name="last_name"
-                    control={control}
-                    rules={{
-                      required: formatMessage({
-                        id: "addClient.validation.lastNameRequired",
-                      }),
-                    }}
-                    render={({ field }) => (
-                      <SyncfusionInput
-                        label={formatMessage({
-                          id: "addClient.lastName",
-                        })}
-                        placeholder={formatMessage({
-                          id: "addClient.lastNamePlaceholder",
-                        })}
-                        value={field.value}
-                        change={syncfusionChangeHandler(field.onChange)}
-                        focus={() => clearErrors("last_name")}
-                        error={!!errors.last_name}
-                      />
-                    )}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="last_name"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
-                </div>
-
-                </div>
-           
 
                 {/* Phone Number */}
                 <div>
@@ -526,9 +524,7 @@ export function AddMemberForm() {
                         name="phone_number"
                         control={control}
                         rules={{
-                          required: formatMessage({
-                            id: "addMember.validation.phoneRequired",
-                          }),
+                          required: false,
                           pattern: {
                             value: FORM_REGEX_VALIDATORS.phoneNumberRegex,
                             message: formatMessage({
@@ -571,9 +567,7 @@ export function AddMemberForm() {
                     name="email"
                     control={control}
                     rules={{
-                      required: formatMessage({
-                        id: "addMember.validation.emailRequired",
-                      }),
+                      required: false,
                       pattern: {
                         value: FORM_REGEX_VALIDATORS.validEmail,
                         message: formatMessage({
@@ -616,32 +610,36 @@ export function AddMemberForm() {
             </div>
 
             {/* Permissions */}
-            <div
-              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-            >
-              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
-                <h2 className="text-lg text-foreground">
-                  {formatMessage({
-                    id: "addMember.permissions",
-                  })}
-                </h2>
+            {!isOwner && (
+              <div
+                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+              >
+                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                  <h2 className="text-lg text-foreground">
+                    {formatMessage({
+                      id: "addMember.permissions",
+                    })}
+                  </h2>
+                </div>
+                <PermissionsSection />
               </div>
-              <PermissionsSection />
-            </div>
+            )}
 
             {/* Communications */}
-            <div
-              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-            >
-              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
-                <h2 className="text-lg text-foreground">
-                  {formatMessage({
-                    id: "addMember.communications",
-                  })}
-                </h2>
+            {!isOwner && (
+              <div
+                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+              >
+                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                  <h2 className="text-lg text-foreground">
+                    {formatMessage({
+                      id: "addMember.communications",
+                    })}
+                  </h2>
+                </div>
+                <CommunicationsSection />
               </div>
-              <CommunicationsSection />
-            </div>
+            )}
           </div>
         </div>
       </div>

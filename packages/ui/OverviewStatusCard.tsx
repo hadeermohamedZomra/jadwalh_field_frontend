@@ -14,6 +14,8 @@ export interface OverviewStatusCardProps {
   items: OverviewStatusItem[]
   /** Optional accessibility label for the card region */
   ariaLabel?: string
+  /** Stretch to container width (e.g. equal columns in a dashboard row). */
+  fullWidth?: boolean
   className?: string
 }
 
@@ -25,13 +27,17 @@ export function OverviewStatusCard({
   title,
   items,
   ariaLabel,
+  fullWidth = false,
   className = '',
 }: OverviewStatusCardProps) {
+  const cardStyle = fullWidth
+    ? { ...SUMMARY_CARD, width: '100%', minWidth: 0, maxWidth: '100%' }
+    : SUMMARY_CARD
   return (
     <div
       className={`flex flex-col shrink-0 overflow-hidden ${className}`}
       style={{
-        ...SUMMARY_CARD,
+        ...cardStyle,
         boxSizing: 'border-box',
       }}
       role="region"

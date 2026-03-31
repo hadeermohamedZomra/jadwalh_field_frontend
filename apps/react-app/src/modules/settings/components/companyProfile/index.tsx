@@ -297,7 +297,7 @@ export default function CompanyProfile() {
           autoComplete="off"
         >
           <div className="flex gap-5 flex-col">
-            <div className="flex gap-5 flex-col">
+            <div className="flex gap-5 flex-col p-1">
               <CompanyDetailsTab
                 formErrors={errors}
                 shortAddressValid={shortAddressValid}

@@ -1215,7 +1215,7 @@ export function AddRequestForm() {
 
   return (
     <div
-      className={`min-h-screen bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={` bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="w-full flex flex-col items-center">
         <AddRequestFormHeader
@@ -1229,7 +1229,7 @@ export function AddRequestForm() {
         />
 
         <form
-          className="flex flex-col gap-5 pb-10"
+          className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]"
           onSubmit={handleSubmit(onSubmit)}
         >
           <RequestDetailsSection

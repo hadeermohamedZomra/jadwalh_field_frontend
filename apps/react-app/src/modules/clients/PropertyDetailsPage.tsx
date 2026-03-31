@@ -49,7 +49,15 @@ export function PropertyDetailsPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-  const handleBack = () => navigate(-1);
+  const handleBack = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+    setTimeout(() => {
+      navigate(-1);
+    }, 100);
+  };
 
   const hasAddressesShow = useHasPermission("clients.addresses.show");
   const hasAddressesUpdate = useHasPermission("clients.addresses.update");
@@ -207,20 +215,18 @@ export function PropertyDetailsPage() {
           <div
             className={`flex min-w-0 flex-col gap-3 py-[15px] md:flex-row md:items-center md:justify-between md:gap-2 ${containerWidth} mx-auto`}
           >
-            <button
-              type="button"
-              onClick={handleBack}
-              className="flex min-w-0 w-full items-center gap-2 bg-transparent border-none p-0 text-start text-[#111827] transition-opacity hover:opacity-70 md:w-auto md:flex-1 md:overflow-hidden"
+            <div
+              className="flex min-w-0 w-full items-center gap-2 bg-transparent border-none p-0 text-start text-[#111827] md:w-auto md:flex-1 md:overflow-hidden"
             >
               {isRTL ? (
-                <HiMiniArrowRight className="h-4 w-4 shrink-0" />
+                <HiMiniArrowRight onClick={handleBack} className="h-4 w-4 shrink-0 cursor-pointer" />
               ) : (
-                <HiMiniArrowLeft className="h-4 w-4 shrink-0" />
+                <HiMiniArrowLeft onClick={handleBack} className="h-4 w-4 shrink-0 cursor-pointer" />
               )}
               <span className="min-w-0 text-lg font-semibold md:truncate">
                 {property.title}
               </span>
-            </button>
+            </div>
 
             <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0 md:justify-end md:gap-3">
               <SyncfusionButton variant="primary" disabled>

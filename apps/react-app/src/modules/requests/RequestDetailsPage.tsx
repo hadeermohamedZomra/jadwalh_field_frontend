@@ -36,7 +36,9 @@ export function RequestDetailsPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
   const hasUpdate = useHasPermission("clients.service_requests.update");
-  const hasUpdateStatus = useHasPermission("clients.service_requests.update_status");
+  const hasUpdateStatus = useHasPermission(
+    "clients.service_requests.update_status",
+  );
   const hasDestroy = useHasPermission("clients.service_requests.destroy");
   const hasHeaderActions = hasUpdate || hasUpdateStatus || hasDestroy;
   const {
@@ -44,7 +46,6 @@ export function RequestDetailsPage() {
     isLoading,
     isError,
   } = useServiceRequestDetails(requestId);
-
 
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
   const { mutate: deleteRequest } = useDeleteServiceRequest();
@@ -89,6 +90,16 @@ export function RequestDetailsPage() {
     setShowDeleteConfirm(false);
   }, [handleDeleteRequest]);
 
+  const handleBack = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+    setTimeout(() => {
+      navigate(-1);
+    }, 100);
+  };
+
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
@@ -128,18 +139,20 @@ export function RequestDetailsPage() {
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >
-            <button
-              type="button"
-              onClick={() => navigate(-1)}
-              className="flex items-center gap-2 text-foreground hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
-            >
+            <div className="flex items-center gap-2 text-foreground bg-transparent border-none p-0">
               {isRTL ? (
-                <HiMiniArrowRight className="w-4 h-4" />
+                <HiMiniArrowRight
+                  onClick={handleBack}
+                  className="w-4 h-4 cursor-pointer"
+                />
               ) : (
-                <HiMiniArrowLeft className="w-4 h-4" />
+                <HiMiniArrowLeft
+                  onClick={handleBack}
+                  className="w-4 h-4 cursor-pointer"
+                />
               )}
               <span className="text-lg font-semibold">{request?.title}</span>
-            </button>
+            </div>
 
             {/* Header actions */}
             {hasHeaderActions && (
@@ -185,7 +198,9 @@ export function RequestDetailsPage() {
                             }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                           >
-                            {intl.formatMessage({ id: "requests.details.archive" })}
+                            {intl.formatMessage({
+                              id: "requests.details.archive",
+                            })}
                           </button>
                         )}
                         {hasDestroy && (
@@ -197,7 +212,9 @@ export function RequestDetailsPage() {
                             }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                           >
-                            {intl.formatMessage({ id: "requests.details.delete" })}
+                            {intl.formatMessage({
+                              id: "requests.details.delete",
+                            })}
                           </button>
                         )}
                       </>

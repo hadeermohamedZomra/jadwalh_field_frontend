@@ -225,7 +225,9 @@ export function RequestsPage() {
         count: unscheduledCount,
         dotColor: "#9ca3af",
         onClick: () =>
-          updateFilter("status", [String(ServiceRequestStatusEnum.Unscheduled)]),
+          updateFilter("status", [
+            String(ServiceRequestStatusEnum.Unscheduled),
+          ]),
       },
     ];
   }, [allLoadedRequests, stats.pending, stats.inProgress, updateFilter]);
@@ -233,7 +235,9 @@ export function RequestsPage() {
   const handlePendingClick = () =>
     updateFilter("status", [String(ServiceRequestStatusEnum.New)]);
   const handleInProgressClick = () =>
-    updateFilter("status", [String(ServiceRequestStatusEnum.AssessmentComplete)]);
+    updateFilter("status", [
+      String(ServiceRequestStatusEnum.AssessmentComplete),
+    ]);
   const handleTotalClick = () => updateFilter("status", []);
 
   const handleNewRequest = () => {
@@ -258,42 +262,6 @@ export function RequestsPage() {
             {error instanceof Error ? error.message : "Something went wrong"}
           </p>
         </div>
-      </div>
-    );
-  }
-
-  if (isPending) {
-    return (
-      <div className="relative flex flex-col gap-6 min-h-0 isolate">
-        <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-          <h1 className="text-2xl font-bold text-gray-900">
-            {intl.formatMessage({ id: "requests.title" })}
-          </h1>
-          {hasStore && (
-            <ButtonComponent
-              onClick={handleNewRequest}
-              cssClass="e-primary"
-              style={{
-                backgroundColor: "#060606",
-                color: "white",
-                borderRadius: "8px",
-                padding: "8px 16px",
-                fontSize: "14px",
-                fontWeight: "500",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                outline: "none",
-                border: "none",
-                boxShadow: "none",
-              }}
-            >
-              <FiPlus size={18} />
-              {intl.formatMessage({ id: "requests.newRequest" })}
-            </ButtonComponent>
-          )}
-        </div>
-        <RequestsListSkeleton />
       </div>
     );
   }
@@ -352,63 +320,69 @@ export function RequestsPage() {
         />
       </div>
 
-      {requests.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-          <p className="text-base font-medium text-gray-700">
-            {(filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
-              ? intl.formatMessage({ id: "requests.noSearchResults" })
-              : hasActiveFilters
-                ? intl.formatMessage({ id: "requests.noItems" })
-                : intl.formatMessage({ id: "requests.emptyState" })}
-          </p>
-          {!hasActiveFilters &&
-            (filters.search?.trim().length ?? 0) < MIN_SEARCH_LENGTH && (
-            <p className="mt-2 max-w-md text-sm text-gray-500">
-              {intl.formatMessage({ id: "requests.emptyStateHint" })}
-            </p>
-          )}
-        </div>
+      {isPending ? (
+        <RequestsListSkeleton />
       ) : (
         <>
-          <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
-            {requests.map((request) => {
-              const requestedDate = formatListingDate(request.createdAt);
-              const propertyDisplay = formatProperty(request);
-              return (
-                <ListingItemCard
-                  key={request.id}
-                  variant="request"
-                  status={request.status}
-                  statusLabel={request.statusLabel}
-                  lastActiveAt={request.createdAt}
-                  lastActiveLabel={intl.formatMessage({
-                    id: "requests.lastActiveAt",
-                  })}
-                  clientName={request.clientName}
-                  companyName={request.companyName}
-                  requestTitle={request.title}
-                  location={propertyDisplay || undefined}
-                  clientEmail={request.clientEmail}
-                  requestedLabel={intl.formatMessage({
-                    id: "requests.requestedDate",
-                  })}
-                  requestedDate={requestedDate}
-                  onClick={() => handleRequestClick(request)}
+          {requests.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+              <p className="text-base font-medium text-gray-700">
+                {(filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
+                  ? intl.formatMessage({ id: "requests.noSearchResults" })
+                  : hasActiveFilters
+                    ? intl.formatMessage({ id: "requests.noItems" })
+                    : intl.formatMessage({ id: "requests.emptyState" })}
+              </p>
+              {!hasActiveFilters &&
+                (filters.search?.trim().length ?? 0) < MIN_SEARCH_LENGTH && (
+                  <p className="mt-2 max-w-md text-sm text-gray-500">
+                    {intl.formatMessage({ id: "requests.emptyStateHint" })}
+                  </p>
+                )}
+            </div>
+          ) : (
+            <>
+              <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
+                {requests.map((request) => {
+                  const requestedDate = formatListingDate(request.createdAt);
+                  const propertyDisplay = formatProperty(request);
+                  return (
+                    <ListingItemCard
+                      key={request.id}
+                      variant="request"
+                      status={request.status}
+                      statusLabel={request.statusLabel}
+                      lastActiveAt={request.createdAt}
+                      lastActiveLabel={intl.formatMessage({
+                        id: "requests.lastActiveAt",
+                      })}
+                      clientName={request.clientName}
+                      companyName={request.companyName}
+                      requestTitle={request.title}
+                      location={propertyDisplay || undefined}
+                      clientEmail={request.clientEmail}
+                      requestedLabel={intl.formatMessage({
+                        id: "requests.requestedDate",
+                      })}
+                      requestedDate={requestedDate}
+                      onClick={() => handleRequestClick(request)}
+                    />
+                  );
+                })}
+              </div>
+              {hasNextPage && (
+                <div
+                  ref={loadMoreRef}
+                  className="flex min-h-[48px] items-center justify-center py-4"
+                  aria-hidden
                 />
-              );
-            })}
-          </div>
-          {hasNextPage && (
-            <div
-              ref={loadMoreRef}
-              className="flex min-h-[48px] items-center justify-center py-4"
-              aria-hidden
-            />
-          )}
-          {isFetchingNextPage && (
-            <p className="text-center text-sm text-gray-500 py-2">
-              {intl.formatMessage({ id: "requests.loadingMore" })}
-            </p>
+              )}
+              {isFetchingNextPage && (
+                <p className="text-center text-sm text-gray-500 py-2">
+                  {intl.formatMessage({ id: "requests.loadingMore" })}
+                </p>
+              )}
+            </>
           )}
         </>
       )}

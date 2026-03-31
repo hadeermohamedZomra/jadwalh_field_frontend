@@ -3,6 +3,7 @@ import Home from "../pages/Home";
 import { SettingsPage } from "../modules/settings";
 import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
 import { RequestsPage, RequestDetailsPage, AddRequestForm } from "../modules/requests";
+import { JobsListPage, JobDetailPage } from "../modules/jobs";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 
@@ -40,6 +41,28 @@ export const routeConfig: RouteConfigMap = {
         title: (intl) => intl.formatMessage({ id: "requests.title" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.requests" }),
         sideBarActiveState: "requests",
+    },
+    jobs: {
+        component: <JobsListPage />,
+        path: "/jobs",
+        privileges: true,
+        to: () => "/jobs",
+        fullTitle: (intl) => [{ name: intl.formatMessage({ id: "jobs.title" }) }],
+        title: (intl) => intl.formatMessage({ id: "jobs.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
+        sideBarActiveState: "jobs",
+    },
+    jobDetail: {
+        component: <JobDetailPage />,
+        path: "/jobs/:jobId",
+        privileges: true,
+        to: ({ jobId }: { jobId: string | number }) => `/jobs/${jobId}`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "jobs.detail.pageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "jobs.detail.pageTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
+        sideBarActiveState: "jobs",
     },
     requestDetails: {
         component: <RequestDetailsPage />,

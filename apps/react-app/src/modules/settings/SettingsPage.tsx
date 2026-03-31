@@ -6,11 +6,18 @@ import ProductsServicesTab from "./components/productsServices";
 
 import { HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
-import { SyncfusionSelect } from "@jadwalh-field/ui";
+import { SyncfusionButton, SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useGetProfileData } from "@/services/client-service";
 import { FiLoader } from "react-icons/fi";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
+import { useSelector } from "react-redux";
+import { getPermissions } from "@/store/profile.slice";
+
+/** Form `id` per tab — header Update triggers the same submit as the in-tab save (e.g. company profile). */
+const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
+  "company-settings": "company-profile-form",
+};
 
 export default function SettingsPage() {
   const intl = useIntl();
@@ -21,7 +28,9 @@ export default function SettingsPage() {
   }>();
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const { data: profileData, isPending: isProfilePending } = useGetProfileData();
+  const { data: profileData, isPending: isProfilePending } =
+    useGetProfileData();
+  const permissions = useSelector(getPermissions);
 
   const featureFlags = profileData?.features_flags ?? {};
   const hasProductsServicesIndex =
@@ -29,8 +38,7 @@ export default function SettingsPage() {
     profileData.permissions.includes("products-and-services.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
 
-  const isAdmin =
-    profileData?.role_key === 1 || profileData?.role_key === 5;
+  const isAdmin = profileData?.role_key === 1 || profileData?.role_key === 5;
 
   useEffect(() => {
     if (isProfilePending || !profileData) return;
@@ -194,6 +202,22 @@ export default function SettingsPage() {
     ];
   };
 
+  const headerSubmitFormId = SETTINGS_TAB_FORM_IDS[activeTab];
+  const showHeaderUpdateButton =
+    headerSubmitFormId != null &&
+    Array.isArray(permissions) &&
+    permissions.includes("settings.show") &&
+    permissions.includes("settings.update");
+
+  const handleHeaderUpdate = useCallback(() => {
+    const id = SETTINGS_TAB_FORM_IDS[activeTab];
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el instanceof HTMLFormElement) {
+      el.requestSubmit();
+    }
+  }, [activeTab]);
+
   if (isProfilePending || !profileData) {
     return (
       <div className="flex items-center justify-center min-h-[200px] text-gray-500">
@@ -208,23 +232,32 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="w-full flex flex-col align-center justify-center">
         {/* Left Sidebar Navigation */}
-        <div className="w-full flex items-center justify-center py-[15px]">
+        <div className="w-full flex items-center justify-center py-[15px] mb-3 border-b border-[#E5E7EB]">
           <div
             className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
           >
-            <div
-              className="flex gap-2 items-center cursor-pointer"
-              onClick={() => navigate("/")}
-            >
-              <HiMiniArrowRight className="w-5 h-5" />
+            <div className="flex gap-2 items-center">
+              <HiMiniArrowRight
+                className={`w-5 h-5 text-[#25314C] cursor-pointer ${!isRTL ? "rotate-180" : ""}`}
+                onClick={() => navigate("/")}
+              />
               <p className="text-lg font-medium text-[#111827]">
                 {intl.formatMessage({ id: "settings.title" })}
               </p>
             </div>
+            {showHeaderUpdateButton ? (
+              <SyncfusionButton
+                type="button"
+                variant="primary"
+                onClick={handleHeaderUpdate}
+              >
+                {intl.formatMessage({ id: "settings.update" })}
+              </SyncfusionButton>
+            ) : null}
           </div>
         </div>
         {/* Main Content Area */}
@@ -252,7 +285,7 @@ export default function SettingsPage() {
                 />
               </div>
             )}
-            <div className={`${isMobile ? "w-full" : ""}`}>
+            <div className={`${isMobile ? "w-full" : ""} overflow-y-auto thin-scrollbar max-h-[calc(100vh-150px)]`}>
               {renderActiveTab()}
             </div>
           </div>

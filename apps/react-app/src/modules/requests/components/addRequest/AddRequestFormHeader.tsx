@@ -13,21 +13,35 @@ export interface AddRequestFormHeaderProps {
   titleKey?: string;
 }
 
-export function AddRequestFormHeader({ isRTL, containerWidth, isMobile, onBack, onSave, isSaving, titleKey = "addRequest.title" }: AddRequestFormHeaderProps) {
+export function AddRequestFormHeader({
+  isRTL,
+  containerWidth,
+  onBack,
+  onSave,
+  isSaving,
+  titleKey = "addRequest.title",
+}: AddRequestFormHeaderProps) {
   const { formatMessage } = useIntl();
   return (
     <div className="w-full flex items-center justify-center -mt-2 mb-7">
-      <div className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0`}>
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0`}
+      >
         <button
           type="button"
-          className="flex gap-2 items-center cursor-pointer bg-transparent border-none text-inherit min-w-0 shrink-0"
-          onClick={onBack}
+          className="flex gap-2 items-center bg-transparent border-none text-inherit min-w-0 shrink-0"
           aria-label={formatMessage({ id: "addRequest.back" })}
         >
           {isRTL ? (
-            <HiMiniArrowRight className="w-4 h-4 text-[#111827] shrink-0" />
+            <HiMiniArrowRight
+              onClick={onBack}
+              className="w-4 h-4 text-[#111827] shrink-0 cursor-pointer"
+            />
           ) : (
-            <HiMiniArrowLeft className="w-4 h-4 text-[#111827] shrink-0" />
+            <HiMiniArrowLeft
+              onClick={onBack}
+              className="w-4 h-4 text-[#111827] shrink-0 cursor-pointer"
+            />
           )}
           <p className="text-[18px] leading-[28px] text-[#111827] font-semibold truncate">
             {formatMessage({ id: titleKey })}
@@ -37,8 +51,14 @@ export function AddRequestFormHeader({ isRTL, containerWidth, isMobile, onBack, 
           <SyncfusionButton variant="outline" onClick={onBack}>
             {formatMessage({ id: "settings.cancel" })}
           </SyncfusionButton>
-          <SyncfusionButton variant="primary" onClick={onSave} disabled={isSaving}>
-            {isSaving ? formatMessage({ id: "addRequest.saving" }) : formatMessage({ id: "addRequest.saveRequest" })}
+          <SyncfusionButton
+            variant="primary"
+            onClick={onSave}
+            disabled={isSaving}
+          >
+            {isSaving
+              ? formatMessage({ id: "addRequest.saving" })
+              : formatMessage({ id: "addRequest.saveRequest" })}
           </SyncfusionButton>
         </div>
       </div>

@@ -150,7 +150,15 @@ export function ClientDetailsPage() {
     });
   };
 
-  const handleBack = () => navigate(-1);
+  const handleBack = () => {
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+    setTimeout(() => {
+      navigate(-1);
+    }, 100);
+  };
 
   useEffect(() => {
     setHideSidebar(true);
@@ -169,20 +177,22 @@ export function ClientDetailsPage() {
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >
-            <button
-              type="button"
-              onClick={handleBack}
-              className="flex items-center gap-2 text-[#111827] hover:opacity-70 transition-opacity bg-transparent border-none cursor-pointer p-0"
-            >
+            <div className="flex  items-center gap-2 text-[#111827]  border-none p-0">
               {isRTL ? (
-                <HiMiniArrowRight className="h-[20px] w-[20px] shrink-0" />
+                <HiMiniArrowRight
+                  onClick={handleBack}
+                  className="h-[20px] w-[20px] shrink-0 cursor-pointer"
+                />
               ) : (
-                <HiMiniArrowLeft className="h-[20px] w-[20px] shrink-0" />
+                <HiMiniArrowLeft
+                  onClick={handleBack}
+                  className="h-[20px] w-[20px] shrink-0 cursor-pointer"
+                />
               )}
               <span className="text-[18px] leading-[28px] font-semibold">
                 {intl.formatMessage({ id: "client.details.title" })}
               </span>
-            </button>
+            </div>
 
             <div className="flex items-center gap-2">
               {hasUpdate && (
