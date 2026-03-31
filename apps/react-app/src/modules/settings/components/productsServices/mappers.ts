@@ -56,10 +56,11 @@ export function minutesToDurationValue(minutes: number): string {
   const list = getServiceDurationEnum();
   if (list.length > 0) {
     const entry = list.find((e) => Number(e.value) === m);
-    if (entry) return String(entry.value);
+    if (entry) return String(m);
   }
   const fallback = Object.entries(FALLBACK_DURATION_TO_MINUTES).find(([, v]) => v === m);
-  return fallback?.[0] ?? "1h";
+  if (fallback) return String(m);
+  return "60";
 }
 
 /** Normalize item_type from form (may be string, object, or from Syncfusion). */

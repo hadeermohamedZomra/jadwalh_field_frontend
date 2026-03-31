@@ -1,105 +1,12 @@
-.e-dialog.custom-modal-dialog.schedule-modal .e-dlg-content {
-    max-height: none !important;
-    overflow: visible !important;
-}
+/*
+ * Do not override .e-dlg-content max-height / overflow — same as business hours modal:
+ * packages/ui/Modal.tsx sets max-height: 70vh and overflow-y: auto on .e-dlg-content.
+ */
 
-.e-dialog.custom-modal-dialog.schedule-modal .e-icon-dlg-close {
-    font-size: 16px !important;
-    width: 16px !important;
-    height: 16px !important;
+/* Narrow viewports: avoid horizontal overflow (Syncfusion uses fixed px width) */
+@media (max-width: 767px) {
+    .e-dialog.custom-modal-dialog.schedule-modal {
+        width: calc(100vw - 24px) !important;
+        max-width: min(548px, calc(100vw - 24px)) !important;
+    }
 }
-
-.schedule-modal .e-input-group {
-    background: #F9FAFB !important;
-    border: 1px solid #E5E7EB !important;
-    border-radius: 8px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-    width: 166px !important;
-    min-width: 166px !important;
-    max-width: 166px !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-}
-
-.schedule-modal .e-input-group.e-input-focus,
-.schedule-modal .e-input-group:focus,
-.schedule-modal .e-input-group.e-input-focus:focus {
-    border: 1px solid #E5E7EB !important;
-    box-shadow: none !important;
-    outline: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-}
-
-.schedule-modal .e-input-group .e-input {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 8px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-    padding-left: 12px !important;
-    padding-right: 12px !important;
-    color: #111827 !important;
-    font-size: 14px !important;
-    line-height: 34px !important;
-}
-
-.schedule-modal .e-input-group .e-input:focus {
-    outline: none !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-
-.schedule-modal .time-picker-schedule.e-input-group,
-.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group {
-    background: #F9FAFB !important;
-}
-
-.e-dialog.custom-modal-dialog.schedule-modal .e-input-group .e-input,
-.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-input-group .e-input,
-.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group .e-input {
-    height: 32px !important;
-    min-height: 32px !important;
-    max-height: 32px !important;
-    line-height: 32px !important;
-}
-
-.e-dialog.custom-modal-dialog.schedule-modal .e-input-group,
-.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-input-group,
-.e-dialog.custom-modal-dialog.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group {
-    width: 166px !important;
-    min-width: 166px !important;
-    max-width: 166px !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-}
-
-.schedule-modal .time-picker-schedule.e-input-group .e-input,
-.schedule-modal .time-picker-schedule.e-control-wrapper.e-input-group .e-input {
-    background: #F9FAFB !important;
-    height: 34px !important;
-    min-height: 34px !important;
-    max-height: 34px !important;
-    line-height: 34px !important;
-}
-
-.schedule-modal .e-disabled .e-input-group {
-    background: #F3F4F6 !important;
-    opacity: 0.6 !important;
-}
-
-.schedule-modal .time-picker-schedule.e-disabled.e-input-group,
-.schedule-modal .time-picker-schedule.e-disabled.e-control-wrapper.e-input-group {
-    background: #F3F4F6 !important;
-}
-
-.schedule-modal .time-picker-schedule.e-disabled.e-input-group .e-input {
-    color: #9CA3AF !important;
-    cursor: not-allowed !important;
-}
-

@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { SwitchComponent } from "@syncfusion/ej2-react-buttons";
 import {
   Modal,
   SyncfusionInput,
   SyncfusionSelect,
+  SyncfusionSwitch,
   SyncfusionCheckbox,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
@@ -17,8 +17,12 @@ import type {
   ProductServiceSettingsPayload,
   ItemType,
 } from "./types";
-import type { ProductServiceItemMapped } from "./mappers";
+import { durationToMinutes, type ProductServiceItemMapped } from "./mappers";
 import { AddProductServiceModalSkeleton } from "./AddProductServiceModalSkeleton";
+import {
+  buildServiceDurationSelectOptions,
+  DEFAULT_SERVICE_DURATION_MINUTES,
+} from "./serviceDurationOptions";
 
 const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   item_type: "",
@@ -30,7 +34,7 @@ const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   is_exempt_from_tax: false,
   is_online_booking_enabled: false,
   booking_type: "job",
-  service_duration: "1h",
+  service_duration: DEFAULT_SERVICE_DURATION_MINUTES,
   allow_quantity_selection: false,
   min_quantity: 1,
   max_quantity: 1,
@@ -68,7 +72,7 @@ export function AddProductServiceModal({
   showCosts = true,
 }: AddProductServiceModalProps) {
   const costsVisible = Boolean(showCosts);
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   /** True when the item was opened with a backend image URL (used to detect deletion at submit). */
   const hadInitialImage = useRef(false);
@@ -98,16 +102,10 @@ export function AddProductServiceModal({
   const allow_quantity_selection = watch("allow_quantity_selection");
   const min_quantity = watch("min_quantity");
 
-  const durationOptions = (enums?.service_duration_enum ?? []).map((e: { label: string; value: string }) => ({
-    value: String(e.value),
-    text: e.label,
-  }))
-      
-
-  const defaultServiceDuration =
-    durationOptions.find((o: { value: string; text: string }) => o.value === "60" || o.text === "1h")?.value ??
-    durationOptions[0]?.value ??
-    "1h";
+  const durationOptions = useMemo(
+    () => buildServiceDurationSelectOptions(locale),
+    [locale],
+  );
 
   // Auto-calculate unit_price from cost + markup when cost fields are shown
   useEffect(() => {
@@ -151,11 +149,11 @@ export function AddProductServiceModal({
         setUploadedFiles([]);
       }
     } else {
-      reset({ ...DEFAULT_VALUES, service_duration: defaultServiceDuration });
+      reset({ ...DEFAULT_VALUES, service_duration: DEFAULT_SERVICE_DURATION_MINUTES });
       setUploadedFiles([]);
       hadInitialImage.current = false;
     }
-  }, [isOpen, reset, effectiveInitialData, defaultServiceDuration]);
+  }, [isOpen, reset, effectiveInitialData]);
 
   /** Format number on blur: remove leading zeros, clamp to range, round to 2 decimals */
   const formatNumericOnBlur = (
@@ -169,6 +167,19 @@ export function AddProductServiceModal({
     return decimals > 0
       ? Math.round(num * Math.pow(10, decimals)) / Math.pow(10, decimals)
       : Math.round(num);
+  };
+
+  /** Cost / markup % live input: clamp to [0, 9999] per spec (blur still normalizes decimals). */
+  const clampSpecRange = (raw: number): number => {
+    if (Number.isNaN(raw)) return 0;
+    return Math.max(0, Math.min(9999, raw));
+  };
+
+  /** Markup % (0–9999) → absolute LE given cost. */
+  const markupPercentToAbsolute = (pct: number, costVal: number): number => {
+    const c = Number(costVal) || 0;
+    const p = clampSpecRange(pct);
+    return Math.round(((c * p) / 100) * 100) / 100;
   };
 
   /** Ensure item_type is always "product" | "service" (Syncfusion may pass object or wrong shape). */
@@ -439,6 +450,14 @@ export function AddProductServiceModal({
               {/* Image Upload */}
               <FileUpload
                   title={formatMessage({ id: "productsServices.uploadImage" })}
+                  browseLabel={formatMessage({ id: "productsServices.uploadImage" })}
+                  dropLabel={formatMessage({ id: "productsServices.orDropFiles" })}
+                  maxFilesReachedMessage={formatMessage({
+                      id: "productsServices.imageMaxFilesReached",
+                  })}
+                  fileTooLargeMessage={formatMessage({
+                      id: "productsServices.imageMaxSize",
+                  })}
                   maxFiles={1}
                   maxFileSize={2 * 1024 * 1024}
                   allowedTypes={["image"]}
@@ -480,8 +499,12 @@ export function AddProductServiceModal({
                                           change={(e: { value?: string }) => {
                                               const v = (e as { value?: string })
                                                   ?.value;
+                                              if (v === "" || v == null) {
+                                                  field.onChange(0);
+                                                  return;
+                                              }
                                               field.onChange(
-                                                  v === "" || v == null ? 0 : Number(v),
+                                                  clampSpecRange(Number(v)),
                                               );
                                           }}
                                           htmlAttributes={{
@@ -500,7 +523,7 @@ export function AddProductServiceModal({
                                       />
                                   )}
                               />
-                              {/* Markup (%) - form stores absolute markup; display as percentage */}
+                              {/* Markup (%) - form stores absolute markup; display as percentage (0–9999) */}
                               <Controller
                                   name="markup"
                                   control={control}
@@ -521,20 +544,29 @@ export function AddProductServiceModal({
                                               }
                                               change={(e: { value?: string }) => {
                                                   const v = (e as { value?: string })?.value;
-                                                  const pct = v === "" || v == null ? 0 : Number(v);
-                                                  const absMarkup = c * (pct / 100);
-                                                  field.onChange(Math.round(absMarkup * 100) / 100);
+                                                  const pct =
+                                                      v === "" || v == null ? 0 : Number(v);
+                                                  field.onChange(
+                                                      markupPercentToAbsolute(pct, c),
+                                                  );
                                               }}
                                               htmlAttributes={{
-                                                  min: "-9999",
+                                                  min: "0",
                                                   max: "9999",
                                                   step: "0.01",
                                                   onBlur: () => {
+                                                      const abs = Number(field.value) || 0;
+                                                      const pct =
+                                                          c !== 0 ? (abs / c) * 100 : 0;
+                                                      const normalizedPct = formatNumericOnBlur(
+                                                          pct,
+                                                          { min: 0, max: 9999, decimals: 2 },
+                                                      );
                                                       field.onChange(
-                                                          formatNumericOnBlur(field.value, {
-                                                              max: 9999,
-                                                              min: -9999,
-                                                          }),
+                                                          markupPercentToAbsolute(
+                                                              normalizedPct,
+                                                              c,
+                                                          ),
                                                       );
                                                   },
                                               } as unknown as Record<string, string>}
@@ -611,7 +643,7 @@ export function AddProductServiceModal({
                           name="is_online_booking_enabled"
                           control={control}
                           render={({ field }) => (
-                              <SwitchComponent
+                              <SyncfusionSwitch
                                   id="ps-online-booking"
                                   checked={field.value}
                                   change={() => field.onChange(!field.value)}
@@ -674,7 +706,11 @@ export function AddProductServiceModal({
                                       id: "productsServices.serviceDuration",
                                   })}
                                   placeholder=""
-                                  value={field.value || undefined}
+                                  value={
+                                      field.value == null || field.value === ""
+                                          ? undefined
+                                          : String(durationToMinutes(String(field.value)))
+                                  }
                                   dataSource={durationOptions}
                                   fields={{ text: "text", value: "value" }}
                                   change={(e: any) => {
@@ -683,8 +719,9 @@ export function AddProductServiceModal({
                                         typeof raw === "object" && raw !== null && "value" in raw
                                           ? (raw as { value: string }).value
                                           : raw;
-                                      const fallback = durationOptions[0]?.value ?? "1h";
-                                      field.onChange(v ?? fallback);
+                                      field.onChange(
+                                          v ?? DEFAULT_SERVICE_DURATION_MINUTES,
+                                      );
                                   }}
                               />
                           )}
@@ -708,13 +745,11 @@ export function AddProductServiceModal({
                                   />
                               )}
                           />
-                          {allow_quantity_selection && (
-                              <p className="mt-1 text-xs text-(--color-text-muted)">
-                                  {formatMessage({
-                                      id: "productsServices.allowQuantityDescription",
-                                  })}
-                              </p>
-                          )}
+                          <p className="mt-1 text-xs text-(--color-text-muted)">
+                              {formatMessage({
+                                  id: "productsServices.allowQuantityDescription",
+                              })}
+                          </p>
                       </div>
 
                       {/* Min/Max Quantity - visible only when allow_quantity_selection is ON */}
@@ -732,6 +767,12 @@ export function AddProductServiceModal({
                                               value: 1,
                                               message: formatMessage({
                                                   id: "productsServices.validation.minQuantityRequired",
+                                              }),
+                                          },
+                                          max: {
+                                              value: 9999,
+                                              message: formatMessage({
+                                                  id: "productsServices.validation.quantityBetween1And9999",
                                               }),
                                           },
                                       }}
@@ -759,13 +800,7 @@ export function AddProductServiceModal({
                                                   );
                                               }}
                                               htmlAttributes={{
-                                                  min: String(
-                                                      Math.max(
-                                                          1,
-                                                          Number(min_quantity) ||
-                                                              1,
-                                                      ),
-                                                  ),
+                                                  min: "1",
                                                   max: "9999",
                                                   step: "1",
                                                   onBlur: () => {
@@ -804,18 +839,16 @@ export function AddProductServiceModal({
                                               id: "productsServices.validation.maxQuantityRequired",
                                           }),
                                           min: {
-                                              value: 1,
+                                              value: (Number(min_quantity) || 1) + 1,
                                               message: formatMessage({
-                                                  id: "productsServices.validation.maxQuantityRequired",
+                                                  id: "productsServices.validation.maxQuantityGreaterThanMin",
                                               }),
                                           },
-                                          validate: (val) => {
-                                              if (val <= min_quantity) {
-                                                  return formatMessage({
-                                                      id: "productsServices.validation.maxQuantityGreaterThanMin",
-                                                  });
-                                              }
-                                              return true;
+                                          max: {
+                                              value: 9999,
+                                              message: formatMessage({
+                                                  id: "productsServices.validation.quantityBetween1And9999",
+                                              }),
                                           },
                                       }}
                                       render={({ field }) => (
@@ -848,7 +881,12 @@ export function AddProductServiceModal({
                                                   }
                                               }}
                                               htmlAttributes={{
-                                                  min: "1",
+                                                  min: String(
+                                                      Math.min(
+                                                          (Number(min_quantity) || 1) + 1,
+                                                          9999,
+                                                      ),
+                                                  ),
                                                   max: "9999",
                                                   step: "1",
                                                   onBlur: () => {
@@ -877,6 +915,10 @@ export function AddProductServiceModal({
                                                                           },
                                                                       ),
                                                               },
+                                                          );
+                                                      } else {
+                                                          clearErrors(
+                                                              "max_quantity",
                                                           );
                                                       }
                                                   },

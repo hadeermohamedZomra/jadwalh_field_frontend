@@ -22,14 +22,32 @@ export const MAX_ROLE_LENGTH = 100
 export const MAX_ADDRESS_LENGTH = 100
 export const MAX_LEAD_SOURCE_LENGTH = 50
 
-/** First N entries from the lead-source list API are built-in defaults; the rest are custom. */
-export const BUILTIN_LEAD_SOURCE_COUNT = 5
+/** @deprecated Legacy fallback when the API omits `is_custom` on all items. */
+const BUILTIN_LEAD_SOURCE_COUNT = 5
+
+export function leadSourcesDefineCustomViaApi(
+  leadSources: LeadSourceApi[],
+): boolean {
+  return leadSources.some(
+    (s) => s.is_custom !== undefined && s.is_custom !== null,
+  )
+}
+
+/** True when the API marks this row as a custom (user-created) lead source. */
+export function isCustomLeadSourceItem(source: LeadSourceApi): boolean {
+  return source.is_custom === true || source.is_custom === 1
+}
 
 export function isCustomLeadSourceSelection(
   leadSources: LeadSourceApi[],
   selectedId: string | undefined,
 ): boolean {
   if (!selectedId) return false
+  const item = leadSources.find((x) => String(x.id) === selectedId)
+  if (!item) return false
+  if (leadSourcesDefineCustomViaApi(leadSources)) {
+    return isCustomLeadSourceItem(item)
+  }
   const idx = leadSources.findIndex((x) => String(x.id) === selectedId)
   return idx >= BUILTIN_LEAD_SOURCE_COUNT
 }
@@ -37,7 +55,17 @@ export function isCustomLeadSourceSelection(
 export function getCustomLeadSources(
   leadSources: LeadSourceApi[],
 ): LeadSourceApi[] {
+  if (leadSourcesDefineCustomViaApi(leadSources)) {
+    return leadSources.filter(isCustomLeadSourceItem)
+  }
   return leadSources.slice(BUILTIN_LEAD_SOURCE_COUNT)
+}
+
+export function hasAnyCustomLeadSource(leadSources: LeadSourceApi[]): boolean {
+  if (leadSourcesDefineCustomViaApi(leadSources)) {
+    return leadSources.some(isCustomLeadSourceItem)
+  }
+  return leadSources.length > BUILTIN_LEAD_SOURCE_COUNT
 }
 
 export function syncfusionChangeHandler(

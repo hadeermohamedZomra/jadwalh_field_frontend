@@ -8,10 +8,7 @@ import { getBrowserDialCode } from '@jadwalh-field/utils'
 import { useCountries } from '@/services/auth-service'
 import type { LeadSourceApi } from '@/services/types'
 import type { ClientFormData } from '../../../types'
-import {
-  BUILTIN_LEAD_SOURCE_COUNT,
-  syncfusionChangeHandler,
-} from '../utils/form'
+import { hasAnyCustomLeadSource, syncfusionChangeHandler } from '../utils/form'
 
 const CREATE_LEAD_SOURCE_VALUE = '__create_lead_source__'
 const EDIT_CUSTOM_LEAD_SOURCES_VALUE = '__edit_custom_lead_sources__'
@@ -53,7 +50,7 @@ export function CommunicationSection({
   const [actionKeyCounter, setActionKeyCounter] = useState(0)
   const bumpActionKey = useCallback(() => setActionKeyCounter((c) => c + 1), [])
 
-  const hasCustomSources = leadSources.length > BUILTIN_LEAD_SOURCE_COUNT
+  const hasCustomSources = hasAnyCustomLeadSource(leadSources)
   const showEditCustomLeadSourceOption =
     !!onOpenEditCustomLeadSources && hasCustomSources
 

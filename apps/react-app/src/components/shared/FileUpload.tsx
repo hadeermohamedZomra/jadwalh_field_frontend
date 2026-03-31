@@ -54,6 +54,14 @@ export interface FileUploadProps {
    * (not generic `image/*` MIME). Use for product images where extension must match.
    */
   imageExtensionOnly?: boolean
+  /** Replaces default `fileUpload.browse` label (e.g. product modal: "Upload image"). */
+  browseLabel?: string
+  /** Replaces default `fileUpload.dropLabel` (e.g. "Or drop files here"). */
+  dropLabel?: string
+  /** Replaces default `fileUpload.maxFilesReached` when `maxFiles` is hit. */
+  maxFilesReachedMessage?: string
+  /** Replaces default `fileUpload.fileTooLarge` for rejected oversized files. */
+  fileTooLargeMessage?: string
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -164,6 +172,10 @@ export function FileUpload({
   dropZoneClassName,
   hideBrowseWhenFull = false,
   imageExtensionOnly = false,
+  browseLabel,
+  dropLabel,
+  maxFilesReachedMessage,
+  fileTooLargeMessage,
 }: FileUploadProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -254,7 +266,9 @@ export function FileUpload({
       if (maxFiles != null && totalExisting >= maxFiles) {
         setFeedback({
           kind: 'error',
-          text: intl.formatMessage({ id: 'fileUpload.maxFilesReached' }),
+          text:
+            maxFilesReachedMessage ??
+            intl.formatMessage({ id: 'fileUpload.maxFilesReached' }),
         })
         return
       }
@@ -288,7 +302,14 @@ export function FileUpload({
               ? URL.createObjectURL(file)
               : undefined
           if (previewUrl) previewUrlsRef.current.push(previewUrl)
-          return { localId: nextId(), file, reason: intl.formatMessage({ id: 'fileUpload.fileTooLarge' }), previewUrl }
+          return {
+            localId: nextId(),
+            file,
+            reason:
+              fileTooLargeMessage ??
+              intl.formatMessage({ id: 'fileUpload.fileTooLarge' }),
+            previewUrl,
+          }
         })
         setRejected((prev) => [...prev, ...newRejected])
       }
@@ -332,7 +353,18 @@ export function FileUpload({
         onChange(next)
       }))
     },
-    [value, inFlight, maxFiles, maxFileSize, runSingleUpload, intl, allowedTypes, imageExtensionOnly]
+    [
+      value,
+      inFlight,
+      maxFiles,
+      maxFileSize,
+      runSingleUpload,
+      intl,
+      allowedTypes,
+      imageExtensionOnly,
+      maxFilesReachedMessage,
+      fileTooLargeMessage,
+    ]
   )
 
   const startUploadRef = useRef(startUpload)
@@ -447,7 +479,7 @@ export function FileUpload({
               <label
                 className="relative w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer overflow-hidden"
               >
-                {intl.formatMessage({ id: 'fileUpload.browse' })}
+                {browseLabel ?? intl.formatMessage({ id: 'fileUpload.browse' })}
                 <input
                   ref={(el) => {
                     inputRef.current = el
@@ -468,7 +500,7 @@ export function FileUpload({
                 />
               </label>
               <span className="text-sm text-[#9CA3AF]">
-                {intl.formatMessage({ id: 'fileUpload.dropLabel' })}
+                {dropLabel ?? intl.formatMessage({ id: 'fileUpload.dropLabel' })}
               </span>
             </div>
             {feedback && feedback.kind === 'error' && (
