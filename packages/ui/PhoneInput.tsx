@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { SyncfusionInput } from "./SyncfusionInput";
 import { SyncfusionSelect } from "./SyncfusionSelect";
 import { FormLabel } from "./FormLabel";
@@ -206,7 +206,7 @@ export function PhoneInput({
               style={{ width: "1.25em", height: "1em", flexShrink: 0 }}
             />
           ))}
-        <span className="text-sm leading-none truncate">{displayText}</span>
+        <span className="text-sm leading-tight truncate">{displayText}</span>
       </div>
     );
   };
