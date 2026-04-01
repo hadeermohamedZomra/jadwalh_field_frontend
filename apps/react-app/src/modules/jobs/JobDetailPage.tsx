@@ -22,14 +22,14 @@ import { useLayout } from "@/contexts/LayoutContext";
 import { useGetJobDetails } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 
-import { NotesPanel } from "../requests/components/note/NotesPanel";
-import { JobDetailsSkeleton } from "./components/detail/JobDetailsSkeleton";
+import { NotesPanel } from "@/modules/requests/components/note/NotesPanel";
+import { JobDetailsSkeleton } from "@/modules/jobs/components/detail/JobDetailsSkeleton";
 // import { useHasPermission } from "@/hooks/usePermission";
 import {
   // JobProfitabilityCard,
   JobScheduleTabsCard,
   JobOverviewCard,
-} from "./components/detail/JobDetailCards";
+} from "@/modules/jobs/components/detail/JobDetailCards";
 
 export function JobDetailPage() {
   const navigate = useNavigate();
