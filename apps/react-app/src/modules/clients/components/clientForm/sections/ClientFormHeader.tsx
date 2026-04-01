@@ -36,12 +36,12 @@ export function ClientFormHeader({
           {isRTL ? (
             <HiMiniArrowRight
               onClick={onBack}
-              className="h-[20px] w-[20px] shrink-0 cursor-pointer"
+              className="h-4 w-4 shrink-0 cursor-pointer"
             />
           ) : (
             <HiMiniArrowLeft
               onClick={onBack}
-              className="h-[20px] w-[20px] shrink-0 cursor-pointer  "
+              className="h-4 w-4 shrink-0 cursor-pointer"
             />
           )}
           <p className="text-[18px] font-semibold leading-[28px] text-[#111827] md:truncate">

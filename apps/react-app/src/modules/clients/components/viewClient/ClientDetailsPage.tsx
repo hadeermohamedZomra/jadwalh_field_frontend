@@ -181,12 +181,12 @@ export function ClientDetailsPage() {
               {isRTL ? (
                 <HiMiniArrowRight
                   onClick={handleBack}
-                  className="h-[20px] w-[20px] shrink-0 cursor-pointer"
+                  className="h-4 w-4 shrink-0 cursor-pointer"
                 />
               ) : (
                 <HiMiniArrowLeft
                   onClick={handleBack}
-                  className="h-[20px] w-[20px] shrink-0 cursor-pointer"
+                  className="h-4 w-4 shrink-0 cursor-pointer"
                 />
               )}
               <span className="text-[18px] leading-[28px] font-semibold">
