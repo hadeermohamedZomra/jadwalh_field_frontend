@@ -3,11 +3,9 @@ import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
 import { FiPlus } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
-import { formatListingDate } from "@/utils/date";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { RequestsFilterToolbar } from "./components/cardList/RequestsFilterToolbar";
 import { RequestsStatsRow } from "./components/cardList/RequestsStatsRow";
-import { RequestsListSkeleton } from "./components/cardList/RequestsListSkeleton";
 import { ListingItemCard } from "@jadwalh-field/ui";
 import type { Request, RequestsFilters } from "./types";
 import { useInfiniteServiceRequests } from "@/services";
@@ -17,6 +15,7 @@ import {
   getServiceRequestStatusFilterOptionsFromEnums,
   ServiceRequestStatusEnum,
 } from "./service-request-status";
+import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -320,9 +319,8 @@ export function RequestsPage() {
         />
       </div>
 
-      {isPending ? (
-        <RequestsListSkeleton />
-      ) : (
+      {isPending && <ListSkeleton />}
+      {!isPending && !isError && (
         <>
           {requests.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">

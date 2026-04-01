@@ -6,7 +6,6 @@ import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar";
 import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
-import { ClientsListSkeleton } from "./components/cardList/ClientsListSkeleton";
 import type { Client, ClientsFilters } from "./types";
 import {
   useGetClientsInfinite,
@@ -23,6 +22,7 @@ import {
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
+import { ListSkeleton } from "./components/cardList/ListSkeleton";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -320,45 +320,45 @@ export function ClientsPage() {
         )}
       </div>
 
-      {isPending ? (
-        <ClientsListSkeleton />
-      ) : (
-        <>
-          {isLoading ? (
-            <ClientsListSkeleton />
-          ) : (
-            <>
-              <ClientsStatsRow
-                newLeadsCount={stats?.lead ?? 0}
-                newClientsCount={stats?.active ?? 0}
-                totalNewClientsCount={stats?.all ?? 0}
-                onNewLeadsClick={() => updateFilter("status", ["0"])}
-                onNewClientsClick={() => updateFilter("status", ["1"])}
-              />
+      {/* <>
+        {isLoading ? (
+          <ClientsListSkeleton />
+        ) : (
+        
+        )}
+      </> */}
+      <>
+        <ClientsStatsRow
+          newLeadsCount={stats?.lead ?? 0}
+          newClientsCount={stats?.active ?? 0}
+          totalNewClientsCount={stats?.all ?? 0}
+          onNewLeadsClick={() => updateFilter("status", ["0"])}
+          onNewClientsClick={() => updateFilter("status", ["1"])}
+        />
 
-              <div className="relative">
-                <ClientsFilterToolbar
-                  totalCount={totalCount}
-                  dateValue={filters.date ?? ""}
-                  statusValue={statusValueForDisplay}
-                  searchValue={filters.search ?? ""}
-                  statusOptions={statusOptions}
-                  onDateChange={(value) => updateFilter("date", value)}
-                  onStatusChange={handleStatusChange}
-                  onSearchChange={(value) => updateFilter("search", value)}
-                />
-              </div>
-            </>
-          )}
-        </>
-      )}
+        <div className="relative">
+          <ClientsFilterToolbar
+            totalCount={totalCount}
+            dateValue={filters.date ?? ""}
+            statusValue={statusValueForDisplay}
+            searchValue={filters.search ?? ""}
+            statusOptions={statusOptions}
+            onDateChange={(value) => updateFilter("date", value)}
+            onStatusChange={handleStatusChange}
+            onSearchChange={(value) => updateFilter("search", value)}
+          />
+        </div>
+      </>
 
       {!isLoading && isError && (
         <div className="px-4 py-8 text-center text-sm text-red-600">
           {intl.formatMessage({ id: "auth.errorGeneric" })}
         </div>
       )}
-      {!isLoading && !isError && (
+
+      {isPending && <ListSkeleton />}
+
+      {!isLoading && !isError && !isPending && (
         <>
           {clients.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
