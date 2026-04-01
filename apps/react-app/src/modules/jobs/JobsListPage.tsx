@@ -72,9 +72,7 @@ function filterJobsList(
   const jt = filters.jobType?.trim();
   if (jt) {
     const low = jt.toLowerCase();
-    result = result.filter((r) =>
-      (r.title ?? "").toLowerCase().includes(low),
-    );
+    result = result.filter((r) => (r.title ?? "").toLowerCase().includes(low));
   }
   return result;
 }
@@ -306,7 +304,7 @@ export function JobsListPage() {
   }, [allLoadedRequests, updateFilter]);
 
   const handleNewJob = () => {
-    navigate("/requests/new");
+    navigate("/jobs/new");
   };
 
   const handleJobClick = (request: Request) => {
@@ -330,43 +328,6 @@ export function JobsListPage() {
             {error instanceof Error ? error.message : "Something went wrong"}
           </p>
         </div>
-      </div>
-    );
-  }
-
-  if (isPending) {
-    return (
-      <div className="relative flex flex-col gap-6 min-h-0 isolate">
-        <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-          <h1 className="text-[18px] font-semibold text-foreground">
-            {intl.formatMessage({ id: "jobs.title" })}
-          </h1>
-          {hasStore && (
-            <ButtonComponent
-              onClick={handleNewJob}
-              cssClass="e-primary"
-              style={{
-                backgroundColor: "#060606",
-                color: "white",
-                borderRadius: "8px",
-                width: "40px",
-                height: "40px",
-                minWidth: "40px",
-                padding: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                outline: "none",
-                border: "none",
-                boxShadow: "none",
-              }}
-              aria-label={intl.formatMessage({ id: "jobs.newJobAria" })}
-            >
-              <FiPlus size={20} aria-hidden />
-            </ButtonComponent>
-          )}
-        </div>
-        <RequestsListSkeleton />
       </div>
     );
   }
@@ -436,7 +397,9 @@ export function JobsListPage() {
         />
       </div>
 
-      {jobs.length === 0 ? (
+      {isPending ? (
+        <RequestsListSkeleton />
+      ) : jobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
           <p className="text-base font-medium text-gray-700">
             {(filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH

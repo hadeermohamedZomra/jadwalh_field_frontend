@@ -24,6 +24,7 @@ export function AddRequestFormHeader({
 }: AddRequestFormHeaderProps) {
   const { formatMessage } = useIntl();
   const { id } = useParams();
+
   return (
     <div className="w-full flex items-center justify-center -mt-2 mb-7">
       <div
@@ -55,7 +56,7 @@ export function AddRequestFormHeader({
             onClick={onSave}
             disabled={isSaving}
           >
-            {id
+            {!id
               ? isSaving
                 ? formatMessage({ id: "addRequest.saving" })
                 : formatMessage({ id: "addRequest.saveRequest" })
