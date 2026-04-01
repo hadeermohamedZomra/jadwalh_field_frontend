@@ -194,7 +194,7 @@ export function JobsListPage() {
     isFetchingNextPage,
   } = useInfiniteJobs(apiParams);
 
-  const allLoadedRequests = useMemo(
+  const allLoadedJobs = useMemo(
     () => data?.pages.flatMap((p) => p.data) ?? [],
     [data?.pages],
   );
@@ -202,9 +202,9 @@ export function JobsListPage() {
   const firstPageMeta = data?.pages?.[0]?.meta;
 
   const jobs: Job[] = useMemo(() => {
-    if (!allLoadedRequests.length) return [];
-    return filterJobsList(allLoadedRequests, filters);
-  }, [allLoadedRequests, filters]);
+    if (!allLoadedJobs.length) return [];
+    return filterJobsList(allLoadedJobs, filters);
+  }, [allLoadedJobs, filters]);
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -269,7 +269,7 @@ export function JobsListPage() {
   );
 
   const overviewItems = useMemo((): JobsOverviewItem[] => {
-    const list = allLoadedRequests;
+    const list = allLoadedJobs;
     const late = list.filter(
       (r) => r.statusKey === ServiceRequestStatusEnum.Overdue,
     ).length;
@@ -314,7 +314,7 @@ export function JobsListPage() {
           ]),
       },
     ];
-  }, [allLoadedRequests, updateFilter]);
+  }, [allLoadedJobs, updateFilter]);
 
   const handleNewJob = () => {
     navigate("/jobs/new");
@@ -439,9 +439,9 @@ export function JobsListPage() {
                 statusLabel={job.statusLabel}
                 priceLabel={formatTotalCostForJob(job, intl)}
                 clientName={job.clientName}
-                companyName={
-                  (job.companyName ?? "").trim() || undefined
-                }
+                titleKey={job.title_key}
+                titleValue={job.title_value}
+                companyName={(job.companyName ?? "").trim() || undefined}
                 scheduleLabel={scheduleLineForJob(job, intl)}
                 addressSummary={addressCountSummaryLabel(job, intl)}
                 assigneeSummary={intl.formatMessage(

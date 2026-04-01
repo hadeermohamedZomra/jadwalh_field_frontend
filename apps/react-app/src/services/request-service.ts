@@ -12,6 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
+import { parseMemberPaginatedList } from "./member-list-parse";
 import type {
   ServiceRequestApi,
   ServiceRequestsListResponse,
@@ -135,119 +136,6 @@ function titleFromServiceRequestListRow(item: ServiceRequestApi): string {
     if (s) return s;
   }
   return "";
-}
-
-const defaultServiceRequestsListMeta = (): ServiceRequestsListResponse["meta"] => ({
-  current_page: 1,
-  last_page: 1,
-  per_page: 15,
-  total: 0,
-});
-
-/**
- * Normalize service-requests index payloads: custom `{ data, meta }`, Laravel paginator
- * (`data` + `current_page` siblings), or one-level wrapper `{ data: { data, ... } }`.
- */
-function parseServiceRequestsListPayload(body: unknown): {
-  rows: ServiceRequestApi[];
-  meta: ServiceRequestsListResponse["meta"];
-} {
-  if (body == null) {
-    return { rows: [], meta: defaultServiceRequestsListMeta() };
-  }
-
-  if (Array.isArray(body)) {
-    const rows = body as ServiceRequestApi[];
-    return {
-      rows,
-      meta: {
-        current_page: 1,
-        last_page: 1,
-        per_page: Math.max(rows.length, 1),
-        total: rows.length,
-      },
-    };
-  }
-
-  if (typeof body !== "object") {
-    return { rows: [], meta: defaultServiceRequestsListMeta() };
-  }
-
-  const o = body as Record<string, unknown>;
-
-  if (Array.isArray(o.service_requests)) {
-    const rows = o.service_requests as ServiceRequestApi[];
-    return {
-      rows,
-      meta: {
-        current_page: 1,
-        last_page: 1,
-        per_page: Math.max(rows.length, 1),
-        total: rows.length,
-      },
-    };
-  }
-
-  if (Array.isArray(o.data)) {
-    const rows = o.data as ServiceRequestApi[];
-    if (o.meta && typeof o.meta === "object") {
-      const m = o.meta as Record<string, unknown>;
-      return {
-        rows,
-        meta: {
-          current_page: Number(m.current_page) || 1,
-          last_page: Number(m.last_page) || 1,
-          per_page: Number(m.per_page) || 15,
-          total: Number(m.total) || rows.length,
-        },
-      };
-    }
-    if (typeof o.current_page === "number") {
-      return {
-        rows,
-        meta: {
-          current_page: o.current_page,
-          last_page: Number(o.last_page) || 1,
-          per_page: Number(o.per_page) || 15,
-          total: Number(o.total) || rows.length,
-        },
-      };
-    }
-    return {
-      rows,
-      meta: {
-        current_page: 1,
-        last_page: 1,
-        per_page: 15,
-        total: rows.length,
-      },
-    };
-  }
-
-  const inner = o.data;
-  if (inner && typeof inner === "object" && !Array.isArray(inner)) {
-    const inObj = inner as Record<string, unknown>;
-    if (Array.isArray(inObj.data)) {
-      const rows = inObj.data as ServiceRequestApi[];
-      const meta: ServiceRequestsListResponse["meta"] =
-        typeof inObj.current_page === "number"
-          ? {
-              current_page: inObj.current_page as number,
-              last_page: Number(inObj.last_page) || 1,
-              per_page: Number(inObj.per_page) || 15,
-              total: Number(inObj.total) || rows.length,
-            }
-          : {
-              current_page: 1,
-              last_page: 1,
-              per_page: 15,
-              total: rows.length,
-            };
-      return { rows, meta };
-    }
-  }
-
-  return { rows: [], meta: defaultServiceRequestsListMeta() };
 }
 
 /** Flatten JSON:API-style `{ id, attributes: { title, ... } }` rows from the index. */
@@ -610,7 +498,7 @@ export interface GetServiceRequestsParams {
   status?: number[];
 }
 
-/** Raw paginated list from the service-requests index (shared by requests and jobs). */
+/** Raw paginated list from the service-requests index. */
 export async function fetchServiceRequestsPaginated(
   params?: GetServiceRequestsParams,
 ): Promise<{
@@ -620,7 +508,7 @@ export async function fetchServiceRequestsPaginated(
   const { data: body } = await instance.get<unknown>(serviceRequestsUrl(), {
     params: params ?? { page: 1 },
   });
-  return parseServiceRequestsListPayload(body);
+  return parseMemberPaginatedList(body, "service_requests");
 }
 
 export const requestService = {

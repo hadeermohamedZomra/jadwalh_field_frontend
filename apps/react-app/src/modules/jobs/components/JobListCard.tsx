@@ -8,6 +8,8 @@ export interface JobListCardProps {
   /** Top-right price (e.g. "1,072.00 SAR") */
   priceLabel: string;
   clientName: string;
+  titleKey: number;
+  titleValue: string;
   /** Company under client name; omit when absent */
   companyName?: string;
   /** Calendar: first visit / “Next 30 days” / date */
@@ -29,6 +31,8 @@ export function JobListCard({
   statusLabel,
   priceLabel,
   clientName,
+  titleKey,
+  titleValue,
   companyName,
   scheduleLabel,
   addressSummary,
@@ -73,7 +77,7 @@ export function JobListCard({
           className="truncate text-base font-semibold leading-5 text-gray-900"
           style={{ letterSpacing: "-0.01em" }}
         >
-          {clientName}
+          {`${titleKey !== 0 ? titleValue + " " + clientName : clientName}`}
         </h3>
         {showCompany ? (
           <p className="truncate text-sm font-normal leading-5 text-gray-500">

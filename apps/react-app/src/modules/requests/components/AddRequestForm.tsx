@@ -375,7 +375,7 @@ export function AddRequestForm() {
       formatServiceRequestClientDisplayName(d.client) || null,
     );
     setSelectedPropertyText(
-      d.address?.short_address ??
+      d.address?.title ??
         (d.address
           ? [d.address.city, d.address.province].filter(Boolean).join(", ") ||
             d.address.title

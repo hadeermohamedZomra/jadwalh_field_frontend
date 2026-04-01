@@ -1,17 +1,31 @@
 /**
- * Jobs list: same member API as service requests, with job-specific row mapping.
+ * Jobs list API — separate from service requests (`request-service`).
+ * Endpoint: GET {{url}}/:tenant/member/jobs?page=1&search=&status[]=
+ * Row shape matches `ServiceRequestApi` for mapping; backend may wrap rows as `jobs` or Laravel `data` + `meta`.
  */
 
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { getAuthTenant } from "@jadwalh-field/utils";
+import instance, { getApiBase } from "../lib/axios-instance";
 import type { ServiceRequestApi } from "./types";
+import type { ServiceRequestsListResponse } from "./types";
 import type { Job } from "@/modules/jobs/types";
 import {
   mapApiToRequest,
   normalizeServiceRequestListRow,
-  fetchServiceRequestsPaginated,
-  type GetServiceRequestsParams,
 } from "./request-service";
-import type { ServiceRequestsListResponse } from "./types";
+import { parseMemberPaginatedList } from "./member-list-parse";
+
+const jobsListUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/jobs`;
+
+/** Query params for the jobs index (aligned with service-requests filters where applicable). */
+export interface GetJobsParams {
+  page?: number;
+  search?: string;
+  date?: string;
+  status?: number[];
+}
 
 function pickNumericCost(
   raw: Record<string, unknown>,
@@ -41,7 +55,10 @@ function pickString(
 
 function mapJobExtraFields(
   item: ServiceRequestApi,
-): Pick<Job, "totalCost" | "firstVisitDate" | "isRecurring"> {
+): Pick<
+  Job,
+  "totalCost" | "firstVisitDate" | "isRecurring" | "title_key" | "title_value"
+> {
   const raw = item as unknown as Record<string, unknown>;
   const totalCost = pickNumericCost(raw, [
     "total_cost",
@@ -66,6 +83,8 @@ function mapJobExtraFields(
     totalCost: totalCost ?? null,
     firstVisitDate,
     isRecurring,
+    title_key: raw.title_key as number,
+    title_value: raw.title_value as string,
   };
 }
 
@@ -77,10 +96,22 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
   };
 }
 
+async function fetchJobsPaginated(
+  params?: GetJobsParams,
+): Promise<{
+  rows: ServiceRequestApi[];
+  meta: ServiceRequestsListResponse["meta"];
+}> {
+  const { data: body } = await instance.get<unknown>(jobsListUrl(), {
+    params: params ?? { page: 1 },
+  });
+  return parseMemberPaginatedList(body, "jobs");
+}
+
 export async function getJobs(
-  params?: GetServiceRequestsParams,
+  params?: GetJobsParams,
 ): Promise<{ data: Job[]; meta: ServiceRequestsListResponse["meta"] }> {
-  const { rows, meta } = await fetchServiceRequestsPaginated(params);
+  const { rows, meta } = await fetchJobsPaginated(params);
   return {
     data: rows.map((row) => mapApiToJob(row)),
     meta,
@@ -89,7 +120,7 @@ export async function getJobs(
 
 /** Paginated jobs list with infinite scroll (filters without `page`). */
 export function useInfiniteJobs(
-  params: Omit<GetServiceRequestsParams, "page"> | undefined,
+  params: Omit<GetJobsParams, "page"> | undefined,
 ) {
   return useInfiniteQuery({
     queryKey: ["jobs", "infinite", params],
