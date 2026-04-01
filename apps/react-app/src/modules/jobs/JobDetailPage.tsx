@@ -19,17 +19,17 @@ import {
 import { toast } from "react-toastify";
 import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { useServiceRequestDetails } from "@/services/request-service";
+import { useGetJobDetails } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
-import { NotesPanel } from "@/modules/requests/components/note/NotesPanel";
-import { RequestDetailsSkeleton } from "@/modules/requests/components/details/RequestDetailsSkeleton";
+
+import { NotesPanel } from "../requests/components/note/NotesPanel";
+import { JobDetailsSkeleton } from "./components/detail/JobDetailsSkeleton";
 import { useHasPermission } from "@/hooks/usePermission";
 import {
-  JobProfitabilityCard,
+  // JobProfitabilityCard,
   JobScheduleTabsCard,
-  JobQuotationCard,
-  JobOverviewFigmaCard,
-} from "./components/detail/jobDetailCards";
+  JobOverviewCard,
+} from "./components/detail/JobDetailCards";
 
 export function JobDetailPage() {
   const navigate = useNavigate();
@@ -40,7 +40,7 @@ export function JobDetailPage() {
   const isMobile = useMediaQuery("(max-width: 1024px)");
   const hasUpdate = useHasPermission("clients.jobs.update");
 
-  const { data: request, isLoading, isError } = useServiceRequestDetails(jobId);
+  const { data: job, isLoading, isError } = useGetJobDetails(jobId ?? "");
 
   const handleBack = useCallback(() => {
     navigate("/jobs");
@@ -48,7 +48,7 @@ export function JobDetailPage() {
 
   const onAddSchedule = useCallback(() => {
     if (!jobId) return;
-    navigate(`/requests/${jobId}/edit`);
+    navigate(`/jobs/${jobId}/edit`);
   }, [jobId, navigate]);
 
   const toastSoon = useCallback(
@@ -63,11 +63,15 @@ export function JobDetailPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
-  if (isLoading) {
-    return <RequestDetailsSkeleton />;
+  if (!jobId) {
+    return <div>Job ID is required</div>;
   }
 
-  if (isError || !request) {
+  if (isLoading) {
+    return <JobDetailsSkeleton />;
+  }
+
+  if (isError || !job) {
     return (
       <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f0f0f0] flex items-center justify-center px-4">
         <span className="text-sm text-gray-500">
@@ -77,9 +81,8 @@ export function JobDetailPage() {
     );
   }
 
-  const assessments = request.scheduleAssessments ?? [];
+  const assessments = job.scheduleAssessments ?? [];
   const containerWidth = isMobile ? "w-full" : "max-w-[1200px]";
-
 
   return (
     <div
@@ -91,16 +94,21 @@ export function JobDetailPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              onClick={handleBack}
-              className="flex items-center gap-2.5 min-w-0 text-left bg-transparent border-none cursor-pointer p-0 hover:opacity-80 transition-opacity"
+              className="flex items-center gap-2.5 min-w-0 text-left bg-transparent border-none  p-0 hover:opacity-80 transition-opacity"
             >
               {isRTL ? (
-                <HiMiniArrowRight className="w-5 h-5 shrink-0 text-gray-900" />
+                <HiMiniArrowRight
+                  onClick={handleBack}
+                  className="w-5 h-5 shrink-0 text-gray-900 cursor-pointer"
+                />
               ) : (
-                <HiMiniArrowLeft className="w-5 h-5 shrink-0 text-gray-900" />
+                <HiMiniArrowLeft
+                  onClick={handleBack}
+                  className="w-5 h-5 shrink-0 text-gray-900 cursor-pointer"
+                />
               )}
               <span className="text-base md:text-[17px] font-semibold text-gray-900 truncate tracking-tight">
-                {request.title}
+                {job.title}
               </span>
             </button>
 
@@ -108,12 +116,12 @@ export function JobDetailPage() {
               {hasUpdate && (
                 <SyncfusionButton
                   variant="secondary"
-                  onClick={() => jobId && navigate(`/requests/${jobId}/edit`)}
+                  onClick={() => jobId && navigate(`/jobs/${jobId}/edit`)}
                   className="!rounded-lg !border-[#E5E7EB] !bg-white !text-gray-900 !shadow-none hover:!bg-gray-50 !h-9 !px-3.5"
                 >
                   <span className="flex items-center gap-2">
                     <HiOutlinePencilSquare className="w-4 h-4 text-gray-700" />
-                    {intl.formatMessage({ id: "requests.details.edit" })}
+                    {intl.formatMessage({ id: "jobs.details.edit" })}
                   </span>
                 </SyncfusionButton>
               )}
@@ -136,7 +144,9 @@ export function JobDetailPage() {
                   <div className="py-1">
                     <MenuRow
                       icon={<HiOutlineXMark className="w-4 h-4" />}
-                      label={intl.formatMessage({ id: "jobs.detail.actionCloseJob" })}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCloseJob",
+                      })}
                       onClick={() => {
                         close();
                         toastSoon("jobs.detail.actionComingSoon");
@@ -184,7 +194,9 @@ export function JobDetailPage() {
                     />
                     <MenuRow
                       icon={<HiOutlineArrowDownTray className="w-4 h-4" />}
-                      label={intl.formatMessage({ id: "jobs.detail.actionDownloadPdf" })}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionDownloadPdf",
+                      })}
                       onClick={() => {
                         close();
                         toastSoon("jobs.detail.actionComingSoon");
@@ -192,7 +204,9 @@ export function JobDetailPage() {
                     />
                     <MenuRow
                       icon={<HiOutlinePrinter className="w-4 h-4" />}
-                      label={intl.formatMessage({ id: "jobs.detail.actionPrint" })}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionPrint",
+                      })}
                       onClick={() => {
                         close();
                         toastSoon("jobs.detail.actionComingSoon");
@@ -207,8 +221,8 @@ export function JobDetailPage() {
 
         <div className="flex flex-col lg:flex-row gap-5 items-start lg:items-stretch">
           <div className="flex-1 min-w-0 flex flex-col gap-4 w-full">
-            <RequestClientCard request={request} />
-            <JobProfitabilityCard />
+            <RequestClientCard object={job} />
+            {/* <JobProfitabilityCard /> */}
             <JobScheduleTabsCard
               assessments={assessments}
               onAddNew={onAddSchedule}
@@ -216,11 +230,11 @@ export function JobDetailPage() {
           </div>
 
           <div className="w-full lg:w-[340px] shrink-0 flex flex-col gap-4">
-            <JobQuotationCard request={request} />
-            <JobOverviewFigmaCard request={request} />
+            {/* <JobQuotationCard job={job} /> */}
+            <JobOverviewCard job={job} />
             <NotesPanel
               moduleInfo={{ moduleId: Number(jobId), module: 2 }}
-              notes={request.notes ?? []}
+              notes={job.notes ?? []}
               onChange={() => {}}
               isInAddView={false}
             />

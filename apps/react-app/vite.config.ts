@@ -15,9 +15,11 @@ export default defineConfig({
   server: {
     port: parseInt(process.env.VITE_DEV_PORT || '3000', 10),
     host: process.env.VITE_DEV_HOST || 'localhost',
-    // Avoid stale dev responses when the browser caches localhost (use with DevTools "Disable cache" if needed)
+    // Strong no-cache in dev so normal refresh picks up HMR/edits without Ctrl+Shift+R
     headers: {
-      'Cache-Control': 'no-store',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      Pragma: 'no-cache',
+      Expires: '0',
     },
   },
 })

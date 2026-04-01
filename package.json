@@ -46,7 +46,8 @@
     "dev:react": "npm run dev --workspace=apps/react-app",
     "dev:next": "npm run dev --workspace=apps/next-app",
     "dev:all": "concurrently \"npm run dev:react\" \"npm run dev:next\"",
-    "build": "npm run build --workspaces --if-present"
+    "build": "npm run build --workspaces --if-present",
+    "cache:clear:react": "npm run cache:clear --workspace=apps/react-app"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.11.2",

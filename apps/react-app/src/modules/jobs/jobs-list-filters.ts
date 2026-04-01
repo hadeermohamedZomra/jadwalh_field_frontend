@@ -1,6 +1,18 @@
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import type { IntlShape } from "react-intl";
-import { ServiceRequestStatusEnum } from "../requests/service-request-status";
+
+
+const JobsStatusEnum = {
+  Late: 1,
+  Today: 2,
+  Upcoming: 3,
+  Unscheduled: 4,
+  'Requires Invoices': 5,
+  Active: 6,
+  'On Hold': 7,
+  Archived: 8,
+} as const;
+
 
 /** Curated status filters for the jobs list (maps to `service_request_status_enum`). */
 export function getJobsStatusFilterOptions(
@@ -8,35 +20,35 @@ export function getJobsStatusFilterOptions(
 ): FilterMultiselectOption[] {
   return [
     {
-      value: String(ServiceRequestStatusEnum.Overdue),
+      value: String(JobsStatusEnum.Late),
       label: intl.formatMessage({ id: "jobs.statusFilter.late" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.Today),
+      value: String(JobsStatusEnum.Today),
       label: intl.formatMessage({ id: "jobs.statusFilter.today" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.Upcoming),
+      value: String(JobsStatusEnum.Upcoming),
       label: intl.formatMessage({ id: "jobs.statusFilter.upcoming" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.Unscheduled),
+      value: String(JobsStatusEnum.Unscheduled),
       label: intl.formatMessage({ id: "jobs.statusFilter.unscheduled" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.Converted),
+      value: String(JobsStatusEnum['Requires Invoices']),
       label: intl.formatMessage({ id: "jobs.statusFilter.requiresInvoices" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.New),
+      value: String(JobsStatusEnum.Active),
       label: intl.formatMessage({ id: "jobs.statusFilter.active" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.AssessmentComplete),
+      value: String(JobsStatusEnum['On Hold']),
       label: intl.formatMessage({ id: "jobs.statusFilter.onHold" }),
     },
     {
-      value: String(ServiceRequestStatusEnum.Archived),
+      value: String(JobsStatusEnum.Archived),
       label: intl.formatMessage({ id: "jobs.statusFilter.archived" }),
     },
   ];

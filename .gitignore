@@ -87,6 +87,9 @@ coverage/
 **/playwright/.cache/
 **/.auth/
 
+# Vite (stray temp chunks next to vite.config.ts)
+**/vite.config.ts.timestamp-*.mjs
+
 # Misc
 *.pem
 .cache/

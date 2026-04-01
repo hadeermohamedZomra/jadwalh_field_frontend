@@ -2,7 +2,6 @@ import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
-import type { RequestDetail } from "../../types";
 
 // Deterministic color from a string
 const AVATAR_COLORS = [
@@ -16,32 +15,41 @@ const AVATAR_COLORS = [
   "#14B8A6",
 ];
 
-function avatarColor(name: string): string {
+function avatarColor(name: string | undefined): string {
+  const s = name ?? "";
   let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < s.length; i++) hash = s.charCodeAt(i) + ((hash << 5) - hash);
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
-function initials(name: string): string {
-  return name
+function initials(name: string | undefined): string {
+  const s = name ?? "";
+  return s
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
+    .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 }
 
+type RequestClientCardModel = {
+  clientName?: string;
+  clientImageUrl?: string;
+  location?: string;
+  clientId?: string;
+};
+
 interface RequestClientCardProps {
-  request: RequestDetail;
+  object: RequestClientCardModel;
 }
 
-export function RequestClientCard({ request }: RequestClientCardProps) {
+export function RequestClientCard({ object }: RequestClientCardProps) {
   const navigate = useNavigate();
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
-  const bg = avatarColor(request.clientName);
-  const abbr = initials(request.clientName);
-  const clientImageUrl = request.clientImageUrl;
+  const bg = avatarColor(object.clientName);
+  const abbr = initials(object.clientName);
+  const clientImageUrl = object.clientImageUrl;
 
   return (
       <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
@@ -49,7 +57,7 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
           {clientImageUrl ? (
               <img
                   src={clientImageUrl}
-                  alt={request.clientName}
+                  alt={object.clientName ?? ""}
                   className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#E5E7EB]"
               />
           ) : (
@@ -57,18 +65,18 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
                   className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
                   style={{ backgroundColor: bg }}
               >
-                  {abbr}
+                  {abbr || "—"}
               </div>
           )}
 
           {/* Info */}
           <div className="flex-1 min-w-0">
               <p className=" font-semibold text-foreground truncate h-6">
-                  {request.clientName}
+                  {object.clientName?.trim() || "—"}
               </p>
-              {request.location && (
+              {object.location && (
                   <p className="text-sm text-[#6B7280] truncate mt-0.5">
-                      {request.location}
+                      {object.location}
                   </p>
               )}
           </div>
@@ -91,7 +99,9 @@ export function RequestClientCard({ request }: RequestClientCardProps) {
                   <button
                       type="button"
                       onClick={() => {
-                          navigate(`/clients/${request.clientId}`);
+                          if (object.clientId) {
+                            navigate(`/clients/${object.clientId}`);
+                          }
                           close();
                       }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"

@@ -13,9 +13,10 @@ import {
 import { FiUser } from "react-icons/fi";
 import { SyncfusionButton, DropdownMenu, StatusBadge } from "@jadwalh-field/ui";
 import type { RequestDetail, ScheduleAssessment } from "@/modules/requests/types";
+import type { Job } from "@/modules/jobs/types";
 
 const ACCENT_TAB = "#5B4CF5";
-/** Figma: teal, yellow, pink, magenta, blue */
+/** : teal, yellow, pink, magenta, blue */
 const DONUT_SEGMENTS = [
   { key: "total", color: "#14B8A6", labelKey: "jobs.detail.profitLegendTotal" },
   { key: "line", color: "#EAB308", labelKey: "jobs.detail.profitLegendLine" },
@@ -433,7 +434,7 @@ function OverviewRow({
   );
 }
 
-export function JobOverviewFigmaCard({ request }: { request: RequestDetail }) {
+export function JobOverviewCard({ job }: { job: Job }) {
   const intl = useIntl();
 
   return (
@@ -445,22 +446,24 @@ export function JobOverviewFigmaCard({ request }: { request: RequestDetail }) {
       </div>
       <div className="px-4 py-2">
         <OverviewRow label={intl.formatMessage({ id: "requests.details.status" })}>
-          <StatusBadge status={request.status} label={request.statusLabel} />
+          <StatusBadge status={job.status} label={job.statusLabel} />
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobType" })}>
           {intl.formatMessage({ id: "jobs.detail.jobTypeOneOff" })}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobId" })}>
-          #{request.requestNumber}
+          #{job.jobId}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.startedOn" })}>
-          {request.date}
+          {job.createdAt}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.endsOn" })}>
-          {request.date}
+          {job.updatedAt}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}>
-          {intl.formatMessage({ id: "jobs.detail.placeholderDash" })}
+          {job.salesPerson?.trim()
+            ? job.salesPerson.trim()
+            : intl.formatMessage({ id: "jobs.detail.placeholderDash" })}
         </OverviewRow>
         <OverviewRow
           label={intl.formatMessage({ id: "jobs.detail.billingFrequency" })}
@@ -473,8 +476,8 @@ export function JobOverviewFigmaCard({ request }: { request: RequestDetail }) {
           {intl.formatMessage({ id: "requests.details.requestDescription" })}
         </p>
         <p className="text-[13px] text-gray-800 leading-relaxed whitespace-pre-wrap">
-          {request.description?.trim()
-            ? request.description
+          {job.description?.trim()
+            ? job.description
             : intl.formatMessage({ id: "jobs.detail.noDescription" })}
         </p>
         <p className="text-[11px] font-medium text-[#6B7280] mt-4 mb-2">

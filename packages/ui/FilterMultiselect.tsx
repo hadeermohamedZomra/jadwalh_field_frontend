@@ -86,7 +86,7 @@ export function FilterMultiselect({
           aria-expanded={open}
         >
           <span
-            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? 'pe-6' : 'pe-1'}`}
+            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? 'pe-14' : 'pe-1'}`}
           >
             {displayText}
           </span>
@@ -101,9 +101,9 @@ export function FilterMultiselect({
             type="button"
             onClick={clearSelection}
             aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
-            className="absolute end-8 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            className="absolute end-10 top-1/2 flex w-4 h-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
           >
-            <FiX size={14} aria-hidden />
+            <FiX size={10} aria-hidden />
           </button>
         )}
       </div>

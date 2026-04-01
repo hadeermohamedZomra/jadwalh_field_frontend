@@ -44,8 +44,8 @@ export function JobsFilterToolbar({
     <div
       className={`flex flex-wrap items-center justify-between gap-4 ${className}`}
     >
-      <h2 className="text-lg md:text-xl text-foreground leading-tight">
-        <span className="font-bold">
+      <h2 className="text-lg md:text-lg text-foreground leading-tight">
+        <span className="font-semibold">
           {intl.formatMessage({ id: "jobs.allJobs" })}
         </span>{" "}
         <span className="text-xs font-normal text-muted align-middle">

@@ -66,55 +66,55 @@ function filterJobsList(requests: Job[], filters: JobsListFilters): Job[] {
 }
 
 /** Fallback cost when API omits `totalCost` (deterministic placeholder). */
-function formatJobPriceSarPlaceholder(id: string, intl: IntlShape): string {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) {
-    h = (Math.imul(31, h) + id.charCodeAt(i)) | 0;
-  }
-  const cents = 50_000 + (Math.abs(h) % 9_950_000);
-  const amount = cents / 100;
-  const n = intl.formatNumber(amount, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
-}
+// function formatJobPriceSarPlaceholder(id: string, intl: IntlShape): string {
+//   let h = 0;
+//   for (let i = 0; i < id.length; i++) {
+//     h = (Math.imul(31, h) + id.charCodeAt(i)) | 0;
+//   }
+//   const cents = 50_000 + (Math.abs(h) % 9_950_000);
+//   const amount = cents / 100;
+//   const n = intl.formatNumber(amount, {
+//     minimumFractionDigits: 2,
+//     maximumFractionDigits: 2,
+//   });
+//   return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+// }
 
-function formatTotalCostForJob(r: Job, intl: IntlShape): string {
-  if (r.totalCost != null && Number.isFinite(Number(r.totalCost))) {
-    const n = intl.formatNumber(Number(r.totalCost), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
-  }
-  return formatJobPriceSarPlaceholder(r.id, intl);
-}
+// function formatTotalCostForJob(r: Job, intl: IntlShape): string {
+//   if (r.totalCost != null && Number.isFinite(Number(r.totalCost))) {
+//     const n = intl.formatNumber(Number(r.totalCost), {
+//       minimumFractionDigits: 2,
+//       maximumFractionDigits: 2,
+//     });
+//     return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+//   }
+//   return formatJobPriceSarPlaceholder(r.id.toString(), intl);
+// }
 
-/** Calendar row: first incomplete visit, else upcoming hint, else created date (matches design). */
-function scheduleLineForJob(job: Job, intl: IntlShape): string {
-  if (job.firstVisitDate) {
-    const d = new Date(job.firstVisitDate);
-    if (!Number.isNaN(d.getTime())) {
-      return intl.formatDate(d, {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-      });
-    }
-    return job.firstVisitDate;
-  }
-  if (job.statusKey === ServiceRequestStatusEnum.Upcoming) {
-    return intl.formatMessage({ id: "jobs.scheduleNext30Days" });
-  }
-  const d = new Date(job.createdAt);
-  if (Number.isNaN(d.getTime())) return "—";
-  return intl.formatDate(d, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
+// /** Calendar row: first incomplete visit, else upcoming hint, else created date (matches design). */
+// function scheduleLineForJob(job: Job, intl: IntlShape): string {
+//   if (job.firstVisitDate) {
+//     const d = new Date(job.firstVisitDate);
+//     if (!Number.isNaN(d.getTime())) {
+//       return intl.formatDate(d, {
+//         year: "numeric",
+//         month: "long",
+//         day: "numeric",
+//       });
+//     }
+//     return job.firstVisitDate;
+//   }
+//   if (job.statusKey === ServiceRequestStatusEnum.Upcoming) {
+//     return intl.formatMessage({ id: "jobs.scheduleNext30Days" });
+//   }
+//   const d = new Date(job.createdAt);
+//   if (Number.isNaN(d.getTime())) return "—";
+//   return intl.formatDate(d, {
+//     year: "numeric",
+//     month: "long",
+//     day: "numeric",
+//   });
+// }
 
 function addressCount(r: Job): number {
   return r.street || r.city || r.province || r.location ? 1 : 0;
@@ -147,13 +147,14 @@ export function JobsListPage() {
       {
         value: "",
         label: intl.formatMessage({ id: "jobs.jobType" }),
+        disabled: true,
       },
       {
-        value: "one_off",
+        value: "1",
         label: intl.formatMessage({ id: "jobs.jobTypeOneOff" }),
       },
       {
-        value: "recurring",
+        value: "2",
         label: intl.formatMessage({ id: "jobs.jobTypeRecurring" }),
       },
     ],
@@ -207,6 +208,7 @@ export function JobsListPage() {
   }, [allLoadedJobs, filters]);
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
 
   useEffect(() => {
     const el = loadMoreRef.current;
@@ -437,17 +439,14 @@ export function JobsListPage() {
                 key={job.id}
                 status={job.status}
                 statusLabel={job.statusLabel}
-                priceLabel={formatTotalCostForJob(job, intl)}
+                // priceLabel={formatTotalCostForJob(job, intl)}
                 clientName={job.clientName}
                 titleKey={job.title_key}
                 titleValue={job.title_value}
                 companyName={(job.companyName ?? "").trim() || undefined}
-                scheduleLabel={scheduleLineForJob(job, intl)}
+                // scheduleLabel={scheduleLineForJob(job, intl)}
                 addressSummary={addressCountSummaryLabel(job, intl)}
-                assigneeSummary={intl.formatMessage(
-                  { id: "jobs.assigneeCount" },
-                  { count: 1 },
-                )}
+                jobNumber={job.jobId.toString()}
                 onClick={() => handleJobClick(job)}
               />
             ))}

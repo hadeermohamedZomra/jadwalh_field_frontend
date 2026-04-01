@@ -1,10 +1,14 @@
 import { useState, useRef, useEffect } from 'react'
-import { FiChevronDown } from 'react-icons/fi'
+import type { MouseEvent as ReactMouseEvent } from 'react'
+import { FiChevronDown, FiX } from 'react-icons/fi'
+import { useIntl } from 'react-intl'
 import { useFilterDropdownFixedStyle } from './useFilterDropdownPosition'
 
 export interface FilterSelectOption {
   value: string
   label: string
+  /** When true, the row is visible but not selectable (e.g. placeholder label). */
+  disabled?: boolean
 }
 
 export interface FilterSelectProps {
@@ -28,10 +32,21 @@ export function FilterSelect({
 }: FilterSelectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const intl = useIntl()
   const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, 0)
 
   const selected = options.find((o) => o.value === value)
   const displayText = selected?.label ?? placeholder
+  const hasValue = value !== ''
+
+  const clearSelection = (e: ReactMouseEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    onChange('')
+    setOpen(false)
+  }
+
+  const toggleOpen = () => setOpen((prev) => !prev)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -45,20 +60,36 @@ export function FilterSelect({
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-3 h-[30px] bg-background border border-border rounded-lg shadow-sm text-sm text-label whitespace-nowrap hover:border-gray-400 transition-colors"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        <span>{displayText}</span>
-        <FiChevronDown
-          size={14}
-          className={`text-gray-400 shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-          aria-hidden
-        />
-      </button>
+      <div className="relative h-[30px] w-full min-w-[120px] max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
+        <button
+          type="button"
+          onClick={toggleOpen}
+          className="inline-flex h-full w-full items-center gap-1.5 px-3 pe-2 text-sm text-label"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+        >
+          <span
+            className={`min-w-0 flex-1 truncate text-start ${hasValue ? 'pe-14' : 'pe-1'}`}
+          >
+            {displayText}
+          </span>
+          <FiChevronDown
+            size={14}
+            className={`shrink-0 text-gray-400 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            aria-hidden
+          />
+        </button>
+        {hasValue && (
+          <button
+            type="button"
+            onClick={clearSelection}
+            aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
+            className="absolute end-10 top-1/2 flex w-4 h-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+          >
+            <FiX size={10} aria-hidden />
+          </button>
+        )}
+      </div>
 
       {open && (
         <ul
@@ -66,24 +97,33 @@ export function FilterSelect({
           className="fixed min-w-0 bg-background border border-border rounded-lg shadow-md py-1 overflow-x-hidden overflow-y-auto overscroll-contain"
           style={menuFixedStyle}
         >
-          {options.map((option) => (
-            <li
-              key={option.value}
-              role="option"
-              aria-selected={option.value === value}
-              onClick={() => {
-                onChange(option.value)
-                setOpen(false)
-              }}
-              className={`px-3 py-1.5 text-sm cursor-pointer select-none hover:bg-gray-50 ${
-                option.value === value
-                  ? 'font-medium text-gray-900'
-                  : 'text-label'
-              }`}
-            >
-              {option.label}
-            </li>
-          ))}
+          {options.map((option) => {
+            const isDisabled = option.disabled === true
+            return (
+              <li
+                key={option.value}
+                role="option"
+                aria-selected={option.value === value}
+                aria-disabled={isDisabled}
+                onClick={() => {
+                  if (isDisabled) return
+                  onChange(option.value)
+                  setOpen(false)
+                }}
+                className={`px-3 py-1.5 text-sm select-none ${
+                  isDisabled
+                    ? 'cursor-not-allowed text-gray-400 bg-gray-50/80'
+                    : `cursor-pointer hover:bg-gray-50 ${
+                        option.value === value
+                          ? 'font-medium text-gray-900'
+                          : 'text-label'
+                      }`
+                }`}
+              >
+                {option.label}
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>

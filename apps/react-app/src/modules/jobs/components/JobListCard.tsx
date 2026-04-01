@@ -1,23 +1,24 @@
-import { FiCalendar, FiMapPin, FiUser } from "react-icons/fi";
+import {  FiMapPin } from "react-icons/fi";
 import { StatusBadge } from "@jadwalh-field/ui";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+import { MdOutlineNumbers } from "react-icons/md";
 
 export interface JobListCardProps {
   status: StatusBadgeStatus;
   statusLabel: string;
   /** Top-right price (e.g. "1,072.00 SAR") */
-  priceLabel: string;
+  // priceLabel: string;
   clientName: string;
   titleKey: number;
   titleValue: string;
   /** Company under client name; omit when absent */
   companyName?: string;
   /** Calendar: first visit / “Next 30 days” / date */
-  scheduleLabel: string;
+  // scheduleLabel: string;
   /** Pin: “1 address” */
   addressSummary: string;
   /** User icon column (assignee count / id) */
-  assigneeSummary: string;
+  jobNumber: string;
   onClick?: () => void;
   className?: string;
 }
@@ -29,16 +30,16 @@ export interface JobListCardProps {
 export function JobListCard({
   status,
   statusLabel,
-  priceLabel,
+  // priceLabel,
   clientName,
   titleKey,
   titleValue,
   companyName,
-  scheduleLabel,
+  // scheduleLabel,
   addressSummary,
-  assigneeSummary,
   onClick,
   className = "",
+  jobNumber,
 }: JobListCardProps) {
   const showCompany = companyName != null && companyName.trim() !== "";
 
@@ -63,12 +64,12 @@ export function JobListCard({
             className="min-h-[24px] min-w-[55px] justify-center max-w-full truncate text-[11px] font-medium leading-4"
           />
         </div>
-        <span
+        {/* <span
           className="shrink-0 truncate text-right text-base font-bold tabular-nums text-gray-900"
           style={{ letterSpacing: "-0.02em", lineHeight: "22px" }}
         >
           {priceLabel}
-        </span>
+        </span> */}
       </div>
 
       {/* Client + company */}
@@ -88,7 +89,7 @@ export function JobListCard({
 
       {/* Footer: three columns — calendar | address | assignee */}
       <div className="mt-auto flex justify-start gap-4 pt-3">
-        <div className="flex min-w-0 items-start gap-2">
+        {/* <div className="flex min-w-0 items-start gap-2">
           <FiCalendar
             className="shrink-0 mb-[2px] text-gray-400"
             size={12}
@@ -98,7 +99,7 @@ export function JobListCard({
           <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
             {scheduleLabel}
           </span>
-        </div>
+        </div> */}
         <div className="flex min-w-0 items-start gap-2">
           <FiMapPin
             className="shrink-0 mb-[2px] text-gray-400"
@@ -110,19 +111,22 @@ export function JobListCard({
             {addressSummary}
           </span>
         </div>
+        {jobNumber && (
         <div className="flex min-w-0 items-start gap-2">
-          <FiUser
+          <MdOutlineNumbers
             className="shrink-0 mb-[2px] text-gray-400"
             size={12}
-            strokeWidth={2}
+            // strokeWidth={2}
             aria-hidden
           />
           <span
-            className="shrink-0 text-right text-xs font-medium tabular-nums leading-[18px] text-gray-700"
+            className="min-w-0 truncate text-center text-xs leading-[18px] text-gray-500"
           >
-            {assigneeSummary}
-          </span>
-        </div>
+              {jobNumber}
+            </span>
+          </div>
+        )}
+        
       </div>
     </article>
   );

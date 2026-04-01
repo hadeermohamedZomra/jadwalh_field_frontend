@@ -89,7 +89,7 @@ export function FilterDatePicker({
           type="button"
           onClick={handleClear}
           aria-label="Clear date"
-          className="absolute end-10 flex items-center justify-center w-4 h-4 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+          className="absolute end-10 flex cursor-pointer items-center justify-center w-4 h-4 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
         >
           <FiX size={10} />
         </button>
