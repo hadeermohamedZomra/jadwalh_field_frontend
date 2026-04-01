@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import React, { useId, useRef, type ReactNode } from "react";
 import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
@@ -55,6 +55,18 @@ export function SyncfusionTimePicker({
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
   const timeValue = value ? parseTimeToDate(value) : undefined;
+  const pickerRef = useRef<TimePickerComponent>(null);
+
+  /**
+   * On mobile, closing the popup without selecting often leaves the input focused.
+   * openOnFocus only runs on focus-in, so the next tap does nothing until focus moves
+   * elsewhere. Blur after close so the user can tap to focus and open again.
+   */
+  function handlePopupClose() {
+    queueMicrotask(() => {
+      pickerRef.current?.focusOut();
+    });
+  }
 
   function handleChange(args: ChangedEventArgs) {
     const d = args.value as Date | null | undefined;
@@ -71,6 +83,7 @@ export function SyncfusionTimePicker({
     >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <TimePickerComponent
+        ref={pickerRef}
         id={id}
         cssClass="e-outline"
         value={timeValue}
@@ -78,6 +91,7 @@ export function SyncfusionTimePicker({
         format={format}
         step={step}
         change={handleChange}
+        close={handlePopupClose}
         showClearButton={false}
         enabled={!disabled}
         openOnFocus
