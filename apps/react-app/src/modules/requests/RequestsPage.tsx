@@ -344,7 +344,6 @@ export function RequestsPage() {
             <>
               <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
                 {requests.map((request) => {
-                  const requestedDate = formatListingDate(request.createdAt);
                   const propertyDisplay = formatProperty(request);
                   return (
                     <ListingItemCard
@@ -364,7 +363,7 @@ export function RequestsPage() {
                       requestedLabel={intl.formatMessage({
                         id: "requests.requestedDate",
                       })}
-                      requestedDate={requestedDate}
+                      requestedDate={request.createdAt}
                       onClick={() => handleRequestClick(request)}
                     />
                   );

@@ -143,12 +143,12 @@ export function RequestDetailsPage() {
               {isRTL ? (
                 <HiMiniArrowRight
                   onClick={handleBack}
-                  className="w-4 h-4 cursor-pointer"
+                  className="h-5 w-5 shrink-0 cursor-pointer"
                 />
               ) : (
                 <HiMiniArrowLeft
                   onClick={handleBack}
-                  className="w-4 h-4 cursor-pointer"
+                  className="h-5 w-5 shrink-0 cursor-pointer"
                 />
               )}
               <span className="text-lg font-semibold">{request?.title}</span>
