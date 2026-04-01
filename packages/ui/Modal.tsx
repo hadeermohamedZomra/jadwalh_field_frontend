@@ -305,6 +305,12 @@ export function Modal({
           overflow: visible !important;
           overflow-y: visible !important;
         }
+        /* Add tag: suggestions render in a body portal; keep dialog body from scrolling for overflow */
+        .e-dialog.custom-modal-dialog.add-tag-modal .e-dlg-content {
+          overflow: visible !important;
+          overflow-y: visible !important;
+          max-height: none !important;
+        }
           .e-dialog .e-footer-content {
             text-align: ${!isRTL ? "right" : "left"} !important;
 }
