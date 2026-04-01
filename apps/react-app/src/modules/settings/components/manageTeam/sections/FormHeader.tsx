@@ -43,12 +43,12 @@ export function FormHeader({
           {isRTL ? (
             <HiMiniArrowRight
               onClick={onBack}
-              className="h-4 w-4 shrink-0 cursor-pointer"
+              className="h-5 w-5 shrink-0 cursor-pointer"
             />
           ) : (
             <HiMiniArrowLeft
               onClick={onBack}
-              className="h-4 w-4 shrink-0 cursor-pointer"
+              className="h-5 w-5 shrink-0 cursor-pointer"
             />
           )}
           <p className="text-lg text-[#111827]">

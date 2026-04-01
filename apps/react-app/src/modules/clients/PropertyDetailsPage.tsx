@@ -219,9 +219,9 @@ export function PropertyDetailsPage() {
               className="flex min-w-0 w-full items-center gap-2 bg-transparent border-none p-0 text-start text-[#111827] md:w-auto md:flex-1 md:overflow-hidden"
             >
               {isRTL ? (
-                <HiMiniArrowRight onClick={handleBack} className="h-4 w-4 shrink-0 cursor-pointer" />
+                <HiMiniArrowRight onClick={handleBack} className="h-5 w-5 shrink-0 cursor-pointer" />
               ) : (
-                <HiMiniArrowLeft onClick={handleBack} className="h-4 w-4 shrink-0 cursor-pointer" />
+                <HiMiniArrowLeft onClick={handleBack} className="h-5 w-5 shrink-0 cursor-pointer" />
               )}
               <span className="min-w-0 text-lg font-semibold md:truncate">
                 {property.title}

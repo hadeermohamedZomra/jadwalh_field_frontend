@@ -35,12 +35,12 @@ export function AddRequestFormHeader({
           {isRTL ? (
             <HiMiniArrowRight
               onClick={onBack}
-              className="w-4 h-4 text-[#111827] shrink-0 cursor-pointer"
+              className="h-5 w-5 shrink-0 cursor-pointer text-[#111827]"
             />
           ) : (
             <HiMiniArrowLeft
               onClick={onBack}
-              className="w-4 h-4 text-[#111827] shrink-0 cursor-pointer"
+              className="h-5 w-5 shrink-0 cursor-pointer text-[#111827]"
             />
           )}
           <p className="text-[18px] leading-[28px] text-[#111827] font-semibold truncate">
