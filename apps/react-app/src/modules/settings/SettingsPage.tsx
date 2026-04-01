@@ -243,12 +243,12 @@ export default function SettingsPage() {
             <div className="flex gap-2 items-center">
               {isRTL ? (
                 <HiMiniArrowRight
-                  className="w-4 h-4 shrink-0 cursor-pointer text-[#25314C]"
+                  className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
                   onClick={() => navigate("/")}
                 />
               ) : (
                 <HiMiniArrowLeft
-                  className="w-4 h-4 shrink-0 cursor-pointer text-[#25314C]"
+                  className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
                   onClick={() => navigate("/")}
                 />
               )}
