@@ -80,11 +80,15 @@ export function SyncfusionInput({
 }: SyncfusionInputProps) {
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
-  const htmlAttrs: Record<string, string | number> = {
-    ...props.htmlAttributes,
-    ...(id && { id }),
-    ...(maxLength != null && { maxLength }),
-  };
+  /** Syncfusion `htmlAttributes` is `{ [key: string]: string }`; coerce numbers (e.g. maxLength). */
+  const htmlAttrs: Record<string, string> = {};
+  if (props.htmlAttributes) {
+    for (const [k, v] of Object.entries(props.htmlAttributes)) {
+      htmlAttrs[k] = String(v);
+    }
+  }
+  if (id) htmlAttrs.id = id;
+  if (maxLength != null) htmlAttrs.maxLength = String(maxLength);
 
   return (
     <div

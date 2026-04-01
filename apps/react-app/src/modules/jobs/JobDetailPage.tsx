@@ -24,7 +24,7 @@ import { RequestClientCard } from "@/modules/requests/components/details/Request
 
 import { NotesPanel } from "../requests/components/note/NotesPanel";
 import { JobDetailsSkeleton } from "./components/detail/JobDetailsSkeleton";
-import { useHasPermission } from "@/hooks/usePermission";
+// import { useHasPermission } from "@/hooks/usePermission";
 import {
   // JobProfitabilityCard,
   JobScheduleTabsCard,
@@ -38,7 +38,7 @@ export function JobDetailPage() {
   const isRTL = intl.locale === "ar";
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1024px)");
-  const hasUpdate = useHasPermission("clients.jobs.update");
+  // const hasUpdate = useHasPermission("clients.jobs.update");
 
   const { data: job, isLoading, isError } = useGetJobDetails(jobId ?? "");
 
@@ -90,11 +90,11 @@ export function JobDetailPage() {
     >
       <div className={`mx-auto ${containerWidth} w-full pb-10`}>
         {/* Header — title + Edit + More actions */}
-        <div className="border-b border-[#E5E7EB] mb-5 pt-1 pb-4">
+        <div className="border-b border-[#E5E7EB] my-[15px] pt-1 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
-              className="flex items-center gap-2.5 min-w-0 text-left bg-transparent border-none  p-0 hover:opacity-80 transition-opacity"
+              className="flex items-center gap-2.5 min-w-0 text-left  border-none  p-0"
             >
               {isRTL ? (
                 <HiMiniArrowRight
@@ -113,18 +113,18 @@ export function JobDetailPage() {
             </button>
 
             <div className="flex items-center gap-2 shrink-0">
-              {hasUpdate && (
-                <SyncfusionButton
-                  variant="secondary"
-                  onClick={() => jobId && navigate(`/jobs/${jobId}/edit`)}
-                  className="!rounded-lg !border-[#E5E7EB] !bg-white !text-gray-900 !shadow-none hover:!bg-gray-50 !h-9 !px-3.5"
-                >
-                  <span className="flex items-center gap-2">
-                    <HiOutlinePencilSquare className="w-4 h-4 text-gray-700" />
-                    {intl.formatMessage({ id: "jobs.details.edit" })}
-                  </span>
-                </SyncfusionButton>
-              )}
+              {/* {hasUpdate && ( */}
+              <SyncfusionButton
+                variant="secondary"
+                onClick={() => jobId && navigate(`/jobs/${jobId}/edit`)}
+                className="!rounded-lg !border-[#E5E7EB] !bg-white !text-gray-900 !shadow-none hover:!bg-gray-50 !h-9"
+              >
+                <span className="flex items-center gap-2">
+                  <HiOutlinePencilSquare className="w-4 h-4 text-gray-700" />
+                  {intl.formatMessage({ id: "edit" })}
+                </span>
+              </SyncfusionButton>
+              {/* )} */}
               <DropdownMenu
                 isRTL={isRTL}
                 width={240}
@@ -132,6 +132,7 @@ export function JobDetailPage() {
                 trigger={
                   <button
                     type="button"
+                    disabled={true}
                     className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium border border-[#E5E7EB] rounded-lg bg-white text-gray-900 hover:bg-gray-50"
                   >
                     <HiOutlineEllipsisVertical className="w-4 h-4 text-gray-700" />
