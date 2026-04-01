@@ -616,7 +616,11 @@ export interface ClientViewApi {
   first_name: string;
   last_name: string;
   company_name: string | null;
-  tags: string[];
+  /**
+   * View payload may send `TagApi[]`, snake_case (`tag_name`, `tag_id`), `{ data: [...] }`, or legacy string names only.
+   * Mapper normalizes all of these.
+   */
+  tags?: TagApi[] | string[] | unknown;
   contacts: ClientViewContactApi[];
   notes: NoteApi[];
   created_at: string;

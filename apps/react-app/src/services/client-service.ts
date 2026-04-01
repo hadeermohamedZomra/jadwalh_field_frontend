@@ -59,14 +59,23 @@ export interface GetClientsParams {
   search?: string;
   date?: string;
   status?: number[];
+  /** Tag ids (multi-filter); serialized like `status` for GET .../member/clients */
+  tags?: number[];
+}
+
+function buildClientsListParams(params?: GetClientsParams): GetClientsParams {
+  const p: GetClientsParams = { ...params };
+  if (!p.status?.length) delete p.status;
+  if (!p.tags?.length) delete p.tags;
+  if (!p.search) delete p.search;
+  if (!p.date) delete p.date;
+  return p;
 }
 
 export const clientService = {
   async getClients(params?: GetClientsParams) {
     const { data } = await instance.get<ClientsListResponse>(clientsUrl(), {
-      params: params?.status?.length
-        ? { ...params, status: params.status }
-        : params,
+      params: buildClientsListParams(params),
     });
     return data;
   },
@@ -75,9 +84,7 @@ export const clientService = {
     const { data } = await instance.get<AllClientsListResponse>(
       `${clientsUrl()}/list`,
       {
-        params: params?.status?.length
-          ? { ...params, status: params.status }
-          : params,
+        params: buildClientsListParams(params),
       },
     );
     return data;
@@ -286,13 +293,6 @@ export const clientService = {
     return data;
   },
 
-  async updateClientTags(clientId: number, tags: string[]) {
-    const { data } = await instance.put(`${clientsUrl()}/${clientId}/tags`, {
-      tags,
-    });
-    return data;
-  },
-
   /**
    * Get addresses for a client. Used by the property dropdown in Add Request and elsewhere.
    * Endpoint: GET {{url}}/:tenant/client/clients/:client/addresses
@@ -449,6 +449,9 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
     params?.date ?? "",
     params?.status?.length
       ? [...params.status].sort((a, b) => a - b).join(",")
+      : "",
+    params?.tags?.length
+      ? [...params.tags].sort((a, b) => a - b).join(",")
       : "",
   ] as const;
   return useInfiniteQuery({
@@ -787,27 +790,6 @@ export function useDeleteContactInClient(
       );
       queryClient.invalidateQueries({
         queryKey: ["clients", "view", variables.client_id],
-      });
-      onSuccess?.();
-    },
-    onError: (error: any) => onError?.(error),
-  });
-}
-
-export function useUpdateClientTags(
-  onError?: (error: any) => void,
-  onSuccess?: () => void,
-) {
-  const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ clientId, tags }: { clientId: number; tags: string[] }) =>
-      clientService.updateClientTags(clientId, tags),
-    onSuccess: (_, variables) => {
-      toast.success(formatMessage({ id: "updateTags.tagsUpdatedSuccess" }));
-      queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.clientId],
       });
       onSuccess?.();
     },

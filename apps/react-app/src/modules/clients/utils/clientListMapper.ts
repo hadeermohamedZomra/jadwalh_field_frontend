@@ -1,6 +1,13 @@
 import type { ClientContactApi, ClientDetailApi, ClientViewApi, ClientListItemApi, Contact as ContactPayload, NoteApi, PropertyAddressApi } from "@/services/types";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
-import type { Client, ClientDetail, Contact, Note,PropertyDetail } from "../types";
+import type {
+  Client,
+  ClientDetail,
+  ClientTag,
+  Contact,
+  Note,
+  PropertyDetail,
+} from "../types";
 import type { Contact as ContactDto } from "@/services/types";
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
@@ -142,12 +149,69 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
   };
 }
 
+/**
+ * Maps client tag payloads from view/detail APIs. Handles:
+ * - `TagApi`-like objects (`id` + `name`), snake_case (`tag_name`, `tag_id`), and `label` / `title`
+ * - Legacy string arrays
+ * - Laravel-style `{ data: [...] }` wrapping
+ */
+export function mapApiTagsToClientTags(tags: unknown): ClientTag[] {
+  if (tags == null) return [];
+
+  let list: unknown[] = [];
+  if (Array.isArray(tags)) {
+    list = tags;
+  } else if (typeof tags === "object") {
+    const o = tags as Record<string, unknown>;
+    if (Array.isArray(o.data)) {
+      list = o.data;
+    } else if (
+      o.id != null ||
+      o.name != null ||
+      o.tag_name != null ||
+      o.tag_id != null
+    ) {
+      list = [tags];
+    } else {
+      return [];
+    }
+  } else {
+    return [];
+  }
+
+  if (list.length === 0) return [];
+
+  const first = list[0];
+  if (typeof first === "string") {
+    return (list as string[]).map((label, i) => ({ id: String(i), label }));
+  }
+
+  return list.map((item, i) => {
+    if (item == null) return { id: String(i), label: "" };
+    if (typeof item === "string") return { id: String(i), label: item };
+    if (typeof item !== "object") {
+      return { id: String(i), label: String(item) };
+    }
+    const t = item as Record<string, unknown>;
+    const idRaw = t.id ?? t.tag_id;
+    const id = idRaw != null ? String(idRaw) : String(i);
+    const labelRaw = t.name ?? t.tag_name ?? t.label ?? t.title ?? t.value;
+    const label =
+      typeof labelRaw === "string"
+        ? labelRaw
+        : labelRaw != null
+          ? String(labelRaw)
+          : "";
+    return { id, label };
+  });
+}
+
 export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDetail {
   return {
     id: String(api.id),
     name: [api.first_name, api.last_name].filter(Boolean).join(" "),
     company: api.company_name ?? '',
-    tags: (api.tags ?? []).map((t) => ({ id: String(t.id), label: t.name })),
+    tags: mapApiTagsToClientTags(api.tags),
     created_at: api.created_at ?? '',
   };
 }
@@ -157,7 +221,7 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     id: String(api.id),
     name: [api.first_name, api.last_name].filter(Boolean).join(" "),
     company: api.company_name ?? '',
-    tags: (api.tags ?? []).map((label, i) => ({ id: String(i), label })),
+    tags: mapApiTagsToClientTags(api.tags),
     created_at: api.created_at ?? '',
     title_value: api.title_value ?? '',
     title_key: api.title_key ?? 0,

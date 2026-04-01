@@ -13,6 +13,7 @@ import {
   useArchiveClient,
   useUnarchiveClient,
 } from "@/services/client-service";
+import { useTagsFilterOptionsQuery } from "@/services/tag-service";
 import { getEnumsData } from "@/store/enums.slice";
 import {
   ListingItemCard,
@@ -27,6 +28,7 @@ import { ListSkeleton } from "./components/cardList/ListSkeleton";
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
+const SEARCH_PARAM_TAG = "tag";
 
 /** Status IDs: Lead=0, Active=1, Blocked=2. "Lead and Active" uses 0,1 */
 const LEAD_STATUS_ID = 0;
@@ -58,6 +60,7 @@ export function ClientsPage() {
       search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
       status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
+      tags: searchParams.getAll(SEARCH_PARAM_TAG).filter(Boolean),
     }),
     [searchParams.toString()],
   );
@@ -135,6 +138,10 @@ export function ClientsPage() {
           next.delete(SEARCH_PARAM_STATUS);
           const arr = value as string[];
           arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
+        } else if (key === "tags") {
+          next.delete(SEARCH_PARAM_TAG);
+          const arr = value as string[];
+          arr.forEach((v) => v && next.append(SEARCH_PARAM_TAG, v));
         } else {
           const param =
             key === "search" ? SEARCH_PARAM_SEARCH : SEARCH_PARAM_DATE;
@@ -183,6 +190,16 @@ export function ClientsPage() {
     return [...base, leadAndActiveOption];
   }, [enumsData?.enums?.client_status_enums, intl]);
 
+  const { data: tagListForFilter = [] } = useTagsFilterOptionsQuery();
+  const tagFilterOptions: FilterMultiselectOption[] = useMemo(
+    () =>
+      tagListForFilter.map((t) => ({
+        value: String(t.id),
+        label: t.name,
+      })),
+    [tagListForFilter],
+  );
+
   const apiParams = useMemo(() => {
     const statusIds =
       Array.isArray(filters.status) && filters.status.length > 0
@@ -197,6 +214,12 @@ export function ClientsPage() {
             )
             .filter((n) => !Number.isNaN(n))
         : undefined;
+    const tagIds =
+      Array.isArray(filters.tags) && filters.tags.length > 0
+        ? filters.tags
+            .map((id) => Number(id))
+            .filter((n) => !Number.isNaN(n))
+        : undefined;
     return {
       search:
         (filters.search?.trim().length ?? 0) >= 3
@@ -204,8 +227,9 @@ export function ClientsPage() {
           : undefined,
       date: filters.date || undefined,
       status: statusIds?.length ? statusIds : undefined,
+      tags: tagIds?.length ? tagIds : undefined,
     };
-  }, [filters.search, filters.date, filters.status]);
+  }, [filters.search, filters.date, filters.status, filters.tags]);
 
   const {
     data,
@@ -341,10 +365,13 @@ export function ClientsPage() {
             totalCount={totalCount}
             dateValue={filters.date ?? ""}
             statusValue={statusValueForDisplay}
+            tagValue={filters.tags ?? []}
+            tagOptions={tagFilterOptions}
             searchValue={filters.search ?? ""}
             statusOptions={statusOptions}
             onDateChange={(value) => updateFilter("date", value)}
             onStatusChange={handleStatusChange}
+            onTagChange={(value) => updateFilter("tags", value)}
             onSearchChange={(value) => updateFilter("search", value)}
           />
         </div>

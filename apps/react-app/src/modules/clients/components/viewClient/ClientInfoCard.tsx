@@ -1,9 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useIntl } from "react-intl";
 import { HiPlus } from "react-icons/hi2";
 import { TagBadge, Modal } from "@jadwalh-field/ui";
 import { AddTagModal } from "./addTag/AddTag";
-import { useUpdateClientTags } from "@/services/client-service";
+import {
+  useAttachClientTag,
+  useRemoveClientTag,
+} from "@/services/tag-service";
 import type { ClientDetail } from "../../types";
 import { useHasPermission } from "@/hooks/usePermission";
 
@@ -15,29 +18,42 @@ interface ClientInfoCardProps {
 export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
   const intl = useIntl();
   const hasUpdateTags = useHasPermission("clients.updateTags");
-  const [tags, setTags] = useState(client.tags);
+  const hasClientUpdate = useHasPermission("clients.update");
+  const canManageTags = hasUpdateTags || hasClientUpdate;
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [showAddTagModal, setShowAddTagModal] = useState(false);
 
-  useEffect(() => {
-    setTags(client.tags);
-  }, [client.tags]);
-
-  const updateTagsMutation = useUpdateClientTags();
+  const attachTagMutation = useAttachClientTag();
+  const removeTagMutation = useRemoveClientTag();
 
   const handleDeleteConfirm = () => {
-    const next = tags.filter((t) => t.id !== pendingDeleteId);
-    setTags(next);
-    setPendingDeleteId(null);
-    updateTagsMutation.mutate({ clientId, tags: next.map((t) => t.label) });
+    if (pendingDeleteId == null) return;
+    const tagId = Number(pendingDeleteId);
+    if (Number.isNaN(tagId)) {
+      setPendingDeleteId(null);
+      return;
+    }
+    removeTagMutation.mutate(
+      { clientId, tagId },
+      {
+        onSuccess: () => setPendingDeleteId(null),
+      },
+    );
   };
 
-  const handleAddTagSave = (tagTitle: string) => {
-    const next = [...tags, { id: String(tags.length), label: tagTitle }];
-    setTags(next);
-    updateTagsMutation.mutate(
-      { clientId, tags: next.map((t) => t.label) },
-      { onSuccess: () => setShowAddTagModal(false) },
+  const handleAddTagSave = (payload: {
+    tagName: string;
+    tagId?: number;
+  }) => {
+    attachTagMutation.mutate(
+      {
+        clientId,
+        tagName: payload.tagName,
+        tagId: payload.tagId,
+      },
+      {
+        onSuccess: () => setShowAddTagModal(false),
+      },
     );
   };
 
@@ -45,23 +61,23 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]/29">
       <div className="flex flex-col px-6 py-3 rounded-t-lg">
         <h2 className="text-lg text-(--color-text-primary) font-semibold">
-         {client.title_key !== 0 ? `${client.title_value}` : ""} {client.name}
+          {client.title_key !== 0 ? `${client.title_value}` : ""} {client.name}
         </h2>
         <p className="text-sm text-(--color-text-secondary)">
           {client.company}
         </p>
       </div>
       <div className="px-6 pb-4 flex items-center gap-2 flex-wrap">
-        {tags.map((tag) => (
+        {client.tags.map((tag) => (
           <TagBadge
             key={tag.id}
             label={tag.label}
             onRemove={
-              hasUpdateTags ? () => setPendingDeleteId(tag.id) : undefined
+              canManageTags ? () => setPendingDeleteId(tag.id) : undefined
             }
           />
         ))}
-        {hasUpdateTags && (
+        {canManageTags && (
           <button
             type="button"
             onClick={() => setShowAddTagModal(true)}
@@ -85,6 +101,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                 content: intl.formatMessage({
                   id: "client.details.deleteTag.no",
                 }),
+                disabled: removeTagMutation.isPending,
               },
             },
             {
@@ -94,12 +111,15 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                 content: intl.formatMessage({
                   id: "client.details.deleteTag.yes",
                 }),
+                disabled: removeTagMutation.isPending,
               },
             },
           ]}
-          title={intl.formatMessage({ id: "client.details.deleteTag.deleteTagNote" })}
+          title={intl.formatMessage({
+            id: "client.details.deleteTag.deleteTagNote",
+          })}
         >
-          <p className="text-sm text-[var(--color-text-label)]">
+          <p className="text-sm text-(--color-text-label)">
             {intl.formatMessage({
               id: "client.details.deleteTag.confirm",
             })}
@@ -111,6 +131,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
         isOpen={showAddTagModal}
         onClose={() => setShowAddTagModal(false)}
         onSave={handleAddTagSave}
+        isSubmitting={attachTagMutation.isPending}
       />
     </div>
   );

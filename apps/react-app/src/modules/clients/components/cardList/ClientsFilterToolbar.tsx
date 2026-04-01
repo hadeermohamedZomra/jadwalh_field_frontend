@@ -9,6 +9,10 @@ export interface ClientsFilterToolbarProps {
   searchValue?: string
   onDateChange?: (value: string) => void
   onStatusChange?: (value: string[]) => void
+  /** Tag filter: array of tag ids as strings (empty = all) */
+  tagValue?: string[]
+  tagOptions?: FilterMultiselectOption[]
+  onTagChange?: (value: string[]) => void
   onSearchChange?: (value: string) => void
   statusOptions?: FilterMultiselectOption[]
   className?: string
@@ -21,6 +25,9 @@ export function ClientsFilterToolbar({
   searchValue = '',
   onDateChange,
   onStatusChange,
+  tagValue = [],
+  tagOptions = [],
+  onTagChange,
   onSearchChange,
   statusOptions,
   className = '',
@@ -59,6 +66,14 @@ export function ClientsFilterToolbar({
           placeholder={intl.formatMessage({ id: 'clients.status' })}
           className="w-[157px]"
           dropdownMinWidth="200px"
+        />
+        <FilterMultiselect
+          key={`tags-${JSON.stringify(tagValue ?? [])}`}
+          options={tagOptions}
+          value={tagValue ?? []}
+          onChange={(value) => onTagChange?.(value)}
+          placeholder={intl.formatMessage({ id: 'clients.tags' })}
+          className="w-[120px]"
         />
         <FilterSearchInput
           value={searchValue}
