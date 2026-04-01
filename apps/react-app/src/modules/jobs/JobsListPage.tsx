@@ -146,7 +146,7 @@ export function JobsListPage() {
     () => [
       {
         value: "",
-        label: intl.formatMessage({ id: "jobs.jobTypeAll" }),
+        label: intl.formatMessage({ id: "jobs.jobType" }),
       },
       {
         value: "one_off",
