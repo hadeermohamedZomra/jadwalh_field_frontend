@@ -76,7 +76,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.jobs",
       icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
       path: "/jobs",
-      visible: false,
+      visible: true,
     },
     {
       id: "invoices",

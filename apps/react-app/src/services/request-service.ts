@@ -251,7 +251,7 @@ function parseServiceRequestsListPayload(body: unknown): {
 }
 
 /** Flatten JSON:API-style `{ id, attributes: { title, ... } }` rows from the index. */
-function normalizeServiceRequestListRow(raw: ServiceRequestApi): ServiceRequestApi {
+export function normalizeServiceRequestListRow(raw: ServiceRequestApi): ServiceRequestApi {
   const o = raw as unknown as Record<string, unknown>;
   const attrs = o.attributes;
   if (attrs && typeof attrs === "object" && !Array.isArray(attrs)) {
@@ -288,7 +288,7 @@ export function formatServiceRequestClientDisplayName(
   return combined || (c.name ?? "").trim() || "";
 }
 
-function mapApiToRequest(item: ServiceRequestApi): Request {
+export function mapApiToRequest(item: ServiceRequestApi): Request {
   const { status, statusKey, statusLabel } = resolveServiceRequestStatus({
     status_key: item.status_key,
     status_value: item.status_value,
@@ -610,6 +610,19 @@ export interface GetServiceRequestsParams {
   status?: number[];
 }
 
+/** Raw paginated list from the service-requests index (shared by requests and jobs). */
+export async function fetchServiceRequestsPaginated(
+  params?: GetServiceRequestsParams,
+): Promise<{
+  rows: ServiceRequestApi[];
+  meta: ServiceRequestsListResponse["meta"];
+}> {
+  const { data: body } = await instance.get<unknown>(serviceRequestsUrl(), {
+    params: params ?? { page: 1 },
+  });
+  return parseServiceRequestsListPayload(body);
+}
+
 export const requestService = {
   /**
    * Get a single service request (show).
@@ -678,12 +691,11 @@ export const requestService = {
   async getServiceRequests(
     params?: GetServiceRequestsParams,
   ): Promise<{ data: Request[]; meta: ServiceRequestsListResponse["meta"] }> {
-    const { data: body } = await instance.get<unknown>(serviceRequestsUrl(), {
-      params: params ?? { page: 1 },
-    });
-    const { rows, meta } = parseServiceRequestsListPayload(body);
+    const { rows, meta } = await fetchServiceRequestsPaginated(params);
     return {
-      data: rows.map((row) => mapApiToRequest(normalizeServiceRequestListRow(row))),
+      data: rows.map((row) =>
+        mapApiToRequest(normalizeServiceRequestListRow(row)),
+      ),
       meta,
     };
   },

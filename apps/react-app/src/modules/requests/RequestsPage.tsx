@@ -266,7 +266,7 @@ export function RequestsPage() {
   }
 
   return (
-    <div className="relative flex flex-col gap-6 min-h-0 isolate">
+    <div className="relative flex flex-col gap-3 min-h-0 isolate">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
         <h1 className="text-[18px] font-semibold text-foreground">
           {intl.formatMessage({ id: "requests.title" })}
@@ -286,7 +286,7 @@ export function RequestsPage() {
               alignItems: "center",
               gap: "8px",
               outline: "none",
-              border: "none",
+              border: "1px solid #4F46E5",
               boxShadow: "none",
             }}
           >
@@ -295,6 +295,7 @@ export function RequestsPage() {
           </ButtonComponent>
         )}
       </div>
+      <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative left-[-5%]"></div>
 
       <RequestsStatsRow
         overviewItems={overviewItems}
@@ -306,7 +307,7 @@ export function RequestsPage() {
         onTotalClick={handleTotalClick}
       />
 
-      <div className="relative">
+      <div className="relative py-3">
         <RequestsFilterToolbar
           totalCount={firstPageMeta?.total ?? requests.length}
           dateValue={filters.date ?? ""}

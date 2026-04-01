@@ -5,89 +5,120 @@ import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 export interface JobListCardProps {
   status: StatusBadgeStatus;
   statusLabel: string;
-  /** Top-right (e.g. "1,072.00 SAR") */
+  /** Top-right price (e.g. "1,072.00 SAR") */
   priceLabel: string;
   clientName: string;
-  subtitle?: string;
+  /** Company under client name; omit when absent */
+  companyName?: string;
+  /** Calendar: first visit / “Next 30 days” / date */
   scheduleLabel: string;
+  /** Pin: “1 address” */
   addressSummary: string;
+  /** User icon column (assignee count / id) */
   assigneeSummary: string;
   onClick?: () => void;
   className?: string;
 }
 
+/**
+ * Jobs list card — aligned with Figma: soft border, light shadow, bold name + grey company,
+ * footer as three equal columns (calendar | pin | user).
+ */
 export function JobListCard({
   status,
   statusLabel,
   priceLabel,
   clientName,
-  subtitle,
+  companyName,
   scheduleLabel,
   addressSummary,
   assigneeSummary,
   onClick,
   className = "",
 }: JobListCardProps) {
+  const showCompany = companyName != null && companyName.trim() !== "";
+
   return (
     <article
       role={onClick ? "button" : undefined}
       onClick={onClick}
       className={`
-        relative bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]
-        border border-gray-100/80
-        w-full min-h-[160px]
-        p-5 flex flex-col gap-4 text-left overflow-hidden
-        ${onClick ? "cursor-pointer hover:shadow-[0_4px_12px_rgba(0,0,0,0.08)] transition-shadow" : ""}
+        group relative flex w-full min-h-[146px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white text-left
+        shadow-[0_1px_3px_rgba(0,0,0,0.08)]
+        p-4 gap-2
+        ${onClick ? "cursor-pointer transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]" : ""}
         ${className}
       `}
     >
-      <div className="flex items-start justify-between gap-3 shrink-0 min-w-0">
-        <div className="shrink-0 min-w-0 max-w-[55%]">
-          <StatusBadge status={status} label={statusLabel} />
+      {/* Top: status + price (matches ListingItemCard header rhythm) */}
+      <div className="flex shrink-0 items-center justify-between gap-2 min-w-0">
+        <div className="shrink-0 min-w-0 max-w-[60%]">
+          <StatusBadge
+            status={status}
+            label={statusLabel}
+            className="min-h-[24px] min-w-[55px] justify-center max-w-full truncate text-[11px] font-medium leading-4"
+          />
         </div>
         <span
-          className="shrink-0 font-bold text-black tabular-nums text-end max-w-[45%] truncate"
-          style={{ fontSize: 16, lineHeight: "22px", letterSpacing: "-0.02em" }}
+          className="shrink-0 truncate text-right text-base font-bold tabular-nums text-gray-900"
+          style={{ letterSpacing: "-0.02em", lineHeight: "22px" }}
         >
           {priceLabel}
         </span>
       </div>
 
-      <div className="flex flex-col gap-1 min-w-0 flex-1 -mt-0.5">
+      {/* Client + company */}
+      <div className="flex min-h-0 flex-1 flex-col gap-0.5 min-w-0">
         <h3
-          className="truncate font-semibold text-gray-900"
-          style={{ fontSize: 16, lineHeight: "22px" }}
+          className="truncate text-base font-semibold leading-5 text-gray-900"
+          style={{ letterSpacing: "-0.01em" }}
         >
           {clientName}
         </h3>
-        {subtitle != null && subtitle.trim() !== "" && (
-          <p
-            className="truncate text-gray-500"
-            style={{ fontSize: 14, lineHeight: "20px" }}
-          >
-            {subtitle}
+        {showCompany ? (
+          <p className="truncate text-sm font-normal leading-5 text-gray-500">
+            {companyName}
           </p>
-        )}
+        ) : null}
       </div>
 
-      <div
-        className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 mt-auto pt-3 border-t border-gray-100 text-gray-500"
-        style={{ fontSize: 12, lineHeight: "18px" }}
-      >
-        <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none">
-          <FiCalendar className="shrink-0 text-gray-400" size={14} aria-hidden />
-          <span className="truncate">{scheduleLabel}</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 sm:flex-none">
-          <FiMapPin className="shrink-0 text-gray-400" size={14} aria-hidden />
-          <span className="truncate">{addressSummary}</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5 min-w-0 justify-end sm:justify-start flex-1 sm:flex-none">
-          <FiUser className="shrink-0 text-gray-400" size={14} aria-hidden />
-          <span className="tabular-nums text-gray-700 font-medium">
+      {/* Footer: three columns — calendar | address | assignee */}
+      <div className="mt-auto flex justify-start gap-4 pt-3">
+        <div className="flex min-w-0 items-start gap-2">
+          <FiCalendar
+            className="shrink-0 mb-[2px] text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+            {scheduleLabel}
+          </span>
+        </div>
+        <div className="flex min-w-0 items-start gap-2">
+          <FiMapPin
+            className="shrink-0 mb-[2px] text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-center text-xs leading-[18px] text-gray-500">
+            {addressSummary}
+          </span>
+        </div>
+        <div className="flex min-w-0 items-start gap-2">
+          <FiUser
+            className="shrink-0 mb-[2px] text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span
+            className="shrink-0 text-right text-xs font-medium tabular-nums leading-[18px] text-gray-700"
+          >
             {assigneeSummary}
           </span>
-        </span>
+        </div>
       </div>
     </article>
   );

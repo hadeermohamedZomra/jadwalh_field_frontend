@@ -1,6 +1,10 @@
 import { useIntl } from "react-intl";
 import { FiInfo } from "react-icons/fi";
-import { OverviewStatusCard, SUMMARY_CARD } from "@jadwalh-field/ui";
+import {
+  OverviewStatusCard,
+  SUMMARY_CARD,
+  type OverviewStatusItem,
+} from "@jadwalh-field/ui";
 
 export interface JobsOverviewItem {
   labelKey: string;
@@ -49,12 +53,11 @@ function JobsMetricCard({
 }) {
   return (
     <div
-      className="flex flex-col shrink-0 overflow-hidden w-full min-w-0"
+      className="flex min-w-0 flex-1 flex-col overflow-hidden"
       style={{
         ...SUMMARY_CARD,
-        width: "100%",
-        minWidth: 0,
-        maxWidth: "100%",
+        minWidth: "288px",
+        maxWidth: "288px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
@@ -62,7 +65,7 @@ function JobsMetricCard({
       }}
       role="region"
     >
-      <div className="flex items-start justify-between gap-2 min-w-0">
+      <div className="flex min-w-0 items-start justify-between gap-2">
         <div className="min-w-0">
           <h3
             className="m-0"
@@ -84,11 +87,11 @@ function JobsMetricCard({
         {showInfo && (
           <button
             type="button"
-            className="shrink-0 p-0.5 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-50 border-0 bg-transparent cursor-help"
+            className="shrink-0 cursor-help rounded-md border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600"
             title={infoTooltip}
             aria-label={infoTooltip}
           >
-            <FiInfo size={18} aria-hidden />
+            <FiInfo size={18} aria-hidden color="#0D2B46" />
           </button>
         )}
       </div>
@@ -140,12 +143,11 @@ export function JobsStatsRow({
 
   return (
     <div
-      className={`relative grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch w-full ${className}`}
+      className={`relative flex flex-wrap gap-4 items-stretch  ${className}`}
       role="region"
       aria-label={intl.formatMessage({ id: "jobs.statsSummary" })}
     >
       <OverviewStatusCard
-        fullWidth
         title={intl.formatMessage({ id: "jobs.overview" })}
         items={mapOverviewItems(overviewItems, intl.formatMessage)}
         ariaLabel={intl.formatMessage({ id: "jobs.statsSummary" })}

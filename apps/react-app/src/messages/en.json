@@ -46,6 +46,18 @@
   "jobs.scheduledVisitsSampleDelta": "+210%",
   "jobs.jobType": "Job type",
   "jobs.jobTypeAll": "All job types",
+  "jobs.jobTypeOneOff": "One-off job",
+  "jobs.jobTypeRecurring": "Recurring job",
+  "jobs.statusFilter.late": "Late",
+  "jobs.statusFilter.today": "Today",
+  "jobs.statusFilter.upcoming": "Upcoming",
+  "jobs.statusFilter.unscheduled": "Unscheduled",
+  "jobs.statusFilter.requiresInvoices": "Requires invoices",
+  "jobs.statusFilter.active": "Active",
+  "jobs.statusFilter.onHold": "On hold",
+  "jobs.statusFilter.archived": "Archived",
+  "jobs.firstVisitPending": "No first visit scheduled",
+  "jobs.cardFirstVisitAria": "First visit (not completed)",
   "jobs.jobType.maintenance": "Maintenance",
   "jobs.jobType.installation": "Installation",
   "jobs.jobType.inspection": "Inspection",
@@ -978,5 +990,6 @@
   "addClient.contact.communicationSettingsDesc": "Automated communications send emails and SMS to the client for key updates. They can be toggled on or off per client.",
   "client.contact.deleteConfirmMessage": "Are you sure you want to delete this contact?",
   "notFound.goBackTo": "Go back to",
-  "client.list.unarchive": "Unarchive"
+  "client.list.unarchive": "Unarchive",
+  "jobs.newJob": "New job"
 }

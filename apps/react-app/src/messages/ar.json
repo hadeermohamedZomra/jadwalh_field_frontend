@@ -54,6 +54,18 @@
   "jobs.scheduledVisitsSampleDelta": "+210٪",
   "jobs.jobType": "نوع أمر العمل",
   "jobs.jobTypeAll": "كل الأنواع",
+  "jobs.jobTypeOneOff": "أمر عمل لمرة واحدة",
+  "jobs.jobTypeRecurring": "أمر عمل متكرر",
+  "jobs.statusFilter.late": "متأخر",
+  "jobs.statusFilter.today": "اليوم",
+  "jobs.statusFilter.upcoming": "قادم",
+  "jobs.statusFilter.unscheduled": "غير مجدول",
+  "jobs.statusFilter.requiresInvoices": "تتطلب فواتير",
+  "jobs.statusFilter.active": "نشط",
+  "jobs.statusFilter.onHold": "معلّق",
+  "jobs.statusFilter.archived": "مؤرشف",
+  "jobs.firstVisitPending": "لا يوجد موعد أول زيارة",
+  "jobs.cardFirstVisitAria": "أول زيارة (غير مكتملة)",
   "jobs.jobType.maintenance": "صيانة",
   "jobs.jobType.installation": "تركيب",
   "jobs.jobType.inspection": "تفتيش",
@@ -989,5 +1001,6 @@
   "requests.details.requestDescription": "وصف الطلب",
   "client.list.unarchive": "إلغاء الأرشفة",
   "addRequest.validation.scheduleError": "تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء",
-  "addClient.contact.communicationSettingsDesc": "ترسل الاتصالات المؤتمتة رسائل البريد الإلكتروني والرسائل النصية القصيرة إلى العميل للحصول على التحديثات الرئيسية. يمكن تشغيلها أو إيقاف تشغيلها لكل عميل."
+  "addClient.contact.communicationSettingsDesc": "ترسل الاتصالات المؤتمتة رسائل البريد الإلكتروني والرسائل النصية القصيرة إلى العميل للحصول على التحديثات الرئيسية. يمكن تشغيلها أو إيقاف تشغيلها لكل عميل.",
+  "jobs.newJob": "عمل جديد"
 }

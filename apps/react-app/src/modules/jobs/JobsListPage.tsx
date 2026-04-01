@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
 import { FiPlus } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
-import { JobsStatsRow } from "./components/JobsStatsRow";
+import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
 import { JobListCard } from "./components/JobListCard";
-import { RequestsListSkeleton } from "../requests/components/cardList/RequestsListSkeleton";
-import type { Request, RequestsFilters } from "../requests/types";
-import { useInfiniteServiceRequests } from "@/services";
+import { getJobsStatusFilterOptions } from "./jobs-list-filters";
+import type { RequestsFilters } from "../requests/types";
+import { useInfiniteJobs } from "@/services";
+import type { Job, JobsListFilters } from "./types";
 import { useHasPermission } from "@/hooks/usePermission";
-import { getEnumsData } from "@/store/enums.slice";
-import {
-  getServiceRequestStatusFilterOptionsFromEnums,
-  ServiceRequestStatusEnum,
-} from "../requests/service-request-status";
+import { ServiceRequestStatusEnum } from "../requests/service-request-status";
+import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -25,14 +22,7 @@ const SEARCH_PARAM_JOB_TYPE = "job_type";
 
 const MIN_SEARCH_LENGTH = 3;
 
-interface JobsListFilters extends RequestsFilters {
-  jobType?: string;
-}
-
-function filterRequestsBase(
-  requests: Request[],
-  filters: RequestsFilters,
-): Request[] {
+function filterRequestsBase(requests: Job[], filters: RequestsFilters): Job[] {
   let result = [...requests];
 
   if (filters.status?.length) {
@@ -64,33 +54,18 @@ function filterRequestsBase(
   return result;
 }
 
-function filterJobsList(
-  requests: Request[],
-  filters: JobsListFilters,
-): Request[] {
+function filterJobsList(requests: Job[], filters: JobsListFilters): Job[] {
   let result = filterRequestsBase(requests, filters);
   const jt = filters.jobType?.trim();
-  if (jt) {
-    const low = jt.toLowerCase();
-    result = result.filter((r) => (r.title ?? "").toLowerCase().includes(low));
+  if (jt === "one_off") {
+    result = result.filter((r) => !r.isRecurring);
+  } else if (jt === "recurring") {
+    result = result.filter((r) => r.isRecurring === true);
   }
   return result;
 }
 
-function scheduleLineForRequest(request: Request, intl: IntlShape): string {
-  if (request.statusKey === ServiceRequestStatusEnum.Upcoming) {
-    return intl.formatMessage({ id: "jobs.scheduleNext30Days" });
-  }
-  const d = new Date(request.createdAt);
-  if (Number.isNaN(d.getTime())) return "—";
-  return intl.formatDate(d, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-/** Placeholder totals until the list API exposes amounts (layout matches Figma). */
+/** Fallback cost when API omits `totalCost` (deterministic placeholder). */
 function formatJobPriceSarPlaceholder(id: string, intl: IntlShape): string {
   let h = 0;
   for (let i = 0; i < id.length; i++) {
@@ -105,15 +80,63 @@ function formatJobPriceSarPlaceholder(id: string, intl: IntlShape): string {
   return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
 }
 
+function formatTotalCostForJob(r: Job, intl: IntlShape): string {
+  if (r.totalCost != null && Number.isFinite(Number(r.totalCost))) {
+    const n = intl.formatNumber(Number(r.totalCost), {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+  }
+  return formatJobPriceSarPlaceholder(r.id, intl);
+}
+
+/** Calendar row: first incomplete visit, else upcoming hint, else created date (matches design). */
+function scheduleLineForJob(job: Job, intl: IntlShape): string {
+  if (job.firstVisitDate) {
+    const d = new Date(job.firstVisitDate);
+    if (!Number.isNaN(d.getTime())) {
+      return intl.formatDate(d, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+    }
+    return job.firstVisitDate;
+  }
+  if (job.statusKey === ServiceRequestStatusEnum.Upcoming) {
+    return intl.formatMessage({ id: "jobs.scheduleNext30Days" });
+  }
+  const d = new Date(job.createdAt);
+  if (Number.isNaN(d.getTime())) return "—";
+  return intl.formatDate(d, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+function addressCount(r: Job): number {
+  return r.street || r.city || r.province || r.location ? 1 : 0;
+}
+
+function addressCountSummaryLabel(job: Job, intl: IntlShape): string {
+  const n = addressCount(job);
+  if (n === 0) return intl.formatMessage({ id: "jobs.addressCountNone" });
+  if (n === 1) return intl.formatMessage({ id: "jobs.addressCountOne" });
+  return intl.formatMessage({ id: "jobs.addressCountMany" }, { count: n });
+}
+
 export function JobsListPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const enumsData = useSelector(getEnumsData);
+
   const statusFilterOptions = useMemo(
-    () => getServiceRequestStatusFilterOptionsFromEnums(enumsData?.enums),
-    [enumsData?.enums],
+    () => getJobsStatusFilterOptions(intl),
+    [intl],
   );
+
   const hasStore = useHasPermission("clients.service_requests.store");
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
@@ -126,16 +149,12 @@ export function JobsListPage() {
         label: intl.formatMessage({ id: "jobs.jobTypeAll" }),
       },
       {
-        value: "maintenance",
-        label: intl.formatMessage({ id: "jobs.jobType.maintenance" }),
+        value: "one_off",
+        label: intl.formatMessage({ id: "jobs.jobTypeOneOff" }),
       },
       {
-        value: "installation",
-        label: intl.formatMessage({ id: "jobs.jobType.installation" }),
-      },
-      {
-        value: "inspection",
-        label: intl.formatMessage({ id: "jobs.jobType.inspection" }),
+        value: "recurring",
+        label: intl.formatMessage({ id: "jobs.jobTypeRecurring" }),
       },
     ],
     [intl],
@@ -151,18 +170,18 @@ export function JobsListPage() {
     [searchParams],
   );
 
+  /** Omit `date` from API params so date filter only narrows the list client-side; overview / sprint stats stay aligned with loaded pages (not narrowed by date). */
   const apiParams = useMemo(
     () => ({
       search:
         (filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
           ? filters.search!.trim()
           : undefined,
-      date: filters.date || undefined,
       status: filters.status?.length
         ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
         : undefined,
     }),
-    [filters.search, filters.date, filters.status],
+    [filters.search, filters.status],
   );
 
   const {
@@ -173,7 +192,7 @@ export function JobsListPage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteServiceRequests(apiParams);
+  } = useInfiniteJobs(apiParams);
 
   const allLoadedRequests = useMemo(
     () => data?.pages.flatMap((p) => p.data) ?? [],
@@ -182,7 +201,7 @@ export function JobsListPage() {
 
   const firstPageMeta = data?.pages?.[0]?.meta;
 
-  const jobs: Request[] = useMemo(() => {
+  const jobs: Job[] = useMemo(() => {
     if (!allLoadedRequests.length) return [];
     return filterJobsList(allLoadedRequests, filters);
   }, [allLoadedRequests, filters]);
@@ -249,17 +268,13 @@ export function JobsListPage() {
     [setSearchParams],
   );
 
-  const overviewItems = useMemo(() => {
+  const overviewItems = useMemo((): JobsOverviewItem[] => {
     const list = allLoadedRequests;
-    const endingSoon = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.Upcoming,
-    ).length;
     const late = list.filter(
       (r) => r.statusKey === ServiceRequestStatusEnum.Overdue,
     ).length;
-    const invoicing = 0;
     const actionRequired = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.Today,
+      (r) => r.statusKey === ServiceRequestStatusEnum.New,
     ).length;
     const unscheduled = list.filter(
       (r) => r.statusKey === ServiceRequestStatusEnum.Unscheduled,
@@ -267,34 +282,32 @@ export function JobsListPage() {
     return [
       {
         labelKey: "jobs.overviewEndingSoon",
-        count: endingSoon,
-        dotColor: "#9ca3af",
-        onClick: () =>
-          updateFilter("status", [String(ServiceRequestStatusEnum.Upcoming)]),
+        count: 0,
+        dotColor: "#9CA3AF",
       },
       {
         labelKey: "jobs.overviewLate",
         count: late,
-        dotColor: "#dc2626",
+        dotColor: "#EF4444",
         onClick: () =>
           updateFilter("status", [String(ServiceRequestStatusEnum.Overdue)]),
       },
       {
         labelKey: "jobs.overviewInvoicing",
-        count: invoicing,
-        dotColor: "#9ca3af",
+        count: 0,
+        dotColor: "#F59E0B",
       },
       {
         labelKey: "jobs.overviewActionRequired",
         count: actionRequired,
-        dotColor: "#f97316",
+        dotColor: "#8B5CF6",
         onClick: () =>
-          updateFilter("status", [String(ServiceRequestStatusEnum.Today)]),
+          updateFilter("status", [String(ServiceRequestStatusEnum.New)]),
       },
       {
         labelKey: "jobs.overviewUnscheduled",
         count: unscheduled,
-        dotColor: "#9ca3af",
+        dotColor: "#6B7280",
         onClick: () =>
           updateFilter("status", [
             String(ServiceRequestStatusEnum.Unscheduled),
@@ -307,19 +320,16 @@ export function JobsListPage() {
     navigate("/jobs/new");
   };
 
-  const handleJobClick = (request: Request) => {
+  const handleJobClick = (job: Job) => {
     if (!canViewRequest) return;
-    navigate(`/jobs/${request.id}`);
+    navigate(`/jobs/${job.id}`);
   };
-
-  const addressCount = (r: Request): number =>
-    r.street || r.city || r.province || r.location ? 1 : 0;
 
   if (isError) {
     return (
       <div className="relative flex flex-col gap-6 min-h-0 isolate">
         <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="text-[18px] font-semibold text-foreground">
             {intl.formatMessage({ id: "jobs.title" })}
           </h1>
         </div>
@@ -333,9 +343,9 @@ export function JobsListPage() {
   }
 
   return (
-    <div className="relative flex flex-col gap-6 min-h-0 isolate">
+    <div className="relative flex flex-col gap-3 min-h-0 isolate">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
-        <h1 className="text-2xl md:text-[28px] font-bold text-gray-900 tracking-tight">
+        <h1 className="text-[18px] font-semibold text-foreground">
           {intl.formatMessage({ id: "jobs.title" })}
         </h1>
         {hasStore && (
@@ -346,23 +356,27 @@ export function JobsListPage() {
               backgroundColor: "#060606",
               color: "white",
               borderRadius: "8px",
-              width: "44px",
-              height: "44px",
-              minWidth: "44px",
-              padding: 0,
+              padding: "0px 16px",
+              fontSize: "14px",
+              fontWeight: "500",
               display: "flex",
               alignItems: "center",
-              justifyContent: "center",
+              gap: "8px",
               outline: "none",
-              border: "none",
+              height: "34px",
+              minHeight: "34px",
+              border: "1px solid #4F46E5",
               boxShadow: "none",
             }}
             aria-label={intl.formatMessage({ id: "jobs.newJobAria" })}
           >
-            <FiPlus size={22} strokeWidth={2.25} aria-hidden />
+            <FiPlus size={18} />
+            {intl.formatMessage({ id: "jobs.newJob" })}
           </ButtonComponent>
         )}
       </div>
+
+      <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative left-[-5%]"></div>
 
       <JobsStatsRow
         overviewItems={overviewItems}
@@ -381,7 +395,7 @@ export function JobsListPage() {
         })}
       />
 
-      <div className="relative">
+      <div className="relative py-3">
         <JobsFilterToolbar
           totalCount={firstPageMeta?.total ?? jobs.length}
           jobTypeValue={filters.jobType ?? ""}
@@ -398,7 +412,7 @@ export function JobsListPage() {
       </div>
 
       {isPending ? (
-        <RequestsListSkeleton />
+        <ListSkeleton />
       ) : jobs.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
           <p className="text-base font-medium text-gray-700">
@@ -418,39 +432,25 @@ export function JobsListPage() {
       ) : (
         <>
           <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {jobs.map((job) => {
-              const addrN = addressCount(job);
-              const addressSummary =
-                addrN === 0
-                  ? intl.formatMessage({ id: "jobs.addressCountNone" })
-                  : addrN === 1
-                    ? intl.formatMessage({ id: "jobs.addressCountOne" })
-                    : intl.formatMessage(
-                        { id: "jobs.addressCountMany" },
-                        { count: addrN },
-                      );
-              const subtitle =
-                (job.companyName ?? "").trim() ||
-                (job.title ?? "").trim() ||
-                undefined;
-              return (
-                <JobListCard
-                  key={job.id}
-                  status={job.status}
-                  statusLabel={job.statusLabel}
-                  priceLabel={formatJobPriceSarPlaceholder(job.id, intl)}
-                  clientName={job.clientName}
-                  subtitle={subtitle}
-                  scheduleLabel={scheduleLineForRequest(job, intl)}
-                  addressSummary={addressSummary}
-                  assigneeSummary={intl.formatMessage(
-                    { id: "jobs.assigneeCount" },
-                    { count: 1 },
-                  )}
-                  onClick={() => handleJobClick(job)}
-                />
-              );
-            })}
+            {jobs.map((job) => (
+              <JobListCard
+                key={job.id}
+                status={job.status}
+                statusLabel={job.statusLabel}
+                priceLabel={formatTotalCostForJob(job, intl)}
+                clientName={job.clientName}
+                companyName={
+                  (job.companyName ?? "").trim() || undefined
+                }
+                scheduleLabel={scheduleLineForJob(job, intl)}
+                addressSummary={addressCountSummaryLabel(job, intl)}
+                assigneeSummary={intl.formatMessage(
+                  { id: "jobs.assigneeCount" },
+                  { count: 1 },
+                )}
+                onClick={() => handleJobClick(job)}
+              />
+            ))}
           </div>
           {hasNextPage && (
             <div
