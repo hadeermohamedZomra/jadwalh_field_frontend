@@ -55,6 +55,7 @@ export function AddRequestFormHeader({
             variant="primary"
             onClick={onSave}
             disabled={isSaving}
+            className="client-form-header-primary-accent"
           >
             {!id
               ? isSaving

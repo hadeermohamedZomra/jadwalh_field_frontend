@@ -99,6 +99,17 @@ export function FormHeader({
           ) : (
             <>
               <SyncfusionButton
+                variant="primary"
+                onClick={onSave}
+                disabled={isScheduleModalOpen || isSaving}
+                style={{ height: "34px" }}
+                className="client-form-header-primary-accent"
+              >
+                {isSaving
+                  ? formatMessage({ id: "loading" })
+                  : formatMessage({ id: "addMember.saveUser" })}
+              </SyncfusionButton>
+              <SyncfusionButton
                 variant="outline"
                 onClick={onSaveAndCreate}
                 disabled={isScheduleModalOpen || isSaving}
@@ -107,16 +118,6 @@ export function FormHeader({
                 {isSaving
                   ? formatMessage({ id: "loading" })
                   : formatMessage({ id: "addMember.saveAndCreateAnother" })}
-              </SyncfusionButton>
-              <SyncfusionButton
-                variant="primary"
-                onClick={onSave}
-                disabled={isScheduleModalOpen || isSaving}
-                style={{ height: "34px" }}
-              >
-                {isSaving
-                  ? formatMessage({ id: "loading" })
-                  : formatMessage({ id: "addMember.saveUser" })}
               </SyncfusionButton>
             </>
           )}

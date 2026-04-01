@@ -115,7 +115,11 @@ export function PropertyDetailsPage() {
   }, [setHideSidebar]);
 
   const closeModal = () => {
-    if (editingContactId != null && clientIdNum != null && propertyIdNum != null) {
+    if (
+      editingContactId != null &&
+      clientIdNum != null &&
+      propertyIdNum != null
+    ) {
       queryClient.invalidateQueries({
         queryKey: [
           "contact-in-address",
@@ -215,13 +219,17 @@ export function PropertyDetailsPage() {
           <div
             className={`flex min-w-0 flex-col gap-3 py-[15px] md:flex-row md:items-center md:justify-between md:gap-2 ${containerWidth} mx-auto`}
           >
-            <div
-              className="flex min-w-0 w-full items-center gap-2 bg-transparent border-none p-0 text-start text-[#111827] md:w-auto md:flex-1 md:overflow-hidden"
-            >
+            <div className="flex min-w-0 w-full items-center gap-2 bg-transparent border-none p-0 text-start text-[#111827] md:w-auto md:flex-1 md:overflow-hidden">
               {isRTL ? (
-                <HiMiniArrowRight onClick={handleBack} className="h-5 w-5 shrink-0 cursor-pointer" />
+                <HiMiniArrowRight
+                  onClick={handleBack}
+                  className="h-5 w-5 shrink-0 cursor-pointer"
+                />
               ) : (
-                <HiMiniArrowLeft onClick={handleBack} className="h-5 w-5 shrink-0 cursor-pointer" />
+                <HiMiniArrowLeft
+                  onClick={handleBack}
+                  className="h-5 w-5 shrink-0 cursor-pointer"
+                />
               )}
               <span className="min-w-0 text-lg font-semibold md:truncate">
                 {property.title}
@@ -229,7 +237,11 @@ export function PropertyDetailsPage() {
             </div>
 
             <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0 md:justify-end md:gap-3">
-              <SyncfusionButton variant="primary" disabled>
+              <SyncfusionButton
+                variant="primary"
+                disabled
+                className="client-form-header-primary-accent"
+              >
                 <span className="flex items-center gap-2">
                   <HiOutlineMapPin className="w-4 h-4" />
                   {intl.formatMessage({ id: "property.details.showOnMap" })}
@@ -290,7 +302,9 @@ export function PropertyDetailsPage() {
           addContact.isPending ||
           editContact.isPending
         }
-        initialValues={contactInAddressValues ? contactInAddressValues : undefined}
+        initialValues={
+          contactInAddressValues ? contactInAddressValues : undefined
+        }
       />
 
       <AddPropertyModal

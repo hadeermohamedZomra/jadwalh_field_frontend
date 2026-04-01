@@ -172,6 +172,11 @@ body[dir="ltr"] {
     padding: 0 16px !important;
   }
 
+  /* Client form save / update: indigo border (inline styles lose to .e-primary !important) */
+  .syncfusion-btn-wrapper.client-form-header-primary-accent .e-btn.e-primary {
+    border: 1px solid #4f46e5 !important;
+  }
+
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
     border: 1px solid #000000 !important;
     background: #000000 !important;

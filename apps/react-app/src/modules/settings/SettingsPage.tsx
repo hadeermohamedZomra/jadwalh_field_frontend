@@ -261,6 +261,7 @@ export default function SettingsPage() {
                 type="button"
                 variant="primary"
                 onClick={handleHeaderUpdate}
+                className="client-form-header-primary-accent"
               >
                 {intl.formatMessage({ id: "settings.update" })}
               </SyncfusionButton>

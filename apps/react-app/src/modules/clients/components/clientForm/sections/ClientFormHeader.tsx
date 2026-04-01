@@ -58,6 +58,7 @@ export function ClientFormHeader({
                 type="submit"
                 variant="primary"
                 disabled={isSaving}
+                className="client-form-header-primary-accent"
               >
                 {formatMessage({ id: "editClient.update" })}
               </SyncfusionButton>
@@ -75,6 +76,7 @@ export function ClientFormHeader({
                 type="submit"
                 variant="primary"
                 disabled={isSaving}
+                className="client-form-header-primary-accent"
               >
                 {formatMessage({ id: "addClient.saveClient" })}
               </SyncfusionButton>
