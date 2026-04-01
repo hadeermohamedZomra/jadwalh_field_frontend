@@ -127,7 +127,7 @@ export function ClientFormSkeleton() {
             aria-hidden
           >
             <div className="flex gap-2 items-center">
-              <div className="h-[20px] w-[20px] shrink-0 bg-gray-200 rounded animate-pulse" />
+              <div className="h-4 w-4 shrink-0 bg-gray-200 rounded animate-pulse" />
               <SkeletonLine className="w-36 h-6" />
             </div>
             <div className="flex gap-2">

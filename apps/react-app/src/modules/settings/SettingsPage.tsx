@@ -4,7 +4,7 @@ import CompanyProfile from "./components/companyProfile";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import ProductsServicesTab from "./components/productsServices";
 
-import { HiMiniArrowRight } from "react-icons/hi2";
+import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
 import { SyncfusionButton, SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
@@ -241,10 +241,17 @@ export default function SettingsPage() {
             className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
           >
             <div className="flex gap-2 items-center">
-              <HiMiniArrowRight
-                className={`w-5 h-5 text-[#25314C] cursor-pointer ${!isRTL ? "rotate-180" : ""}`}
-                onClick={() => navigate("/")}
-              />
+              {isRTL ? (
+                <HiMiniArrowRight
+                  className="w-4 h-4 shrink-0 cursor-pointer text-[#25314C]"
+                  onClick={() => navigate("/")}
+                />
+              ) : (
+                <HiMiniArrowLeft
+                  className="w-4 h-4 shrink-0 cursor-pointer text-[#25314C]"
+                  onClick={() => navigate("/")}
+                />
+              )}
               <p className="text-lg font-medium text-[#111827]">
                 {intl.formatMessage({ id: "settings.title" })}
               </p>
