@@ -72,6 +72,13 @@ export function ClientFormHeader({
           ) : (
             <>
               <SyncfusionButton
+                type="submit"
+                variant="primary"
+                disabled={isSaving}
+              >
+                {formatMessage({ id: "addClient.saveClient" })}
+              </SyncfusionButton>
+              <SyncfusionButton
                 type="button"
                 variant="outline"
                 onClick={onSaveAndCreate}
@@ -80,13 +87,6 @@ export function ClientFormHeader({
                 style={{ height: "34px", minHeight: "34px" }}
               >
                 {formatMessage({ id: "addClient.saveAndCreateAnother" })}
-              </SyncfusionButton>
-              <SyncfusionButton
-                type="submit"
-                variant="primary"
-                disabled={isSaving}
-              >
-                {formatMessage({ id: "addClient.saveClient" })}
               </SyncfusionButton>
             </>
           )}
