@@ -45,8 +45,10 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
   });
   const showActions = onEdit != null || onDelete != null;
 
-  const displayAttachments: NoteImage[] =
-    note.attachments ?? (note as { images?: NoteImage[] }).images ?? [];
+  const displayAttachments = useMemo((): NoteImage[] => {
+    return note.attachments ?? note.images ?? [];
+  }, [note.attachments, note.images]);
+
   const imageAttachments = useMemo(
     () => displayAttachments.filter((a) => isAttachmentImage(a.name, a.url)),
     [displayAttachments],

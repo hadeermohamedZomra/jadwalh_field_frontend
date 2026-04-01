@@ -848,6 +848,11 @@ export function useAddNote(
           queryKey: ["service-request-details"],
         });
       }
+      else if (mod === 3) {
+        queryClient.invalidateQueries({
+          queryKey: ["jobs", "view", variables.moduleId],
+        });
+      }
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

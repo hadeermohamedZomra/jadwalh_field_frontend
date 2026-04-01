@@ -7,13 +7,14 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { ServiceRequestApi } from "./types";
+import type { NoteApi, ServiceRequestApi } from "./types";
 import type { ServiceRequestsListResponse } from "./types";
 import type { Job } from "@/modules/jobs/types";
 import type { Note } from "@/modules/requests/components/note/types";
 import { resolveServiceRequestStatus } from "@/modules/requests/service-request-status";
 import {
   mapApiToRequest,
+  mapNoteApiToNote,
   normalizeServiceRequestListRow,
 } from "./request-service";
 import { parseMemberPaginatedList } from "./member-list-parse";
@@ -109,6 +110,11 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
   const description =
     pickString(raw, ["overview_details", "description"]) ?? "";
 
+  const notesSource = raw.notes;
+  const notes: Note[] = Array.isArray(notesSource)
+    ? notesSource.map((n) => mapNoteApiToNote(n as NoteApi))
+    : [];
+
   return {
     id: r.id,
     jobId,
@@ -127,6 +133,7 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     title: r.title,
     clientId: r.clientId,
     clientImageUrl: r.clientImageUrl,
+    notes,
     ...extra,
   };
 }
@@ -222,6 +229,7 @@ function mapSalesPerson(raw: JobDetailApiResponse["sales_person"]): string | und
   return undefined;
 }
 
+
 /** Maps job view API (snake_case) to app `Job` for detail screens. */
 export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const client = raw.client ?? undefined;
@@ -249,7 +257,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
 
   const notesRaw = raw.notes;
   const notes: Note[] = Array.isArray(notesRaw)
-    ? (notesRaw as Note[])
+    ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
     : [];
 
   return {
@@ -311,7 +319,7 @@ export function useInfiniteJobs(
 
 export function useGetJobDetails(jobId: string) {
   return useQuery({
-    queryKey: ["jobs", jobId],
+    queryKey: ["jobs", "view", jobId],
     queryFn: () => getJobDetails(jobId),
     enabled: Boolean(jobId),
   });

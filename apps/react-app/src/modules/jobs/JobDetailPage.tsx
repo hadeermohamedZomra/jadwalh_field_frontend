@@ -29,7 +29,7 @@ import {
   // JobProfitabilityCard,
   JobScheduleTabsCard,
   JobOverviewCard,
-} from "@/modules/jobs/components/detail/JobDetailCards";
+} from "@/modules/jobs/components/detail/JobDetailsCards";
 
 export function JobDetailPage() {
   const navigate = useNavigate();
@@ -125,97 +125,100 @@ export function JobDetailPage() {
                 </span>
               </SyncfusionButton>
               {/* )} */}
-              <DropdownMenu
-                isRTL={isRTL}
-                width={240}
-                align="right"
-                trigger={
-                  <button
-                    type="button"
-                    disabled={true}
-                    className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium border border-[#E5E7EB] rounded-lg bg-white text-gray-900 hover:bg-gray-50"
-                  >
-                    <HiOutlineEllipsisVertical className="w-4 h-4 text-gray-700" />
-                    {intl.formatMessage({ id: "jobs.detail.moreActions" })}
-                    <HiOutlineChevronDown className="w-4 h-4 text-gray-500" />
-                  </button>
-                }
-              >
-                {(close) => (
-                  <div className="py-1">
-                    <MenuRow
-                      icon={<HiOutlineXMark className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCloseJob",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCreateSimilar",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCreateInvoice",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlinePencil className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCollectSignature",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineAtSymbol className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionEmailCosts",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineArrowDownTray className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionDownloadPdf",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlinePrinter className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionPrint",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                  </div>
-                )}
-              </DropdownMenu>
+              <div className="hidden">
+                <DropdownMenu
+                  isRTL={isRTL}
+                  width={240}
+                  align="right"
+                  wrapperClassName="hidden"
+                  trigger={
+                    <button
+                      type="button"
+                      disabled={true}
+                      className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium border border-[#E5E7EB] rounded-lg bg-white text-gray-900 hover:bg-gray-50"
+                    >
+                      <HiOutlineEllipsisVertical className="w-4 h-4 text-gray-700" />
+                      {intl.formatMessage({ id: "jobs.detail.moreActions" })}
+                      <HiOutlineChevronDown className="w-4 h-4 text-gray-500" />
+                    </button>
+                  }
+                >
+                  {(close) => (
+                    <div className="py-1">
+                      <MenuRow
+                        icon={<HiOutlineXMark className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionCloseJob",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                      <MenuRow
+                        icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionCreateSimilar",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                      <MenuRow
+                        icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionCreateInvoice",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                      <MenuRow
+                        icon={<HiOutlinePencil className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionCollectSignature",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                      <MenuRow
+                        icon={<HiOutlineAtSymbol className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionEmailCosts",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                      <MenuRow
+                        icon={<HiOutlineArrowDownTray className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionDownloadPdf",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                      <MenuRow
+                        icon={<HiOutlinePrinter className="w-4 h-4" />}
+                        label={intl.formatMessage({
+                          id: "jobs.detail.actionPrint",
+                        })}
+                        onClick={() => {
+                          close();
+                          toastSoon("jobs.detail.actionComingSoon");
+                        }}
+                      />
+                    </div>
+                  )}
+                </DropdownMenu>
+              </div>
             </div>
           </div>
         </div>
@@ -234,7 +237,7 @@ export function JobDetailPage() {
             {/* <JobQuotationCard job={job} /> */}
             <JobOverviewCard job={job} />
             <NotesPanel
-              moduleInfo={{ moduleId: Number(jobId), module: 2 }}
+              moduleInfo={{ moduleId: Number(jobId), module: 3 }}
               notes={job.notes ?? []}
               onChange={() => {}}
               isInAddView={false}

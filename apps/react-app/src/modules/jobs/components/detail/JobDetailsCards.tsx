@@ -455,10 +455,10 @@ export function JobOverviewCard({ job }: { job: Job }) {
           #{job.jobId}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.startedOn" })}>
-          {job.createdAt}
+          {job.createdAt ? job.createdAt: '_'}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.endsOn" })}>
-          {job.updatedAt}
+          {job.updatedAt ? job.updatedAt: '_'}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}>
           {job.salesPerson?.trim()

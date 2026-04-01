@@ -10,7 +10,10 @@ export interface DropdownMenuProps {
     isRTL?: boolean
     width?: number
     matchTriggerWidth?: boolean
+    /** Classes on the floating menu panel (portaled to `document.body`). */
     className?: string
+    /** Classes on the trigger wrapper (e.g. `hidden` to hide the whole control). */
+    wrapperClassName?: string
 }
 
 export function DropdownMenu({
@@ -21,6 +24,7 @@ export function DropdownMenu({
     width,
     matchTriggerWidth = false,
     className = "",
+    wrapperClassName = "",
 }: DropdownMenuProps) {
     const resolvedAlign = align ?? (isRTL ? "left" : "right")
 
@@ -114,7 +118,7 @@ export function DropdownMenu({
             <div
                 ref={triggerRef}
                 onClick={toggle}
-                className="inline-flex cursor-pointer"
+                className={`inline-flex cursor-pointer ${wrapperClassName}`.trim()}
             >
                 {trigger}
             </div>

@@ -203,7 +203,7 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
   };
 }
 
-function mapNoteApiToNote(n: NoteApi): Note {
+export function mapNoteApiToNote(n: NoteApi): Note {
   return {
     id: String(n.id),
     authorFirstName: n.created_by?.first_name ?? "",
