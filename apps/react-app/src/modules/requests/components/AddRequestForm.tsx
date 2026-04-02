@@ -1228,6 +1228,8 @@ export function AddRequestForm() {
           titleKey={isEditMode ? "addRequest.editTitle" : undefined}
         />
 
+        <div className="w-[103%] bg-[#E5E7EB] h-[1px] relative left-[3%] mb-[12px]"></div>
+
         <form
           className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]"
           onSubmit={handleSubmit(onSubmit)}

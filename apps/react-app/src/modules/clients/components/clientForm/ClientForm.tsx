@@ -548,6 +548,7 @@ export function ClientForm() {
                 )()
               }
             />
+            <div className="w-[103%] bg-[#E5E7EB] h-[1px] relative left-[3%] mb-[12px]"></div>
 
             <div className="flex w-full max-w-full flex-col items-center">
               <div className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]">
