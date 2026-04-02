@@ -81,8 +81,7 @@ export function JobDetailPage() {
     );
   }
 
-  const assessments = job.scheduleAssessments ?? [];
-  const containerWidth = isMobile ? "w-full" : "max-w-[1200px]";
+  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
   return (
     <div
@@ -90,7 +89,7 @@ export function JobDetailPage() {
     >
       <div className={`mx-auto ${containerWidth} w-full pb-10`}>
         {/* Header — title + Edit + More actions */}
-        <div className="border-b border-[#E5E7EB] my-[15px] pt-1 pb-4">
+        <div className="my-[15px] pt-1 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
@@ -222,15 +221,13 @@ export function JobDetailPage() {
             </div>
           </div>
         </div>
+        <div className="w-[103%] bg-[#E5E7EB] h-[1px] relative left-[3%] mb-[12px]"></div>
 
         <div className="flex flex-col lg:flex-row gap-5 items-start lg:items-stretch">
           <div className="flex-1 min-w-0 flex flex-col gap-4 w-full">
             <RequestClientCard object={job} />
             {/* <JobProfitabilityCard /> */}
-            <JobScheduleTabsCard
-              assessments={assessments}
-              onAddNew={onAddSchedule}
-            />
+            <JobScheduleTabsCard jobId={jobId} onAddNew={onAddSchedule} />
           </div>
 
           <div className="w-full lg:w-[340px] shrink-0 flex flex-col gap-4">

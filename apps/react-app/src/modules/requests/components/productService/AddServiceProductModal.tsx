@@ -108,6 +108,9 @@ export interface AddServiceProductInitialData {
   description: string;
   qty: number;
   unitPrice: number;
+  /** When set (e.g. job line edit), pre-fill cost/markup instead of deriving from price only. */
+  unitCost?: number;
+  markupPercent?: number;
   /** Existing attachments to show in the modal (url/name; file when re-editing with new file). */
   attachments?: ProductAttachment[];
 }
@@ -283,16 +286,28 @@ export function AddServiceProductModal({
       const price = initialData.unitPrice;
       const atts = initialData.attachments ?? [];
       hadInitialImage.current = atts.length > 0;
+      const hasExplicitCost =
+        initialData.unitCost != null && Number.isFinite(initialData.unitCost);
+      const hasExplicitMarkup =
+        initialData.markupPercent != null &&
+        Number.isFinite(initialData.markupPercent);
+      const resolvedUnitCost = hasExplicitCost
+        ? Number(initialData.unitCost)
+        : price > 0
+          ? unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT)
+          : undefined;
+      const resolvedMarkup = hasExplicitMarkup
+        ? Number(initialData.markupPercent)
+        : price > 0
+          ? DEFAULT_MARKUP_PERCENT
+          : undefined;
       reset({
         title: initialData.title,
         description: initialData.description,
         qty: initialData.qty,
         unitPrice: price,
-        unitCost:
-          price > 0
-            ? unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT)
-            : undefined,
-        markupPercent: price > 0 ? DEFAULT_MARKUP_PERCENT : undefined,
+        unitCost: resolvedUnitCost,
+        markupPercent: resolvedMarkup,
         attachments: "",
       });
       setSelectedNameValue(

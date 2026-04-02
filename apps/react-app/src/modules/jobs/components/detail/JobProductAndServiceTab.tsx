@@ -1,0 +1,332 @@
+import { useState } from "react";
+import { useIntl } from "react-intl";
+import type { IntlShape } from "react-intl";
+import { toast } from "react-toastify";
+import {
+  HiOutlineEllipsisHorizontal,
+  HiMiniPlus,
+  HiOutlinePaperClip,
+} from "react-icons/hi2";
+import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
+import type { JobProductLineItem } from "@/modules/jobs/types";
+import {
+  useCreateProductService,
+  useUpdateProductService,
+  useGetProductsAndServices,
+} from "@/services/global-service";
+import {
+  AddServiceProductModal,
+  type AddServiceProductInitialData,
+} from "@/modules/requests/components/productService/AddServiceProductModal";
+import type { AddServiceProductSavePayload } from "@/modules/requests/components/types";
+import { jobLineToModalInitial } from "./jobLineToModalInitial";
+
+function formatMoneyAmount(intl: IntlShape, value: number) {
+  return intl.formatNumber(value, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+}
+
+function moneyWithCurrency(intl: IntlShape, value: number, currency: string) {
+  return `${formatMoneyAmount(intl, value)} ${currency}`;
+}
+
+/**
+ * Prefer API `total`; if it looks like a mistaken unit price when qty &gt; 1, use qty × unit price.
+ */
+function resolveLineTotal(line: JobProductLineItem): number {
+  const q = Math.max(0, line.quantity);
+  const unit = line.unitPrice;
+  const subtotal = q * unit;
+  const t = line.total;
+  if (q > 1 && t > 0 && unit > 0) {
+    const looksLikeUnitRepeated = Math.abs(t - unit) < 0.005;
+    const subtotalOk = Math.abs(t - subtotal) < 0.005;
+    if (looksLikeUnitRepeated && !subtotalOk) return subtotal;
+  }
+  if (t > 0) return t;
+  if (subtotal > 0) return subtotal;
+  return t;
+}
+
+function ProductLineCard({
+  line,
+  onEdit,
+}: {
+  line: JobProductLineItem;
+  onEdit: (line: JobProductLineItem) => void;
+}) {
+  const intl = useIntl();
+  const isRTL = intl.locale === "ar";
+  const currency = intl.formatMessage({ id: "jobs.currencySar" });
+  const costStr = moneyWithCurrency(intl, line.unitCost, currency);
+  const priceStr = moneyWithCurrency(intl, line.unitPrice, currency);
+  const totalAmount = resolveLineTotal(line);
+  const totalStr = moneyWithCurrency(intl, totalAmount, currency);
+
+  return (
+    <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <div className="min-w-0 flex-1 pt-0.5">
+            <p className="text-[13px] font-semibold leading-snug text-gray-900">
+              <span>{line.name}</span>
+              <span className="ms-1 font-normal text-[12px] text-[#9CA3AF]">
+                x{line.quantity}
+              </span>
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 items-start gap-2">
+          <span className="text-[13px] font-bold tabular-nums text-gray-900">
+            {totalStr}
+          </span>
+          <DropdownMenu
+            isRTL={isRTL}
+            width={180}
+            trigger={
+              <button
+                type="button"
+                className="cursor-pointer"
+                aria-label={intl.formatMessage({
+                  id: "jobs.detail.scheduleRowMenu",
+                })}
+              >
+                <HiOutlineEllipsisHorizontal className="h-5 w-5" />
+              </button>
+            }
+          >
+            {(close) => (
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  className="w-full px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
+                  onClick={() => {
+                    onEdit(line);
+                    close();
+                  }}
+                >
+                  {intl.formatMessage({ id: "edit" })}
+                </button>
+                <button
+                  type="button"
+                  className="w-full px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
+                  onClick={() => close()}
+                >
+                  {intl.formatMessage({ id: "remove" })}
+                </button>
+              </div>
+            )}
+          </DropdownMenu>
+        </div>
+      </div>
+
+      <div>
+        <p className="text-[12px] leading-snug text-[#6B7280]">
+          <span className="font-medium text-gray-700">
+            {intl.formatMessage({ id: "jobs.detail.productLineCost" })}
+          </span>{" "}
+          <span className="tabular-nums">{costStr}</span>
+        </p>
+        <p className="text-[12px] leading-snug text-[#6B7280]">
+          <span className="font-medium text-gray-700">
+            {intl.formatMessage({ id: "jobs.detail.productLinePrice" })}
+          </span>{" "}
+          <span className="tabular-nums">{priceStr}</span>
+        </p>
+      </div>
+
+      {line.attachments.length > 0 ? (
+        <div className="mt-3 flex flex-col gap-1.5 border-t border-[#F3F4F6] pt-3">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-[#9CA3AF]">
+            {intl.formatMessage({ id: "jobs.detail.productLineAttachments" })}
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {line.attachments.map((att) => (
+              <li key={att.id}>
+                <a
+                  href={att.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex max-w-full items-center gap-1.5 text-[12px] font-medium text-[#5B4CF5] hover:underline"
+                >
+                  <HiOutlinePaperClip
+                    className="h-3.5 w-3.5 shrink-0"
+                    aria-hidden
+                  />
+                  <span className="min-w-0 truncate">{att.name}</span>
+                  {att.size ? (
+                    <span className="shrink-0 text-[11px] text-[#9CA3AF]">
+                      ({att.size})
+                    </span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ProductLineList({
+  lines,
+  onEditLine,
+}: {
+  lines: JobProductLineItem[];
+  onEditLine: (line: JobProductLineItem) => void;
+}) {
+  const intl = useIntl();
+
+  if (!lines.length) {
+    return (
+      <p className="py-8 text-center text-[13px] text-gray-500">
+        {intl.formatMessage({ id: "jobs.detail.scheduleEmpty" })}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex max-h-[min(560px,65vh)] min-h-0 flex-col gap-3 overflow-y-auto pr-0.5">
+      {lines.map((line) => (
+        <ProductLineCard key={line.id} line={line} onEdit={onEditLine} />
+      ))}
+    </div>
+  );
+}
+
+export function JobProductServiceList({
+  lines,
+  onEditLine,
+}: {
+  lines: JobProductLineItem[];
+  onEditLine: (line: JobProductLineItem) => void;
+}) {
+  return <ProductLineList lines={lines} onEditLine={onEditLine} />;
+}
+
+/**
+ * Products / Services tab — Figma-aligned cards (name, qty × unit, total, attachments).
+ * Data: GET `.../member/jobs/:jobId/products-services`.
+ */
+export function JobProductAndServiceTab({
+  jobId,
+  moduleType,
+}: {
+  jobId: string;
+  moduleType: number;
+}) {
+  const intl = useIntl();
+  const [isAddProductServiceModalOpen, setIsAddProductServiceModalOpen] =
+    useState(false);
+  const [productModalInitial, setProductModalInitial] =
+    useState<AddServiceProductInitialData | null>(null);
+
+  const {
+    data: lines,
+    isPending,
+    isError,
+    refetch,
+  } = useGetProductsAndServices(jobId);
+
+  const createProductServiceMutation = useCreateProductService(
+    () => {
+      setIsAddProductServiceModalOpen(false);
+      setProductModalInitial(null);
+      refetch();
+    },
+    () => {
+      toast.error(
+        intl.formatMessage({ id: "jobs.detail.productsServicesError" }),
+      );
+    },
+  );
+  const updateProductServiceMutation = useUpdateProductService(() => {
+    setIsAddProductServiceModalOpen(false);
+    setProductModalInitial(null);
+    refetch();
+  });
+
+  const handleAddNew = (data: AddServiceProductSavePayload) => {
+    data.module = moduleType;
+    data.module_id = jobId;
+    createProductServiceMutation.mutate(data);
+  };
+
+  const handleUpdate = (data: AddServiceProductSavePayload) => {
+    data.module = moduleType;
+    data.module_id = jobId;
+    updateProductServiceMutation.mutate(data);
+  };
+
+  return (
+    <div className="flex min-h-0 flex-col gap-3">
+      <div className="shrink-0">
+        <SyncfusionButton
+          variant="primary"
+          type="button"
+          onClick={() => {
+            setProductModalInitial(null);
+            setIsAddProductServiceModalOpen(true);
+          }}
+          className="!inline-flex !items-center !gap-1.5 !rounded-lg !px-3 !py-1.5 !text-[13px] !font-medium"
+          style={{
+            backgroundColor: "#0A0A0A",
+            color: "#fff",
+            border: "none",
+            width: "fit-content",
+          }}
+        >
+          <span className="flex items-center gap-2">
+            <HiMiniPlus className="h-4 w-4 shrink-0 text-white" aria-hidden />
+            <span className="whitespace-nowrap">
+              {intl.formatMessage({ id: "jobs.detail.addNew" })}
+            </span>
+          </span>
+        </SyncfusionButton>
+      </div>
+      {isPending && (
+        <p className="py-8 text-center text-[13px] text-gray-500">
+          {intl.formatMessage({ id: "jobs.detail.productsServicesLoading" })}
+        </p>
+      )}
+      {isError && (
+        <div className="py-6 text-center">
+          <p className="text-[13px] text-red-600">
+            {intl.formatMessage({ id: "jobs.detail.productsServicesError" })}
+          </p>
+          <button
+            type="button"
+            onClick={() => void refetch()}
+            className="mt-2 text-[13px] font-medium text-gray-700 underline"
+          >
+            {intl.formatMessage({ id: "auth.tryAgain" })}
+          </button>
+        </div>
+      )}
+      {!isPending && !isError && (
+        <JobProductServiceList
+          lines={lines ?? []}
+          onEditLine={(line) => {
+            setProductModalInitial(jobLineToModalInitial(line));
+            setIsAddProductServiceModalOpen(true);
+          }}
+        />
+      )}
+
+      <AddServiceProductModal
+        isOpen={isAddProductServiceModalOpen}
+        initialData={productModalInitial}
+        onClose={() => {
+          setIsAddProductServiceModalOpen(false);
+          setProductModalInitial(null);
+        }}
+        onSave={(data: AddServiceProductSavePayload) =>
+          productModalInitial ? handleUpdate(data) : handleAddNew(data)
+        }
+      />
+    </div>
+  );
+}

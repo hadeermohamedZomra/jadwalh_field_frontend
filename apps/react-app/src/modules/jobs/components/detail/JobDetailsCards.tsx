@@ -1,19 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
-import type { IntlShape } from "react-intl";
-import { toast } from "react-toastify";
 import {
   HiOutlineDocumentText,
   HiOutlineEllipsisHorizontal,
   HiOutlineInformationCircle,
-  HiOutlineCalendar,
-  HiMiniPlus,
   HiOutlineClock,
 } from "react-icons/hi2";
-import { FiUser } from "react-icons/fi";
-import { SyncfusionButton, DropdownMenu, StatusBadge } from "@jadwalh-field/ui";
-import type { RequestDetail, ScheduleAssessment } from "@/modules/requests/types";
+import { DropdownMenu, StatusBadge } from "@jadwalh-field/ui";
+import type { RequestDetail } from "@/modules/requests/types";
 import type { Job } from "@/modules/jobs/types";
+import { JobProductAndServiceTab } from "./JobProductAndServiceTab";
 
 const ACCENT_TAB = "#5B4CF5";
 /** : teal, yellow, pink, magenta, blue */
@@ -26,7 +22,11 @@ const DONUT_SEGMENTS = [
     color: "#C026D3",
     labelKey: "jobs.detail.profitLegendExpenses",
   },
-  { key: "profit", color: "#2563EB", labelKey: "jobs.detail.profitLegendProfit" },
+  {
+    key: "profit",
+    color: "#2563EB",
+    labelKey: "jobs.detail.profitLegendProfit",
+  },
 ];
 
 function ProfitabilityDonutChart({
@@ -97,7 +97,11 @@ export function JobProfitabilityCard() {
     <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
       <div className="flex items-center gap-2 px-4 py-2.5 bg-[#ECFDF5] border-b border-[#D1FAE5]">
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-          <HiOutlineInformationCircle className="h-4 w-4" strokeWidth={2} aria-hidden />
+          <HiOutlineInformationCircle
+            className="h-4 w-4"
+            strokeWidth={2}
+            aria-hidden
+          />
         </span>
         <h3 className="text-sm font-semibold text-gray-900">
           {intl.formatMessage({ id: "jobs.detail.highProfitability" })}
@@ -117,7 +121,9 @@ export function JobProfitabilityCard() {
               <li
                 key={seg.key}
                 className={`flex items-center justify-between gap-3 px-3 py-2 text-sm border-none ${
-                  isProfit ? "bg-[#F9FAFB] font-semibold border-t  border-[#E5E7EB]" : ""
+                  isProfit
+                    ? "bg-[#F9FAFB] font-semibold border-t  border-[#E5E7EB]"
+                    : ""
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0 text-gray-800">
@@ -156,54 +162,29 @@ const JOB_TABS = [
 
 type JobTabId = (typeof JOB_TABS)[number];
 
-function scheduleRowStatus(
-  a: ScheduleAssessment,
-  intl: IntlShape,
-): { status: "overdue" | "upcoming" | "assessment_complete"; label: string } {
-  if (a.isCompleted) {
-    return {
-      status: "assessment_complete",
-      label: intl.formatMessage({ id: "jobs.detail.scheduleStatusDone" }),
-    };
-  }
-  const raw = a.startDate ?? a.scheduledAt ?? "";
-  const parsed = Date.parse(String(raw).replace(/(\d{1,2})\/(\d{1,2})\/(\d{4})/, "$3-$1-$2"));
-  const t = Number.isNaN(parsed) ? null : parsed;
-  if (t != null && t < Date.now()) {
-    return {
-      status: "overdue",
-      label: intl.formatMessage({ id: "jobs.detail.scheduleStatusOverdue" }),
-    };
-  }
-  return {
-    status: "upcoming",
-    label: intl.formatMessage({ id: "jobs.detail.scheduleStatusUpcoming" }),
-  };
-}
-
 export function JobScheduleTabsCard({
-  assessments,
+  jobId,
   onAddNew,
 }: {
-  assessments: ScheduleAssessment[];
+  jobId: string;
   onAddNew: () => void;
 }) {
   const intl = useIntl();
   const [active, setActive] = useState<JobTabId>("schedule");
 
   return (
-    <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
-      <div className="border-b border-[#E5E7EB] px-1 pt-1 flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-wrap gap-0 min-w-0">
+    <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#E5E7EB] px-1 pt-1">
+        <div className="flex min-w-0 flex-wrap gap-0">
           {JOB_TABS.map((id) => (
             <button
               key={id}
               type="button"
               onClick={() => setActive(id)}
-              className={`px-2.5 sm:px-3 pb-2.5 pt-2 text-[13px] font-medium transition-colors border-b-2 -mb-px whitespace-nowrap w-fit ${
+              className={`w-fit whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2 text-[13px] font-medium transition-colors -mb-px sm:px-3 ${
                 active === id
-                  ? "text-gray-900 border-current"
-                  : "text-gray-500 border-transparent hover:text-gray-700"
+                  ? "border-current text-gray-900"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
               }`}
               style={
                 active === id ? { borderBottomColor: ACCENT_TAB } : undefined
@@ -213,146 +194,19 @@ export function JobScheduleTabsCard({
             </button>
           ))}
         </div>
-        {active === "schedule" && (
-          <div className="pb-2 px-1 shrink-0">
-            <SyncfusionButton
-              variant="primary"
-              type="button"
-              onClick={onAddNew}
-              className="!rounded-lg !px-3 !py-1.5 !text-[13px] !font-medium !inline-flex !items-center !gap-1.5"
-              style={{
-                backgroundColor: "#0A0A0A",
-                color: "#fff",
-                border: "none",
-              }}
-            >
-              <span className="flex items-center gap-2 text-white">  
-                <HiMiniPlus className="w-4 h-4 shrink-0" aria-hidden />
-                {intl.formatMessage({ id: "jobs.detail.addNew" })}
-              </span>
-            </SyncfusionButton>
-          </div>
-        )}
       </div>
 
-      <div className="p-3 sm:p-4">
-        {active !== "schedule" && (
-          <p className="text-[13px] text-gray-500 py-6 text-center">
+      <div className="min-h-0 flex-1 p-3 sm:p-4">
+        {active === "products" && (
+          <JobProductAndServiceTab jobId={jobId} moduleType={1} />
+        )}
+        {active !== "products" && (
+          <p className="py-6 text-center text-[13px] text-gray-500">
             {intl.formatMessage({ id: "jobs.detail.tabPlaceholder" })}
           </p>
         )}
-        {active === "schedule" && (
-          <JobScheduleList assessments={assessments} />
-        )}
       </div>
     </div>
-  );
-}
-
-function ScheduleStatusPill({
-  status,
-  label,
-}: {
-  status: "overdue" | "upcoming" | "assessment_complete";
-  label: string;
-}) {
-  const cls =
-    status === "overdue"
-      ? "bg-[#FEE2E2] text-[#B91C1C]"
-      : status === "upcoming"
-        ? "bg-[#FFEDD5] text-[#C2410C]"
-        : "bg-[#D1FAE5] text-[#047857]";
-  return (
-    <span
-      className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ${cls}`}
-    >
-      {label}
-    </span>
-  );
-}
-
-function JobScheduleList({ assessments }: { assessments: ScheduleAssessment[] }) {
-  const intl = useIntl();
-  const isRTL = intl.locale === "ar";
-
-  if (!assessments.length) {
-    return (
-      <p className="text-[13px] text-gray-500 py-4 text-center">
-        {intl.formatMessage({ id: "jobs.detail.scheduleEmpty" })}
-      </p>
-    );
-  }
-
-  return (
-    <ul className="flex flex-col gap-2.5">
-      {assessments.map((a) => {
-        const { status, label } = scheduleRowStatus(a, intl);
-        const when =
-          a.scheduledAt ??
-          [a.startDate, a.startTime].filter(Boolean).join(" ") ??
-          "—";
-        const person = a.teamMembers?.[0]?.name ?? "—";
-        return (
-          <li
-            key={a.id}
-            className="flex flex-wrap items-center gap-2 justify-between rounded-lg border border-[#E5E7EB] bg-white px-3 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-          >
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold text-gray-900 leading-snug">
-                {when}
-              </p>
-              <p className="text-[12px] text-[#6B7280] mt-1 flex items-center gap-1.5">
-                <FiUser className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden />
-                {person}
-              </p>
-              {a.isCompleted && Boolean(when) && (
-                <p className="text-[11px] text-[#6B7280] mt-1.5 flex items-center gap-1">
-                  <HiOutlineCalendar className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-hidden />
-                  {intl.formatMessage(
-                    { id: "jobs.detail.scheduleCompletedOn" },
-                    { when: String(when) },
-                  )}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <ScheduleStatusPill status={status} label={label} />
-              <DropdownMenu
-                isRTL={isRTL}
-                width={180}
-                align="right"
-                trigger={
-                  <button
-                    type="button"
-                    className="p-1.5 rounded-md text-gray-500 hover:bg-gray-50"
-                    aria-label={intl.formatMessage({
-                      id: "jobs.detail.scheduleRowMenu",
-                    })}
-                  >
-                    <HiOutlineEllipsisHorizontal className="h-5 w-5" />
-                  </button>
-                }
-              >
-                {(close) => (
-                  <button
-                    type="button"
-                    className="w-full text-start px-4 py-2 text-[13px] text-gray-700 hover:bg-gray-50"
-                    onClick={() => {
-                      close();
-                      toast.info(
-                        intl.formatMessage({ id: "jobs.detail.actionComingSoon" }),
-                      );
-                    }}
-                  >
-                    {intl.formatMessage({ id: "jobs.detail.scheduleRowView" })}
-                  </button>
-                )}
-              </DropdownMenu>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
@@ -389,7 +243,9 @@ export function JobQuotationCard({ request }: { request: RequestDetail }) {
                 <button
                   type="button"
                   className="shrink-0 p-1.5 rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
-                  aria-label={intl.formatMessage({ id: "jobs.detail.quotationMenu" })}
+                  aria-label={intl.formatMessage({
+                    id: "jobs.detail.quotationMenu",
+                  })}
                 >
                   <HiOutlineEllipsisHorizontal className="h-5 w-5" />
                 </button>
@@ -426,7 +282,9 @@ function OverviewRow({
 }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-2 border-b border-[#F3F4F6] last:border-0">
-      <span className="text-[11px] font-medium text-[#6B7280] shrink-0">{label}</span>
+      <span className="text-[11px] font-medium text-[#6B7280] shrink-0">
+        {label}
+      </span>
       <div className="text-[13px] text-gray-900 min-w-0 text-start sm:text-end sm:max-w-[62%]">
         {children}
       </div>
@@ -445,7 +303,9 @@ export function JobOverviewCard({ job }: { job: Job }) {
         </h3>
       </div>
       <div className="px-4 py-2">
-        <OverviewRow label={intl.formatMessage({ id: "requests.details.status" })}>
+        <OverviewRow
+          label={intl.formatMessage({ id: "requests.details.status" })}
+        >
           <StatusBadge status={job.status} label={job.statusLabel} />
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobType" })}>
@@ -454,21 +314,23 @@ export function JobOverviewCard({ job }: { job: Job }) {
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobId" })}>
           #{job.jobId}
         </OverviewRow>
-        <OverviewRow label={intl.formatMessage({ id: "jobs.detail.startedOn" })}>
-          {job.createdAt ? job.createdAt: '_'}
+        <OverviewRow
+          label={intl.formatMessage({ id: "jobs.detail.startedOn" })}
+        >
+          {job.createdAt ? job.createdAt : "_"}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.endsOn" })}>
-          {job.updatedAt ? job.updatedAt: '_'}
+          {job.updatedAt ? job.updatedAt : "_"}
         </OverviewRow>
-        <OverviewRow label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}>
-          {job.salesPerson?.trim()
-            ? job.salesPerson.trim()
-            : '_'}
+        <OverviewRow
+          label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}
+        >
+          {job.salesPerson?.trim() ? job.salesPerson.trim() : "_"}
         </OverviewRow>
         <OverviewRow
           label={intl.formatMessage({ id: "jobs.detail.billingFrequency" })}
         >
-         _
+          _
         </OverviewRow>
       </div>
       <div className="px-4 pb-4 border-t border-[#F3F4F6]">

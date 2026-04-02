@@ -9,7 +9,11 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type { NoteApi, ServiceRequestApi } from "./types";
 import type { ServiceRequestsListResponse } from "./types";
-import type { Job } from "@/modules/jobs/types";
+import type {
+  Job,
+  JobProductLineAttachment,
+  JobProductLineItem,
+} from "@/modules/jobs/types";
 import type { Note } from "@/modules/requests/components/note/types";
 import { resolveServiceRequestStatus } from "@/modules/requests/service-request-status";
 import {
@@ -18,6 +22,10 @@ import {
   normalizeServiceRequestListRow,
 } from "./request-service";
 import { parseMemberPaginatedList } from "./member-list-parse";
+import { mapDummyRawToJobProductLineItems } from "./job-products-dummy";
+
+/** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
+const USE_DUMMY_JOB_PRODUCTS = true;
 
 const jobsListUrl = () => `${getApiBase()}/${getAuthTenant()}/member/jobs`;
 
@@ -329,7 +337,6 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     pickString(rawRecord, ["updated_at", "updatedAt"]) ?? "";
   const description =
     pickString(rawRecord, ["description", "overview_details"]) ?? "";
-
   const notesRaw = raw.notes;
   const notes: Note[] = Array.isArray(notesRaw)
     ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
@@ -361,7 +368,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     scheduleAssessments: undefined,
     notes,
     salesPerson: mapSalesPerson(raw.sales_person),
-    jobValue: pickString(rawRecord, ["job_value", "jobValue"]) ?? "",
+    jobValue: pickString(rawRecord, ["type_value"]) ?? "",
   };
 }
 
@@ -370,6 +377,112 @@ async function getJobDetails(jobId: string): Promise<Job> {
     `${jobsListUrl()}/view/${jobId}`,
   );
   return mapJobDetailApiToJob(data.data);
+}
+
+/** GET `.../member/jobs/:jobId/products-services` — line items for the job detail Products / Services tab. */
+function jobProductsServicesUrl(jobId: string) {
+  return `${jobsListUrl()}/${encodeURIComponent(jobId)}/products-services`;
+}
+
+function pickNum(v: unknown, fallback = 0): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function mapJobProductAttachments(raw: unknown): JobProductLineAttachment[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map((a, i) => {
+    const o = (a ?? {}) as Record<string, unknown>;
+    return {
+      id: pickNum(o.id, i),
+      name: String(o.name ?? ""),
+      url: String(o.url ?? ""),
+      size: typeof o.size === "string" ? o.size : undefined,
+    };
+  });
+}
+
+/** Avoid matching nested attachment rows (they have `name` + `id` but no line totals). */
+function looksLikeJobProductLine(o: Record<string, unknown>): boolean {
+  if (typeof o.name !== "string") return false;
+  if (
+    o.product_id != null ||
+    o.product_and_service_id != null ||
+    typeof o.quantity === "number" ||
+    o.unit_price != null ||
+    o.total != null
+  )
+    return true;
+  return o.item_type_key != null;
+}
+
+/**
+ * Supports `{ data: [...] }`, nested `[[{...}]]`, and mixed wrappers by walking the tree
+ * and collecting objects that look like product line rows.
+ */
+function extractJobProductLineRows(body: unknown): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const walk = (x: unknown): void => {
+    if (x == null) return;
+    if (Array.isArray(x)) {
+      x.forEach(walk);
+      return;
+    }
+    if (typeof x === "object") {
+      const o = x as Record<string, unknown>;
+      if (looksLikeJobProductLine(o)) {
+        out.push(o);
+        return;
+      }
+      for (const v of Object.values(o)) walk(v);
+    }
+  };
+  walk(body);
+  return out;
+}
+
+function mapJobProductLineFromApi(
+  raw: Record<string, unknown>,
+  index: number,
+): JobProductLineItem {
+  const id = pickNum(raw.id, index);
+  return {
+    id,
+    productId: pickNum(raw.product_id ?? raw.product_and_service_id, 0),
+    name: String(raw.name ?? ""),
+    quantity: pickNum(raw.quantity, 0),
+    unitCost: pickNum(raw.unit_cost, 0),
+    markup: pickNum(raw.markup, 0),
+    unitPrice: pickNum(raw.unit_price, 0),
+    total: pickNum(raw.total, 0),
+    description: pickString(raw, ["description"]) ?? undefined,
+    attachments: mapJobProductAttachments(raw.attachments),
+    itemTypeKey:
+      raw.item_type_key != null ? pickNum(raw.item_type_key) : undefined,
+    itemTypeValue: pickString(raw, ["item_type_value"]) ?? undefined,
+  };
+}
+
+export async function getJobProductsServices(
+  jobId: string,
+): Promise<JobProductLineItem[]> {
+  if (USE_DUMMY_JOB_PRODUCTS) {
+    void jobId;
+    return Promise.resolve(mapDummyRawToJobProductLineItems());
+  }
+  const { data: body } = await instance.get<unknown>(
+    jobProductsServicesUrl(jobId),
+  );
+  const rows = extractJobProductLineRows(body);
+  return rows.map((row, i) => mapJobProductLineFromApi(row, i));
+}
+
+export function useJobProductsServices(jobId: string | undefined) {
+  return useQuery({
+    queryKey: ["jobs", jobId, "products-services"],
+    queryFn: () => getJobProductsServices(jobId!),
+    enabled: Boolean(jobId),
+  });
 }
 
 /** Paginated jobs list with infinite scroll (filters without `page`). */
@@ -405,3 +518,4 @@ export function useGetJobDetails(jobId: string) {
     enabled: Boolean(jobId),
   });
 }
+

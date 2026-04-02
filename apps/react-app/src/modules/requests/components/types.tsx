@@ -80,6 +80,8 @@ export interface RequestNoteImage {
     remove_image?: boolean;
     /** Attachments to store on the product (url/name + file when new). */
     attachments?: ProductAttachment[];
+    module?: number;
+    module_id?: string;
   }
   
   export interface ProductServiceFormValues {

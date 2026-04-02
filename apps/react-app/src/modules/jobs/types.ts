@@ -41,3 +41,28 @@ export interface Job {
 export interface JobsListFilters extends RequestsFilters {
   jobType?: string;
 }
+
+/** Attachment on a job line item (product/service row). */
+export interface JobProductLineAttachment {
+  id: number;
+  name: string;
+  url: string;
+  size?: string;
+}
+
+/** Job detail “Products / Services” tab row — matches `member/jobs/:id/products-services` line shape. */
+export interface JobProductLineItem {
+  id: number;
+  productId: number;
+  name: string;
+  quantity: number;
+  unitCost: number;
+  markup: number;
+  unitPrice: number;
+  total: number;
+  description?: string;
+  attachments: JobProductLineAttachment[];
+  /** Catalog / API: product vs service (e.g. `item_type_key` / `item_type_value`). */
+  itemTypeKey?: number;
+  itemTypeValue?: string;
+}
