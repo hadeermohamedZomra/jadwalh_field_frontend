@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { useIntl } from "react-intl";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SyncfusionButton } from "@jadwalh-field/ui";
@@ -14,43 +15,51 @@ export interface AddRequestFormHeaderProps {
   titleKey?: string;
 }
 
-export function AddRequestFormHeader({
-  isRTL,
-  containerWidth,
-  onBack,
-  onSave,
-  isSaving,
-  titleKey = "addRequest.title",
-}: AddRequestFormHeaderProps) {
+/**
+ * Fixed below app header + main padding (`Layout` inner `p-6`).
+ * Matches `ClientFormHeader`: fixed + spacer in parent keeps the bar pinned.
+ */
+export const AddRequestFormHeader = forwardRef<
+  HTMLDivElement,
+  AddRequestFormHeaderProps
+>(function AddRequestFormHeader(
+  {
+    isRTL,
+    containerWidth,
+    onBack,
+    onSave,
+    isSaving,
+    titleKey = "addRequest.title",
+  },
+  ref,
+) {
   const { formatMessage } = useIntl();
   const { id } = useParams();
 
   return (
-    <div className="w-full flex items-center justify-center -mt-2 mb-7">
+    <div
+      ref={ref}
+      className="fixed top-[64px] min-h-[64px] left-0 right-0 z-30 flex w-full items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] px-6 pt-0 [top:calc(4rem+1.5rem)]"
+    >
       <div
         className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0`}
       >
         <button
           type="button"
-          className="flex gap-2 items-center bg-transparent border-none text-inherit min-w-0 shrink-0"
+          className="flex min-w-0 shrink-0 gap-2 items-center border-none bg-transparent text-inherit"
           aria-label={formatMessage({ id: "addRequest.back" })}
+          onClick={onBack}
         >
           {isRTL ? (
-            <HiMiniArrowRight
-              onClick={onBack}
-              className="h-5 w-5 shrink-0 cursor-pointer text-[#111827]"
-            />
+            <HiMiniArrowRight className="h-5 w-5 shrink-0 cursor-pointer text-[#111827]" />
           ) : (
-            <HiMiniArrowLeft
-              onClick={onBack}
-              className="h-5 w-5 shrink-0 cursor-pointer text-[#111827]"
-            />
+            <HiMiniArrowLeft className="h-5 w-5 shrink-0 cursor-pointer text-[#111827]" />
           )}
-          <p className="text-[18px] leading-[28px] text-[#111827] font-semibold truncate">
+          <p className="truncate text-[18px] font-semibold leading-[28px] text-[#111827]">
             {formatMessage({ id: titleKey })}
           </p>
         </button>
-        <div className="flex flex-wrap gap-2 shrink-0">
+        <div className="flex shrink-0 flex-wrap gap-2">
           <SyncfusionButton
             variant="primary"
             onClick={onSave}
@@ -70,4 +79,6 @@ export function AddRequestFormHeader({
       </div>
     </div>
   );
-}
+});
+
+AddRequestFormHeader.displayName = "AddRequestFormHeader";

@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { useIntl } from "react-intl";
 import { HiMiniArrowRight, HiMiniArrowLeft } from "react-icons/hi2";
 import { SyncfusionButton } from "@jadwalh-field/ui";
@@ -11,20 +12,25 @@ interface ClientFormHeaderProps {
   onSaveAndCreate?: () => void;
 }
 
-export function ClientFormHeader({
-  isEditMode,
-  isMobile,
-  isSaving,
-  onBack,
-  onSaveAndCreate,
-}: ClientFormHeaderProps) {
+/**
+ * Fixed below app header + main padding (`Layout` inner `p-6`).
+ * `position:sticky` is unreliable inside nested flex/overflow; fixed + spacer in `ClientForm` keeps the bar pinned.
+ */
+export const ClientFormHeader = forwardRef<
+  HTMLDivElement,
+  ClientFormHeaderProps
+>(function ClientFormHeader(
+  { isEditMode, isMobile, isSaving, onBack, onSaveAndCreate },
+  ref,
+) {
   const { formatMessage, locale } = useIntl();
   const isRTL = locale === "ar";
 
-  // Layout main has p-6 (24px). -mt-2 compensates so header top is 16px from main top; mb-7 = 28px to form.
-  // Below md: stack title and actions so the title is not squeezed between fixed-width buttons.
   return (
-    <div className="w-full flex items-center justify-center -mt-2 mb-7">
+    <div
+      ref={ref}
+      className="fixed left-0 right-0 z-30 min-h-[64px] top-[64px] flex w-full items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] px-6 pt-0 [top:calc(4rem+1.5rem)]"
+    >
       <div
         className={`flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2 ${
           isMobile
@@ -96,4 +102,6 @@ export function ClientFormHeader({
       </div>
     </div>
   );
-}
+});
+
+ClientFormHeader.displayName = "ClientFormHeader";

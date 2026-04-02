@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
@@ -206,6 +206,23 @@ export function ClientForm() {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
+
+  /** Reserves vertical space for `ClientFormHeader` (fixed); height tracks responsive layout. */
+  const clientFormHeaderRef = useRef<HTMLDivElement>(null);
+  const [clientFormHeaderSpacerPx, setClientFormHeaderSpacerPx] = useState(96);
+
+  useLayoutEffect(() => {
+    const el = clientFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      const h = el.getBoundingClientRect().height;
+      setClientFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile]);
 
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
@@ -531,6 +548,7 @@ export function ClientForm() {
         >
           <div className="flex w-full max-w-full flex-col items-center">
             <ClientFormHeader
+              ref={clientFormHeaderRef}
               isEditMode={isEditMode}
               isMobile={isMobile}
               isSaving={isSaving}
@@ -548,10 +566,14 @@ export function ClientForm() {
                 )()
               }
             />
-            <div className="w-[103%] bg-[#E5E7EB] h-[1px] relative left-[3%] mb-[12px]"></div>
+            <div
+              className="mb-7 shrink-0"
+              style={{ height: clientFormHeaderSpacerPx/2 }}
+              aria-hidden
+            />
 
             <div className="flex w-full max-w-full flex-col items-center">
-              <div className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]">
+              <div className="flex flex-col gap-5">
                 <div
                   className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
                 >

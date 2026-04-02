@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm, type Path } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
@@ -74,10 +74,8 @@ import { useGetAllTeamMembers } from "@/services/team-service";
 export type { AddRequestFormData };
 
 /** Must match `useGetAllPropertyAddresses` (same `search` arg, including `undefined`). */
-const allPropertyAddressesQueryKey = (
-  clientId: number,
-  search?: string,
-) => ["property-addresses", "all", clientId, search] as const;
+const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
+  ["property-addresses", "all", clientId, search] as const;
 
 /** POST `/addresses` body shape varies; normalize to a usable id for the form. */
 function extractCreatedPropertyAddressId(created: unknown): number | null {
@@ -316,6 +314,25 @@ export function AddRequestForm() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
+  /** Reserves vertical space for fixed `AddRequestFormHeader` (same pattern as client form). */
+  const addRequestFormHeaderRef = useRef<HTMLDivElement>(null);
+  const [addRequestFormHeaderSpacerPx, setAddRequestFormHeaderSpacerPx] =
+    useState(64);
+
+  useLayoutEffect(() => {
+    const el = addRequestFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      // Prefer layout box height (content can wrap; never use a fixed h-[…] on the bar).
+      const h = el.getBoundingClientRect().height;
+      setAddRequestFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile, isEditMode, isShowLoading, showData]);
+
   useEffect(() => {
     if (!isEditMode) {
       setValue("registered_at", formatRegisteredDate());
@@ -465,10 +482,7 @@ export function AddRequestForm() {
     };
   }, []);
 
-  const handleNoteSave = (
-    data: NoteFormData,
-    noteId?: string,
-  ) => {
+  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
         id: img.id,
@@ -608,9 +622,7 @@ export function AddRequestForm() {
       .map((f) => f.url)
       .filter(
         (url): url is string =>
-          typeof url === "string" &&
-          url.length > 0 &&
-          !url.startsWith("blob:"),
+          typeof url === "string" && url.length > 0 && !url.startsWith("blob:"),
       );
 
     return {
@@ -619,7 +631,9 @@ export function AddRequestForm() {
       property_id: addressIdNum,
       address_id: addressIdNum,
       overview_details: data.overview_details?.trim() ?? "",
-      ...(overviewNonBlobUrls.length === 0 ? { attachments: [] as string[] } : {}),
+      ...(overviewNonBlobUrls.length === 0
+        ? { attachments: [] as string[] }
+        : {}),
       ...(isEditMode && overviewDeletedAttachmentIds.length > 0
         ? {
             delete_attachments: overviewDeletedAttachmentIds.map(String),
@@ -765,10 +779,7 @@ export function AddRequestForm() {
       formData.append(`user_ids[${i}]`, String(id)),
     );
 
-    if (
-      isEditMode &&
-      overviewDeletedAttachmentIds.length > 0
-    ) {
+    if (isEditMode && overviewDeletedAttachmentIds.length > 0) {
       overviewDeletedAttachmentIds.forEach((id, j) =>
         formData.append(`delete_attachments[${j}]`, String(id)),
       );
@@ -1032,7 +1043,9 @@ export function AddRequestForm() {
         (a) => typeof a !== "string" && a.file != null,
       ),
     );
-    const hasProductImageRemoval = serviceItems.some((p) => p.removeProductImage);
+    const hasProductImageRemoval = serviceItems.some(
+      (p) => p.removeProductImage,
+    );
     const useFormData =
       hasOverviewFiles ||
       hasNoteFiles ||
@@ -1106,9 +1119,15 @@ export function AddRequestForm() {
       {
         onSuccess: async (created: unknown) => {
           const fresh = await queryClient.fetchQuery({
-            queryKey: allPropertyAddressesQueryKey(selectedClientIdNum, undefined),
+            queryKey: allPropertyAddressesQueryKey(
+              selectedClientIdNum,
+              undefined,
+            ),
             queryFn: () =>
-              clientService.getAllPropertyAddresses(selectedClientIdNum, undefined),
+              clientService.getAllPropertyAddresses(
+                selectedClientIdNum,
+                undefined,
+              ),
           });
           let idNum = extractCreatedPropertyAddressId(created);
           if (idNum == null && fresh.addresses?.length) {
@@ -1219,6 +1238,7 @@ export function AddRequestForm() {
     >
       <div className="w-full flex flex-col items-center">
         <AddRequestFormHeader
+          ref={addRequestFormHeaderRef}
           isRTL={isRTL}
           containerWidth={containerWidth}
           isMobile={isMobile}
@@ -1227,13 +1247,13 @@ export function AddRequestForm() {
           isSaving={isSaving}
           titleKey={isEditMode ? "addRequest.editTitle" : undefined}
         />
+        <div
+          className="mb-7 shrink-0"
+          style={{ height: addRequestFormHeaderSpacerPx/2 }}
+          aria-hidden
+        />
 
-        <div className="w-[103%] bg-[#E5E7EB] h-[1px] relative left-[3%] mb-[12px]"></div>
-
-        <form
-          className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]"
-          onSubmit={handleSubmit(onSubmit)}
-        >
+        <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
           <RequestDetailsSection
             containerWidth={containerWidth}
             control={control}

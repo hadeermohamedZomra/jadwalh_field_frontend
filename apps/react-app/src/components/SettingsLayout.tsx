@@ -21,11 +21,11 @@ function SettingsLayout() {
 
   return (
     <div
-      className="flex flex-col w-full"
+      className="flex min-h-screen w-full flex-col"
       dir={isRTL ? "rtl" : "ltr"}
     >
       <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
-      <div className="flex-1 relative">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         {isSidebarOpen && (
           <button
             type="button"
