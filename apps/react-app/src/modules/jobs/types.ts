@@ -30,6 +30,7 @@ export interface Job {
   title?: string;
   clientId?: string;
   clientImageUrl?: string;
+  jobValue: string;
   /** Present on job detail / show API */
   scheduleAssessments?: ScheduleAssessment[];
   notes?: Note[];

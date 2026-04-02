@@ -20,6 +20,7 @@ import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
+const SEARCH_PARAM_PAGE = "page";
 
 const MIN_SEARCH_LENGTH = 3;
 
@@ -117,43 +118,34 @@ export function RequestsPage() {
   );
 
   const firstPageMeta = data?.pages?.[0]?.meta;
+  /** Overview + metric counts from GET service-requests `stats` (first page). */
+  const listStats = data?.pages?.[0]?.stats;
 
   const requests: Request[] = useMemo(() => {
     if (!allLoadedRequests.length) return [];
     return filterRequests(allLoadedRequests, filters);
   }, [allLoadedRequests, filters]);
 
-  const stats = useMemo(() => {
-    const list = allLoadedRequests;
-    const pending = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.New,
-    ).length;
-    const inProgress = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.AssessmentComplete,
-    ).length;
-    const total = firstPageMeta?.total ?? list.length;
-    return { pending, inProgress, total };
-  }, [allLoadedRequests, firstPageMeta?.total]);
+  const totalForMetrics =
+    listStats?.total ?? firstPageMeta?.total ?? requests.length;
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
+  /** Same infinite-scroll pattern as `ClientsPage` (`loadMoreRef` + observer guards). */
   useEffect(() => {
     const el = loadMoreRef.current;
-    if (!el || !hasNextPage) return;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const [entry] = entries;
-        if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          void fetchNextPage();
-        }
+        if (entries[0]?.isIntersecting) void fetchNextPage();
       },
-      { root: null, rootMargin: "120px", threshold: 0 },
+      { rootMargin: "100px", threshold: 0.1 },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const hasActiveFilters = useMemo(
     () =>
@@ -168,6 +160,7 @@ export function RequestsPage() {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
+          next.delete(SEARCH_PARAM_PAGE);
           if (key === "status") {
             next.delete(SEARCH_PARAM_STATUS);
             const arr = value as string[];
@@ -188,24 +181,18 @@ export function RequestsPage() {
   );
 
   const overviewItems = useMemo(() => {
-    const list = allLoadedRequests;
-    const overdueCount = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.Overdue,
-    ).length;
-    const unscheduledCount = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.Unscheduled,
-    ).length;
+    const s = listStats;
     return [
       {
         labelKey: "requests.overviewNew",
-        count: stats.pending,
+        count: s?.pending ?? 0,
         dotColor: "#2563eb",
         onClick: () =>
           updateFilter("status", [String(ServiceRequestStatusEnum.New)]),
       },
       {
         labelKey: "requests.overviewAssessmentComplete",
-        count: stats.inProgress,
+        count: s?.in_progress ?? 0,
         dotColor: "#16a34a",
         onClick: () =>
           updateFilter("status", [
@@ -214,14 +201,14 @@ export function RequestsPage() {
       },
       {
         labelKey: "requests.overviewOverdue",
-        count: overdueCount,
+        count: s?.overdue ?? 0,
         dotColor: "#dc2626",
         onClick: () =>
           updateFilter("status", [String(ServiceRequestStatusEnum.Overdue)]),
       },
       {
         labelKey: "requests.overviewUnscheduled",
-        count: unscheduledCount,
+        count: s?.unscheduled ?? 0,
         dotColor: "#9ca3af",
         onClick: () =>
           updateFilter("status", [
@@ -229,7 +216,7 @@ export function RequestsPage() {
           ]),
       },
     ];
-  }, [allLoadedRequests, stats.pending, stats.inProgress, updateFilter]);
+  }, [listStats, updateFilter]);
 
   const handlePendingClick = () =>
     updateFilter("status", [String(ServiceRequestStatusEnum.New)]);
@@ -299,9 +286,9 @@ export function RequestsPage() {
 
       <RequestsStatsRow
         overviewItems={overviewItems}
-        pendingCount={stats.pending}
-        inProgressCount={stats.inProgress}
-        totalCount={stats.total}
+        pendingCount={listStats?.pending ?? 0}
+        inProgressCount={listStats?.in_progress ?? 0}
+        totalCount={totalForMetrics}
         onPendingClick={handlePendingClick}
         onInProgressClick={handleInProgressClick}
         onTotalClick={handleTotalClick}
@@ -368,13 +355,7 @@ export function RequestsPage() {
                   );
                 })}
               </div>
-              {hasNextPage && (
-                <div
-                  ref={loadMoreRef}
-                  className="flex min-h-[48px] items-center justify-center py-4"
-                  aria-hidden
-                />
-              )}
+              <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
               {isFetchingNextPage && (
                 <p className="text-center text-sm text-gray-500 py-2">
                   {intl.formatMessage({ id: "requests.loadingMore" })}

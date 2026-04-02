@@ -498,17 +498,94 @@ export interface GetServiceRequestsParams {
   status?: number[];
 }
 
+function numStat(v: unknown): number {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") {
+    const x = Number.parseInt(v, 10);
+    return Number.isNaN(x) ? 0 : x;
+  }
+  return 0;
+}
+
+/**
+ * Overview + metric counts from GET service-requests `stats` on the response.
+ */
+export interface ServiceRequestsListStats {
+  /** New / pending */
+  pending: number;
+  /** Assessment complete */
+  in_progress: number;
+  overdue: number;
+  unscheduled: number;
+  /** When set, used for the “total requests” card; else UI uses `meta.total`. */
+  total?: number;
+}
+
+/**
+ * Reads `stats` from list payload: top-level `stats`, or `data.stats` when nested.
+ */
+export function extractServiceRequestsListStats(
+  body: unknown,
+): ServiceRequestsListStats | undefined {
+  if (body == null || typeof body !== "object") return undefined;
+  const o = body as Record<string, unknown>;
+  let raw: Record<string, unknown> | undefined;
+  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
+    raw = o.stats as Record<string, unknown>;
+  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
+    const d = o.data as Record<string, unknown>;
+    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
+      raw = d.stats as Record<string, unknown>;
+    }
+  }
+  if (!raw) return undefined;
+
+  const totalRaw = raw.total ?? raw.total_count;
+  const result: ServiceRequestsListStats = {
+    pending: numStat(raw.pending ?? raw.new),
+    in_progress: numStat(
+      raw.in_progress ??
+        raw.in_progress_count ??
+        raw.assessment_complete,
+    ),
+    overdue: numStat(raw.overdue ?? raw.overdue_count),
+    unscheduled: numStat(raw.unscheduled ?? raw.unscheduled_count),
+  };
+  if (totalRaw != null) {
+    result.total = numStat(totalRaw);
+  }
+  return result;
+}
+
+/** Query string: `status=1&status=2` (no `status[]=…` from axios array encoding). */
+function serviceRequestsListQueryParams(
+  params?: GetServiceRequestsParams,
+): URLSearchParams {
+  const sp = new URLSearchParams();
+  const p = params ?? {};
+  sp.set("page", String(p.page ?? 1));
+  if (p.search) sp.set("search", p.search);
+  if (p.date) sp.set("date", p.date);
+  for (const s of p.status ?? []) {
+    sp.append("status", String(s));
+  }
+  return sp;
+}
+
 /** Raw paginated list from the service-requests index. */
 export async function fetchServiceRequestsPaginated(
   params?: GetServiceRequestsParams,
 ): Promise<{
   rows: ServiceRequestApi[];
   meta: ServiceRequestsListResponse["meta"];
+  stats?: ServiceRequestsListStats;
 }> {
   const { data: body } = await instance.get<unknown>(serviceRequestsUrl(), {
-    params: params ?? { page: 1 },
+    params: serviceRequestsListQueryParams(params),
   });
-  return parseMemberPaginatedList(body, "service_requests");
+  const parsed = parseMemberPaginatedList(body, "service_requests");
+  const stats = extractServiceRequestsListStats(body);
+  return { ...parsed, stats };
 }
 
 export const requestService = {
@@ -578,13 +655,18 @@ export const requestService = {
    */
   async getServiceRequests(
     params?: GetServiceRequestsParams,
-  ): Promise<{ data: Request[]; meta: ServiceRequestsListResponse["meta"] }> {
-    const { rows, meta } = await fetchServiceRequestsPaginated(params);
+  ): Promise<{
+    data: Request[];
+    meta: ServiceRequestsListResponse["meta"];
+    stats?: ServiceRequestsListStats;
+  }> {
+    const { rows, meta, stats } = await fetchServiceRequestsPaginated(params);
     return {
       data: rows.map((row) =>
         mapApiToRequest(normalizeServiceRequestListRow(row)),
       ),
       meta,
+      stats,
     };
   },
 
@@ -663,8 +745,13 @@ export function useInfiniteServiceRequests(
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta;
       if (m == null) return undefined;
-      if (m.current_page >= m.last_page) return undefined;
-      return m.current_page + 1;
+      const current = Number(m.current_page);
+      const last = Number(m.last_page);
+      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) {
+        return undefined;
+      }
+      if (current >= last) return undefined;
+      return current + 1;
     },
   });
 }

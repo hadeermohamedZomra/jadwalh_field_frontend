@@ -449,7 +449,7 @@ export function JobOverviewCard({ job }: { job: Job }) {
           <StatusBadge status={job.status} label={job.statusLabel} />
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobType" })}>
-          {intl.formatMessage({ id: "jobs.detail.jobTypeOneOff" })}
+          {job.jobValue}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobId" })}>
           #{job.jobId}
@@ -463,12 +463,12 @@ export function JobOverviewCard({ job }: { job: Job }) {
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}>
           {job.salesPerson?.trim()
             ? job.salesPerson.trim()
-            : intl.formatMessage({ id: "jobs.detail.placeholderDash" })}
+            : '_'}
         </OverviewRow>
         <OverviewRow
           label={intl.formatMessage({ id: "jobs.detail.billingFrequency" })}
         >
-          {intl.formatMessage({ id: "jobs.detail.billingUponCompletion" })}
+         _
         </OverviewRow>
       </div>
       <div className="px-4 pb-4 border-t border-[#F3F4F6]">

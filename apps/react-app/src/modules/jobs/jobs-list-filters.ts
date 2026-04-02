@@ -2,7 +2,7 @@ import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import type { IntlShape } from "react-intl";
 
 
-const JobsStatusEnum = {
+export const JobsStatusEnum = {
   Late: 1,
   Today: 2,
   Upcoming: 3,

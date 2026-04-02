@@ -1,6 +1,6 @@
 /**
  * Jobs list API — separate from service requests (`request-service`).
- * Endpoint: GET {{url}}/:tenant/member/jobs?page=1&search=&status[]=
+ * Endpoint: GET `.../member/jobs` with query `page`, `search`, `date`, repeated `status` (see `jobsListQueryParams`).
  * Row shape matches `ServiceRequestApi` for mapping; backend may wrap rows as `jobs` or Laravel `data` + `meta`.
  */
 
@@ -20,6 +20,58 @@ import {
 import { parseMemberPaginatedList } from "./member-list-parse";
 
 const jobsListUrl = () => `${getApiBase()}/${getAuthTenant()}/member/jobs`;
+
+/**
+ * Overview counts for the jobs list stats row (from GET member/jobs `stats` on the response).
+ * Backend may use snake_case; unknown keys default to 0 in the UI.
+ */
+export interface JobsListOverviewStats {
+  ending_soon: number;
+  late: number;
+  /** "Requires invoices" / invoicing column */
+  invoicing: number;
+  action_required: number;
+  unscheduled: number;
+}
+
+function numStat(v: unknown): number {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") {
+    const x = Number.parseInt(v, 10);
+    return Number.isNaN(x) ? 0 : x;
+  }
+  return 0;
+}
+
+/**
+ * Reads `stats` from list payload: top-level `stats`, or `data.stats` when nested.
+ */
+function extractJobsOverviewStats(
+  body: unknown,
+): JobsListOverviewStats | undefined {
+  if (body == null || typeof body !== "object") return undefined;
+  const o = body as Record<string, unknown>;
+  let raw: Record<string, unknown> | undefined;
+  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
+    raw = o.stats as Record<string, unknown>;
+  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
+    const d = o.data as Record<string, unknown>;
+    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
+      raw = d.stats as Record<string, unknown>;
+    }
+  }
+  if (!raw) return undefined;
+
+  return {
+    ending_soon: numStat(raw.ending_soon ?? raw.endingSoon),
+    late: numStat(raw.late ?? raw.late_count),
+    invoicing: numStat(
+      raw.invoicing ?? raw.requires_invoices ?? raw.requiresInvoices,
+    ),
+    action_required: numStat(raw.action_required ?? raw.actionRequired),
+    unscheduled: numStat(raw.unscheduled ?? raw.unscheduled_count),
+  };
+}
 
 /** Query params for the jobs index (aligned with service-requests filters where applicable). */
 export interface GetJobsParams {
@@ -133,28 +185,50 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     title: r.title,
     clientId: r.clientId,
     clientImageUrl: r.clientImageUrl,
+    jobValue: pickString(raw, ["job_value", "jobValue"]) ?? "",
     notes,
     ...extra,
   };
 }
 
+/** Query string: `status=1&status=2` (no `status[]=…` from axios array encoding). */
+function jobsListQueryParams(params?: GetJobsParams): URLSearchParams {
+  const sp = new URLSearchParams();
+  const p = params ?? {};
+  sp.set("page", String(p.page ?? 1));
+  if (p.search) sp.set("search", p.search);
+  if (p.date) sp.set("date", p.date);
+  for (const s of p.status ?? []) {
+    sp.append("status", String(s));
+  }
+  return sp;
+}
+
 async function fetchJobsPaginated(params?: GetJobsParams): Promise<{
   rows: ServiceRequestApi[];
   meta: ServiceRequestsListResponse["meta"];
+  stats?: JobsListOverviewStats;
 }> {
   const { data: body } = await instance.get<unknown>(jobsListUrl(), {
-    params: params ?? { page: 1 },
+    params: jobsListQueryParams(params),
   });
-  return parseMemberPaginatedList(body, "jobs");
+  const parsed = parseMemberPaginatedList(body, "jobs");
+  const stats = extractJobsOverviewStats(body);
+  return { ...parsed, stats };
 }
 
 export async function getJobs(
   params?: GetJobsParams,
-): Promise<{ data: Job[]; meta: ServiceRequestsListResponse["meta"] }> {
-  const { rows, meta } = await fetchJobsPaginated(params);
+): Promise<{
+  data: Job[];
+  meta: ServiceRequestsListResponse["meta"];
+  stats?: JobsListOverviewStats;
+}> {
+  const { rows, meta, stats } = await fetchJobsPaginated(params);
   return {
     data: rows.map((row) => mapApiToJob(row)),
     meta,
+    stats,
   };
 }
 
@@ -183,6 +257,7 @@ export interface JobDetailApiResponse {
   created_at?: string | null;
   updated_at?: string | null;
   description?: string | null;
+  job_value?: string | null;
 }
 
 function buildJobDetailClientName(
@@ -286,6 +361,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     scheduleAssessments: undefined,
     notes,
     salesPerson: mapSalesPerson(raw.sales_person),
+    jobValue: pickString(rawRecord, ["job_value", "jobValue"]) ?? "",
   };
 }
 
@@ -311,8 +387,13 @@ export function useInfiniteJobs(
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta;
       if (m == null) return undefined;
-      if (m.current_page >= m.last_page) return undefined;
-      return m.current_page + 1;
+      const current = Number(m.current_page);
+      const last = Number(m.last_page);
+      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) {
+        return undefined;
+      }
+      if (current >= last) return undefined;
+      return current + 1;
     },
   });
 }

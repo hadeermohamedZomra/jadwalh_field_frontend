@@ -12,13 +12,14 @@ import type { RequestsFilters } from "../requests/types";
 import { useInfiniteJobs } from "@/services";
 import type { Job, JobsListFilters } from "./types";
 import { useHasPermission } from "@/hooks/usePermission";
-import { ServiceRequestStatusEnum } from "../requests/service-request-status";
 import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
+import { JobsStatusEnum } from "./jobs-list-filters";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
 const SEARCH_PARAM_JOB_TYPE = "job_type";
+const SEARCH_PARAM_PAGE = "page";
 
 const MIN_SEARCH_LENGTH = 3;
 
@@ -209,24 +210,21 @@ export function JobsListPage() {
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
-
+  /** Same infinite-scroll pattern as `ClientsPage` (`loadMoreRef` + observer guards). */
   useEffect(() => {
     const el = loadMoreRef.current;
-    if (!el || !hasNextPage) return;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const [entry] = entries;
-        if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          void fetchNextPage();
-        }
+        if (entries[0]?.isIntersecting) void fetchNextPage();
       },
-      { root: null, rootMargin: "120px", threshold: 0 },
+      { rootMargin: "100px", threshold: 0.1 },
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const hasActiveFilters = useMemo(
     () =>
@@ -244,6 +242,7 @@ export function JobsListPage() {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
+          next.delete(SEARCH_PARAM_PAGE);
           if (key === "status") {
             next.delete(SEARCH_PARAM_STATUS);
             const arr = value as string[];
@@ -270,53 +269,47 @@ export function JobsListPage() {
     [setSearchParams],
   );
 
+  /** Overview counts from GET member/jobs `stats` (first page only). */
+  const stats = data?.pages?.[0]?.stats;
+
   const overviewItems = useMemo((): JobsOverviewItem[] => {
-    const list = allLoadedJobs;
-    const late = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.Overdue,
-    ).length;
-    const actionRequired = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.New,
-    ).length;
-    const unscheduled = list.filter(
-      (r) => r.statusKey === ServiceRequestStatusEnum.Unscheduled,
-    ).length;
+    const s = stats;
     return [
       {
         labelKey: "jobs.overviewEndingSoon",
-        count: 0,
+        count: s?.ending_soon ?? 0,
         dotColor: "#9CA3AF",
       },
       {
         labelKey: "jobs.overviewLate",
-        count: late,
+        count: s?.late ?? 0,
         dotColor: "#EF4444",
         onClick: () =>
-          updateFilter("status", [String(ServiceRequestStatusEnum.Overdue)]),
+          updateFilter("status", [String(JobsStatusEnum.Late)]),
       },
       {
         labelKey: "jobs.overviewInvoicing",
-        count: 0,
+        count: s?.invoicing ?? 0,
         dotColor: "#F59E0B",
+        onClick: () =>
+          updateFilter("status", [
+            String(JobsStatusEnum["Requires Invoices"]),
+          ]),
       },
       {
         labelKey: "jobs.overviewActionRequired",
-        count: actionRequired,
+        count: s?.action_required ?? 0,
         dotColor: "#8B5CF6",
-        onClick: () =>
-          updateFilter("status", [String(ServiceRequestStatusEnum.New)]),
       },
       {
         labelKey: "jobs.overviewUnscheduled",
-        count: unscheduled,
+        count: s?.unscheduled ?? 0,
         dotColor: "#6B7280",
         onClick: () =>
-          updateFilter("status", [
-            String(ServiceRequestStatusEnum.Unscheduled),
-          ]),
+          updateFilter("status", [String(JobsStatusEnum.Unscheduled)]),
       },
     ];
-  }, [allLoadedJobs, updateFilter]);
+  }, [stats, updateFilter]);
 
   const handleNewJob = () => {
     navigate("/jobs/new");
@@ -451,13 +444,7 @@ export function JobsListPage() {
               />
             ))}
           </div>
-          {hasNextPage && (
-            <div
-              ref={loadMoreRef}
-              className="flex min-h-[48px] items-center justify-center py-4"
-              aria-hidden
-            />
-          )}
+          <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
           {isFetchingNextPage && (
             <p className="text-center text-sm text-gray-500 py-2">
               {intl.formatMessage({ id: "jobs.loadingMore" })}
