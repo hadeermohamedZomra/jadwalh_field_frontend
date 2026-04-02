@@ -40,10 +40,11 @@ type RequestClientCardModel = {
 };
 
 interface RequestClientCardProps {
+  /** Client summary; use prop name `object` (not `request`). */
   object: RequestClientCardModel;
 }
 
-export function RequestClientCard({ object }: RequestClientCardProps) {
+export function RequestClientCard({ object = {} }: RequestClientCardProps) {
   const navigate = useNavigate();
   const intl = useIntl();
   const isRTL = intl.locale === "ar";

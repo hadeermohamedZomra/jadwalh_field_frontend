@@ -232,7 +232,7 @@ export function RequestDetailsPage() {
         >
           {/* Left column */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">
-            <RequestClientCard request={request ?? undefined} />
+            <RequestClientCard object={request} />
             {request?.scheduleAssessments &&
               request?.scheduleAssessments.length > 0 && (
                 <ScheduleCard
