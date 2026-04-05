@@ -46,12 +46,18 @@ export interface RequestNoteImage {
 
   export interface ProductServiceItem {
     id: string;
+    /** Existing line id from API (multipart `products[i][id]` on job / request update). */
+    serverLineId?: number;
     /** Catalog id from GET .../products-and-services (sent as product_id on save). */
     productId?: number;
     title: string;
     description: string;
     qty: number;
     unitPrice: number;
+    /** Sent as `unit_cost` on job create (multipart). */
+    unitCost?: number;
+    /** Sent as `markup` on job create (multipart). */
+    markupPercent?: number;
     /** Attachments (url/name for display; file when added in browser for submit). */
     attachments?: ProductAttachment[];
     /**

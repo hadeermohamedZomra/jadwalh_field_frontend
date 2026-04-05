@@ -108,7 +108,6 @@ export interface AddServiceProductInitialData {
   description: string;
   qty: number;
   unitPrice: number;
-  /** When set (e.g. job line edit), pre-fill cost/markup instead of deriving from price only. */
   unitCost?: number;
   markupPercent?: number;
   /** Existing attachments to show in the modal (url/name; file when re-editing with new file). */
@@ -291,23 +290,26 @@ export function AddServiceProductModal({
       const hasExplicitMarkup =
         initialData.markupPercent != null &&
         Number.isFinite(initialData.markupPercent);
-      const resolvedUnitCost = hasExplicitCost
-        ? Number(initialData.unitCost)
-        : price > 0
-          ? unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT)
-          : undefined;
-      const resolvedMarkup = hasExplicitMarkup
-        ? Number(initialData.markupPercent)
-        : price > 0
-          ? DEFAULT_MARKUP_PERCENT
-          : undefined;
       reset({
         title: initialData.title,
         description: initialData.description,
         qty: initialData.qty,
         unitPrice: price,
-        unitCost: resolvedUnitCost,
-        markupPercent: resolvedMarkup,
+        unitCost: hasExplicitCost
+          ? Number(initialData.unitCost)
+          : price > 0
+            ? unitCostFromPriceAndMarkup(
+                price,
+                hasExplicitMarkup
+                  ? Number(initialData.markupPercent)
+                  : DEFAULT_MARKUP_PERCENT,
+              )
+            : undefined,
+        markupPercent: hasExplicitMarkup
+          ? Number(initialData.markupPercent)
+          : price > 0
+            ? DEFAULT_MARKUP_PERCENT
+            : undefined,
         attachments: "",
       });
       setSelectedNameValue(
@@ -492,6 +494,7 @@ export function AddServiceProductModal({
       title={formatMessage({ id: "addRequest.addServiceProduct.modalTitle" })}
       maxWidth="520px"
       className="add-service-product-modal"
+      contentClassName="bg-white"
       closeButtonLabel={formatMessage({
         id: "addRequest.addServiceProduct.close",
       })}
@@ -693,7 +696,7 @@ export function AddServiceProductModal({
                 className="unit-price-details group"
               >
                 <summary
-                  className={`box-border flex h-[30px] min-h-[30px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-label outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
+                  className={`box-border flex h-[38px] min-h-[38px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-label outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
                     errors.unitPrice || errors.qty
                       ? "border-red-400 focus:border-red-500"
                       : "border-border focus:border-[#060606]"
@@ -776,11 +779,11 @@ export function AddServiceProductModal({
               </details>
             </div>
             <div className="flex flex-col gap-1">
-              <FormLabel>
+              <FormLabel className="mb-0!">
                 {formatMessage({ id: "addRequest.addServiceProduct.total" })}
               </FormLabel>
               <div
-                className={`flex h-[30px] min-h-[30px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
+                className={`flex h-[38px] min-h-[38px] items-center rounded border bg-[#F9FAFB] px-3 text-sm text-(--color-text-primary) ${
                   errors.unitPrice || errors.qty
                     ? "border-red-400"
                     : "border-[#D1D5DB]"

@@ -383,7 +383,7 @@ export function SearchableSelect({
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       {isCombobox ? (
         <div
-          className={`relative flex h-[30px] min-h-[30px] w-full items-center rounded-lg border bg-[#F9FAFB] ${
+          className={`relative flex h-[38px] min-h-[38px] w-full items-center rounded-lg border bg-[#F9FAFB] ${
             error ? "border-[#f87171]" : "border-[#D1D5DB]"
           } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
         >
@@ -407,7 +407,7 @@ export function SearchableSelect({
               if (disabled) return;
               if (!open) openComboboxFromClosed();
             }}
-            className="h-full min-h-0 w-full min-w-0 flex-1 rounded-lg border-0 bg-transparent py-0 ps-3 pe-9 text-sm leading-[30px] text-[#374151] outline-none placeholder:text-[#9ca3af] focus:ring-0"
+            className="h-full min-h-0 w-full min-w-0 flex-1 rounded-lg border-0 bg-transparent py-0 ps-3 pe-9 text-sm leading-[38px] text-[#374151] outline-none placeholder:text-[#9ca3af] focus:ring-0"
           />
           <button
             type="button"
@@ -451,7 +451,7 @@ export function SearchableSelect({
           aria-disabled={disabled}
           aria-label={typeof label === "string" ? label : placeholder}
           disabled={disabled}
-          className={`request-select-trigger box-border flex h-[34px] min-h-[34px] w-full items-center justify-between gap-2 rounded border bg-[#f9fafb] px-3 text-left text-sm leading-5 text-[#374151] outline-none ${disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb]"} ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
+          className={`request-select-trigger box-border flex h-[38px] min-h-[38px] w-full items-center justify-between gap-2 rounded border bg-[#f9fafb] px-3 text-left text-sm leading-5 text-[#374151] outline-none ${disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb]"} ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
         >
           <span className={selectedText ? "" : "text-[#9ca3af]"}>
             {selectedText || placeholder}

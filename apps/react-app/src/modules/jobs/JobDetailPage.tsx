@@ -38,7 +38,10 @@ export function JobDetailPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
-  const { data: job, isLoading, isError } = useGetJobDetails(jobId ?? "");
+  const { data: jobBundle, isLoading, isError } = useGetJobDetails(
+    jobId ?? "",
+  );
+  const job = jobBundle?.job;
 
   const handleBack = useCallback(() => {
     navigate("/jobs");
