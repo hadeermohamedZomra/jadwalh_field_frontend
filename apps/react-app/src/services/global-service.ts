@@ -115,6 +115,16 @@ export const globalService = {
     return rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
   },
 
+  showProductsAndService: async (
+    id: number,
+    module: "client" | "service_request" | "job",
+    moduleId: string,
+  ) => {
+    const url = `${productsAndServicesUrl()}/${id}?module=${module}&module_id=${moduleId}`;
+    const { data } = await instance.get<{ data: productServiceFormData }>(url);
+    return data.data;
+  },
+
   async deleteProductService(id: number): Promise<unknown> {
     const url = `${productsAndServicesUrl()}/${id}`;
     const { data } = await instance.delete(url);
@@ -138,6 +148,17 @@ export const globalService = {
   },
 };
 
+export function useShowProductsAndService(
+  id: number,
+  module: "client" | "service_request" | "job",
+  moduleId: string,
+) {
+  return useQuery({
+    queryKey: ["productAndService", "view", module, moduleId, id],
+    queryFn: () => globalService.showProductsAndService(id, module, moduleId),
+    enabled: !!getAuthTenant() && !!module && !!moduleId && !!id,
+  });
+}
 export function useGetProductsAndServices(
   module: "client" | "service_request" | "job",
   moduleId: string,

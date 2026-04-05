@@ -47,10 +47,6 @@ export function JobDetailPage() {
     navigate("/jobs");
   }, [navigate]);
 
-  const onAddSchedule = useCallback(() => {
-    if (!jobId) return;
-    navigate(`/jobs/${jobId}/edit`);
-  }, [jobId, navigate]);
 
   const toastSoon = useCallback(
     (id: string) => {
@@ -223,7 +219,7 @@ export function JobDetailPage() {
           {/* Left column */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">
             <RequestClientCard object={job} />
-            <JobScheduleTabsCard jobId={jobId} onAddNew={onAddSchedule} />
+            <JobScheduleTabsCard jobId={jobId} />
           </div>
 
           {/* Right column */}

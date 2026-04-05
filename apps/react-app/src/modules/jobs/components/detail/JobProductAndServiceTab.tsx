@@ -1,18 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
-import { toast } from "react-toastify";
 import {
   HiOutlineEllipsisHorizontal,
   HiMiniPlus,
   HiOutlinePaperClip,
 } from "react-icons/hi2";
-import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
+import {
+  DeleteConfirmationModal,
+  DropdownMenu,
+  SyncfusionButton,
+} from "@jadwalh-field/ui";
 import type { JobProductLineItem } from "@/modules/jobs/types";
 import {
   useCreateProductService,
   useUpdateProductService,
   useGetProductsAndServices,
+  useDeleteProductService,
+  useShowProductsAndService,
 } from "@/services/global-service";
 import {
   AddServiceProductModal,
@@ -57,9 +62,11 @@ function resolveLineTotal(line: JobProductLineItem): number {
 function ProductLineCard({
   line,
   onEdit,
+  onDelete,
 }: {
   line: JobProductLineItem;
   onEdit: (line: JobProductLineItem) => void;
+  onDelete: (id: number) => void;
 }) {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
@@ -116,7 +123,10 @@ function ProductLineCard({
                 <button
                   type="button"
                   className="w-full px-4 py-2 text-start text-sm text-gray-700 hover:bg-gray-50"
-                  onClick={() => close()}
+                  onClick={() => {
+                    onDelete(line.id);
+                    close();
+                  }}
                 >
                   {intl.formatMessage({ id: "remove" })}
                 </button>
@@ -178,24 +188,36 @@ function ProductLineCard({
 function ProductLineList({
   lines,
   onEditLine,
+  onDeleteLine,
 }: {
   lines: JobProductLineItem[];
   onEditLine: (line: JobProductLineItem) => void;
+  onDeleteLine: (id: number) => void;
 }) {
   const intl = useIntl();
 
   if (!lines.length) {
     return (
-      <p className="py-8 text-center text-[13px] text-gray-500">
-        {intl.formatMessage({ id: "jobs.detail.scheduleEmpty" })}
-      </p>
+      <div
+        className="flex min-h-0 h-full text-center items-center justify-center flex-col gap-3"
+        aria-busy="true"
+      >
+        <p className="w-full py-8 text-center text-sm text-foreground">
+          {intl.formatMessage({ id: "jobs.detail.scheduleEmpty" })}
+        </p>
+      </div>
     );
   }
 
   return (
     <div className="flex max-h-[min(560px,65vh)] min-h-0 flex-col gap-3 overflow-y-auto pr-0.5">
       {lines.map((line) => (
-        <ProductLineCard key={line.id} line={line} onEdit={onEditLine} />
+        <ProductLineCard
+          key={line.id}
+          line={line}
+          onEdit={onEditLine}
+          onDelete={onDeleteLine}
+        />
       ))}
     </div>
   );
@@ -204,15 +226,24 @@ function ProductLineList({
 export function JobProductServiceList({
   lines,
   onEditLine,
+  onDeleteLine,
 }: {
   lines: JobProductLineItem[];
   onEditLine: (line: JobProductLineItem) => void;
+  onDeleteLine: (id: number) => void;
 }) {
   const intl = useIntl();
   return lines.length > 0 ? (
-    <ProductLineList lines={lines} onEditLine={onEditLine} />
+    <ProductLineList
+      lines={lines}
+      onEditLine={onEditLine}
+      onDeleteLine={onDeleteLine}
+    />
   ) : (
-    <p className="py-8 text-center text-[13px] text-gray-500">
+    <p
+      className="py-8 text-center text-[13px] text-gray-500"
+      style={{ textAlign: "center" }}
+    >
       {intl.formatMessage({ id: "jobs.detail.productsServicesEmpty" })}
     </p>
   );
@@ -234,26 +265,68 @@ export function JobProductAndServiceTab({
     useState(false);
   const [productModalInitial, setProductModalInitial] =
     useState<AddServiceProductInitialData | null>(null);
+  const [isDeleteConfirmationModalOpen, setIsDeleteConfirmationModalOpen] =
+    useState(false);
+  const [deletedProductServiceId, setDeletedProductServiceId] = useState<
+    number | null
+  >(null);
+  const [editedProductServiceId, setEditedProductServiceId] = useState<
+    number | null
+  >(null);
 
   const {
     data: lines,
     isPending,
     isError,
-    refetch,
+    isLoading,
   } = useGetProductsAndServices(moduleType, jobId);
 
-  const createProductServiceMutation = useCreateProductService(
-    () => {
-      setIsAddProductServiceModalOpen(false);
-      setProductModalInitial(null);
-      refetch();
-    },
+  const { data: productService } = useShowProductsAndService(
+    editedProductServiceId ?? 0,
+    moduleType,
+    jobId,
   );
+
+  useEffect(() => {
+    if (editedProductServiceId && productService) {
+      setProductModalInitial(jobLineToModalInitial(productService));
+    }
+  }, [editedProductServiceId, productService]);
+
+  const createProductServiceMutation = useCreateProductService(() => {
+    setIsAddProductServiceModalOpen(false);
+    setProductModalInitial(null);
+  });
   const updateProductServiceMutation = useUpdateProductService(() => {
     setIsAddProductServiceModalOpen(false);
     setProductModalInitial(null);
-    refetch();
   });
+  const deleteProductServiceMutation = useDeleteProductService(() => {
+    setIsDeleteConfirmationModalOpen(false);
+    setDeletedProductServiceId(null);
+  });
+
+  const handleDelete = (id: number) => {
+    deleteProductServiceMutation.mutate(id);
+    setIsDeleteConfirmationModalOpen(false);
+    setDeletedProductServiceId(null);
+  };
+
+  const appendProductServiceImageFields = (
+    formData: FormData,
+    data: AddServiceProductSavePayload,
+    isUpdate: boolean,
+  ) => {
+    const imageFile =
+      data.imageFile?.file ?? data.attachments?.find((a) => a.file)?.file;
+    if (isUpdate && data.remove_image) {
+      formData.append("delete_image", "true");
+      return;
+    }
+    if (imageFile) {
+      formData.append("image", imageFile);
+    }
+  };
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
@@ -264,9 +337,12 @@ export function JobProductAndServiceTab({
     formData.append("markup", data.markupPercent?.toString() || "");
     formData.append("description", data.description);
     formData.append("title", data.title);
-    formData.append("module", moduleType as "client" | "service_request" | "job");
+    formData.append(
+      "module",
+      moduleType as "client" | "service_request" | "job",
+    );
     formData.append("module_id", jobId);
-    formData.append("image", data.attachments?.[0]?.file || "");
+    appendProductServiceImageFields(formData, data, false);
     createProductServiceMutation.mutate(
       formData as unknown as productServiceFormData,
     );
@@ -281,9 +357,12 @@ export function JobProductAndServiceTab({
     formData.append("markup", data.markupPercent?.toString() || "");
     formData.append("description", data.description);
     formData.append("title", data.title);
-    formData.append("module", moduleType as "client" | "service_request" | "job");
+    formData.append(
+      "module",
+      moduleType as "client" | "service_request" | "job",
+    );
     formData.append("module_id", jobId);
-    formData.append("image", data.attachments?.[0]?.file || "");  
+    appendProductServiceImageFields(formData, data, true);
     updateProductServiceMutation.mutate(
       formData as unknown as productServiceFormData,
     );
@@ -299,7 +378,7 @@ export function JobProductAndServiceTab({
             setProductModalInitial(null);
             setIsAddProductServiceModalOpen(true);
           }}
-          className="!inline-flex !items-center !gap-1.5 !rounded-lg !px-3 !py-1.5 !text-[13px] !font-medium"
+          className="inline-flex! items-center! gap-1.5! rounded-lg! px-3! py-1.5! text-[13px]! font-medium!"
           style={{
             backgroundColor: "#0A0A0A",
             color: "#fff",
@@ -315,13 +394,17 @@ export function JobProductAndServiceTab({
           </span>
         </SyncfusionButton>
       </div>
-      {isPending && <ProductServiceTabSkeleton />}
-      {!isPending && !isError && (
+      {isPending || (isLoading && <ProductServiceTabSkeleton />)}
+      {!isPending && !isLoading && !isError && (
         <JobProductServiceList
           lines={lines ?? []}
           onEditLine={(line) => {
-            setProductModalInitial(jobLineToModalInitial(line));
+            setEditedProductServiceId(line.id);
             setIsAddProductServiceModalOpen(true);
+          }}
+          onDeleteLine={(id) => {
+            setDeletedProductServiceId(id);
+            setIsDeleteConfirmationModalOpen(true);
           }}
         />
       )}
@@ -336,6 +419,22 @@ export function JobProductAndServiceTab({
         onSave={(data: AddServiceProductSavePayload) =>
           productModalInitial ? handleUpdate(data) : handleAddNew(data)
         }
+      />
+
+      <DeleteConfirmationModal
+        isOpen={isDeleteConfirmationModalOpen}
+        title={intl.formatMessage({
+          id: "jobs.detail.deleteProductServiceTitle",
+        })}
+        message={intl.formatMessage({
+          id: "jobs.detail.deleteProductServiceMessage",
+        })}
+        onClose={() => setIsDeleteConfirmationModalOpen(false)}
+        onConfirm={() => handleDelete(deletedProductServiceId ?? 0)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
       />
     </div>
   );

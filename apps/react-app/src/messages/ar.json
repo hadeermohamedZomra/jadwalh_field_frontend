@@ -1037,5 +1037,9 @@
   "addRequest.validation.scheduleError": "تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء",
   "addClient.contact.communicationSettingsDesc": "ترسل الاتصالات المؤتمتة رسائل البريد الإلكتروني والرسائل النصية القصيرة إلى العميل للحصول على التحديثات الرئيسية. يمكن تشغيلها أو إيقاف تشغيلها لكل عميل.",
   "jobs.newJob": "عمل جديد",
-  "jobs.detail.productsServicesEmpty": "لا توجد منتجات أو خدمات بعد."
+  "jobs.detail.productsServicesEmpty": "لا توجد منتجات أو خدمات بعد.",
+  "jobs.detail.deleteProductServiceTitle": "حذف المنتج / الخدمة؟",
+  "jobs.detail.deleteProductServiceMessage": "هل انت متأكد من حذف هذا المنتج / الخدمة ؟",
+  "jobs.detail.deleteProductServiceCancel": "الغاء",
+  "jobs.detail.deleteProductServiceConfirm": "حذف"
 }

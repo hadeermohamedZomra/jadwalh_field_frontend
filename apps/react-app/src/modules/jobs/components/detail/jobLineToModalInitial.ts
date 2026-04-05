@@ -1,20 +1,25 @@
-import type { JobProductLineItem } from "@/modules/jobs/types";
 import type { AddServiceProductInitialData } from "@/modules/requests/components/productService/AddServiceProductModal";
+import type { productServiceFormData } from "@/modules/requests/components/types";
 
 export function jobLineToModalInitial(
-  line: JobProductLineItem,
+  line: productServiceFormData,
 ): AddServiceProductInitialData {
   return {
-    productId: line.productId > 0 ? line.productId : undefined,
-    title: line.name,
+    productId: line.product_id > 0 ? line.product_id : undefined,
+    title: line.title,
     description: line.description ?? "",
     qty: line.quantity,
-    unitPrice: line.unitPrice,
-    unitCost: line.unitCost,
+    unitPrice: line.unit_Price,
+    unitCost: line.unit_cost,
     markupPercent: line.markup,
-    attachments: line.attachments.map((a) => ({
-      url: a.url,
-      name: a.name,
-    })),
+    attachments: line.image
+      ? [
+          {
+            url: line.image.url ?? "",
+            name: line.image.name ?? "",
+            file: line.image.file ?? undefined,
+          },
+        ]
+      : [],
   };
 }

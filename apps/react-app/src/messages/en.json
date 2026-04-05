@@ -1025,5 +1025,10 @@
   "client.contact.deleteConfirmMessage": "Are you sure you want to delete this contact?",
   "notFound.goBackTo": "Go back to",
   "client.list.unarchive": "Unarchive",
-  "jobs.newJob": "New job"
+  "jobs.newJob": "New job",
+  "jobs.detail.productsServicesEmpty": "No products or services added yet.",
+  "jobs.detail.deleteProductServiceTitle": "Delete product / service?",
+  "jobs.detail.deleteProductServiceMessage": "Are you sure you want to delete this product / service?",
+  "jobs.detail.deleteProductServiceCancel": "Cancel",
+  "jobs.detail.deleteProductServiceConfirm": "Delete"
 }
