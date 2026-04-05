@@ -852,6 +852,9 @@ export function useAddNote(
         queryClient.invalidateQueries({
           queryKey: ["jobs", "view", variables.moduleId],
         });
+        queryClient.invalidateQueries({
+          queryKey: ["jobs", "show", variables.moduleId],
+        });
       }
       onSuccess?.();
     },

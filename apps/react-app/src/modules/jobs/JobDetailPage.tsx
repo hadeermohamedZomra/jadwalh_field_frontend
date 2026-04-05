@@ -40,7 +40,10 @@ export function JobDetailPage() {
   const isMobile = useMediaQuery("(max-width: 1024px)");
   // const hasUpdate = useHasPermission("clients.jobs.update");
 
-  const { data: job, isLoading, isError } = useGetJobDetails(jobId ?? "");
+  const { data: jobBundle, isLoading, isError } = useGetJobDetails(
+    jobId ?? "",
+  );
+  const job = jobBundle?.job;
 
   const handleBack = useCallback(() => {
     navigate("/jobs");

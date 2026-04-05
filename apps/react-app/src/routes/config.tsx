@@ -3,7 +3,7 @@ import Home from "../pages/Home";
 import { SettingsPage } from "../modules/settings";
 import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
 import { RequestsPage, RequestDetailsPage, AddRequestForm } from "../modules/requests";
-import { JobsListPage, JobDetailPage } from "../modules/jobs";
+import { JobsListPage, JobDetailPage, AddJobForm } from "../modules/jobs";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 
@@ -49,6 +49,30 @@ export const routeConfig: RouteConfigMap = {
         to: () => "/jobs",
         fullTitle: (intl) => [{ name: intl.formatMessage({ id: "jobs.title" }) }],
         title: (intl) => intl.formatMessage({ id: "jobs.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
+        sideBarActiveState: "jobs",
+    },
+    jobAdd: {
+        component: <AddJobForm />,
+        path: "/jobs/new",
+        privileges: true,
+        to: () => "/jobs/new",
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "jobs.form.pageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "jobs.form.pageTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
+        sideBarActiveState: "jobs",
+    },
+    jobEdit: {
+        component: <AddJobForm />,
+        path: "/jobs/:jobId/edit",
+        privileges: true,
+        to: ({ jobId }: { jobId: string | number }) => `/jobs/${jobId}/edit`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "jobs.form.editPageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "jobs.form.editPageTitle" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
         sideBarActiveState: "jobs",
     },

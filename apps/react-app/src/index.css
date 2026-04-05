@@ -243,15 +243,15 @@ body[dir="ltr"] {
     font-family: inherit !important;
   }
 
-  /* Compact input: reduce height to 30px */
+  /* Compact input: same 38px as standard fields */
   .syncfusion-input-wrapper.input-compact .e-input-group {
-    height: 30px !important;
-    min-height: 30px !important;
+    height: var(--input-height) !important;
+    min-height: var(--input-height) !important;
   }
 
   .syncfusion-input-wrapper.input-compact .e-input-group .e-input {
-    height: 28px !important;
-    min-height: 28px !important;
+    height: 100% !important;
+    min-height: 0 !important;
   }
 
   /* Modal footer: non-primary (Cancel) – match SyncfusionButton outline/secondary */
@@ -365,8 +365,8 @@ body[dir="ltr"] {
   }
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input {
-    min-height: 36px !important;
-    height: 36px !important;
+    min-height: 0 !important;
+    height: 100% !important;
     background: #f9fafb !important;
   }
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
@@ -400,8 +400,8 @@ body[dir="ltr"] {
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-input-wrapper .e-input-group .e-input,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-select-wrapper .e-input-group .e-input {
-    min-height: 36px !important;
-    height: 36px !important;
+    min-height: 0 !important;
+    height: 100% !important;
     background: #f9fafb !important;
   }
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
@@ -450,16 +450,16 @@ body[dir="ltr"] {
     max-height: 20px !important;
   }
 
-  /* Add Service / Product pricing row: 30px + #F9FAFB (match modal inputs); hide Qty spinners */
+  /* Add Service / Product pricing row: 38px + #F9FAFB; hide Qty spinners */
   .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group {
-    min-height: 30px !important;
-    height: 30px !important;
+    min-height: var(--input-height) !important;
+    height: var(--input-height) !important;
     background: #f9fafb !important;
   }
   .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group .e-input {
-    min-height: 28px !important;
-    height: 28px !important;
-    line-height: 28px !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    line-height: 22px !important;
     background: #f9fafb !important;
   }
   .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-outer-spin-button,
@@ -483,12 +483,16 @@ body[dir="ltr"] {
     display: flex !important;
     flex: 1 1 0%;
     min-width: 0;
-    align-items: center;
+    min-height: 0 !important;
+    align-items: stretch;
   }
 
   .syncfusion-select-wrapper .e-input-group .e-input-value {
     display: flex !important;
     align-items: center !important;
+    align-self: stretch !important;
+    min-height: 0 !important;
+    flex: 1 1 0%;
     width: 100% !important;
     padding: 0 12px !important;
     overflow: visible !important;
@@ -500,11 +504,11 @@ body[dir="ltr"] {
   .syncfusion-select-wrapper .e-input-group .e-input {
     flex: 1 1 0%;
     min-width: 0;
-    min-height: 36px !important;
-    height: 36px !important;
+    min-height: 0 !important;
+    height: 100% !important;
     padding: 0 12px !important;
     margin: 0 !important;
-    align-self: center !important;
+    align-self: stretch !important;
     border: none !important;
     border-radius: 4px;
     background: #f9fafb !important;

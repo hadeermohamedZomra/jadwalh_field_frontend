@@ -141,7 +141,7 @@ export function TeamAssignField({
           {selectedMembers.map((member) => (
             <span
               key={member.id}
-              className="inline-flex h-[30px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+              className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
             >
               {member.name}
               <button
