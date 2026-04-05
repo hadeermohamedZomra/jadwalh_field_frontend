@@ -67,7 +67,12 @@ export interface ServiceRequestViewApi {
   status?: string;
   overview_details: string;
   created_at: string;
-  client: {
+  /** Show endpoint may send ids only; nested `client` / `address` optional. */
+  client_id?: number;
+  address_id?: number;
+  /** Alias some APIs use instead of `address_id`. */
+  property_id?: number;
+  client?: {
     id: number;
     name: string;
     email: string;
@@ -79,7 +84,7 @@ export interface ServiceRequestViewApi {
     last_name?: string | null;
     image_url?: string | null;
   };
-  address: {
+  address?: {
     id: number;
     title: string;
     street: string;

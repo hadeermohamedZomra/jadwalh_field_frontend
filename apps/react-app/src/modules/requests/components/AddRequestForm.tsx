@@ -35,6 +35,7 @@ import {
   useCreateServiceRequest,
   useUpdateServiceRequest,
   useServiceRequestShow,
+  extractServiceRequestEditIds,
   formatServiceRequestClientDisplayName,
   assignedTeamIdsFromShowRequest,
   type CreateServiceRequestPayload,
@@ -218,6 +219,7 @@ export function AddRequestForm() {
   >({});
 
   const queryClient = useQueryClient();
+  const editHydratedRef = useRef(false);
   const createRequestMutation = useCreateServiceRequest();
   const updateRequestMutation = useUpdateServiceRequest();
   const isSaving =
@@ -233,6 +235,10 @@ export function AddRequestForm() {
       navigate("/requests", { replace: true });
     }
   }, [isProfileReady, isEditMode, hasStore, hasUpdate, navigate]);
+
+  useEffect(() => {
+    editHydratedRef.current = false;
+  }, [requestId]);
 
   const {
     control,
@@ -353,11 +359,21 @@ export function AddRequestForm() {
   };
 
   useEffect(() => {
-    if (!isEditMode || !requestId || !showData) return;
+    if (!isEditMode || !requestId || !showData || editHydratedRef.current) {
+      return;
+    }
     const d = showData as ServiceRequestViewApi;
+    const { clientId: resolvedClientId, addressId: resolvedAddressId } =
+      extractServiceRequestEditIds(d);
     setValue("title", d.title ?? "");
-    setValue("client_id", d.client?.id != null ? String(d.client.id) : "");
-    setValue("property_id", d.address?.id != null ? String(d.address.id) : "");
+    setValue(
+      "client_id",
+      resolvedClientId != null ? String(resolvedClientId) : "",
+    );
+    setValue(
+      "property_id",
+      resolvedAddressId != null ? String(resolvedAddressId) : "",
+    );
     setValue(
       "registered_at",
       d.created_at
@@ -382,16 +398,6 @@ export function AddRequestForm() {
       mapApiReminderToForm(
         Number(d.assessments?.reminder_key ?? d.assessments?.reminder ?? 0),
       ),
-    );
-    setSelectedClientName(
-      formatServiceRequestClientDisplayName(d.client) || null,
-    );
-    setSelectedPropertyText(
-      d.address?.title ??
-        (d.address
-          ? [d.address.city, d.address.province].filter(Boolean).join(", ") ||
-            d.address.title
-          : null),
     );
     setNotes(
       (d.notes ?? []).map((n) => {
@@ -450,16 +456,60 @@ export function AddRequestForm() {
       })),
     );
     setOverviewDeletedAttachmentIds([]);
+    editHydratedRef.current = true;
   }, [
     isEditMode,
     requestId,
     showData,
     setValue,
-    setSelectedClientName,
-    setSelectedPropertyText,
     setNotes,
     setServiceItems,
     setOverviewFiles,
+    locale,
+  ]);
+
+  useEffect(() => {
+    if (!isEditMode || !requestId || !showData) return;
+    const d = showData as ServiceRequestViewApi;
+
+    if (clientId && /^\d+$/.test(clientId)) {
+      const clientNum = Number(clientId);
+      const row = clientsResponse?.clients?.find((c) => c.id === clientNum);
+      const label = row
+        ? formatServiceRequestClientDisplayName(row) ||
+          [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+          row.company_name ||
+          String(clientNum)
+        : formatServiceRequestClientDisplayName(d.client) || null;
+      setSelectedClientName(label?.trim() ? label : null);
+    }
+
+    if (clientId && propertyId && /^\d+$/.test(propertyId)) {
+      const propNum = Number(propertyId);
+      const row = propertyPages?.addresses?.find((a) => a.id === propNum);
+      const fromList =
+        row &&
+        (row.title?.trim() ||
+          [row.city, row.province].filter(Boolean).join(", ") ||
+          null);
+      const addr = d.address;
+      const fallback =
+        addr?.title?.trim() ||
+        (addr
+          ? [addr.city, addr.province].filter(Boolean).join(", ") || null
+          : null);
+      setSelectedPropertyText(fromList || fallback);
+    } else if (!propertyId) {
+      setSelectedPropertyText(null);
+    }
+  }, [
+    isEditMode,
+    requestId,
+    showData,
+    clientId,
+    propertyId,
+    clientsResponse,
+    propertyPages,
   ]);
 
   useEffect(() => {
