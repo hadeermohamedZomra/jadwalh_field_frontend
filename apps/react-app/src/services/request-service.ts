@@ -176,6 +176,35 @@ export function formatServiceRequestClientDisplayName(
   return combined || (c.name ?? "").trim() || "";
 }
 
+function pickFiniteNum(v: unknown): number | null {
+  if (v == null) return null;
+  const n = typeof v === "string" ? parseInt(v, 10) : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Resolves client and property ids from service-request show payload (top-level ids
+ * and/or nested `client` / `address`), for edit form hydration.
+ */
+export function extractServiceRequestEditIds(d: ServiceRequestViewApi): {
+  clientId: number | null;
+  addressId: number | null;
+} {
+  const rec = d as unknown as Record<string, unknown>;
+  const clientId =
+    pickFiniteNum(rec.client_id) ??
+    (d.client && typeof d.client === "object"
+      ? pickFiniteNum((d.client as { id?: unknown }).id)
+      : null);
+  const addressId =
+    pickFiniteNum(rec.address_id) ??
+    pickFiniteNum(rec.property_id) ??
+    (d.address && typeof d.address === "object"
+      ? pickFiniteNum((d.address as { id?: unknown }).id)
+      : null);
+  return { clientId, addressId };
+}
+
 export function mapApiToRequest(item: ServiceRequestApi): Request {
   const { status, statusKey, statusLabel } = resolveServiceRequestStatus({
     status_key: item.status_key,

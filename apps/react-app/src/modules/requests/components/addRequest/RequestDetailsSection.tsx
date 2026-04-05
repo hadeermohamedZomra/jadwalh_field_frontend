@@ -27,7 +27,6 @@ export interface RequestDetailsSectionProps {
   onOpenAddClientModal: () => void;
   onOpenAddPropertyModal: () => void;
   onViewClientProfile: (clientId: string) => void;
-  onEditClient: () => void;
   selectedClientIdNum: number | null;
   registeredAt: string;
   /** Bump after adding a property so the property select remounts with the new value/label. */
@@ -55,7 +54,6 @@ export function RequestDetailsSection({
   onOpenAddClientModal,
   onOpenAddPropertyModal,
   onViewClientProfile,
-  onEditClient,
   selectedClientIdNum,
   registeredAt,
   propertySelectResetKey,
@@ -132,7 +130,6 @@ export function RequestDetailsSection({
                   onViewProfile={() => {
                     if (clientId) onViewClientProfile(clientId);
                   }}
-                  onEditClient={onEditClient}
                   onChangeClient={() => {
                     setValue("client_id", "");
                     setValue("property_id", "");

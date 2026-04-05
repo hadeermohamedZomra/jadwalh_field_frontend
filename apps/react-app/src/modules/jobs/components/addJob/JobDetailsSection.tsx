@@ -146,7 +146,6 @@ export function JobDetailsSection({
                   onViewProfile={() => {
                     if (clientId) onViewClientInNewTab(clientId);
                   }}
-                  onEditClient={() => {}}
                   onChangeClient={onReopenClientPropertySelectorsWithValues}
                   onChangeProperty={() => {}}
                   menuVariant="minimal"

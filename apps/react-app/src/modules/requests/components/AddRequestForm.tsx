@@ -35,6 +35,7 @@ import {
   useCreateServiceRequest,
   useUpdateServiceRequest,
   useServiceRequestShow,
+  extractServiceRequestEditIds,
   formatServiceRequestClientDisplayName,
   assignedTeamIdsFromShowRequest,
   type CreateServiceRequestPayload,
@@ -77,28 +78,19 @@ export type { AddRequestFormData };
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
 
-/** POST `/addresses` body shape varies; normalize to a usable id for the form. */
-function extractCreatedPropertyAddressId(created: unknown): number | null {
-  if (created == null || typeof created !== "object") return null;
-  const o = created as Record<string, unknown>;
-  const tryNum = (v: unknown): number | null => {
-    if (v == null) return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
-  const nested = o.data;
-  if (nested && typeof nested === "object") {
-    const d = nested as Record<string, unknown>;
-    const fromData = tryNum(d.id);
-    if (fromData != null) return fromData;
-  }
-  const fromRoot = tryNum(o.id);
-  if (fromRoot != null) return fromRoot;
-  const addr = (o as { address?: { id?: unknown } }).address;
-  if (addr && typeof addr === "object" && addr.id != null) {
-    return tryNum(addr.id);
-  }
-  return null;
+/**
+ * Create-address success does not return an id; after refetching the list, resolve the new row by title
+ * (highest id when several share the same title).
+ */
+function findAddressIdByTitle(
+  addresses: Array<{ id: number; title: string }>,
+  title: string,
+): number | null {
+  const norm = (s: string | undefined) => (s ?? "").trim();
+  const t = norm(title);
+  const matches = addresses.filter((a) => norm(a.title) === t);
+  if (!matches.length) return null;
+  return matches.reduce((best, a) => (a.id > best.id ? a : best)).id;
 }
 
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
@@ -218,6 +210,7 @@ export function AddRequestForm() {
   >({});
 
   const queryClient = useQueryClient();
+  const editHydratedRef = useRef(false);
   const createRequestMutation = useCreateServiceRequest();
   const updateRequestMutation = useUpdateServiceRequest();
   const isSaving =
@@ -233,6 +226,10 @@ export function AddRequestForm() {
       navigate("/requests", { replace: true });
     }
   }, [isProfileReady, isEditMode, hasStore, hasUpdate, navigate]);
+
+  useEffect(() => {
+    editHydratedRef.current = false;
+  }, [requestId]);
 
   const {
     control,
@@ -353,11 +350,21 @@ export function AddRequestForm() {
   };
 
   useEffect(() => {
-    if (!isEditMode || !requestId || !showData) return;
+    if (!isEditMode || !requestId || !showData || editHydratedRef.current) {
+      return;
+    }
     const d = showData as ServiceRequestViewApi;
+    const { clientId: resolvedClientId, addressId: resolvedAddressId } =
+      extractServiceRequestEditIds(d);
     setValue("title", d.title ?? "");
-    setValue("client_id", d.client?.id != null ? String(d.client.id) : "");
-    setValue("property_id", d.address?.id != null ? String(d.address.id) : "");
+    setValue(
+      "client_id",
+      resolvedClientId != null ? String(resolvedClientId) : "",
+    );
+    setValue(
+      "property_id",
+      resolvedAddressId != null ? String(resolvedAddressId) : "",
+    );
     setValue(
       "registered_at",
       d.created_at
@@ -382,16 +389,6 @@ export function AddRequestForm() {
       mapApiReminderToForm(
         Number(d.assessments?.reminder_key ?? d.assessments?.reminder ?? 0),
       ),
-    );
-    setSelectedClientName(
-      formatServiceRequestClientDisplayName(d.client) || null,
-    );
-    setSelectedPropertyText(
-      d.address?.title ??
-        (d.address
-          ? [d.address.city, d.address.province].filter(Boolean).join(", ") ||
-            d.address.title
-          : null),
     );
     setNotes(
       (d.notes ?? []).map((n) => {
@@ -450,16 +447,69 @@ export function AddRequestForm() {
       })),
     );
     setOverviewDeletedAttachmentIds([]);
+    editHydratedRef.current = true;
   }, [
     isEditMode,
     requestId,
     showData,
     setValue,
-    setSelectedClientName,
-    setSelectedPropertyText,
     setNotes,
     setServiceItems,
     setOverviewFiles,
+    locale,
+  ]);
+
+  useEffect(() => {
+    if (!isEditMode || !requestId || !showData) return;
+    const d = showData as ServiceRequestViewApi;
+
+    if (clientId && /^\d+$/.test(clientId)) {
+      const clientNum = Number(clientId);
+      const row = clientsResponse?.clients?.find((c) => c.id === clientNum);
+      const label = row
+        ? formatServiceRequestClientDisplayName(row) ||
+          [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+          row.company_name ||
+          String(clientNum)
+        : formatServiceRequestClientDisplayName(d.client) || null;
+      setSelectedClientName(label?.trim() ? label : null);
+    }
+
+    if (clientId && propertyId && /^\d+$/.test(propertyId)) {
+      const propNum = Number(propertyId);
+      const row = propertyPages?.addresses?.find((a) => a.id === propNum);
+      const fromList =
+        row &&
+        (row.title?.trim() ||
+          [row.city, row.province].filter(Boolean).join(", ") ||
+          null);
+      const { addressId: originalAddressId } = extractServiceRequestEditIds(d);
+      const addr = d.address;
+      if (fromList) {
+        setSelectedPropertyText(fromList);
+      } else if (
+        originalAddressId != null &&
+        propNum === originalAddressId &&
+        addr
+      ) {
+        const fallback =
+          addr.title?.trim() ||
+          [addr.city, addr.province].filter(Boolean).join(", ") ||
+          null;
+        setSelectedPropertyText(fallback);
+      }
+      /* If the user picked a different address (e.g. newly created) and it is not in the list yet, keep `selectedPropertyText` from the add-property success handler. */
+    } else if (!propertyId) {
+      setSelectedPropertyText(null);
+    }
+  }, [
+    isEditMode,
+    requestId,
+    showData,
+    clientId,
+    propertyId,
+    clientsResponse,
+    propertyPages,
   ]);
 
   useEffect(() => {
@@ -1134,12 +1184,12 @@ export function AddRequestForm() {
     queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
-  const handleAddPropertySave = (data: PropertyAddress) => {
+  const handleAddPropertySave = (formPayload: PropertyAddress) => {
     if (selectedClientIdNum == null) return;
     addPropertyMutation.mutate(
-      { clientId: selectedClientIdNum, dto: data },
+      { clientId: selectedClientIdNum, dto: formPayload },
       {
-        onSuccess: async (created: unknown) => {
+        onSuccess: async () => {
           const fresh = await queryClient.fetchQuery({
             queryKey: allPropertyAddressesQueryKey(
               selectedClientIdNum,
@@ -1151,16 +1201,16 @@ export function AddRequestForm() {
                 undefined,
               ),
           });
-          let idNum = extractCreatedPropertyAddressId(created);
-          if (idNum == null && fresh.addresses?.length) {
-            idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
-          }
+          const idNum = findAddressIdByTitle(
+            fresh.addresses ?? [],
+            formPayload.title,
+          );
           let displayText: string | null =
-            data.short_address ||
-            (data.city && data.province
-              ? `${data.city}, ${data.province}`
+            formPayload.short_address ||
+            (formPayload.city && formPayload.province
+              ? `${formPayload.city}, ${formPayload.province}`
               : "") ||
-            data.title ||
+            formPayload.title ||
             null;
           if (idNum != null) {
             const match = fresh.addresses?.find((a) => a.id === idNum);
@@ -1170,6 +1220,7 @@ export function AddRequestForm() {
               shouldTouch: true,
             });
             setSelectedPropertyText(displayText);
+            clearErrors("property_id");
             setPropertySelectResetKey((k) => k + 1);
           }
           setIsAddPropertyModalOpen(false);
@@ -1305,9 +1356,9 @@ export function AddRequestForm() {
               setIsAddPropertyModalOpen(true);
               clearErrors("property_id");
             }}
-            onViewClientProfile={(id) => navigate(`/clients/${id}`)}
-            onEditClient={() => {
-              if (clientId) navigate(`/clients/${clientId}/edit`);
+            onViewClientProfile={(id) => {
+              const url = new URL(`/clients/${id}`, window.location.origin);
+              window.open(url.href, "_blank", "noopener,noreferrer");
             }}
             selectedClientIdNum={selectedClientIdNum ?? null}
             registeredAt={registeredAt}
