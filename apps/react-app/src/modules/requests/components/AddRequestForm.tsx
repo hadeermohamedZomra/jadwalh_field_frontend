@@ -78,28 +78,19 @@ export type { AddRequestFormData };
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
 
-/** POST `/addresses` body shape varies; normalize to a usable id for the form. */
-function extractCreatedPropertyAddressId(created: unknown): number | null {
-  if (created == null || typeof created !== "object") return null;
-  const o = created as Record<string, unknown>;
-  const tryNum = (v: unknown): number | null => {
-    if (v == null) return null;
-    const n = Number(v);
-    return Number.isFinite(n) ? n : null;
-  };
-  const nested = o.data;
-  if (nested && typeof nested === "object") {
-    const d = nested as Record<string, unknown>;
-    const fromData = tryNum(d.id);
-    if (fromData != null) return fromData;
-  }
-  const fromRoot = tryNum(o.id);
-  if (fromRoot != null) return fromRoot;
-  const addr = (o as { address?: { id?: unknown } }).address;
-  if (addr && typeof addr === "object" && addr.id != null) {
-    return tryNum(addr.id);
-  }
-  return null;
+/**
+ * Create-address success does not return an id; after refetching the list, resolve the new row by title
+ * (highest id when several share the same title).
+ */
+function findAddressIdByTitle(
+  addresses: Array<{ id: number; title: string }>,
+  title: string,
+): number | null {
+  const norm = (s: string | undefined) => (s ?? "").trim();
+  const t = norm(title);
+  const matches = addresses.filter((a) => norm(a.title) === t);
+  if (!matches.length) return null;
+  return matches.reduce((best, a) => (a.id > best.id ? a : best)).id;
 }
 
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
@@ -492,13 +483,22 @@ export function AddRequestForm() {
         (row.title?.trim() ||
           [row.city, row.province].filter(Boolean).join(", ") ||
           null);
+      const { addressId: originalAddressId } = extractServiceRequestEditIds(d);
       const addr = d.address;
-      const fallback =
-        addr?.title?.trim() ||
-        (addr
-          ? [addr.city, addr.province].filter(Boolean).join(", ") || null
-          : null);
-      setSelectedPropertyText(fromList || fallback);
+      if (fromList) {
+        setSelectedPropertyText(fromList);
+      } else if (
+        originalAddressId != null &&
+        propNum === originalAddressId &&
+        addr
+      ) {
+        const fallback =
+          addr.title?.trim() ||
+          [addr.city, addr.province].filter(Boolean).join(", ") ||
+          null;
+        setSelectedPropertyText(fallback);
+      }
+      /* If the user picked a different address (e.g. newly created) and it is not in the list yet, keep `selectedPropertyText` from the add-property success handler. */
     } else if (!propertyId) {
       setSelectedPropertyText(null);
     }
@@ -1184,12 +1184,12 @@ export function AddRequestForm() {
     queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
-  const handleAddPropertySave = (data: PropertyAddress) => {
+  const handleAddPropertySave = (formPayload: PropertyAddress) => {
     if (selectedClientIdNum == null) return;
     addPropertyMutation.mutate(
-      { clientId: selectedClientIdNum, dto: data },
+      { clientId: selectedClientIdNum, dto: formPayload },
       {
-        onSuccess: async (created: unknown) => {
+        onSuccess: async () => {
           const fresh = await queryClient.fetchQuery({
             queryKey: allPropertyAddressesQueryKey(
               selectedClientIdNum,
@@ -1201,16 +1201,16 @@ export function AddRequestForm() {
                 undefined,
               ),
           });
-          let idNum = extractCreatedPropertyAddressId(created);
-          if (idNum == null && fresh.addresses?.length) {
-            idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
-          }
+          const idNum = findAddressIdByTitle(
+            fresh.addresses ?? [],
+            formPayload.title,
+          );
           let displayText: string | null =
-            data.short_address ||
-            (data.city && data.province
-              ? `${data.city}, ${data.province}`
+            formPayload.short_address ||
+            (formPayload.city && formPayload.province
+              ? `${formPayload.city}, ${formPayload.province}`
               : "") ||
-            data.title ||
+            formPayload.title ||
             null;
           if (idNum != null) {
             const match = fresh.addresses?.find((a) => a.id === idNum);
@@ -1220,6 +1220,7 @@ export function AddRequestForm() {
               shouldTouch: true,
             });
             setSelectedPropertyText(displayText);
+            clearErrors("property_id");
             setPropertySelectResetKey((k) => k + 1);
           }
           setIsAddPropertyModalOpen(false);
@@ -1355,9 +1356,9 @@ export function AddRequestForm() {
               setIsAddPropertyModalOpen(true);
               clearErrors("property_id");
             }}
-            onViewClientProfile={(id) => navigate(`/clients/${id}`)}
-            onEditClient={() => {
-              if (clientId) navigate(`/clients/${clientId}/edit`);
+            onViewClientProfile={(id) => {
+              const url = new URL(`/clients/${id}`, window.location.origin);
+              window.open(url.href, "_blank", "noopener,noreferrer");
             }}
             selectedClientIdNum={selectedClientIdNum ?? null}
             registeredAt={registeredAt}
