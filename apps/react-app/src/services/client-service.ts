@@ -220,7 +220,7 @@ export const clientService = {
 
   async addNote(
     moduleId: number,
-    module: number,
+    module: "client" | "service_request" | "job",
     details: string,
     images: File[],
     onUploadProgress?: (percent: number) => void,
@@ -245,7 +245,7 @@ export const clientService = {
 
   async editNote(
     moduleId: number,
-    module: number,
+    module: "client" | "service_request" | "job",
     noteId: number,
     details: string,
     newImages: File[],
@@ -258,7 +258,7 @@ export const clientService = {
       formData.append("_method", "PUT");
       formData.append("details", details);
       formData.append("module_id", moduleId.toString());
-      formData.append("module", module.toString());
+      formData.append("module", module);
       appendNoteRelatedLinksToFormData(formData, "related_links", related_links);
       newImages.forEach((file, i) =>
         formData.append(`attachments[${i}]`, file),
@@ -813,6 +813,7 @@ export function useAddNote(
   const queryClient = useQueryClient();
 
   return useMutation({
+
     mutationFn: ({
       moduleId,
       module,
@@ -822,7 +823,7 @@ export function useAddNote(
       related_links,
     }: {
       moduleId: number;
-      module: number;
+      module: "client" | "service_request" | "job";
       details: string;
       attachments: File[];
       onUploadProgress?: (p: number) => void;
@@ -838,17 +839,16 @@ export function useAddNote(
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
-      const mod = Number(variables.module);
-      if (mod === 1) {
+      if (variables.module === "client") {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (mod === 2) {
+      } else if (variables.module === "service_request") {
         queryClient.invalidateQueries({
           queryKey: ["service-request-details"],
         });
       }
-      else if (mod === 3) {
+      else if (variables.module === "job") {
         queryClient.invalidateQueries({
           queryKey: ["jobs", "view", variables.moduleId],
         });
@@ -881,7 +881,7 @@ export function useEditNote(
       related_links,
     }: {
       moduleId: number;
-      module: number;
+      module: "client" | "service_request" | "job";
       noteId: number;
       details: string;
       newImages: File[];
@@ -901,12 +901,11 @@ export function useEditNote(
       ),
     onSuccess: (_, variables) => {
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
-      const mod = Number(variables.module);
-      if (mod === 1) {
+      if (variables.module === "client") {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (mod === 2) {
+      } else if (variables.module === "service_request") {
         queryClient.invalidateQueries({
           queryKey: ["service-request-details"],
         });
@@ -928,19 +927,25 @@ export function useDeleteNote(
     mutationFn: ({
       noteId,
     }: {
-      module: number;
+      module: "client" | "service_request" | "job";
       moduleId: number;
       noteId: number;
     }) => clientService.deleteNote(noteId),
     onSuccess: (_, variables) => {
-      const mod = Number(variables.module);
-      if (mod === 1) {
+      if (variables.module === "client") {
         queryClient.invalidateQueries({
           queryKey: ["clients", "view", variables.moduleId],
         });
-      } else if (mod === 2) {
+      } else if (variables.module === "service_request") {
         queryClient.invalidateQueries({
           queryKey: ["service-request-details"],
+        });
+      } else if (variables.module === "job") {
+        queryClient.invalidateQueries({
+          queryKey: ["jobs", "view", variables.moduleId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["jobs", "show", variables.moduleId],
         });
       }
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));

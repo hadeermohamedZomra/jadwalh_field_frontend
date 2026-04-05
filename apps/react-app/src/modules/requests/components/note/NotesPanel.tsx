@@ -17,7 +17,7 @@ interface NotesPanelProps {
   notes: Note[];
   onChange?: (notes: Note[]) => void;
   isInAddView?: boolean;
-  moduleInfo: { moduleId: number; module: string };
+  moduleInfo: { moduleId: number; module: "client" | "service_request" | "job" };
   /** Ids to associate when the user checks quotes / jobs / invoices (e.g. current quote on a request). */
   availableRelatedIds?: NoteRelatedLinks;
 }
@@ -157,7 +157,7 @@ export function NotesPanel({
       const deleteImageIds = data.deleteImageIds ?? [];
       clientEditMutation.mutate({
         moduleId: moduleInfo.moduleId,
-        module: Number(moduleInfo.module),
+        module: moduleInfo.module as "client" | "service_request" | "job",
         noteId: Number(noteId),
         details: data.content,
         newImages: images,
@@ -191,7 +191,7 @@ export function NotesPanel({
       } else {
         clientAddMutation.mutate({
           moduleId: moduleInfo.moduleId,
-          module: Number(moduleInfo.module),
+          module: moduleInfo.module as "client" | "service_request" | "job",
           details: data.content,
           attachments: images,
           related_links: data.related_links,
@@ -204,7 +204,7 @@ export function NotesPanel({
   const handleDeleteConfirm = () => {
     if (!pendingDeleteId) return;
     clientDeleteMutation.mutate({
-      module: Number(moduleInfo.module),
+      module: moduleInfo.module as "client" | "service_request" | "job",
       moduleId: moduleInfo.moduleId,
       noteId: Number(pendingDeleteId),
     });

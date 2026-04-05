@@ -71,7 +71,7 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
 
       editNoteMutation.mutate({
         moduleId: clientId,
-        module: 1,
+        module: "client",
         noteId: Number(noteId),
         details: data.content,
         newImages: images,
@@ -82,7 +82,7 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     } else {
       addNoteMutation.mutate({
         moduleId: clientId,
-        module: 1,
+        module: "client",
         details: data.content,
         attachments: images,
         onUploadProgress,
@@ -95,7 +95,7 @@ export function NotesPanel({ notes: initialNotes, clientId }: NotesPanelProps) {
     if (!pendingDeleteId) return;
     deleteNoteMutation.mutate({
       moduleId: clientId,
-      module: 1,
+      module: "client",
       noteId: Number(pendingDeleteId),
     });
   };

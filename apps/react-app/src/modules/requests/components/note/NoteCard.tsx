@@ -36,13 +36,6 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
   }, [note.content]);
 
   const authorName = `${note.authorFirstName} ${note.authorLastName}`;
-  const formattedDate = intl.formatDate(note.createdAt, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
   const showActions = onEdit != null || onDelete != null;
 
   const displayAttachments = useMemo((): NoteImage[] => {
@@ -70,7 +63,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             )}
             <p className="text-sm text-[#6B7280] truncate">{authorName}</p>
           </div>
-          <p className="text-[10px] text-[#6B7280] mt-0.5">{formattedDate}</p>
+          <p className="text-[10px] text-[#6B7280] mt-0.5">{note.createdAt}</p>
         </div>
 
         {showActions && (
