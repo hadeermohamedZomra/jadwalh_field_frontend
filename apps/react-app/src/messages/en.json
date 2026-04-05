@@ -818,6 +818,7 @@
   "addClient.discard": "Discard",
   "addClient.validation.titleRequired": "Selection required",
   "addClient.validation.firstNameRequired": "First name is required",
+  "addClient.validation.firstOrLastNameRequired": "At least one of 'First Name' or 'Last Name'",
   "addClient.validation.firstNameAlphaOnly": "First name must contain letters only",
   "addClient.validation.lastNameRequired": "Last name is required",
   "addClient.validation.lastNameAlphaOnly": "Last name must contain letters only",

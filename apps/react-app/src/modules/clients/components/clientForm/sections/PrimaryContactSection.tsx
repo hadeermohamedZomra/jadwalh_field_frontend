@@ -42,6 +42,10 @@ export function PrimaryContactSection({
     formState: { errors },
   } = useFormContext<ClientFormData>()
 
+  const firstOrLastRequiredMsg = formatMessage({
+    id: 'addClient.validation.firstOrLastNameRequired',
+  })
+
   const isCompany = watch('is_company')
 
   const titleOptions =
@@ -111,10 +115,16 @@ export function PrimaryContactSection({
               name="first_name"
               control={control}
               rules={{
-                required: formatMessage({ id: 'addClient.validation.firstNameRequired' }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: formatMessage({ id: 'addClient.validation.firstNameAlphaOnly' }),
+                validate: (value, all) => {
+                  const f = (value ?? '').trim()
+                  const l = (all.last_name ?? '').trim()
+                  if (!f && !l) return firstOrLastRequiredMsg
+                  if (f && !FORM_REGEX_VALIDATORS.textOnly.test(f)) {
+                    return formatMessage({
+                      id: 'addClient.validation.firstNameAlphaOnly',
+                    })
+                  }
+                  return true
                 },
               }}
               render={({ field }) => (
@@ -123,7 +133,10 @@ export function PrimaryContactSection({
                   label={formatMessage({ id: 'addClient.firstName' })}
                   placeholder={formatMessage({ id: 'addClient.firstNamePlaceholder' })}
                   value={field.value}
-                  change={maxLengthChangeHandler(field.onChange, MAX_NAME_LENGTH)}
+                  change={(e) => {
+                    maxLengthChangeHandler(field.onChange, MAX_NAME_LENGTH)(e)
+                    void trigger('last_name')
+                  }}
                   focus={() => clearErrors('first_name')}
                   error={!!errors.first_name}
                 />
@@ -143,10 +156,16 @@ export function PrimaryContactSection({
               name="last_name"
               control={control}
               rules={{
-                required: formatMessage({ id: 'addClient.validation.lastNameRequired' }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.textOnly,
-                  message: formatMessage({ id: 'addClient.validation.lastNameAlphaOnly' }),
+                validate: (value, all) => {
+                  // const f = (all.first_name ?? '').trim()
+                  const l = (value ?? '').trim()
+                  // if (!f && !l) return firstOrLastRequiredMsg
+                  if (l && !FORM_REGEX_VALIDATORS.textOnly.test(l)) {
+                    return formatMessage({
+                      id: 'addClient.validation.lastNameAlphaOnly',
+                    })
+                  }
+                  return true
                 },
               }}
               render={({ field }) => (
@@ -155,7 +174,10 @@ export function PrimaryContactSection({
                   label={formatMessage({ id: 'addClient.lastName' })}
                   placeholder={formatMessage({ id: 'addClient.lastNamePlaceholder' })}
                   value={field.value}
-                  change={maxLengthChangeHandler(field.onChange, MAX_NAME_LENGTH)}
+                  change={(e) => {
+                    maxLengthChangeHandler(field.onChange, MAX_NAME_LENGTH)(e)
+                    void trigger('first_name')
+                  }}
                   focus={() => clearErrors('last_name')}
                   error={!!errors.last_name}
                 />

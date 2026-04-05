@@ -909,6 +909,7 @@
   "addClient.discard": "تجاهل",
   "addClient.validation.titleRequired": "الاختيار مطلوب",
   "addClient.validation.firstNameRequired": "الاسم الأول مطلوب",
+  "addClient.validation.firstOrLastNameRequired": "يجب تقديم واحد على الأقل من \"الاسم الأول\" أو \"اسم العائلة\".",
   "addClient.validation.firstNameAlphaOnly": "يجب أن يحتوي الاسم الأول على أحرف فقط",
   "addClient.validation.lastNameRequired": "الاسم الأخير مطلوب",
   "addClient.validation.lastNameAlphaOnly": "يجب أن يحتوي الاسم الأخير على أحرف فقط",
