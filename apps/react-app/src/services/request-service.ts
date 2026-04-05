@@ -258,40 +258,6 @@ function formatTime(time?: string, locale = "en"): string | undefined {
   });
 }
 
-/** Parse API dates like "17/03/2026 04:20 PM" (DD/MM/YYYY HH:MM AM/PM), "17/03/2026", or ISO. */
-function parseApiDateTime(str: string | null | undefined): Date {
-  if (!str || typeof str !== "string") return new Date(NaN);
-  const trimmed = str.trim();
-  if (!trimmed) return new Date(NaN);
-  const iso = new Date(trimmed);
-  if (!isNaN(iso.getTime())) return iso;
-  const withTime = trimmed.match(
-    /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i,
-  );
-  if (withTime) {
-    const [, day, month, year, hour, minute, ampm] = withTime;
-    let h = parseInt(hour, 10);
-    if (ampm.toUpperCase() === "PM" && h !== 12) h += 12;
-    if (ampm.toUpperCase() === "AM" && h === 12) h = 0;
-    return new Date(
-      parseInt(year, 10),
-      parseInt(month, 10) - 1,
-      parseInt(day, 10),
-      h,
-      parseInt(minute, 10),
-    );
-  }
-  const dateOnly = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (dateOnly) {
-    const [, day, month, year] = dateOnly;
-    return new Date(
-      parseInt(year, 10),
-      parseInt(month, 10) - 1,
-      parseInt(day, 10),
-    );
-  }
-  return new Date(NaN);
-}
 
 function getReminderLabel(
   reminder: number | undefined | null,

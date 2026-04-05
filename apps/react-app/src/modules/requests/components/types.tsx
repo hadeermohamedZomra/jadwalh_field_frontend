@@ -86,8 +86,22 @@ export interface RequestNoteImage {
     remove_image?: boolean;
     /** Attachments to store on the product (url/name + file when new). */
     attachments?: ProductAttachment[];
-    module?: number;
+    module?: "client" | "service_request" | "job";
     module_id?: string;
+  }
+
+  export interface productServiceFormData {
+    quantity: number;
+    unit_Price: number;
+    unit_cost?: number;
+    markup?: number;
+    description: string;
+    title: string;
+    image?: ProductAttachment;
+    module: "client" | "service_request" | "job";
+    module_id: string;
+    remove_image?: boolean;
+    product_id: number;
   }
   
   export interface ProductServiceFormValues {

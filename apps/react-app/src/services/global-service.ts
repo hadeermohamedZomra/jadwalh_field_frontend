@@ -5,12 +5,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getLangState } from "@/store/lang.slice";
-import type { ProductsAndServicesSettings } from "./product-service";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import { toast } from "react-toastify";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { useIntl } from "react-intl";
-import type { AddServiceProductSavePayload } from "@/modules/requests/components/types";
+import type { productServiceFormData } from "@/modules/requests/components/types";
 import type {
   JobProductLineAttachment,
   JobProductLineItem,
@@ -40,10 +39,7 @@ function mapLineItemApiRowToJobProductLineItem(
   index: number,
 ): JobProductLineItem {
   const id = pickNum(raw.id, index);
-  const productId = pickNum(
-    raw.product_and_service_id ?? raw.product_id,
-    0,
-  );
+  const productId = pickNum(raw.product_and_service_id ?? raw.product_id, 0);
   return {
     id,
     productId,
@@ -93,7 +89,7 @@ function getResponseMessage(data: unknown): string | undefined {
 }
 
 const productsAndServicesUrl = () =>
-  `${getAuthApiBase()}/system/member/line-items`;
+  `${getAuthApiBase()}/${getAuthTenant()}/member/line-items`;
 
 export const globalService = {
   async getTimezones(): Promise<Timezone[]> {
@@ -109,25 +105,32 @@ export const globalService = {
     return data.data;
   },
 
-  getProductsAndServices: async (moduleId: string) => {
-    const url = `${productsAndServicesUrl()}/${moduleId}`;
+  getProductsAndServices: async (
+    module: "client" | "service_request" | "job",
+    moduleId: string,
+  ) => {
+    const url = `${productsAndServicesUrl()}?module=${module}&module_id=${moduleId}`;
     const { data: body } = await instance.get<unknown>(url);
     const rows = extractLineItemsDataArray(body);
-    return rows.map((row, i) =>
-      mapLineItemApiRowToJobProductLineItem(row, i),
-    );
+    return rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
+  },
+
+  async deleteProductService(id: number): Promise<unknown> {
+    const url = `${productsAndServicesUrl()}/${id}`;
+    const { data } = await instance.delete(url);
+    return data;
   },
 
   async createProductService(
-    payload: AddServiceProductSavePayload,
+    payload: productServiceFormData,
   ): Promise<unknown> {
     const { data } = await instance.post(productsAndServicesUrl(), payload);
     return data;
   },
 
-  updateProductService: async (payload: AddServiceProductSavePayload) => {
-    const url = `${getAuthApiBase()}/system/member/products-services`;
-    const { data } = await instance.put<{ data: ProductsAndServicesSettings }>(
+  updateProductService: async (payload: productServiceFormData) => {
+    const url = `${productsAndServicesUrl()}`;
+    const { data } = await instance.put<{ data: productServiceFormData }>(
       url,
       payload,
     );
@@ -135,10 +138,13 @@ export const globalService = {
   },
 };
 
-export function useGetProductsAndServices(moduleId: string) {
+export function useGetProductsAndServices(
+  module: "client" | "service_request" | "job",
+  moduleId: string,
+) {
   return useQuery({
-    queryKey: ["productAndService", moduleId],
-    queryFn: () => globalService.getProductsAndServices(moduleId),
+    queryKey: ["productAndService", module, moduleId],
+    queryFn: () => globalService.getProductsAndServices(module, moduleId),
     enabled: !!getAuthTenant() && !!moduleId,
   });
 }
@@ -150,15 +156,40 @@ export function useUpdateProductService(
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: (payload: AddServiceProductSavePayload) =>
-      globalService.updateProductService(payload),
+  return useMutation<unknown, Error, productServiceFormData>({
+    mutationFn: (payload: productServiceFormData) =>
+      globalService.updateProductService(
+        payload as unknown as productServiceFormData,
+      ),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
       const message =
         getResponseMessage(data) ??
         formatMessage({ id: "changedSuccessfully" });
       toast.success(message);
+      onSuccess?.();
+    },
+    onError: (err) => {
+      const status = (err as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 422 || status === 409) {
+        const msg = getBackendErrorMessage(err);
+        if (msg) toast.error(msg);
+      }
+      onError?.(err);
+    },
+  });
+}
+
+export function useDeleteProductService(
+  onSuccess?: () => void,
+  onError?: (error: unknown) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, number>({
+    mutationFn: (id: number) => globalService.deleteProductService(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["productAndService"] });
       onSuccess?.();
     },
     onError: (err) => {
@@ -220,10 +251,10 @@ export function useCreateProductService(
   const queryClient = useQueryClient();
   const { formatMessage } = useIntl();
 
-  return useMutation({
-    mutationFn: (payload: AddServiceProductSavePayload) =>
+  return useMutation<unknown, Error, productServiceFormData>({
+    mutationFn: (payload: productServiceFormData) =>
       globalService.createProductService(
-        payload as unknown as AddServiceProductSavePayload,
+        payload as unknown as productServiceFormData,
       ),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });

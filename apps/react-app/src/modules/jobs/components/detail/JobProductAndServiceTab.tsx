@@ -18,7 +18,10 @@ import {
   AddServiceProductModal,
   type AddServiceProductInitialData,
 } from "@/modules/requests/components/productService/AddServiceProductModal";
-import type { AddServiceProductSavePayload } from "@/modules/requests/components/types";
+import type {
+  AddServiceProductSavePayload,
+  productServiceFormData,
+} from "@/modules/requests/components/types";
 import { jobLineToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
 
@@ -224,7 +227,7 @@ export function JobProductAndServiceTab({
   moduleType,
 }: {
   jobId: string;
-  moduleType: number;
+  moduleType: "client" | "service_request" | "job";
 }) {
   const intl = useIntl();
   const [isAddProductServiceModalOpen, setIsAddProductServiceModalOpen] =
@@ -237,18 +240,13 @@ export function JobProductAndServiceTab({
     isPending,
     isError,
     refetch,
-  } = useGetProductsAndServices(jobId);
+  } = useGetProductsAndServices(moduleType, jobId);
 
   const createProductServiceMutation = useCreateProductService(
     () => {
       setIsAddProductServiceModalOpen(false);
       setProductModalInitial(null);
       refetch();
-    },
-    () => {
-      toast.error(
-        intl.formatMessage({ id: "jobs.detail.productsServicesError" }),
-      );
     },
   );
   const updateProductServiceMutation = useUpdateProductService(() => {
@@ -258,15 +256,37 @@ export function JobProductAndServiceTab({
   });
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
-    data.module = moduleType;
-    data.module_id = jobId;
-    createProductServiceMutation.mutate(data);
+    const formData = new FormData();
+    formData.append("product_id", data.productId.toString());
+    formData.append("quantity", data.qty.toString());
+    formData.append("unit_Price", data.unitPrice.toString());
+    formData.append("unit_cost", data.unitCost?.toString() || "");
+    formData.append("markup", data.markupPercent?.toString() || "");
+    formData.append("description", data.description);
+    formData.append("title", data.title);
+    formData.append("module", moduleType as "client" | "service_request" | "job");
+    formData.append("module_id", jobId);
+    formData.append("image", data.attachments?.[0]?.file || "");
+    createProductServiceMutation.mutate(
+      formData as unknown as productServiceFormData,
+    );
   };
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
-    data.module = moduleType;
-    data.module_id = jobId;
-    updateProductServiceMutation.mutate(data);
+    const formData = new FormData();
+    formData.append("product_id", data.productId.toString());
+    formData.append("quantity", data.qty.toString());
+    formData.append("unit_Price", data.unitPrice.toString());
+    formData.append("unit_cost", data.unitCost?.toString() || "");
+    formData.append("markup", data.markupPercent?.toString() || "");
+    formData.append("description", data.description);
+    formData.append("title", data.title);
+    formData.append("module", moduleType as "client" | "service_request" | "job");
+    formData.append("module_id", jobId);
+    formData.append("image", data.attachments?.[0]?.file || "");  
+    updateProductServiceMutation.mutate(
+      formData as unknown as productServiceFormData,
+    );
   };
 
   return (

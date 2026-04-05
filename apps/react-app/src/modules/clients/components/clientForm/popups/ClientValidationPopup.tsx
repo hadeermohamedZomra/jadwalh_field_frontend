@@ -107,9 +107,9 @@ export function ClientValidationPopup({
                       {client.company_name &&
                       client.phone_country_code &&
                       client.phone_national_number
-                        ? `${client.company_name} - ${client.phone_country_code}${client.phone_national_number}`
+                        ? `${client.company_name} - ${client.phone_country_code ?? ""}${client.phone_national_number ?? ""}`
                         : client.company_name ||
-                          `${client.phone_country_code}${client.phone_national_number}`}
+                          `${client.phone_country_code ?? ""}${client.phone_national_number ?? ""}`}
                     </div>
                   </div>
 

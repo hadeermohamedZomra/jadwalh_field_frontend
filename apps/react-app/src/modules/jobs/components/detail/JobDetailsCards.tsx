@@ -164,10 +164,8 @@ type JobTabId = (typeof JOB_TABS)[number];
 
 export function JobScheduleTabsCard({
   jobId,
-  onAddNew,
 }: {
   jobId: string;
-  onAddNew: () => void;
 }) {
   const intl = useIntl();
   const [active, setActive] = useState<JobTabId>("schedule");
@@ -198,7 +196,7 @@ export function JobScheduleTabsCard({
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
         {active === "products" && (
-          <JobProductAndServiceTab jobId={jobId} moduleType={1} />
+          <JobProductAndServiceTab jobId={jobId} moduleType="job" />
         )}
         {active !== "products" && (
           <p className="py-6 text-center text-[13px] text-gray-500">
