@@ -12,6 +12,7 @@ import type {
   FieldErrors,
   Path,
   UseFormClearErrors,
+  UseFormGetValues,
   UseFormTrigger,
 } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
@@ -28,6 +29,7 @@ export interface ScheduleFieldsProps {
   trigger: UseFormTrigger<AddRequestFormData>;
   /** True after at least one submit attempt — re-validates schedule fields on change. */
   scheduleFormSubmitted: boolean;
+  getValues: UseFormGetValues<AddRequestFormData>;
   setValue: (
     name: keyof AddRequestFormData,
     value: string | boolean | string[],
@@ -62,6 +64,7 @@ export function ScheduleFields({
   clearErrors,
   trigger,
   scheduleFormSubmitted,
+  getValues,
   setValue,
 }: ScheduleFieldsProps) {
   const { formatMessage } = useIntl();
@@ -81,6 +84,11 @@ export function ScheduleFields({
     const v = value == null ? "" : String(value).trim();
     if (scheduleLater || v !== "") clearErrors("start_date");
     revalidateAfterChange("start_date");
+    if (scheduleFormSubmitted) {
+      queueMicrotask(() => {
+        void trigger("end_time");
+      });
+    }
   };
 
   const onStartTimeChange = (
@@ -91,6 +99,11 @@ export function ScheduleFields({
     const v = value == null ? "" : String(value).trim();
     if (scheduleAnytime || v !== "") clearErrors("start_time");
     revalidateAfterChange("start_time");
+    if (scheduleFormSubmitted) {
+      queueMicrotask(() => {
+        void trigger("end_time");
+      });
+    }
   };
 
   const onEndDateChange = (
@@ -101,6 +114,11 @@ export function ScheduleFields({
     const v = value == null ? "" : String(value).trim();
     if (scheduleLater || v !== "") clearErrors("end_date");
     revalidateAfterChange("end_date");
+    if (scheduleFormSubmitted) {
+      queueMicrotask(() => {
+        void trigger("end_time");
+      });
+    }
   };
 
   const onEndTimeChange = (
@@ -253,12 +271,29 @@ export function ScheduleFields({
               control={control}
               rules={{
                 validate: (value) => {
-                  if (scheduleAnytime) return true;
+                  if (scheduleAnytime || scheduleLater) return true;
                   const v = value == null ? "" : String(value).trim();
-                  if (v !== "") return true;
-                  return formatMessage({
-                    id: "addRequest.validation.scheduleEndTimeRequired",
-                  });
+                  if (v === "") {
+                    return formatMessage({
+                      id: "addRequest.validation.scheduleEndTimeRequired",
+                    });
+                  }
+                  const all = getValues();
+                  const startD = all.start_date?.trim() ?? "";
+                  const endD = all.end_date?.trim() ?? "";
+                  const startT = all.start_time?.trim() ?? "";
+                  if (
+                    startD &&
+                    endD &&
+                    startD === endD &&
+                    startT &&
+                    startT >= v
+                  ) {
+                    return formatMessage({
+                      id: "addRequest.validation.endTimeMustBeAfterStartTime",
+                    });
+                  }
+                  return true;
                 },
               }}
               render={({ field }) => (

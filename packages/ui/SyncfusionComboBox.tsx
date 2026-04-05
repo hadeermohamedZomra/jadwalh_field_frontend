@@ -2,7 +2,17 @@ import { ComboBoxComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { ComboBoxModel } from '@syncfusion/ej2-dropdowns'
 import { FormLabel } from './FormLabel'
 import { useSelectNoRecordsMessage } from './SelectNoRecordsContext'
-import type { CSSProperties, ReactNode } from 'react'
+import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
+
+/** Syncfusion marks `inputWrapper` / `dropDownClick` protected; we mirror DropDownList’s container mousedown wiring. */
+type ComboBoxWireTarget = {
+  inputWrapper: {
+    container: HTMLElement
+    buttons: HTMLElement[]
+    clearButton: HTMLElement | null
+  }
+  dropDownClick: (e: MouseEvent) => void
+}
 
 const noRecordsCenteredStyle: CSSProperties = {
   display: 'flex',
@@ -46,6 +56,8 @@ export function SyncfusionComboBox({
   showClearButton = true,
   zIndex = 100000,
   cssClass: cssClassProp,
+  created: userCreated,
+  destroyed: userDestroyed,
   ...props
 }: SyncfusionComboBoxProps) {
   const noRecordsMessage = useSelectNoRecordsMessage()
@@ -55,6 +67,42 @@ export function SyncfusionComboBox({
     ...(id && { id }),
   }
 
+  const comboRef = useRef<ComboBoxComponent | null>(null)
+  const containerMouseDownWireRef = useRef<{
+    el: HTMLElement
+    fn: (e: MouseEvent) => void
+  } | null>(null)
+
+  const handleCreated = useCallback(() => {
+    userCreated?.()
+    queueMicrotask(() => {
+      const inst = comboRef.current as unknown as ComboBoxWireTarget | null
+      const container = inst?.inputWrapper?.container
+      if (!inst || !container) return
+
+      const onContainerMouseDown = (e: MouseEvent) => {
+        const t = e.target
+        if (!(t instanceof Node)) return
+        const { buttons, clearButton } = inst.inputWrapper
+        if (buttons?.[0]?.contains(t)) return
+        if (clearButton?.contains(t)) return
+        inst.dropDownClick(e)
+      }
+
+      container.addEventListener('mousedown', onContainerMouseDown)
+      containerMouseDownWireRef.current = { el: container, fn: onContainerMouseDown }
+    })
+  }, [userCreated])
+
+  const handleDestroyed = useCallback(() => {
+    const w = containerMouseDownWireRef.current
+    if (w) {
+      w.el.removeEventListener('mousedown', w.fn)
+      containerMouseDownWireRef.current = null
+    }
+    userDestroyed?.()
+  }, [userDestroyed])
+
   return (
     <div
       className={`syncfusion-select-wrapper w-full ${error ? 'syncfusion-select-has-error' : ''} ${className}`}
@@ -62,7 +110,10 @@ export function SyncfusionComboBox({
     >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <ComboBoxComponent
+        ref={comboRef}
         {...props}
+        created={handleCreated}
+        destroyed={handleDestroyed}
         cssClass={cssClass}
         placeholder={placeholder}
         dataSource={dataSource as ComboBoxModel['dataSource']}

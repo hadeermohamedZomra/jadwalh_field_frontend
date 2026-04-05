@@ -294,7 +294,7 @@ export function ClientDetailsPage() {
             />
             {numericClientId && (
               <NotesPanel
-                moduleInfo={{ moduleId: Number(numericClientId), module: 1 }}
+                moduleInfo={{ moduleId: Number(numericClientId), module: 'client' }}
                 notes={notes}
                 isInAddView={false}
               />

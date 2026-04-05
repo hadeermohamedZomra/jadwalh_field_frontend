@@ -17,7 +17,7 @@ interface NotesPanelProps {
   notes: Note[];
   onChange?: (notes: Note[]) => void;
   isInAddView?: boolean;
-  moduleInfo: { moduleId: number; module: number };
+  moduleInfo: { moduleId: number; module: string };
   /** Ids to associate when the user checks quotes / jobs / invoices (e.g. current quote on a request). */
   availableRelatedIds?: NoteRelatedLinks;
 }

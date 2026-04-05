@@ -3,12 +3,14 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { PropertyAddress } from "../..";
 
 export interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: PropertyAddress) => void;
+  /** Return a Promise when saving hits the network so the modal can show a loading state. */
+  onSave: (data: PropertyAddress) => void | Promise<void>;
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   /** When true, data is added to client form state only (add/edit client). When false, parent typically submits via API (e.g. PropertiesTabContent). */
@@ -28,6 +30,7 @@ export function AddPropertyModal({
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const prevOpenRef = useRef(false);
   const {
     control,
@@ -49,15 +52,23 @@ export function AddPropertyModal({
   });
 
 
-  const handleSave = handleSubmit((data) => {
+  const handleSave = handleSubmit(async (data) => {
     clearErrors();
-    onSave(data as PropertyAddress);
+    flushSync(() => {
+      setIsSubmitting(true);
+    });
+    try {
+      await Promise.resolve(onSave(data as PropertyAddress));
+    } finally {
+      setIsSubmitting(false);
+    }
   });
 
   useEffect(() => {
     const justOpened = isOpen && !prevOpenRef.current;
     prevOpenRef.current = isOpen;
     if (justOpened) {
+      setIsSubmitting(false);
       if (initialValues) {
         reset(initialValues);
       } else {
@@ -144,13 +155,17 @@ export function AddPropertyModal({
           click: onClose,
           buttonModel: {
             content: formatMessage({ id: "settings.cancel" }),
+            disabled: isSubmitting,
           },
         },
         {
           click: handleSave,
           buttonModel: {
-            isPrimary: true,
-            content: formatMessage({ id: "save" }),
+            isPrimary: isSubmitting ? false : true,
+            content: isSubmitting
+              ? formatMessage({ id: "loading" })
+              : formatMessage({ id: "save" }),
+            disabled: isSubmitting,
           },
         },
       ]}

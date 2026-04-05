@@ -75,7 +75,7 @@ export function OverviewSection({
             </p>
           )}
         </div>
-        <Controller name="attachments" control={control} render={() => null} />
+        <Controller name="attachments" control={control} render={() => <></>} />
         <div
           className={
             errors.attachments

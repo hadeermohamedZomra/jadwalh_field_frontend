@@ -281,11 +281,11 @@ function OverviewRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-2 border-b border-[#F3F4F6] last:border-0">
-      <span className="text-[11px] font-medium text-[#6B7280] shrink-0">
+    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-2">
+      <span className="text-xs text-[#6B7280] shrink-0">
         {label}
       </span>
-      <div className="text-[13px] text-gray-900 min-w-0 text-start sm:text-end sm:max-w-[62%]">
+      <div className="text-sm text-[#111827] min-w-0 text-start sm:text-end sm:max-w-[62%]">
         {children}
       </div>
     </div>
@@ -298,7 +298,7 @@ export function JobOverviewCard({ job }: { job: Job }) {
   return (
     <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
       <div className="px-4 py-2.5 border-b border-[#E5E7EB] bg-[#FAFAFA]">
-        <h3 className="text-[13px] font-semibold text-gray-900">
+        <h3 className="text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.detail.overviewTitle" })}
         </h3>
       </div>
@@ -333,16 +333,18 @@ export function JobOverviewCard({ job }: { job: Job }) {
           _
         </OverviewRow>
       </div>
-      <div className="px-4 pb-4 border-t border-[#F3F4F6]">
-        <p className="text-[11px] font-medium text-[#6B7280] mt-3 mb-1.5">
-          {intl.formatMessage({ id: "requests.details.requestDescription" })}
-        </p>
-        <p className="text-[13px] text-gray-800 leading-relaxed whitespace-pre-wrap">
-          {job.description?.trim()
-            ? job.description
-            : intl.formatMessage({ id: "jobs.detail.noDescription" })}
-        </p>
-        <p className="text-[11px] font-medium text-[#6B7280] mt-4 mb-2">
+      <div className="px-4 pb-4">
+        <div className="border-y border-[#F3F4F6]">
+          <p className="text-xs text-[#6B7280] mt-4 mb-1.5">
+            {intl.formatMessage({ id: "requests.details.requestDescription" })}
+          </p>
+          <p className="text-[13px] text-gray-800 leading-relaxed mb-4 whitespace-pre-wrap">
+            {job.description?.trim()
+              ? job.description
+              : intl.formatMessage({ id: "jobs.detail.noDescription" })}
+          </p>
+        </div>
+        <p className="text-xs text-[#6B7280] mt-4 mb-2">
           {intl.formatMessage({ id: "jobs.detail.shareWorkImages" })}
         </p>
         <div className="h-20 w-full max-w-[180px] rounded-lg border border-dashed border-[#E5E7EB] bg-[#F9FAFB]" />

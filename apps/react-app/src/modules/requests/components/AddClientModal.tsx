@@ -24,6 +24,9 @@ import { PrimaryContactSection } from "@/modules/clients/components/clientForm/s
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
 export type AddClientModalFormData = ClientFormData;
 
+/** Stable fallback so `useQuery` `data ?? []` does not create a new `[]` every render. */
+const EMPTY_LEAD_SOURCES: LeadSourceApi[] = [];
+
 const DEFAULT_CLIENT_VALUES: ClientFormData = {
   title: 0,
   first_name: "",
@@ -54,7 +57,6 @@ export function AddClientModal({
   onSuccess,
 }: AddClientModalProps) {
   const { formatMessage } = useIntl();
-  const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
 
   const hasStore = useHasPermission("clients.store");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
@@ -63,14 +65,14 @@ export function AddClientModal({
   const canManageCustomLeadSources =
     hasLeadSourceUpdate || hasLeadSourceDestroy;
 
-  const { data: leadSourcesResponse = [] } = useGetLeadSources();
+  const { data: leadSourcesData } = useGetLeadSources();
   const addClientMutation = useAddClient();
 
-  useEffect(() => {
-    setLeadSources(
-      Array.isArray(leadSourcesResponse) ? leadSourcesResponse : [],
-    );
-  }, [leadSourcesResponse]);
+  const leadSources = useMemo(
+    () =>
+      Array.isArray(leadSourcesData) ? leadSourcesData : EMPTY_LEAD_SOURCES,
+    [leadSourcesData],
+  );
 
   const methods = useForm<AddClientModalFormData>({
     defaultValues: {

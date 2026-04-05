@@ -268,7 +268,7 @@ export function RequestDetailsPage() {
           >
             <OverviewPanel request={request} />
             <NotesPanel
-              moduleInfo={{ moduleId: Number(requestId), module: 2 }}
+              moduleInfo={{ moduleId: Number(requestId), module: 'service_request' }}
               notes={request.notes ?? []}
               onChange={() => {}}
               isInAddView={false}

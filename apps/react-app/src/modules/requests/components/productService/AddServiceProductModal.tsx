@@ -616,20 +616,24 @@ export function AddServiceProductModal({
             name="description"
             control={control}
             render={({ field }) => (
-              <textarea
-                id="add-service-details"
-                {...field}
-                value={field.value ?? ""}
-                onChange={(e) => field.onChange(e.target.value)}
-                rows={3}
-                maxLength={500}
-                aria-invalid={!!errors.description}
-                className={`min-h-[80px] w-full resize-y rounded-lg border bg-[#F9FAFB] px-3 py-3 text-sm text-(--color-text-primary) shadow-sm outline-none focus:ring-0 ${
+              <div
+                className={`overflow-hidden rounded-lg border bg-[#F9FAFB] shadow-sm ${
                   errors.description
-                    ? "border-red-400 focus:border-red-500"
-                    : "border-[#D1D5DB] focus:border-[#060606]"
+                    ? "border-red-400 focus-within:border-red-500"
+                    : "border-[#D1D5DB] focus-within:border-[#060606]"
                 }`}
-              />
+              >
+                <textarea
+                  id="add-service-details"
+                  {...field}
+                  value={field.value ?? ""}
+                  onChange={(e) => field.onChange(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  aria-invalid={!!errors.description}
+                  className="h-[80px] min-h-[80px] max-h-[80px] w-full shrink-0 resize-none overflow-y-auto [field-sizing:fixed] border-0 bg-transparent px-3 py-3 text-sm text-(--color-text-primary) outline-none focus:ring-0"
+                />
+              </div>
             )}
           />
           <ErrorMessage

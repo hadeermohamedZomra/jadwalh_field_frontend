@@ -15,6 +15,7 @@
   "changedSuccessfully": "تم حفظ التغييرات بنجاح.",
   "edit": "تعديل",
   "save": "حفظ",
+  "noResults": "لا توجد نتائج",
   "saveChanges": "حفظ التغييرات",
   "cancel": "إلغاء",
   "loading": "...جاري التحميل",
@@ -323,6 +324,7 @@
   "addRequest.validation.scheduleEndDateRequired": "تاريخ النهاية مطلوب",
   "addRequest.validation.scheduleEndTimeRequired": "وقت النهاية مطلوب",
   "addRequest.validation.endDateMustBeAfterStartDate": "يجب أن يكون تاريخ النهاية بعد تاريخ البداية",
+  "addRequest.validation.endTimeMustBeAfterStartTime": "يجب أن يكون وقت النهاية بعد وقت البداية",
   "addRequest.savedSuccessfully": "تم الحفظ بنجاح",
   "addRequest.saveFailed": "فشل حفظ الطلب. يرجى المحاولة مرة أخرى.",
   "header.language": "اللغة",
@@ -1014,5 +1016,6 @@
   "client.list.unarchive": "إلغاء الأرشفة",
   "addRequest.validation.scheduleError": "تاريخ البدء يجب أن يكون قبل تاريخ الانتهاء",
   "addClient.contact.communicationSettingsDesc": "ترسل الاتصالات المؤتمتة رسائل البريد الإلكتروني والرسائل النصية القصيرة إلى العميل للحصول على التحديثات الرئيسية. يمكن تشغيلها أو إيقاف تشغيلها لكل عميل.",
-  "jobs.newJob": "عمل جديد"
+  "jobs.newJob": "عمل جديد",
+  "jobs.detail.productsServicesEmpty": "لا توجد منتجات أو خدمات بعد."
 }

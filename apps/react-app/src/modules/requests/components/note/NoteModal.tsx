@@ -335,11 +335,20 @@ export function NoteModal({
                   }),
                 }}
                 render={({ field }) => (
-                  <textarea
-                    {...field}
-                    maxLength={500}
-                    className={`w-full h-[80px] px-3 py-2 text-sm border rounded-md outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
-                  />
+                  <div
+                    className={`overflow-hidden rounded-md border transition-colors ${
+                      errors.content
+                        ? "border-red-400 focus-within:border-red-500"
+                        : "border-[#D1D5DB] focus-within:border-[#6B7280]"
+                    }`}
+                  >
+                    <textarea
+                      {...field}
+                      maxLength={500}
+                      rows={3}
+                      className="h-[80px] min-h-[80px] max-h-[80px] w-full shrink-0 resize-none overflow-y-auto [field-sizing:fixed] border-0 bg-transparent px-3 py-2 text-sm text-label outline-none placeholder:text-[#9CA3AF] focus:ring-0"
+                    />
+                  </div>
                 )}
               />
               <ErrorMessage
@@ -358,11 +367,12 @@ export function NoteModal({
               })}
               maxFiles={MAX_FILES}
               maxFileSize={MAX_FILE_SIZE}
-              allowedTypes={["image", "pdf", "excel"]}
+              allowedTypes={["image"]}
               value={images}
               onChange={handleImagesChange}
               onPreviewImage={setLightboxIndex}
               dropZoneClassName="border-dashed-lg"
+              imageExtensionOnly={true}
             />
 
             {/* Link to related */}

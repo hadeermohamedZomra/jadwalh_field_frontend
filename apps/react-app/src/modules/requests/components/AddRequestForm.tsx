@@ -241,6 +241,7 @@ export function AddRequestForm() {
     setError,
     clearErrors,
     trigger,
+    getValues,
     watch,
     formState: { errors, isSubmitted },
   } = useForm<AddRequestFormData>({
@@ -303,11 +304,9 @@ export function AddRequestForm() {
 
   useEffect(() => {
     if (scheduleAnytime) {
-      setValue("end_date", "");
-      setValue("end_time", "");
       clearErrors(["end_date", "end_time"]);
     }
-  }, [scheduleAnytime, setValue, clearErrors]);
+  }, [scheduleAnytime, clearErrors]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -362,12 +361,8 @@ export function AddRequestForm() {
     setValue(
       "registered_at",
       d.created_at
-        ? new Date(d.created_at).toLocaleDateString("en-CA", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-          })
-        : formatRegisteredDate(),
+        ? d.created_at
+        : formatRegisteredDate(locale === "ar" ? "ar" : "en"),
     );
     setValue("overview_details", d.overview_details ?? "");
     setValue("instructions", d.assessments?.instructions ?? "");
@@ -1034,6 +1029,33 @@ export function AddRequestForm() {
       }
     }
 
+    if (!data.schedule_later && !data.schedule_anytime) {
+      const startDate = data.start_date?.trim() ?? "";
+      const endDate = data.end_date?.trim() ?? "";
+      const startTime = data.start_time?.trim() ?? "";
+      const endTime = data.end_time?.trim() ?? "";
+      if (
+        startDate &&
+        endDate &&
+        startDate === endDate &&
+        startTime &&
+        endTime &&
+        startTime >= endTime
+      ) {
+        const msg = formatMessage({
+          id: "addRequest.validation.endTimeMustBeAfterStartTime",
+        });
+        setError("end_time", { type: "manual", message: msg });
+        toast.error(msg);
+        setTimeout(() => {
+          document
+            .getElementById("add-request-onsite-assessment")
+            ?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 100);
+        return;
+      }
+    }
+
     const hasOverviewFiles = overviewFiles.some((f) => f.file != null);
     const hasNoteFiles = notes.some((n) =>
       (n.attachments ?? []).some((img) => img.file != null),
@@ -1249,7 +1271,7 @@ export function AddRequestForm() {
         />
         <div
           className="mb-7 shrink-0"
-          style={{ height: addRequestFormHeaderSpacerPx/2 }}
+          style={{ height: addRequestFormHeaderSpacerPx / 2 }}
           aria-hidden
         />
 
@@ -1326,6 +1348,7 @@ export function AddRequestForm() {
             setValue={setValue}
             clearErrors={clearErrors}
             trigger={trigger}
+            getValues={getValues}
             scheduleFormSubmitted={isSubmitted}
             scheduleLater={scheduleLater}
             scheduleAnytime={scheduleAnytime}

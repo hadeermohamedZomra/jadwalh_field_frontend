@@ -467,18 +467,7 @@ function mapApiToRequestDetail(
     statusLabel,
     createdAt: item.created_at,
     requestNumber: item.request_id,
-    date: (() => {
-      const d = parseApiDateTime(item.created_at);
-      if (isNaN(d.getTime())) return item.created_at ?? "";
-      return d.toLocaleString(locale, {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-      });
-    })(),
+    date: item.created_at,
     description: item.overview_details ?? "",
     attachments: item.attachments?.map((a) => ({
       id: String(a.id),

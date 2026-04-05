@@ -6,6 +6,7 @@ import type {
   Control,
   FieldErrors,
   UseFormClearErrors,
+  UseFormGetValues,
   UseFormTrigger,
 } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
@@ -19,6 +20,7 @@ export interface OnSiteAssessmentSectionProps {
   setValue: (name: keyof AddRequestFormData, value: string | boolean | string[]) => void;
   clearErrors: UseFormClearErrors<AddRequestFormData>;
   trigger: UseFormTrigger<AddRequestFormData>;
+  getValues: UseFormGetValues<AddRequestFormData>;
   scheduleFormSubmitted: boolean;
   scheduleLater: boolean;
   scheduleAnytime: boolean;
@@ -35,6 +37,7 @@ export function OnSiteAssessmentSection({
   setValue,
   clearErrors,
   trigger,
+  getValues,
   scheduleFormSubmitted,
   scheduleLater,
   scheduleAnytime,
@@ -104,6 +107,7 @@ export function OnSiteAssessmentSection({
             scheduleAnytime={scheduleAnytime}
             clearErrors={clearErrors}
             trigger={trigger}
+            getValues={getValues}
             scheduleFormSubmitted={scheduleFormSubmitted}
           />
         </div>

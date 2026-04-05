@@ -20,6 +20,7 @@ import {
 } from "@/modules/requests/components/productService/AddServiceProductModal";
 import type { AddServiceProductSavePayload } from "@/modules/requests/components/types";
 import { jobLineToModalInitial } from "./jobLineToModalInitial";
+import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
 
 function formatMoneyAmount(intl: IntlShape, value: number) {
   return intl.formatNumber(value, {
@@ -204,7 +205,14 @@ export function JobProductServiceList({
   lines: JobProductLineItem[];
   onEditLine: (line: JobProductLineItem) => void;
 }) {
-  return <ProductLineList lines={lines} onEditLine={onEditLine} />;
+  const intl = useIntl();
+  return lines.length > 0 ? (
+    <ProductLineList lines={lines} onEditLine={onEditLine} />
+  ) : (
+    <p className="py-8 text-center text-[13px] text-gray-500">
+      {intl.formatMessage({ id: "jobs.detail.productsServicesEmpty" })}
+    </p>
+  );
 }
 
 /**
@@ -287,25 +295,7 @@ export function JobProductAndServiceTab({
           </span>
         </SyncfusionButton>
       </div>
-      {isPending && (
-        <p className="py-8 text-center text-[13px] text-gray-500">
-          {intl.formatMessage({ id: "jobs.detail.productsServicesLoading" })}
-        </p>
-      )}
-      {isError && (
-        <div className="py-6 text-center">
-          <p className="text-[13px] text-red-600">
-            {intl.formatMessage({ id: "jobs.detail.productsServicesError" })}
-          </p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="mt-2 text-[13px] font-medium text-gray-700 underline"
-          >
-            {intl.formatMessage({ id: "auth.tryAgain" })}
-          </button>
-        </div>
-      )}
+      {isPending && <ProductServiceTabSkeleton />}
       {!isPending && !isError && (
         <JobProductServiceList
           lines={lines ?? []}

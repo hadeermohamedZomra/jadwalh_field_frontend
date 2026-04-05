@@ -101,7 +101,7 @@ export function FilterMultiselect({
             type="button"
             onClick={clearSelection}
             aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
-            className="absolute end-10 top-1/2 flex w-4 h-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="absolute end-7 top-1/2 flex w-4 h-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
           >
             <FiX size={10} aria-hidden />
           </button>

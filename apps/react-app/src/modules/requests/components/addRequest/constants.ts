@@ -55,8 +55,8 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   team_reminder: "none",
 };
 
-export function formatRegisteredDate(): string {
-  return new Date().toLocaleDateString("en-CA", {
+export function formatRegisteredDate(locale: 'en' | 'ar' = 'en'): string {
+  return new Date().toLocaleDateString(locale ?? "en-CA", {
     year: "numeric",
     month: "short",
     day: "numeric",

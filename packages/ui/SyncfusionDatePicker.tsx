@@ -2,6 +2,7 @@ import { useId, type ReactNode } from "react";
 import { DatePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
+import { useIntl } from "react-intl";
 
 export interface SyncfusionDatePickerProps {
   id?: string;
@@ -16,6 +17,11 @@ export interface SyncfusionDatePickerProps {
   className?: string;
   /** Date format for display (default: dd/MM/yyyy). */
   format?: string;
+}
+
+
+function intlLocaleToSyncfusionCulture(locale: string): 'ar' | 'en' {
+  return locale.toLowerCase().startsWith('ar') ? 'ar' : 'en'
 }
 
 /**
@@ -34,6 +40,8 @@ export function SyncfusionDatePicker({
   className = "",
   format = "dd/MM/yyyy",
 }: SyncfusionDatePickerProps) {
+  const intl = useIntl();
+  const culture = intlLocaleToSyncfusionCulture(intl.locale);
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
   const dateValue = value ? new Date(value + "T00:00:00") : undefined;
@@ -62,6 +70,9 @@ export function SyncfusionDatePicker({
         change={handleChange}
         showClearButton={false}
         enabled={!disabled}
+        allowEdit={false}
+        openOnFocus={true}
+        dayHeaderFormat={culture === 'ar' ? 'Narrow' : 'Short'}
       />
     </div>
   );

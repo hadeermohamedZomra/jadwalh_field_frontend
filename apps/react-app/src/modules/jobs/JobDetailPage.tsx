@@ -24,9 +24,7 @@ import { RequestClientCard } from "@/modules/requests/components/details/Request
 
 import { NotesPanel } from "@/modules/requests/components/note/NotesPanel";
 import { JobDetailsSkeleton } from "@/modules/jobs/components/detail/JobDetailsSkeleton";
-// import { useHasPermission } from "@/hooks/usePermission";
 import {
-  // JobProfitabilityCard,
   JobScheduleTabsCard,
   JobOverviewCard,
 } from "@/modules/jobs/components/detail/JobDetailsCards";
@@ -37,8 +35,9 @@ export function JobDetailPage() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const { setHideSidebar } = useLayout();
-  const isMobile = useMediaQuery("(max-width: 1024px)");
-  // const hasUpdate = useHasPermission("clients.jobs.update");
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+  
 
   const { data: job, isLoading, isError } = useGetJobDetails(jobId ?? "");
 
@@ -73,168 +72,163 @@ export function JobDetailPage() {
 
   if (isError || !job) {
     return (
-      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f0f0f0] flex items-center justify-center px-4">
-        <span className="text-sm text-gray-500">
+      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center px-4">
+        <span className="text-sm text-[#6B7280]">
           {intl.formatMessage({ id: "jobs.detail.notFound" })}
         </span>
       </div>
     );
   }
 
-  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-
   return (
     <div
-      className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#F5F5F5] ${isMobile ? "px-4" : "px-6"}`}
+      className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className={`mx-auto ${containerWidth} w-full pb-10`}>
-        {/* Header — title + Edit + More actions */}
-        <div className="my-[15px] pt-1 pb-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              className="flex items-center gap-2.5 min-w-0 text-left  border-none  p-0"
-            >
+      <div className="w-full flex flex-col items-center">
+        {/* Page header */}
+        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+          <div
+            className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
+          >
+            <div className="flex items-center gap-2 text-foreground bg-transparent border-none p-0 min-w-0">
               {isRTL ? (
                 <HiMiniArrowRight
                   onClick={handleBack}
-                  className="w-5 h-5 shrink-0 text-gray-900 cursor-pointer"
+                  className="h-5 w-5 shrink-0 cursor-pointer"
                 />
               ) : (
                 <HiMiniArrowLeft
                   onClick={handleBack}
-                  className="w-5 h-5 shrink-0 text-gray-900 cursor-pointer"
+                  className="h-5 w-5 shrink-0 cursor-pointer"
                 />
               )}
-              <span className="text-base md:text-[17px] font-semibold text-gray-900 truncate tracking-tight">
-                {job.title}
-              </span>
-            </button>
+              <span className="text-lg font-semibold truncate">{job.title}</span>
+            </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* {hasUpdate && ( */}
               <SyncfusionButton
                 variant="secondary"
                 onClick={() => jobId && navigate(`/jobs/${jobId}/edit`)}
-                className="!rounded-lg !border-[#E5E7EB] !bg-white !text-gray-900 !shadow-none hover:!bg-gray-50 !h-9"
               >
                 <span className="flex items-center gap-2">
-                  <HiOutlinePencilSquare className="w-4 h-4 text-gray-700" />
+                  <HiOutlinePencilSquare
+                    style={{ width: 16, height: 16, flexShrink: 0 }}
+                  />
                   {intl.formatMessage({ id: "edit" })}
                 </span>
               </SyncfusionButton>
-              {/* )} */}
-              <div className="hidden">
-                <DropdownMenu
-                  isRTL={isRTL}
-                  width={240}
-                  align="right"
-                  wrapperClassName="hidden"
-                  trigger={
-                    <button
-                      type="button"
-                      disabled={true}
-                      className="inline-flex items-center gap-1.5 px-3 h-9 text-sm font-medium border border-[#E5E7EB] rounded-lg bg-white text-gray-900 hover:bg-gray-50"
-                    >
-                      <HiOutlineEllipsisVertical className="w-4 h-4 text-gray-700" />
-                      {intl.formatMessage({ id: "jobs.detail.moreActions" })}
-                      <HiOutlineChevronDown className="w-4 h-4 text-gray-500" />
-                    </button>
-                  }
-                >
-                  {(close) => (
-                    <div className="py-1">
-                      <MenuRow
-                        icon={<HiOutlineXMark className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionCloseJob",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                      <MenuRow
-                        icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionCreateSimilar",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                      <MenuRow
-                        icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionCreateInvoice",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                      <MenuRow
-                        icon={<HiOutlinePencil className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionCollectSignature",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                      <MenuRow
-                        icon={<HiOutlineAtSymbol className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionEmailCosts",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                      <MenuRow
-                        icon={<HiOutlineArrowDownTray className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionDownloadPdf",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                      <MenuRow
-                        icon={<HiOutlinePrinter className="w-4 h-4" />}
-                        label={intl.formatMessage({
-                          id: "jobs.detail.actionPrint",
-                        })}
-                        onClick={() => {
-                          close();
-                          toastSoon("jobs.detail.actionComingSoon");
-                        }}
-                      />
-                    </div>
-                  )}
-                </DropdownMenu>
-              </div>
+
+              <DropdownMenu
+                isRTL={isRTL}
+                width={240}
+                align="right"
+                trigger={
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
+                  >
+                    <HiOutlineEllipsisVertical className="w-4 h-4" />
+                    {intl.formatMessage({ id: "jobs.detail.moreActions" })}
+                    <HiOutlineChevronDown className="w-4 h-4 opacity-70" />
+                  </button>
+                }
+              >
+                {(close) => (
+                  <div className="py-1">
+                    <MenuRow
+                      icon={<HiOutlineXMark className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCloseJob",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                    <MenuRow
+                      icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCreateSimilar",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                    <MenuRow
+                      icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCreateInvoice",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                    <MenuRow
+                      icon={<HiOutlinePencil className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCollectSignature",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                    <MenuRow
+                      icon={<HiOutlineAtSymbol className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionEmailCosts",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                    <MenuRow
+                      icon={<HiOutlineArrowDownTray className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionDownloadPdf",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                    <MenuRow
+                      icon={<HiOutlinePrinter className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionPrint",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    />
+                  </div>
+                )}
+              </DropdownMenu>
             </div>
           </div>
         </div>
-        <div className="w-[103%] bg-[#E5E7EB] h-[1px] relative left-[3%] mb-[12px]"></div>
 
-        <div className="flex flex-col lg:flex-row gap-5 items-start lg:items-stretch">
-          <div className="flex-1 min-w-0 flex flex-col gap-4 w-full">
+        {/* Two-column layout */}
+        <div
+          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
+        >
+          {/* Left column */}
+          <div className="flex-1 min-w-0 flex flex-col gap-4">
             <RequestClientCard object={job} />
-            {/* <JobProfitabilityCard /> */}
             <JobScheduleTabsCard jobId={jobId} onAddNew={onAddSchedule} />
           </div>
 
-          <div className="w-full lg:w-[340px] shrink-0 flex flex-col gap-4">
-            {/* <JobQuotationCard job={job} /> */}
+          {/* Right column */}
+          <div
+            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+          >
             <JobOverviewCard job={job} />
             <NotesPanel
-              moduleInfo={{ moduleId: Number(jobId), module: 3 }}
+              moduleInfo={{ moduleId: Number(jobId), module: 'job' }}
               notes={job.notes ?? []}
               onChange={() => {}}
               isInAddView={false}
@@ -259,7 +253,7 @@ function MenuRow({
     <button
       type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-gray-800 hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
+      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
     >
       <span className="text-gray-500 shrink-0">{icon}</span>
       {label}

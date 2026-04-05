@@ -81,6 +81,7 @@ export function FilterDatePicker({
         locale={culture}
         enableRtl={culture === 'ar'}
         allowEdit={false}
+        openOnFocus={true}
         dayHeaderFormat={culture === 'ar' ? 'Narrow' : 'Short'}
       />
 

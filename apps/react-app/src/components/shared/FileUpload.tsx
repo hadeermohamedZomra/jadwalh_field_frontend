@@ -264,12 +264,14 @@ export function FileUpload({
 
       const totalExisting = value.length + inFlight.length
       if (maxFiles != null && totalExisting >= maxFiles) {
-        setFeedback({
-          kind: 'error',
-          text:
-            maxFilesReachedMessage ??
-            intl.formatMessage({ id: 'fileUpload.maxFilesReached' }),
-        })
+        setFeedback(
+          {
+            kind: 'error',
+            text:
+              maxFilesReachedMessage ??
+              intl.formatMessage({ id: 'fileUpload.maxFilesReached' }, { count: maxFiles }),
+          }
+        )
         return
       }
 
@@ -496,7 +498,8 @@ export function FileUpload({
                   type="file"
                   accept={buildAcceptString(allowedTypes, imageExtensionOnly)}
                   multiple={maxFiles !== 1}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
+                  title=""
+                  className="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"
                 />
               </label>
               <span className="text-sm text-[#9CA3AF]">
