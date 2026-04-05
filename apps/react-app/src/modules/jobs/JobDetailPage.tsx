@@ -37,7 +37,6 @@ export function JobDetailPage() {
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-  
 
   const { data: job, isLoading, isError } = useGetJobDetails(jobId ?? "");
 
@@ -102,7 +101,9 @@ export function JobDetailPage() {
                   className="h-5 w-5 shrink-0 cursor-pointer"
                 />
               )}
-              <span className="text-lg font-semibold truncate">{job.title}</span>
+              <span className="text-lg font-semibold truncate">
+                {job.title}
+              </span>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -228,7 +229,7 @@ export function JobDetailPage() {
           >
             <JobOverviewCard job={job} />
             <NotesPanel
-              moduleInfo={{ moduleId: Number(jobId), module: 'job' }}
+              moduleInfo={{ moduleId: Number(jobId), module: "job" }}
               notes={job.notes ?? []}
               onChange={() => {}}
               isInAddView={false}
