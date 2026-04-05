@@ -1,0 +1,777 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useIntl } from "react-intl";
+import { useForm } from "react-hook-form";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useMediaQuery } from "usehooks-ts";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { useLayout } from "@/contexts/LayoutContext";
+import NoteModal from "@/modules/requests/components/note/NoteModal";
+import type { NoteFormData, NoteModalProps, RequestNote } from "@/modules/requests/components/note/NoteModal";
+import type {
+  ProductServiceItem,
+  ProductAttachment,
+  AddServiceProductSavePayload,
+} from "@/modules/requests/components/types";
+import { AddServiceProductModal } from "@/modules/requests/components/productService/AddServiceProductModal";
+import {
+  useGetAllClients,
+  useAddPropertyAddress,
+  useGetProfileData,
+  clientService,
+  useGetAllPropertyAddresses,
+} from "@/services/client-service";
+import { AddClientModal } from "@/modules/requests/components/AddClientModal";
+import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
+import type { PropertyAddress } from "@/modules/clients/types";
+import {
+  AddRequestFormHeader,
+  ProductServiceSection,
+  NotesSection,
+  formatCurrency,
+} from "@/modules/requests/components/addRequest";
+import { useGetProductServices } from "@/services/product-service";
+import { useGetAllTeamMembers } from "@/services/team-service";
+import {
+  getBackendErrorMessage,
+  setFormErrorsFromBackendDetailed,
+  wrapFieldErrorsAsAxiosShape,
+} from "@/utils/form-errors";
+import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
+import { JOB_FORM_DEFAULT_VALUES, type AddJobFormData } from "./components/addJob/constants";
+import {
+  buildJobFormData,
+  createJob,
+  mapJobDetailApiToEditFormState,
+  updateJob,
+  useGetJobDetailsForEdit,
+} from "@/services/jobs-service";
+
+const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
+  ["property-addresses", "all", clientId, search] as const;
+
+function extractCreatedPropertyAddressId(created: unknown): number | null {
+  if (created == null || typeof created !== "object") return null;
+  const o = created as Record<string, unknown>;
+  const tryNum = (v: unknown): number | null => {
+    if (v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const nested = o.data;
+  if (nested && typeof nested === "object") {
+    const d = nested as Record<string, unknown>;
+    const fromData = tryNum(d.id);
+    if (fromData != null) return fromData;
+  }
+  const fromRoot = tryNum(o.id);
+  if (fromRoot != null) return fromRoot;
+  const addr = (o as { address?: { id?: unknown } }).address;
+  if (addr && typeof addr === "object" && addr.id != null) {
+    return tryNum(addr.id);
+  }
+  return null;
+}
+
+export function AddJobForm() {
+  const { formatMessage, locale } = useIntl();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { jobId } = useParams<{ jobId?: string }>();
+  const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
+
+  const { data: productCatalog = [] } = useGetProductServices(undefined, {
+    useCatalogEndpoint: true,
+  });
+  const { data: usersResponse } = useGetAllTeamMembers();
+
+  const { data: profileData, isSuccess: isProfileReady } = useGetProfileData();
+  const permissions = profileData?.permissions;
+  const hasStore =
+    Array.isArray(permissions) &&
+    permissions.includes("clients.service_requests.store");
+  const hasUpdate =
+    Array.isArray(permissions) &&
+    permissions.includes("clients.service_requests.update");
+
+  const {
+    data: jobBundle,
+    isLoading: isJobDetailLoading,
+    isError: isJobDetailError,
+  } = useGetJobDetailsForEdit(isEditMode && jobId ? jobId : "");
+
+  const catalogById = useMemo(
+    () => new Map(productCatalog.map((p) => [p.id, p])),
+    [productCatalog],
+  );
+  const getServiceLineHeadline = (item: ProductServiceItem) =>
+    item.title?.trim() ||
+    (item.productId != null
+      ? catalogById.get(item.productId)?.name?.trim()
+      : undefined) ||
+    "";
+
+  const salespersonOptions = useMemo(
+    () =>
+      (usersResponse ?? []).map((u) => ({
+        value: String(u.id),
+        text: u.name?.trim() || u.email || String(u.id),
+      })),
+    [usersResponse],
+  );
+
+  const isRTL = locale === "ar";
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const { setHideSidebar } = useLayout();
+  const noteObjectUrlsRef = useRef<string[]>([]);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [editNote, setEditNote] = useState<NoteModalProps["editNote"]>(null);
+  const [notes, setNotes] = useState<RequestNote[]>([]);
+  const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
+  const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
+  const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
+  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] = useState(false);
+  /** True after ⋮ → Edit while client+property were set: keep values visible until user changes a field or clicks Done. */
+  const [keepClientPropertySelectionsVisible, setKeepClientPropertySelectionsVisible] =
+    useState(false);
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
+  const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
+  const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
+  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+  const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
+  const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] = useState<
+    Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>
+  >({});
+  const [noteModalBackendError, setNoteModalBackendError] = useState<unknown>(null);
+  const [productErrorsByItemId, setProductErrorsByItemId] = useState<Record<string, string>>({});
+  /** Server line ids removed in the UI (sent as `deleted_products[]` on job update). */
+  const [deletedJobProductLineIds, setDeletedJobProductLineIds] = useState<
+    number[]
+  >([]);
+
+  const queryClient = useQueryClient();
+  const editHydratedRef = useRef(false);
+
+  const {
+    control,
+    handleSubmit,
+    setValue,
+    setError,
+    clearErrors,
+    reset,
+    watch,
+    formState: { errors },
+  } = useForm<AddJobFormData>({
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    defaultValues: JOB_FORM_DEFAULT_VALUES,
+  });
+
+  const clientId = watch("client_id");
+  const addressId = watch("address_id");
+
+  const selectedClientIdNum =
+    clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
+  const { data: clientsResponse } = useGetAllClients();
+  const { data: propertyPages } = useGetAllPropertyAddresses(
+    selectedClientIdNum,
+    undefined,
+  );
+  const addPropertyMutation = useAddPropertyAddress();
+
+  const clientOptions = (clientsResponse?.clients ?? []).map((c) => ({
+    value: String(c.id),
+    text:
+      [c.first_name, c.last_name].filter(Boolean).join(" ").trim() ||
+      c.company_name ||
+      String(c.id),
+  }));
+  const propertyOptions = (propertyPages?.addresses ?? []).map((p) => ({
+    value: String(p.id),
+    text: p.title,
+  }));
+
+  useEffect(() => {
+    if (!isProfileReady) return;
+    const allowed = isEditMode ? hasUpdate : hasStore;
+    if (!allowed) {
+      navigate("/jobs", { replace: true });
+    }
+  }, [isProfileReady, isEditMode, hasStore, hasUpdate, navigate]);
+
+  useEffect(() => {
+    editHydratedRef.current = false;
+    setDeletedJobProductLineIds([]);
+  }, [jobId]);
+
+  useEffect(() => {
+    if (!isEditMode || !jobId || !jobBundle?.raw || editHydratedRef.current) {
+      return;
+    }
+    const state = mapJobDetailApiToEditFormState(jobBundle.raw);
+    reset(state.form);
+    setNotes(state.notes);
+    setServiceItems(state.serviceItems);
+    setDeletedJobProductLineIds([]);
+    setSelectedClientName(state.selectedClientName);
+    setSelectedPropertyText(state.selectedPropertyText);
+    editHydratedRef.current = true;
+  }, [isEditMode, jobId, jobBundle?.raw, reset]);
+
+  useEffect(() => {
+    if (!clientId) {
+      setValue("address_id", "");
+      setSelectedPropertyText(null);
+    }
+  }, [clientId, setValue]);
+
+  useEffect(() => {
+    if (!clientId || !addressId) {
+      setKeepClientPropertySelectionsVisible(false);
+      return;
+    }
+    if (forceShowClientPropertySelects && !keepClientPropertySelectionsVisible) {
+      setForceShowClientPropertySelects(false);
+    }
+  }, [
+    clientId,
+    addressId,
+    forceShowClientPropertySelects,
+    keepClientPropertySelectionsVisible,
+  ]);
+
+  const reopenClientPropertySelectorsWithValues = () => {
+    setKeepClientPropertySelectionsVisible(true);
+    setForceShowClientPropertySelects(true);
+  };
+
+  const finishClientPropertySelectionEditing = () => {
+    setKeepClientPropertySelectionsVisible(false);
+    setForceShowClientPropertySelects(false);
+  };
+
+  useEffect(() => {
+    setHideSidebar(true);
+    return () => setHideSidebar(false);
+  }, [setHideSidebar]);
+
+  useEffect(() => {
+    return () => {
+      noteObjectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  const handleNoteSave = (
+    data: NoteFormData,
+    noteId?: string,
+    _onUploadProgress?: (percent: number) => void,
+  ) => {
+    const imageUrls: NonNullable<RequestNote["attachments"]> = [
+      ...data.existingImages.map((img) => ({
+        id: img.id,
+        url: img.url,
+        name: img.name ?? "",
+      })),
+      ...data.newImageItems.map((item, i) => {
+        const url = URL.createObjectURL(item.file);
+        noteObjectUrlsRef.current.push(url);
+        return {
+          id: `new-${noteId ?? "add"}-${i}`,
+          url,
+          name: item.file.name,
+          file: item.file,
+        };
+      }),
+    ];
+
+    const nextUrlSet = new Set(imageUrls.map((x) => x.url));
+    if (noteId) {
+      const prev = notes.find((n) => n.id === noteId);
+      prev?.attachments?.forEach((img) => {
+        if (!nextUrlSet.has(img.url) && img.url.startsWith("blob:")) {
+          URL.revokeObjectURL(img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter((u) => u !== img.url);
+        }
+      });
+    }
+
+    const serverDeletes = (data.deleteImageIds ?? []).filter(
+      (id) => !id.startsWith("new-"),
+    );
+    const prevNote = noteId ? notes.find((n) => n.id === noteId) : undefined;
+    const deletedAttachmentIds =
+      noteId != null && isEditMode && serverDeletes.length > 0
+        ? [
+            ...new Set([
+              ...(prevNote?.deletedAttachmentIds ?? []),
+              ...serverDeletes,
+            ]),
+          ]
+        : noteId != null
+          ? (prevNote?.deletedAttachmentIds ?? [])
+          : undefined;
+
+    const note: RequestNote = {
+      id: noteId ?? crypto.randomUUID(),
+      content: data.content.trim(),
+      attachments: imageUrls.length > 0 ? imageUrls : undefined,
+      related_links: data.related_links ?? {},
+      ...(deletedAttachmentIds != null && deletedAttachmentIds.length > 0
+        ? { deletedAttachmentIds }
+        : {}),
+    };
+    if (noteId) {
+      setNotes((prev) => prev.map((n) => (n.id === noteId ? note : n)));
+    } else {
+      setNotes((prev) => [...prev, note]);
+    }
+    setEditNote(null);
+    setIsNoteModalOpen(false);
+    setNoteModalBackendError(null);
+  };
+
+  const handleNoteEdit = (note: RequestNote) => {
+    setNoteModalBackendError(null);
+    setEditNote(note);
+    setIsNoteModalOpen(true);
+  };
+
+  const handleNoteDelete = (id: string) => {
+    const note = notes.find((n) => n.id === id);
+    if (note?.attachments) {
+      note.attachments.forEach((img) => {
+        if (img.url.startsWith("blob:")) {
+          URL.revokeObjectURL(img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter((u) => u !== img.url);
+        }
+      });
+    }
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleBack = () => {
+    if (isEditMode && jobId) {
+      navigate(`/jobs/${jobId}`);
+    } else {
+      navigate("/jobs");
+    }
+  };
+
+  const handleSaveClick = (e: unknown) => handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
+
+  const applyJobFormBackendErrors = (error: unknown) => {
+    const { applied, unmappedMessages } =
+      setFormErrorsFromBackendDetailed<AddJobFormData>({
+        error,
+        setError,
+        skipUnmappedFields: true,
+        ignoreKeyPredicate: (key) =>
+          /^products\.\d+\./.test(key) ||
+          /^products_and_services\.\d+\./.test(key) ||
+          /^deleted_products/.test(key) ||
+          /^deleted_products_and_services/.test(key) ||
+          /^notes\.\d+\./.test(key),
+        fieldMap: {
+          title: "name",
+          name: "name",
+          number: "number",
+          client_id: "client_id",
+          address_id: "address_id",
+          property_id: "address_id",
+          user_id: "user_id",
+          salesperson_id: "user_id",
+        },
+      });
+    unmappedMessages.forEach((msg) => toast.error(msg));
+    if (!applied && unmappedMessages.length === 0) {
+      const fallback = getBackendErrorMessage(error);
+      if (fallback) toast.error(fallback);
+    }
+  };
+
+  const createJobMutation = useMutation({
+    mutationFn: (formData: FormData) => createJob(formData),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      toast.success(formatMessage({ id: "jobs.form.saveSuccess" }));
+      navigate("/jobs");
+    },
+  });
+
+  const updateJobMutation = useMutation({
+    mutationFn: ({
+      id,
+      formData,
+    }: {
+      id: string;
+      formData: FormData;
+    }) => updateJob(id, formData),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["jobs", "view", id] });
+      queryClient.invalidateQueries({ queryKey: ["jobs", "show", id] });
+      toast.success(formatMessage({ id: "jobs.form.updateSuccess" }));
+      navigate(`/jobs/${id}`);
+    },
+  });
+
+  const isSaving =
+    createJobMutation.isPending || updateJobMutation.isPending;
+
+  const onSubmit = (data: AddJobFormData) => {
+    clearErrors();
+    setProductErrorsByItemId({});
+    setProductModalFieldErrorsByItemId({});
+    const formData = buildJobFormData({
+      data,
+      notes,
+      serviceItems,
+      ...(isEditMode && jobId
+        ? {
+            editJobId: jobId,
+            ...(deletedJobProductLineIds.length > 0
+              ? { deletedProductLineIds: deletedJobProductLineIds }
+              : {}),
+          }
+        : {}),
+    });
+    if (isEditMode && jobId) {
+      updateJobMutation.mutate(
+        { id: jobId, formData },
+        { onError: applyJobFormBackendErrors },
+      );
+    } else {
+      createJobMutation.mutate(formData, {
+        onError: applyJobFormBackendErrors,
+      });
+    }
+  };
+
+  const handleAddClientSuccess = (result: {
+    clientId: number;
+    clientName: string;
+    propertyId?: number;
+    propertyDisplayText?: string;
+  }) => {
+    setValue("client_id", String(result.clientId));
+    setSelectedClientName(result.clientName);
+    if (result.propertyId != null) {
+      setValue("address_id", String(result.propertyId));
+      setSelectedPropertyText(result.propertyDisplayText ?? null);
+    } else {
+      clientService
+        .getPropertyAddresses(result.clientId, { page: 1, limit: 10 })
+        .then((res) => {
+          const first = res?.data?.[0];
+          if (first) {
+            setValue("address_id", String(first.id));
+            setSelectedPropertyText(
+              first.short_address ||
+                (first.city && first.province ? `${first.city}, ${first.province}` : "") ||
+                first.title ||
+                null,
+            );
+          }
+        })
+        .catch(() => {});
+    }
+    queryClient.invalidateQueries({ queryKey: ["clients"] });
+  };
+
+  const handleAddPropertySave = (data: PropertyAddress) => {
+    if (selectedClientIdNum == null) return;
+    addPropertyMutation.mutate(
+      { clientId: selectedClientIdNum, dto: data },
+      {
+        onSuccess: async (created: unknown) => {
+          const fresh = await queryClient.fetchQuery({
+            queryKey: allPropertyAddressesQueryKey(selectedClientIdNum, undefined),
+            queryFn: () => clientService.getAllPropertyAddresses(selectedClientIdNum, undefined),
+          });
+          let idNum = extractCreatedPropertyAddressId(created);
+          if (idNum == null && fresh.addresses?.length) {
+            idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
+          }
+          let displayText: string | null =
+            data.short_address ||
+            (data.city && data.province ? `${data.city}, ${data.province}` : "") ||
+            data.title ||
+            null;
+          if (idNum != null) {
+            const match = fresh.addresses?.find((a) => a.id === idNum);
+            if (match?.title) displayText = match.title;
+            setValue("address_id", String(idNum), {
+              shouldDirty: true,
+              shouldTouch: true,
+            });
+            setSelectedPropertyText(displayText);
+            setPropertySelectResetKey((k) => k + 1);
+          }
+          setIsAddPropertyModalOpen(false);
+        },
+      },
+    );
+  };
+
+  const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
+    const attachments: ProductAttachment[] = payload.attachments ?? [];
+    const removeProductImage = payload.remove_image
+      ? true
+      : payload.imageFile
+        ? false
+        : (editingServiceItem?.removeProductImage ?? false);
+    const clearedId = editingServiceItem?.id;
+    if (clearedId) {
+      setProductErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[clearedId];
+        return next;
+      });
+      setProductModalFieldErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[clearedId];
+        return next;
+      });
+    }
+    if (editingServiceItem) {
+      setServiceItems((prev) =>
+        prev.map((i) =>
+          i.id === editingServiceItem.id
+            ? {
+                ...i,
+                serverLineId: editingServiceItem.serverLineId,
+                productId: payload.productId,
+                title: payload.title,
+                description: payload.description,
+                qty: payload.qty,
+                unitPrice: payload.unitPrice,
+                unitCost: payload.unitCost,
+                markupPercent: payload.markupPercent,
+                attachments,
+                removeProductImage,
+              }
+            : i,
+        ),
+      );
+      setEditingServiceItem(null);
+    } else {
+      const item: ProductServiceItem = {
+        id: crypto.randomUUID?.() ?? String(Date.now()),
+        productId: payload.productId,
+        title: payload.title,
+        description: payload.description,
+        qty: payload.qty,
+        unitPrice: payload.unitPrice,
+        unitCost: payload.unitCost,
+        markupPercent: payload.markupPercent,
+        attachments,
+        removeProductImage,
+      };
+      setServiceItems((prev) => [...prev, item]);
+    }
+    setIsAddServiceModalOpen(false);
+  };
+
+  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+
+  if (isEditMode && jobId && isJobDetailLoading) {
+    return (
+      <div
+        className={`flex min-h-[40vh] items-center justify-center bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} px-4`}
+      >
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: "loading" })}
+        </p>
+      </div>
+    );
+  }
+
+  if (isEditMode && jobId && (isJobDetailError || !jobBundle?.raw)) {
+    return (
+      <div
+        className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} px-4`}
+      >
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: "jobs.detail.notFound" })}
+        </p>
+        <button
+          type="button"
+          className="text-sm font-medium text-[#2563EB] hover:underline"
+          onClick={() => navigate("/jobs")}
+        >
+          {formatMessage({ id: "addRequest.back" })}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={` bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+    >
+      <div className="w-full flex flex-col items-center">
+        <AddRequestFormHeader
+          isRTL={isRTL}
+          containerWidth={containerWidth}
+          isMobile={isMobile}
+          onBack={handleBack}
+          onSave={handleSaveClick}
+          isSaving={isSaving}
+          isEditMode={isEditMode}
+          titleKey={
+            isEditMode ? "jobs.form.editPageTitle" : "jobs.form.pageTitle"
+          }
+          saveSubmitLabelId="jobs.form.saveJob"
+        />
+
+        <form
+          className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]"
+          onSubmit={handleSubmit(onSubmit)}
+        >
+          <JobDetailsSection
+            containerWidth={containerWidth}
+            control={control}
+            errors={errors}
+            clientId={clientId}
+            addressId={addressId}
+            clientOptions={clientOptions}
+            propertyOptions={propertyOptions}
+            selectedClientName={selectedClientName}
+            selectedPropertyText={selectedPropertyText}
+            setSelectedClientName={setSelectedClientName}
+            setSelectedPropertyText={setSelectedPropertyText}
+            clientSettingsMenuOpen={clientSettingsMenuOpen}
+            setClientSettingsMenuOpen={setClientSettingsMenuOpen}
+            forceShowClientPropertySelects={forceShowClientPropertySelects}
+            keepClientPropertySelectionsVisible={keepClientPropertySelectionsVisible}
+            onReopenClientPropertySelectorsWithValues={reopenClientPropertySelectorsWithValues}
+            onFinishClientPropertySelectionEditing={finishClientPropertySelectionEditing}
+            setValue={setValue}
+            clearErrors={clearErrors}
+            onOpenAddClientModal={() => {
+              setIsAddClientModalOpen(true);
+              clearErrors("client_id");
+              clearErrors("address_id");
+            }}
+            onOpenAddPropertyModal={() => {
+              setIsAddPropertyModalOpen(true);
+              clearErrors("address_id");
+            }}
+            onViewClientInNewTab={(id) => {
+              window.open(`/clients/${id}`, "_blank", "noopener,noreferrer");
+            }}
+            selectedClientIdNum={selectedClientIdNum ?? null}
+            propertySelectResetKey={propertySelectResetKey}
+            salespersonOptions={salespersonOptions}
+          />
+
+          <ProductServiceSection
+            containerWidth={containerWidth}
+            serviceItems={serviceItems}
+            setServiceItems={setServiceItems}
+            editingServiceItem={editingServiceItem}
+            setEditingServiceItem={setEditingServiceItem}
+            isAddServiceModalOpen={isAddServiceModalOpen}
+            setIsAddServiceModalOpen={setIsAddServiceModalOpen}
+            formatCurrency={formatCurrency}
+            onBeforeOpenAddModal={() => {}}
+            getServiceLineHeadline={getServiceLineHeadline}
+            serviceItemErrors={productErrorsByItemId}
+            onRemoveServiceItem={(item) => {
+              if (
+                isEditMode &&
+                item.serverLineId != null &&
+                Number.isFinite(item.serverLineId)
+              ) {
+                setDeletedJobProductLineIds((prev) =>
+                  prev.includes(item.serverLineId!)
+                    ? prev
+                    : [...prev, item.serverLineId!],
+                );
+              }
+              setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
+              setProductErrorsByItemId((prev) => {
+                const next = { ...prev };
+                delete next[item.id];
+                return next;
+              });
+              setProductModalFieldErrorsByItemId((prev) => {
+                const next = { ...prev };
+                delete next[item.id];
+                return next;
+              });
+            }}
+          />
+
+          <NotesSection
+            containerWidth={containerWidth}
+            notes={notes}
+            onAddNote={() => {
+              setNoteModalBackendError(null);
+              setEditNote(null);
+              setIsNoteModalOpen(true);
+            }}
+            onEditNote={handleNoteEdit}
+            onDeleteNote={handleNoteDelete}
+          />
+        </form>
+      </div>
+
+      <AddClientModal
+        isOpen={isAddClientModalOpen}
+        onClose={() => setIsAddClientModalOpen(false)}
+        onSuccess={handleAddClientSuccess}
+      />
+
+      {selectedClientIdNum != null && (
+        <AddPropertyModal
+          isOpen={isAddPropertyModalOpen}
+          onClose={() => setIsAddPropertyModalOpen(false)}
+          onSave={handleAddPropertySave}
+        />
+      )}
+
+      <NoteModal
+        isOpen={isNoteModalOpen}
+        editNote={editNote}
+        onClose={() => {
+          setNoteModalBackendError(null);
+          setEditNote(null);
+          setIsNoteModalOpen(false);
+        }}
+        onSave={handleNoteSave}
+        backendError={noteModalBackendError ?? undefined}
+        onClearBackendError={() => setNoteModalBackendError(null)}
+      />
+
+      <AddServiceProductModal
+        isOpen={isAddServiceModalOpen}
+        onClose={() => {
+          setIsAddServiceModalOpen(false);
+          setEditingServiceItem(null);
+        }}
+        onSave={handleAddServiceSave}
+        initialData={
+          editingServiceItem
+            ? {
+                productId: editingServiceItem.productId,
+                title: editingServiceItem.title,
+                description: editingServiceItem.description,
+                qty: editingServiceItem.qty,
+                unitPrice: editingServiceItem.unitPrice,
+                unitCost: editingServiceItem.unitCost,
+                markupPercent: editingServiceItem.markupPercent,
+                attachments: editingServiceItem.attachments,
+              }
+            : null
+        }
+        backendError={
+          editingServiceItem
+            ? productModalFieldErrorsByItemId[editingServiceItem.id]
+            : undefined
+        }
+      />
+    </div>
+  );
+}

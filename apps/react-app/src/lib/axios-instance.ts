@@ -4,8 +4,13 @@ import { clearAuth } from '@/store/auth.slice'
 
 /** Base API URL (no trailing slash). Use for building full request URLs to avoid duplicate path segments. */
 export function getApiBase(): string {
-  const base = import.meta.env.VITE_API_URL ?? ''
-  return base.replace(/\/$/, '')
+  let base = import.meta.env.VITE_API_URL ?? ''
+  base = base.replace(/\/$/, '')
+  // Collapse `.../api/api/v1` → `.../api/v1` (bad env or legacy configs) so paths like member/next-number stay correct.
+  while (base.includes('/api/api/')) {
+    base = base.replace(/\/api\/api\//g, '/api/')
+  }
+  return base
 }
 
 // Create axios instance for React app

@@ -12,6 +12,13 @@ export interface AddRequestFormHeaderProps {
   isSaving?: boolean;
   /** When set (e.g. "addRequest.editTitle"), used as the header title instead of "addRequest.title". */
   titleKey?: string;
+  /** Primary button label when creating (no `id` in route). Defaults to `addRequest.saveRequest`. */
+  saveSubmitLabelId?: string;
+  /**
+   * When true, primary action uses the update label (same as routes with `:id`).
+   * Use for edit URLs whose param is not named `id` (e.g. jobs `/:jobId/edit`).
+   */
+  isEditMode?: boolean;
 }
 
 export function AddRequestFormHeader({
@@ -21,9 +28,12 @@ export function AddRequestFormHeader({
   onSave,
   isSaving,
   titleKey = "addRequest.title",
+  saveSubmitLabelId = "addRequest.saveRequest",
+  isEditMode: isEditModeProp,
 }: AddRequestFormHeaderProps) {
   const { formatMessage } = useIntl();
   const { id } = useParams();
+  const treatAsEdit = isEditModeProp ?? Boolean(id);
 
   return (
     <div className="w-full flex items-center justify-center -mt-2 mb-7">
@@ -57,11 +67,13 @@ export function AddRequestFormHeader({
             disabled={isSaving}
             className="client-form-header-primary-accent"
           >
-            {!id
+            {treatAsEdit
               ? isSaving
                 ? formatMessage({ id: "addRequest.saving" })
-                : formatMessage({ id: "addRequest.saveRequest" })
-              : formatMessage({ id: "update" })}
+                : formatMessage({ id: "update" })
+              : isSaving
+                ? formatMessage({ id: "addRequest.saving" })
+                : formatMessage({ id: saveSubmitLabelId })}
           </SyncfusionButton>
           <SyncfusionButton variant="outline" onClick={onBack}>
             {formatMessage({ id: "settings.cancel" })}

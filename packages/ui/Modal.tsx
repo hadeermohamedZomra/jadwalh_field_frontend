@@ -298,6 +298,15 @@ export function Modal({
           width: 0 !important;
           height: 0 !important;
         }
+        /* Add Service/Product: solid white shell (Syncfusion default can read as gray/transparent) */
+        .e-dialog.custom-modal-dialog.add-service-product-modal,
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-header-content,
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content,
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer,
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content {
+          background-color: #ffffff !important;
+        }
         /* Add Service/Product: footer has z-index 10 — lift content so dropdowns (SearchableSelect) paint above footer */
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
           position: relative !important;

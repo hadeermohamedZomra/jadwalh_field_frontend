@@ -17,6 +17,11 @@ export interface ClientPropertyCardProps {
   onEditClient: () => void;
   onChangeClient: () => void;
   onChangeProperty: () => void;
+  /**
+   * `full` (default): view profile, edit client details, change client, change property.
+   * `minimal` (jobs form): Edit (reopen client/property selects) + view client in new tab.
+   */
+  menuVariant?: "full" | "minimal";
 }
 
 export function ClientPropertyCard({
@@ -29,8 +34,10 @@ export function ClientPropertyCard({
   onEditClient,
   onChangeClient,
   onChangeProperty,
+  menuVariant = "full",
 }: ClientPropertyCardProps) {
   const { formatMessage } = useIntl();
+  const showChangeActions = menuVariant === "full";
   return (
     <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-sm">
       <div className="min-w-0 flex-1">
@@ -56,50 +63,83 @@ export function ClientPropertyCard({
               <p className="px-3 py-2 text-xs font-medium text-[#9CA3AF]">
                 {formatMessage({ id: "addRequest.clientSettings" })}
               </p>
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
-                onClick={() => {
-                  onViewProfile();
-                  onMenuClose();
-                }}
-              >
-                <HiOutlineEye className="h-4 w-4" />
-                {formatMessage({ id: "addRequest.viewProfile" })}
-              </button>
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
-                onClick={() => {
-                  onEditClient();
-                  onMenuClose();
-                }}
-              >
-                <HiOutlinePencil className="h-4 w-4" />
-                {formatMessage({ id: "addRequest.editClientDetails" })}
-              </button>
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
-                onClick={() => {
-                  onChangeClient();
-                  onMenuClose();
-                }}
-              >
-                <HiArrowPath className="h-4 w-4" />
-                {formatMessage({ id: "addRequest.changeClient" })}
-              </button>
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
-                onClick={() => {
-                  onChangeProperty();
-                  onMenuClose();
-                }}
-              >
-                <HiMapPin className="h-4 w-4" />
-                {formatMessage({ id: "addRequest.changeProperty" })}
-              </button>
+              {menuVariant === "minimal" ? (
+                <>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    onClick={() => {
+                      onChangeClient();
+                      onMenuClose();
+                    }}
+                  >
+                    <HiOutlinePencil className="h-4 w-4" />
+                    {formatMessage({ id: "jobs.form.editClientProperty" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    onClick={() => {
+                      onViewProfile();
+                      onMenuClose();
+                    }}
+                  >
+                    <HiOutlineEye className="h-4 w-4" />
+                    {formatMessage({ id: "jobs.form.viewClientNewTab" })}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    onClick={() => {
+                      onViewProfile();
+                      onMenuClose();
+                    }}
+                  >
+                    <HiOutlineEye className="h-4 w-4" />
+                    {formatMessage({ id: "addRequest.viewProfile" })}
+                  </button>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    onClick={() => {
+                      onEditClient();
+                      onMenuClose();
+                    }}
+                  >
+                    <HiOutlinePencil className="h-4 w-4" />
+                    {formatMessage({ id: "addRequest.editClientDetails" })}
+                  </button>
+                  {showChangeActions && (
+                    <>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                        onClick={() => {
+                          onChangeClient();
+                          onMenuClose();
+                        }}
+                      >
+                        <HiArrowPath className="h-4 w-4" />
+                        {formatMessage({ id: "addRequest.changeClient" })}
+                      </button>
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                        onClick={() => {
+                          onChangeProperty();
+                          onMenuClose();
+                        }}
+                      >
+                        <HiMapPin className="h-4 w-4" />
+                        {formatMessage({ id: "addRequest.changeProperty" })}
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
             </div>
           </>
         )}

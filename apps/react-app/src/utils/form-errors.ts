@@ -209,41 +209,45 @@ export function isContactErrorKey(field: string): boolean {
   return CONTACT_ERROR_KEY_REGEX.test(field)
 }
 
-const PRODUCTS_ERROR_KEY_REGEX = /^products\.(\d+)\./
+const PRODUCT_LINE_ERROR_KEY_REGEX =
+  /^(?:products|products_and_services)\.(\d+)\./
 
-/** First product index mentioned in Laravel-style `products.N.field` validation keys. */
+/** First line index in Laravel-style `products.N.*` or `products_and_services.N.*` keys. */
 export function getFirstProductErrorIndex(
   error: unknown,
 ): number | null {
   const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return null
   for (const field of Object.keys(apiErrors)) {
-    const m = field.match(PRODUCTS_ERROR_KEY_REGEX)
+    const m = field.match(PRODUCT_LINE_ERROR_KEY_REGEX)
     if (m) return parseInt(m[1], 10)
   }
   return null
 }
 
-/** Strip `products.{index}.` prefix so a modal can map errors to its fields. */
+/** Strip `products.{index}.` / `products_and_services.{index}.` prefix for the line-item modal. */
 export function extractProductIndexFieldErrors(
   error: unknown,
   index: number,
 ): Record<string, string | string[]> | undefined {
   const apiErrors = getBackendValidationErrors(error)
   if (!apiErrors || typeof apiErrors !== 'object') return undefined
-  const prefix = `products.${index}.`
+  const prefixes = [`products.${index}.`, `products_and_services.${index}.`]
   const out: Record<string, string | string[]> = {}
   Object.entries(apiErrors).forEach(([k, v]) => {
-    if (!k.startsWith(prefix)) return
-    const sub = k.slice(prefix.length)
     if (v === undefined) return
-    out[sub] = v as string | string[]
+    for (const prefix of prefixes) {
+      if (!k.startsWith(prefix)) continue
+      const sub = k.slice(prefix.length)
+      out[sub] = v as string | string[]
+      break
+    }
   })
   return Object.keys(out).length ? out : undefined
 }
 
 /**
- * All validation messages per `products.{index}.*` line, deduped and joined for list UI.
+ * All validation messages per line index (`products.{i}.*` or `products_and_services.{i}.*`).
  */
 export function extractProductErrorsByLineIndex(error: unknown): Map<number, string> {
   const apiErrors = getBackendValidationErrors(error)
@@ -251,7 +255,7 @@ export function extractProductErrorsByLineIndex(error: unknown): Map<number, str
 
   const messagesByIndex = new Map<number, string[]>()
   Object.entries(apiErrors).forEach(([key, value]) => {
-    const m = key.match(/^products\.(\d+)\./)
+    const m = key.match(PRODUCT_LINE_ERROR_KEY_REGEX)
     if (!m) return
     const idx = parseInt(m[1], 10)
     if (!Number.isFinite(idx)) return
