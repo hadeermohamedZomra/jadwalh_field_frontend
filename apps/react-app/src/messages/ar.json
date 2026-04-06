@@ -848,6 +848,7 @@
   "addClient.primaryContactDetails": "تفاصيل جهة الاتصال الرئيسية",
   "addClient.primaryContactDescription": "يرجى تزويد بيانات جهة الاتصال الرئيسية لضمان سلاسة التواصل ودقة سجلات العملاء.",
   "addClient.titleLabel": "اللقب",
+  "addClient.titlePlaceholder": "اختر اللقب",
   "addClient.noTitle": "بدون لقب",
   "addClient.titleMr": "السيد",
   "addClient.titleMs": "الآنسة",
