@@ -64,6 +64,16 @@ body {
   border-color: var(--color-primary) !important;
 }
 
+/* Keyboard focus for shared Syncfusion buttons (WCAG 2.4.7, :focus-visible) */
+.syncfusion-btn-wrapper .e-btn:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-primary:focus-visible {
+  outline-color: #ffffff;
+}
+
 /* Auth pages: submit buttons with rounded corners and padding */
 [data-auth-form] .syncfusion-btn-wrapper .e-btn.e-primary {
   border-radius: var(--radius-md);

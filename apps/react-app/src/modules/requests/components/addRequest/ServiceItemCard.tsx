@@ -1,7 +1,18 @@
 import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal, HiOutlinePaperClip } from "react-icons/hi2";
 import { DropdownMenu, FieldErrorMessage } from "@jadwalh-field/ui";
-import type { ProductServiceItem } from "../types";
+import type { ProductAttachment, ProductServiceItem } from "../types";
+
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
+
+function isPrimaryImageAttachment(a: ProductAttachment | undefined): boolean {
+  if (!a?.url) return false;
+  if (a.file?.type?.startsWith("image/")) return true;
+  return (
+    IMAGE_EXT.test(a.name || "") ||
+    (/^https?:/i.test(a.url) && IMAGE_EXT.test(a.url))
+  );
+}
 
 export interface ServiceItemCardProps {
   item: ProductServiceItem;
@@ -10,6 +21,8 @@ export interface ServiceItemCardProps {
   formatCurrency: (value: number) => string;
   /** API validation summary for this line (e.g. `products.{index}.*`). */
   validationMessage?: string;
+  /** Parent form is saving (e.g. multipart upload in progress). */
+  isSubmitting?: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
@@ -19,6 +32,7 @@ export function ServiceItemCard({
   headline,
   formatCurrency,
   validationMessage,
+  isSubmitting = false,
   onEdit,
   onDelete,
 }: ServiceItemCardProps) {
@@ -26,6 +40,17 @@ export function ServiceItemCard({
   const attachmentCount = item.attachments?.length ?? 0;
   const titleLine = headline?.trim() || item.title?.trim() || "";
   const hasValidation = Boolean(validationMessage?.trim());
+  const primary = item.attachments?.[0];
+  const primaryAtt =
+    primary && typeof primary !== "string" ? primary : undefined;
+  const isUploading =
+    !!primaryAtt &&
+    primaryAtt.uploadStatus === "uploading" &&
+    (primaryAtt.uploadProgress ?? 0) < 100;
+  const uploadProgress = primaryAtt?.uploadProgress ?? 0;
+  const showImageRow =
+    !!primaryAtt?.url && isPrimaryImageAttachment(primaryAtt);
+  const menuLocked = isSubmitting || isUploading;
 
   return (
     <div
@@ -60,6 +85,32 @@ export function ServiceItemCard({
             </span>
           </div>
         )}
+        {showImageRow && (
+          <div className="mt-2 flex min-w-0 items-center gap-3">
+            <div className="h-14 w-14 shrink-0 overflow-hidden rounded border border-[#E5E7EB] bg-[#F9FAFB]">
+              <img
+                src={primaryAtt!.url}
+                alt={primaryAtt!.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              {isUploading && (
+                <div className="flex items-center gap-2">
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-[#E5E7EB]">
+                    <div
+                      className="h-full rounded-full bg-[#060606] transition-all duration-300"
+                      style={{ width: `${uploadProgress}%` }}
+                    />
+                  </div>
+                  <span className="w-8 shrink-0 text-right text-sm text-[#6B7280]">
+                    {uploadProgress}%
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {hasValidation && (
           <FieldErrorMessage message={validationMessage!} className="mt-2" />
         )}
@@ -70,7 +121,8 @@ export function ServiceItemCard({
           trigger={
             <button
               type="button"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer"
+              disabled={menuLocked}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer disabled:pointer-events-none disabled:opacity-50"
               aria-label={formatMessage({ id: "addRequest.addServiceProduct.close" })}
             >
               <HiOutlineEllipsisHorizontal className="h-5 w-5" />

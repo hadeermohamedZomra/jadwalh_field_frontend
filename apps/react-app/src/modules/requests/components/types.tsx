@@ -39,11 +39,16 @@ export interface RequestNoteImage {
   
   /** Single attachment for a product (url/name for display, file for multipart submit). */
   export interface ProductAttachment {
+    /** Client-side id for FileUpload rows and multipart upload progress (stable across edit). */
+    id?: string;
     url: string;
     name: string;
     /** Byte size or formatted string — kept for FileUpload display when re-opening the modal. */
     size?: string | number;
     file?: File;
+    /** During service-request multipart save — same pattern as note modal / `UploadedFile`. */
+    uploadStatus?: "uploading" | "error";
+    uploadProgress?: number;
   }
 
   export interface ProductServiceItem {

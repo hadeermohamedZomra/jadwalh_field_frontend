@@ -662,10 +662,21 @@ export const requestService = {
    */
   async createServiceRequest(
     payload: CreateServiceRequestPayload | FormData,
+    options?: { onUploadProgress?: (percent: number) => void },
   ): Promise<{ data: unknown }> {
     const { data } = await instance.post<{ data: unknown }>(
       serviceRequestsUrl(),
       payload,
+      {
+        onUploadProgress: options?.onUploadProgress
+          ? (e) => {
+              if (e.total)
+                options.onUploadProgress!(
+                  Math.round((e.loaded * 100) / e.total),
+                );
+            }
+          : undefined,
+      },
     );
     return data;
   },
@@ -678,9 +689,19 @@ export const requestService = {
   async updateServiceRequest(
     requestId: string | number,
     payload: CreateServiceRequestPayload | FormData,
+    options?: { onUploadProgress?: (percent: number) => void },
   ): Promise<{ data: unknown }> {
     const url = `${serviceRequestsUrl()}/${requestId}`;
-    const { data } = await instance.put<{ data: unknown }>(url, payload);
+    const { data } = await instance.put<{ data: unknown }>(url, payload, {
+      onUploadProgress: options?.onUploadProgress
+        ? (e) => {
+            if (e.total)
+              options.onUploadProgress!(
+                Math.round((e.loaded * 100) / e.total),
+              );
+          }
+        : undefined,
+    });
     return data;
   },
 };
@@ -747,8 +768,13 @@ export function useInfiniteServiceRequests(
 export function useCreateServiceRequest() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateServiceRequestPayload | FormData) =>
-      requestService.createServiceRequest(payload),
+    mutationFn: ({
+      payload,
+      onUploadProgress,
+    }: {
+      payload: CreateServiceRequestPayload | FormData;
+      onUploadProgress?: (percent: number) => void;
+    }) => requestService.createServiceRequest(payload, { onUploadProgress }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
     },
@@ -795,10 +821,15 @@ export function useUpdateServiceRequest() {
     mutationFn: ({
       requestId,
       payload,
+      onUploadProgress,
     }: {
       requestId: string | number;
       payload: CreateServiceRequestPayload | FormData;
-    }) => requestService.updateServiceRequest(requestId, payload),
+      onUploadProgress?: (percent: number) => void;
+    }) =>
+      requestService.updateServiceRequest(requestId, payload, {
+        onUploadProgress,
+      }),
     onSuccess: (_, { requestId }) => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
       queryClient.invalidateQueries({
