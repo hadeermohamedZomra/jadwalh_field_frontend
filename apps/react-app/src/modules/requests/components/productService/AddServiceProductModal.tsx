@@ -156,6 +156,8 @@ export function AddServiceProductModal({
   const { formatMessage } = useIntl();
   const descriptionFieldId = useId();
   const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  /** Sync mirror — updated on every keystroke; RHF/DOM can lag behind when Save runs with Syncfusion dialog teardown. */
+  const descriptionMirrorRef = useRef("");
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
   /** True when the line was opened with a saved request image (URL-only rows), for `remove_image` on clear. */
@@ -226,9 +228,11 @@ export function AddServiceProductModal({
     }
     const base = getValuesRef.current();
     const ta = descriptionTextareaRef.current;
-    saveClickFormSnapshotRef.current = ta
-      ? { ...base, description: ta.value }
-      : base;
+    const desc =
+      ta?.value ??
+      descriptionMirrorRef.current ??
+      (typeof base.description === "string" ? base.description : "");
+    saveClickFormSnapshotRef.current = { ...base, description: desc };
   }, []);
 
   useEffect(() => {
@@ -291,7 +295,9 @@ export function AddServiceProductModal({
 
   const applyCatalogItemToForm = useCallback(
     (item: (typeof catalogList)[0]) => {
-      setValue("description", item.description ?? "");
+      const desc = item.description ?? "";
+      descriptionMirrorRef.current = desc;
+      setValue("description", desc);
       const price = coalesceUnitPriceFromApi(item.unit_price);
       setValue("unitPrice", price);
       const defaultQty = item.allow_quantity_selection
@@ -403,9 +409,11 @@ export function AddServiceProductModal({
       const hasExplicitMarkup =
         initialData.markupPercent != null &&
         Number.isFinite(initialData.markupPercent);
+      const descInit = initialData.description ?? "";
+      descriptionMirrorRef.current = descInit;
       reset({
         title: initialData.title ?? "",
-        description: initialData.description,
+        description: descInit,
         qty: initialData.qty,
         unitPrice: price,
         unitCost: hasExplicitCost
@@ -447,6 +455,7 @@ export function AddServiceProductModal({
       modalClosingRef.current = false;
       hadInitialImage.current = false;
       lineHydratedCatalogIdRef.current = null;
+      descriptionMirrorRef.current = "";
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
@@ -543,8 +552,12 @@ export function AddServiceProductModal({
     const snap = saveClickFormSnapshotRef.current;
     saveClickFormSnapshotRef.current = null;
     const base = snap ?? submitted;
-    const ta = descriptionTextareaRef.current;
-    const data = ta ? { ...base, description: ta.value } : base;
+    const desc =
+      descriptionTextareaRef.current?.value ??
+      descriptionMirrorRef.current ??
+      (typeof base.description === "string" ? base.description : "") ??
+      (typeof submitted.description === "string" ? submitted.description : "");
+    const data: ProductServiceFormValues = { ...base, description: desc };
 
     const productId = Number.parseInt(selectedNameValue, 10);
     if (!Number.isFinite(productId) || productId <= 0) {
@@ -640,7 +653,7 @@ export function AddServiceProductModal({
     const payload: AddServiceProductSavePayload = {
       productId,
       title: resolvedTitle,
-      description: data.description,
+      description: desc,
       qty: Number(data.qty) || 0,
       unitPrice: Number(data.unitPrice) || 0,
       unitCost: data.unitCost != null ? Number(data.unitCost) : undefined,
@@ -863,7 +876,11 @@ export function AddServiceProductModal({
                     }}
                     onBlur={onBlur}
                     value={value ?? ""}
-                    onChange={(e) => onChange(e.target.value)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      descriptionMirrorRef.current = v;
+                      onChange(v);
+                    }}
                     rows={3}
                     maxLength={500}
                     aria-invalid={!!errors.description}
