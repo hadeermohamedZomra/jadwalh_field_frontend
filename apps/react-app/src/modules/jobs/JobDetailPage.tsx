@@ -1,4 +1,4 @@
-import { useCallback, useEffect, type ReactNode } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -6,18 +6,17 @@ import {
   HiMiniArrowLeft,
   HiMiniArrowRight,
   HiOutlinePencilSquare,
-  HiOutlineEllipsisVertical,
-  HiOutlineXMark,
-  HiOutlineSquare2Stack,
-  HiOutlineDocumentPlus,
-  HiOutlinePencil,
-  HiOutlineAtSymbol,
-  HiOutlineArrowDownTray,
-  HiOutlinePrinter,
-  HiOutlineChevronDown,
+  // HiOutlineEllipsisVertical,
+  // HiOutlineXMark,
+  // HiOutlineSquare2Stack,
+  // HiOutlineDocumentPlus,
+  // HiOutlinePencil,
+  // HiOutlineAtSymbol,
+  // HiOutlineArrowDownTray,
+  // HiOutlinePrinter,
+  // HiOutlineChevronDown,
 } from "react-icons/hi2";
-import { toast } from "react-toastify";
-import { SyncfusionButton, DropdownMenu } from "@jadwalh-field/ui";
+import { SyncfusionButton } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
 import { useGetJobDetails } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
@@ -54,12 +53,12 @@ export function JobDetailPage() {
   }, [navigate]);
 
 
-  const toastSoon = useCallback(
-    (id: string) => {
-      toast.info(intl.formatMessage({ id }));
-    },
-    [intl],
-  );
+  // const toastSoon = useCallback(
+  //   (id: string) => {
+  //     toast.info(intl.formatMessage({ id }));
+  //   },
+  //   [intl],
+  // );
 
   useEffect(() => {
     setHideSidebar(true);
@@ -124,7 +123,7 @@ export function JobDetailPage() {
                 </span>
               </SyncfusionButton>
 
-              <DropdownMenu
+              {/* <DropdownMenu
                 isRTL={isRTL}
                 width={240}
                 align="right"
@@ -213,7 +212,7 @@ export function JobDetailPage() {
                     />
                   </div>
                 )}
-              </DropdownMenu>
+              </DropdownMenu> */}
             </div>
           </div>
         </div>
@@ -246,23 +245,23 @@ export function JobDetailPage() {
   );
 }
 
-function MenuRow({
-  icon,
-  label,
-  onClick,
-}: {
-  icon: ReactNode;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
-    >
-      <span className="text-gray-500 shrink-0">{icon}</span>
-      {label}
-    </button>
-  );
-}
+// function MenuRow({
+//   icon,
+//   label,
+//   onClick,
+// }: {
+//   icon: ReactNode;
+//   label: string;
+//   onClick: () => void;
+// }) {
+//   return (
+//     <button
+//       type="button"
+//       onClick={onClick}
+//       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
+//     >
+//       <span className="text-gray-500 shrink-0">{icon}</span>
+//       {label}
+//     </button>
+//   );
+// }

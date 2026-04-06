@@ -75,6 +75,26 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
   attachments: "",
 };
 
+/** Value-based key so unstable `initialData` object identity from parents does not re-run hydration. */
+function initialDataHydrationKey(
+  data: AddServiceProductInitialData | null | undefined,
+): string {
+  if (data == null) return "new";
+  const att = (data.attachments ?? [])
+    .map((a) => `${a.url ?? ""}\0${a.name ?? ""}`)
+    .join("\x1e");
+  return [
+    data.productId ?? "",
+    data.title,
+    data.description,
+    data.qty,
+    data.unitPrice,
+    data.unitCost ?? "",
+    data.markupPercent ?? "",
+    att,
+  ].join("\x1f");
+}
+
 function resolveProductModalApiFieldPath(
   apiKey: string,
 ): Path<ProductServiceFormValues> | undefined {
@@ -140,6 +160,10 @@ export function AddServiceProductModal({
   const hadInitialImage = useRef(false);
   /** Avoid re-injecting catalog image after user clears attachment or when catalog refetches. */
   const catalogAttachmentHydratedRef = useRef(false);
+  /** Bumps on each open so re-opening the same line still hydrates. */
+  const modalSessionIdRef = useRef(0);
+  const wasModalOpenRef = useRef(false);
+  const lastHydrationCompositeKeyRef = useRef<string | null>(null);
 
   const {
     data: catalogList = [],
@@ -276,12 +300,29 @@ export function AddServiceProductModal({
 
   useEffect(() => {
     if (!isOpen) {
+      wasModalOpenRef.current = false;
+      lastHydrationCompositeKeyRef.current = null;
       catalogAttachmentHydratedRef.current = false;
       hadInitialImage.current = false;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
-    } else if (initialData) {
+      return;
+    }
+
+    const opening = !wasModalOpenRef.current;
+    wasModalOpenRef.current = true;
+    if (opening) {
+      modalSessionIdRef.current += 1;
+    }
+
+    const compositeKey = `${modalSessionIdRef.current}\x1e${initialDataHydrationKey(initialData)}`;
+    if (lastHydrationCompositeKeyRef.current === compositeKey) {
+      return;
+    }
+    lastHydrationCompositeKeyRef.current = compositeKey;
+
+    if (initialData) {
       const price = initialData.unitPrice;
       const atts = initialData.attachments ?? [];
       hadInitialImage.current = atts.length > 0;

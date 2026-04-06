@@ -250,18 +250,18 @@ export function mapNoteApiToNote(n: NoteApi): Note {
   };
 }
 
-function formatDateTime(date: string, time: string, locale = "en"): string {
-  const d = new Date(`${date}T${time}`);
-  if (isNaN(d.getTime())) return `${date} ${time}`;
-  return d.toLocaleString(locale, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-}
+// function formatDateTime(date: string, time: string, locale = "en"): string {
+//   const d = new Date(`${date}T${time}`);
+//   if (isNaN(d.getTime())) return `${date} ${time}`;
+//   return d.toLocaleString(locale, {
+//     month: "short",
+//     day: "numeric",
+//     year: "numeric",
+//     hour: "numeric",
+//     minute: "2-digit",
+//     hour12: true,
+//   });
+// }
 
 type FormatMessageFn = (descriptor: { id: string }) => string;
 
@@ -425,11 +425,7 @@ function mapApiToRequestDetail(
           startTime: item.assessments.start_time
             ? formatTime(item.assessments.start_time, locale)
             : undefined,
-          scheduledAt:  item.assessments.start_date && item.assessments.start_time ? formatDateTime(
-            item.assessments.start_date,
-            item.assessments.start_time,
-            locale,
-          ) : undefined,
+          scheduledAt:  item.assessments.start_date && item.assessments.start_time ? `${item.assessments.start_date} ${item.assessments.start_time}` : undefined,
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
           teamMembers: mapAssessmentUsersToTeamMembers(
@@ -582,6 +578,7 @@ export const requestService = {
     requestId: string | number,
   ): Promise<ServiceRequestViewApi> {
     const base = serviceRequestsUrl();
+
     const tryUrl = async (path: string) => {
       const res = await instance.get<
         ApiResponse<ServiceRequestViewApi> | ServiceRequestViewApi

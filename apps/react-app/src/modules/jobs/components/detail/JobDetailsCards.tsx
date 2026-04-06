@@ -179,7 +179,7 @@ export function JobScheduleTabsCard({
               key={id}
               type="button"
               onClick={() => setActive(id)}
-              className={`w-fit whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2 text-[13px] font-medium transition-colors -mb-px sm:px-3 ${
+              className={`cursor-pointer w-fit whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2 text-[13px] font-medium transition-colors -mb-px sm:px-3 ${
                 active === id
                   ? "border-current text-gray-900"
                   : "border-transparent text-gray-500 hover:text-gray-700"
