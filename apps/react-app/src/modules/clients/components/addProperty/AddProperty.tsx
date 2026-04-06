@@ -3,13 +3,28 @@ import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import type { PropertyAddress } from "../..";
+
+/** Grouped `shipping` tokens so one saved address can fill the whole form (title uses `shipping name`, same group as the rest). */
+const AC = {
+  line1: "shipping address-line1",
+  name: "shipping name",
+  line2: "shipping address-line2",
+  city: "shipping address-level2",
+  region: "shipping address-level1",
+} as const;
+
+const AUTOCOMPLETE_TO_FIELD: Record<string, keyof PropertyAddress> = {
+  [AC.line1]: "short_address",
+  [AC.name]: "title",
+  [AC.line2]: "street",
+  [AC.city]: "city",
+  [AC.region]: "province",
+};
 
 export interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Return a Promise when saving hits the network so the modal can show a loading state. */
   onSave: (data: PropertyAddress) => void | Promise<void>;
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
@@ -30,14 +45,15 @@ export function AddPropertyModal({
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const prevOpenRef = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const {
     control,
     handleSubmit,
     setError,
     clearErrors,
     getValues,
+    setValue,
     reset,
     formState: { errors },
   } = useForm<PropertyAddress>({
@@ -51,24 +67,50 @@ export function AddPropertyModal({
     },
   });
 
+  /** Browser writes to native inputs; Syncfusion + RHF stay controlled — mirror DOM values into form state after autofill. */
+  useEffect(() => {
+    if (!isOpen) return;
+    const form = formRef.current;
+    if (!form) return;
+
+    const syncFromDom = () => {
+      requestAnimationFrame(() => {
+        const inputs = form.querySelectorAll<HTMLInputElement>("input.e-input");
+        inputs.forEach((input) => {
+          const token = input.getAttribute("autocomplete")?.trim();
+          if (!token) return;
+          const field = AUTOCOMPLETE_TO_FIELD[token];
+          if (!field) return;
+          const domValue = input.value ?? "";
+          if (domValue !== getValues(field)) {
+            setValue(field, domValue, {
+              shouldValidate: true,
+              shouldDirty: true,
+            });
+          }
+        });
+      });
+    };
+
+    form.addEventListener("input", syncFromDom, true);
+    form.addEventListener("change", syncFromDom, true);
+    form.addEventListener("focusout", syncFromDom, true);
+    return () => {
+      form.removeEventListener("input", syncFromDom, true);
+      form.removeEventListener("change", syncFromDom, true);
+      form.removeEventListener("focusout", syncFromDom, true);
+    };
+  }, [isOpen, getValues, setValue]);
 
   const handleSave = handleSubmit(async (data) => {
     clearErrors();
-    flushSync(() => {
-      setIsSubmitting(true);
-    });
-    try {
-      await Promise.resolve(onSave(data as PropertyAddress));
-    } finally {
-      setIsSubmitting(false);
-    }
+    await Promise.resolve(onSave(data as PropertyAddress));
   });
 
   useEffect(() => {
     const justOpened = isOpen && !prevOpenRef.current;
     prevOpenRef.current = isOpen;
     if (justOpened) {
-      setIsSubmitting(false);
       if (initialValues) {
         reset(initialValues);
       } else {
@@ -110,7 +152,6 @@ export function AddPropertyModal({
       }, 100);
     }
   }, [isOpen, externalErrors, setError]);
-
 
   const handleCheckShortAddress = async () => {
     const value = getValues("short_address")?.trim();
@@ -155,23 +196,21 @@ export function AddPropertyModal({
           click: onClose,
           buttonModel: {
             content: formatMessage({ id: "settings.cancel" }),
-            disabled: isSubmitting,
           },
         },
         {
           click: handleSave,
           buttonModel: {
-            isPrimary: isSubmitting ? false : true,
-            content: isSubmitting
-              ? formatMessage({ id: "loading" })
-              : formatMessage({ id: "save" }),
-            disabled: isSubmitting,
+            isPrimary: true,
+            content: formatMessage({ id: "save" }),
           },
         },
       ]}
     >
       <form
+        ref={formRef}
         className="add-property-modal-form flex flex-col gap-5"
+        autoComplete="on"
         onSubmit={handleSave}
       >
         <Controller
@@ -201,6 +240,10 @@ export function AddPropertyModal({
                 }
                 error={!!errors.title}
                 maxLength={100}
+                autocomplete={AC.name}
+                htmlAttributes={{
+                  name: "shipping-full-name",
+                }}
               />
               <ErrorMessage
                 errors={errors}
@@ -241,6 +284,10 @@ export function AddPropertyModal({
                   }
                   error={!!errors.short_address}
                   maxLength={100}
+                  autocomplete={AC.line1}
+                  htmlAttributes={{
+                    name: "shipping-address-line1",
+                  }}
                 />
               )}
             />
@@ -298,6 +345,10 @@ export function AddPropertyModal({
                 }
                 error={!!errors.street}
                 maxLength={500}
+                autocomplete={AC.line2}
+                htmlAttributes={{
+                  name: "shipping-address-line2",
+                }}
               />
               <ErrorMessage
                 errors={errors}
@@ -336,6 +387,10 @@ export function AddPropertyModal({
                   }
                   error={!!errors.city}
                   maxLength={100}
+                  autocomplete={AC.city}
+                  htmlAttributes={{
+                    name: "shipping-city",
+                  }}
                 />
                 <ErrorMessage
                   errors={errors}
@@ -372,6 +427,10 @@ export function AddPropertyModal({
                   }
                   error={!!errors.province}
                   maxLength={100}
+                  autocomplete={AC.region}
+                  htmlAttributes={{
+                    name: "shipping-region",
+                  }}
                 />
                 <ErrorMessage
                   errors={errors}
