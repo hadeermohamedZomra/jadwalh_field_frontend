@@ -611,6 +611,7 @@ export function AddServiceProductModal({
     const attachments: AddServiceProductSavePayload["attachments"] =
       productFiles
         .map((f) => ({
+          id: f.id,
           url: f.url,
           name: f.name || (f.file?.name ?? "file"),
           size:

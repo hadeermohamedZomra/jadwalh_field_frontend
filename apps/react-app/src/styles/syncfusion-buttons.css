@@ -12,10 +12,14 @@
     cursor: pointer !important;
   }
 
-  .syncfusion-btn-wrapper .e-btn:focus,
   .syncfusion-btn-wrapper .e-btn:focus-visible {
-    outline: none !important;
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
     box-shadow: var(--shadow-sm) !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-primary:focus-visible {
+    outline-color: #ffffff !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-primary {
@@ -68,10 +72,14 @@
     box-shadow: var(--shadow-sm) !important;
   }
 
-  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus,
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus-visible {
-    outline: none !important;
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
     box-shadow: var(--shadow-sm) !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary:focus-visible {
+    outline-color: #ffffff !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-outline {

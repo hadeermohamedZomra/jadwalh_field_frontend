@@ -9,6 +9,9 @@ export interface NoteImage {
   size?: string | number;
   /** Set when image was added in the browser (for multipart submit). */
   file?: File;
+  /** During service-request multipart save — same pattern as `UploadedFile` / note modal. */
+  uploadStatus?: "uploading" | "error";
+  uploadProgress?: number;
 }
 
 export interface Note {
