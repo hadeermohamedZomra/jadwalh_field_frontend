@@ -148,7 +148,7 @@ export function StatusBadge({
         }}
         aria-hidden
       />
-      {text.charAt(0).toUpperCase() + text.slice(1)}
+      <span>{text.charAt(0).toUpperCase() + text.slice(1)}</span>
     </span>
   );
 }

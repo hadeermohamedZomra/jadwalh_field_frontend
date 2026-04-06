@@ -335,6 +335,8 @@ export interface GetJobsParams {
   search?: string;
   date?: string;
   status?: number[];
+  /** Narrow member jobs list to a client (same query param as service-requests). */
+  client?: number;
 }
 
 function pickNumericCost(
@@ -361,6 +363,11 @@ function pickString(
     if (v != null && String(v).trim() !== "") return String(v).trim();
   }
   return undefined;
+}
+
+/** Strip leading `#` from API job numbers so UI can format as `Job #555`. */
+function stripLeadingHash(s: string): string {
+  return s.replace(/^#+\s*/, "").trim();
 }
 
 function mapJobExtraFields(
@@ -410,8 +417,14 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
   const extra = mapJobExtraFields(normalized);
   const raw = normalized as unknown as Record<string, unknown>;
 
+  const fromListNumber = pickString(raw, ["number", "job_number", "jobNumber"]);
+  const fromIds = pickString(raw, ["job_id", "request_id", "requestId"]);
   const jobId =
-    pickString(raw, ["job_id", "request_id", "requestId"]) ?? String(r.id);
+    (fromListNumber != null && fromListNumber !== ""
+      ? stripLeadingHash(fromListNumber)
+      : "") ||
+    (fromIds != null && fromIds !== "" ? stripLeadingHash(fromIds) : "") ||
+    String(r.id);
 
   const updatedAt = pickString(raw, ["updated_at"]) ?? r.createdAt ?? "";
 
@@ -454,6 +467,9 @@ function jobsListQueryParams(params?: GetJobsParams): URLSearchParams {
   sp.set("page", String(p.page ?? 1));
   if (p.search) sp.set("search", p.search);
   if (p.date) sp.set("date", p.date);
+  if (p.client != null && Number.isFinite(p.client)) {
+    sp.set("client", String(p.client));
+  }
   for (const s of p.status ?? []) {
     sp.append("status", String(s));
   }
@@ -467,7 +483,6 @@ async function fetchJobsPaginated(params?: GetJobsParams): Promise<{
 }> {
   const listParams = { page: 1, ...params };
   const sp = jobsListQueryParams(listParams);
-  sp.set("module", "job");
   const { data: body } = await instance.get<unknown>(
     `${jobsListUrl()}?${sp.toString()}`,
   );
@@ -1053,7 +1068,9 @@ export function useJobProductsServices(jobId: string | undefined) {
 /** Paginated jobs list with infinite scroll (filters without `page`). */
 export function useInfiniteJobs(
   params: Omit<GetJobsParams, "page"> | undefined,
+  options?: { enabled?: boolean },
 ) {
+  const enabled = options?.enabled !== false;
   return useInfiniteQuery({
     queryKey: ["jobs", "infinite", params],
     queryFn: ({ pageParam }) =>
@@ -1061,6 +1078,7 @@ export function useInfiniteJobs(
         ...params,
         page: pageParam as number,
       }),
+    enabled: enabled && params != null,
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta;

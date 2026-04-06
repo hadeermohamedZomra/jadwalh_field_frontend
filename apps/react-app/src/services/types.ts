@@ -48,6 +48,8 @@ export interface ServiceRequestApi {
   /** Present on some API versions; list mapper falls back to `request_name`. */
   title?: string;
   request_name?: string;
+  /** Job list rows: display number e.g. `"#555"`. */
+  number?: string | null;
   created_at: string;
   address?: ServiceRequestAddressApi;
   client?: ServiceRequestClientApi;

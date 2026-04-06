@@ -476,6 +476,7 @@ export interface GetServiceRequestsParams {
   search?: string;
   date?: string;
   status?: number[];
+  client?: number;
 }
 
 function numStat(v: unknown): number {
@@ -546,6 +547,9 @@ function serviceRequestsListQueryParams(
   sp.set("page", String(p.page ?? 1));
   if (p.search) sp.set("search", p.search);
   if (p.date) sp.set("date", p.date);
+  if (p.client != null && Number.isFinite(p.client)) {
+    sp.set("client", String(p.client));
+  }
   for (const s of p.status ?? []) {
     sp.append("status", String(s));
   }
@@ -714,7 +718,9 @@ export function useServiceRequests(params?: GetServiceRequestsParams) {
 /** Paginated list with infinite scroll; pass filters without `page` — page comes from the query. */
 export function useInfiniteServiceRequests(
   params: Omit<GetServiceRequestsParams, "page"> | undefined,
+  options?: { enabled?: boolean },
 ) {
+  const enabled = options?.enabled !== false;
   return useInfiniteQuery({
     queryKey: ["service-requests", "infinite", params],
     queryFn: ({ pageParam }) =>
@@ -722,6 +728,7 @@ export function useInfiniteServiceRequests(
         ...params,
         page: pageParam as number,
       }),
+    enabled: enabled && params != null,
     initialPageParam: 1,
     getNextPageParam: (lastPage) => {
       const m = lastPage.meta;

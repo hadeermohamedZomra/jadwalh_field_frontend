@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useIntl } from "react-intl";
+import { useSearchParams } from "react-router-dom";
 import {
   HiOutlineDocumentText,
   HiOutlineEllipsisHorizontal,
@@ -168,7 +169,23 @@ export function JobScheduleTabsCard({
   jobId: string;
 }) {
   const intl = useIntl();
-  const [active, setActive] = useState<JobTabId>("schedule");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const active: JobTabId =
+    tabParam != null && (JOB_TABS as readonly string[]).includes(tabParam)
+      ? (tabParam as JobTabId)
+      : "schedule";
+
+  const setActive = (id: JobTabId) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   return (
     <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm">

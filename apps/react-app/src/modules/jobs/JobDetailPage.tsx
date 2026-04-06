@@ -6,15 +6,6 @@ import {
   HiMiniArrowLeft,
   HiMiniArrowRight,
   HiOutlinePencilSquare,
-  // HiOutlineEllipsisVertical,
-  // HiOutlineXMark,
-  // HiOutlineSquare2Stack,
-  // HiOutlineDocumentPlus,
-  // HiOutlinePencil,
-  // HiOutlineAtSymbol,
-  // HiOutlineArrowDownTray,
-  // HiOutlinePrinter,
-  // HiOutlineChevronDown,
 } from "react-icons/hi2";
 import { SyncfusionButton } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";

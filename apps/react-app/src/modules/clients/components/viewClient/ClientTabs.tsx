@@ -1,42 +1,92 @@
+import { useMemo } from "react";
 import { useIntl } from "react-intl";
+import { useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { PropertiesTabContent } from "../viewProperty/PropertiesTabContent";
+import { ViewRequestsList } from "../viewRequest/ViewRequestsList";
+import { ViewJobsList } from "../viewJob/ViewJobsList";
 import { useHasPermission } from "@/hooks/usePermission";
+
+type ClientTabId =
+  | "schedule"
+  | "requests"
+  | "quotes"
+  | "jobs"
+  | "invoices"
+  | "properties";
+
+const BASE_TAB_IDS: ClientTabId[] = [
+  "schedule",
+  "requests",
+  "quotes",
+  "jobs",
+  "invoices",
+];
 
 export function ClientTabs() {
   const intl = useIntl();
+  const [searchParams, setSearchParams] = useSearchParams();
   const hasAddressesIndex = useHasPermission("clients.addresses.index");
 
-  const tabs: TabItem[] = [
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.schedule" }),
-      content: <>schedule</>,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.requests" }),
-      content: <>requests</>,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.quotes" }),
-      content: <>quotes</>,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.jobs" }),
-      content: <>jobs</>,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.invoices" }),
-      content: <>invoices</>,
-    },
-    ...(hasAddressesIndex
-      ? [
-          {
-            label: intl.formatMessage({ id: "client.details.tabs.properties" }),
-            content: <PropertiesTabContent />,
-          },
-        ]
-      : []),
-  ];
+  const tabIds = useMemo((): ClientTabId[] => {
+    return hasAddressesIndex
+      ? [...BASE_TAB_IDS, "properties"]
+      : [...BASE_TAB_IDS];
+  }, [hasAddressesIndex]);
 
-  return <Tabs tabs={tabs} />;
+  const tabParam = searchParams.get("tab");
+  const activeIndex = useMemo(() => {
+    if (tabParam && tabIds.includes(tabParam as ClientTabId)) {
+      return tabIds.indexOf(tabParam as ClientTabId);
+    }
+    return 0;
+  }, [tabParam, tabIds]);
+
+  const tabs: TabItem[] = useMemo(() => {
+    const label = (id: ClientTabId) =>
+      intl.formatMessage({ id: `client.details.tabs.${id}` });
+
+    function tabItemFor(id: ClientTabId): TabItem {
+      switch (id) {
+        case "schedule":
+          return { label: label("schedule"), content: <>schedule</> };
+        case "requests":
+          return { label: label("requests"), content: <ViewRequestsList /> };
+        case "quotes":
+          return { label: label("quotes"), content: <>quotes</> };
+        case "jobs":
+          return { label: label("jobs"), content: <ViewJobsList /> };
+        case "invoices":
+          return { label: label("invoices"), content: <>invoices</> };
+        case "properties":
+          return {
+            label: label("properties"),
+            content: <PropertiesTabContent />,
+          };
+      }
+    }
+
+    return tabIds.map(tabItemFor);
+  }, [intl, tabIds]);
+
+  const onTabChange = (index: number) => {
+    const id = tabIds[index];
+    if (id == null) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  return (
+    <Tabs
+      tabs={tabs}
+      activeTab={activeIndex}
+      onTabChange={onTabChange}
+    />
+  );
 }
