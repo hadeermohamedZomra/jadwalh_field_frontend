@@ -1,4 +1,3 @@
-import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import { DropdownMenu } from "@jadwalh-field/ui";
@@ -18,7 +17,8 @@ const AVATAR_COLORS = [
 function avatarColor(name: string | undefined): string {
   const s = name ?? "";
   let hash = 0;
-  for (let i = 0; i < s.length; i++) hash = s.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < s.length; i++)
+    hash = s.charCodeAt(i) + ((hash << 5) - hash);
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
@@ -45,7 +45,6 @@ interface RequestClientCardProps {
 }
 
 export function RequestClientCard({ object = {} }: RequestClientCardProps) {
-  const navigate = useNavigate();
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const bg = avatarColor(object.clientName);
@@ -53,66 +52,66 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
   const clientImageUrl = object.clientImageUrl;
 
   return (
-      <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
-          {/* Avatar */}
-          {clientImageUrl ? (
-              <img
-                  src={clientImageUrl}
-                  alt={object.clientName ?? ""}
-                  className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#E5E7EB]"
-              />
-          ) : (
-              <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
-                  style={{ backgroundColor: bg }}
-              >
-                  {abbr || "—"}
-              </div>
-          )}
+    <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
+      {/* Avatar */}
+      {clientImageUrl ? (
+        <img
+          src={clientImageUrl}
+          alt={object.clientName ?? ""}
+          className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#E5E7EB]"
+        />
+      ) : (
+        <div
+          className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
+          style={{ backgroundColor: bg }}
+        >
+          {abbr || "—"}
+        </div>
+      )}
 
-          {/* Info */}
-          <div className="flex-1 min-w-0">
-              <p className=" font-semibold text-foreground truncate h-6">
-                  {object.clientName?.trim() || "—"}
-              </p>
-              {object.location && (
-                  <p className="text-sm text-[#6B7280] truncate mt-0.5">
-                      {object.location}
-                  </p>
-              )}
-          </div>
-
-          {/* More options */}
-          <DropdownMenu
-              isRTL={isRTL}
-              width={180}
-              trigger={
-                  <button
-                      type="button"
-                      className="w-[35px] h-[34px] flex items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
-                      aria-label="More options"
-                  >
-                      <HiOutlineEllipsisHorizontal className="w-5 h-5" />
-                  </button>
-              }
-          >
-              {(close) => (
-                  <button
-                      type="button"
-                      onClick={() => {
-                          if (object.clientId) {
-                            navigate(`/clients/${object.clientId}`);
-                          }
-                          close();
-                      }}
-                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                  >
-                      {intl.formatMessage({
-                          id: "requests.details.viewClientProfile",
-                      })}
-                  </button>
-              )}
-          </DropdownMenu>
+      {/* Info */}
+      <div className="flex-1 min-w-0">
+        <p className=" font-semibold text-foreground truncate h-6">
+          {object.clientName?.trim() || "—"}
+        </p>
+        {object.location && (
+          <p className="text-sm font-medium text-[#111827] truncate mt-0.5">
+            {object.location}
+          </p>
+        )}
       </div>
+
+      {/* More options */}
+      <DropdownMenu
+        isRTL={isRTL}
+        width={180}
+        trigger={
+          <button
+            type="button"
+            className="w-[35px] h-[34px] flex items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-gray-50 transition-colors cursor-pointer shrink-0"
+            aria-label="More options"
+          >
+            <HiOutlineEllipsisHorizontal className="w-5 h-5" />
+          </button>
+        }
+      >
+        {(close) => (
+          <button
+            type="button"
+            onClick={() => {
+              if (object.clientId) {
+                window.open(`/clients/${object.clientId}`, "_blank");
+              }
+              close();
+            }}
+            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+          >
+            {intl.formatMessage({
+              id: "requests.details.viewClientProfile",
+            })}
+          </button>
+        )}
+      </DropdownMenu>
+    </div>
   );
 }

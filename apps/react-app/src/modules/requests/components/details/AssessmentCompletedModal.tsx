@@ -3,9 +3,7 @@ import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import {
   HiOutlineArchiveBox,
-  HiOutlineBriefcase,
   HiOutlineClipboardDocumentCheck,
-  HiOutlineDocumentText,
   HiXMark,
 } from "react-icons/hi2";
 
@@ -23,8 +21,6 @@ export function AssessmentCompletedModal({
   onClose,
   onArchive,
   onLeaveAsCompleted,
-  onConvertToJob,
-  onConvertToQuote,
 }: AssessmentCompletedModalProps) {
   const intl = useIntl();
 

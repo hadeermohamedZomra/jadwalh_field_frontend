@@ -615,7 +615,7 @@ export function AddRequestForm() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
-  const handleBack = () => navigate("/requests");
+  const handleBack = () => isEditMode && requestId ? navigate(`/requests/${requestId}`) : navigate("/requests");
 
   const handleSaveClick = (e: unknown) =>
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
