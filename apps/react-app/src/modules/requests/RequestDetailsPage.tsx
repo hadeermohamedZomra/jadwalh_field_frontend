@@ -96,7 +96,7 @@ export function RequestDetailsPage() {
       behavior: "smooth",
     });
     setTimeout(() => {
-      navigate(-1);
+      navigate("/requests");
     }, 100);
   };
 

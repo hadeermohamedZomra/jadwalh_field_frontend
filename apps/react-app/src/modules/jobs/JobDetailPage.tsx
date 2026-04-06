@@ -44,7 +44,13 @@ export function JobDetailPage() {
   const job = jobBundle?.job;
 
   const handleBack = useCallback(() => {
-    navigate("/jobs");
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+    setTimeout(() => {
+      navigate("/jobs");
+    }, 100);
   }, [navigate]);
 
 
@@ -86,7 +92,7 @@ export function JobDetailPage() {
         {/* Page header */}
         <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
           <div
-            className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
+            className={`flex flex-col md:flex-row  items-start md:items-center gap-4 md:gap-0 justify-between py-[15px] ${containerWidth} mx-auto`}
           >
             <div className="flex items-center gap-2 text-foreground bg-transparent border-none p-0 min-w-0">
               {isRTL ? (
