@@ -1,5 +1,7 @@
-import { useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
 import type { IntlShape } from "react-intl";
 import {
   HiOutlineEllipsisHorizontal,
@@ -17,7 +19,7 @@ import {
   useUpdateProductService,
   useGetProductsAndServices,
   useDeleteProductService,
-  useShowProductsAndService,
+  globalService,
 } from "@/services/global-service";
 import {
   AddServiceProductModal,
@@ -27,7 +29,7 @@ import type {
   AddServiceProductSavePayload,
   productServiceFormData,
 } from "@/modules/requests/components/types";
-import { jobLineToModalInitial } from "./jobLineToModalInitial";
+import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
 
 function formatMoneyAmount(intl: IntlShape, value: number) {
@@ -261,6 +263,7 @@ export function JobProductAndServiceTab({
   moduleType: "client" | "service_request" | "job";
 }) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const [isAddProductServiceModalOpen, setIsAddProductServiceModalOpen] =
     useState(false);
   const [productModalInitial, setProductModalInitial] =
@@ -270,9 +273,6 @@ export function JobProductAndServiceTab({
   const [deletedProductServiceId, setDeletedProductServiceId] = useState<
     number | null
   >(null);
-  const [editedProductServiceId, setEditedProductServiceId] = useState<
-    number | null
-  >(null);
 
   const {
     data: lines,
@@ -280,18 +280,6 @@ export function JobProductAndServiceTab({
     isError,
     isLoading,
   } = useGetProductsAndServices(moduleType, jobId);
-
-  const { data: productService } = useShowProductsAndService(
-    editedProductServiceId ?? 0,
-    moduleType,
-    jobId,
-  );
-
-  useEffect(() => {
-    if (editedProductServiceId && productService) {
-      setProductModalInitial(jobLineToModalInitial(productService));
-    }
-  }, [editedProductServiceId, productService]);
 
   const createProductServiceMutation = useCreateProductService(() => {
     setIsAddProductServiceModalOpen(false);
@@ -311,6 +299,31 @@ export function JobProductAndServiceTab({
     setIsDeleteConfirmationModalOpen(false);
     setDeletedProductServiceId(null);
   };
+
+  const openEditLineFromShowEndpoint = useCallback(
+    async (line: JobProductLineItem) => {
+      try {
+        const row = await queryClient.fetchQuery({
+          queryKey: [
+            "productAndService",
+            "view",
+            moduleType,
+            jobId,
+            line.id,
+          ],
+          queryFn: () =>
+            globalService.showProductsAndService(line.id, moduleType, jobId),
+        });
+        setProductModalInitial(productServiceShowToModalInitial(row));
+        setIsAddProductServiceModalOpen(true);
+      } catch {
+        toast.error(
+          intl.formatMessage({ id: "jobs.detail.productsServicesError" }),
+        );
+      }
+    },
+    [queryClient, moduleType, jobId, intl],
+  );
 
   const appendProductServiceImageFields = (
     formData: FormData,
@@ -399,8 +412,7 @@ export function JobProductAndServiceTab({
         <JobProductServiceList
           lines={lines ?? []}
           onEditLine={(line) => {
-            setEditedProductServiceId(line.id);
-            setIsAddProductServiceModalOpen(true);
+            void openEditLineFromShowEndpoint(line);
           }}
           onDeleteLine={(id) => {
             setDeletedProductServiceId(id);

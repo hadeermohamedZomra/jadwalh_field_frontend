@@ -9,7 +9,11 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 import { toast } from "react-toastify";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { useIntl } from "react-intl";
-import type { productServiceFormData } from "@/modules/requests/components/types";
+import type {
+  productServiceFormData,
+  ProductAttachment,
+} from "@/modules/requests/components/types";
+import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import type {
   JobProductLineAttachment,
   JobProductLineItem,
@@ -69,6 +73,108 @@ function extractLineItemsDataArray(body: unknown): Record<string, unknown>[] {
   return [];
 }
 
+/** Prefer `{ data: line }` when present; otherwise treat body as the line object. */
+function unwrapLineItemShowBody(body: unknown): Record<string, unknown> {
+  if (body == null || typeof body !== "object" || Array.isArray(body)) {
+    return {};
+  }
+  const o = body as Record<string, unknown>;
+  const inner = o.data;
+  if (
+    inner != null &&
+    typeof inner === "object" &&
+    !Array.isArray(inner)
+  ) {
+    return inner as Record<string, unknown>;
+  }
+  return o;
+}
+
+/** First image from line-item `attachments[]` or legacy `image` object. */
+function lineShowImageFromPayload(o: Record<string, unknown>): ProductAttachment | undefined {
+  const single = o.image;
+  if (single && typeof single === "object" && !Array.isArray(single)) {
+    const im = single as Record<string, unknown>;
+    const url = String(im.url ?? "").trim();
+    if (url)
+      return { url, name: String(im.name ?? ""), file: im.file as File | undefined };
+  }
+  const list = o.attachments;
+  if (!Array.isArray(list) || list.length === 0) return undefined;
+  const first = list[0];
+  if (!first || typeof first !== "object") return undefined;
+  const a = first as Record<string, unknown>;
+  const url = String(a.url ?? "").trim();
+  if (!url) return undefined;
+  return {
+    url,
+    name: String(a.name ?? ""),
+    file: a.file instanceof File ? a.file : undefined,
+  };
+}
+
+/**
+ * Map line-item GET-by-id JSON into `productServiceFormData`.
+ * Backend uses `name`, `unit_price`, `attachments`; our forms use `title`, `unit_Price`, `image`.
+ */
+function normalizeLineItemShowPayload(
+  raw: unknown,
+  module: "client" | "service_request" | "job",
+  moduleId: string,
+): productServiceFormData {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
+  const catalogId =
+    pickNum(o.product_id, 0) || pickNum(o.product_and_service_id, 0);
+
+  const titleRaw = o.title ?? o.name;
+  const title =
+    typeof titleRaw === "string" ? titleRaw : String(titleRaw ?? "");
+
+  const description =
+    typeof o.description === "string" ? o.description : String(o.description ?? "");
+
+  const quantity = pickNum(o.quantity, 0);
+  const unit_Price = coalesceUnitPriceFromApi(
+    o.unit_Price ?? o.unit_price ?? o.unitPrice,
+  );
+
+  const unitCostSrc = o.unit_cost ?? o.unitCost;
+  const unit_cost =
+    unitCostSrc != null && unitCostSrc !== ""
+      ? pickNum(unitCostSrc, 0)
+      : undefined;
+
+  const markupSrc = o.markup ?? o.mark_up;
+  const markup =
+    markupSrc != null && markupSrc !== "" ? pickNum(markupSrc, 0) : undefined;
+
+  const image = lineShowImageFromPayload(o);
+
+  const mod = o.module;
+  const mid = o.module_id;
+  return {
+    title,
+    description,
+    quantity,
+    unit_Price,
+    unit_cost,
+    markup,
+    image,
+    module:
+      mod === "client" || mod === "service_request" || mod === "job"
+        ? mod
+        : module,
+    module_id: typeof mid === "string" && mid ? mid : moduleId,
+    remove_image:
+      typeof o.remove_image === "boolean" ? o.remove_image : undefined,
+    product_id: catalogId,
+    product_and_service_id: pickNum(o.product_and_service_id, 0) || undefined,
+  };
+}
+
 function getAuthApiBase(): string {
   const base = import.meta.env.VITE_API_URL ?? "";
   return base.replace(/\/$/, "");
@@ -121,8 +227,9 @@ export const globalService = {
     moduleId: string,
   ) => {
     const url = `${productsAndServicesUrl()}/${id}?module=${module}&module_id=${moduleId}`;
-    const { data } = await instance.get<{ data: productServiceFormData }>(url);
-    return data.data;
+    const { data } = await instance.get<unknown>(url);
+    const inner = unwrapLineItemShowBody(data);
+    return normalizeLineItemShowPayload(inner, module, moduleId);
   },
 
   async deleteProductService(id: number): Promise<unknown> {

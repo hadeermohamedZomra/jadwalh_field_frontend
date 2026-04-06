@@ -291,7 +291,10 @@ export function AddServiceProductModal({
         initialData.markupPercent != null &&
         Number.isFinite(initialData.markupPercent);
       reset({
-        title: initialData.title,
+        title:
+          initialData.productId != null
+            ? String(initialData.productId)
+            : "",
         description: initialData.description,
         qty: initialData.qty,
         unitPrice: price,
@@ -336,14 +339,20 @@ export function AddServiceProductModal({
   useEffect(() => {
     if (!isOpen || !initialData || catalogList.length === 0) return;
     if (initialData.productId != null) {
-      setSelectedNameValue(String(initialData.productId));
+      const idStr = String(initialData.productId);
+      setSelectedNameValue(idStr);
+      setValue("title", idStr);
       return;
     }
     if (initialData.title?.trim()) {
       const match = catalogList.find((p) => p.name === initialData.title);
-      if (match) setSelectedNameValue(String(match.id));
+      if (match) {
+        const idStr = String(match.id);
+        setSelectedNameValue(idStr);
+        setValue("title", idStr);
+      }
     }
-  }, [isOpen, initialData, catalogList]);
+  }, [isOpen, initialData, catalogList, setValue]);
 
   /** Edit mode: no saved attachments → show catalog product image in FileUpload once when list loads. */
   useEffect(() => {
@@ -467,9 +476,30 @@ export function AddServiceProductModal({
           file: f.file,
         }))
         .filter((a) => a.url.length > 0);
+
+    const catalogItem = catalogList.find((p) => String(p.id) === selectedNameValue);
+    let titleForPayload =
+      catalogItem?.name?.trim() ?? "";
+    if (
+      !titleForPayload &&
+      initialData &&
+      String(initialData.productId ?? "") === selectedNameValue
+    ) {
+      titleForPayload = initialData.title?.trim() ?? "";
+    }
+    if (!titleForPayload.trim()) {
+      setError("title", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.selectFromCatalog",
+        }),
+      });
+      return;
+    }
+
     const payload: AddServiceProductSavePayload = {
       productId,
-      title: data.title,
+      title: titleForPayload,
       description: data.description,
       qty: Number(data.qty) || 0,
       unitPrice: Number(data.unitPrice) || 0,
@@ -588,12 +618,23 @@ export function AddServiceProductModal({
                     clearErrors("attachments");
                     return;
                   }
-                  const idStr = String(v);
+                  // ComboBox sometimes emits `text` (name) as `value` after bind/filter; always resolve to catalog id.
+                  const item =
+                    catalogList.find((p) => String(p.id) === String(v)) ??
+                    catalogList.find((p) => p.name === String(v));
+                  if (!item) {
+                    setSelectedNameValue("");
+                    field.onChange("");
+                    setProductFiles([]);
+                    clearErrors("attachments");
+                    return;
+                  }
+                  const idStr = String(item.id);
                   setSelectedNameValue(idStr);
-                  const item = catalogList.find((p) => String(p.id) === idStr);
-                  if (item) {
+                  field.onChange(idStr);
+                  // Programmatic value sync must not overwrite line-item fields from edit `initialData`.
+                  if (e.isInteracted) {
                     applyCatalogItemToForm(item);
-                    field.onChange(item.name);
                     const uploaded = catalogImageToUploadedFile(item);
                     setProductFiles(uploaded ? [uploaded] : []);
                     clearErrors("attachments");

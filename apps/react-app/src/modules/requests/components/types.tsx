@@ -101,7 +101,9 @@ export interface RequestNoteImage {
     module: "client" | "service_request" | "job";
     module_id: string;
     remove_image?: boolean;
+    /** Catalog id (products-and-services). Show API may send `product_and_service_id` instead. */
     product_id: number;
+    product_and_service_id?: number;
   }
   
   export interface ProductServiceFormValues {

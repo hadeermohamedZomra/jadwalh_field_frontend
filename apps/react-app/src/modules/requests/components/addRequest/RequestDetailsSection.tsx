@@ -83,7 +83,7 @@ export function RequestDetailsSection({
               name="title"
               control={control}
               rules={{
-                required: formatMessage({ id: "addRequest.validation.titleRequired" }),
+                required: false,
                 maxLength: {
                   value: 100,
                   message: formatMessage({ id: "addRequest.validation.titleMaxLength" }),
