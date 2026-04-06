@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback, useId } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -154,6 +154,8 @@ export function AddServiceProductModal({
   onClearBackendError,
 }: AddServiceProductModalProps) {
   const { formatMessage } = useIntl();
+  const descriptionFieldId = useId();
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
   /** True when the line was opened with a saved request image (URL-only rows), for `remove_image` on clear. */
@@ -164,6 +166,16 @@ export function AddServiceProductModal({
   const modalSessionIdRef = useRef(0);
   const wasModalOpenRef = useRef(false);
   const lastHydrationCompositeKeyRef = useRef<string | null>(null);
+  /**
+   * Catalog id for which the form was hydrated (edit) or last fully applied from the picker.
+   * When the combo fires `change` again for the same id (re-sync / re-select), skip
+   * `applyCatalogItemToForm` so user-edited description/qty/price stay intact.
+   */
+  const lineHydratedCatalogIdRef = useRef<string | null>(null);
+  /** True while completing a successful save — ignores combo teardown `change` events that clear RHF `title` and flash validation. */
+  const modalClosingRef = useRef(false);
+  /** Latest catalog row id selected in the combo (for Save pointerdown before RHF `title` catches up). */
+  const selectedNameValueRef = useRef("");
 
   const {
     data: catalogList = [],
@@ -178,6 +190,7 @@ export function AddServiceProductModal({
     control,
     handleSubmit,
     watch,
+    getValues,
     setValue,
     setError,
     clearErrors,
@@ -188,6 +201,59 @@ export function AddServiceProductModal({
     defaultValues: DEFAULT_VALUES,
     reValidateMode: "onChange",
   });
+
+  /** Syncfusion dialog Save can close the modal before RHF submit reads state — snapshot on pointer down (capture). */
+  const saveClickFormSnapshotRef = useRef<ProductServiceFormValues | null>(
+    null,
+  );
+  const getValuesRef = useRef(getValues);
+  getValuesRef.current = getValues;
+  const setValueRef = useRef(setValue);
+  setValueRef.current = setValue;
+  const catalogListRef = useRef(catalogList);
+  catalogListRef.current = catalogList;
+
+  /** Run before RHF validation/submit: keep `title` in sync with selected catalog id, snapshot description from DOM. */
+  const prepareSaveSnapshotFromDom = useCallback(() => {
+    const sel = selectedNameValueRef.current.trim();
+    const item =
+      catalogListRef.current.find((p) => String(p.id) === sel) ??
+      catalogListRef.current.find(
+        (p) => Number.isFinite(Number(p.id)) && Number(p.id) === Number(sel),
+      );
+    if (item) {
+      setValueRef.current("title", item.name, { shouldValidate: false });
+    }
+    const base = getValuesRef.current();
+    const ta = descriptionTextareaRef.current;
+    saveClickFormSnapshotRef.current = ta
+      ? { ...base, description: ta.value }
+      : base;
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let detached: (() => void) | undefined;
+    const t = window.setTimeout(() => {
+      const dlg = document.querySelector(".e-dialog.add-service-product-modal");
+      if (!dlg) return;
+      const footer =
+        dlg.querySelector(".e-dlg-footer-content") ??
+        dlg.querySelector(".e-footer-content");
+      const saveBtn =
+        (footer?.querySelector("button.e-primary") as HTMLElement | null) ??
+        (footer?.querySelector(".e-btn.e-primary") as HTMLElement | null);
+      if (!saveBtn) return;
+      const onPointerDownCapture = () => prepareSaveSnapshotFromDom();
+      saveBtn.addEventListener("pointerdown", onPointerDownCapture, true);
+      detached = () =>
+        saveBtn.removeEventListener("pointerdown", onPointerDownCapture, true);
+    }, 100);
+    return () => {
+      window.clearTimeout(t);
+      detached?.();
+    };
+  }, [isOpen, isCatalogLoading, prepareSaveSnapshotFromDom]);
 
   const comboRows = useMemo(
     () =>
@@ -221,6 +287,7 @@ export function AddServiceProductModal({
   );
 
   const [selectedNameValue, setSelectedNameValue] = useState("");
+  selectedNameValueRef.current = selectedNameValue;
 
   const applyCatalogItemToForm = useCallback(
     (item: (typeof catalogList)[0]) => {
@@ -300,13 +367,17 @@ export function AddServiceProductModal({
 
   useEffect(() => {
     if (!isOpen) {
+      /**
+       * Do not `reset()` or clear combo/files here. Closing the Syncfusion dialog can run in the same
+       * gesture as Save; clearing state in this effect races `handleSubmit` and re-triggers validation
+       * on empty fields. Reset only when the modal opens (`isOpen` true) below.
+       */
       wasModalOpenRef.current = false;
       lastHydrationCompositeKeyRef.current = null;
       catalogAttachmentHydratedRef.current = false;
-      hadInitialImage.current = false;
-      reset(DEFAULT_VALUES);
-      setProductFiles([]);
-      setSelectedNameValue("");
+      lineHydratedCatalogIdRef.current = null;
+      modalClosingRef.current = false;
+      saveClickFormSnapshotRef.current = null;
       return;
     }
 
@@ -323,6 +394,7 @@ export function AddServiceProductModal({
     lastHydrationCompositeKeyRef.current = compositeKey;
 
     if (initialData) {
+      modalClosingRef.current = false;
       const price = initialData.unitPrice;
       const atts = initialData.attachments ?? [];
       hadInitialImage.current = atts.length > 0;
@@ -332,10 +404,7 @@ export function AddServiceProductModal({
         initialData.markupPercent != null &&
         Number.isFinite(initialData.markupPercent);
       reset({
-        title:
-          initialData.productId != null
-            ? String(initialData.productId)
-            : "",
+        title: initialData.title ?? "",
         description: initialData.description,
         qty: initialData.qty,
         unitPrice: price,
@@ -356,20 +425,28 @@ export function AddServiceProductModal({
             : undefined,
         attachments: "",
       });
-      setSelectedNameValue(
-        initialData.productId != null ? String(initialData.productId) : "",
-      );
+      const pid =
+        initialData.productId != null ? String(initialData.productId) : "";
+      setSelectedNameValue(pid);
+      lineHydratedCatalogIdRef.current = pid || null;
       setProductFiles(
         atts.map((a, i) => ({
           id: `existing-${i}`,
           url: a.url,
           name: a.name,
-          size: 0,
+          size:
+            typeof a.size === "number" || typeof a.size === "string"
+              ? a.size
+              : a.file instanceof File
+                ? a.file.size
+                : 0,
           file: a.file,
         })),
       );
     } else {
+      modalClosingRef.current = false;
       hadInitialImage.current = false;
+      lineHydratedCatalogIdRef.current = null;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
@@ -380,9 +457,11 @@ export function AddServiceProductModal({
   useEffect(() => {
     if (!isOpen || !initialData || catalogList.length === 0) return;
     if (initialData.productId != null) {
-      const idStr = String(initialData.productId);
-      setSelectedNameValue(idStr);
-      setValue("title", idStr);
+      const pid = String(initialData.productId);
+      setSelectedNameValue(pid);
+      lineHydratedCatalogIdRef.current = pid;
+      const row = catalogList.find((p) => String(p.id) === pid);
+      if (row) setValue("title", row.name);
       return;
     }
     if (initialData.title?.trim()) {
@@ -390,7 +469,8 @@ export function AddServiceProductModal({
       if (match) {
         const idStr = String(match.id);
         setSelectedNameValue(idStr);
-        setValue("title", idStr);
+        lineHydratedCatalogIdRef.current = idStr;
+        setValue("title", match.name);
       }
     }
   }, [isOpen, initialData, catalogList, setValue]);
@@ -459,7 +539,13 @@ export function AddServiceProductModal({
     });
   }, [isOpen, backendError, onClearBackendError, setError]);
 
-  const handleSave = (data: ProductServiceFormValues) => {
+  const handleSave = (submitted: ProductServiceFormValues) => {
+    const snap = saveClickFormSnapshotRef.current;
+    saveClickFormSnapshotRef.current = null;
+    const base = snap ?? submitted;
+    const ta = descriptionTextareaRef.current;
+    const data = ta ? { ...base, description: ta.value } : base;
+
     const productId = Number.parseInt(selectedNameValue, 10);
     if (!Number.isFinite(productId) || productId <= 0) {
       setError("title", {
@@ -514,21 +600,31 @@ export function AddServiceProductModal({
         .map((f) => ({
           url: f.url,
           name: f.name || (f.file?.name ?? "file"),
+          size:
+            f.file instanceof File
+              ? f.file.size
+              : typeof f.size === "number" || typeof f.size === "string"
+                ? f.size
+                : undefined,
           file: f.file,
         }))
         .filter((a) => a.url.length > 0);
-
-    const catalogItem = catalogList.find((p) => String(p.id) === selectedNameValue);
-    let titleForPayload =
-      catalogItem?.name?.trim() ?? "";
+    const catalogRow =
+      catalogList.find((p) => String(p.id) === String(selectedNameValue)) ??
+      catalogList.find(
+        (p) =>
+          Number.isFinite(Number(p.id)) &&
+          Number(p.id) === Number(selectedNameValue),
+      );
+    let resolvedTitle = data.title?.trim() || catalogRow?.name?.trim() || "";
     if (
-      !titleForPayload &&
+      !resolvedTitle &&
       initialData &&
       String(initialData.productId ?? "") === selectedNameValue
     ) {
-      titleForPayload = initialData.title?.trim() ?? "";
+      resolvedTitle = initialData.title?.trim() ?? "";
     }
-    if (!titleForPayload.trim()) {
+    if (!resolvedTitle.trim()) {
       setError("title", {
         type: "validate",
         message: formatMessage({
@@ -538,9 +634,12 @@ export function AddServiceProductModal({
       return;
     }
 
+    modalClosingRef.current = true;
+    clearErrors("title");
+
     const payload: AddServiceProductSavePayload = {
       productId,
-      title: titleForPayload,
+      title: resolvedTitle,
       description: data.description,
       qty: Number(data.qty) || 0,
       unitPrice: Number(data.unitPrice) || 0,
@@ -579,7 +678,10 @@ export function AddServiceProductModal({
           },
         },
         {
-          click: () => handleSubmit(handleSave)(),
+          click: () => {
+            prepareSaveSnapshotFromDom();
+            void handleSubmit(handleSave)();
+          },
           buttonModel: {
             isPrimary: true,
             content: formatMessage({ id: "addRequest.addServiceProduct.save" }),
@@ -613,9 +715,34 @@ export function AddServiceProductModal({
             name="title"
             control={control}
             rules={{
-              required: formatMessage({
-                id: "addRequest.validation.lineItemNameRequired",
-              }),
+              /**
+               * Validate catalog selection by id, not the `title` string alone — RHF `title` can lag
+               * the combo or clear on dialog teardown; `required` on name caused false errors on Save.
+               */
+              validate: () => {
+                if (modalClosingRef.current) return true;
+                const sel = selectedNameValueRef.current.trim();
+                const pid = Number.parseInt(sel, 10);
+                if (!Number.isFinite(pid) || pid <= 0) {
+                  return formatMessage({
+                    id: "addRequest.addServiceProduct.selectFromCatalog",
+                  });
+                }
+                const list = catalogListRef.current;
+                const row =
+                  list.find((p) => String(p.id) === sel) ??
+                  list.find(
+                    (p) =>
+                      Number.isFinite(Number(p.id)) &&
+                      Number(p.id) === pid,
+                  );
+                if (!row) {
+                  return formatMessage({
+                    id: "addRequest.addServiceProduct.selectFromCatalog",
+                  });
+                }
+                return true;
+              },
             }}
             render={({ field }) => (
               <SyncfusionComboBox
@@ -651,9 +778,11 @@ export function AddServiceProductModal({
                   </div>
                 )}
                 change={(e: ChangeEventArgs) => {
+                  if (modalClosingRef.current) return;
                   const v = e.value;
                   if (v == null || v === "") {
                     setSelectedNameValue("");
+                    lineHydratedCatalogIdRef.current = null;
                     field.onChange("");
                     setProductFiles([]);
                     clearErrors("attachments");
@@ -662,24 +791,39 @@ export function AddServiceProductModal({
                   // ComboBox sometimes emits `text` (name) as `value` after bind/filter; always resolve to catalog id.
                   const item =
                     catalogList.find((p) => String(p.id) === String(v)) ??
+                    catalogList.find(
+                      (p) =>
+                        Number.isFinite(Number(p.id)) &&
+                        Number(p.id) === Number(v),
+                    ) ??
                     catalogList.find((p) => p.name === String(v));
                   if (!item) {
                     setSelectedNameValue("");
+                    lineHydratedCatalogIdRef.current = null;
                     field.onChange("");
                     setProductFiles([]);
                     clearErrors("attachments");
                     return;
                   }
-                  const idStr = String(item.id);
-                  setSelectedNameValue(idStr);
-                  field.onChange(idStr);
-                  // Programmatic value sync must not overwrite line-item fields from edit `initialData`.
-                  if (e.isInteracted) {
-                    applyCatalogItemToForm(item);
-                    const uploaded = catalogImageToUploadedFile(item);
-                    setProductFiles(uploaded ? [uploaded] : []);
-                    clearErrors("attachments");
+                  const resolvedId = String(item.id);
+                  setSelectedNameValue(resolvedId);
+                  field.onChange(item.name);
+
+                  if (lineHydratedCatalogIdRef.current === resolvedId) {
+                    return;
                   }
+
+                  // Programmatic value sync must not overwrite line-item fields from edit `initialData`.
+                  if (!e.isInteracted) {
+                    lineHydratedCatalogIdRef.current = resolvedId;
+                    return;
+                  }
+
+                  lineHydratedCatalogIdRef.current = resolvedId;
+                  applyCatalogItemToForm(item);
+                  const uploaded = catalogImageToUploadedFile(item);
+                  setProductFiles(uploaded ? [uploaded] : []);
+                  clearErrors("attachments");
                 }}
               />
             )}
@@ -694,32 +838,40 @@ export function AddServiceProductModal({
         </div>
 
         <div>
-          <FormLabel htmlFor="add-service-details">
+          <FormLabel htmlFor={descriptionFieldId}>
             {formatMessage({ id: "addRequest.addServiceProduct.description" })}
           </FormLabel>
           <Controller
             name="description"
             control={control}
-            render={({ field }) => (
-              <div
-                className={`overflow-hidden rounded-lg border bg-[#F9FAFB] shadow-sm ${
-                  errors.description
-                    ? "border-red-400 focus-within:border-red-500"
-                    : "border-[#D1D5DB] focus-within:border-[#060606]"
-                }`}
-              >
-                <textarea
-                  id="add-service-details"
-                  {...field}
-                  value={field.value ?? ""}
-                  onChange={(e) => field.onChange(e.target.value)}
-                  rows={3}
-                  maxLength={500}
-                  aria-invalid={!!errors.description}
-                  className="h-[80px] min-h-[80px] max-h-[80px] w-full shrink-0 resize-none overflow-y-auto [field-sizing:fixed] border-0 bg-transparent px-3 py-3 text-sm text-(--color-text-primary) outline-none focus:ring-0"
-                />
-              </div>
-            )}
+            render={({ field }) => {
+              const { ref: fieldRef, onChange, onBlur, name, value } = field;
+              return (
+                <div
+                  className={`overflow-hidden rounded-lg border bg-[#F9FAFB] shadow-sm ${
+                    errors.description
+                      ? "border-red-400 focus-within:border-red-500"
+                      : "border-[#D1D5DB] focus-within:border-[#060606]"
+                  }`}
+                >
+                  <textarea
+                    id={descriptionFieldId}
+                    name={name}
+                    ref={(node) => {
+                      descriptionTextareaRef.current = node;
+                      fieldRef(node);
+                    }}
+                    onBlur={onBlur}
+                    value={value ?? ""}
+                    onChange={(e) => onChange(e.target.value)}
+                    rows={3}
+                    maxLength={500}
+                    aria-invalid={!!errors.description}
+                    className="h-[80px] min-h-[80px] max-h-[80px] w-full shrink-0 resize-none overflow-y-auto [field-sizing:fixed] border-0 bg-transparent px-3 py-3 text-sm text-(--color-text-primary) outline-none focus:ring-0"
+                  />
+                </div>
+              );
+            }}
           />
           <ErrorMessage
             errors={errors}
@@ -871,7 +1023,7 @@ export function AddServiceProductModal({
                     : "border-[#D1D5DB]"
                 }`}
               >
-                {Number.isNaN(total) ? "—" : total.toFixed(2)}
+                {Number.isNaN(total) ? "\u2014" : total.toFixed(2)}
               </div>
             </div>
           </div>

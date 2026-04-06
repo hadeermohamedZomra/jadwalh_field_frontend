@@ -1260,6 +1260,8 @@ export function AddRequestForm() {
                 description: payload.description,
                 qty: payload.qty,
                 unitPrice: payload.unitPrice,
+                unitCost: payload.unitCost,
+                markupPercent: payload.markupPercent,
                 attachments,
                 removeProductImage,
               }
@@ -1275,6 +1277,8 @@ export function AddRequestForm() {
         description: payload.description,
         qty: payload.qty,
         unitPrice: payload.unitPrice,
+        unitCost: payload.unitCost,
+        markupPercent: payload.markupPercent,
         attachments,
         removeProductImage,
       };
@@ -1491,6 +1495,8 @@ export function AddRequestForm() {
                 description: editingServiceItem.description,
                 qty: editingServiceItem.qty,
                 unitPrice: editingServiceItem.unitPrice,
+                unitCost: editingServiceItem.unitCost,
+                markupPercent: editingServiceItem.markupPercent,
                 attachments: editingServiceItem.attachments,
               }
             : null

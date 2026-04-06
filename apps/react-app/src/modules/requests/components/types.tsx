@@ -41,6 +41,8 @@ export interface RequestNoteImage {
   export interface ProductAttachment {
     url: string;
     name: string;
+    /** Byte size or formatted string — kept for FileUpload display when re-opening the modal. */
+    size?: string | number;
     file?: File;
   }
 

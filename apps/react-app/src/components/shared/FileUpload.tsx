@@ -477,9 +477,9 @@ export function FileUpload({
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
               <label
-                className="relative w-[86px] h-[30px] flex items-center justify-center text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer overflow-hidden"
+                className="relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
               >
                 {browseLabel ?? intl.formatMessage({ id: 'fileUpload.browse' })}
                 <input

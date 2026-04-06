@@ -28,7 +28,8 @@ export function productServiceShowToModalInitial(
           {
             url: row.image.url ?? "",
             name: row.image.name ?? "",
-            file: row.image.file,
+            size: row.image.size,
+            file: row.image.file ?? undefined,
           },
         ]
       : [],
