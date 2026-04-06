@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
@@ -19,6 +20,7 @@ import {
   buildAddDto,
   getCustomLeadSources,
 } from "@/modules/clients/components/clientForm/utils/form";
+import { CreateLeadSourcePopup } from "@/modules/clients/components/clientForm/popups/CreateLeadSourcePopup";
 import { EditCustomLeadSourcesModal } from "@/modules/clients/components/clientForm/popups/EditCustomLeadSourcesModal";
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
@@ -60,11 +62,13 @@ export function AddClientModal({
 
   const hasStore = useHasPermission("clients.store");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
+  const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
   const hasLeadSourceUpdate = useHasPermission("clients.lead_source.update");
   const hasLeadSourceDestroy = useHasPermission("clients.lead_source.destroy");
   const canManageCustomLeadSources =
     hasLeadSourceUpdate || hasLeadSourceDestroy;
 
+  const queryClient = useQueryClient();
   const { data: leadSourcesData } = useGetLeadSources();
   const addClientMutation = useAddClient();
 
@@ -83,6 +87,7 @@ export function AddClientModal({
 
   const { handleSubmit, reset, setError, setValue, watch } = methods;
   const selectedLeadSourceId = watch("lead_source_id");
+  const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false);
   const [isEditCustomLeadSourcesOpen, setIsEditCustomLeadSourcesOpen] =
     useState(false);
 
@@ -223,6 +228,11 @@ export function AddClientModal({
               showLeadSource={!!hasLeadSourceIndex}
               hideHeader
               showCommunicationSettingsLink={false}
+              onOpenCreateLeadSource={
+                hasLeadSourceStore
+                  ? () => setIsCreateLeadSourceOpen(true)
+                  : undefined
+              }
               onOpenEditCustomLeadSources={
                 canManageCustomLeadSources
                   ? () => setIsEditCustomLeadSourcesOpen(true)
@@ -232,6 +242,22 @@ export function AddClientModal({
           </form>
         </FormProvider>
       </Modal>
+
+      <CreateLeadSourcePopup
+        isOpen={isCreateLeadSourceOpen}
+        onClose={() => setIsCreateLeadSourceOpen(false)}
+        onCreated={(source) => {
+          queryClient.setQueryData<LeadSourceApi[]>(
+            ["client-lead-sources"],
+            (prev) => {
+              const list = Array.isArray(prev) ? prev : [];
+              if (list.some((item) => item.id === source.id)) return list;
+              return [...list, source];
+            },
+          );
+          setValue("lead_source_id", String(source.id), { shouldDirty: true });
+        }}
+      />
 
       <EditCustomLeadSourcesModal
         isOpen={isEditCustomLeadSourcesOpen}
