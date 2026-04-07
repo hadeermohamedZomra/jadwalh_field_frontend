@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -7,9 +7,13 @@ import {
   HiMiniArrowRight,
   HiOutlinePencilSquare,
 } from "react-icons/hi2";
-import { SyncfusionButton } from "@jadwalh-field/ui";
+import {
+  SyncfusionButton,
+  DropdownMenu,
+  DeleteConfirmationModal,
+} from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { useGetJobDetails } from "@/services/jobs-service";
+import { useGetJobDetails, useUpdateJobStatus } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 
 import { NotesPanel } from "@/modules/requests/components/note/NotesPanel";
@@ -18,6 +22,10 @@ import {
   JobScheduleTabsCard,
   JobOverviewCard,
 } from "@/modules/jobs/components/detail/JobDetailsCards";
+import {
+  HiOutlineEllipsisVertical,
+  HiOutlineChevronDown,
+} from "react-icons/hi2";
 
 export function JobDetailPage() {
   const navigate = useNavigate();
@@ -28,10 +36,10 @@ export function JobDetailPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
-  const { data: jobBundle, isLoading, isError } = useGetJobDetails(
-    jobId ?? "",
-  );
+  const { data: jobBundle, isLoading, isError } = useGetJobDetails(jobId ?? "");
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const job = jobBundle?.job;
+  const { mutate: updateJob } = useUpdateJobStatus();
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -43,13 +51,20 @@ export function JobDetailPage() {
     }, 100);
   }, [navigate]);
 
+  const updateJobStatus = useCallback(
+    (status: number) => {
+      updateJob({
+        jobId: jobId ?? "",
+        status,
+      });
+    },
+    [jobId, updateJob],
+  );
 
-  // const toastSoon = useCallback(
-  //   (id: string) => {
-  //     toast.info(intl.formatMessage({ id }));
-  //   },
-  //   [intl],
-  // );
+  const handleArchiveConfirm = useCallback(() => {
+    updateJobStatus(8);
+    setShowArchiveConfirm(false);
+  }, [updateJobStatus]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -114,9 +129,9 @@ export function JobDetailPage() {
                 </span>
               </SyncfusionButton>
 
-              {/* <DropdownMenu
+              <DropdownMenu
                 isRTL={isRTL}
-                width={240}
+                width={160}
                 align="right"
                 trigger={
                   <button
@@ -124,7 +139,7 @@ export function JobDetailPage() {
                     className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
                   >
                     <HiOutlineEllipsisVertical className="w-4 h-4" />
-                    {intl.formatMessage({ id: "jobs.detail.moreActions" })}
+                    {intl.formatMessage({ id: "settings.more" })}
                     <HiOutlineChevronDown className="w-4 h-4 opacity-70" />
                   </button>
                 }
@@ -132,6 +147,23 @@ export function JobDetailPage() {
                 {(close) => (
                   <div className="py-1">
                     <MenuRow
+                      label={
+                        job.statusKey !== 8
+                          ? intl.formatMessage({
+                              id: "requests.details.archive",
+                            })
+                          : intl.formatMessage({
+                              id: "client.list.unarchive",
+                            })
+                      }
+                      onClick={() => {
+                        if (job.statusKey !== 8) {
+                          setShowArchiveConfirm(true);
+                          close();
+                        }
+                      }}
+                    />
+                    {/* <MenuRow
                       icon={<HiOutlineXMark className="w-4 h-4" />}
                       label={intl.formatMessage({
                         id: "jobs.detail.actionCloseJob",
@@ -141,7 +173,18 @@ export function JobDetailPage() {
                         toastSoon("jobs.detail.actionComingSoon");
                       }}
                     />
+
                     <MenuRow
+                      icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCreateSimilar",
+                      })}
+                      onClick={() => {
+                        close();
+                        toastSoon("jobs.detail.actionComingSoon");
+                      }}
+                    /> */}
+                    {/* <MenuRow
                       icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
                       label={intl.formatMessage({
                         id: "jobs.detail.actionCreateSimilar",
@@ -170,8 +213,8 @@ export function JobDetailPage() {
                         close();
                         toastSoon("jobs.detail.actionComingSoon");
                       }}
-                    />
-                    <MenuRow
+                    /> */}
+                    {/* <MenuRow
                       icon={<HiOutlineAtSymbol className="w-4 h-4" />}
                       label={intl.formatMessage({
                         id: "jobs.detail.actionEmailCosts",
@@ -199,11 +242,11 @@ export function JobDetailPage() {
                       onClick={() => {
                         close();
                         toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
+                      }} */}
+                    {/* /> */}
                   </div>
                 )}
-              </DropdownMenu> */}
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -232,27 +275,42 @@ export function JobDetailPage() {
           </div>
         </div>
       </div>
+      <DeleteConfirmationModal
+        isOpen={showArchiveConfirm}
+        title={intl.formatMessage({
+          id: "jobs.details.archiveConfirmTitle",
+        })}
+        message={intl.formatMessage({
+          id: "jobs.details.archiveConfirmMessage",
+        })}
+        onConfirm={handleArchiveConfirm}
+        onClose={() => setShowArchiveConfirm(false)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
+      />
     </div>
   );
 }
 
-// function MenuRow({
-//   icon,
-//   label,
-//   onClick,
-// }: {
-//   icon: ReactNode;
-//   label: string;
-//   onClick: () => void;
-// }) {
-//   return (
-//     <button
-//       type="button"
-//       onClick={onClick}
-//       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
-//     >
-//       <span className="text-gray-500 shrink-0">{icon}</span>
-//       {label}
-//     </button>
-//   );
-// }
+function MenuRow({
+  icon,
+  label,
+  onClick,
+}: {
+  icon?: ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
+    >
+      {icon && <span className="text-gray-500 shrink-0">{icon}</span>}
+      {label}
+    </button>
+  );
+}

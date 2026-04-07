@@ -1063,5 +1063,7 @@
   "jobs.detail.deleteProductServiceTitle": "حذف المنتج / الخدمة؟",
   "jobs.detail.deleteProductServiceMessage": "هل انت متأكد من حذف هذا المنتج / الخدمة ؟",
   "jobs.detail.deleteProductServiceCancel": "الغاء",
-  "jobs.detail.deleteProductServiceConfirm": "حذف"
+  "jobs.detail.deleteProductServiceConfirm": "حذف",
+  "jobs.details.archiveConfirmTitle": "أرشفة  أمر العمل",
+  "jobs.details.archiveConfirmMessage": "هل أنت متأكد من أرشفة هذا أمر العمل؟"
 }

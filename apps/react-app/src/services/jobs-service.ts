@@ -4,7 +4,7 @@
  * Row shape matches `ServiceRequestApi` for mapping; backend may wrap rows as `jobs` or Laravel `data` + `meta`.
  */
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type { NoteApi, ServiceRequestApi } from "./types";
@@ -30,7 +30,6 @@ import type {
   ProductAttachment,
   ProductServiceItem,
 } from "@/modules/requests/components/types";
-
 
 /** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
 const USE_DUMMY_JOB_PRODUCTS = true;
@@ -107,8 +106,7 @@ export interface BuildJobFormDataInput {
  * FormData keys must match the API exactly (e.g. `products[0][unit_price]`, `markup`, not camelCase).
  */
 export function buildJobFormData(input: BuildJobFormDataInput): FormData {
-  const { data, notes, serviceItems, editJobId, deletedProductLineIds } =
-    input;
+  const { data, notes, serviceItems, editJobId, deletedProductLineIds } = input;
   const isEdit = editJobId != null && editJobId !== "";
   const jobIdNum = isEdit ? parseInt(editJobId, 10) : NaN;
 
@@ -157,10 +155,7 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
       for (const key of NOTE_RELATED_LINK_KEYS) {
         const v = links[key];
         if (v != null && Number.isFinite(v)) {
-          formData.append(
-            `notes[${i}][related_links][${linkIdx}]`,
-            String(v),
-          );
+          formData.append(`notes[${i}][related_links][${linkIdx}]`, String(v));
           linkIdx += 1;
         }
       }
@@ -258,6 +253,11 @@ export async function updateJob(
     formData,
     { headers: { Accept: "application/json" } },
   );
+  return data;
+}
+
+export async function updateJobStatus(jobId: string, status: number): Promise<unknown> {
+  const { data } = await instance.put<unknown>(`${jobsListUrl()}/${jobId}/status`, { status }, { headers: { Accept: "application/json" } });
   return data;
 }
 
@@ -491,9 +491,7 @@ async function fetchJobsPaginated(params?: GetJobsParams): Promise<{
   return { ...parsed, stats };
 }
 
-export async function getJobs(
-  params?: GetJobsParams,
-): Promise<{
+export async function getJobs(params?: GetJobsParams): Promise<{
   data: Job[];
   meta: ServiceRequestsListResponse["meta"];
   stats?: JobsListOverviewStats;
@@ -580,7 +578,9 @@ function normalizeJobDetailNumber(
   return s.startsWith("#") ? s.slice(1) : s;
 }
 
-function mapSalesPerson(raw: JobDetailApiResponse["sales_person"]): string | undefined {
+function mapSalesPerson(
+  raw: JobDetailApiResponse["sales_person"],
+): string | undefined {
   if (raw == null) return undefined;
   if (typeof raw === "string") {
     const t = raw.trim();
@@ -603,7 +603,6 @@ function pickNum(v: unknown, fallback?: number): number | undefined {
   if (Number.isFinite(n)) return n;
   return fallback !== undefined ? fallback : undefined;
 }
-
 
 function extractJobAssigneeUserId(
   raw: JobDetailApiResponse["sales_person"],
@@ -641,8 +640,7 @@ function productAttachmentsFromLineApi(
   }
   const imageFile = asRecord(p.image_file);
   if (imageFile) {
-    const u =
-      typeof imageFile.url === "string" ? imageFile.url.trim() : "";
+    const u = typeof imageFile.url === "string" ? imageFile.url.trim() : "";
     if (u) {
       return [
         {
@@ -650,7 +648,7 @@ function productAttachmentsFromLineApi(
           name:
             typeof imageFile.name === "string" && imageFile.name.trim()
               ? imageFile.name
-              : u.split("/").filter(Boolean).pop() ?? "image",
+              : (u.split("/").filter(Boolean).pop() ?? "image"),
         },
       ];
     }
@@ -684,7 +682,7 @@ function productAttachmentsFromLineApi(
           name:
             typeof o.name === "string" && o.name.trim()
               ? o.name
-              : url.split("/").filter(Boolean).pop() ?? "image",
+              : (url.split("/").filter(Boolean).pop() ?? "image"),
         },
       ];
     }
@@ -712,9 +710,7 @@ function mapJobProductLineApiToServiceItem(
 ): ProductServiceItem {
   const p = asRecord(row) ?? {};
   const nestedProduct =
-    asRecord(p.product) ??
-    asRecord(p.product_service) ??
-    asRecord(p.service);
+    asRecord(p.product) ?? asRecord(p.product_service) ?? asRecord(p.service);
 
   const pid =
     pickNum(p.product_id) ??
@@ -733,8 +729,7 @@ function mapJobProductLineApiToServiceItem(
     title = p.product_name;
   }
 
-  const qty =
-    pickNum(p.quantity) ?? pickNum(p.qty) ?? pickNum(p.amount) ?? 0;
+  const qty = pickNum(p.quantity) ?? pickNum(p.qty) ?? pickNum(p.amount) ?? 0;
   let unitPrice =
     pickNum(p.unit_price) ??
     pickNum(p.unitPrice) ??
@@ -746,20 +741,12 @@ function mapJobProductLineApiToServiceItem(
     pickNum(p.line_total) ??
     pickNum(p.subtotal) ??
     pickNum(p.grand_total);
-  if (
-    unitPrice === 0 &&
-    qty > 0 &&
-    lineTotal != null &&
-    lineTotal > 0
-  ) {
+  if (unitPrice === 0 && qty > 0 && lineTotal != null && lineTotal > 0) {
     unitPrice = Math.round((lineTotal / qty) * 100) / 100;
   }
   const unitCost = pickNum(p.unit_cost) ?? pickNum(p.unitCost) ?? 0;
   const markup =
-    pickNum(p.markup) ??
-    pickNum(p.mark_up) ??
-    pickNum(p.mark_up_percent) ??
-    0;
+    pickNum(p.markup) ?? pickNum(p.mark_up) ?? pickNum(p.mark_up_percent) ?? 0;
 
   const pivot = asRecord(p.pivot);
   const lineId =
@@ -773,8 +760,7 @@ function mapJobProductLineApiToServiceItem(
     serverLineId: lineId,
     productId: pid,
     title: title.trim(),
-    description:
-      typeof p.description === "string" ? p.description : "",
+    description: typeof p.description === "string" ? p.description : "",
     qty,
     unitPrice,
     unitCost,
@@ -834,8 +820,8 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
     : [];
 
   const productsRaw = pickJobProductLinesArray(rec);
-  const serviceItems: ProductServiceItem[] = productsRaw.map(
-    (row, i) => mapJobProductLineApiToServiceItem(row, i),
+  const serviceItems: ProductServiceItem[] = productsRaw.map((row, i) =>
+    mapJobProductLineApiToServiceItem(row, i),
   );
 
   const addressTitle =
@@ -855,9 +841,7 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
     serviceItems,
     selectedClientName: buildJobDetailClientName(client) || null,
     selectedPropertyText:
-      (addressTitle != null && addressTitle !== ""
-        ? addressTitle
-        : null) ||
+      (addressTitle != null && addressTitle !== "" ? addressTitle : null) ||
       formatJobDetailLocation(address) ||
       null,
   };
@@ -886,10 +870,8 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     client?.title_value != null ? String(client.title_value) : "";
 
   const rawRecord = raw as unknown as Record<string, unknown>;
-  const createdAt =
-    pickString(rawRecord, ["created_at", "createdAt"]) ?? "";
-  const updatedAt =
-    pickString(rawRecord, ["updated_at", "updatedAt"]) ?? "";
+  const createdAt = pickString(rawRecord, ["created_at", "createdAt"]) ?? "";
+  const updatedAt = pickString(rawRecord, ["updated_at", "updatedAt"]) ?? "";
   const description =
     pickString(rawRecord, ["description", "overview_details"]) ?? "";
   const notesRaw = raw.notes;
@@ -1065,6 +1047,17 @@ export function useJobProductsServices(jobId: string | undefined) {
   });
 }
 
+export function useUpdateJobStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ jobId, status }: { jobId: string; status: number }) =>
+      updateJobStatus(jobId, status),
+    onSuccess: ( _, { jobId }) => {
+      queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+    },
+  });
+}
+
 /** Paginated jobs list with infinite scroll (filters without `page`). */
 export function useInfiniteJobs(
   params: Omit<GetJobsParams, "page"> | undefined,
@@ -1111,4 +1104,3 @@ export function useGetJobDetailsForEdit(jobId: string) {
     enabled: Boolean(jobId),
   });
 }
-

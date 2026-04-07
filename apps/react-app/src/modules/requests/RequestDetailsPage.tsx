@@ -198,9 +198,13 @@ export function RequestDetailsPage() {
                             }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                           >
-                            {intl.formatMessage({
-                              id: "requests.details.archive",
-                            })}
+                            {request.statusKey !== 1
+                              ? intl.formatMessage({
+                                  id: "requests.details.archive",
+                                })
+                              : intl.formatMessage({
+                                  id: "client.list.unarchive",
+                                })}
                           </button>
                         )}
                         {hasDestroy && (
@@ -268,7 +272,10 @@ export function RequestDetailsPage() {
           >
             <OverviewPanel request={request} />
             <NotesPanel
-              moduleInfo={{ moduleId: Number(requestId), module: 'service_request' }}
+              moduleInfo={{
+                moduleId: Number(requestId),
+                module: "service_request",
+              }}
               notes={request.notes ?? []}
               onChange={() => {}}
               isInAddView={false}
