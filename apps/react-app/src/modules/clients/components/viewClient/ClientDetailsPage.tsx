@@ -239,6 +239,7 @@ export function ClientDetailsPage() {
                     ) : (
                       <button
                         type="button"
+                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                         onClick={() => {
                           if (numericClientId) {
                             unarchiveClientMutation.mutate(numericClientId);

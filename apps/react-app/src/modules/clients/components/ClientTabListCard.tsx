@@ -37,24 +37,17 @@ export function ClientTabListCard({
   const staticTitleClass = titleStaticClassName ?? titleClassName;
 
   return (
-    <article className={articleClassName}>
+    <article
+      className={`${articleClassName} ${onTitleClick ? "cursor-pointer" : ""}`}
+      onClick={onTitleClick}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          {onTitleClick ? (
-            <button
-              type="button"
-              onClick={onTitleClick}
-              className={`cursor-pointer min-w-0 text-[#4F46E5] text-left text-sm font-medium hover:underline ${titleClassName}`}
-            >
-              {title}
-            </button>
-          ) : (
-            <span
-              className={`min-w-0 text-[#4F46E5] text-sm font-medium ${staticTitleClass}`}
-            >
-              {title}
-            </span>
-          )}
+          <span
+            className={`min-w-0 text-[#4F46E5] text-sm font-medium ${staticTitleClass}`}
+          >
+            {title}
+          </span>
         </div>
         {trailing != null ? (
           <div className="flex text-[#374151] shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2">

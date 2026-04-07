@@ -269,9 +269,7 @@ export function AddPropertyModal({
               name="short_address"
               control={control}
               rules={{
-                required: formatMessage({
-                  id: "validation.shortAddressRequired",
-                }),
+                required: false,
                 maxLength: {
                   value: 100,
                   message: formatMessage({ id: "validation.maxLength100" }),
@@ -331,7 +329,7 @@ export function AddPropertyModal({
           name="street"
           control={control}
           rules={{
-            required: formatMessage({ id: "validation.streetRequired" }),
+            required: false,
             maxLength: {
               value: 500,
               message: formatMessage({ id: "validation.maxLength500" }),
@@ -373,7 +371,7 @@ export function AddPropertyModal({
             name="city"
             control={control}
             rules={{
-              required: formatMessage({ id: "validation.cityRequired" }),
+              required: false,
               maxLength: {
                 value: 100,
                 message: formatMessage({ id: "validation.maxLength100" }),
@@ -413,7 +411,7 @@ export function AddPropertyModal({
             name="province"
             control={control}
             rules={{
-              required: formatMessage({ id: "validation.provinceRequired" }),
+              required: false,
               maxLength: {
                 value: 100,
                 message: formatMessage({ id: "validation.maxLength100" }),

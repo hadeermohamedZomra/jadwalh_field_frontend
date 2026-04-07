@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -8,6 +8,7 @@ import {
   SyncfusionSelect,
   SyncfusionSwitch,
   SyncfusionCheckbox,
+  FormLabel,
   FieldErrorMessage,
 } from "@jadwalh-field/ui";
 import { FileUpload, type UploadedFile } from "@/components/shared/FileUpload";
@@ -40,8 +41,6 @@ const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   max_quantity: 1,
 };
 
-
-
 export interface AddProductServiceModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -73,6 +72,7 @@ export function AddProductServiceModal({
 }: AddProductServiceModalProps) {
   const costsVisible = Boolean(showCosts);
   const { formatMessage, locale } = useIntl();
+  const descriptionFieldId = useId();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   /** True when the item was opened with a backend image URL (used to detect deletion at submit). */
   const hadInitialImage = useRef(false);
@@ -120,7 +120,11 @@ export function AddProductServiceModal({
     if (!apiErrors || !isOpen) return;
     Object.entries(apiErrors).forEach(([field, messages]) => {
       const message = Array.isArray(messages) ? messages[0] : String(messages);
-      if (message) setError(field as keyof ProductServiceSettingsFormValues, { type: "server", message });
+      if (message)
+        setError(field as keyof ProductServiceSettingsFormValues, {
+          type: "server",
+          message,
+        });
     });
   }, [apiErrors, isOpen, setError]);
 
@@ -149,7 +153,10 @@ export function AddProductServiceModal({
         setUploadedFiles([]);
       }
     } else {
-      reset({ ...DEFAULT_VALUES, service_duration: DEFAULT_SERVICE_DURATION_MINUTES });
+      reset({
+        ...DEFAULT_VALUES,
+        service_duration: DEFAULT_SERVICE_DURATION_MINUTES,
+      });
       setUploadedFiles([]);
       hadInitialImage.current = false;
     }
@@ -193,10 +200,15 @@ export function AddProductServiceModal({
   };
 
   const handleSave = (data: ProductServiceSettingsFormValues) => {
-    if (data.allow_quantity_selection && data.max_quantity <= data.min_quantity) {
+    if (
+      data.allow_quantity_selection &&
+      data.max_quantity <= data.min_quantity
+    ) {
       setError("max_quantity", {
         type: "manual",
-        message: formatMessage({ id: "productsServices.validation.maxQuantityGreaterThanMin" }),
+        message: formatMessage({
+          id: "productsServices.validation.maxQuantityGreaterThanMin",
+        }),
       });
       return;
     }
@@ -262,687 +274,640 @@ export function AddProductServiceModal({
   ];
 
   return (
-      <Modal
-          isOpen={isOpen}
-          onClose={onClose}
-          title={formatMessage({
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={formatMessage({
+        id: isEditMode
+          ? "productsServices.modalTitle.edit"
+          : "productsServices.modalTitle.add",
+      })}
+      maxWidth="564px"
+      className="add-product-service-settings-modal"
+      closeButtonLabel={formatMessage({ id: "productsServices.close" })}
+      buttons={[
+        {
+          click: onClose,
+          buttonModel: {
+            content: formatMessage({ id: "productsServices.cancel" }),
+          },
+        },
+        {
+          click: () => handleSubmit(handleSave)(),
+          buttonModel: {
+            isPrimary: true,
+            content: formatMessage({
               id: isEditMode
-                  ? "productsServices.modalTitle.edit"
-                  : "productsServices.modalTitle.add",
-          })}
-          maxWidth="564px"
-          className="add-product-service-settings-modal"
-          closeButtonLabel={formatMessage({ id: "productsServices.close" })}
-          buttons={[
-              {
-                  click: onClose,
-                  buttonModel: {
-                      content: formatMessage({ id: "productsServices.cancel" }),
-                  },
-              },
-              {
-                  click: () => handleSubmit(handleSave)(),
-                  buttonModel: {
-                      isPrimary: true,
-                      content: formatMessage({
-                          id: isEditMode
-                              ? "productsServices.update"
-                              : "productsServices.create",
-                      }),
-                  },
-              },
-          ]}
-      >
-          {isLoadingEdit ? (
-              <div className="py-1" role="status" aria-busy="true">
-                  <span className="sr-only">
-                      {formatMessage({ id: "loading" })}
-                  </span>
-                  <AddProductServiceModalSkeleton />
-              </div>
-          ) : isShowError ? (
-              <div className="flex items-center justify-center py-12 text-sm text-red-600">
-                  {formatMessage({ id: "productsServices.errorLoading" })}
-              </div>
-          ) : (
-          <form
-              className="flex flex-col gap-4 px-[7px]"
-              onSubmit={(e) => e.preventDefault()}
-          >
-              {/* Item Type Dropdown */}
-              <div>
-                  <Controller
-                      name="item_type"
-                      control={control}
-                      rules={{
-                          required: formatMessage({
-                              id: "productsServices.validation.itemTypeRequired",
-                          }),
-                      }}
-                      render={({ field }) => (
-                          <SyncfusionSelect
-                              id="ps-item-type"
-                              label={formatMessage({
-                                  id: "productsServices.itemType",
-                              })}
-                              placeholder={formatMessage({
-                                  id: "productsServices.itemTypePlaceholder",
-                              })}
-                              value={field.value || undefined}
-                              dataSource={itemTypeOptions}
-                              fields={{ text: "text", value: "value" }}
-                              error={!!errors.item_type}
-                              change={(e: any) => {
-                                  const raw = e?.value;
-                                  const value =
-                                    typeof raw === "object" && raw !== null && "value" in raw
-                                      ? (raw as { value: string }).value
-                                      : raw;
-                                  field.onChange((value ?? "") as ItemType);
-                              }}
-                          />
-                      )}
-                  />
-                  <ErrorMessage
-                      errors={errors}
-                      name="item_type"
-                      render={({ message }) => (
-                          <FieldErrorMessage
-                              message={message}
-                              className="mt-1"
-                          />
-                      )}
-                  />
-              </div>
-
-              {/* Name */}
-              <div>
-                  <Controller
-                      name="name"
-                      control={control}
-                      rules={{
-                          required: formatMessage({
-                              id: "productsServices.validation.nameRequired",
-                          }),
-                          maxLength: {
-                              value: 100,
-                              message: formatMessage({
-                                  id: "validation.maxLength100",
-                              }),
-                          },
-                      }}
-                      render={({ field }) => (
-                          <SyncfusionInput
-                              id="ps-name"
-                              label={formatMessage({
-                                  id: "productsServices.name",
-                              })}
-                              placeholder={formatMessage({
-                                  id: "productsServices.namePlaceholder",
-                              })}
-                              value={field.value}
-                              error={!!errors.name}
-                              maxLength={100}
-                              change={(e: { value?: string }) => {
-                                  field.onChange(
-                                      (e as { value?: string })?.value ?? "",
-                                  );
-                              }}
-                          />
-                      )}
-                  />
-                  <ErrorMessage
-                      errors={errors}
-                      name="name"
-                      render={({ message }) => (
-                          <FieldErrorMessage
-                              message={message}
-                              className="mt-1"
-                          />
-                      )}
-                  />
-              </div>
-
-              {/* Description */}
-              <div>
-                  <Controller
-                      name="description"
-                      control={control}
-                      rules={{
-                          maxLength: {
-                              value: 50,
-                              message: formatMessage({
-                                  id: "validation.maxLength50",
-                              }),
-                          },
-                      }}
-                      render={({ field }) => (
-                          <SyncfusionInput
-                              id="ps-description"
-                              label={formatMessage({
-                                  id: "productsServices.description",
-                              })}
-                              placeholder={formatMessage({
-                                  id: "productsServices.descriptionPlaceholder",
-                              })}
-                              value={field.value}
-                              maxLength={50}
-                              change={(e: { value?: string }) => {
-                                  field.onChange(
-                                      (e as { value?: string })?.value ?? "",
-                                  );
-                              }}
-                          />
-                      )}
-                  />
-                  <ErrorMessage
-                      errors={errors}
-                      name="description"
-                      render={({ message }) => (
-                          <FieldErrorMessage
-                              message={message}
-                              className="mt-1"
-                          />
-                      )}
-                  />
-              </div>
-
-              {/* Image Upload */}
-              <FileUpload
-                  title={formatMessage({ id: "productsServices.uploadImage" })}
-                  browseLabel={formatMessage({ id: "productsServices.uploadImage" })}
-                  dropLabel={formatMessage({ id: "productsServices.orDropFiles" })}
-                  maxFilesReachedMessage={formatMessage({
-                      id: "productsServices.imageMaxFilesReached",
+                ? "productsServices.update"
+                : "productsServices.create",
+            }),
+          },
+        },
+      ]}
+    >
+      {isLoadingEdit ? (
+        <div className="py-1" role="status" aria-busy="true">
+          <span className="sr-only">{formatMessage({ id: "loading" })}</span>
+          <AddProductServiceModalSkeleton />
+        </div>
+      ) : isShowError ? (
+        <div className="flex items-center justify-center py-12 text-sm text-red-600">
+          {formatMessage({ id: "productsServices.errorLoading" })}
+        </div>
+      ) : (
+        <form
+          className="flex flex-col gap-4 px-[7px]"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          {/* Item Type Dropdown */}
+          <div>
+            <Controller
+              name="item_type"
+              control={control}
+              rules={{
+                required: formatMessage({
+                  id: "productsServices.validation.itemTypeRequired",
+                }),
+              }}
+              render={({ field }) => (
+                <SyncfusionSelect
+                  id="ps-item-type"
+                  label={formatMessage({
+                    id: "productsServices.itemType",
                   })}
-                  fileTooLargeMessage={formatMessage({
-                      id: "productsServices.imageMaxSize",
+                  placeholder={formatMessage({
+                    id: "productsServices.itemTypePlaceholder",
                   })}
-                  maxFiles={1}
-                  maxFileSize={2 * 1024 * 1024}
-                  allowedTypes={["image"]}
-                  imageExtensionOnly
-                  value={uploadedFiles}
-                  onChange={handleFilesChange}
-                  hideBrowseWhenFull
+                  value={field.value || undefined}
+                  dataSource={itemTypeOptions}
+                  fields={{ text: "text", value: "value" }}
+                  error={!!errors.item_type}
+                  change={(e: any) => {
+                    const raw = e?.value;
+                    const value =
+                      typeof raw === "object" && raw !== null && "value" in raw
+                        ? (raw as { value: string }).value
+                        : raw;
+                    field.onChange((value ?? "") as ItemType);
+                  }}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="item_type"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+
+          {/* Name */}
+          <div>
+            <Controller
+              name="name"
+              control={control}
+              rules={{
+                required: formatMessage({
+                  id: "productsServices.validation.nameRequired",
+                }),
+                maxLength: {
+                  value: 100,
+                  message: formatMessage({
+                    id: "validation.maxLength100",
+                  }),
+                },
+              }}
+              render={({ field }) => (
+                <SyncfusionInput
+                  id="ps-name"
+                  label={formatMessage({
+                    id: "productsServices.name",
+                  })}
+                  placeholder={formatMessage({
+                    id: "productsServices.namePlaceholder",
+                  })}
+                  value={field.value}
+                  error={!!errors.name}
+                  maxLength={100}
+                  change={(e: { value?: string }) => {
+                    field.onChange((e as { value?: string })?.value ?? "");
+                  }}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="name"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+
+          {/* Description */}
+          <div>
+            <FormLabel htmlFor={descriptionFieldId}>
+              {formatMessage({
+                id: "productsServices.description",
+              })}
+            </FormLabel>
+            <Controller
+              name="description"
+              control={control}
+              rules={{
+                maxLength: {
+                  value: 500,
+                  message: formatMessage({
+                    id: "validation.maxLength50",
+                  }),
+                },
+              }}
+              render={({ field }) => (
+                <div
+                  className={`mt-1 overflow-hidden rounded-lg border bg-white shadow-sm ${
+                    errors.description
+                      ? "border-red-400 focus-within:border-red-500"
+                      : "border-[#D1D5DB] focus-within:border-[#060606]"
+                  }`}
+                >
+                  <textarea
+                    id={descriptionFieldId}
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    value={field.value ?? ""}
+                    onChange={(e) => {
+                      field.onChange(e.target.value);
+                    }}
+                    onFocus={() => clearErrors("description")}
+                    rows={3}
+                    maxLength={500}
+                    placeholder={formatMessage({
+                      id: "productsServices.descriptionPlaceholder",
+                    })}
+                    aria-invalid={!!errors.description}
+                    className="min-h-[72px] w-full resize-none border-0 bg-transparent px-3 py-2.5 text-sm text-(--color-text-primary) outline-none focus:ring-0"
+                  />
+                </div>
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="description"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+
+          {/* Image Upload */}
+          <FileUpload
+            title={formatMessage({ id: "productsServices.uploadImage" })}
+            browseLabel={formatMessage({ id: "productsServices.uploadImage" })}
+            dropLabel={formatMessage({ id: "productsServices.orDropFiles" })}
+            maxFilesReachedMessage={formatMessage({
+              id: "productsServices.imageMaxFilesReached",
+            })}
+            fileTooLargeMessage={formatMessage({
+              id: "productsServices.imageMaxSize",
+            })}
+            maxFiles={1}
+            maxFileSize={2 * 1024 * 1024}
+            allowedTypes={["image"]}
+            imageExtensionOnly
+            value={uploadedFiles}
+            onChange={handleFilesChange}
+            hideBrowseWhenFull
+          />
+
+          {/* Pricing Section */}
+          <div>
+            <hr className="border-[#E5E7EB] mb-4" />
+            <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
+              {formatMessage({ id: "productsServices.pricing" })}
+            </div>
+            <div
+              className={
+                costsVisible
+                  ? "grid grid-cols-3 gap-2"
+                  : "grid grid-cols-1 gap-2"
+              }
+            >
+              {costsVisible && (
+                <>
+                  {/* Cost */}
+                  <Controller
+                    name="cost"
+                    control={control}
+                    render={({ field }) => (
+                      <SyncfusionInput
+                        id="ps-cost"
+                        type="number"
+                        label={formatMessage({
+                          id: "productsServices.cost",
+                        })}
+                        value={field.value === 0 ? "0.00" : String(field.value)}
+                        change={(e: { value?: string }) => {
+                          const v = (e as { value?: string })?.value;
+                          if (v === "" || v == null) {
+                            field.onChange(0);
+                            return;
+                          }
+                          field.onChange(clampSpecRange(Number(v)));
+                        }}
+                        htmlAttributes={
+                          {
+                            min: "0",
+                            max: "9999",
+                            step: "0.01",
+                            onBlur: () => {
+                              field.onChange(
+                                formatNumericOnBlur(field.value, {
+                                  min: 0,
+                                  max: 9999,
+                                }),
+                              );
+                            },
+                          } as unknown as Record<string, string>
+                        }
+                      />
+                    )}
+                  />
+                  {/* Markup (%) - form stores absolute markup; display as percentage (0–9999) */}
+                  <Controller
+                    name="markup"
+                    control={control}
+                    render={({ field }) => {
+                      const c = Number(cost) || 0;
+                      const displayPct =
+                        c !== 0 ? (Number(field.value) / c) * 100 : 0;
+                      return (
+                        <SyncfusionInput
+                          id="ps-markup"
+                          type="number"
+                          label={formatMessage({
+                            id: "productsServices.markupPercent",
+                          })}
+                          value={
+                            displayPct === 0
+                              ? "0"
+                              : String(Math.round(displayPct * 100) / 100)
+                          }
+                          change={(e: { value?: string }) => {
+                            const v = (e as { value?: string })?.value;
+                            const pct = v === "" || v == null ? 0 : Number(v);
+                            field.onChange(markupPercentToAbsolute(pct, c));
+                          }}
+                          htmlAttributes={
+                            {
+                              min: "0",
+                              max: "9999",
+                              step: "0.01",
+                              onBlur: () => {
+                                const abs = Number(field.value) || 0;
+                                const pct = c !== 0 ? (abs / c) * 100 : 0;
+                                const normalizedPct = formatNumericOnBlur(pct, {
+                                  min: 0,
+                                  max: 9999,
+                                  decimals: 2,
+                                });
+                                field.onChange(
+                                  markupPercentToAbsolute(normalizedPct, c),
+                                );
+                              },
+                            } as unknown as Record<string, string>
+                          }
+                        />
+                      );
+                    }}
+                  />
+                </>
+              )}
+              {/* Unit Price */}
+              <Controller
+                name="unit_price"
+                control={control}
+                render={({ field }) => (
+                  <SyncfusionInput
+                    id="ps-unit-price"
+                    type="number"
+                    label={formatMessage({
+                      id: "productsServices.unitPrice",
+                    })}
+                    value={field.value === 0 ? "0.00" : String(field.value)}
+                    change={(e: { value?: string }) => {
+                      const v = (e as { value?: string })?.value;
+                      field.onChange(v === "" || v == null ? 0 : Number(v));
+                    }}
+                    htmlAttributes={
+                      {
+                        min: "0",
+                        max: "9999",
+                        step: "0.01",
+                        onBlur: () => {
+                          field.onChange(
+                            formatNumericOnBlur(field.value, {
+                              min: 0,
+                              max: 9999,
+                            }),
+                          );
+                        },
+                      } as unknown as Record<string, string>
+                    }
+                  />
+                )}
+              />
+            </div>
+          </div>
+
+          {/* Exempt from Tax */}
+          <Controller
+            name="is_exempt_from_tax"
+            control={control}
+            render={({ field }) => (
+              <SyncfusionCheckbox
+                id="ps-exempt-tax"
+                label={formatMessage({
+                  id: "productsServices.exemptFromTax",
+                })}
+                checked={field.value}
+                change={(checked) => field.onChange(checked)}
+              />
+            )}
+          />
+
+          <hr className="border-[#E5E7EB]" />
+
+          {/* Online Booking Toggle */}
+          <div>
+            <div className="flex touch-manipulation items-center gap-3">
+              <Controller
+                name="is_online_booking_enabled"
+                control={control}
+                render={({ field }) => (
+                  <SyncfusionSwitch
+                    id="ps-online-booking"
+                    checked={field.value}
+                    change={() => field.onChange(!field.value)}
+                  />
+                )}
+              />
+              <label
+                htmlFor="ps-online-booking"
+                className="text-sm font-medium text-(--color-text-primary) cursor-pointer"
+              >
+                {formatMessage({
+                  id: "productsServices.onlineBooking",
+                })}
+              </label>
+            </div>
+            <p className="mt-1 text-xs text-(--color-text-muted)">
+              {formatMessage({
+                id: "productsServices.onlineBookingDescription",
+              })}
+            </p>
+          </div>
+
+          {/* Online Booking Settings - visible only when toggle is ON */}
+          {is_online_booking_enabled && (
+            <div className="flex flex-col gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+              {/* Book service as */}
+              <Controller
+                name="booking_type"
+                control={control}
+                render={({ field }) => (
+                  <SyncfusionSelect
+                    id="ps-book-service-as"
+                    label={formatMessage({
+                      id: "productsServices.bookServiceAs",
+                    })}
+                    placeholder=""
+                    value={field.value || undefined}
+                    dataSource={bookServiceAsOptions}
+                    fields={{ text: "text", value: "value" }}
+                    change={(e: any) => {
+                      const raw = e?.value;
+                      const v =
+                        typeof raw === "object" &&
+                        raw !== null &&
+                        "value" in raw
+                          ? (raw as { value: string }).value
+                          : raw;
+                      field.onChange(v ?? "job");
+                    }}
+                  />
+                )}
               />
 
-              {/* Pricing Section */}
-              <div>
-                  <hr className="border-[#E5E7EB] mb-4" />
-                  <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
-                      {formatMessage({ id: "productsServices.pricing" })}
-                  </div>
-                  <div
-                      className={
-                          costsVisible ? "grid grid-cols-3 gap-2" : "grid grid-cols-1 gap-2"
-                      }
-                  >
-                      {costsVisible && (
-                          <>
-                              {/* Cost */}
-                              <Controller
-                                  name="cost"
-                                  control={control}
-                                  render={({ field }) => (
-                                      <SyncfusionInput
-                                          id="ps-cost"
-                                          type="number"
-                                          label={formatMessage({
-                                              id: "productsServices.cost",
-                                          })}
-                                          value={
-                                              field.value === 0
-                                                  ? "0.00"
-                                                  : String(field.value)
-                                          }
-                                          change={(e: { value?: string }) => {
-                                              const v = (e as { value?: string })
-                                                  ?.value;
-                                              if (v === "" || v == null) {
-                                                  field.onChange(0);
-                                                  return;
-                                              }
-                                              field.onChange(
-                                                  clampSpecRange(Number(v)),
-                                              );
-                                          }}
-                                          htmlAttributes={{
-                                              min: "0",
-                                              max: "9999",
-                                              step: "0.01",
-                                              onBlur: () => {
-                                                  field.onChange(
-                                                      formatNumericOnBlur(field.value, {
-                                                          min: 0,
-                                                          max: 9999,
-                                                      }),
-                                                  );
-                                              },
-                                          } as unknown as Record<string, string>}
-                                      />
-                                  )}
-                              />
-                              {/* Markup (%) - form stores absolute markup; display as percentage (0–9999) */}
-                              <Controller
-                                  name="markup"
-                                  control={control}
-                                  render={({ field }) => {
-                                      const c = Number(cost) || 0;
-                                      const displayPct = c !== 0 ? (Number(field.value) / c) * 100 : 0;
-                                      return (
-                                          <SyncfusionInput
-                                              id="ps-markup"
-                                              type="number"
-                                              label={formatMessage({
-                                                  id: "productsServices.markupPercent",
-                                              })}
-                                              value={
-                                                  displayPct === 0
-                                                      ? "0"
-                                                      : String(Math.round(displayPct * 100) / 100)
-                                              }
-                                              change={(e: { value?: string }) => {
-                                                  const v = (e as { value?: string })?.value;
-                                                  const pct =
-                                                      v === "" || v == null ? 0 : Number(v);
-                                                  field.onChange(
-                                                      markupPercentToAbsolute(pct, c),
-                                                  );
-                                              }}
-                                              htmlAttributes={{
-                                                  min: "0",
-                                                  max: "9999",
-                                                  step: "0.01",
-                                                  onBlur: () => {
-                                                      const abs = Number(field.value) || 0;
-                                                      const pct =
-                                                          c !== 0 ? (abs / c) * 100 : 0;
-                                                      const normalizedPct = formatNumericOnBlur(
-                                                          pct,
-                                                          { min: 0, max: 9999, decimals: 2 },
-                                                      );
-                                                      field.onChange(
-                                                          markupPercentToAbsolute(
-                                                              normalizedPct,
-                                                              c,
-                                                          ),
-                                                      );
-                                                  },
-                                              } as unknown as Record<string, string>}
-                                          />
-                                      );
-                                  }}
-                              />
-                          </>
-                      )}
-                      {/* Unit Price */}
-                      <Controller
-                          name="unit_price"
-                          control={control}
-                          render={({ field }) => (
-                              <SyncfusionInput
-                                  id="ps-unit-price"
-                                  type="number"
-                                  label={formatMessage({
-                                      id: "productsServices.unitPrice",
-                                  })}
-                                  value={
-                                      field.value === 0
-                                          ? "0.00"
-                                          : String(field.value)
-                                  }
-                                  change={(e: { value?: string }) => {
-                                      const v = (e as { value?: string })
-                                          ?.value;
-                                      field.onChange(
-                                          v === "" || v == null ? 0 : Number(v),
-                                      );
-                                  }}
-                                  htmlAttributes={{
-                                      min: "0",
-                                      max: "9999",
-                                      step: "0.01",
-                                      onBlur: () => {
-                                          field.onChange(
-                                              formatNumericOnBlur(field.value, {
-                                                  min: 0,
-                                                  max: 9999,
-                                              }),
-                                          );
-                                      },
-                                  } as unknown as Record<string, string>}
-                              />
-                          )}
-                      />
-                  </div>
-              </div>
-
-              {/* Exempt from Tax */}
+              {/* Service duration */}
               <Controller
-                  name="is_exempt_from_tax"
+                name="service_duration"
+                control={control}
+                render={({ field }) => (
+                  <SyncfusionSelect
+                    id="ps-service-duration"
+                    label={formatMessage({
+                      id: "productsServices.serviceDuration",
+                    })}
+                    placeholder=""
+                    value={
+                      field.value == null || field.value === ""
+                        ? undefined
+                        : String(durationToMinutes(String(field.value)))
+                    }
+                    dataSource={durationOptions}
+                    fields={{ text: "text", value: "value" }}
+                    change={(e: any) => {
+                      const raw = e?.value;
+                      const v =
+                        typeof raw === "object" &&
+                        raw !== null &&
+                        "value" in raw
+                          ? (raw as { value: string }).value
+                          : raw;
+                      field.onChange(v ?? DEFAULT_SERVICE_DURATION_MINUTES);
+                    }}
+                  />
+                )}
+              />
+
+              {/* Allow customer to select quantity */}
+              <div>
+                <Controller
+                  name="allow_quantity_selection"
                   control={control}
                   render={({ field }) => (
-                      <SyncfusionCheckbox
-                          id="ps-exempt-tax"
-                          label={formatMessage({
-                              id: "productsServices.exemptFromTax",
-                          })}
-                          checked={field.value}
-                          change={(checked) => field.onChange(checked)}
-                      />
-                  )}
-              />
-
-              <hr className="border-[#E5E7EB]" />
-
-              {/* Online Booking Toggle */}
-              <div>
-                  <div className="flex touch-manipulation items-center gap-3">
-                      <Controller
-                          name="is_online_booking_enabled"
-                          control={control}
-                          render={({ field }) => (
-                              <SyncfusionSwitch
-                                  id="ps-online-booking"
-                                  checked={field.value}
-                                  change={() => field.onChange(!field.value)}
-                              />
-                          )}
-                      />
-                      <label
-                          htmlFor="ps-online-booking"
-                          className="text-sm font-medium text-(--color-text-primary) cursor-pointer"
-                      >
-                          {formatMessage({
-                              id: "productsServices.onlineBooking",
-                          })}
-                      </label>
-                  </div>
-                  <p className="mt-1 text-xs text-(--color-text-muted)">
-                      {formatMessage({
-                          id: "productsServices.onlineBookingDescription",
+                    <SyncfusionCheckbox
+                      id="ps-allow-quantity"
+                      label={formatMessage({
+                        id: "productsServices.allowQuantity",
                       })}
-                  </p>
+                      checked={field.value}
+                      change={(checked) => field.onChange(checked)}
+                    />
+                  )}
+                />
+                <p className="mt-1 text-xs text-(--color-text-muted)">
+                  {formatMessage({
+                    id: "productsServices.allowQuantityDescription",
+                  })}
+                </p>
               </div>
 
-              {/* Online Booking Settings - visible only when toggle is ON */}
-              {is_online_booking_enabled && (
-                  <div className="flex flex-col gap-4 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4">
-                      {/* Book service as */}
-                      <Controller
-                          name="booking_type"
-                          control={control}
-                          render={({ field }) => (
-                              <SyncfusionSelect
-                                  id="ps-book-service-as"
-                                  label={formatMessage({
-                                      id: "productsServices.bookServiceAs",
-                                  })}
-                                  placeholder=""
-                                  value={field.value || undefined}
-                                  dataSource={bookServiceAsOptions}
-                                  fields={{ text: "text", value: "value" }}
-                                  change={(e: any) => {
-                                      const raw = e?.value;
-                                      const v =
-                                        typeof raw === "object" && raw !== null && "value" in raw
-                                          ? (raw as { value: string }).value
-                                          : raw;
-                                      field.onChange(v ?? "job");
-                                  }}
-                              />
-                          )}
-                      />
-
-                      {/* Service duration */}
-                      <Controller
-                          name="service_duration"
-                          control={control}
-                          render={({ field }) => (
-                              <SyncfusionSelect
-                                  id="ps-service-duration"
-                                  label={formatMessage({
-                                      id: "productsServices.serviceDuration",
-                                  })}
-                                  placeholder=""
-                                  value={
-                                      field.value == null || field.value === ""
-                                          ? undefined
-                                          : String(durationToMinutes(String(field.value)))
-                                  }
-                                  dataSource={durationOptions}
-                                  fields={{ text: "text", value: "value" }}
-                                  change={(e: any) => {
-                                      const raw = e?.value;
-                                      const v =
-                                        typeof raw === "object" && raw !== null && "value" in raw
-                                          ? (raw as { value: string }).value
-                                          : raw;
-                                      field.onChange(
-                                          v ?? DEFAULT_SERVICE_DURATION_MINUTES,
-                                      );
-                                  }}
-                              />
-                          )}
-                      />
-
-                      {/* Allow customer to select quantity */}
-                      <div>
-                          <Controller
-                              name="allow_quantity_selection"
-                              control={control}
-                              render={({ field }) => (
-                                  <SyncfusionCheckbox
-                                      id="ps-allow-quantity"
-                                      label={formatMessage({
-                                          id: "productsServices.allowQuantity",
-                                      })}
-                                      checked={field.value}
-                                      change={(checked) =>
-                                          field.onChange(checked)
-                                      }
-                                  />
-                              )}
-                          />
-                          <p className="mt-1 text-xs text-(--color-text-muted)">
-                              {formatMessage({
-                                  id: "productsServices.allowQuantityDescription",
-                              })}
-                          </p>
-                      </div>
-
-                      {/* Min/Max Quantity - visible only when allow_quantity_selection is ON */}
-                      {allow_quantity_selection && (
-                          <div className="grid grid-cols-2 gap-3">
-                              <div>
-                                  <Controller
-                                      name="min_quantity"
-                                      control={control}
-                                      rules={{
-                                          required: formatMessage({
-                                              id: "productsServices.validation.minQuantityRequired",
-                                          }),
-                                          min: {
-                                              value: 1,
-                                              message: formatMessage({
-                                                  id: "productsServices.validation.minQuantityRequired",
-                                              }),
-                                          },
-                                          max: {
-                                              value: 9999,
-                                              message: formatMessage({
-                                                  id: "productsServices.validation.quantityBetween1And9999",
-                                              }),
-                                          },
-                                      }}
-                                      render={({ field }) => (
-                                          <SyncfusionInput
-                                              id="ps-min-qty"
-                                              type="number"
-                                              label={formatMessage({
-                                                  id: "productsServices.minQuantity",
-                                              })}
-                                              value={String(field.value)}
-                                              error={!!errors.min_quantity}
-                                              change={(e: {
-                                                  value?: string;
-                                              }) => {
-                                                  const v = (
-                                                      e as { value?: string }
-                                                  )?.value;
-                                                  field.onChange(
-                                                      v === "" || v == null
-                                                          ? 1
-                                                          : Math.round(
-                                                                Number(v),
-                                                            ),
-                                                  );
-                                              }}
-                                              htmlAttributes={{
-                                                  min: "1",
-                                                  max: "9999",
-                                                  step: "1",
-                                                  onBlur: () => {
-                                                      field.onChange(
-                                                          formatNumericOnBlur(
-                                                              field.value,
-                                                              {
-                                                                  min: 1,
-                                                                  max: 9999,
-                                                                  decimals: 0,
-                                                              },
-                                                          ),
-                                                      );
-                                                  },
-                                              } as unknown as Record<string, string>}
-                                          />
-                                      )}
-                                  />
-                                  <ErrorMessage
-                                      errors={errors}
-                                      name="min_quantity"
-                                      render={({ message }) => (
-                                          <FieldErrorMessage
-                                              message={message}
-                                              className="mt-1"
-                                          />
-                                      )}
-                                  />
-                              </div>
-                              <div>
-                                  <Controller
-                                      name="max_quantity"
-                                      control={control}
-                                      rules={{
-                                          required: formatMessage({
-                                              id: "productsServices.validation.maxQuantityRequired",
-                                          }),
-                                          min: {
-                                              value: (Number(min_quantity) || 1) + 1,
-                                              message: formatMessage({
-                                                  id: "productsServices.validation.maxQuantityGreaterThanMin",
-                                              }),
-                                          },
-                                          max: {
-                                              value: 9999,
-                                              message: formatMessage({
-                                                  id: "productsServices.validation.quantityBetween1And9999",
-                                              }),
-                                          },
-                                      }}
-                                      render={({ field }) => (
-                                          <SyncfusionInput
-                                              id="ps-max-qty"
-                                              type="number"
-                                              label={formatMessage({
-                                                  id: "productsServices.maxQuantity",
-                                              })}
-                                              value={String(field.value)}
-                                              error={!!errors.max_quantity}
-                                              change={(e: {
-                                                  value?: string;
-                                              }) => {
-                                                  const v = (
-                                                      e as { value?: string }
-                                                  )?.value;
-                                                  const num =
-                                                      v === "" || v == null
-                                                          ? 1
-                                                          : Math.round(
-                                                                Number(v),
-                                                            );
-                                                  field.onChange(num);
-                                                  // Clear error when user types a valid value
-                                                  if (num > min_quantity) {
-                                                      clearErrors(
-                                                          "max_quantity",
-                                                      );
-                                                  }
-                                              }}
-                                              htmlAttributes={{
-                                                  min: String(
-                                                      Math.min(
-                                                          (Number(min_quantity) || 1) + 1,
-                                                          9999,
-                                                      ),
-                                                  ),
-                                                  max: "9999",
-                                                  step: "1",
-                                                  onBlur: () => {
-                                                      const formatted =
-                                                          formatNumericOnBlur(
-                                                              field.value,
-                                                              {
-                                                                  min: 1,
-                                                                  max: 9999,
-                                                                  decimals: 0,
-                                                              },
-                                                          );
-                                                      field.onChange(formatted);
-                                                      if (
-                                                          formatted <=
-                                                          min_quantity
-                                                      ) {
-                                                          setError(
-                                                              "max_quantity",
-                                                              {
-                                                                  type: "manual",
-                                                                  message:
-                                                                      formatMessage(
-                                                                          {
-                                                                              id: "productsServices.validation.maxQuantityGreaterThanMin",
-                                                                          },
-                                                                      ),
-                                                              },
-                                                          );
-                                                      } else {
-                                                          clearErrors(
-                                                              "max_quantity",
-                                                          );
-                                                      }
-                                                  },
-                                              } as unknown as Record<string, string>}
-                                          />
-                                      )}
-                                  />
-                                  <ErrorMessage
-                                      errors={errors}
-                                      name="max_quantity"
-                                      render={({ message }) => (
-                                          <FieldErrorMessage
-                                              message={message}
-                                              className="mt-1"
-                                          />
-                                      )}
-                                  />
-                              </div>
-                          </div>
+              {/* Min/Max Quantity - visible only when allow_quantity_selection is ON */}
+              {allow_quantity_selection && (
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Controller
+                      name="min_quantity"
+                      control={control}
+                      rules={{
+                        required: formatMessage({
+                          id: "productsServices.validation.minQuantityRequired",
+                        }),
+                        min: {
+                          value: 1,
+                          message: formatMessage({
+                            id: "productsServices.validation.minQuantityRequired",
+                          }),
+                        },
+                        max: {
+                          value: 9999,
+                          message: formatMessage({
+                            id: "productsServices.validation.quantityBetween1And9999",
+                          }),
+                        },
+                      }}
+                      render={({ field }) => (
+                        <SyncfusionInput
+                          id="ps-min-qty"
+                          type="number"
+                          label={formatMessage({
+                            id: "productsServices.minQuantity",
+                          })}
+                          value={String(field.value)}
+                          error={!!errors.min_quantity}
+                          change={(e: { value?: string }) => {
+                            const v = (e as { value?: string })?.value;
+                            field.onChange(
+                              v === "" || v == null ? 1 : Math.round(Number(v)),
+                            );
+                          }}
+                          htmlAttributes={
+                            {
+                              min: "1",
+                              max: "9999",
+                              step: "1",
+                              onBlur: () => {
+                                field.onChange(
+                                  formatNumericOnBlur(field.value, {
+                                    min: 1,
+                                    max: 9999,
+                                    decimals: 0,
+                                  }),
+                                );
+                              },
+                            } as unknown as Record<string, string>
+                          }
+                        />
                       )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="min_quantity"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
                   </div>
+                  <div>
+                    <Controller
+                      name="max_quantity"
+                      control={control}
+                      rules={{
+                        required: formatMessage({
+                          id: "productsServices.validation.maxQuantityRequired",
+                        }),
+                        min: {
+                          value: (Number(min_quantity) || 1) + 1,
+                          message: formatMessage({
+                            id: "productsServices.validation.maxQuantityGreaterThanMin",
+                          }),
+                        },
+                        max: {
+                          value: 9999,
+                          message: formatMessage({
+                            id: "productsServices.validation.quantityBetween1And9999",
+                          }),
+                        },
+                      }}
+                      render={({ field }) => (
+                        <SyncfusionInput
+                          id="ps-max-qty"
+                          type="number"
+                          label={formatMessage({
+                            id: "productsServices.maxQuantity",
+                          })}
+                          value={String(field.value)}
+                          error={!!errors.max_quantity}
+                          change={(e: { value?: string }) => {
+                            const v = (e as { value?: string })?.value;
+                            const num =
+                              v === "" || v == null ? 1 : Math.round(Number(v));
+                            field.onChange(num);
+                            // Clear error when user types a valid value
+                            if (num > min_quantity) {
+                              clearErrors("max_quantity");
+                            }
+                          }}
+                          htmlAttributes={
+                            {
+                              min: String(
+                                Math.min((Number(min_quantity) || 1) + 1, 9999),
+                              ),
+                              max: "9999",
+                              step: "1",
+                              onBlur: () => {
+                                const formatted = formatNumericOnBlur(
+                                  field.value,
+                                  {
+                                    min: 1,
+                                    max: 9999,
+                                    decimals: 0,
+                                  },
+                                );
+                                field.onChange(formatted);
+                                if (formatted <= min_quantity) {
+                                  setError("max_quantity", {
+                                    type: "manual",
+                                    message: formatMessage({
+                                      id: "productsServices.validation.maxQuantityGreaterThanMin",
+                                    }),
+                                  });
+                                } else {
+                                  clearErrors("max_quantity");
+                                }
+                              },
+                            } as unknown as Record<string, string>
+                          }
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="max_quantity"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
+                </div>
               )}
-          </form>
+            </div>
           )}
-      </Modal>
+        </form>
+      )}
+    </Modal>
   );
 }

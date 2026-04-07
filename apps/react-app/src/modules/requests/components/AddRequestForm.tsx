@@ -602,7 +602,6 @@ export function AddRequestForm() {
   const handleNoteSave = (
     data: NoteFormData,
     noteId?: string,
-    _onUploadProgress?: (percent: number) => void,
   ) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
@@ -1505,6 +1504,7 @@ export function AddRequestForm() {
           onBack={handleBack}
           onSave={handleSaveClick}
           isSaving={isSaving}
+          isEditMode={isEditMode}
           titleKey={isEditMode ? "addRequest.editTitle" : undefined}
         />
         <div
