@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { FiChevronDown, FiX } from 'react-icons/fi'
 import { useIntl } from 'react-intl'
@@ -34,6 +35,7 @@ export function FilterMultiselect({
 }: FilterMultiselectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const intl = useIntl()
   const minMenuPx = parseMinWidthPx(dropdownMinWidth)
   const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, minMenuPx)
@@ -52,14 +54,22 @@ export function FilterMultiselect({
 
   const toggleOption = (optionValue: string) => {
     const strVal = String(optionValue)
-    onChange([strVal])
+    preserveScrollAroundAnchor(containerRef.current, () => onChange([strVal]))
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus({ preventScroll: true })
+    })
   }
 
   const clearSelection = (e: ReactMouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    onChange([])
-    setOpen(false)
+    preserveScrollAroundAnchor(containerRef.current, () => {
+      onChange([])
+      setOpen(false)
+    })
+    requestAnimationFrame(() => {
+      triggerRef.current?.focus({ preventScroll: true })
+    })
   }
 
   useEffect(() => {
@@ -79,6 +89,7 @@ export function FilterMultiselect({
     <div ref={containerRef} className={`relative inline-block ${className}`}>
       <div className="relative h-[30px] w-full min-w-[120px] max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
         <button
+          ref={triggerRef}
           type="button"
           onClick={toggleOpen}
           className="inline-flex h-full w-full items-center gap-1.5 px-3 pe-2 text-sm text-label"

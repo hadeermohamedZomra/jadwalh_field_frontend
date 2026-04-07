@@ -757,6 +757,28 @@ body[dir="ltr"] {
     font-family: var(--font-sans) !important;
   }
 
+  /*
+   * Add Service/Product modal (requests/jobs): catalog ComboBox popup is portaled to `body`.
+   * Long names + RTL could widen the popup past the dialog; cap to viewport and modal width and wrap text.
+   */
+  .e-popup.e-ddl.add-service-catalog-combo {
+    max-width: min(100vw - 32px, 520px) !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  .e-popup.e-ddl.add-service-catalog-combo .e-dropdownbase,
+  .e-popup.e-ddl.add-service-catalog-combo .e-content {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .e-popup.e-ddl.add-service-catalog-combo .e-list-item {
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+  }
+
   /* Phone code dropdown: always show scrollbar in the country list */
   .phone-code-select.e-popup .e-list-parent,
   .phone-code-select.e-popup .e-content,

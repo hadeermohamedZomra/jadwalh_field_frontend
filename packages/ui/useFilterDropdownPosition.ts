@@ -18,6 +18,7 @@ function computeFixedStyle(
   minMenuWidthPx: number,
 ): CSSProperties {
   const vw = window.innerWidth
+  const vh = window.innerHeight
   const rawW = Math.max(trigger.width, minMenuWidthPx)
   const menuW = Math.min(rawW, vw - VIEWPORT_MARGIN * 2)
   let left = rtl ? trigger.right - menuW : trigger.left
@@ -25,13 +26,37 @@ function computeFixedStyle(
     VIEWPORT_MARGIN,
     Math.min(left, vw - menuW - VIEWPORT_MARGIN),
   )
-  return {
+
+  const spaceBelow = vh - VIEWPORT_MARGIN - trigger.bottom - BELOW_GAP
+  const spaceAbove = trigger.top - VIEWPORT_MARGIN - BELOW_GAP
+  const fitsPreferredBelow = spaceBelow >= MAX_HEIGHT
+  const openAbove =
+    !fitsPreferredBelow && spaceAbove > spaceBelow && spaceAbove > 0
+
+  const maxH = openAbove
+    ? Math.min(MAX_HEIGHT, Math.max(0, spaceAbove))
+    : Math.min(MAX_HEIGHT, Math.max(0, spaceBelow))
+
+  const base: CSSProperties = {
     position: 'fixed',
     left,
-    top: trigger.bottom + BELOW_GAP,
     width: menuW,
-    maxHeight: MAX_HEIGHT,
+    maxHeight: maxH,
     zIndex: FILTER_DROPDOWN_Z_INDEX,
+  }
+
+  if (openAbove) {
+    return {
+      ...base,
+      bottom: vh - trigger.top + BELOW_GAP,
+      top: 'auto',
+    }
+  }
+
+  return {
+    ...base,
+    top: trigger.bottom + BELOW_GAP,
+    bottom: 'auto',
   }
 }
 

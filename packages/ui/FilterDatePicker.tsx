@@ -1,7 +1,12 @@
+import { useCallback, useRef, type MouseEvent } from 'react'
+import { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
 import { DatePickerComponent } from '@syncfusion/ej2-react-calendars'
 import type { ChangedEventArgs } from '@syncfusion/ej2-react-calendars'
+import type { PopupObjectArgs } from '@syncfusion/ej2-calendars'
 import { FiX } from 'react-icons/fi'
 import { useIntl } from 'react-intl'
+import { applySyncfusionFilterPopupCollision } from './applySyncfusionFilterPopupCollision'
+import { FILTER_DROPDOWN_Z_INDEX } from './useFilterDropdownPosition'
 
 export interface FilterDatePickerProps {
   value?: string
@@ -37,6 +42,8 @@ export function FilterDatePicker({
   className = '',
 }: FilterDatePickerProps) {
   const intl = useIntl()
+  const pickerRef = useRef<DatePickerComponent>(null)
+  const wrapperRef = useRef<HTMLDivElement>(null)
   const culture = intlLocaleToSyncfusionCulture(intl.locale)
   const format =
     formatProp ?? (culture === 'ar' ? 'dd/MM/yyyy' : 'MM/dd/yyyy')
@@ -54,15 +61,50 @@ export function FilterDatePicker({
     if (!args.value) return
     const d = args.value as Date
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    onChange?.(iso)
+    preserveScrollAroundAnchor(wrapperRef.current, () => onChange?.(iso))
   }
 
   function handleClear() {
-    onChange?.('')
+    preserveScrollAroundAnchor(wrapperRef.current, () => onChange?.(''))
+  }
+
+  /**
+   * With allowEdit={false}, the field is readonly; some browsers do not focus the
+   * input on first tap, so openOnFocus never runs unless the user hits the icon.
+   * Opening from a capture-phase mousedown matches SyncfusionTimePicker UX (tap
+   * anywhere on the field to open). Icon and custom clear button keep native behavior.
+   */
+  const handleWrapperMouseDownCapture = useCallback(
+    (e: MouseEvent<HTMLDivElement>) => {
+      const t = e.target as HTMLElement
+      if (t.closest('.filter-datepicker-clear-btn')) return
+      if (t.closest('.e-input-group-icon')) return
+      const inst = pickerRef.current
+      if (!inst || inst.enabled === false) return
+      const container = inst.inputWrapper?.container
+      if (!container || !container.contains(t)) return
+      inst.focusIn()
+    },
+    [],
+  )
+
+  /** Same as SyncfusionTimePicker: blur after close so the next tap can focus + open again. */
+  function handlePopupClose() {
+    queueMicrotask(() => {
+      pickerRef.current?.focusOut()
+    })
+  }
+
+  function handlePopupOpen(args: PopupObjectArgs) {
+    applySyncfusionFilterPopupCollision(args.popup)
   }
 
   return (
-    <div className={`filter-datepicker-wrapper relative inline-flex items-center ${className}`}>
+    <div
+      ref={wrapperRef}
+      className={`filter-datepicker-wrapper relative inline-flex items-center ${className}`}
+      onMouseDownCapture={handleWrapperMouseDownCapture}
+    >
       {/*
         key switches between 'filled' and 'empty' only when the value transitions
         to/from empty — safely remounting Syncfusion instead of letting it try
@@ -71,12 +113,16 @@ export function FilterDatePicker({
         (أحد، إثنين…); Narrow is single-letter days per ar/gregorian (ح، ن، ث…).
       */}
       <DatePickerComponent
+        ref={pickerRef}
         key={`${culture}-${value ? 'filled' : 'empty'}`}
         cssClass="e-outline"
         value={safeDate}
         placeholder={placeholder}
         format={format}
         change={handleChange}
+        open={handlePopupOpen}
+        close={handlePopupClose}
+        zIndex={FILTER_DROPDOWN_Z_INDEX}
         showClearButton={false}
         locale={culture}
         enableRtl={culture === 'ar'}
@@ -90,7 +136,7 @@ export function FilterDatePicker({
           type="button"
           onClick={handleClear}
           aria-label="Clear date"
-          className="absolute end-10 flex cursor-pointer items-center justify-center w-4 h-4 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+          className="filter-datepicker-clear-btn absolute end-10 flex cursor-pointer items-center justify-center w-4 h-4 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
         >
           <FiX size={10} />
         </button>
