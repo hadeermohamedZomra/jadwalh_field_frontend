@@ -32,6 +32,8 @@ export interface AddPropertyModalProps {
   onValidateShortAddress?: (value: string) => Promise<boolean>;
   /** Errors from parent (e.g. API validation); key = field name, value = error message */
   externalErrors?: Record<string, string>;
+  /** When true, the save button is disabled and shows a loading indicator */
+  isSubmitting?: boolean;
 }
 
 export function AddPropertyModal({
@@ -42,6 +44,7 @@ export function AddPropertyModal({
   initialValues,
   onValidateShortAddress,
   externalErrors,
+  isSubmitting = false,
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
@@ -103,6 +106,7 @@ export function AddPropertyModal({
   }, [isOpen, getValues, setValue]);
 
   const handleSave = handleSubmit(async (data) => {
+    if (isSubmitting) return;
     clearErrors();
     await Promise.resolve(onSave(data as PropertyAddress));
   });
@@ -199,10 +203,13 @@ export function AddPropertyModal({
           },
         },
         {
-          click: handleSave,
+          click: isSubmitting ? () => {} : handleSave,
           buttonModel: {
             isPrimary: true,
-            content: formatMessage({ id: "save" }),
+            content: isSubmitting
+              ? formatMessage({ id: "loading" })
+              : formatMessage({ id: "save" }),
+            disabled: isSubmitting,
           },
         },
       ]}

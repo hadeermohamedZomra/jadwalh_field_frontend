@@ -93,6 +93,63 @@ function findAddressIdByTitle(
   return matches.reduce((best, a) => (a.id > best.id ? a : best)).id;
 }
 
+/** File parts in the same order as `buildSubmitFormData` appends them (notes → products → overview). */
+function collectMultipartFileSlots(
+  notes: RequestNote[],
+  serviceItems: ProductServiceItem[],
+  overviewFiles: UploadedFile[],
+): { id: string; size: number }[] {
+  const slots: { id: string; size: number }[] = [];
+  for (const n of notes) {
+    for (const img of n.attachments ?? []) {
+      if (img.file) slots.push({ id: img.id, size: img.file.size });
+    }
+  }
+  for (const item of serviceItems) {
+    const att = (item.attachments ?? []).find(
+      (a): a is ProductAttachment => typeof a !== "string" && a.file != null,
+    );
+    if (att?.file) {
+      slots.push({
+        id: att.id ?? `${item.id}-product-image`,
+        size: att.file.size,
+      });
+    }
+  }
+  for (const f of overviewFiles) {
+    if (f.file != null) slots.push({ id: f.id, size: f.file.size });
+  }
+  return slots;
+}
+
+/** Per-file progress from overall multipart upload percent (same idea as `NoteModal` / note save). */
+function distributeUploadProgress(
+  percent: number,
+  slots: { id: string; size: number }[],
+): Map<string, number> {
+  const totalSize = slots.reduce((sum, s) => sum + s.size, 0);
+  const uploadedBytes = (percent / 100) * totalSize;
+  let cumulative = 0;
+  const map = new Map<string, number>();
+  for (const slot of slots) {
+    const { id, size } = slot;
+    map.set(
+      id,
+      totalSize === 0
+        ? percent
+        : Math.min(
+            100,
+            Math.max(
+              0,
+              Math.round(((uploadedBytes - cumulative) / size) * 100),
+            ),
+          ),
+    );
+    cumulative += size;
+  }
+  return map;
+}
+
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
 function resolveAddRequestApiFieldPath(
   apiKey: string,
@@ -195,6 +252,8 @@ export function AddRequestForm() {
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  /** Same append order as `buildSubmitFormData` — used in upload progress callback. */
+  const multipartFileSlotsRef = useRef<{ id: string; size: number }[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<ProductServiceItem | null>(null);
@@ -420,15 +479,28 @@ export function AddRequestForm() {
     }>;
     setServiceItems(
       products.map((p, i) => {
+        const lineId = `line-${requestId}-${i}`;
         const rawAttachments = p.attachments ?? [];
-        const attachments: ProductAttachment[] = rawAttachments.map((a) =>
-          typeof a === "string"
-            ? { url: a, name: a.split("/").pop() ?? "file" }
-            : a,
-        );
+        const attachments: ProductAttachment[] = rawAttachments.map((a, j) => {
+          if (typeof a === "string") {
+            return {
+              id: `${lineId}-att-${j}`,
+              url: a,
+              name: a.split("/").pop() ?? "file",
+            };
+          }
+          const o = a as ProductAttachment & { id?: string | number };
+          return {
+            ...o,
+            id:
+              o.id != null && String(o.id).length > 0
+                ? String(o.id)
+                : `${lineId}-att-${j}`,
+          };
+        });
         const pid = p.product_id != null ? Number(p.product_id) : undefined;
         return {
-          id: `line-${requestId}-${i}`,
+          id: lineId,
           productId: Number.isFinite(pid) ? pid : undefined,
           title: "",
           description: p.description ?? "",
@@ -527,7 +599,11 @@ export function AddRequestForm() {
     };
   }, []);
 
-  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
+  const handleNoteSave = (
+    data: NoteFormData,
+    noteId?: string,
+    _onUploadProgress?: (percent: number) => void,
+  ) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
         id: img.id,
@@ -926,7 +1002,48 @@ export function AddRequestForm() {
     }, 100);
   };
 
+  const clearMultipartUploadUi = () => {
+    multipartFileSlotsRef.current = [];
+    setOverviewFiles((prev) =>
+      prev.map((f) =>
+        f.uploadStatus != null || f.uploadProgress != null
+          ? { ...f, uploadStatus: undefined, uploadProgress: undefined }
+          : f,
+      ),
+    );
+    setNotes((prev) =>
+      prev.map((n) => ({
+        ...n,
+        attachments: n.attachments?.map((img) =>
+          img.uploadStatus != null || img.uploadProgress != null
+            ? {
+                ...img,
+                uploadStatus: undefined,
+                uploadProgress: undefined,
+              }
+            : img,
+        ),
+      })),
+    );
+    setServiceItems((prev) =>
+      prev.map((item) => ({
+        ...item,
+        attachments: item.attachments?.map((a) => {
+          if (typeof a === "string") return a;
+          return a.uploadStatus != null || a.uploadProgress != null
+            ? {
+                ...a,
+                uploadStatus: undefined,
+                uploadProgress: undefined,
+              }
+            : a;
+        }),
+      })),
+    );
+  };
+
   const handleApiFieldErrors = (error: unknown) => {
+    clearMultipartUploadUi();
     setProductErrorsByItemId(
       mapProductErrorsToServiceItemIds(error, serviceItems),
     );
@@ -1127,11 +1244,70 @@ export function AddRequestForm() {
       ? buildSubmitFormData(data)
       : buildSubmitPayload(data);
 
+    const fileSlots = useFormData
+      ? collectMultipartFileSlots(notes, serviceItems, overviewFiles)
+      : [];
+    multipartFileSlotsRef.current = fileSlots;
+
+    const applyMultipartProgress = (percent: number) => {
+      const slots = multipartFileSlotsRef.current;
+      if (slots.length === 0) return;
+      const map = distributeUploadProgress(percent, slots);
+      setOverviewFiles((prev) =>
+        prev.map((f) =>
+          f.file != null && map.has(f.id)
+            ? {
+                ...f,
+                uploadStatus: "uploading" as const,
+                uploadProgress: map.get(f.id) ?? 0,
+              }
+            : f,
+        ),
+      );
+      setNotes((prev) =>
+        prev.map((n) => ({
+          ...n,
+          attachments: n.attachments?.map((img) =>
+            img.file != null && map.has(img.id)
+              ? {
+                  ...img,
+                  uploadStatus: "uploading" as const,
+                  uploadProgress: map.get(img.id) ?? 0,
+                }
+              : img,
+          ),
+        })),
+      );
+      setServiceItems((prev) =>
+        prev.map((item) => ({
+          ...item,
+          attachments: item.attachments?.map((a) => {
+            if (typeof a === "string" || a.file == null) return a;
+            const slotId = a.id ?? `${item.id}-product-image`;
+            if (!map.has(slotId)) return a;
+            return {
+              ...a,
+              uploadStatus: "uploading" as const,
+              uploadProgress: map.get(slotId) ?? 0,
+            };
+          }),
+        })),
+      );
+    };
+
+    if (fileSlots.length > 0) {
+      applyMultipartProgress(0);
+    }
+
+    const onUploadProgress =
+      fileSlots.length > 0 ? applyMultipartProgress : undefined;
+
     if (isEditMode && requestId) {
       updateRequestMutation.mutate(
-        { requestId, payload },
+        { requestId, payload, onUploadProgress },
         {
           onSuccess: () => {
+            multipartFileSlotsRef.current = [];
             toast.success(
               formatMessage({ id: "addRequest.savedSuccessfully" }),
             );
@@ -1141,13 +1317,17 @@ export function AddRequestForm() {
         },
       );
     } else {
-      createRequestMutation.mutate(payload, {
-        onSuccess: () => {
-          toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
-          navigate("/requests");
+      createRequestMutation.mutate(
+        { payload, onUploadProgress },
+        {
+          onSuccess: () => {
+            multipartFileSlotsRef.current = [];
+            toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
+            navigate("/requests");
+          },
+          onError: handleApiFieldErrors,
         },
-        onError: handleApiFieldErrors,
-      });
+      );
     }
   };
 
@@ -1189,41 +1369,44 @@ export function AddRequestForm() {
     addPropertyMutation.mutate(
       { clientId: selectedClientIdNum, dto: formPayload },
       {
-        onSuccess: async () => {
-          const fresh = await queryClient.fetchQuery({
-            queryKey: allPropertyAddressesQueryKey(
-              selectedClientIdNum,
-              undefined,
-            ),
-            queryFn: () =>
-              clientService.getAllPropertyAddresses(
+        onSuccess: () => {
+          setIsAddPropertyModalOpen(false);
+          queryClient
+            .fetchQuery({
+              queryKey: allPropertyAddressesQueryKey(
                 selectedClientIdNum,
                 undefined,
               ),
-          });
-          const idNum = findAddressIdByTitle(
-            fresh.addresses ?? [],
-            formPayload.title,
-          );
-          let displayText: string | null =
-            formPayload.short_address ||
-            (formPayload.city && formPayload.province
-              ? `${formPayload.city}, ${formPayload.province}`
-              : "") ||
-            formPayload.title ||
-            null;
-          if (idNum != null) {
-            const match = fresh.addresses?.find((a) => a.id === idNum);
-            if (match?.title) displayText = match.title;
-            setValue("property_id", String(idNum), {
-              shouldDirty: true,
-              shouldTouch: true,
+              queryFn: () =>
+                clientService.getAllPropertyAddresses(
+                  selectedClientIdNum,
+                  undefined,
+                ),
+            })
+            .then((fresh) => {
+              const idNum = findAddressIdByTitle(
+                fresh.addresses ?? [],
+                formPayload.title,
+              );
+              let displayText: string | null =
+                formPayload.short_address ||
+                (formPayload.city && formPayload.province
+                  ? `${formPayload.city}, ${formPayload.province}`
+                  : "") ||
+                formPayload.title ||
+                null;
+              if (idNum != null) {
+                const match = fresh.addresses?.find((a) => a.id === idNum);
+                if (match?.title) displayText = match.title;
+                setValue("property_id", String(idNum), {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                });
+                setSelectedPropertyText(displayText);
+                clearErrors("property_id");
+                setPropertySelectResetKey((k) => k + 1);
+              }
             });
-            setSelectedPropertyText(displayText);
-            clearErrors("property_id");
-            setPropertySelectResetKey((k) => k + 1);
-          }
-          setIsAddPropertyModalOpen(false);
         },
       },
     );
@@ -1422,6 +1605,7 @@ export function AddRequestForm() {
             isAddServiceModalOpen={isAddServiceModalOpen}
             setIsAddServiceModalOpen={setIsAddServiceModalOpen}
             formatCurrency={formatCurrency}
+            isSubmitting={isSaving}
             onBeforeOpenAddModal={() => {}}
             getServiceLineHeadline={getServiceLineHeadline}
             serviceItemErrors={productErrorsByItemId}
@@ -1464,6 +1648,7 @@ export function AddRequestForm() {
           isOpen={isAddPropertyModalOpen}
           onClose={() => setIsAddPropertyModalOpen(false)}
           onSave={handleAddPropertySave}
+          isSubmitting={addPropertyMutation.isPending}
         />
       )}
 

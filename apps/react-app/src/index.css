@@ -156,10 +156,15 @@ body[dir="ltr"] {
     cursor: pointer !important;
   }
 
-  .syncfusion-btn-wrapper .e-btn:focus,
+  /* Keyboard focus (WCAG 2.4.7, W3C C45 :focus-visible) */
   .syncfusion-btn-wrapper .e-btn:focus-visible {
-    outline: none !important;
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+
+  .syncfusion-btn-wrapper .e-btn.e-primary:focus-visible {
+    outline-color: #ffffff !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-primary {
@@ -281,10 +286,14 @@ body[dir="ltr"] {
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   }
 
-  .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus,
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus-visible {
-    outline: none !important;
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+  }
+
+  .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary:focus-visible {
+    outline-color: #ffffff !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-outline {
@@ -617,19 +626,9 @@ body[dir="ltr"] {
     line-height: 18px !important;
   }
 
-  /* No focus ring / outline on checkbox (Syncfusion default uses box-shadow ring) */
+  /* Checkbox frame: no decorative shadow; keyboard focus ring on :focus-visible (WCAG 2.4.7) */
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame,
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper:focus .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:focus .e-frame,
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper.e-focus .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper.e-focus .e-frame,
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper:focus-within .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:focus-within .e-frame,
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus + .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus + .e-frame,
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:active + .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:active + .e-frame {
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame {
     outline: none !important;
     outline-offset: 0 !important;
     -webkit-box-shadow: none !important;
@@ -639,6 +638,17 @@ body[dir="ltr"] {
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox,
   .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox {
     outline: none !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame {
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame.e-check,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame.e-check {
+    outline-color: #ffffff !important;
   }
 
   /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border); width fits content only */
@@ -858,9 +868,13 @@ body[dir="ltr"] {
     color: white !important;
   }
 
-  .syncfusion-chip-radio-option .e-radio:focus+label {
-    outline: none !important;
-    box-shadow: none !important;
+  .syncfusion-chip-radio-option .e-radio:focus-visible + label {
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  .syncfusion-chip-radio-option .e-radio:focus-visible:checked + label {
+    outline-color: #ffffff !important;
   }
 
   /* Syncfusion pill radio: hide circle, style as pills (light grey unselected, dark selected) */
@@ -918,9 +932,13 @@ body[dir="ltr"] {
     color: white !important;
   }
 
-  .syncfusion-pill-radio-option .e-radio:focus+label {
-    outline: none !important;
-    box-shadow: none !important;
+  .syncfusion-pill-radio-option .e-radio:focus-visible + label {
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  .syncfusion-pill-radio-option .e-radio:focus-visible:checked + label {
+    outline-color: #ffffff !important;
   }
 
   /* Pill radio: group wraps within container width; each option stays one line; allow height to grow when wrapped */
@@ -1018,10 +1036,13 @@ body[dir="ltr"] {
     flex-shrink: 0;
   }
 
-  .syncfusion-pill-checkbox-option .e-checkbox:focus+.e-frame,
-  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:focus-within {
-    outline: none !important;
-    box-shadow: none !important;
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:focus-visible) {
+    outline: 2px solid var(--color-border-focus) !important;
+    outline-offset: 2px !important;
+  }
+
+  .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:focus-visible):has(.e-checkbox:checked) {
+    outline-color: #ffffff !important;
   }
 
   

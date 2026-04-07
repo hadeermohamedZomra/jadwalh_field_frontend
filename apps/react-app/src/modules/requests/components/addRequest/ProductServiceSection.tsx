@@ -22,6 +22,8 @@ export interface ProductServiceSectionProps {
   serviceItemErrors?: Record<string, string>;
   /** Optional hook to clear per-line errors when removing a row. */
   onRemoveServiceItem?: (item: ProductServiceItem) => void;
+  /** While the parent request form is saving (multipart upload). */
+  isSubmitting?: boolean;
 }
 
 export function ProductServiceSection({
@@ -35,6 +37,7 @@ export function ProductServiceSection({
   getServiceLineHeadline,
   serviceItemErrors,
   onRemoveServiceItem,
+  isSubmitting = false,
 }: ProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -72,6 +75,7 @@ export function ProductServiceSection({
           <SyncfusionButton
             type="button"
             variant="primary"
+            disabled={isSubmitting}
             onClick={() => {
               onBeforeOpenAddModal?.();
               setIsAddServiceModalOpen(true);
@@ -93,6 +97,7 @@ export function ProductServiceSection({
                 headline={getServiceLineHeadline?.(item)}
                 formatCurrency={formatCurrency}
                 validationMessage={serviceItemErrors?.[item.id]}
+                isSubmitting={isSubmitting}
                 onEdit={() => {
                   onBeforeOpenAddModal?.();
                   setEditingServiceItem(item);
@@ -104,6 +109,7 @@ export function ProductServiceSection({
             <SyncfusionButton
               type="button"
               variant="outline"
+              disabled={isSubmitting}
               onClick={() => {
                 onBeforeOpenAddModal?.();
                 setEditingServiceItem(null);
