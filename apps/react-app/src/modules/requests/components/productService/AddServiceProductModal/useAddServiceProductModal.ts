@@ -1,0 +1,699 @@
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useMemo,
+  useCallback,
+} from "react";
+import { useIntl } from "react-intl";
+import { useForm } from "react-hook-form";
+import { toast } from "react-toastify";
+import type { FilteringEventArgs } from "@syncfusion/ej2-dropdowns";
+import {
+  setFormErrorsFromBackendDetailed,
+  getBackendErrorMessage,
+} from "@/utils/form-errors";
+import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
+import { useGetProductServices } from "@/services/product-service";
+import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
+import type { UploadedFile } from "@/components/shared";
+import type {
+  ProductServiceFormValues,
+  AddServiceProductSavePayload,
+} from "../../types";
+import type { AddServiceProductModalProps } from "./types";
+import {
+  DEFAULT_MARKUP_PERCENT,
+  DEFAULT_VALUES,
+} from "./constants";
+import {
+  catalogImageToUploadedFile,
+  initialDataHydrationKey,
+  resolveDescriptionForSave,
+  resolveProductModalApiFieldPath,
+  unitCostFromPriceAndMarkup,
+} from "./utils";
+
+export function useAddServiceProductModal({
+  isOpen,
+  onClose,
+  onSave,
+  initialData,
+  backendError,
+  onClearBackendError,
+  closeModalOnSave = true,
+}: AddServiceProductModalProps) {
+  const { formatMessage } = useIntl();
+  const descriptionFieldId = useId();
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const descriptionDefaultValueRef = useRef("");
+  const [descriptionTextareaRevision, setDescriptionTextareaRevision] =
+    useState(0);
+  const descriptionMirrorRef = useRef("");
+  const descriptionUserTouchedRef = useRef(false);
+  const qtyUserTouchedRef = useRef(false);
+  const productFilesRef = useRef<UploadedFile[]>([]);
+  const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
+  const hadInitialImage = useRef(false);
+  const catalogAttachmentHydratedRef = useRef(false);
+  const modalSessionIdRef = useRef(0);
+  const wasModalOpenRef = useRef(false);
+  const lastHydrationCompositeKeyRef = useRef<string | null>(null);
+  const lineHydratedCatalogIdRef = useRef<string | null>(null);
+  const modalClosingRef = useRef(false);
+  const selectedNameValueRef = useRef("");
+  const lastAppliedCatalogItemIdRef = useRef<string | null>(null);
+
+  const {
+    data: catalogList = [],
+    isLoading: isCatalogLoading,
+    isError: isCatalogError,
+  } = useGetProductServices(undefined, {
+    enabled: isOpen,
+    useCatalogEndpoint: true,
+  });
+
+  const {
+    control,
+    handleSubmit,
+    watch,
+    getValues,
+    setValue,
+    setError,
+    clearErrors,
+    trigger,
+    formState,
+    reset,
+  } = useForm<ProductServiceFormValues>({
+    defaultValues: DEFAULT_VALUES,
+    reValidateMode: "onChange",
+  });
+  const { errors } = formState;
+
+  const stableHydrationDataKey = useMemo(
+    () => initialDataHydrationKey(initialData),
+    [
+      initialData == null,
+      initialData?.lineId,
+      initialData?.productId,
+      initialData?.title,
+      JSON.stringify(
+        (initialData?.attachments ?? []).map((a) => ({
+          url: a.url ?? "",
+          name: a.name ?? "",
+        })),
+      ),
+    ],
+  );
+
+  const editCatalogProductId = initialData?.productId ?? null;
+  const editLineTitle = (initialData?.title ?? "").trim();
+
+  const saveClickFormSnapshotRef = useRef<ProductServiceFormValues | null>(
+    null,
+  );
+  const getValuesRef = useRef(getValues);
+  getValuesRef.current = getValues;
+  const catalogListRef = useRef<ProductServiceItemMapped[]>(catalogList);
+  catalogListRef.current = catalogList;
+
+  const prepareSaveSnapshotFromDom = useCallback(() => {
+    const base = getValuesRef.current();
+    const desc = resolveDescriptionForSave(
+      descriptionTextareaRef,
+      descriptionMirrorRef,
+      base.description,
+    );
+    saveClickFormSnapshotRef.current = { ...base, description: desc };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let detached: (() => void) | undefined;
+    const t = window.setTimeout(() => {
+      const dlg = document.querySelector(".e-dialog.add-service-product-modal");
+      if (!dlg) return;
+      const footer =
+        dlg.querySelector(".e-dlg-footer-content") ??
+        dlg.querySelector(".e-footer-content");
+      const saveBtn =
+        (footer?.querySelector("button.e-primary") as HTMLElement | null) ??
+        (footer?.querySelector(".e-btn.e-primary") as HTMLElement | null);
+      if (!saveBtn) return;
+      const onPointerDownCapture = () => prepareSaveSnapshotFromDom();
+      saveBtn.addEventListener("pointerdown", onPointerDownCapture, true);
+      detached = () =>
+        saveBtn.removeEventListener("pointerdown", onPointerDownCapture, true);
+    }, 100);
+    return () => {
+      window.clearTimeout(t);
+      detached?.();
+    };
+  }, [isOpen, isCatalogLoading, prepareSaveSnapshotFromDom]);
+
+  const comboRows = useMemo(
+    () =>
+      catalogList.map((item) => ({
+        id: String(item.id),
+        name: item.name,
+        description: item.description?.trim() || undefined,
+      })),
+    [catalogList],
+  );
+
+  const handleCatalogComboFiltering = useCallback(
+    (args: FilteringEventArgs) => {
+      args.preventDefaultAction = true;
+      const q = (args.text ?? "").trim().toLowerCase();
+      const filtered = !q
+        ? comboRows
+        : comboRows.filter(
+            (row) =>
+              row.name.toLowerCase().includes(q) ||
+              (row.description != null &&
+                row.description.toLowerCase().includes(q)),
+          );
+      args.updateData(
+        filtered as unknown as Parameters<
+          NonNullable<FilteringEventArgs["updateData"]>
+        >[0],
+      );
+    },
+    [comboRows],
+  );
+
+  const [selectedNameValue, setSelectedNameValue] = useState("");
+  selectedNameValueRef.current = selectedNameValue;
+
+  const applyCatalogItemToForm = useCallback(
+    (item: ProductServiceItemMapped) => {
+      const idStr = String(item.id);
+      const catalogDesc = item.description ?? "";
+      const catalogDescTrim = catalogDesc.trim();
+      const currentDesc = (getValues("description") ?? "").trim();
+      const descDiffersFromCatalog = currentDesc !== catalogDescTrim;
+
+      if (
+        lastAppliedCatalogItemIdRef.current != null &&
+        lastAppliedCatalogItemIdRef.current !== idStr
+      ) {
+        descriptionUserTouchedRef.current = false;
+        qtyUserTouchedRef.current = false;
+      }
+
+      const sameHydratedLine = lineHydratedCatalogIdRef.current === idStr;
+      const sameAppliedId = lastAppliedCatalogItemIdRef.current === idStr;
+      if (
+        (sameHydratedLine &&
+          (descriptionUserTouchedRef.current || qtyUserTouchedRef.current)) ||
+        (sameAppliedId &&
+          (descriptionUserTouchedRef.current ||
+            qtyUserTouchedRef.current ||
+            descDiffersFromCatalog))
+      ) {
+        lastAppliedCatalogItemIdRef.current = idStr;
+        return;
+      }
+
+      descriptionMirrorRef.current = catalogDesc;
+      setValue("description", catalogDesc);
+      queueMicrotask(() => {
+        const el = descriptionTextareaRef.current;
+        if (el) el.value = catalogDesc;
+      });
+      const price = coalesceUnitPriceFromApi(item.unit_price);
+      setValue("unitPrice", price);
+      const defaultQty = item.allow_quantity_selection
+        ? Math.max(1, Math.round(Number(item.min_quantity) || 1))
+        : 1;
+      setValue("qty", defaultQty);
+
+      const apiCost = Number(item.cost);
+      const apiMarkup = Number(item.markup);
+      if (apiCost > 0) {
+        setValue("unitCost", apiCost);
+        setValue(
+          "markupPercent",
+          Number.isFinite(apiMarkup) ? apiMarkup : DEFAULT_MARKUP_PERCENT,
+        );
+      } else if (price > 0) {
+        setValue("markupPercent", DEFAULT_MARKUP_PERCENT);
+        setValue(
+          "unitCost",
+          unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT),
+        );
+      } else {
+        setValue("unitCost", undefined);
+        setValue("markupPercent", undefined);
+      }
+      clearErrors(["qty", "unitPrice"]);
+      lastAppliedCatalogItemIdRef.current = idStr;
+    },
+    [setValue, clearErrors, getValues],
+  );
+
+  const unitPriceDetailsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function onClickOutside(e: MouseEvent) {
+      if (
+        unitPriceDetailsRef.current &&
+        !unitPriceDetailsRef.current.contains(e.target as Node)
+      ) {
+        unitPriceDetailsRef.current.removeAttribute("open");
+      }
+    }
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
+
+  const qty = watch("qty") ?? 0;
+  const unitPrice = watch("unitPrice") ?? 0;
+  const unitCost = watch("unitCost");
+  const markupPercent = watch("markupPercent");
+  const total = Number(qty) * Number(unitPrice);
+
+  useEffect(() => {
+    const cost = unitCost != null && unitCost !== "" ? Number(unitCost) : NaN;
+    const markup =
+      markupPercent != null && markupPercent !== ""
+        ? Number(markupPercent)
+        : NaN;
+    if (Number.isNaN(cost) || cost < 0) return;
+    const computed =
+      Math.round(cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100) /
+      100;
+    setValue("unitPrice", computed, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    if (computed > 0) clearErrors("unitPrice");
+    void trigger("qty");
+  }, [unitCost, markupPercent, setValue, clearErrors, trigger]);
+
+  useEffect(() => {
+    productFilesRef.current = productFiles;
+  }, [productFiles]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      wasModalOpenRef.current = false;
+      lastHydrationCompositeKeyRef.current = null;
+      catalogAttachmentHydratedRef.current = false;
+      lineHydratedCatalogIdRef.current = null;
+      lastAppliedCatalogItemIdRef.current = null;
+      modalClosingRef.current = false;
+      saveClickFormSnapshotRef.current = null;
+      return;
+    }
+
+    const opening = !wasModalOpenRef.current;
+    wasModalOpenRef.current = true;
+    if (opening) {
+      modalSessionIdRef.current += 1;
+    }
+
+    const compositeKey = `${modalSessionIdRef.current}\x1e${stableHydrationDataKey}`;
+    if (lastHydrationCompositeKeyRef.current === compositeKey) {
+      return;
+    }
+    lastHydrationCompositeKeyRef.current = compositeKey;
+
+    if (initialData) {
+      modalClosingRef.current = false;
+      descriptionUserTouchedRef.current = false;
+      qtyUserTouchedRef.current = false;
+      const price = initialData.unitPrice;
+      const atts = initialData.attachments ?? [];
+      hadInitialImage.current = atts.length > 0;
+      const hasExplicitCost =
+        initialData.unitCost != null && Number.isFinite(initialData.unitCost);
+      const hasExplicitMarkup =
+        initialData.markupPercent != null &&
+        Number.isFinite(initialData.markupPercent);
+      const descInit = initialData.description ?? "";
+      descriptionMirrorRef.current = descInit;
+      descriptionDefaultValueRef.current = descInit;
+      reset({
+        productId: initialData.productId ?? 0,
+        description: descInit,
+        qty: initialData.qty,
+        unitPrice: price,
+        unitCost: hasExplicitCost
+          ? Number(initialData.unitCost)
+          : price > 0
+            ? unitCostFromPriceAndMarkup(
+                price,
+                hasExplicitMarkup
+                  ? Number(initialData.markupPercent)
+                  : DEFAULT_MARKUP_PERCENT,
+              )
+            : undefined,
+        markupPercent: hasExplicitMarkup
+          ? Number(initialData.markupPercent)
+          : price > 0
+            ? DEFAULT_MARKUP_PERCENT
+            : undefined,
+        attachments: "",
+      });
+      const pid =
+        initialData.productId != null ? String(initialData.productId) : "";
+      setSelectedNameValue(pid);
+      lineHydratedCatalogIdRef.current = pid || null;
+      lastAppliedCatalogItemIdRef.current = pid || null;
+      setProductFiles(
+        atts.map((a, i) => ({
+          id: `existing-${i}`,
+          url: a.url,
+          name: a.name,
+          size:
+            typeof a.size === "number" || typeof a.size === "string"
+              ? a.size
+              : a.file instanceof File
+                ? a.file.size
+                : 0,
+          file: a.file,
+        })),
+      );
+    } else {
+      modalClosingRef.current = false;
+      hadInitialImage.current = false;
+      lineHydratedCatalogIdRef.current = null;
+      lastAppliedCatalogItemIdRef.current = null;
+      descriptionMirrorRef.current = "";
+      descriptionDefaultValueRef.current = "";
+      descriptionUserTouchedRef.current = false;
+      qtyUserTouchedRef.current = false;
+      reset(DEFAULT_VALUES);
+      setProductFiles([]);
+      setSelectedNameValue("");
+    }
+    setDescriptionTextareaRevision((n) => n + 1);
+  }, [isOpen, reset, stableHydrationDataKey]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const ta = descriptionTextareaRef.current;
+    if (!ta) return;
+    const onNativeInput = () => {
+      const v = ta.value;
+      descriptionMirrorRef.current = v;
+      descriptionUserTouchedRef.current = true;
+      setValue("description", v, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: false,
+      });
+    };
+    ta.addEventListener("input", onNativeInput);
+    return () => ta.removeEventListener("input", onNativeInput);
+  }, [descriptionTextareaRevision, isOpen, setValue]);
+
+  useEffect(() => {
+    if (!isOpen || catalogList.length === 0) return;
+    if (editCatalogProductId == null && editLineTitle === "") return;
+    if (editCatalogProductId != null) {
+      const pid = String(editCatalogProductId);
+      setSelectedNameValue(pid);
+      lineHydratedCatalogIdRef.current = pid;
+      lastAppliedCatalogItemIdRef.current = pid;
+      const row = catalogList.find((p) => String(p.id) === pid);
+      if (row) setValue("productId", row.id);
+      return;
+    }
+    const match = catalogList.find((p) => p.name === editLineTitle);
+    if (match) {
+      const idStr = String(match.id);
+      setSelectedNameValue(idStr);
+      lineHydratedCatalogIdRef.current = idStr;
+      lastAppliedCatalogItemIdRef.current = idStr;
+      setValue("productId", match.id);
+    }
+  }, [isOpen, editCatalogProductId, editLineTitle, catalogList, setValue]);
+
+  useEffect(() => {
+    if (!isOpen || catalogList.length === 0 || initialData == null) return;
+    if (catalogAttachmentHydratedRef.current) return;
+    const atts = initialData.attachments ?? [];
+    if (atts.length > 0) {
+      catalogAttachmentHydratedRef.current = true;
+      return;
+    }
+    const pid = initialData.productId;
+    const item =
+      pid != null
+        ? catalogList.find((p) => p.id === pid)
+        : editLineTitle
+          ? catalogList.find((p) => p.name === editLineTitle)
+          : undefined;
+    const uploaded = item ? catalogImageToUploadedFile(item) : null;
+    if (uploaded) {
+      setProductFiles([uploaded]);
+      hadInitialImage.current = true;
+    }
+    catalogAttachmentHydratedRef.current = true;
+  }, [isOpen, stableHydrationDataKey, catalogList, editLineTitle]);
+
+  useEffect(() => {
+    return () => {
+      productFilesRef.current.forEach((item) => {
+        if (item.file != null && item.url?.startsWith?.("blob:")) {
+          URL.revokeObjectURL(item.url);
+        }
+      });
+      productFilesRef.current = [];
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !backendError) return;
+    queueMicrotask(() => {
+      const { applied, unmappedMessages } =
+        setFormErrorsFromBackendDetailed<ProductServiceFormValues>({
+          error: backendError,
+          setError,
+          skipUnmappedFields: true,
+          fieldMap: {
+            productId: "productId",
+            description: "description",
+            qty: "qty",
+            unitPrice: "unitPrice",
+            quantity: "qty",
+            unit_price: "unitPrice",
+            unit_Price: "unitPrice",
+            product_id: "productId",
+            unit_cost: "unitCost",
+            mark_up: "markupPercent",
+            markup: "markupPercent",
+            total: "unitPrice",
+            attachments: "attachments",
+          },
+          fieldKeyResolver: resolveProductModalApiFieldPath,
+        });
+      unmappedMessages.forEach((msg) => toast.error(msg));
+      if (!applied && unmappedMessages.length === 0) {
+        const fallbackMessage = getBackendErrorMessage(backendError);
+        if (fallbackMessage) toast.error(fallbackMessage);
+      }
+      onClearBackendError?.();
+    });
+  }, [isOpen, backendError, onClearBackendError, setError]);
+
+  const handleSave = (submitted: ProductServiceFormValues) => {
+    const snap = saveClickFormSnapshotRef.current;
+    saveClickFormSnapshotRef.current = null;
+    const base = snap ?? submitted;
+    const desc = resolveDescriptionForSave(
+      descriptionTextareaRef,
+      descriptionMirrorRef,
+      base.description,
+      submitted.description,
+    );
+    const data: ProductServiceFormValues = {
+      ...getValuesRef.current(),
+      ...base,
+      description: desc,
+    };
+
+    const productId = Number.parseInt(selectedNameValue, 10);
+    if (!Number.isFinite(productId) || productId <= 0) {
+      setError("productId", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.selectFromCatalog",
+        }),
+      });
+      return;
+    }
+
+    const q = Number(data.qty);
+    const p = Number(data.unitPrice);
+    if (!Number.isFinite(q) || q < 0) {
+      setError("qty", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.validation.qtyMin",
+        }),
+      });
+      return;
+    }
+    if (!Number.isFinite(p) || p < 0) {
+      setError("unitPrice", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.validation.unitPriceMin",
+        }),
+      });
+      return;
+    }
+
+    const isEditLine = !!initialData;
+    const firstFile = productFiles[0];
+    const hasNewFile = firstFile?.file instanceof File;
+    const hasDisplayableImage = productFiles.some(
+      (f) =>
+        f.file instanceof File ||
+        (typeof f.url === "string" && f.url.trim().length > 0),
+    );
+
+    let imageFile: AddServiceProductSavePayload["imageFile"];
+    let remove_image: boolean | undefined;
+
+    if (isEditLine) {
+      if (hasNewFile && firstFile.file) {
+        imageFile = { file: firstFile.file, url: firstFile.url };
+        if (hadInitialImage.current) {
+          remove_image = true;
+        }
+      } else if (hadInitialImage.current && !hasDisplayableImage) {
+        remove_image = true;
+      }
+    } else if (hasNewFile && firstFile.file) {
+      imageFile = { file: firstFile.file, url: firstFile.url };
+    }
+
+    const attachments: AddServiceProductSavePayload["attachments"] =
+      productFiles
+        .map((f) => ({
+          id: f.id,
+          url: f.url,
+          name: f.name || (f.file?.name ?? "file"),
+          size:
+            f.file instanceof File
+              ? f.file.size
+              : typeof f.size === "number" || typeof f.size === "string"
+                ? f.size
+                : undefined,
+          file: f.file,
+        }))
+        .filter((a) => a.url.length > 0);
+    const catalogRow =
+      catalogList.find((p) => String(p.id) === String(selectedNameValue)) ??
+      catalogList.find(
+        (p) =>
+          Number.isFinite(Number(p.id)) &&
+          Number(p.id) === Number(selectedNameValue),
+      );
+    let resolvedTitle =
+      data.productId?.toString() || catalogRow?.name?.trim() || "";
+    if (
+      !resolvedTitle &&
+      initialData &&
+      String(initialData.productId ?? "") === selectedNameValue
+    ) {
+      resolvedTitle = initialData.title?.trim() ?? "";
+    }
+    if (!resolvedTitle.trim()) {
+      setError("productId", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.selectFromCatalog",
+        }),
+      });
+      return;
+    }
+
+    if (closeModalOnSave) {
+      modalClosingRef.current = true;
+    }
+    clearErrors("productId");
+
+    const costRaw = data.unitCost;
+    const markupRaw = data.markupPercent;
+    const unitCostNum =
+      costRaw != null && costRaw !== "" ? Number(costRaw) : Number.NaN;
+    const markupNum =
+      markupRaw != null && markupRaw !== ""
+        ? Number(markupRaw)
+        : Number.NaN;
+
+    const payload: AddServiceProductSavePayload = {
+      productId,
+      title: resolvedTitle,
+      description: desc,
+      qty: Number(data.qty) || 0,
+      unitPrice: Number(data.unitPrice) || 0,
+      unitCost: Number.isFinite(unitCostNum) ? unitCostNum : undefined,
+      markupPercent: Number.isFinite(markupNum) ? markupNum : undefined,
+      ...(imageFile ? { imageFile } : {}),
+      ...(remove_image ? { remove_image: true } : {}),
+      attachments: attachments.length > 0 ? attachments : undefined,
+    };
+    onSave(payload);
+    if (closeModalOnSave) {
+      onClose();
+    }
+  };
+
+  const catalogBlocked =
+    isCatalogLoading || isCatalogError || catalogList.length === 0;
+
+  const submitSave = () => {
+    prepareSaveSnapshotFromDom();
+    void handleSubmit(handleSave)();
+  };
+
+  return {
+    formatMessage,
+    isOpen,
+    onClose,
+    closeModalOnSave,
+    prepareSaveSnapshotFromDom,
+    submitSave,
+    isCatalogLoading,
+    isCatalogError,
+    catalogList,
+    catalogBlocked,
+    comboRows,
+    handleCatalogComboFiltering,
+    control,
+    errors,
+    initialData,
+    comboKey: `${initialDataHydrationKey(initialData)}-${comboRows.length}`,
+    selectedNameValue,
+    setSelectedNameValue,
+    modalClosingRef,
+    lineHydratedCatalogIdRef,
+    selectedNameValueRef,
+    catalogListRef,
+    descriptionUserTouchedRef,
+    qtyUserTouchedRef,
+    lastAppliedCatalogItemIdRef,
+    applyCatalogItemToForm,
+    clearErrors,
+    setProductFiles,
+    setValue,
+    descriptionFieldId,
+    descriptionTextareaRevision,
+    descriptionDefaultValueRef,
+    descriptionTextareaRef,
+    unitPriceDetailsRef,
+    unitPrice,
+    total,
+    productFiles,
+    setProductFiles,
+    trigger,
+  };
+}

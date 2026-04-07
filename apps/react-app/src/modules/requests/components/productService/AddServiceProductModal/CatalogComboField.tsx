@@ -1,0 +1,207 @@
+import { Controller } from "react-hook-form";
+import type { Control, FieldErrors } from "react-hook-form";
+import type { ChangeEventArgs, FilteringEventArgs } from "@syncfusion/ej2-dropdowns";
+import {
+  SyncfusionComboBox,
+  FieldErrorMessage,
+} from "@jadwalh-field/ui";
+import { ErrorMessage } from "@hookform/error-message";
+import type { MutableRefObject } from "react";
+import type { ProductServiceFormValues } from "../../types";
+import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
+import type { AddServiceProductInitialData } from "./types";
+import { catalogImageToUploadedFile } from "./utils";
+
+export function CatalogComboField({
+  formatMessage,
+  control,
+  errors,
+  comboRows,
+  catalogBlocked,
+  catalogListRef,
+  initialData,
+  comboKey,
+  selectedNameValue,
+  setSelectedNameValue,
+  handleCatalogComboFiltering,
+  modalClosingRef,
+  lineHydratedCatalogIdRef,
+  selectedNameValueRef,
+  descriptionUserTouchedRef,
+  qtyUserTouchedRef,
+  lastAppliedCatalogItemIdRef,
+  applyCatalogItemToForm,
+  clearErrors,
+  setProductFiles,
+}: {
+  formatMessage: (descriptor: { id: string }) => string;
+  control: Control<ProductServiceFormValues>;
+  errors: FieldErrors<ProductServiceFormValues>;
+  comboRows: { id: string; name: string; description?: string }[];
+  catalogBlocked: boolean;
+  catalogListRef: MutableRefObject<ProductServiceItemMapped[]>;
+  initialData?: AddServiceProductInitialData | null;
+  comboKey: string;
+  selectedNameValue: string;
+  setSelectedNameValue: (v: string) => void;
+  handleCatalogComboFiltering: (args: FilteringEventArgs) => void;
+  modalClosingRef: MutableRefObject<boolean>;
+  lineHydratedCatalogIdRef: MutableRefObject<string | null>;
+  selectedNameValueRef: MutableRefObject<string>;
+  descriptionUserTouchedRef: MutableRefObject<boolean>;
+  qtyUserTouchedRef: MutableRefObject<boolean>;
+  lastAppliedCatalogItemIdRef: MutableRefObject<string | null>;
+  applyCatalogItemToForm: (item: ProductServiceItemMapped) => void;
+  clearErrors: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => void;
+  setProductFiles: (files: import("@/components/shared").UploadedFile[]) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-0">
+      <Controller
+        name="productId"
+        control={control}
+        rules={{
+          validate: () => {
+            if (modalClosingRef.current) return true;
+            const sel = selectedNameValueRef.current.trim();
+            const pid = Number.parseInt(sel, 10);
+            if (!Number.isFinite(pid) || pid <= 0) {
+              return formatMessage({
+                id: "addRequest.addServiceProduct.selectFromCatalog",
+              });
+            }
+            const list = catalogListRef.current;
+            const row =
+              list.find((p) => String(p.id) === sel) ??
+              list.find(
+                (p) =>
+                  Number.isFinite(Number(p.id)) && Number(p.id) === pid,
+              );
+            if (!row) {
+              return formatMessage({
+                id: "addRequest.addServiceProduct.selectFromCatalog",
+              });
+            }
+            return true;
+          },
+        }}
+        render={({ field }) => (
+          <SyncfusionComboBox
+            key={comboKey}
+            id="add-service-name"
+            cssClass="add-service-catalog-combo"
+            label={formatMessage({
+              id: "addRequest.addServiceProduct.name",
+            })}
+            placeholder={formatMessage({
+              id: "addRequest.addServiceProduct.namePlaceholder",
+            })}
+            dataSource={comboRows}
+            fields={{ value: "id", text: "name" }}
+            value={selectedNameValue || null}
+            error={!!errors.productId}
+            disabled={catalogBlocked}
+            zIndex={10_000_000}
+            allowFiltering
+            allowCustom={false}
+            filtering={handleCatalogComboFiltering}
+            itemTemplate={(data: { name: string; description?: string }) => (
+              <div className="min-w-0 max-w-full py-1 text-start">
+                <div className="break-words text-[14px] font-normal leading-5 text-foreground">
+                  {data.name}
+                </div>
+                {data.description ? (
+                  <div className="mt-0.5 line-clamp-2 break-words text-[12px] font-normal leading-4 text-label">
+                    {data.description}
+                  </div>
+                ) : null}
+              </div>
+            )}
+            change={(e: ChangeEventArgs) => {
+              if (modalClosingRef.current) return;
+              const v = e.value;
+              const isUserEvent = (e as { isInteracted?: boolean })
+                .isInteracted;
+              if (v == null || v === "") {
+                const hadSelection =
+                  lineHydratedCatalogIdRef.current != null &&
+                  selectedNameValueRef.current.trim() !== "";
+                if (isUserEvent === false && hadSelection) {
+                  return;
+                }
+                setSelectedNameValue("");
+                lineHydratedCatalogIdRef.current = null;
+                lastAppliedCatalogItemIdRef.current = null;
+                descriptionUserTouchedRef.current = false;
+                qtyUserTouchedRef.current = false;
+                field.onChange("");
+                setProductFiles([]);
+                clearErrors("attachments");
+                return;
+              }
+              const list = catalogListRef.current;
+              const item =
+                list.find((p) => String(p.id) === String(v)) ??
+                list.find(
+                  (p) =>
+                    Number.isFinite(Number(p.id)) &&
+                    Number(p.id) === Number(v),
+                ) ??
+                list.find((p) => p.name === String(v));
+              if (!item) {
+                const hadSelection =
+                  lineHydratedCatalogIdRef.current != null &&
+                  selectedNameValueRef.current.trim() !== "";
+                if (isUserEvent === false && hadSelection) {
+                  return;
+                }
+                setSelectedNameValue("");
+                lineHydratedCatalogIdRef.current = null;
+                lastAppliedCatalogItemIdRef.current = null;
+                descriptionUserTouchedRef.current = false;
+                qtyUserTouchedRef.current = false;
+                field.onChange("");
+                setProductFiles([]);
+                clearErrors("attachments");
+                return;
+              }
+              const resolvedId = String(item.id);
+              setSelectedNameValue(resolvedId);
+              field.onChange(item.name);
+
+              if (lineHydratedCatalogIdRef.current === resolvedId) {
+                return;
+              }
+
+              if (!isUserEvent) {
+                lineHydratedCatalogIdRef.current = resolvedId;
+                return;
+              }
+
+              if (
+                initialData?.productId != null &&
+                resolvedId === String(initialData.productId)
+              ) {
+                lineHydratedCatalogIdRef.current = resolvedId;
+                return;
+              }
+
+              lineHydratedCatalogIdRef.current = resolvedId;
+              applyCatalogItemToForm(item);
+              const uploaded = catalogImageToUploadedFile(item);
+              setProductFiles(uploaded ? [uploaded] : []);
+              clearErrors("attachments");
+            }}
+          />
+        )}
+      />
+      <ErrorMessage
+        errors={errors}
+        name="productId"
+        render={({ message }) => (
+          <FieldErrorMessage message={message} className="mt-1" />
+        )}
+      />
+    </div>
+  );
+}

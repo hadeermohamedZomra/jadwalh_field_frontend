@@ -61,6 +61,32 @@ function resolveLineTotal(line: JobProductLineItem): number {
   return t;
 }
 
+/** POST/PUT `member/line-items`: same snake_case as job/request product rows (`unit_price`, `unit_cost`, `markup`). */
+function appendProductLinePricingToFormData(
+  formData: FormData,
+  data: AddServiceProductSavePayload,
+) {
+  const up = Number(data.unitPrice);
+  const unitPriceStr = Number.isFinite(up) ? String(up) : "0";
+  const uc =
+    data.unitCost != null && data.unitCost !== ""
+      ? Number(data.unitCost)
+      : Number.NaN;
+  const mk =
+    data.markupPercent != null && data.markupPercent !== ""
+      ? Number(data.markupPercent)
+      : Number.NaN;
+  formData.append("unit_price", unitPriceStr);
+  formData.append(
+    "unit_cost",
+    Number.isFinite(uc) ? String(uc) : "0",
+  );
+  formData.append(
+    "markup",
+    Number.isFinite(mk) ? String(mk) : "0",
+  );
+}
+
 function ProductLineCard({
   line,
   onEdit,
@@ -363,9 +389,7 @@ export function JobProductAndServiceTab({
     const formData = new FormData();
     formData.append("product_id", data.productId.toString());
     formData.append("quantity", data.qty.toString());
-    formData.append("unit_Price", data.unitPrice.toString());
-    formData.append("unit_cost", data.unitCost?.toString() || "");
-    formData.append("markup", data.markupPercent?.toString() || "");
+    appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
     formData.append("title", data.title);
     formData.append(
@@ -383,9 +407,7 @@ export function JobProductAndServiceTab({
     const formData = new FormData();
     formData.append("product_id", data.productId.toString());
     formData.append("quantity", data.qty.toString());
-    formData.append("unit_Price", data.unitPrice.toString());
-    formData.append("unit_cost", data.unitCost?.toString() || "");
-    formData.append("markup", data.markupPercent?.toString() || "");
+    appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
     formData.append("title", data.title);
     formData.append(

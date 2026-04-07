@@ -36,7 +36,7 @@ const serviceRequestsUrl = () =>
 
 /**
  * Payload for create/update service request.
- * Keys match add-request form field names and product modal fields (qty, unitPrice, title, description).
+ * Keys match add-request submit shape (quantity, unit_price, markup, title, description, etc.).
  */
 export interface CreateServiceRequestPayload {
   title: string;
@@ -89,12 +89,10 @@ export interface CreateServiceRequestPayload {
     service_request_id: number;
     product_id: number;
     title: string;
-    qty: number;
-    /** Laravel often validates `quantity` while UI uses `qty`. */
     quantity: number;
     unit_cost: number;
-    mark_up: number;
-    unitPrice: number;
+    markup: number;
+    unit_price: number;
     total: number;
     description: string;
     attachments?: string[];
