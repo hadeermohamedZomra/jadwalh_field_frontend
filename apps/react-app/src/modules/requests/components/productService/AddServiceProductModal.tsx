@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, useMemo, useCallback, useId } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useMemo,
+  useCallback,
+  useId,
+} from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -75,7 +83,13 @@ const DEFAULT_VALUES: ProductServiceFormValues = {
   attachments: "",
 };
 
-/** Value-based key so unstable `initialData` object identity from parents does not re-run hydration. */
+/**
+ * Key for “should we run `reset()` from `initialData` again in this modal session?”
+ * Must NOT include fields the user edits in the modal (description, qty, unitPrice, unitCost,
+ * markupPercent): the parent often passes a new `initialData` object each render; if those
+ * values were in the key, any parent update would change the key, re-run hydration, and wipe
+ * in-progress edits. Line total stays correct because it is `qty × unitPrice` from RHF state only.
+ */
 function initialDataHydrationKey(
   data: AddServiceProductInitialData | null | undefined,
 ): string {
@@ -83,16 +97,11 @@ function initialDataHydrationKey(
   const att = (data.attachments ?? [])
     .map((a) => `${a.url ?? ""}\0${a.name ?? ""}`)
     .join("\x1e");
-  return [
-    data.productId ?? "",
-    data.title,
-    data.description,
-    data.qty,
-    data.unitPrice,
-    data.unitCost ?? "",
-    data.markupPercent ?? "",
-    att,
-  ].join("\x1f");
+  const line = (data.lineId ?? "").trim();
+  if (line !== "") {
+    return `line:${line}\x1f${data.productId ?? ""}\x1f${att}`;
+  }
+  return [data.productId ?? "", data.title, att].join("\x1f");
 }
 
 function resolveProductModalApiFieldPath(
@@ -120,8 +129,45 @@ function unitCostFromPriceAndMarkup(
   return Math.round((unitPrice / m) * 100) / 100;
 }
 
+/** Prefer live textarea `.value` at save (teardown-safe); then modal query if ref is gone. */
+function readDescriptionFromLiveDom(textareaRef: {
+  current: HTMLTextAreaElement | null;
+}): string | undefined {
+  const el = textareaRef.current;
+  if (el) return el.value;
+  const root = document.querySelector(".e-dialog.add-service-product-modal");
+  const ta = root?.querySelector<HTMLTextAreaElement>(
+    'textarea[name="description"]',
+  );
+  if (ta) return ta.value;
+  return undefined;
+}
+
+/** DOM first (see `readDescriptionFromLiveDom`); then mirror/RHF with `??` so `""` is kept. */
+function resolveDescriptionForSave(
+  textareaRef: { current: HTMLTextAreaElement | null },
+  mirrorRef: { current: string },
+  ...rfhFallbacks: (string | undefined)[]
+): string {
+  const dom = readDescriptionFromLiveDom(textareaRef);
+  if (dom !== undefined) return dom;
+  return (
+    mirrorRef.current ??
+    rfhFallbacks.reduce<string | undefined>(
+      (acc, s) => acc ?? (typeof s === "string" ? s : undefined),
+      undefined,
+    ) ??
+    ""
+  );
+}
+
 /** Initial values when opening the modal for editing an existing item */
 export interface AddServiceProductInitialData {
+  /**
+   * Stable id for this row (e.g. `ProductServiceItem.id` on request/job forms). Used only to
+   * tell hydration apart when catalog product + title match; omit when not available (e.g. some job flows).
+   */
+  lineId?: string;
   /** Catalog id from products-and-services (preferred for restoring the dropdown). */
   productId?: number;
   title: string;
@@ -162,8 +208,16 @@ export function AddServiceProductModal({
   const { formatMessage } = useIntl();
   const descriptionFieldId = useId();
   const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
-  /** Sync mirror — updated on every keystroke; RHF/DOM can lag behind when Save runs with Syncfusion dialog teardown. */
+  /** `defaultValue` for the description textarea; read on mount only (paired with `descriptionTextareaRevision`). */
+  const descriptionDefaultValueRef = useRef("");
+  /** Bump on each hydration `reset()` so the description field remounts with the right uncontrolled default. */
+  const [descriptionTextareaRevision, setDescriptionTextareaRevision] =
+    useState(0);
+  /** Mirrors the description textarea; used for save fallbacks if the ref is detached during dialog close. */
   const descriptionMirrorRef = useRef("");
+  /** RHF `isDirty` can miss some paths; use explicit touches for same-catalog re-apply guards. */
+  const descriptionUserTouchedRef = useRef(false);
+  const qtyUserTouchedRef = useRef(false);
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
   /** True when the line was opened with a saved request image (URL-only rows), for `remove_image` on clear. */
@@ -184,6 +238,11 @@ export function AddServiceProductModal({
   const modalClosingRef = useRef(false);
   /** Latest catalog row id selected in the combo (for Save pointerdown before RHF `title` catches up). */
   const selectedNameValueRef = useRef("");
+  /**
+   * Last catalog product id fully applied to the form (hydration, bind, or combo). Used to ignore
+   * redundant applies that would reset description/qty to API defaults while the user is editing.
+   */
+  const lastAppliedCatalogItemIdRef = useRef<string | null>(null);
 
   const {
     data: catalogList = [],
@@ -203,41 +262,56 @@ export function AddServiceProductModal({
     setError,
     clearErrors,
     trigger,
-    formState: { errors },
+    formState,
     reset,
   } = useForm<ProductServiceFormValues>({
     defaultValues: DEFAULT_VALUES,
     reValidateMode: "onChange",
   });
+  const { errors } = formState;
 
-  /** Syncfusion dialog Save can close the modal before RHF submit reads state — snapshot on pointer down (capture). */
+  /**
+   * Parents usually pass a new `initialData` object every render. If the hydration effect
+   * depends on `initialData` by reference, it re-runs constantly; combined with Syncfusion
+   * combo re-binding, that can `reset()` the form and snap description/qty back to props.
+   * This key changes only when the stable identity fields actually change.
+   */
+  const stableHydrationDataKey = useMemo(
+    () => initialDataHydrationKey(initialData),
+    [
+      initialData == null,
+      initialData?.lineId,
+      initialData?.productId,
+      initialData?.title,
+      JSON.stringify(
+        (initialData?.attachments ?? []).map((a) => ({
+          url: a.url ?? "",
+          name: a.name ?? "",
+        })),
+      ),
+    ],
+  );
+
+  const editCatalogProductId = initialData?.productId ?? null;
+  const editLineTitle = (initialData?.title ?? "").trim();
+
+  /** Snapshot on Save pointerdown so values (esp. description from DOM) survive dialog-close races. */
   const saveClickFormSnapshotRef = useRef<ProductServiceFormValues | null>(
     null,
   );
   const getValuesRef = useRef(getValues);
   getValuesRef.current = getValues;
-  const setValueRef = useRef(setValue);
-  setValueRef.current = setValue;
   const catalogListRef = useRef(catalogList);
   catalogListRef.current = catalogList;
 
-  /** Run before RHF validation/submit: keep `title` in sync with selected catalog id, snapshot description from DOM. */
+  /** Run on Save pointerdown (capture) and again on Save click before `handleSubmit`. */
   const prepareSaveSnapshotFromDom = useCallback(() => {
-    const sel = selectedNameValueRef.current.trim();
-    const item =
-      catalogListRef.current.find((p) => String(p.id) === sel) ??
-      catalogListRef.current.find(
-        (p) => Number.isFinite(Number(p.id)) && Number(p.id) === Number(sel),
-      );
-    if (item) {
-      setValueRef.current("title", item.name, { shouldValidate: false });
-    }
     const base = getValuesRef.current();
-    const ta = descriptionTextareaRef.current;
-    const desc =
-      ta?.value ??
-      descriptionMirrorRef.current ??
-      (typeof base.description === "string" ? base.description : "");
+    const desc = resolveDescriptionForSave(
+      descriptionTextareaRef,
+      descriptionMirrorRef,
+      base.description,
+    );
     saveClickFormSnapshotRef.current = { ...base, description: desc };
   }, []);
 
@@ -301,9 +375,40 @@ export function AddServiceProductModal({
 
   const applyCatalogItemToForm = useCallback(
     (item: (typeof catalogList)[0]) => {
-      const desc = item.description ?? "";
-      descriptionMirrorRef.current = desc;
-      setValue("description", desc);
+      const idStr = String(item.id);
+      const catalogDesc = item.description ?? "";
+      const catalogDescTrim = catalogDesc.trim();
+      const currentDesc = (getValues("description") ?? "").trim();
+      const descDiffersFromCatalog = currentDesc !== catalogDescTrim;
+
+      if (
+        lastAppliedCatalogItemIdRef.current != null &&
+        lastAppliedCatalogItemIdRef.current !== idStr
+      ) {
+        descriptionUserTouchedRef.current = false;
+        qtyUserTouchedRef.current = false;
+      }
+
+      const sameHydratedLine = lineHydratedCatalogIdRef.current === idStr;
+      const sameAppliedId = lastAppliedCatalogItemIdRef.current === idStr;
+      if (
+        (sameHydratedLine &&
+          (descriptionUserTouchedRef.current || qtyUserTouchedRef.current)) ||
+        (sameAppliedId &&
+          (descriptionUserTouchedRef.current ||
+            qtyUserTouchedRef.current ||
+            descDiffersFromCatalog))
+      ) {
+        lastAppliedCatalogItemIdRef.current = idStr;
+        return;
+      }
+
+      descriptionMirrorRef.current = catalogDesc;
+      setValue("description", catalogDesc);
+      queueMicrotask(() => {
+        const el = descriptionTextareaRef.current;
+        if (el) el.value = catalogDesc;
+      });
       const price = coalesceUnitPriceFromApi(item.unit_price);
       setValue("unitPrice", price);
       const defaultQty = item.allow_quantity_selection
@@ -330,8 +435,9 @@ export function AddServiceProductModal({
         setValue("markupPercent", undefined);
       }
       clearErrors(["qty", "unitPrice"]);
+      lastAppliedCatalogItemIdRef.current = idStr;
     },
-    [setValue, clearErrors],
+    [setValue, clearErrors, getValues],
   );
 
   const unitPriceDetailsRef = useRef<HTMLDetailsElement>(null);
@@ -377,7 +483,8 @@ export function AddServiceProductModal({
     productFilesRef.current = productFiles;
   }, [productFiles]);
 
-  useEffect(() => {
+  /** Layout flush: hydrate `reset()` and remount uncontrolled description before paint. */
+  useLayoutEffect(() => {
     if (!isOpen) {
       /**
        * Do not `reset()` or clear combo/files here. Closing the Syncfusion dialog can run in the same
@@ -388,6 +495,7 @@ export function AddServiceProductModal({
       lastHydrationCompositeKeyRef.current = null;
       catalogAttachmentHydratedRef.current = false;
       lineHydratedCatalogIdRef.current = null;
+      lastAppliedCatalogItemIdRef.current = null;
       modalClosingRef.current = false;
       saveClickFormSnapshotRef.current = null;
       return;
@@ -399,7 +507,7 @@ export function AddServiceProductModal({
       modalSessionIdRef.current += 1;
     }
 
-    const compositeKey = `${modalSessionIdRef.current}\x1e${initialDataHydrationKey(initialData)}`;
+    const compositeKey = `${modalSessionIdRef.current}\x1e${stableHydrationDataKey}`;
     if (lastHydrationCompositeKeyRef.current === compositeKey) {
       return;
     }
@@ -407,6 +515,8 @@ export function AddServiceProductModal({
 
     if (initialData) {
       modalClosingRef.current = false;
+      descriptionUserTouchedRef.current = false;
+      qtyUserTouchedRef.current = false;
       const price = initialData.unitPrice;
       const atts = initialData.attachments ?? [];
       hadInitialImage.current = atts.length > 0;
@@ -417,6 +527,7 @@ export function AddServiceProductModal({
         Number.isFinite(initialData.markupPercent);
       const descInit = initialData.description ?? "";
       descriptionMirrorRef.current = descInit;
+      descriptionDefaultValueRef.current = descInit;
       reset({
         title: initialData.title ?? "",
         description: descInit,
@@ -443,6 +554,7 @@ export function AddServiceProductModal({
         initialData.productId != null ? String(initialData.productId) : "";
       setSelectedNameValue(pid);
       lineHydratedCatalogIdRef.current = pid || null;
+      lastAppliedCatalogItemIdRef.current = pid || null;
       setProductFiles(
         atts.map((a, i) => ({
           id: `existing-${i}`,
@@ -461,38 +573,65 @@ export function AddServiceProductModal({
       modalClosingRef.current = false;
       hadInitialImage.current = false;
       lineHydratedCatalogIdRef.current = null;
+      lastAppliedCatalogItemIdRef.current = null;
       descriptionMirrorRef.current = "";
+      descriptionDefaultValueRef.current = "";
+      descriptionUserTouchedRef.current = false;
+      qtyUserTouchedRef.current = false;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
     }
-  }, [isOpen, reset, initialData]);
+    setDescriptionTextareaRevision((n) => n + 1);
+    // `initialData` intentionally read from closure — deps use `stableHydrationDataKey` so parent
+    // re-renders with a new object reference do not re-fire `reset()`.
+  }, [isOpen, reset, stableHydrationDataKey]);
+
+  /** Native `input` — reliable inside Syncfusion Dialog where React synthetic events can fail. */
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const ta = descriptionTextareaRef.current;
+    if (!ta) return;
+    const onNativeInput = () => {
+      const v = ta.value;
+      descriptionMirrorRef.current = v;
+      descriptionUserTouchedRef.current = true;
+      setValue("description", v, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: false,
+      });
+    };
+    ta.addEventListener("input", onNativeInput);
+    return () => ta.removeEventListener("input", onNativeInput);
+  }, [descriptionTextareaRevision, isOpen, setValue]);
 
   /** When catalog loads after edit open, bind dropdown to productId or name match. */
   useEffect(() => {
-    if (!isOpen || !initialData || catalogList.length === 0) return;
-    if (initialData.productId != null) {
-      const pid = String(initialData.productId);
+    if (!isOpen || catalogList.length === 0) return;
+    if (editCatalogProductId == null && editLineTitle === "") return;
+    if (editCatalogProductId != null) {
+      const pid = String(editCatalogProductId);
       setSelectedNameValue(pid);
       lineHydratedCatalogIdRef.current = pid;
+      lastAppliedCatalogItemIdRef.current = pid;
       const row = catalogList.find((p) => String(p.id) === pid);
       if (row) setValue("title", row.name);
       return;
     }
-    if (initialData.title?.trim()) {
-      const match = catalogList.find((p) => p.name === initialData.title);
-      if (match) {
-        const idStr = String(match.id);
-        setSelectedNameValue(idStr);
-        lineHydratedCatalogIdRef.current = idStr;
-        setValue("title", match.name);
-      }
+    const match = catalogList.find((p) => p.name === editLineTitle);
+    if (match) {
+      const idStr = String(match.id);
+      setSelectedNameValue(idStr);
+      lineHydratedCatalogIdRef.current = idStr;
+      lastAppliedCatalogItemIdRef.current = idStr;
+      setValue("title", match.name);
     }
-  }, [isOpen, initialData, catalogList, setValue]);
+  }, [isOpen, editCatalogProductId, editLineTitle, catalogList, setValue]);
 
   /** Edit mode: no saved attachments → show catalog product image in FileUpload once when list loads. */
   useEffect(() => {
-    if (!isOpen || !initialData || catalogList.length === 0) return;
+    if (!isOpen || catalogList.length === 0 || initialData == null) return;
     if (catalogAttachmentHydratedRef.current) return;
     const atts = initialData.attachments ?? [];
     if (atts.length > 0) {
@@ -503,13 +642,13 @@ export function AddServiceProductModal({
     const item =
       pid != null
         ? catalogList.find((p) => p.id === pid)
-        : initialData.title?.trim()
-          ? catalogList.find((p) => p.name === initialData.title)
+        : editLineTitle
+          ? catalogList.find((p) => p.name === editLineTitle)
           : undefined;
     const uploaded = item ? catalogImageToUploadedFile(item) : null;
     if (uploaded) setProductFiles([uploaded]);
     catalogAttachmentHydratedRef.current = true;
-  }, [isOpen, initialData, catalogList]);
+  }, [isOpen, stableHydrationDataKey, catalogList, editLineTitle]);
 
   useEffect(() => {
     return () => {
@@ -560,11 +699,12 @@ export function AddServiceProductModal({
     const snap = saveClickFormSnapshotRef.current;
     saveClickFormSnapshotRef.current = null;
     const base = snap ?? submitted;
-    const desc =
-      descriptionTextareaRef.current?.value ??
-      descriptionMirrorRef.current ??
-      (typeof base.description === "string" ? base.description : "") ??
-      (typeof submitted.description === "string" ? submitted.description : "");
+    const desc = resolveDescriptionForSave(
+      descriptionTextareaRef,
+      descriptionMirrorRef,
+      base.description,
+      submitted.description,
+    );
     const data: ProductServiceFormValues = { ...base, description: desc };
 
     const productId = Number.parseInt(selectedNameValue, 10);
@@ -806,9 +946,20 @@ export function AddServiceProductModal({
                 change={(e: ChangeEventArgs) => {
                   if (modalClosingRef.current) return;
                   const v = e.value;
+                  const isUserEvent = (e as { isInteracted?: boolean })
+                    .isInteracted;
                   if (v == null || v === "") {
+                    const hadSelection =
+                      lineHydratedCatalogIdRef.current != null &&
+                      selectedNameValueRef.current.trim() !== "";
+                    if (isUserEvent === false && hadSelection) {
+                      return;
+                    }
                     setSelectedNameValue("");
                     lineHydratedCatalogIdRef.current = null;
+                    lastAppliedCatalogItemIdRef.current = null;
+                    descriptionUserTouchedRef.current = false;
+                    qtyUserTouchedRef.current = false;
                     field.onChange("");
                     setProductFiles([]);
                     clearErrors("attachments");
@@ -824,8 +975,17 @@ export function AddServiceProductModal({
                     ) ??
                     catalogList.find((p) => p.name === String(v));
                   if (!item) {
+                    const hadSelection =
+                      lineHydratedCatalogIdRef.current != null &&
+                      selectedNameValueRef.current.trim() !== "";
+                    if (isUserEvent === false && hadSelection) {
+                      return;
+                    }
                     setSelectedNameValue("");
                     lineHydratedCatalogIdRef.current = null;
+                    lastAppliedCatalogItemIdRef.current = null;
+                    descriptionUserTouchedRef.current = false;
+                    qtyUserTouchedRef.current = false;
                     field.onChange("");
                     setProductFiles([]);
                     clearErrors("attachments");
@@ -840,7 +1000,17 @@ export function AddServiceProductModal({
                   }
 
                   // Programmatic value sync must not overwrite line-item fields from edit `initialData`.
-                  if (!e.isInteracted) {
+                  if (!isUserEvent) {
+                    lineHydratedCatalogIdRef.current = resolvedId;
+                    return;
+                  }
+
+                  // Edit line: Syncfusion often re-emits `change` after other fields (e.g. qty) update.
+                  // Re-applying the same catalog row would overwrite description with the API default.
+                  if (
+                    initialData?.productId != null &&
+                    resolvedId === String(initialData.productId)
+                  ) {
                     lineHydratedCatalogIdRef.current = resolvedId;
                     return;
                   }
@@ -871,7 +1041,7 @@ export function AddServiceProductModal({
             name="description"
             control={control}
             render={({ field }) => {
-              const { ref: fieldRef, onChange, onBlur, name, value } = field;
+              const { ref: fieldRef, onBlur, name } = field;
               return (
                 <div
                   className={`overflow-hidden rounded-lg border bg-[#F9FAFB] shadow-sm ${
@@ -881,6 +1051,7 @@ export function AddServiceProductModal({
                   }`}
                 >
                   <textarea
+                    key={descriptionTextareaRevision}
                     id={descriptionFieldId}
                     name={name}
                     ref={(node) => {
@@ -888,12 +1059,7 @@ export function AddServiceProductModal({
                       fieldRef(node);
                     }}
                     onBlur={onBlur}
-                    value={value ?? ""}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      descriptionMirrorRef.current = v;
-                      onChange(v);
-                    }}
+                    defaultValue={descriptionDefaultValueRef.current}
                     rows={3}
                     maxLength={500}
                     aria-invalid={!!errors.description}
@@ -941,7 +1107,10 @@ export function AddServiceProductModal({
                   value={field.value === 0 ? "" : String(field.value)}
                   change={(e: { value?: string }) => {
                     const v = (e as { value?: string })?.value;
-                    field.onChange(v === "" || v == null ? 0 : Number(v) || 0);
+                    const nextQty =
+                      v === "" || v == null ? 0 : Number(v) || 0;
+                    field.onChange(nextQty);
+                    qtyUserTouchedRef.current = true;
                     clearErrors("qty");
                     void trigger("unitPrice");
                   }}

@@ -326,7 +326,10 @@ export function JobProductAndServiceTab({
             globalService.showProductsAndService(line.id, moduleType, jobId),
         });
         setProductModalBackendError(null);
-        setProductModalInitial(productServiceShowToModalInitial(row));
+        setProductModalInitial({
+          ...productServiceShowToModalInitial(row),
+          lineId: String(line.id),
+        });
         setIsAddProductServiceModalOpen(true);
       } catch {
         toast.error(

@@ -755,6 +755,7 @@ export function AddJobForm() {
         initialData={
           editingServiceItem
             ? {
+                lineId: editingServiceItem.id,
                 productId: editingServiceItem.productId,
                 title: editingServiceItem.title,
                 description: editingServiceItem.description,

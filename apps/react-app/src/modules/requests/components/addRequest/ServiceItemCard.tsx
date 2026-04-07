@@ -36,7 +36,8 @@ export function ServiceItemCard({
   onEdit,
   onDelete,
 }: ServiceItemCardProps) {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
+  const isRtl = locale.startsWith("ar");
   const attachmentCount = item.attachments?.length ?? 0;
   const titleLine = headline?.trim() || item.title?.trim() || "";
   const hasValidation = Boolean(validationMessage?.trim());
@@ -52,26 +53,50 @@ export function ServiceItemCard({
     !!primaryAtt?.url && isPrimaryImageAttachment(primaryAtt);
   const menuLocked = isSubmitting || isUploading;
 
+  const lineTotal = item.qty * item.unitPrice;
+
   return (
     <div
+      dir={isRtl ? "rtl" : "ltr"}
       className={`flex items-start justify-between gap-4 rounded-lg border bg-[#F9FAFB] px-4 py-3 ${
         hasValidation ? "border-red-400" : "border-[#E5E7EB]"
       }`}
     >
-      <div className="min-w-0 flex-1">
-        <div className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]">
+      <div className="min-w-0 flex-1 text-start">
+        <div
+          dir="auto"
+          className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]"
+        >
           {titleLine ||
             formatMessage({ id: "addRequest.addServiceProduct.unnamedLine" })}
         </div>
-        <p className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[var(--color-text-secondary)]">
-          {item.description}
-        </p>
-        <div className="mt-2 text-[16px] leading-[24px] font-normal text-[var(--color-text-primary)]">
-          <span>
-            {item.qty} x {formatCurrency(item.unitPrice)} ={" "}
-          </span>
-          <span className="font-semibold">
-            {formatCurrency(item.qty * item.unitPrice)}
+        {item.description?.trim() ? (
+          <p
+            dir="auto"
+            className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[var(--color-text-secondary)]"
+          >
+            {item.description}
+          </p>
+        ) : null}
+        {/**
+         * Keep qty × price = total in a forced LTR segment so digits and $ order stay correct in RTL.
+         */}
+        <div
+          className="mt-2 text-[16px] leading-[24px] font-normal text-[var(--color-text-primary)]"
+          dir="ltr"
+        >
+          <span className="inline-flex flex-wrap items-baseline gap-x-1 tabular-nums">
+            <span>{item.qty}</span>
+            <span className="text-[var(--color-text-secondary)]" aria-hidden>
+              ×
+            </span>
+            <span>{formatCurrency(item.unitPrice)}</span>
+            <span className="text-[var(--color-text-secondary)]" aria-hidden>
+              =
+            </span>
+            <span className="font-semibold text-[var(--color-text-primary)]">
+              {formatCurrency(lineTotal)}
+            </span>
           </span>
         </div>
         {attachmentCount > 0 && (
@@ -103,7 +128,7 @@ export function ServiceItemCard({
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
-                  <span className="w-8 shrink-0 text-right text-sm text-[#6B7280]">
+                  <span className="w-8 shrink-0 text-end text-sm text-[#6B7280]">
                     {uploadProgress}%
                   </span>
                 </div>
@@ -123,7 +148,9 @@ export function ServiceItemCard({
               type="button"
               disabled={menuLocked}
               className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer disabled:pointer-events-none disabled:opacity-50"
-              aria-label={formatMessage({ id: "addRequest.addServiceProduct.close" })}
+              aria-label={formatMessage({
+                id: "addRequest.addServiceProduct.moreActions",
+              })}
             >
               <HiOutlineEllipsisHorizontal className="h-5 w-5" />
             </button>

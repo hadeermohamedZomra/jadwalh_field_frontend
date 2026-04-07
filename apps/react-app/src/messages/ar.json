@@ -325,6 +325,7 @@
   "addRequest.addServiceProduct.validation.qtyMin": "يجب أن تكون الكمية 0 أو أكبر",
   "addRequest.addServiceProduct.validation.unitPriceMin": "يجب أن يكون سعر الوحدة 0 أو أكبر",
   "addRequest.addServiceProduct.unnamedLine": "خدمة / منتج",
+  "addRequest.addServiceProduct.moreActions": "المزيد لهذا السطر",
   "addRequest.visitsSchedule": "جدول الزيارات",
   "addRequest.visitsCount": "{count} زيارات",
   "addRequest.visitsHint": "قم بزيارة العنوان لتقييم العمل قبل تنفيذه.",
