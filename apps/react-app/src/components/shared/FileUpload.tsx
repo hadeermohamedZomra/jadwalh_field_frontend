@@ -221,6 +221,11 @@ export function FileUpload({
     });
   }, []);
 
+  const removeRejectedRef = useRef(removeRejected)
+  useEffect(() => {
+    removeRejectedRef.current = removeRejected
+  }, [removeRejected])
+
   const removeInFlight = useCallback((localId: string) => {
     setInFlight((prev) => {
       const item = prev.find((f) => f.localId === localId);
@@ -233,6 +238,11 @@ export function FileUpload({
       return prev.filter((f) => f.localId !== localId);
     });
   }, []);
+
+  const removeInFlightRef = useRef(removeInFlight)
+  useEffect(() => {
+    removeInFlightRef.current = removeInFlight
+  }, [removeInFlight])
 
   const runSingleUpload = useCallback(
     (entry: InFlightFile, onSuccess: (newFile: UploadedFile) => void) => {
@@ -446,6 +456,11 @@ export function FileUpload({
     },
     [runSingleUpload, onChange],
   );
+
+  const handleRetryRef = useRef(handleRetry);
+  useEffect(() => {
+    handleRetryRef.current = handleRetry;
+  }, [handleRetry]);
 
   const totalCount = value.length + inFlight.length;
   const isAtCapacity = maxFiles != null && totalCount >= maxFiles;
@@ -709,7 +724,15 @@ export function FileUpload({
               </div>
               <button
                 type="button"
-                onClick={() => removeRejected(item.localId)}
+                ref={(el) => {
+                  if (!el) return
+                  const localId = item.localId
+                  el.onclick = (e) => {
+                    e.stopPropagation()
+                    e.preventDefault()
+                    removeRejectedRef.current(localId)
+                  }
+                }}
                 className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
                 aria-label="Dismiss"
               >
@@ -775,7 +798,15 @@ export function FileUpload({
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
-                    onClick={() => handleRetry(item)}
+                    ref={(el) => {
+                      if (!el) return
+                      const entry = item
+                      el.onclick = (e) => {
+                        e.stopPropagation()
+                        e.preventDefault()
+                        handleRetryRef.current(entry)
+                      }
+                    }}
                     className="p-1 text-[#6B7280] hover:text-foreground bg-transparent border-none cursor-pointer transition-colors"
                     aria-label="Retry upload"
                   >
@@ -783,7 +814,15 @@ export function FileUpload({
                   </button>
                   <button
                     type="button"
-                    onClick={() => removeInFlight(item.localId)}
+                    ref={(el) => {
+                      if (!el) return
+                      const localId = item.localId
+                      el.onclick = (e) => {
+                        e.stopPropagation()
+                        e.preventDefault()
+                        removeInFlightRef.current(localId)
+                      }
+                    }}
                     className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors"
                     aria-label="Remove file"
                   >
