@@ -117,7 +117,8 @@ function lineShowImageFromPayload(
 
 /**
  * Map line-item GET-by-id JSON into `productServiceFormData`.
- * Backend uses `name`, `unit_price`, `attachments`; our forms use `title`, `unit_Price`, `image`.
+ * Backend uses `name`, `unit_price`, `attachments`; outbound line-item FormData uses the same
+ * snake_case (`unit_price`, `unit_cost`, `markup`). Internal type still exposes `unit_Price` for legacy reads.
  */
 function normalizeLineItemShowPayload(
   raw: unknown,

@@ -751,6 +751,11 @@ body[dir="ltr"] {
     border-radius: 20px !important;
   }
 
+  /* Mobile Safari: treat ComboBox/DropDown trigger as a tap target (avoids double-tap zoom delay). */
+  .syncfusion-select-wrapper .e-input-group {
+    touch-action: manipulation;
+  }
+
   /* DDL popup is portaled to body; Syncfusion still sets Inter there — align list + empty state with app font */
   .e-popup.e-ddl .e-dropdownbase .e-list-item,
   .e-popup.e-ddl .e-dropdownbase.e-nodata {
@@ -762,6 +767,8 @@ body[dir="ltr"] {
    * Long names + RTL could widen the popup past the dialog; cap to viewport and modal width and wrap text.
    */
   .e-popup.e-ddl.add-service-catalog-combo {
+    /* Above Syncfusion modal (999999) and iOS stacking quirks inside WKWebView */
+    z-index: 2147483000 !important;
     max-width: min(100vw - 32px, 520px) !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;

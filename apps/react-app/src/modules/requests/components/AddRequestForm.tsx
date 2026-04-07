@@ -475,6 +475,9 @@ export function AddRequestForm() {
       product_id?: number;
       quantity?: number;
       unit_price?: number;
+      unit_cost?: number;
+      markup?: number;
+      mark_up?: number;
       description?: string;
       attachments?: string[] | ProductAttachment[];
     }>;
@@ -507,6 +510,8 @@ export function AddRequestForm() {
           description: p.description ?? "",
           qty: Number(p.quantity) || 0,
           unitPrice: Number(p.unit_price) || 0,
+          unitCost: Number(p.unit_cost) || 0,
+          markupPercent: Number(p.markup ?? p.mark_up) || 0,
           attachments,
         };
       }),
@@ -822,8 +827,8 @@ export function AddRequestForm() {
       products: serviceItems.map((item) => {
         const qty = Number(item.qty) || 0;
         const unitPrice = Number(item.unitPrice) || 0;
-        const unitCost = 0;
-        const markUp = 0;
+        const unitCost = Number(item.unitCost) || 0;
+        const markUp = Number(item.markupPercent) || 0;
         const serviceRequestId =
           isEditMode && requestId ? parseInt(requestId, 10) : 0;
         const nonBlobUrls = (item.attachments ?? [])
@@ -849,11 +854,10 @@ export function AddRequestForm() {
           product_id: catalogProductId,
           title: item.title?.trim() ?? "",
           description: item.description?.trim() ?? "",
-          qty,
           quantity: qty,
           unit_cost: unitCost,
-          mark_up: markUp,
-          unitPrice,
+          markup: markUp,
+          unit_price: unitPrice,
           total: qty * unitPrice,
           ...(nonBlobUrls.length === 0 ? { attachments: [] as string[] } : {}),
           ...(item.removeProductImage ? { remove_image: true } : {}),
@@ -945,6 +949,8 @@ export function AddRequestForm() {
         isEditMode && requestId ? parseInt(requestId, 10) : 0;
       const qty = Number(item.qty) || 0;
       const unitPrice = Number(item.unitPrice) || 0;
+      const unitCost = Number(item.unitCost) || 0;
+      const markUp = Number(item.markupPercent) || 0;
       const catalogProductId =
         item.productId != null &&
         Number.isFinite(item.productId) &&
@@ -957,11 +963,10 @@ export function AddRequestForm() {
       );
       formData.append(`products[${i}][product_id]`, String(catalogProductId));
       formData.append(`products[${i}][title]`, item.title?.trim() ?? "");
-      formData.append(`products[${i}][qty]`, String(qty));
       formData.append(`products[${i}][quantity]`, String(qty));
-      formData.append(`products[${i}][unit_cost]`, "0");
-      formData.append(`products[${i}][mark_up]`, "0");
-      formData.append(`products[${i}][unitPrice]`, String(unitPrice));
+      formData.append(`products[${i}][unit_cost]`, String(unitCost));
+      formData.append(`products[${i}][markup]`, String(markUp));
+      formData.append(`products[${i}][unit_price]`, String(unitPrice));
       formData.append(`products[${i}][total]`, String(qty * unitPrice));
       formData.append(
         `products[${i}][description]`,

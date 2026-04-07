@@ -4,7 +4,16 @@ import { FormLabel } from './FormLabel'
 import { useSelectNoRecordsMessage } from './SelectNoRecordsContext'
 import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 
-/** Syncfusion marks `inputWrapper` / `dropDownClick` protected; we mirror DropDownList’s container mousedown wiring. */
+/**
+ * Syncfusion marks `inputWrapper` / `dropDownClick` protected.
+ *
+ * ComboBox (unlike DropDownList) only wires `dropDownClick` to the **arrow** in Syncfusion.
+ * On **fine pointer** (mouse) we add `mousedown` on the input wrapper so the whole field opens.
+ * Touch (Mobile Safari in modals): `pointerdown` / guarded `touchstart` + `preventDefault` so the
+ * synthetic `mousedown` does not double-fire (open then close). We skip the extra `mousedown`
+ * listener when `(pointer: coarse)` so touch-only phones do not get that duplicate.
+ * After open, we re-run Syncfusion popup positioning / z-index (keyboard + visual viewport).
+ */
 type ComboBoxWireTarget = {
   inputWrapper: {
     container: HTMLElement
@@ -12,6 +21,16 @@ type ComboBoxWireTarget = {
     clearButton: HTMLElement | null
   }
   dropDownClick: (e: MouseEvent) => void
+}
+
+type ComboPopupInstance = {
+  refreshPopup?: () => void
+  popupObj?: {
+    element: HTMLElement
+    refreshPosition: (target: HTMLElement) => void
+    resolveCollision?: () => void
+  }
+  inputWrapper?: { container: HTMLElement }
 }
 
 const noRecordsCenteredStyle: CSSProperties = {
@@ -58,6 +77,7 @@ export function SyncfusionComboBox({
   cssClass: cssClassProp,
   created: userCreated,
   destroyed: userDestroyed,
+  open: userOnOpen,
   ...props
 }: SyncfusionComboBoxProps) {
   const noRecordsMessage = useSelectNoRecordsMessage()
@@ -68,10 +88,56 @@ export function SyncfusionComboBox({
   }
 
   const comboRef = useRef<ComboBoxComponent | null>(null)
-  const containerMouseDownWireRef = useRef<{
+  const zIndexRef = useRef(zIndex)
+  zIndexRef.current = zIndex
+
+  const containerTouchWireRef = useRef<{
     el: HTMLElement
-    fn: (e: MouseEvent) => void
+    pointerDown?: (e: PointerEvent) => void
+    touchStart?: (e: TouchEvent) => void
+    mouseDown?: (e: MouseEvent) => void
   } | null>(null)
+
+  const schedulePopupLayerFix = useCallback(() => {
+    const run = () => {
+      const inst = comboRef.current as unknown as ComboPopupInstance | null
+      const container = inst?.inputWrapper?.container
+      const popup = inst?.popupObj
+      if (!inst || !container || !popup?.element) return
+
+      const zi = String(zIndexRef.current)
+      popup.element.style.setProperty('z-index', zi, 'important')
+      inst.refreshPopup?.()
+      popup.refreshPosition(container)
+      popup.resolveCollision?.()
+    }
+
+    queueMicrotask(run)
+    requestAnimationFrame(run)
+    requestAnimationFrame(() => requestAnimationFrame(run))
+    window.setTimeout(run, 0)
+    window.setTimeout(run, 80)
+    window.setTimeout(run, 250)
+
+    const vv = window.visualViewport
+    if (vv) {
+      const once = () => {
+        run()
+        vv.removeEventListener('resize', once)
+        vv.removeEventListener('scroll', once)
+      }
+      vv.addEventListener('resize', once, { passive: true })
+      vv.addEventListener('scroll', once, { passive: true })
+    }
+  }, [])
+
+  const mergedOpen = useCallback(
+    (e: object) => {
+      ;(userOnOpen as ((a: object) => void) | undefined)?.(e)
+      schedulePopupLayerFix()
+    },
+    [userOnOpen, schedulePopupLayerFix],
+  )
 
   const handleCreated = useCallback(() => {
     userCreated?.()
@@ -80,25 +146,93 @@ export function SyncfusionComboBox({
       const container = inst?.inputWrapper?.container
       if (!inst || !container) return
 
-      const onContainerMouseDown = (e: MouseEvent) => {
-        const t = e.target
-        if (!(t instanceof Node)) return
+      let lastTouchOpenGestureAt = 0
+      const gestureDedupeMs = 450
+
+      const shouldIgnoreTarget = (t: EventTarget | null) => {
+        if (!(t instanceof Node)) return true
         const { buttons, clearButton } = inst.inputWrapper
-        if (buttons?.[0]?.contains(t)) return
-        if (clearButton?.contains(t)) return
-        inst.dropDownClick(e)
+        if (buttons?.[0]?.contains(t)) return true
+        if (clearButton?.contains(t)) return true
+        return false
       }
 
-      container.addEventListener('mousedown', onContainerMouseDown)
-      containerMouseDownWireRef.current = { el: container, fn: onContainerMouseDown }
+      const openFromTouchUi = (e: PointerEvent | TouchEvent) => {
+        if (shouldIgnoreTarget(e.target)) return
+        lastTouchOpenGestureAt = Date.now()
+        inst.dropDownClick(e as unknown as MouseEvent)
+        schedulePopupLayerFix()
+      }
+
+      const onPointerDown = (e: PointerEvent) => {
+        if (!e.isPrimary || e.button === 2) return
+        if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
+        if (shouldIgnoreTarget(e.target)) return
+        e.preventDefault()
+        openFromTouchUi(e)
+      }
+
+      const onTouchStart = (e: TouchEvent) => {
+        if (e.touches.length !== 1) return
+        if (shouldIgnoreTarget(e.target)) return
+        if (Date.now() - lastTouchOpenGestureAt < gestureDedupeMs) {
+          /* Same tap as `pointerdown`: still block the synthetic mouse sequence. */
+          e.preventDefault()
+          return
+        }
+        e.preventDefault()
+        openFromTouchUi(e)
+      }
+
+      const wire: {
+        el: HTMLElement
+        pointerDown?: (e: PointerEvent) => void
+        touchStart?: (e: TouchEvent) => void
+        mouseDown?: (e: MouseEvent) => void
+      } = { el: container }
+
+      if (typeof window.PointerEvent !== 'undefined') {
+        container.addEventListener('pointerdown', onPointerDown)
+        wire.pointerDown = onPointerDown
+        /* Fallback when WebKit does not emit pointer events for the inner input (seen in iOS + modal). */
+        container.addEventListener('touchstart', onTouchStart, { passive: false })
+        wire.touchStart = onTouchStart
+      } else {
+        container.addEventListener('touchstart', onTouchStart, { passive: false })
+        wire.touchStart = onTouchStart
+      }
+
+      const useMouseDownForWholeField =
+        typeof window.matchMedia !== 'function' ||
+        window.matchMedia('(pointer: fine)').matches
+
+      if (useMouseDownForWholeField) {
+        const onMouseDown = (e: MouseEvent) => {
+          if (e.button === 2) return
+          if (shouldIgnoreTarget(e.target)) return
+          inst.dropDownClick(e)
+        }
+        container.addEventListener('mousedown', onMouseDown)
+        wire.mouseDown = onMouseDown
+      }
+
+      containerTouchWireRef.current = wire
     })
-  }, [userCreated])
+  }, [userCreated, schedulePopupLayerFix])
 
   const handleDestroyed = useCallback(() => {
-    const w = containerMouseDownWireRef.current
+    const w = containerTouchWireRef.current
     if (w) {
-      w.el.removeEventListener('mousedown', w.fn)
-      containerMouseDownWireRef.current = null
+      if (w.pointerDown) {
+        w.el.removeEventListener('pointerdown', w.pointerDown)
+      }
+      if (w.touchStart) {
+        w.el.removeEventListener('touchstart', w.touchStart)
+      }
+      if (w.mouseDown) {
+        w.el.removeEventListener('mousedown', w.mouseDown)
+      }
+      containerTouchWireRef.current = null
     }
     userDestroyed?.()
   }, [userDestroyed])
@@ -114,6 +248,7 @@ export function SyncfusionComboBox({
         {...props}
         created={handleCreated}
         destroyed={handleDestroyed}
+        open={mergedOpen}
         cssClass={cssClass}
         placeholder={placeholder}
         dataSource={dataSource as ComboBoxModel['dataSource']}
