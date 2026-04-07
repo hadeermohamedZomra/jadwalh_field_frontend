@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, useMemo, useCallback, useId } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useMemo,
+  useCallback,
+  useId,
+} from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "react-toastify";
@@ -264,6 +271,12 @@ export function AddServiceProductModal({
       detached?.();
     };
   }, [isOpen, isCatalogLoading, prepareSaveSnapshotFromDom]);
+
+  useEffect(() => {
+    if (initialData) {
+      setValue("title", initialData?.productId?.toString() ?? "");
+    }
+  }, [initialData, setValue, catalogList]);
 
   const comboRows = useMemo(
     () =>
@@ -759,8 +772,7 @@ export function AddServiceProductModal({
                   list.find((p) => String(p.id) === sel) ??
                   list.find(
                     (p) =>
-                      Number.isFinite(Number(p.id)) &&
-                      Number(p.id) === pid,
+                      Number.isFinite(Number(p.id)) && Number(p.id) === pid,
                   );
                 if (!row) {
                   return formatMessage({

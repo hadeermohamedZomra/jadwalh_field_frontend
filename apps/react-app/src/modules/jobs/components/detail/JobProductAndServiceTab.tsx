@@ -273,9 +273,9 @@ export function JobProductAndServiceTab({
   const [deletedProductServiceId, setDeletedProductServiceId] = useState<
     number | null
   >(null);
-  const [productModalBackendError, setProductModalBackendError] = useState<
-    unknown
-  >(null);
+  const [productModalBackendError, setProductModalBackendError] =
+    useState<unknown>(null);
+
 
   const {
     data: lines,
@@ -315,13 +315,7 @@ export function JobProductAndServiceTab({
     async (line: JobProductLineItem) => {
       try {
         const row = await queryClient.fetchQuery({
-          queryKey: [
-            "productAndService",
-            "view",
-            moduleType,
-            jobId,
-            line.id,
-          ],
+          queryKey: ["productAndService", "view", moduleType, jobId, line.id],
           queryFn: () =>
             globalService.showProductsAndService(line.id, moduleType, jobId),
         });
@@ -388,9 +382,10 @@ export function JobProductAndServiceTab({
     );
     formData.append("module_id", jobId);
     appendProductServiceImageFields(formData, data, true);
-    updateProductServiceMutation.mutate(
-      formData as unknown as productServiceFormData,
-    );
+    updateProductServiceMutation.mutate({
+      productId: productModalInitial?.productId ?? 0,
+      payload: formData as unknown as productServiceFormData,
+    });
   };
 
   return (

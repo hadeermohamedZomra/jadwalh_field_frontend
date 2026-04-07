@@ -80,24 +80,26 @@ function unwrapLineItemShowBody(body: unknown): Record<string, unknown> {
   }
   const o = body as Record<string, unknown>;
   const inner = o.data;
-  if (
-    inner != null &&
-    typeof inner === "object" &&
-    !Array.isArray(inner)
-  ) {
+  if (inner != null && typeof inner === "object" && !Array.isArray(inner)) {
     return inner as Record<string, unknown>;
   }
   return o;
 }
 
 /** First image from line-item `attachments[]` or legacy `image` object. */
-function lineShowImageFromPayload(o: Record<string, unknown>): ProductAttachment | undefined {
+function lineShowImageFromPayload(
+  o: Record<string, unknown>,
+): ProductAttachment | undefined {
   const single = o.image;
   if (single && typeof single === "object" && !Array.isArray(single)) {
     const im = single as Record<string, unknown>;
     const url = String(im.url ?? "").trim();
     if (url)
-      return { url, name: String(im.name ?? ""), file: im.file as File | undefined };
+      return {
+        url,
+        name: String(im.name ?? ""),
+        file: im.file as File | undefined,
+      };
   }
   const list = o.attachments;
   if (!Array.isArray(list) || list.length === 0) return undefined;
@@ -134,7 +136,9 @@ function normalizeLineItemShowPayload(
     typeof titleRaw === "string" ? titleRaw : String(titleRaw ?? "");
 
   const description =
-    typeof o.description === "string" ? o.description : String(o.description ?? "");
+    typeof o.description === "string"
+      ? o.description
+      : String(o.description ?? "");
 
   const quantity = pickNum(o.quantity, 0);
   const unit_Price = coalesceUnitPriceFromApi(
@@ -245,8 +249,8 @@ export const globalService = {
     return data;
   },
 
-  updateProductService: async (payload: productServiceFormData) => {
-    const url = `${productsAndServicesUrl()}`;
+  updateProductService: async (id: number, payload: productServiceFormData) => {
+    const url = `${productsAndServicesUrl()}/${id}`;
     const { data } = await instance.put<{ data: productServiceFormData }>(
       url,
       payload,
@@ -284,11 +288,23 @@ export function useUpdateProductService(
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
 
-  return useMutation<unknown, Error, productServiceFormData>({
-    mutationFn: (payload: productServiceFormData) =>
+  return useMutation<
+    unknown,
+    Error,
+    { productId: number; payload: productServiceFormData }
+  >({
+    mutationFn: ({
+      productId,
+      payload,
+    }: {
+      productId: number;
+      payload: productServiceFormData;
+    }) =>
       globalService.updateProductService(
+        productId,
         payload as unknown as productServiceFormData,
       ),
+
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
       const message =
