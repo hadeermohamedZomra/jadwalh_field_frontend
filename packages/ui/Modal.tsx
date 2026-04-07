@@ -340,8 +340,11 @@ export function Modal({
           background: #000000 !important;
           color: #ffffff !important;
         }
-        .e-overlay,
-        .e-dlg-overlay {
+        /* Scope to Syncfusion modal dialog only. Global .e-dlg-overlay breaks mobile
+           DatePicker/TimePicker: they reuse the same class inside *-mob-popup-wrap with a
+           low z-index; !important here was painting the scrim above the picker. */
+        .e-dlg-container .e-overlay,
+        .e-dlg-container .e-dlg-overlay {
           background-color: rgba(0, 0, 0, 0.5) !important;
           z-index: 999998 !important;
           cursor: pointer !important;

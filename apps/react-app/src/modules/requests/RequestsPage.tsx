@@ -174,7 +174,7 @@ export function RequestsPage() {
           }
           return next;
         },
-        { replace: true },
+        { replace: true, preventScrollReset: true },
       );
     },
     [setSearchParams],

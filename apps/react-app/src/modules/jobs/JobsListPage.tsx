@@ -263,7 +263,7 @@ export function JobsListPage() {
           }
           return next;
         },
-        { replace: true },
+        { replace: true, preventScrollReset: true },
       );
     },
     [setSearchParams],

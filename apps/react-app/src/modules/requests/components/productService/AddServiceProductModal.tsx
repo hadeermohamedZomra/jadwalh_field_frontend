@@ -913,6 +913,7 @@ export function AddServiceProductModal({
             render={({ field }) => (
               <SyncfusionComboBox
                 id="add-service-name"
+                cssClass="add-service-catalog-combo"
                 label={formatMessage({
                   id: "addRequest.addServiceProduct.name",
                 })}
@@ -932,12 +933,12 @@ export function AddServiceProductModal({
                   name: string;
                   description?: string;
                 }) => (
-                  <div className="py-1 text-start">
-                    <div className="text-[14px] font-normal leading-5 text-foreground">
+                  <div className="min-w-0 max-w-full py-1 text-start">
+                    <div className="break-words text-[14px] font-normal leading-5 text-foreground">
                       {data.name}
                     </div>
                     {data.description ? (
-                      <div className="mt-0.5 line-clamp-2 text-[12px] font-normal leading-4 text-label">
+                      <div className="mt-0.5 line-clamp-2 break-words text-[12px] font-normal leading-4 text-label">
                         {data.description}
                       </div>
                     ) : null}
@@ -1152,7 +1153,7 @@ export function AddServiceProductModal({
                     />
                   </svg>
                 </summary>
-                <div className="absolute z-50 mt-1 left-0 right-0 rounded-lg border border-[#E5E7EB] bg-white p-4 space-y-3 shadow-lg">
+                <div className="absolute z-50 mt-1 w-[159px] min-w-[159px] max-w-[159px] start-0 box-border rounded-lg border border-[#E5E7EB] bg-white p-4 space-y-3 shadow-lg">
                   <Controller
                     name="unitCost"
                     control={control}

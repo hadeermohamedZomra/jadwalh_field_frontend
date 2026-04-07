@@ -151,7 +151,7 @@ export function ClientsPage() {
         }
         return next;
       },
-      { replace: true },
+      { replace: true, preventScrollReset: true },
     );
   };
 

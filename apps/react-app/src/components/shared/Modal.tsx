@@ -95,7 +95,7 @@ export function Modal({
           justify-content: flex-end !important;
           gap: 12px !important;
         }
-        .e-overlay {
+        .e-dlg-container .e-overlay {
           background-color: rgba(0, 0, 0, 0.5) !important;
         }
       `}</style>
