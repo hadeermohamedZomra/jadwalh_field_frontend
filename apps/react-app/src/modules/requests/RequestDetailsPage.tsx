@@ -193,8 +193,10 @@ export function RequestDetailsPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              setShowArchiveConfirm(true);
-                              close();
+                              if (request.statusKey !== 1) {
+                                setShowArchiveConfirm(true);
+                                close();
+                              }
                             }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                           >
