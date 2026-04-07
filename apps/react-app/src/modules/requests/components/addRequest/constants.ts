@@ -34,6 +34,7 @@ export interface AddRequestFormData {
   assigned_team_member_ids: string[];
   email_team_when_assigned: boolean;
   team_reminder: string;
+  with_visit: boolean;
 }
 
 export const DEFAULT_VALUES: AddRequestFormData = {
@@ -53,6 +54,7 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   assigned_team_member_ids: [],
   email_team_when_assigned: false,
   team_reminder: "none",
+  with_visit: false,
 };
 
 export function formatRegisteredDate(locale: 'en' | 'ar' = 'en'): string {

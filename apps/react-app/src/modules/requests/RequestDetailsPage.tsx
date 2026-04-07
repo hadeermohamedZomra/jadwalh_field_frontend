@@ -41,6 +41,7 @@ export function RequestDetailsPage() {
   );
   const hasDestroy = useHasPermission("clients.service_requests.destroy");
   const hasHeaderActions = hasUpdate || hasUpdateStatus || hasDestroy;
+  const hasConvertToJob = useHasPermission("clients.service_requests.convert_to_job");
   const {
     data: request,
     isLoading,
@@ -221,6 +222,15 @@ export function RequestDetailsPage() {
                             {intl.formatMessage({
                               id: "requests.details.delete",
                             })}
+                          </button>
+                        )}
+                        {hasConvertToJob && (
+                          <button
+                            type="button" disabled={request.statusKey !== 1}
+                            onClick={() => navigate(`/requests/${requestId}/edit?convert=job`)}
+                            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {intl.formatMessage({ id: "requests.details.convertToJob" })}
                           </button>
                         )}
                       </>

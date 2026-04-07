@@ -431,6 +431,7 @@ export function AddRequestForm() {
         : formatRegisteredDate(locale === "ar" ? "ar" : "en"),
     );
     setValue("overview_details", d.overview_details ?? "");
+    setValue("with_visit", d.assessments?.with_visit ?? false);
     setValue("instructions", d.assessments?.instructions ?? "");
     setValue("start_date", d.assessments?.start_date ?? "");
     setValue("start_time", d.assessments?.start_time ?? "");
@@ -599,10 +600,7 @@ export function AddRequestForm() {
     };
   }, []);
 
-  const handleNoteSave = (
-    data: NoteFormData,
-    noteId?: string,
-  ) => {
+  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
         id: img.id,
@@ -690,7 +688,10 @@ export function AddRequestForm() {
     setNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
-  const handleBack = () => isEditMode && requestId ? navigate(`/requests/${requestId}`) : navigate("/requests");
+  const handleBack = () =>
+    isEditMode && requestId
+      ? navigate(`/requests/${requestId}`)
+      : navigate("/requests");
 
   const handleSaveClick = (e: unknown) =>
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
@@ -1321,7 +1322,9 @@ export function AddRequestForm() {
         {
           onSuccess: () => {
             multipartFileSlotsRef.current = [];
-            toast.success(formatMessage({ id: "addRequest.savedSuccessfully" }));
+            toast.success(
+              formatMessage({ id: "addRequest.savedSuccessfully" }),
+            );
             navigate("/requests");
           },
           onError: handleApiFieldErrors,
@@ -1594,6 +1597,7 @@ export function AddRequestForm() {
             assignedTeamMemberIds={assignedTeamMemberIds}
             teamDropdownOpen={teamDropdownOpen}
             setTeamDropdownOpen={setTeamDropdownOpen}
+            watch={watch}
           />
 
           <ProductServiceSection

@@ -259,6 +259,7 @@
   "addRequest.onSiteAssessment": "On-site assessment",
   "addRequest.onsiteTitle": "Title",
   "addRequest.onsiteInstructions": "Instructions",
+  "addRequest.onSiteAssessmentInfo": "On-site assessment information",
   "addRequest.schedule": "Schedule",
   "addRequest.startDate": "Start date",
   "addRequest.endDate": "End date",
