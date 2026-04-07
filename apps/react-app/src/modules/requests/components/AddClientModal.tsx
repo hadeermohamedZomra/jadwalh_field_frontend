@@ -5,7 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
-import { useAddClient, useGetLeadSources } from "@/services/client-service";
+import {
+  useAddClient,
+  useGetLeadSources,
+  useValidateClient,
+} from "@/services/client-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import type { LeadSourceApi } from "@/services/types";
 import {
@@ -20,6 +24,7 @@ import {
   buildAddDto,
   getCustomLeadSources,
 } from "@/modules/clients/components/clientForm/utils/form";
+import { ClientValidationPopup } from "@/modules/clients/components/clientForm/popups/ClientValidationPopup";
 import { CreateLeadSourcePopup } from "@/modules/clients/components/clientForm/popups/CreateLeadSourcePopup";
 import { EditCustomLeadSourcesModal } from "@/modules/clients/components/clientForm/popups/EditCustomLeadSourcesModal";
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
@@ -61,6 +66,7 @@ export function AddClientModal({
   const { formatMessage } = useIntl();
 
   const hasStore = useHasPermission("clients.store");
+  const hasCheckDuplicate = useHasPermission("clients.check-duplicate");
   const hasLeadSourceIndex = useHasPermission("clients.lead_source.index");
   const hasLeadSourceStore = useHasPermission("clients.lead_source.store");
   const hasLeadSourceUpdate = useHasPermission("clients.lead_source.update");
@@ -71,6 +77,7 @@ export function AddClientModal({
   const queryClient = useQueryClient();
   const { data: leadSourcesData } = useGetLeadSources();
   const addClientMutation = useAddClient();
+  const validateClientMutation = useValidateClient();
 
   const leadSources = useMemo(
     () =>
@@ -90,11 +97,24 @@ export function AddClientModal({
   const [isCreateLeadSourceOpen, setIsCreateLeadSourceOpen] = useState(false);
   const [isEditCustomLeadSourcesOpen, setIsEditCustomLeadSourcesOpen] =
     useState(false);
+  const [duplicateClients, setDuplicateClients] = useState<any[]>([]);
+  const [isClientValidationPopupOpen, setIsClientValidationPopupOpen] =
+    useState(false);
 
   const customLeadSources = useMemo(
     () => getCustomLeadSources(leadSources),
     [leadSources],
   );
+
+  const scrollToFirstError = () => {
+    setTimeout(() => {
+      document
+        .querySelector(
+          ".syncfusion-input-has-error, .syncfusion-select-has-error, .contact-preview-error, .address-preview-error",
+        )
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
+  };
 
   const handleApiFieldErrors = (error: unknown) => {
     const applied = setFormErrorsFromBackend<AddClientModalFormData>({
@@ -117,13 +137,7 @@ export function AddClientModal({
       const msg = getBackendErrorMessage(error);
       if (msg) toast.error(msg);
     }
-    setTimeout(() => {
-      document
-        .querySelector(
-          ".syncfusion-input-has-error, .syncfusion-select-has-error, .contact-preview-error, .address-preview-error",
-        )
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+    scrollToFirstError();
   };
 
   useEffect(() => {
@@ -132,10 +146,12 @@ export function AddClientModal({
         ...DEFAULT_CLIENT_VALUES,
         phone_country_code: getBrowserDialCode(),
       });
+      setIsClientValidationPopupOpen(false);
+      setDuplicateClients([]);
     }
   }, [isOpen, reset]);
 
-  const onSubmit = handleSubmit((data: AddClientModalFormData) => {
+  const runAddClient = (data: AddClientModalFormData) => {
     const clientFormData: ClientFormData = {
       title: data.title,
       first_name: data.first_name,
@@ -185,7 +201,50 @@ export function AddClientModal({
         onError: handleApiFieldErrors,
       },
     );
-  });
+  };
+
+  const submitClient = (
+    data: AddClientModalFormData,
+    saveAnyway: boolean = false,
+  ) => {
+    const comparedData = {
+      first_name: data.first_name,
+      last_name: data.last_name,
+      title: data.title,
+      phone_country_code: data.phone_country_code,
+      phone_national_number: data.phone_national_number,
+      company_name: data.company_name,
+      email: data.email,
+    };
+
+    if (saveAnyway) {
+      runAddClient(data);
+      return;
+    }
+
+    if (hasCheckDuplicate) {
+      validateClientMutation.mutate(comparedData as any, {
+        onSuccess: (response: any) => {
+          if (response.matches.length > 0) {
+            setDuplicateClients(response.matches);
+            setIsClientValidationPopupOpen(true);
+            return;
+          }
+          runAddClient(data);
+        },
+        onError: (error: any) => {
+          handleApiFieldErrors(error);
+        },
+      });
+    } else {
+      runAddClient(data);
+    }
+  };
+
+  const onSubmit = handleSubmit(
+    (data) => submitClient(data, false),
+    scrollToFirstError,
+  );
 
   if (!hasStore) return null;
 
@@ -208,7 +267,8 @@ export function AddClientModal({
             buttonModel: {
               isPrimary: true,
               content: formatMessage({ id: "save" }),
-              disabled: addClientMutation.isPending,
+              disabled:
+                addClientMutation.isPending || validateClientMutation.isPending,
             },
           },
         ]}
@@ -270,6 +330,16 @@ export function AddClientModal({
           if (selectedLeadSourceId === String(id)) {
             setValue("lead_source_id", "", { shouldDirty: true });
           }
+        }}
+      />
+
+      <ClientValidationPopup
+        isOpen={isClientValidationPopupOpen}
+        onClose={() => setIsClientValidationPopupOpen(false)}
+        clients={duplicateClients}
+        onSaveAnyway={() => {
+          handleSubmit((data) => submitClient(data, true), scrollToFirstError)();
+          setIsClientValidationPopupOpen(false);
         }}
       />
     </>
