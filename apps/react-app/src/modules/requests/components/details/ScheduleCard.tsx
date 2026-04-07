@@ -111,7 +111,7 @@ function AssessmentBlock({
   const navigate = useNavigate();
 
   const handleUpdateRequestStatus = useCallback(
-    (status: number) => {
+    (status?: number) => {
       updateRequestStatus({
         requestId: requestId ?? "",
         status,
@@ -191,7 +191,7 @@ function AssessmentBlock({
                   if (!assessment.isCompleted && !assessment.isArchived) {
                     setModalOpen(true);
                   } else {
-                    handleUpdateRequestStatus(7);
+                    handleUpdateRequestStatus(undefined);
                   }
                 }}
                 className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground"

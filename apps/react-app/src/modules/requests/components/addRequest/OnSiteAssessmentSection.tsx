@@ -64,11 +64,13 @@ export function OnSiteAssessmentSection({
           {formatMessage({ id: "addRequest.onSiteAssessment" })}
         </h2>
         <SyncfusionSwitch
-          checked={getValues("with_visit")}
-          change={() => setValue("with_visit", !getValues("with_visit"))}
+          checked={getValues("has_assessment")}
+          change={() =>
+            setValue("has_assessment", !getValues("has_assessment"))
+          }
         />
       </div>
-      {watch("with_visit") ? (
+      {watch("has_assessment") ? (
         <div className="px-4 md:px-6 py-4 flex flex-col gap-5">
           <div>
             <label

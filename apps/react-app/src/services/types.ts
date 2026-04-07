@@ -104,7 +104,7 @@ export interface ServiceRequestViewApi {
   /** Some show payloads put assignees here instead of nested under assessments. */
   user_ids?: (number | string)[];
   assessments: {
-    with_visit: boolean;
+    has_assessment: boolean;
     instructions: string | null;
     start_date: string | null;
     start_time: string | null;

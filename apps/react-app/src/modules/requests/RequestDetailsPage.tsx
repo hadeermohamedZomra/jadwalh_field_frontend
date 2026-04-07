@@ -54,7 +54,7 @@ export function RequestDetailsPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const handleChangeStatus = useCallback(
-    (status: number) => {
+    (status?: number) => {
       updateRequestStatus({
         requestId: requestId ?? "",
         status,
@@ -196,6 +196,9 @@ export function RequestDetailsPage() {
                             onClick={() => {
                               if (request.statusKey !== 1) {
                                 setShowArchiveConfirm(true);
+                                close();
+                              } else {
+                                handleChangeStatus(undefined);
                                 close();
                               }
                             }}

@@ -34,7 +34,7 @@ export interface AddRequestFormData {
   assigned_team_member_ids: string[];
   email_team_when_assigned: boolean;
   team_reminder: string;
-  with_visit: boolean;
+  has_assessment: boolean;
 }
 
 export const DEFAULT_VALUES: AddRequestFormData = {
@@ -54,10 +54,10 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   assigned_team_member_ids: [],
   email_team_when_assigned: false,
   team_reminder: "none",
-  with_visit: false,
+  has_assessment: false,
 };
 
-export function formatRegisteredDate(locale: 'en' | 'ar' = 'en'): string {
+export function formatRegisteredDate(locale: "en" | "ar" = "en"): string {
   return new Date().toLocaleDateString(locale ?? "en-CA", {
     year: "numeric",
     month: "short",
@@ -66,5 +66,8 @@ export function formatRegisteredDate(locale: 'en' | 'ar' = 'en'): string {
 }
 
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(value);
 }

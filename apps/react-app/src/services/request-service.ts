@@ -139,9 +139,7 @@ function titleFromServiceRequestListRow(item: ServiceRequestApi): string {
 }
 
 /** Flatten JSON:API-style `{ id, attributes: { title, ... } }` rows from the index. */
-export function normalizeServiceRequestListRow(
-  raw: ServiceRequestApi,
-): ServiceRequestApi {
+export function normalizeServiceRequestListRow(raw: ServiceRequestApi): ServiceRequestApi {
   const o = raw as unknown as Record<string, unknown>;
   const attrs = o.attributes;
   if (attrs && typeof attrs === "object" && !Array.isArray(attrs)) {
@@ -289,6 +287,7 @@ function formatTime(time?: string, locale = "en"): string | undefined {
   });
 }
 
+
 function getReminderLabel(
   reminder: number | undefined | null,
   formatMessage: FormatMessageFn,
@@ -426,10 +425,7 @@ function mapApiToRequestDetail(
           startTime: item.assessments.start_time
             ? formatTime(item.assessments.start_time, locale)
             : undefined,
-          scheduledAt:
-            item.assessments.start_date && item.assessments.start_time
-              ? `${item.assessments.start_date} ${item.assessments.start_time}`
-              : undefined,
+          scheduledAt:  item.assessments.start_date && item.assessments.start_time ? `${item.assessments.start_date} ${item.assessments.start_time}` : undefined,
           isCompleted: item.status_key === 2,
           isArchived: item.status_key === 1,
           teamMembers: mapAssessmentUsersToTeamMembers(
@@ -529,7 +525,9 @@ export function extractServiceRequestsListStats(
   const result: ServiceRequestsListStats = {
     pending: numStat(raw.pending ?? raw.new),
     in_progress: numStat(
-      raw.in_progress ?? raw.in_progress_count ?? raw.assessment_complete,
+      raw.in_progress ??
+        raw.in_progress_count ??
+        raw.assessment_complete,
     ),
     overdue: numStat(raw.overdue ?? raw.overdue_count),
     unscheduled: numStat(raw.unscheduled ?? raw.unscheduled_count),
@@ -623,18 +621,20 @@ export const requestService = {
 
   async updateRequestStatus(
     requestId: string | number,
-    status: number,
+    status?: number,
   ): Promise<{ data: unknown }> {
-    const { data } = await instance.put<{ data: unknown }>(
-      `${serviceRequestsUrl()}/${requestId}/status`,
-      { status },
-    );
+    const path = `${serviceRequestsUrl()}/${requestId}/status`;
+    const url =
+      typeof status === "number" && Number.isFinite(status)
+        ? `${path}?status=${encodeURIComponent(String(status))}`
+        : path;
+    const { data } = await instance.put<{ data: unknown }>(url);
     return data;
   },
 
-  async convertToJob(requestId: string): Promise<void> {
-    await instance.post(`${serviceRequestsUrl()}/${requestId}/convert-to-job`);
-  },
+async convertToJob(requestId: string): Promise<void> {
+  await instance.post(`${serviceRequestsUrl()}/${requestId}/convert-to-job`);
+},
 
   async deleteServiceRequest(requestId: string): Promise<void> {
     await instance.delete(`${serviceRequestsUrl()}/${requestId}`);
@@ -644,7 +644,9 @@ export const requestService = {
    * Get paginated service requests.
    * GET {{url}}/:tenant/client/service-requests?page=1
    */
-  async getServiceRequests(params?: GetServiceRequestsParams): Promise<{
+  async getServiceRequests(
+    params?: GetServiceRequestsParams,
+  ): Promise<{
     data: Request[];
     meta: ServiceRequestsListResponse["meta"];
     stats?: ServiceRequestsListStats;
@@ -700,7 +702,9 @@ export const requestService = {
       onUploadProgress: options?.onUploadProgress
         ? (e) => {
             if (e.total)
-              options.onUploadProgress!(Math.round((e.loaded * 100) / e.total));
+              options.onUploadProgress!(
+                Math.round((e.loaded * 100) / e.total),
+              );
           }
         : undefined,
     });
@@ -713,9 +717,7 @@ export function useConvertToJob(requestId: string) {
   return useMutation({
     mutationFn: () => requestService.convertToJob(requestId),
     onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["service-requests", "view", requestId],
-      });
+      queryClient.invalidateQueries({ queryKey: ["service-requests", "view", requestId] });
     },
   });
 }
@@ -802,11 +804,12 @@ export function useUpdateRequestStatus() {
       status,
     }: {
       requestId: string;
-      status: number;
+      status?: number;
     }) => requestService.updateRequestStatus(requestId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-request-details"] });
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+
     },
   });
 }
