@@ -114,7 +114,7 @@ export interface RequestNoteImage {
   }
   
   export interface ProductServiceFormValues {
-    title: string;
+    productId: number;
     description: string;
     qty: number;
     unitPrice: number;

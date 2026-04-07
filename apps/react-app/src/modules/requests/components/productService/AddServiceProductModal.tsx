@@ -73,7 +73,7 @@ function catalogImageToUploadedFile(
 }
 
 const DEFAULT_VALUES: ProductServiceFormValues = {
-  title: "",
+  productId: 0,
   description: "",
   qty: 0,
   unitPrice: 0,
@@ -173,7 +173,6 @@ export function AddServiceProductModal({
   const descriptionMirrorRef = useRef("");
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
-  /** True when the line was opened with a saved request image (URL-only rows), for `remove_image` on clear. */
   const hadInitialImage = useRef(false);
   /** Avoid re-injecting catalog image after user clears attachment or when catalog refetches. */
   const catalogAttachmentHydratedRef = useRef(false);
@@ -228,7 +227,7 @@ export function AddServiceProductModal({
   const catalogListRef = useRef(catalogList);
   catalogListRef.current = catalogList;
 
-  /** Run before RHF validation/submit: keep `title` in sync with selected catalog id, snapshot description from DOM. */
+  /** Run before RHF validation/submit: keep RHF `productId` aligned with combo selection, snapshot description from DOM. */
   const prepareSaveSnapshotFromDom = useCallback(() => {
     const sel = selectedNameValueRef.current.trim();
     const item =
@@ -237,7 +236,7 @@ export function AddServiceProductModal({
         (p) => Number.isFinite(Number(p.id)) && Number(p.id) === Number(sel),
       );
     if (item) {
-      setValueRef.current("title", item.name, { shouldValidate: false });
+      setValueRef.current("productId", item.id, { shouldValidate: false });
     }
     const base = getValuesRef.current();
     const ta = descriptionTextareaRef.current;
@@ -271,12 +270,6 @@ export function AddServiceProductModal({
       detached?.();
     };
   }, [isOpen, isCatalogLoading, prepareSaveSnapshotFromDom]);
-
-  useEffect(() => {
-    if (initialData) {
-      setValue("title", initialData?.productId?.toString() ?? "");
-    }
-  }, [initialData, setValue, catalogList]);
 
   const comboRows = useMemo(
     () =>
@@ -431,7 +424,7 @@ export function AddServiceProductModal({
       const descInit = initialData.description ?? "";
       descriptionMirrorRef.current = descInit;
       reset({
-        title: initialData.title ?? "",
+        productId: initialData.productId ?? 0,
         description: descInit,
         qty: initialData.qty,
         unitPrice: price,
@@ -489,7 +482,7 @@ export function AddServiceProductModal({
       setSelectedNameValue(pid);
       lineHydratedCatalogIdRef.current = pid;
       const row = catalogList.find((p) => String(p.id) === pid);
-      if (row) setValue("title", row.name);
+      if (row) setValue("productId", row.id);
       return;
     }
     if (initialData.title?.trim()) {
@@ -498,7 +491,8 @@ export function AddServiceProductModal({
         const idStr = String(match.id);
         setSelectedNameValue(idStr);
         lineHydratedCatalogIdRef.current = idStr;
-        setValue("title", match.name);
+        const nid = Number(match.id);
+        setValue("productId", Number.isFinite(nid) ? nid : 0);
       }
     }
   }, [isOpen, initialData, catalogList, setValue]);
@@ -520,7 +514,10 @@ export function AddServiceProductModal({
           ? catalogList.find((p) => p.name === initialData.title)
           : undefined;
     const uploaded = item ? catalogImageToUploadedFile(item) : null;
-    if (uploaded) setProductFiles([uploaded]);
+    if (uploaded) {
+      setProductFiles([uploaded]);
+      hadInitialImage.current = true;
+    }
     catalogAttachmentHydratedRef.current = true;
   }, [isOpen, initialData, catalogList]);
 
@@ -544,14 +541,14 @@ export function AddServiceProductModal({
           setError,
           skipUnmappedFields: true,
           fieldMap: {
-            title: "title",
+            productId: "productId",
             description: "description",
             qty: "qty",
             unitPrice: "unitPrice",
             quantity: "qty",
             unit_price: "unitPrice",
             unit_Price: "unitPrice",
-            product_id: "title",
+            product_id: "productId",
             unit_cost: "unitCost",
             mark_up: "markupPercent",
             markup: "markupPercent",
@@ -582,7 +579,7 @@ export function AddServiceProductModal({
 
     const productId = Number.parseInt(selectedNameValue, 10);
     if (!Number.isFinite(productId) || productId <= 0) {
-      setError("title", {
+      setError("productId", {
         type: "validate",
         message: formatMessage({
           id: "addRequest.addServiceProduct.selectFromCatalog",
@@ -615,6 +612,11 @@ export function AddServiceProductModal({
     const isEditLine = !!initialData;
     const firstFile = productFiles[0];
     const hasNewFile = firstFile?.file instanceof File;
+    const hasDisplayableImage = productFiles.some(
+      (f) =>
+        f.file instanceof File ||
+        (typeof f.url === "string" && f.url.trim().length > 0),
+    );
 
     let imageFile: AddServiceProductSavePayload["imageFile"];
     let remove_image: boolean | undefined;
@@ -622,7 +624,10 @@ export function AddServiceProductModal({
     if (isEditLine) {
       if (hasNewFile && firstFile.file) {
         imageFile = { file: firstFile.file, url: firstFile.url };
-      } else if (hadInitialImage.current && productFiles.length === 0) {
+        if (hadInitialImage.current) {
+          remove_image = true;
+        }
+      } else if (hadInitialImage.current && !hasDisplayableImage) {
         remove_image = true;
       }
     } else if (hasNewFile && firstFile.file) {
@@ -651,7 +656,7 @@ export function AddServiceProductModal({
           Number.isFinite(Number(p.id)) &&
           Number(p.id) === Number(selectedNameValue),
       );
-    let resolvedTitle = data.title?.trim() || catalogRow?.name?.trim() || "";
+    let resolvedTitle = data.productId?.toString() || catalogRow?.name?.trim() || "";
     if (
       !resolvedTitle &&
       initialData &&
@@ -660,7 +665,7 @@ export function AddServiceProductModal({
       resolvedTitle = initialData.title?.trim() ?? "";
     }
     if (!resolvedTitle.trim()) {
-      setError("title", {
+      setError("productId", {
         type: "validate",
         message: formatMessage({
           id: "addRequest.addServiceProduct.selectFromCatalog",
@@ -672,7 +677,7 @@ export function AddServiceProductModal({
     if (closeModalOnSave) {
       modalClosingRef.current = true;
     }
-    clearErrors("title");
+    clearErrors("productId");
 
     const payload: AddServiceProductSavePayload = {
       productId,
@@ -751,7 +756,7 @@ export function AddServiceProductModal({
         )}
         <div className="flex flex-col gap-0">
           <Controller
-            name="title"
+            name="productId"
             control={control}
             rules={{
               /**
@@ -784,6 +789,7 @@ export function AddServiceProductModal({
             }}
             render={({ field }) => (
               <SyncfusionComboBox
+                key={`${initialDataHydrationKey(initialData)}-${comboRows.length}`}
                 id="add-service-name"
                 label={formatMessage({
                   id: "addRequest.addServiceProduct.name",
@@ -794,7 +800,7 @@ export function AddServiceProductModal({
                 dataSource={comboRows}
                 fields={{ value: "id", text: "name" }}
                 value={selectedNameValue || null}
-                error={!!errors.title}
+                error={!!errors.productId}
                 disabled={catalogBlocked}
                 zIndex={10_000_000}
                 allowFiltering
@@ -821,7 +827,7 @@ export function AddServiceProductModal({
                   if (v == null || v === "") {
                     setSelectedNameValue("");
                     lineHydratedCatalogIdRef.current = null;
-                    field.onChange("");
+                    field.onChange(0);
                     setProductFiles([]);
                     clearErrors("attachments");
                     return;
@@ -868,7 +874,7 @@ export function AddServiceProductModal({
           />
           <ErrorMessage
             errors={errors}
-            name="title"
+            name="productId"
             render={({ message }) => (
               <FieldErrorMessage message={message} className="mt-1" />
             )}

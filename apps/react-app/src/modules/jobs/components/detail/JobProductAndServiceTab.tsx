@@ -268,6 +268,10 @@ export function JobProductAndServiceTab({
     useState(false);
   const [productModalInitial, setProductModalInitial] =
     useState<AddServiceProductInitialData | null>(null);
+  /** Line-item id for PUT `.../line-items/:id` (not catalog `product_id`). */
+  const [editingLineItemId, setEditingLineItemId] = useState<number | null>(
+    null,
+  );
   const [isDeleteConfirmationModalOpen, setIsDeleteConfirmationModalOpen] =
     useState(false);
   const [deletedProductServiceId, setDeletedProductServiceId] = useState<
@@ -275,7 +279,6 @@ export function JobProductAndServiceTab({
   >(null);
   const [productModalBackendError, setProductModalBackendError] =
     useState<unknown>(null);
-
 
   const {
     data: lines,
@@ -289,6 +292,7 @@ export function JobProductAndServiceTab({
       setProductModalBackendError(null);
       setIsAddProductServiceModalOpen(false);
       setProductModalInitial(null);
+      setEditingLineItemId(null);
     },
     (err) => setProductModalBackendError(err),
   );
@@ -297,6 +301,7 @@ export function JobProductAndServiceTab({
       setProductModalBackendError(null);
       setIsAddProductServiceModalOpen(false);
       setProductModalInitial(null);
+      setEditingLineItemId(null);
     },
     (err) => setProductModalBackendError(err),
   );
@@ -320,6 +325,7 @@ export function JobProductAndServiceTab({
             globalService.showProductsAndService(line.id, moduleType, jobId),
         });
         setProductModalBackendError(null);
+        setEditingLineItemId(line.id);
         setProductModalInitial(productServiceShowToModalInitial(row));
         setIsAddProductServiceModalOpen(true);
       } catch {
@@ -339,8 +345,9 @@ export function JobProductAndServiceTab({
     const imageFile =
       data.imageFile?.file ?? data.attachments?.find((a) => a.file)?.file;
     if (isUpdate && data.remove_image) {
-      formData.append("delete_image", "true");
-      return;
+      formData.append("delete_image", "1");
+    } else {
+      formData.append("delete_image", "0");
     }
     if (imageFile) {
       formData.append("image", imageFile);
@@ -382,8 +389,10 @@ export function JobProductAndServiceTab({
     );
     formData.append("module_id", jobId);
     appendProductServiceImageFields(formData, data, true);
+    const lineId = editingLineItemId ?? 0;
+    if (lineId <= 0) return;
     updateProductServiceMutation.mutate({
-      productId: productModalInitial?.productId ?? 0,
+      productId: lineId,
       payload: formData as unknown as productServiceFormData,
     });
   };
@@ -397,6 +406,7 @@ export function JobProductAndServiceTab({
           onClick={() => {
             setProductModalBackendError(null);
             setProductModalInitial(null);
+            setEditingLineItemId(null);
             setIsAddProductServiceModalOpen(true);
           }}
           className="inline-flex! items-center! gap-1.5! rounded-lg! px-3! py-1.5! text-[13px]! font-medium!"
@@ -438,6 +448,7 @@ export function JobProductAndServiceTab({
         onClose={() => {
           setIsAddProductServiceModalOpen(false);
           setProductModalInitial(null);
+          setEditingLineItemId(null);
           setProductModalBackendError(null);
         }}
         onSave={(data: AddServiceProductSavePayload) =>
