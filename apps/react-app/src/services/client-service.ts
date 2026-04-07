@@ -593,9 +593,9 @@ export function useArchiveClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.archiveClient(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", id] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -612,9 +612,9 @@ export function useUnarchiveClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.unarchiveClient(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(formatMessage({ id: "client.list.unarchiveSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["clients", "view", id] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

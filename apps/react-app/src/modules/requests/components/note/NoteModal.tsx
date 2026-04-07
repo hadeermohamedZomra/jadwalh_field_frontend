@@ -367,12 +367,12 @@ export function NoteModal({
               })}
               maxFiles={MAX_FILES}
               maxFileSize={MAX_FILE_SIZE}
-              allowedTypes={["image"]}
+              allowedTypes={["image", "pdf", "excel"]}
               value={images}
               onChange={handleImagesChange}
               onPreviewImage={setLightboxIndex}
               dropZoneClassName="border-dashed-lg"
-              imageExtensionOnly={true}
+              imageExtensionOnly={false}
             />
 
             {/* Link to related */}

@@ -273,6 +273,9 @@ export function JobProductAndServiceTab({
   const [deletedProductServiceId, setDeletedProductServiceId] = useState<
     number | null
   >(null);
+  const [productModalBackendError, setProductModalBackendError] = useState<
+    unknown
+  >(null);
 
   const {
     data: lines,
@@ -281,14 +284,22 @@ export function JobProductAndServiceTab({
     isLoading,
   } = useGetProductsAndServices(moduleType, jobId);
 
-  const createProductServiceMutation = useCreateProductService(() => {
-    setIsAddProductServiceModalOpen(false);
-    setProductModalInitial(null);
-  });
-  const updateProductServiceMutation = useUpdateProductService(() => {
-    setIsAddProductServiceModalOpen(false);
-    setProductModalInitial(null);
-  });
+  const createProductServiceMutation = useCreateProductService(
+    () => {
+      setProductModalBackendError(null);
+      setIsAddProductServiceModalOpen(false);
+      setProductModalInitial(null);
+    },
+    (err) => setProductModalBackendError(err),
+  );
+  const updateProductServiceMutation = useUpdateProductService(
+    () => {
+      setProductModalBackendError(null);
+      setIsAddProductServiceModalOpen(false);
+      setProductModalInitial(null);
+    },
+    (err) => setProductModalBackendError(err),
+  );
   const deleteProductServiceMutation = useDeleteProductService(() => {
     setIsDeleteConfirmationModalOpen(false);
     setDeletedProductServiceId(null);
@@ -314,6 +325,7 @@ export function JobProductAndServiceTab({
           queryFn: () =>
             globalService.showProductsAndService(line.id, moduleType, jobId),
         });
+        setProductModalBackendError(null);
         setProductModalInitial(productServiceShowToModalInitial(row));
         setIsAddProductServiceModalOpen(true);
       } catch {
@@ -388,6 +400,7 @@ export function JobProductAndServiceTab({
           variant="primary"
           type="button"
           onClick={() => {
+            setProductModalBackendError(null);
             setProductModalInitial(null);
             setIsAddProductServiceModalOpen(true);
           }}
@@ -424,9 +437,13 @@ export function JobProductAndServiceTab({
       <AddServiceProductModal
         isOpen={isAddProductServiceModalOpen}
         initialData={productModalInitial}
+        closeModalOnSave={false}
+        backendError={productModalBackendError ?? undefined}
+        onClearBackendError={() => setProductModalBackendError(null)}
         onClose={() => {
           setIsAddProductServiceModalOpen(false);
           setProductModalInitial(null);
+          setProductModalBackendError(null);
         }}
         onSave={(data: AddServiceProductSavePayload) =>
           productModalInitial ? handleUpdate(data) : handleAddNew(data)

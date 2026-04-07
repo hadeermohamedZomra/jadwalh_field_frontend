@@ -156,7 +156,7 @@ export function PrimaryContactSection({
               name="last_name"
               control={control}
               rules={{
-                validate: (value, all) => {
+                validate: (value) => {
                   // const f = (all.first_name ?? '').trim()
                   const l = (value ?? '').trim()
                   // if (!f && !l) return firstOrLastRequiredMsg

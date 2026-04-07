@@ -174,6 +174,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
   // Close sidebar when clicking on a link (mobile)
   const handleLinkClick = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
     if (onClose) {
       onClose();
     }

@@ -143,6 +143,11 @@ export interface AddServiceProductModalProps {
   /** Server validation for this line item (same pattern as request NoteModal). */
   backendError?: unknown;
   onClearBackendError?: () => void;
+  /**
+   * When false, the modal stays open after Save; the parent should close on successful API/mutation.
+   * Default true: calls `onClose()` after `onSave` (e.g. AddRequestForm adds a local line and closes).
+   */
+  closeModalOnSave?: boolean;
 }
 
 export function AddServiceProductModal({
@@ -152,6 +157,7 @@ export function AddServiceProductModal({
   initialData,
   backendError,
   onClearBackendError,
+  closeModalOnSave = true,
 }: AddServiceProductModalProps) {
   const { formatMessage } = useIntl();
   const descriptionFieldId = useId();
@@ -531,9 +537,11 @@ export function AddServiceProductModal({
             unitPrice: "unitPrice",
             quantity: "qty",
             unit_price: "unitPrice",
+            unit_Price: "unitPrice",
             product_id: "title",
             unit_cost: "unitCost",
             mark_up: "markupPercent",
+            markup: "markupPercent",
             total: "unitPrice",
             attachments: "attachments",
           },
@@ -648,7 +656,9 @@ export function AddServiceProductModal({
       return;
     }
 
-    modalClosingRef.current = true;
+    if (closeModalOnSave) {
+      modalClosingRef.current = true;
+    }
     clearErrors("title");
 
     const payload: AddServiceProductSavePayload = {
@@ -665,7 +675,9 @@ export function AddServiceProductModal({
       attachments: attachments.length > 0 ? attachments : undefined,
     };
     onSave(payload);
-    onClose();
+    if (closeModalOnSave) {
+      onClose();
+    }
   };
 
   const catalogBlocked =

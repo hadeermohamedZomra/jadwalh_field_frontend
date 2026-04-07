@@ -2,6 +2,7 @@
   "fileUpload.browse": "ارفاق ملف",
   "fileUpload.dropLabel": "أو اسحب الملفات هنا",
   "fileUpload.maxFilesReached": " الملفات المرفقة تتجاوز الحد المسموح به (3 ملفات)",
+  "fileUpload.selectionExceedsRemaining": "عدد الملفات المحددة كبير. يمكنك إضافة {remaining} ملف/ملفات إضافية كحد أقصى (إجمالي {maxFiles}).",
   "fileUpload.fileTooLarge": "الملف المرفق يتجاوز الحد المسموح به (2 ميجابايت)",
   "fileUpload.invalidType": "لقد أرفقت نوع ملف غير مسموح به",
   "fileUpload.invalidImageExtension": "يُسمح بملفات الصور فقط (مثل JPG و PNG و GIF و WebP و SVG)",

@@ -88,6 +88,9 @@ export function AddMemberForm() {
   const blocker = useBlocker(hasUnsavedChanges);
   const memberId = memberIdParam ? parseInt(memberIdParam, 10) : null;
   const isEditMode = !!memberId;
+  const firstOrLastRequiredMsg = formatMessage({
+    id: 'addClient.validation.firstOrLastNameRequired',
+  })
 
   const goBack = (skipBlocker = false) => {
     if (skipBlocker) navigatingAfterSave.current = true;
@@ -453,9 +456,17 @@ export function AddMemberForm() {
                       name="first_name"
                       control={control}
                       rules={{
-                        required: formatMessage({
-                          id: "addClient.validation.firstNameRequired",
-                        }),
+                        validate: (value, all) => {
+                          const f = (value ?? '').trim()
+                          const l = (all.last_name ?? '').trim()
+                          if (!f && !l) return firstOrLastRequiredMsg
+                          if (f && !FORM_REGEX_VALIDATORS.textOnly.test(f)) {
+                            return formatMessage({
+                              id: 'addClient.validation.firstNameAlphaOnly',
+                            })
+                          }
+                          return true
+                        },
                       }}
                       render={({ field }) => (
                         <SyncfusionInput
@@ -485,9 +496,17 @@ export function AddMemberForm() {
                       name="last_name"
                       control={control}
                       rules={{
-                        required: formatMessage({
-                          id: "addClient.validation.lastNameRequired",
-                        }),
+                        validate: (value) => {
+                          // const f = (all.first_name ?? '').trim()
+                          const l = (value ?? '').trim()
+                          // if (!f && !l) return firstOrLastRequiredMsg
+                          if (l && !FORM_REGEX_VALIDATORS.textOnly.test(l)) {
+                            return formatMessage({
+                              id: 'addClient.validation.lastNameAlphaOnly',
+                            })
+                          }
+                          return true
+                        },
                       }}
                       render={({ field }) => (
                         <SyncfusionInput

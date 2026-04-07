@@ -301,8 +301,10 @@ export function useUpdateProductService(
       const status = (err as { response?: { status?: number } })?.response
         ?.status;
       if (status === 422 || status === 409) {
-        const msg = getBackendErrorMessage(err);
-        if (msg) toast.error(msg);
+        if (!onError) {
+          const msg = getBackendErrorMessage(err);
+          if (msg) toast.error(msg);
+        }
       }
       onError?.(err);
     },
@@ -396,8 +398,10 @@ export function useCreateProductService(
       const status = (err as { response?: { status?: number } })?.response
         ?.status;
       if (status === 422 || status === 409) {
-        const msg = getBackendErrorMessage(err);
-        if (msg) toast.error(msg);
+        if (!onError) {
+          const msg = getBackendErrorMessage(err);
+          if (msg) toast.error(msg);
+        }
       }
       onError?.(err);
     },

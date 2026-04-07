@@ -124,6 +124,7 @@ export interface ClientDetail {
   company: string;
   tags: ClientTag[];
   created_at: string;
+  statusKey: number;
 }
 
 export interface Contact {

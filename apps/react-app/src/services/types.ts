@@ -633,6 +633,8 @@ export interface ClientViewApi {
   created_at: string;
   title_key?: number;
   title_value?: string;
+  status_key?: number;
+  status_value?: string;
 }
 
 export interface ClientDetailApi {

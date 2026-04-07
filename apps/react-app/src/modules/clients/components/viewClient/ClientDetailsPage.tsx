@@ -108,7 +108,6 @@ export function ClientDetailsPage() {
   });
   const archiveClientMutation = useArchiveClient(() => {
     setShowArchiveConfirm(false);
-    navigate("/clients");
   });
   const unarchiveClientMutation = useUnarchiveClient(() => {
     navigate("/clients");
@@ -226,22 +225,34 @@ export function ClientDetailsPage() {
               >
                 {(close) => (
                   <>
+                    {client?.statusKey !== 2 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowArchiveConfirm(true);
+                          close();
+                        }}
+                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                      >
+                        {intl.formatMessage({ id: "client.list.archive" })}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (numericClientId) {
+                            unarchiveClientMutation.mutate(numericClientId);
+                          }
+                        }}
+                      >
+                        {intl.formatMessage({ id: "client.list.unarchive" })}
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
-                        setShowArchiveConfirm(true);
+                        setShowDeleteConfirm(true);
                         close();
-                      }}
-                      className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                    >
-                      {intl.formatMessage({ id: "client.list.archive" })}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (numericClientId) {
-                          unarchiveClientMutation.mutate(numericClientId);
-                        }
                       }}
                       className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                     >
@@ -294,7 +305,10 @@ export function ClientDetailsPage() {
             />
             {numericClientId && (
               <NotesPanel
-                moduleInfo={{ moduleId: Number(numericClientId), module: 'client' }}
+                moduleInfo={{
+                  moduleId: Number(numericClientId),
+                  module: "client",
+                }}
                 notes={notes}
                 isInAddView={false}
               />

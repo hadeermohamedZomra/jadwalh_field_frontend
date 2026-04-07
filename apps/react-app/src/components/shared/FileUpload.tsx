@@ -1,113 +1,113 @@
-import { useRef, useState, useCallback, useEffect } from 'react'
-import { HiOutlineTrash, HiArrowPath, HiXMark } from 'react-icons/hi2'
-import { useIntl } from 'react-intl'
-import { AttachmentTypeBadge } from './AttachmentTypeBadge'
+import { useRef, useState, useCallback, useEffect } from "react";
+import { HiOutlineTrash, HiArrowPath, HiXMark } from "react-icons/hi2";
+import { useIntl } from "react-intl";
+import { AttachmentTypeBadge } from "./AttachmentTypeBadge";
 
 // ── Public types ──────────────────────────────────────────────────────────────
 
 export interface UploadedFile {
-  id: string
-  url: string
-  name: string
-  size: string | number
+  id: string;
+  url: string;
+  name: string;
+  size: string | number;
   /** Present in deferred-upload pattern — caller revokes the object URL */
-  file?: File
+  file?: File;
   /** Set by the parent during submit-time upload to show a real progress bar */
-  uploadStatus?: 'uploading' | 'error'
-  uploadProgress?: number
+  uploadStatus?: "uploading" | "error";
+  uploadProgress?: number;
 }
 
 /** @deprecated Use UploadedFile */
-export type UploadedImage = UploadedFile
+export type UploadedImage = UploadedFile;
 
-export type AllowedFileType = 'image' | 'pdf' | 'excel'
+export type AllowedFileType = "image" | "pdf" | "excel";
 
-const ALL_TYPES: AllowedFileType[] = ['image', 'pdf', 'excel']
+const ALL_TYPES: AllowedFileType[] = ["image", "pdf", "excel"];
 
 export interface FileUploadProps {
-  title?: string
-  maxFiles?: number
+  title?: string;
+  maxFiles?: number;
   /** Max file size in bytes — defaults to 2 MB */
-  maxFileSize?: number
+  maxFileSize?: number;
   /** Which file types to accept — defaults to all (image, pdf, excel) */
-  allowedTypes?: AllowedFileType[]
-  value: UploadedFile[]
-  onChange: (files: UploadedFile[]) => void
+  allowedTypes?: AllowedFileType[];
+  value: UploadedFile[];
+  onChange: (files: UploadedFile[]) => void;
   /**
    * Called to upload one file.  If omitted, creates an object URL immediately
    * (deferred / collect-and-upload-later pattern).
    */
   onUpload?: (
     file: File,
-    onProgress: (percent: number) => void
-  ) => Promise<{ id: string; url: string; file?: File }>
+    onProgress: (percent: number) => void,
+  ) => Promise<{ id: string; url: string; file?: File }>;
   /** Called when a thumbnail/preview is clicked — receives index in `value` */
-  onPreviewImage?: (index: number) => void
-  readOnly?: boolean
-  className?: string
+  onPreviewImage?: (index: number) => void;
+  readOnly?: boolean;
+  className?: string;
   /** Optional class for the drop zone wrapper (e.g. for custom dashed border). When set, replaces default border. */
-  dropZoneClassName?: string
+  dropZoneClassName?: string;
   /** When true, hide the browse/drop zone when value.length >= maxFiles (e.g. single image already set). */
-  hideBrowseWhenFull?: boolean
+  hideBrowseWhenFull?: boolean;
   /**
    * When true and `image` is in `allowedTypes`, only filenames with a known image extension are accepted
    * (not generic `image/*` MIME). Use for product images where extension must match.
    */
-  imageExtensionOnly?: boolean
+  imageExtensionOnly?: boolean;
   /** Replaces default `fileUpload.browse` label (e.g. product modal: "Upload image"). */
-  browseLabel?: string
+  browseLabel?: string;
   /** Replaces default `fileUpload.dropLabel` (e.g. "Or drop files here"). */
-  dropLabel?: string
+  dropLabel?: string;
   /** Replaces default `fileUpload.maxFilesReached` when `maxFiles` is hit. */
-  maxFilesReachedMessage?: string
+  maxFilesReachedMessage?: string;
   /** Replaces default `fileUpload.fileTooLarge` for rejected oversized files. */
-  fileTooLargeMessage?: string
+  fileTooLargeMessage?: string;
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
 
 interface InFlightFile {
-  localId: string
-  file: File
-  progress: number
+  localId: string;
+  file: File;
+  progress: number;
   /** Object URL for image preview during upload */
-  previewUrl?: string
-  error?: boolean
-  done?: boolean
+  previewUrl?: string;
+  error?: boolean;
+  done?: boolean;
 }
 
 interface RejectedFile {
-  localId: string
-  file: File
-  reason: string
-  previewUrl?: string
+  localId: string;
+  file: File;
+  reason: string;
+  previewUrl?: string;
 }
 
-type FeedbackKind = 'error' | 'success'
+type FeedbackKind = "error" | "success";
 
 interface Feedback {
-  kind: FeedbackKind
-  text: string
+  kind: FeedbackKind;
+  text: string;
 }
 
-const DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024
+const DEFAULT_MAX_FILE_SIZE = 2 * 1024 * 1024;
 
 function formatSize(size: string | number): string {
-  if (typeof size === 'string') return size
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+  if (typeof size === "string") return size;
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 /** Allowed image extensions for product uploads (`imageExtensionOnly`). */
-const IMAGE_EXTENSION_PATTERN = /\.(jpe?g|png|gif|webp|bmp|svg)$/i
+const IMAGE_EXTENSION_PATTERN = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
 
 function hasImageExtension(file: File): boolean {
-  return IMAGE_EXTENSION_PATTERN.test(file.name)
+  return IMAGE_EXTENSION_PATTERN.test(file.name);
 }
 
 function isImageFile(file: File): boolean {
-  return file.type.startsWith('image/') || hasImageExtension(file)
+  return file.type.startsWith("image/") || hasImageExtension(file);
 }
 
 function isAllowedFile(
@@ -115,45 +115,54 @@ function isAllowedFile(
   types: AllowedFileType[],
   imageExtensionOnly?: boolean,
 ): boolean {
-  if (types.includes('image')) {
-    const imageOk = imageExtensionOnly ? hasImageExtension(file) : isImageFile(file)
-    if (imageOk) return true
+  if (types.includes("image")) {
+    const imageOk = imageExtensionOnly
+      ? hasImageExtension(file)
+      : isImageFile(file);
+    if (imageOk) return true;
   }
-  if (types.includes('pdf') && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)))
-    return true
   if (
-    types.includes('excel') &&
-    (file.type === 'application/vnd.ms-excel' ||
-      file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+    types.includes("pdf") &&
+    (file.type === "application/pdf" || /\.pdf$/i.test(file.name))
+  )
+    return true;
+  if (
+    types.includes("excel") &&
+    (file.type === "application/vnd.ms-excel" ||
+      file.type ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
       /\.xlsx?$/i.test(file.name))
   )
-    return true
-  return false
+    return true;
+  return false;
 }
 
-function buildAcceptString(types: AllowedFileType[], imageExtensionOnly?: boolean): string {
-  const parts: string[] = []
-  if (types.includes('image')) {
+function buildAcceptString(
+  types: AllowedFileType[],
+  imageExtensionOnly?: boolean,
+): string {
+  const parts: string[] = [];
+  if (types.includes("image")) {
     if (imageExtensionOnly) {
-      parts.push('.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.svg')
+      parts.push(".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg");
     } else {
-      parts.push('image/*')
+      parts.push("image/*");
     }
   }
-  if (types.includes('pdf')) parts.push('application/pdf', '.pdf')
-  if (types.includes('excel'))
+  if (types.includes("pdf")) parts.push("application/pdf", ".pdf");
+  if (types.includes("excel"))
     parts.push(
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      '.xlsx',
-      '.xls'
-    )
-  return parts.join(',')
+      "application/vnd.ms-excel",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ".xlsx",
+      ".xls",
+    );
+  return parts.join(",");
 }
 
-let _counter = 0
+let _counter = 0;
 function nextId() {
-  return `local-${++_counter}`
+  return `local-${++_counter}`;
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -168,7 +177,7 @@ export function FileUpload({
   onUpload,
   onPreviewImage,
   readOnly = false,
-  className = '',
+  className = "",
   dropZoneClassName,
   hideBrowseWhenFull = false,
   imageExtensionOnly = false,
@@ -177,54 +186,64 @@ export function FileUpload({
   maxFilesReachedMessage,
   fileTooLargeMessage,
 }: FileUploadProps) {
-  const intl = useIntl()
-  const inputRef = useRef<HTMLInputElement>(null)
-  const [isDragging, setIsDragging] = useState(false)
-  const [inFlight, setInFlight] = useState<InFlightFile[]>([])
-  const [rejected, setRejected] = useState<RejectedFile[]>([])
-  const [feedback, setFeedback] = useState<Feedback | null>(null)
-  const previewUrlsRef = useRef<string[]>([])
+  const intl = useIntl();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [inFlight, setInFlight] = useState<InFlightFile[]>([]);
+  const [rejected, setRejected] = useState<RejectedFile[]>([]);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const previewUrlsRef = useRef<string[]>([]);
 
-  const upload = onUpload ?? null
+  const upload = onUpload ?? null;
 
-  const valueRef = useRef(value)
-  useEffect(() => { valueRef.current = value }, [value])
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
 
   // Revoke preview URLs created for in-flight image items
   useEffect(() => {
     return () => {
-      previewUrlsRef.current.forEach((u) => URL.revokeObjectURL(u))
-    }
-  }, [])
+      previewUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
 
   const removeRejected = useCallback((localId: string) => {
     setRejected((prev) => {
-      const item = prev.find((f) => f.localId === localId)
+      const item = prev.find((f) => f.localId === localId);
       if (item?.previewUrl) {
-        URL.revokeObjectURL(item.previewUrl)
-        previewUrlsRef.current = previewUrlsRef.current.filter((u) => u !== item.previewUrl)
+        URL.revokeObjectURL(item.previewUrl);
+        previewUrlsRef.current = previewUrlsRef.current.filter(
+          (u) => u !== item.previewUrl,
+        );
       }
-      return prev.filter((f) => f.localId !== localId)
-    })
-  }, [])
+      return prev.filter((f) => f.localId !== localId);
+    });
+  }, []);
 
   const removeInFlight = useCallback((localId: string) => {
     setInFlight((prev) => {
-      const item = prev.find((f) => f.localId === localId)
+      const item = prev.find((f) => f.localId === localId);
       if (item?.previewUrl) {
-        URL.revokeObjectURL(item.previewUrl)
-        previewUrlsRef.current = previewUrlsRef.current.filter((u) => u !== item.previewUrl)
+        URL.revokeObjectURL(item.previewUrl);
+        previewUrlsRef.current = previewUrlsRef.current.filter(
+          (u) => u !== item.previewUrl,
+        );
       }
-      return prev.filter((f) => f.localId !== localId)
-    })
-  }, [])
+      return prev.filter((f) => f.localId !== localId);
+    });
+  }, []);
 
   const runSingleUpload = useCallback(
     (entry: InFlightFile, onSuccess: (newFile: UploadedFile) => void) => {
       const setProgress = (percent: number) =>
         setInFlight((prev) =>
-          prev.map((f) => (f.localId === entry.localId ? { ...f, progress: percent, error: false } : f))
-        )
+          prev.map((f) =>
+            f.localId === entry.localId
+              ? { ...f, progress: percent, error: false }
+              : f,
+          ),
+        );
 
       upload!(entry.file, setProgress)
         .then((result) => {
@@ -234,93 +253,104 @@ export function FileUpload({
             name: entry.file.name,
             size: entry.file.size,
             file: result.file,
-          }
+          };
           // First reach 100%, then show success text, then move to confirmed list
           setInFlight((prev) =>
-            prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 100 } : f))
-          )
+            prev.map((f) =>
+              f.localId === entry.localId ? { ...f, progress: 100 } : f,
+            ),
+          );
           setTimeout(() => {
             setInFlight((prev) =>
-              prev.map((f) => (f.localId === entry.localId ? { ...f, done: true } : f))
-            )
+              prev.map((f) =>
+                f.localId === entry.localId ? { ...f, done: true } : f,
+              ),
+            );
             setTimeout(() => {
-              removeInFlight(entry.localId)
-              onSuccess(newFile)
-            }, 800)
-          }, 400)
+              removeInFlight(entry.localId);
+              onSuccess(newFile);
+            }, 800);
+          }, 400);
         })
         .catch(() => {
           setInFlight((prev) =>
-            prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 0, error: true } : f))
-          )
-        })
+            prev.map((f) =>
+              f.localId === entry.localId
+                ? { ...f, progress: 0, error: true }
+                : f,
+            ),
+          );
+        });
     },
-    [upload, removeInFlight]
-  )
+    [upload, removeInFlight],
+  );
 
   const startUpload = useCallback(
     (files: File[]) => {
-      setFeedback(null)
+      setFeedback(null);
 
-      const totalExisting = value.length + inFlight.length
+      const totalExisting = value.length + inFlight.length;
       if (maxFiles != null && totalExisting >= maxFiles) {
-        setFeedback(
-          {
-            kind: 'error',
-            text:
-              maxFilesReachedMessage ??
-              intl.formatMessage({ id: 'fileUpload.maxFilesReached' }, { count: maxFiles }),
-          }
-        )
-        return
+        setFeedback({
+          kind: "error",
+          text:
+            maxFilesReachedMessage ??
+            intl.formatMessage(
+              { id: "fileUpload.maxFilesReached" },
+              { count: maxFiles },
+            ),
+        });
+        return;
       }
 
       // Validate each file — oversized files are shown inline, invalid types are global
-      const validFiles: File[] = []
-      const oversizedFiles: File[] = []
+      const validFiles: File[] = [];
+      const oversizedFiles: File[] = [];
       for (const file of files) {
         if (!isAllowedFile(file, allowedTypes, imageExtensionOnly)) {
           setFeedback({
-            kind: 'error',
+            kind: "error",
             text: intl.formatMessage({
               id: imageExtensionOnly
-                ? 'fileUpload.invalidImageExtension'
-                : 'fileUpload.invalidType',
+                ? "fileUpload.invalidImageExtension"
+                : "fileUpload.invalidType",
             }),
-          })
-          return
+          });
+          return;
         }
         if (file.size > maxFileSize) {
-          oversizedFiles.push(file)
+          oversizedFiles.push(file);
         } else {
-          validFiles.push(file)
+          validFiles.push(file);
         }
       }
 
       if (oversizedFiles.length > 0) {
         const newRejected: RejectedFile[] = oversizedFiles.map((file) => {
-          const previewUrl =
-            (imageExtensionOnly ? hasImageExtension(file) : isImageFile(file))
-              ? URL.createObjectURL(file)
-              : undefined
-          if (previewUrl) previewUrlsRef.current.push(previewUrl)
+          const previewUrl = (
+            imageExtensionOnly ? hasImageExtension(file) : isImageFile(file)
+          )
+            ? URL.createObjectURL(file)
+            : undefined;
+          if (previewUrl) previewUrlsRef.current.push(previewUrl);
           return {
             localId: nextId(),
             file,
             reason:
               fileTooLargeMessage ??
-              intl.formatMessage({ id: 'fileUpload.fileTooLarge' }),
+              intl.formatMessage({ id: "fileUpload.fileTooLarge" }),
             previewUrl,
-          }
-        })
-        setRejected((prev) => [...prev, ...newRejected])
+          };
+        });
+        setRejected((prev) => [...prev, ...newRejected]);
       }
 
-      const allowed = maxFiles != null
-        ? validFiles.slice(0, maxFiles - totalExisting)
-        : validFiles
+      const allowed =
+        maxFiles != null
+          ? validFiles.slice(0, maxFiles - totalExisting)
+          : validFiles;
 
-      if (allowed.length === 0) return
+      if (allowed.length === 0) return;
 
       // Deferred pattern: no onUpload — add files directly as UploadedFiles
       if (!upload) {
@@ -330,30 +360,33 @@ export function FileUpload({
           name: file.name,
           size: file.size,
           file,
-        }))
-        const next = [...valueRef.current, ...newFiles]
-        valueRef.current = next
-        onChange(next)
-        return
+        }));
+        const next = [...valueRef.current, ...newFiles];
+        valueRef.current = next;
+        onChange(next);
+        return;
       }
 
       // Immediate upload pattern: show in-flight progress bars
       const newEntries: InFlightFile[] = allowed.map((file) => {
-        const previewUrl =
-          (imageExtensionOnly ? hasImageExtension(file) : isImageFile(file))
-            ? URL.createObjectURL(file)
-            : undefined
-        if (previewUrl) previewUrlsRef.current.push(previewUrl)
-        return { localId: nextId(), file, progress: 0, previewUrl }
-      })
+        const previewUrl = (
+          imageExtensionOnly ? hasImageExtension(file) : isImageFile(file)
+        )
+          ? URL.createObjectURL(file)
+          : undefined;
+        if (previewUrl) previewUrlsRef.current.push(previewUrl);
+        return { localId: nextId(), file, progress: 0, previewUrl };
+      });
 
-      setInFlight((prev) => [...prev, ...newEntries])
+      setInFlight((prev) => [...prev, ...newEntries]);
 
-      newEntries.forEach((entry) => runSingleUpload(entry, (newFile) => {
-        const next = [...valueRef.current, newFile]
-        valueRef.current = next
-        onChange(next)
-      }))
+      newEntries.forEach((entry) =>
+        runSingleUpload(entry, (newFile) => {
+          const next = [...valueRef.current, newFile];
+          valueRef.current = next;
+          onChange(next);
+        }),
+      );
     },
     [
       value,
@@ -366,51 +399,57 @@ export function FileUpload({
       imageExtensionOnly,
       maxFilesReachedMessage,
       fileTooLargeMessage,
-    ]
-  )
+    ],
+  );
 
-  const startUploadRef = useRef(startUpload)
-  useEffect(() => { startUploadRef.current = startUpload }, [startUpload])
+  const startUploadRef = useRef(startUpload);
+  useEffect(() => {
+    startUploadRef.current = startUpload;
+  }, [startUpload]);
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    setIsDragging(false)
-    startUpload(Array.from(e.dataTransfer.files))
-  }
+    e.preventDefault();
+    setIsDragging(false);
+    startUpload(Array.from(e.dataTransfer.files));
+  };
 
-  const onChangeRef = useRef(onChange)
-  useEffect(() => { onChangeRef.current = onChange }, [onChange])
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   const handleRemoveRef = useRef((id: string) => {
-    const filtered = valueRef.current.filter((f) => f.id !== id)
-    valueRef.current = filtered
-    onChangeRef.current(filtered)
-    setFeedback(null)
-  })
+    const filtered = valueRef.current.filter((f) => f.id !== id);
+    valueRef.current = filtered;
+    onChangeRef.current(filtered);
+    setFeedback(null);
+  });
   handleRemoveRef.current = (id: string) => {
-    const filtered = valueRef.current.filter((f) => f.id !== id)
-    valueRef.current = filtered
-    onChangeRef.current(filtered)
-    setFeedback(null)
-  }
+    const filtered = valueRef.current.filter((f) => f.id !== id);
+    valueRef.current = filtered;
+    onChangeRef.current(filtered);
+    setFeedback(null);
+  };
 
   const handleRetry = useCallback(
     (entry: InFlightFile) => {
       setInFlight((prev) =>
-        prev.map((f) => (f.localId === entry.localId ? { ...f, progress: 0, error: false } : f))
-      )
+        prev.map((f) =>
+          f.localId === entry.localId ? { ...f, progress: 0, error: false } : f,
+        ),
+      );
       runSingleUpload(entry, (newFile) => {
-        const next = [...valueRef.current, newFile]
-        valueRef.current = next
-        onChange(next)
-      })
+        const next = [...valueRef.current, newFile];
+        valueRef.current = next;
+        onChange(next);
+      });
     },
-    [runSingleUpload, onChange]
-  )
+    [runSingleUpload, onChange],
+  );
 
-  const totalCount = value.length + inFlight.length
-  const isAtCapacity = maxFiles != null && totalCount >= maxFiles
-  const showDropZone = !hideBrowseWhenFull || !isAtCapacity
+  const totalCount = value.length + inFlight.length;
+  const isAtCapacity = maxFiles != null && totalCount >= maxFiles;
+  const showDropZone = !hideBrowseWhenFull || !isAtCapacity;
 
   // ── Read-only / view mode ────────────────────────────────────────────────
   if (readOnly) {
@@ -418,9 +457,13 @@ export function FileUpload({
       <div className={`flex flex-col gap-2 ${className}`}>
         {(title != null || maxFiles != null) && (
           <div className="flex items-center justify-between">
-            {title && <span className="text-sm font-medium text-label">{title}</span>}
+            {title && (
+              <span className="text-sm font-medium text-label">{title}</span>
+            )}
             {maxFiles != null && (
-              <span className="text-sm text-[#6B7280]">{value.length}/{maxFiles}</span>
+              <span className="text-sm text-[#6B7280]">
+                {value.length}/{maxFiles}
+              </span>
             )}
           </div>
         )}
@@ -436,21 +479,25 @@ export function FileUpload({
                 className="relative aspect-square rounded-lg overflow-hidden border border-[#E5E7EB] bg-[#F9FAFB] cursor-zoom-in focus:outline-none group"
                 aria-label={f.name}
               >
-                {f.file && isImageFile(f.file) || /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(f.name) ? (
+                {(f.file && isImageFile(f.file)) ||
+                /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(f.name) ? (
                   <img
                     src={f.url}
                     alt={f.name}
                     className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
                   />
                 ) : (
-                  <AttachmentTypeBadge fileName={f.name} className="w-full h-full text-sm" />
+                  <AttachmentTypeBadge
+                    fileName={f.name}
+                    className="w-full h-full text-sm"
+                  />
                 )}
               </button>
             ))}
           </div>
         )}
       </div>
-    )
+    );
   }
 
   // ── Upload mode ──────────────────────────────────────────────────────────
@@ -459,172 +506,205 @@ export function FileUpload({
       {/* Header */}
       {(title != null || maxFiles != null) && (
         <div className="flex items-center justify-between mb-2">
-          {title && <span className="text-sm font-medium text-label">{title}</span>}
+          {title && (
+            <span className="text-sm font-medium text-label">{title}</span>
+          )}
           {maxFiles != null && (
-            <span className="text-sm text-[#6B7280]">{totalCount}/{maxFiles}</span>
+            <span className="text-sm text-[#6B7280]">
+              {totalCount}/{maxFiles}
+            </span>
           )}
         </div>
       )}
 
-      <div className={`rounded-lg overflow-hidden ${dropZoneClassName ?? 'border border-dashed border-[#D1D5DB]'}`}>
+      <div
+        className={`rounded-lg overflow-hidden ${dropZoneClassName ?? "border border-dashed border-[#D1D5DB]"}`}
+      >
         {/* Drop zone — hidden when hideBrowseWhenFull and at capacity */}
         {showDropZone && (
           <div
             className={`px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
-              isDragging ? 'bg-indigo-50' : 'bg-white'
+              isDragging ? "bg-indigo-50" : "bg-white"
             }`}
-            onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
           >
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
               <label
-                className="relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+                className={`relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer ${maxFiles && inFlight.length + value.length >= maxFiles ? "opacity-50 cursor-not-allowed" : ""}`}
               >
-                {browseLabel ?? intl.formatMessage({ id: 'fileUpload.browse' })}
+                {browseLabel ?? intl.formatMessage({ id: "fileUpload.browse" })}
                 <input
                   ref={(el) => {
-                    inputRef.current = el
+                    inputRef.current = el;
                     if (el) {
-                      el.addEventListener('change', (e) => {
-                        const target = e.target as HTMLInputElement
+                      el.addEventListener("change", (e) => {
+                        const target = e.target as HTMLInputElement;
                         if (target.files && target.files.length > 0) {
-                          startUploadRef.current(Array.from(target.files))
-                          target.value = ''
+                          startUploadRef.current(Array.from(target.files));
+                          target.value = "";
                         }
-                      })
+                      });
                     }
                   }}
                   type="file"
                   accept={buildAcceptString(allowedTypes, imageExtensionOnly)}
                   multiple={maxFiles !== 1}
                   title=""
+                  disabled={
+                    maxFiles && inFlight.length + value.length >= maxFiles
+                      ? true
+                      : false
+                  }
                   className="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"
                 />
               </label>
               <span className="text-sm text-[#9CA3AF]">
-                {dropLabel ?? intl.formatMessage({ id: 'fileUpload.dropLabel' })}
+                {dropLabel ??
+                  intl.formatMessage({ id: "fileUpload.dropLabel" })}
               </span>
             </div>
-            {feedback && feedback.kind === 'error' && (
+            {maxFiles && inFlight.length + value.length >= maxFiles && (
               <p className="text-xs text-red-500">
-                {feedback.text}
+                {intl.formatMessage(
+                  { id: "fileUpload.maxFilesReached" },
+                  { count: maxFiles },
+                )}
               </p>
+            )}
+            {feedback && feedback.kind === "error" && (
+              <p className="text-xs text-red-500">{feedback.text}</p>
             )}
           </div>
         )}
 
         {/* Confirmed + uploading items from value */}
         {value.map((item, index) => {
-          const isImg = /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(item.name) || (item.file && isImageFile(item.file))
-          const isUploading = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) < 100
-          const isUploadDone = item.uploadStatus === 'uploading' && (item.uploadProgress ?? 0) >= 100
-          const isUploadError = item.uploadStatus === 'error'
+          const isImg =
+            /\.(jpe?g|png|gif|webp|bmp|svg)$/i.test(item.name) ||
+            (item.file && isImageFile(item.file));
+          const isUploading =
+            item.uploadStatus === "uploading" &&
+            (item.uploadProgress ?? 0) < 100;
+          const isUploadDone =
+            item.uploadStatus === "uploading" &&
+            (item.uploadProgress ?? 0) >= 100;
+          const isUploadError = item.uploadStatus === "error";
           return (
-              <div
-                  key={item.id}
-                  className="border-t border-[#E5E7EB] px-4 py-3"
-              >
-                  <div className="flex items-center gap-3">
-                      {/* Thumbnail / type badge */}
-                      {item.url && isImg ? (
-                          <button
-                              type="button"
-                              onClick={() =>
-                                  !isUploading && onPreviewImage?.(index)
-                              }
-                              className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
-                              aria-label="Preview"
-                          >
-                              <img
-                                  src={item.url}
-                                  alt={item.name}
-                                  className="w-full h-full object-cover"
-                              />
-                          </button>
-                      ) : (
-                          <AttachmentTypeBadge
-                              fileName={item.file?.name ?? item.name}
-                          />
-                      )}
+            <div key={item.id} className="border-t border-[#E5E7EB] px-4 py-3">
+              <div className="flex items-center gap-3">
+                {/* Thumbnail / type badge */}
+                {item.url && isImg ? (
+                  <button
+                    type="button"
+                    onClick={() => !isUploading && onPreviewImage?.(index)}
+                    className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] cursor-zoom-in focus:outline-none"
+                    aria-label="Preview"
+                  >
+                    <img
+                      src={item.url}
+                      alt={item.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ) : (
+                  <AttachmentTypeBadge
+                    fileName={item.file?.name ?? item.name}
+                  />
+                )}
 
-                      {/* Info + progress/error */}
-                      <div className="flex-1 min-w-0">
-                          <p className="text-sm font-normal text-foreground truncate">
-                              {item.name}
-                          </p>
-                          <p className="text-sm text-[#6B7280] mt-0.5">
-                              {formatSize(item.size)}
-                          </p>
-                          {isUploading && (
-                              <div className="mt-1.5 flex items-center gap-2">
-                                  <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
-                                      <div
-                                          className="h-full bg-[#060606] rounded-full transition-all duration-300"
-                                          style={{
-                                              width: `${item.uploadProgress ?? 0}%`,
-                                          }}
-                                      />
-                                  </div>
-                                  <span className="text-sm text-[#6B7280] shrink-0 w-8 text-right">
-                                      {item.uploadProgress ?? 0}%
-                                  </span>
-                              </div>
-                          )}
-                          {isUploadDone && (
-                              <p className="text-sm text-green-600 mt-1">
-                                  {intl.formatMessage({
-                                      id: "fileUpload.uploadSuccess",
-                                  })}
-                              </p>
-                          )}
-                          {isUploadError && (
-                              <p className="text-sm text-red-500 mt-1">
-                                  {intl.formatMessage({
-                                      id: "fileUpload.uploadFailed",
-                                  })}
-                              </p>
-                          )}
+                {/* Info + progress/error */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-normal text-foreground truncate">
+                    {item.name}
+                  </p>
+                  <p className="text-sm text-[#6B7280] mt-0.5">
+                    {formatSize(item.size)}
+                  </p>
+                  {isUploading && (
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1 h-1 bg-[#E5E7EB] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-[#060606] rounded-full transition-all duration-300"
+                          style={{
+                            width: `${item.uploadProgress ?? 0}%`,
+                          }}
+                        />
                       </div>
+                      <span className="text-sm text-[#6B7280] shrink-0 w-8 text-right">
+                        {item.uploadProgress ?? 0}%
+                      </span>
+                    </div>
+                  )}
+                  {isUploadDone && (
+                    <p className="text-sm text-green-600 mt-1">
+                      {intl.formatMessage({
+                        id: "fileUpload.uploadSuccess",
+                      })}
+                    </p>
+                  )}
+                  {isUploadError && (
+                    <p className="text-sm text-red-500 mt-1">
+                      {intl.formatMessage({
+                        id: "fileUpload.uploadFailed",
+                      })}
+                    </p>
+                  )}
+                </div>
 
-                      {/* Remove — native click listener needed because Syncfusion Dialog renders outside React root */}
-                      {!isUploading && !isUploadDone && (
-                          <button
-                              type="button"
-                              ref={(el) => {
-                                if (!el) return
-                                const id = item.id
-                                el.onclick = (e) => {
-                                  e.stopPropagation()
-                                  e.preventDefault()
-                                  handleRemoveRef.current(id)
-                                }
-                              }}
-                              className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
-                              aria-label="Remove file"
-                          >
-                              <HiOutlineTrash className="w-4 h-4" />
-                          </button>
-                      )}
-                  </div>
+                {/* Remove — native click listener needed because Syncfusion Dialog renders outside React root */}
+                {!isUploading && !isUploadDone && (
+                  <button
+                    type="button"
+                    ref={(el) => {
+                      if (!el) return;
+                      const id = item.id;
+                      el.onclick = (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        handleRemoveRef.current(id);
+                      };
+                    }}
+                    className="p-1 text-[#6B7280] hover:text-red-500 bg-transparent border-none cursor-pointer transition-colors shrink-0"
+                    aria-label="Remove file"
+                  >
+                    <HiOutlineTrash className="w-4 h-4" />
+                  </button>
+                )}
               </div>
+            </div>
           );
         })}
 
         {/* Rejected (oversized) items */}
         {rejected.map((item) => (
-          <div key={item.localId} className="border-t border-[#E5E7EB] px-4 py-3">
+          <div
+            key={item.localId}
+            className="border-t border-[#E5E7EB] px-4 py-3"
+          >
             <div className="flex items-center gap-3">
               {item.previewUrl ? (
                 <div className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB] opacity-50">
-                  <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                  <img
+                    src={item.previewUrl}
+                    alt={item.file.name}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               ) : (
                 <AttachmentTypeBadge fileName={item.file.name} />
               )}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
-                <p className="text-sm text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
+                <p className="text-sm font-normal text-[#111827] truncate">
+                  {item.file.name}
+                </p>
+                <p className="text-sm text-[#6B7280] mt-0.5">
+                  {formatSize(item.file.size)}
+                </p>
                 <p className="text-sm text-red-500 mt-1">{item.reason}</p>
               </div>
               <button
@@ -641,12 +721,19 @@ export function FileUpload({
 
         {/* In-flight items */}
         {inFlight.map((item) => (
-          <div key={item.localId} className="border-t border-[#E5E7EB] px-4 py-3">
+          <div
+            key={item.localId}
+            className="border-t border-[#E5E7EB] px-4 py-3"
+          >
             <div className="flex items-center gap-3">
               {/* Thumbnail / type badge */}
               {item.previewUrl ? (
                 <div className="shrink-0 w-14 h-14 rounded border border-[#E5E7EB] overflow-hidden bg-[#F9FAFB]">
-                  <img src={item.previewUrl} alt={item.file.name} className="w-full h-full object-cover" />
+                  <img
+                    src={item.previewUrl}
+                    alt={item.file.name}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               ) : (
                 <AttachmentTypeBadge fileName={item.file.name} />
@@ -654,15 +741,19 @@ export function FileUpload({
 
               {/* Info + progress / done / error */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-normal text-[#111827] truncate">{item.file.name}</p>
-                <p className="text-sm text-[#6B7280] mt-0.5">{formatSize(item.file.size)}</p>
+                <p className="text-sm font-normal text-[#111827] truncate">
+                  {item.file.name}
+                </p>
+                <p className="text-sm text-[#6B7280] mt-0.5">
+                  {formatSize(item.file.size)}
+                </p>
                 {item.done ? (
                   <p className="text-sm text-green-600 mt-1">
-                    {intl.formatMessage({ id: 'fileUpload.uploadSuccess' })}
+                    {intl.formatMessage({ id: "fileUpload.uploadSuccess" })}
                   </p>
                 ) : item.error ? (
                   <p className="text-sm text-red-500 mt-1">
-                    {intl.formatMessage({ id: 'fileUpload.uploadFailed' })}
+                    {intl.formatMessage({ id: "fileUpload.uploadFailed" })}
                   </p>
                 ) : (
                   <div className="mt-1.5 flex items-center gap-2">
@@ -705,5 +796,5 @@ export function FileUpload({
         ))}
       </div>
     </div>
-  )
+  );
 }

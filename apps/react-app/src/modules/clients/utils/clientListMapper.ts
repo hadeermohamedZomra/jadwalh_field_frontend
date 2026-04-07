@@ -145,7 +145,7 @@ export function mapClientListItemToClient(item: ClientListItemApi): Client {
     lastActiveAt: lastActiveFromListItem(item),
     addressCount: item.number_of_addresses,
     title_value: item.title_value ?? '',
-    title_key: item.title_key ?? undefined,
+    title_key: item.title_key ?? 0,
   };
 }
 
@@ -213,6 +213,7 @@ export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDe
     company: api.company_name ?? '',
     tags: mapApiTagsToClientTags(api.tags),
     created_at: api.created_at ?? '',
+    statusKey: api.status_key ?? 0,
   };
 }
 
@@ -225,6 +226,7 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     created_at: api.created_at ?? '',
     title_value: api.title_value ?? '',
     title_key: api.title_key ?? 0,
+    statusKey: api.status_key ?? 0,
   };
 }
 
