@@ -354,6 +354,8 @@ export function JobProductAndServiceTab({
     }
     if (imageFile) {
       formData.append("image", imageFile);
+    } else {
+      formData.append("image", "");
     }
   };
 
