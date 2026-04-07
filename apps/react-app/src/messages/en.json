@@ -316,6 +316,7 @@
   "addRequest.addServiceProduct.validation.qtyMin": "Quantity must be 0 or greater",
   "addRequest.addServiceProduct.validation.unitPriceMin": "Unit price must be 0 or greater",
   "addRequest.addServiceProduct.unnamedLine": "Service / product",
+  "addRequest.addServiceProduct.moreActions": "More actions for this line",
   "addRequest.visitsSchedule": "Visits schedule",
   "addRequest.visitsCount": "{count} visits",
   "addRequest.visitsHint": "Visit the property to assess the job before you do the work.",
