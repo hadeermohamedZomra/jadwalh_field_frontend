@@ -431,7 +431,7 @@ export function AddRequestForm() {
         : formatRegisteredDate(locale === "ar" ? "ar" : "en"),
     );
     setValue("overview_details", d.overview_details ?? "");
-    setValue("has_assessment", d.assessments?.has_assessment ?? false);
+    setValue("has_assessment", d.assessments?.has_assessment ?? true);
     setValue("instructions", d.assessments?.instructions ?? "");
     setValue("start_date", d.assessments?.start_date ?? "");
     setValue("start_time", d.assessments?.start_time ?? "");

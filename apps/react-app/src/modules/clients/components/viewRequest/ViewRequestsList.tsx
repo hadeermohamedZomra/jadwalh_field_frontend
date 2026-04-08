@@ -184,7 +184,7 @@ export function ViewRequestsList() {
                         : undefined
                     }
                     titleClassName="text-[#2563EB]"
-                    titleStaticClassName="text-[#111827]"
+                    titleStaticClassName="text-[#2563EB]"
                     trailing={
                       <StatusBadge
                         status={r.status}

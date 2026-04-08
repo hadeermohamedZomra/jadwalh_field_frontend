@@ -6,7 +6,7 @@ import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
 import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
-import { JobListCard } from "./components/JobListCard";
+import { ListingItemCard } from "@jadwalh-field/ui";
 import { getJobsStatusFilterOptions } from "./jobs-list-filters";
 import type { RequestsFilters } from "../requests/types";
 import { useInfiniteJobs } from "@/services";
@@ -422,22 +422,37 @@ export function JobsListPage() {
       ) : (
         <>
           <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {jobs.map((job) => (
-              <JobListCard
-                key={job.id}
-                status={job.status}
-                statusLabel={job.statusLabel}
-                // priceLabel={formatTotalCostForJob(job, intl)}
-                clientName={job.clientName}
-                titleKey={job.title_key}
-                titleValue={job.title_value}
-                companyName={(job.companyName ?? "").trim() || undefined}
-                // scheduleLabel={scheduleLineForJob(job, intl)}
-                addressSummary={addressCountSummaryLabel(job, intl)}
-                jobNumber={job.jobId.toString()}
-                onClick={() => handleJobClick(job)}
-              />
-            ))}
+            {jobs.map((job) => {
+              const company = (job.companyName ?? "").trim() || undefined;
+              const titleVal = (job.title_value ?? "").trim();
+              const clientName =
+                job.title_key !== 0 && titleVal
+                  ? `${titleVal} ${job.clientName}`
+                  : job.clientName;
+              return (
+                <ListingItemCard
+                  key={job.id}
+                  variant="request"
+                  status={job.status}
+                  statusLabel={job.statusLabel}
+                  lastActiveAt={job.createdAt}
+                  lastActiveLabel={intl.formatMessage({
+                    id: "requests.lastActiveAt",
+                  })}
+                  clientId={job.clientId}
+                  clientName={clientName}
+                  companyName={company}
+                  requestTitle=""
+                  addressFooterLabel={addressCountSummaryLabel(job, intl)}
+                  code={String(job.jobId)}
+                  requestedLabel={intl.formatMessage({
+                    id: "requests.requestedDate",
+                  })}
+                  requestedDate={job.createdAt}
+                  onClick={() => handleJobClick(job)}
+                />
+              );
+            })}
           </div>
           <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
           {isFetchingNextPage && (

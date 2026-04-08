@@ -477,7 +477,7 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     province: r.province ?? "",
     location: r.location ?? "",
     title: r.title,
-    clientId: r.clientId,
+    clientId: r.clientId ? Number(r.clientId) : undefined,
     clientImageUrl: r.clientImageUrl,
     jobValue: pickString(raw, ["job_value", "jobValue"]) ?? "",
     notes,
@@ -576,12 +576,11 @@ function buildJobDetailClientName(
   client: JobDetailApiResponse["client"],
 ): string {
   if (!client) return "";
-  const company = client.company_name?.trim();
-  if (company) return company;
   const first = client.first_name?.trim() ?? "";
   const last = client.last_name?.trim() ?? "";
   return [first, last].filter(Boolean).join(" ").trim();
 }
+
 
 function formatJobDetailLocation(
   address: JobDetailApiResponse["address"],
@@ -925,7 +924,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     totalCost: null,
     firstVisitDate: null,
     isRecurring: undefined,
-    clientId: undefined,
+    clientId: client?.id ?? undefined,
     clientImageUrl: undefined,
     scheduleAssessments: undefined,
     notes,

@@ -36,7 +36,7 @@ type RequestClientCardModel = {
   clientName?: string;
   clientImageUrl?: string;
   location?: string;
-  clientId?: string;
+  clientId?: number;
 };
 
 interface RequestClientCardProps {
@@ -58,12 +58,22 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
         <img
           src={clientImageUrl}
           alt={object.clientName ?? ""}
-          className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#3C3C434A]"
+          onClick={() => {
+            if (object.clientId) {
+              window.open(`/clients/${object.clientId}`, "_self");
+            }
+          }}
+          className="cursor-pointer w-12 h-12 rounded-full object-cover shrink-0 border border-[#3C3C434A]"
         />
       ) : (
         <div
-          className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
+          className="cursor-pointer w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
           style={{ backgroundColor: bg }}
+          onClick={() => {
+            if (object.clientId) {
+              window.open(`/clients/${object.clientId}`, "_self");
+            }
+          }}
         >
           {abbr || "—"}
         </div>
@@ -71,7 +81,14 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p className=" font-semibold text-foreground truncate h-6">
+        <p
+          className=" font-semibold text-foreground truncate h-6 cursor-pointer hover:underline"
+          onClick={() => {
+            if (object.clientId) {
+              window.open(`/clients/${object.clientId}`, "_self");
+            }
+          }}
+        >
           {object.clientName?.trim() || "—"}
         </p>
         {object.location && (

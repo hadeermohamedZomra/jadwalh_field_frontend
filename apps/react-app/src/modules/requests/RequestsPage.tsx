@@ -342,6 +342,7 @@ export function RequestsPage() {
                         id: "requests.lastActiveAt",
                       })}
                       clientName={request.clientName}
+                      clientId={Number(request.clientId)}
                       companyName={request.companyName}
                       requestTitle={request.title}
                       location={propertyDisplay || undefined}

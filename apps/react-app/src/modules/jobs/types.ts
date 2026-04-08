@@ -28,7 +28,7 @@ export interface Job {
   location: string;
   /** Display title (list + detail header); list rows map from request title. */
   title?: string;
-  clientId?: string;
+  clientId?: number;
   clientImageUrl?: string;
   jobValue: string;
   /** Present on job detail / show API */

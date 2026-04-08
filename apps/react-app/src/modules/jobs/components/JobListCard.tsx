@@ -20,7 +20,8 @@ export interface JobListCardProps {
   /** User icon column (assignee count / id) */
   jobNumber: string;
   onClick?: () => void;
-  className?: string;
+  className?: string; 
+  clientId?: number;
 }
 
 /**
@@ -32,6 +33,7 @@ export function JobListCard({
   statusLabel,
   // priceLabel,
   clientName,
+  clientId,
   titleKey,
   titleValue,
   companyName,
@@ -75,8 +77,13 @@ export function JobListCard({
       {/* Client + company */}
       <div className="flex min-h-0 flex-1 flex-col gap-0.5 min-w-0">
         <h3
-          className="truncate text-base font-semibold leading-5 text-gray-900"
+          className="truncate text-base font-semibold leading-5 text-gray-900 cursor-pointer hover:underline"
           style={{ letterSpacing: "-0.01em" }}
+          onClick={() => {
+            if (clientId) {
+              window.open(`/clients/${clientId}`, "_self");
+            }
+          }}
         >
           {`${titleKey !== 0 ? titleValue + " " + clientName : clientName}`}
         </h3>
