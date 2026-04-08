@@ -271,14 +271,14 @@ export default function SettingsPage() {
         {/* One scroll region (reliable height); sidebar stays visible via sticky on desktop */}
         <main className="min-h-0 w-full min-w-0 flex-1 basis-0 overflow-y-auto overscroll-y-contain">
           <div
-            className={`mx-auto flex w-full max-w-[950px] gap-4 pb-8 ${isMobile ? "flex-col items-center" : "flex-row items-start"}`}
+            className={`mx-auto flex w-full max-w-[950px] gap-4 pb-8 ${isMobile ? "flex-col items-stretch" : "flex-row items-start"}`}
           >
             {!isMobile ? (
               <div className="sticky top-0 z-[1] max-h-[calc(100dvh-5.5rem)] shrink-0 overflow-y-auto">
                 <SettingsSidebar />
               </div>
             ) : (
-              <div className="mb-3 flex w-full shrink-0 justify-center">
+              <div className="mb-3 w-full min-w-0 shrink-0">
                 <SyncfusionSelect
                   change={(e: any) => navigate(`/settings/${e.value}`)}
                   dataSource={(getNavigationCategories() ?? [])
@@ -287,7 +287,7 @@ export default function SettingsPage() {
                       value: category.id,
                       text: category.label,
                     }))}
-                  className="w-full max-w-[360px] bg-white"
+                  className="w-full min-w-0 bg-white"
                   fields={{ text: "text", value: "value" }}
                   value={activeTab}
                   zIndex={10002}

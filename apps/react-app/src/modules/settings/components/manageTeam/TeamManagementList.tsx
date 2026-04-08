@@ -104,15 +104,12 @@ export default function TeamManagementList() {
           }}
           variant="primary"
           fullWidth={false}
-          className="syncfusion-btn-compact w-[106px] min-w-[106px] max-w-[106px] shrink-0"
+          className="syncfusion-btn-compact shrink-0"
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             gap: "6px",
-            width: 106,
-            minWidth: 106,
-            maxWidth: 106,
           }}
         >
           <FiPlus size={16} />
