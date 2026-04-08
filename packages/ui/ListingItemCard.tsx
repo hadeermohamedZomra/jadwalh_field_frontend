@@ -149,11 +149,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
           <StatusBadge
             status={status}
             label={statusLabel}
-            className={
-              variant === "client"
-                ? "min-h-[24px] min-w-[55px] justify-center"
-                : ""
-            }
+            className={variant === "client" ? "justify-center" : ""}
           />
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-1 justify-end">
@@ -278,7 +274,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <h3
-              className="text-base font-semibold text-gray-900 truncate cursor-pointer hover:underline"
+              className="truncate cursor-pointer text-sm font-medium text-[#111827] hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 if (clientId != null) {

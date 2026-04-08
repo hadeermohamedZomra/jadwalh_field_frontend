@@ -68,8 +68,8 @@ const statusConfig: Record<
     color: "#15803D",
   },
   new: {
-    backgroundColor: "#DBEAFE",
-    color: "#1D4ED8",
+    backgroundColor: "#EFEEFF",
+    color: "#4F46E5",
   },
   overdue: {
     backgroundColor: "#FEE2E2",
@@ -108,6 +108,10 @@ const defaultLabels: Record<StatusBadgeStatus, string> = {
 
 const FALLBACK_STATUS: StatusBadgeStatus = "new";
 
+/** Fixed height for all variants (design spec). */
+const BADGE_HEIGHT_PX = 24;
+const BADGE_MIN_WIDTH_PX = 52;
+
 function resolveBadgeStatus(status: unknown): StatusBadgeStatus {
   if (typeof status === "string" && status in statusConfig) {
     return status as StatusBadgeStatus;
@@ -132,7 +136,11 @@ export function StatusBadge({
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-medium ${className}`}
       style={{
-        padding: "3px 6px",
+        boxSizing: "border-box",
+        height: BADGE_HEIGHT_PX,
+        minHeight: BADGE_HEIGHT_PX,
+        minWidth: BADGE_MIN_WIDTH_PX,
+        padding: "0 6px",
         borderRadius: "6px",
         backgroundColor: config.backgroundColor,
         color: config.color,
@@ -144,11 +152,19 @@ export function StatusBadge({
         style={{
           width: 8,
           height: 8,
-          backgroundColor: "currentColor",
+          backgroundColor: config.color,
         }}
         aria-hidden
       />
-      <span>{text.charAt(0).toUpperCase() + text.slice(1)}</span>
+      <span
+        style={{
+          color: config.color,
+          fontSize: 12,
+          lineHeight: "16px",
+        }}
+      >
+        {text.charAt(0).toUpperCase() + text.slice(1)}
+      </span>
     </span>
   );
 }
