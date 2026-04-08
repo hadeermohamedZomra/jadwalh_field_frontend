@@ -184,8 +184,8 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
   };
 
   return (
-    <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm">
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#3C3C434A] px-1 pt-1">
+    <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#3C3C434A] px-1 pt-1 bg-[#F9FAFB]">
         <div className="flex min-w-0 flex-wrap gap-0">
           {JOB_TABS.map((id) => (
             <button
