@@ -1,5 +1,28 @@
 import { SUMMARY_CARD } from './summaryCardStyles'
 
+/** Vertical padding from SUMMARY_CARD (24px × 2). */
+const OVERVIEW_PADDING_Y = 48
+/** Title line (20px) + space below (4px). */
+const OVERVIEW_TITLE_BLOCK = 24
+/** Row: vertical padding (1+1) + 14px text / 20px line-height. */
+const OVERVIEW_ROW_PX = 22
+const OVERVIEW_ROW_GAP = 4
+/** Colored status indicator (design spec). */
+const OVERVIEW_STATUS_DOT_PX = 11
+const OVERVIEW_STATUS_TEXT_COLOR = '#6B7280'
+/** Status row label + count (design spec). */
+const OVERVIEW_STATUS_FONT_SIZE_PX = 14
+
+function overviewCardHeightPx(itemCount: number): number {
+  if (itemCount <= 0) {
+    return SUMMARY_CARD.minHeight
+  }
+  const listHeight =
+    itemCount * OVERVIEW_ROW_PX +
+    Math.max(0, itemCount - 1) * OVERVIEW_ROW_GAP
+  return OVERVIEW_PADDING_Y + OVERVIEW_TITLE_BLOCK + listHeight
+}
+
 export interface OverviewStatusItem {
   /** Display label (e.g. "New", "Assessment complete") */
   label: string
@@ -21,7 +44,7 @@ export interface OverviewStatusCardProps {
 
 /**
  * Reusable overview list card with status rows (label + count + dot).
- * Same visual style as StatusMetricCard. Title: 16px, weight 500; 8px below title; 4px between rows.
+ * Same visual style as StatusMetricCard. Height matches content (172px for four rows: 4px gaps between items).
  */
 export function OverviewStatusCard({
   title,
@@ -33,12 +56,15 @@ export function OverviewStatusCard({
   const cardStyle = fullWidth
     ? { ...SUMMARY_CARD, width: '100%', minWidth: 0, maxWidth: '100%' }
     : SUMMARY_CARD
+  const heightPx = overviewCardHeightPx(items.length)
   return (
     <div
       className={`flex flex-col shrink-0 overflow-hidden ${className}`}
       style={{
         ...cardStyle,
         boxSizing: 'border-box',
+        height: heightPx,
+        minHeight: heightPx,
       }}
       role="region"
       aria-label={ariaLabel ?? title}
@@ -49,14 +75,14 @@ export function OverviewStatusCard({
           ...SUMMARY_CARD.title,
           lineHeight: '20px',
           margin: 0,
-          marginBottom: 8,
+          marginBottom: 4,
         }}
       >
         {title}
       </h3>
       <ul
         className="list-none m-0 p-0 shrink-0"
-        style={{ display: 'flex', flexDirection: 'column', gap: 4 }}
+        style={{ display: 'flex', flexDirection: 'column', gap: OVERVIEW_ROW_GAP }}
       >
         {items.map((item, index) => (
           <li key={item.label + String(item.count) + index}>
@@ -69,27 +95,32 @@ export function OverviewStatusCard({
                   : 'w-full flex items-center gap-2 text-left rounded-md cursor-default'
               }
               style={{
-                padding: '2px 4px',
+                padding: '1px 4px',
                 margin: 0,
                 border: 'none',
                 background: 'transparent',
                 fontFamily: 'inherit',
                 fontWeight: 400,
-                fontSize: 14,
+                fontSize: OVERVIEW_STATUS_FONT_SIZE_PX,
                 lineHeight: '20px',
-                color: '#374151',
+                color: OVERVIEW_STATUS_TEXT_COLOR,
               }}
             >
               <span
                 className="rounded-full shrink-0"
                 style={{
-                  width: 8,
-                  height: 8,
+                  width: OVERVIEW_STATUS_DOT_PX,
+                  height: OVERVIEW_STATUS_DOT_PX,
                   backgroundColor: item.dotColor,
                 }}
                 aria-hidden
               />
-              <span>
+              <span
+                style={{
+                  fontSize: OVERVIEW_STATUS_FONT_SIZE_PX,
+                  lineHeight: '20px',
+                }}
+              >
                 {item.label} ({item.count})
               </span>
             </button>

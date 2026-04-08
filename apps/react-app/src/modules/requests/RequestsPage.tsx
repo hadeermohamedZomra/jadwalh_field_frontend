@@ -186,7 +186,7 @@ export function RequestsPage() {
       {
         labelKey: "requests.overviewNew",
         count: s?.pending ?? 0,
-        dotColor: "#2563eb",
+        dotColor: "#4F46E5",
         onClick: () =>
           updateFilter("status", [String(ServiceRequestStatusEnum.New)]),
       },
