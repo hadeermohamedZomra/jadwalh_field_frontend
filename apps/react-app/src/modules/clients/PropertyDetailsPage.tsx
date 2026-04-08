@@ -309,9 +309,13 @@ export function PropertyDetailsPage() {
 
       <AddPropertyModal
         isOpen={isEditPropertyModalOpen}
-        onClose={() => setIsEditPropertyModalOpen(false)}
+        onClose={() => {
+          if (editPropertyAddress.isPending) return;
+          setIsEditPropertyModalOpen(false);
+        }}
         onSave={handleSaveProperty}
         isEditMode
+        isSubmitting={editPropertyAddress.isPending}
         initialValues={{
           id: Number(property.id),
           title: property.title,

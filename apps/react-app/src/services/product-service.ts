@@ -73,7 +73,9 @@ function listRowToProductServiceApi(row: ProductServiceListRowApi): ProductServi
     unit_price: listUnitPrice,
     is_exempt_from_tax: Boolean(r.is_exempt_from_tax),
     is_online_booking_enabled: Boolean(r.is_online_booking_enabled),
-    booking_type: Number(r.booking_type) || PRODUCT_LIST_DEFAULTS.booking_type,
+    booking_type:
+      Number(r.booking_type_key ?? r.booking_type) ||
+      PRODUCT_LIST_DEFAULTS.booking_type,
     allow_quantity_selection: Boolean(r.allow_quantity_selection),
     min_quantity: Math.max(
       1,

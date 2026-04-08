@@ -74,13 +74,13 @@ export function PropertiesTabContent() {
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
-  const { mutate: addAddress } = useAddPropertyAddress();
-  const { mutate: editAddress } = useEditPropertyAddress();
+  const addAddressMutation = useAddPropertyAddress();
+  const editAddressMutation = useEditPropertyAddress();
   const { mutate: deleteAddress } = useDeletePropertyAddress();
 
   const handleAdd = (data: PropertyAddress) => {
     if (!clientIdNum) return;
-    addAddress(
+    addAddressMutation.mutate(
       { clientId: clientIdNum, dto: data },
       {
         onSuccess: () => {
@@ -94,7 +94,7 @@ export function PropertiesTabContent() {
 
   const handleEdit = (data: PropertyAddress) => {
     if (!clientIdNum || !editProperty) return;
-    editAddress(
+    editAddressMutation.mutate(
       { clientId: clientIdNum, addressId: Number(editProperty.id), dto: data },
       {
         onSuccess: () => {
@@ -298,8 +298,12 @@ export function PropertiesTabContent() {
       {/* Add property modal */}
       <AddPropertyModal
         isOpen={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
+        onClose={() => {
+          if (addAddressMutation.isPending) return;
+          setIsAddOpen(false);
+        }}
         onSave={handleAdd}
+        isSubmitting={addAddressMutation.isPending}
       />
 
       {/* Delete confirmation modal */}
@@ -339,9 +343,13 @@ export function PropertiesTabContent() {
       {editProperty && (
         <AddPropertyModal
           isOpen={!!editProperty}
-          onClose={() => setEditProperty(null)}
+          onClose={() => {
+            if (editAddressMutation.isPending) return;
+            setEditProperty(null);
+          }}
           onSave={handleEdit}
           isEditMode={true}
+          isSubmitting={editAddressMutation.isPending}
           initialValues={{
             id: Number(editProperty.id),
             title: editProperty.title,

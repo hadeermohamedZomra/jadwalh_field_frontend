@@ -1024,6 +1024,8 @@
   "productsServices.validation.minQuantityRequired": "Minimum quantity is required",
   "productsServices.validation.maxQuantityRequired": "Maximum quantity is required",
   "productsServices.validation.quantityBetween1And9999": "Quantity must be between 1 and 9999",
+  "productsServices.validation.costBetween0And9999": "Cost must be between 0 and 9999",
+  "productsServices.validation.unitPriceBetween0And9999": "Unit price must be between 0 and 9999",
   "productsServices.validation.maxQuantityGreaterThanMin": "Maximum quantity must be greater than minimum quantity",
   "productsServices.create": "Create",
   "productsServices.update": "Update",
