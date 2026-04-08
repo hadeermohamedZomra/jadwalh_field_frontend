@@ -163,11 +163,7 @@ const JOB_TABS = [
 
 type JobTabId = (typeof JOB_TABS)[number];
 
-export function JobScheduleTabsCard({
-  jobId,
-}: {
-  jobId: string;
-}) {
+export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -189,7 +185,7 @@ export function JobScheduleTabsCard({
 
   return (
     <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-sm">
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#E5E7EB] px-1 pt-1">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#3C3C434A] px-1 pt-1">
         <div className="flex min-w-0 flex-wrap gap-0">
           {JOB_TABS.map((id) => (
             <button
@@ -297,9 +293,7 @@ function OverviewRow({
 }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-2">
-      <span className="text-xs text-[#6B7280] shrink-0">
-        {label}
-      </span>
+      <span className="text-xs text-[#6B7280] shrink-0">{label}</span>
       <div className="text-sm text-[#111827] min-w-0 text-start sm:text-end sm:max-w-[62%]">
         {children}
       </div>
@@ -311,8 +305,8 @@ export function JobOverviewCard({ job }: { job: Job }) {
   const intl = useIntl();
 
   return (
-    <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-[#E5E7EB] bg-[#FAFAFA]">
+    <div className="w-full bg-white rounded-xl border  border-[#3C3C434A] shadow-sm overflow-hidden">
+      <div className="px-4 py-2.5 border-b  border-[#3C3C434A] bg-[#F9FAFB] h-[46px]">
         <h3 className="text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.detail.overviewTitle" })}
         </h3>

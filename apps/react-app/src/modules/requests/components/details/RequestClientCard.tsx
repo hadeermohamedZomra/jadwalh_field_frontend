@@ -52,13 +52,13 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
   const clientImageUrl = object.clientImageUrl;
 
   return (
-    <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
+    <div className="w-full bg-white rounded-xl border border-[#3C3C434A] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
       {/* Avatar */}
       {clientImageUrl ? (
         <img
           src={clientImageUrl}
           alt={object.clientName ?? ""}
-          className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#E5E7EB]"
+          className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#3C3C434A]"
         />
       ) : (
         <div

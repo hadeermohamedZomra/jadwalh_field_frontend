@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -47,6 +54,24 @@ export function JobDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { mutate: deleteJob } = useDeleteJob();
+
+  /** Reserves vertical space for fixed `AddRequestFormHeader` (same pattern as client form). */
+  const addJobFormHeaderRef = useRef<HTMLDivElement>(null);
+  const [addJobFormHeaderSpacerPx, setAddJobFormHeaderSpacerPx] = useState(64);
+
+  useLayoutEffect(() => {
+    const el = addJobFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      // Prefer layout box height (content can wrap; never use a fixed h-[…] on the bar).
+      const h = el.getBoundingClientRect().height;
+      setAddJobFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile, isLoading, isError, job]);
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -97,7 +122,7 @@ export function JobDetailPage() {
 
   if (isError || !job) {
     return (
-      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center px-4">
+      <div className="-m-6 bg-[#f5f5f5] flex items-center justify-center px-4">
         <span className="text-sm text-[#6B7280]">
           {intl.formatMessage({ id: "jobs.detail.notFound" })}
         </span>
@@ -106,14 +131,12 @@ export function JobDetailPage() {
   }
 
   return (
-    <div
-      className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
-    >
+    <div className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}>
       <div className="w-full flex flex-col items-center">
-        {/* Page header */}
-        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+        {/* Page header — stays under app header while scrolling main */}
+        <div className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A]/29 bg-[#f5f5f5]">
           <div
-            className={`flex flex-col md:flex-row  items-start md:items-center gap-4 md:gap-0 justify-between py-[15px] ${containerWidth} mx-auto`}
+            className={`mx-auto flex flex-col items-start justify-between gap-4 py-[15px] md:flex-row md:items-center md:gap-0 ${containerWidth}`}
           >
             <div className="flex items-center gap-2 text-foreground bg-transparent border-none p-0 min-w-0">
               {isRTL ? (
@@ -276,9 +299,15 @@ export function JobDetailPage() {
           </div>
         </div>
 
+        <div
+          className="mb-7 shrink-0"
+          style={{ height: addJobFormHeaderSpacerPx  / 2 }}
+          aria-hidden
+        />
+
         {/* Two-column layout */}
         <div
-          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
+          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
         >
           {/* Left column */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">

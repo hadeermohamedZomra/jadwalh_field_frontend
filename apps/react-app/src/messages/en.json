@@ -1058,5 +1058,6 @@
   "jobs.detail.deleteProductServiceCancel": "Cancel",
   "jobs.detail.deleteProductServiceConfirm": "Delete",
   "jobs.details.archiveConfirmTitle": "Archive job",
+  "clients.noTags": "No tags",
   "jobs.details.archiveConfirmMessage": "Are you sure you want to archive this job?"
 }

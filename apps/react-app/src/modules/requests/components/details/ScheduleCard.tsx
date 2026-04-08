@@ -133,9 +133,9 @@ function AssessmentBlock({
 
   return (
     <>
-      <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 px-5 py-4">
+      <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A] py-4">
         {/* Header */}
-        <div className="flex items-start justify-between mb-3">
+        <div className="flex items-start justify-between mb-3 px-4 bg-[#F9FAFB]">
           <h3 className="text-base font-bold text-foreground">
             {intl.formatMessage({ id: "addRequest.onSiteAssessment" })}
           </h3>
@@ -149,10 +149,10 @@ function AssessmentBlock({
           </button> */}
         </div>
 
-        <div className="border-t-[0.5px] border-[#3C3C434A]/29 mb-4" />
+        <div className="border-t-[0.5px] border-[#3C3C434A] mb-4 px-4" />
 
         {/* Instruction (from assessments.instructions), above schedule / team */}
-        <div className="mb-4">
+        <div className="mb-4 px-4">
           <p className="text-xs text-[#6B7280] mb-1">
             {intl.formatMessage({
               id: "requests.details.schedule.instruction",
@@ -173,7 +173,7 @@ function AssessmentBlock({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-4 px-4">
           {/* Schedule column */}
           <div className="flex flex-col gap-2">
             <p className="text-xs text-[#6B7280]">
