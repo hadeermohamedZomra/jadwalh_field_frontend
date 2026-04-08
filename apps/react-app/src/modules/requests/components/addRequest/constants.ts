@@ -54,7 +54,7 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   assigned_team_member_ids: [],
   email_team_when_assigned: false,
   team_reminder: "none",
-  has_assessment: false,
+  has_assessment: true,
 };
 
 export function formatRegisteredDate(locale: "en" | "ar" = "en"): string {
