@@ -28,13 +28,45 @@ function mapLineItemAttachments(raw: unknown): JobProductLineAttachment[] {
   if (!Array.isArray(raw)) return [];
   return raw.map((a, i) => {
     const o = (a ?? {}) as Record<string, unknown>;
+    const sizeVal = o.size;
     return {
       id: pickNum(o.id, i),
       name: String(o.name ?? ""),
       url: String(o.url ?? ""),
-      size: typeof o.size === "string" ? o.size : undefined,
+      size:
+        typeof sizeVal === "string"
+          ? sizeVal
+          : sizeVal != null
+            ? String(sizeVal)
+            : undefined,
     };
   });
+}
+
+/** List/show row: optional flat `image_url` + `image_name` + `image_size` (line-item API). */
+function attachmentsFromLineItemRow(
+  raw: Record<string, unknown>,
+  lineId: number,
+  index: number,
+): JobProductLineAttachment[] {
+  const fromArr = mapLineItemAttachments(raw.attachments);
+  if (fromArr.length > 0) return fromArr;
+  const url = String(raw.image_url ?? "").trim();
+  if (!url) return [];
+  const sizeVal = raw.image_size;
+  return [
+    {
+      id: lineId || index,
+      name: String(raw.image_name ?? "").trim() || "Attachment",
+      url,
+      size:
+        typeof sizeVal === "string"
+          ? sizeVal
+          : sizeVal != null
+            ? String(sizeVal)
+            : undefined,
+    },
+  ];
 }
 
 /** GET line-items `data[]`: `product_and_service_id`, string amounts, etc. */
@@ -55,7 +87,7 @@ function mapLineItemApiRowToJobProductLineItem(
     total: pickNum(raw.total, 0),
     description:
       typeof raw.description === "string" ? raw.description : undefined,
-    attachments: mapLineItemAttachments(raw.attachments),
+    attachments: attachmentsFromLineItemRow(raw, id, index),
     itemTypeKey:
       raw.item_type_key != null ? pickNum(raw.item_type_key) : undefined,
     itemTypeValue:
@@ -86,7 +118,7 @@ function unwrapLineItemShowBody(body: unknown): Record<string, unknown> {
   return o;
 }
 
-/** First image from line-item `attachments[]` or legacy `image` object. */
+/** First image from `image` object, `attachments[]`, or flat `image_url` / `image_name` / `image_size`. */
 function lineShowImageFromPayload(
   o: Record<string, unknown>,
 ): ProductAttachment | undefined {
@@ -94,25 +126,46 @@ function lineShowImageFromPayload(
   if (single && typeof single === "object" && !Array.isArray(single)) {
     const im = single as Record<string, unknown>;
     const url = String(im.url ?? "").trim();
-    if (url)
+    if (url) {
+      const sz = im.size;
       return {
         url,
         name: String(im.name ?? ""),
+        size:
+          typeof sz === "string" || typeof sz === "number" ? sz : undefined,
         file: im.file as File | undefined,
       };
+    }
   }
   const list = o.attachments;
-  if (!Array.isArray(list) || list.length === 0) return undefined;
-  const first = list[0];
-  if (!first || typeof first !== "object") return undefined;
-  const a = first as Record<string, unknown>;
-  const url = String(a.url ?? "").trim();
-  if (!url) return undefined;
-  return {
-    url,
-    name: String(a.name ?? ""),
-    file: a.file instanceof File ? a.file : undefined,
-  };
+  if (Array.isArray(list) && list.length > 0) {
+    const first = list[0];
+    if (first && typeof first === "object") {
+      const a = first as Record<string, unknown>;
+      const url = String(a.url ?? "").trim();
+      if (url) {
+        const sz = a.size;
+        return {
+          url,
+          name: String(a.name ?? ""),
+          size:
+            typeof sz === "string" || typeof sz === "number" ? sz : undefined,
+          file: a.file instanceof File ? a.file : undefined,
+        };
+      }
+    }
+  }
+  const flatUrl = String(o.image_url ?? "").trim();
+  if (flatUrl) {
+    const sz = o.image_size;
+    return {
+      url: flatUrl,
+      name: String(o.image_name ?? "").trim() || "Attachment",
+      size:
+        typeof sz === "string" || typeof sz === "number" ? sz : undefined,
+    };
+  }
+  return undefined;
 }
 
 /**

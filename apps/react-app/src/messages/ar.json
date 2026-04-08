@@ -1073,5 +1073,6 @@
   "jobs.details.archiveConfirmMessage": "هل أنت متأكد من أرشفة هذا أمر العمل؟",
   "jobs.details.deleteConfirmTitle": "حذف أمر العمل",
   "jobs.details.deleteConfirmMessage": "هل أنت متأكد من حذف هذا أمر العمل؟",
-  "clients.noTags": "لا توجد علامات"
+  "clients.noTags": "لا توجد علامات",
+  "addMember.permissionsDescOwner": "هذا الحساب لديه جميع الصلاحيات."
 }

@@ -37,7 +37,7 @@ function SettingsLayout() {
         <div className="lg:hidden">
           <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden">
           <Outlet />
         </div>
       </div>

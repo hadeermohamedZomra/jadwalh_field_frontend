@@ -232,76 +232,71 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`w-full bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="flex min-h-0 w-full min-w-0 flex-1 basis-0 flex-col overflow-hidden">
-        <div className="mb-3 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] py-[15px]">
-          <div
-            className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
-          >
-            <div className="flex gap-2 items-center">
-              {isRTL ? (
-                <HiMiniArrowRight
-                  className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
-                  onClick={() => navigate("/")}
-                />
-              ) : (
-                <HiMiniArrowLeft
-                  className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
-                  onClick={() => navigate("/")}
-                />
-              )}
-              <p className="text-lg font-medium text-[#111827]">
-                {intl.formatMessage({ id: "settings.title" })}
-              </p>
-            </div>
-            {showHeaderUpdateButton ? (
-              <SyncfusionButton
-                type="button"
-                variant="primary"
-                onClick={handleHeaderUpdate}
-                className="client-form-header-primary-accent"
-              >
-                {intl.formatMessage({ id: "settings.update" })}
-              </SyncfusionButton>
-            ) : null}
-          </div>
-        </div>
-
-        {/* One scroll region (reliable height); sidebar stays visible via sticky on desktop */}
-        <main className="min-h-0 w-full min-w-0 flex-1 basis-0 overflow-y-auto overscroll-y-contain">
-          <div
-            className={`mx-auto flex w-full max-w-[950px] gap-4 pb-8 ${isMobile ? "flex-col items-stretch" : "flex-row items-start"}`}
-          >
-            {!isMobile ? (
-              <div className="sticky top-0 z-[1] max-h-[calc(100dvh-5.5rem)] shrink-0 overflow-y-auto">
-                <SettingsSidebar />
-              </div>
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
+        <div
+          className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
+        >
+          <div className="flex gap-2 items-center">
+            {isRTL ? (
+              <HiMiniArrowRight
+                className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
+                onClick={() => navigate("/")}
+              />
             ) : (
-              <div className="mb-3 w-full min-w-0 shrink-0">
-                <SyncfusionSelect
-                  change={(e: any) => navigate(`/settings/${e.value}`)}
-                  dataSource={(getNavigationCategories() ?? [])
-                    .filter((category: any) => category.visible)
-                    .map((category: any) => ({
-                      value: category.id,
-                      text: category.label,
-                    }))}
-                  className="w-full min-w-0 bg-white"
-                  fields={{ text: "text", value: "value" }}
-                  value={activeTab}
-                  zIndex={10002}
-                  fullScreenMode={true}
-                />
-              </div>
+              <HiMiniArrowLeft
+                className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
+                onClick={() => navigate("/")}
+              />
             )}
-            <div
-              className={`min-w-0 flex-1 p-0.5 pt-0 ${isMobile ? "w-full" : ""}`}
-            >
-              {renderActiveTab()}
-            </div>
+            <p className="text-lg font-medium text-[#111827]">
+              {intl.formatMessage({ id: "settings.title" })}
+            </p>
           </div>
-        </main>
+          {showHeaderUpdateButton ? (
+            <SyncfusionButton
+              type="button"
+              variant="primary"
+              onClick={handleHeaderUpdate}
+              className="client-form-header-primary-accent"
+            >
+              {intl.formatMessage({ id: "settings.update" })}
+            </SyncfusionButton>
+          ) : null}
+        </div>
+      </div>
+
+      <div
+        className={`mx-auto flex w-full max-w-[950px] gap-4 pb-8 pt-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-start"}`}
+      >
+        {!isMobile ? (
+          <div className="shrink-0">
+            <SettingsSidebar />
+          </div>
+        ) : (
+          <div className="mb-3 w-full min-w-0 shrink-0">
+            <SyncfusionSelect
+              change={(e: any) => navigate(`/settings/${e.value}`)}
+              dataSource={(getNavigationCategories() ?? [])
+                .filter((category: any) => category.visible)
+                .map((category: any) => ({
+                  value: category.id,
+                  text: category.label,
+                }))}
+              className="w-full min-w-0 bg-white"
+              fields={{ text: "text", value: "value" }}
+              value={activeTab}
+              zIndex={10002}
+              fullScreenMode={true}
+            />
+          </div>
+        )}
+        <div
+          className={`min-w-0 flex-1 p-0.5 pt-0 ${isMobile ? "w-full" : ""}`}
+        >
+          {renderActiveTab()}
+        </div>
       </div>
     </div>
   );

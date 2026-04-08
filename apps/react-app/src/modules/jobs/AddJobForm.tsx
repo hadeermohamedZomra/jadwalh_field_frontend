@@ -7,7 +7,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import NoteModal from "@/modules/requests/components/note/NoteModal";
-import type { NoteFormData, NoteModalProps, RequestNote } from "@/modules/requests/components/note/NoteModal";
+import type {
+  NoteFormData,
+  NoteModalProps,
+  RequestNote,
+} from "@/modules/requests/components/note/NoteModal";
 import type {
   ProductServiceItem,
   ProductAttachment,
@@ -38,7 +42,10 @@ import {
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
-import { JOB_FORM_DEFAULT_VALUES, type AddJobFormData } from "./components/addJob/constants";
+import {
+  JOB_FORM_DEFAULT_VALUES,
+  type AddJobFormData,
+} from "./components/addJob/constants";
 import {
   buildJobFormData,
   createJob,
@@ -130,21 +137,33 @@ export function AddJobForm() {
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
   const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
   const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
-  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] = useState(false);
-  /** True after ⋮ → Edit while client+property were set: keep values visible until user changes a field or clicks Done. */
-  const [keepClientPropertySelectionsVisible, setKeepClientPropertySelectionsVisible] =
+  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
     useState(false);
-  const [selectedClientName, setSelectedClientName] = useState<string | null>(null);
-  const [selectedPropertyText, setSelectedPropertyText] = useState<string | null>(null);
+  /** True after ⋮ → Edit while client+property were set: keep values visible until user changes a field or clicks Done. */
+  const [
+    keepClientPropertySelectionsVisible,
+    setKeepClientPropertySelectionsVisible,
+  ] = useState(false);
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(
+    null,
+  );
+  const [selectedPropertyText, setSelectedPropertyText] = useState<
+    string | null
+  >(null);
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
-  const [editingServiceItem, setEditingServiceItem] = useState<ProductServiceItem | null>(null);
-  const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] = useState<
-    Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>
+  const [editingServiceItem, setEditingServiceItem] =
+    useState<ProductServiceItem | null>(null);
+  const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] =
+    useState<Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>>(
+      {},
+    );
+  const [noteModalBackendError, setNoteModalBackendError] =
+    useState<unknown>(null);
+  const [productErrorsByItemId, setProductErrorsByItemId] = useState<
+    Record<string, string>
   >({});
-  const [noteModalBackendError, setNoteModalBackendError] = useState<unknown>(null);
-  const [productErrorsByItemId, setProductErrorsByItemId] = useState<Record<string, string>>({});
   /** Server line ids removed in the UI (sent as `deleted_products[]` on job update). */
   const [deletedJobProductLineIds, setDeletedJobProductLineIds] = useState<
     number[]
@@ -231,7 +250,10 @@ export function AddJobForm() {
       setKeepClientPropertySelectionsVisible(false);
       return;
     }
-    if (forceShowClientPropertySelects && !keepClientPropertySelectionsVisible) {
+    if (
+      forceShowClientPropertySelects &&
+      !keepClientPropertySelectionsVisible
+    ) {
       setForceShowClientPropertySelects(false);
     }
   }, [
@@ -265,7 +287,6 @@ export function AddJobForm() {
   const handleNoteSave = (
     data: NoteFormData,
     noteId?: string,
-    _onUploadProgress?: (percent: number) => void,
   ) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
@@ -291,7 +312,9 @@ export function AddJobForm() {
       prev?.attachments?.forEach((img) => {
         if (!nextUrlSet.has(img.url) && img.url.startsWith("blob:")) {
           URL.revokeObjectURL(img.url);
-          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter((u) => u !== img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter(
+            (u) => u !== img.url,
+          );
         }
       });
     }
@@ -343,7 +366,9 @@ export function AddJobForm() {
       note.attachments.forEach((img) => {
         if (img.url.startsWith("blob:")) {
           URL.revokeObjectURL(img.url);
-          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter((u) => u !== img.url);
+          noteObjectUrlsRef.current = noteObjectUrlsRef.current.filter(
+            (u) => u !== img.url,
+          );
         }
       });
     }
@@ -351,14 +376,11 @@ export function AddJobForm() {
   };
 
   const handleBack = () => {
-    if (isEditMode && jobId) {
-      navigate(`/jobs/${jobId}`);
-    } else {
-      navigate("/jobs");
-    }
+    navigate("/jobs");
   };
 
-  const handleSaveClick = (e: unknown) => handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
+  const handleSaveClick = (e: unknown) =>
+    handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
   const applyJobFormBackendErrors = (error: unknown) => {
     const { applied, unmappedMessages } =
@@ -400,13 +422,8 @@ export function AddJobForm() {
   });
 
   const updateJobMutation = useMutation({
-    mutationFn: ({
-      id,
-      formData,
-    }: {
-      id: string;
-      formData: FormData;
-    }) => updateJob(id, formData),
+    mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
+      updateJob(id, formData),
     onSuccess: (_, { id }) => {
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       queryClient.invalidateQueries({ queryKey: ["jobs", "view", id] });
@@ -416,8 +433,7 @@ export function AddJobForm() {
     },
   });
 
-  const isSaving =
-    createJobMutation.isPending || updateJobMutation.isPending;
+  const isSaving = createJobMutation.isPending || updateJobMutation.isPending;
 
   const onSubmit = (data: AddJobFormData) => {
     clearErrors();
@@ -468,7 +484,9 @@ export function AddJobForm() {
             setValue("address_id", String(first.id));
             setSelectedPropertyText(
               first.short_address ||
-                (first.city && first.province ? `${first.city}, ${first.province}` : "") ||
+                (first.city && first.province
+                  ? `${first.city}, ${first.province}`
+                  : "") ||
                 first.title ||
                 null,
             );
@@ -486,8 +504,15 @@ export function AddJobForm() {
       {
         onSuccess: async (created: unknown) => {
           const fresh = await queryClient.fetchQuery({
-            queryKey: allPropertyAddressesQueryKey(selectedClientIdNum, undefined),
-            queryFn: () => clientService.getAllPropertyAddresses(selectedClientIdNum, undefined),
+            queryKey: allPropertyAddressesQueryKey(
+              selectedClientIdNum,
+              undefined,
+            ),
+            queryFn: () =>
+              clientService.getAllPropertyAddresses(
+                selectedClientIdNum,
+                undefined,
+              ),
           });
           let idNum = extractCreatedPropertyAddressId(created);
           if (idNum == null && fresh.addresses?.length) {
@@ -495,7 +520,9 @@ export function AddJobForm() {
           }
           let displayText: string | null =
             data.short_address ||
-            (data.city && data.province ? `${data.city}, ${data.province}` : "") ||
+            (data.city && data.province
+              ? `${data.city}, ${data.province}`
+              : "") ||
             data.title ||
             null;
           if (idNum != null) {
@@ -644,9 +671,15 @@ export function AddJobForm() {
             clientSettingsMenuOpen={clientSettingsMenuOpen}
             setClientSettingsMenuOpen={setClientSettingsMenuOpen}
             forceShowClientPropertySelects={forceShowClientPropertySelects}
-            keepClientPropertySelectionsVisible={keepClientPropertySelectionsVisible}
-            onReopenClientPropertySelectorsWithValues={reopenClientPropertySelectorsWithValues}
-            onFinishClientPropertySelectionEditing={finishClientPropertySelectionEditing}
+            keepClientPropertySelectionsVisible={
+              keepClientPropertySelectionsVisible
+            }
+            onReopenClientPropertySelectorsWithValues={
+              reopenClientPropertySelectorsWithValues
+            }
+            onFinishClientPropertySelectionEditing={
+              finishClientPropertySelectionEditing
+            }
             setValue={setValue}
             clearErrors={clearErrors}
             onOpenAddClientModal={() => {

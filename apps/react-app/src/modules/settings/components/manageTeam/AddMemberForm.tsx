@@ -89,8 +89,8 @@ export function AddMemberForm() {
   const memberId = memberIdParam ? parseInt(memberIdParam, 10) : null;
   const isEditMode = !!memberId;
   const firstOrLastRequiredMsg = formatMessage({
-    id: 'addClient.validation.firstOrLastNameRequired',
-  })
+    id: "addClient.validation.firstOrLastNameRequired",
+  });
 
   const goBack = (skipBlocker = false) => {
     if (skipBlocker) navigatingAfterSave.current = true;
@@ -118,9 +118,8 @@ export function AddMemberForm() {
   const { data: countriesList } = useCountries();
   const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
 
-
   const isOwner = memberData?.role_key === 1;
-  
+
   // user_status_enums: Pending=1, Active=2, Deactivated=3, Banned=4
   const isPending = (memberData?.status_key ?? 1) === 1;
   const isInactive = (memberData?.status_key ?? 1) === 3;
@@ -150,7 +149,6 @@ export function AddMemberForm() {
     getValues,
     formState: { errors },
   } = methods;
-
 
   const baselineEstablished = useRef(false);
 
@@ -457,15 +455,15 @@ export function AddMemberForm() {
                       control={control}
                       rules={{
                         validate: (value, all) => {
-                          const f = (value ?? '').trim()
-                          const l = (all.last_name ?? '').trim()
-                          if (!f && !l) return firstOrLastRequiredMsg
+                          const f = (value ?? "").trim();
+                          const l = (all.last_name ?? "").trim();
+                          if (!f && !l) return firstOrLastRequiredMsg;
                           if (f && !FORM_REGEX_VALIDATORS.textOnly.test(f)) {
                             return formatMessage({
-                              id: 'addClient.validation.firstNameAlphaOnly',
-                            })
+                              id: "addClient.validation.firstNameAlphaOnly",
+                            });
                           }
-                          return true
+                          return true;
                         },
                       }}
                       render={({ field }) => (
@@ -498,14 +496,14 @@ export function AddMemberForm() {
                       rules={{
                         validate: (value) => {
                           // const f = (all.first_name ?? '').trim()
-                          const l = (value ?? '').trim()
+                          const l = (value ?? "").trim();
                           // if (!f && !l) return firstOrLastRequiredMsg
                           if (l && !FORM_REGEX_VALIDATORS.textOnly.test(l)) {
                             return formatMessage({
-                              id: 'addClient.validation.lastNameAlphaOnly',
-                            })
+                              id: "addClient.validation.lastNameAlphaOnly",
+                            });
                           }
-                          return true
+                          return true;
                         },
                       }}
                       render={({ field }) => (
@@ -629,20 +627,28 @@ export function AddMemberForm() {
             </div>
 
             {/* Permissions */}
-            {!isOwner && (
-              <div
-                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
-              >
-                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
-                  <h2 className="text-lg text-foreground">
-                    {formatMessage({
-                      id: "addMember.permissions",
-                    })}
-                  </h2>
-                </div>
-                <PermissionsSection />
+            <div
+              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+            >
+              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                <h2 className="text-lg text-foreground">
+                  {formatMessage({
+                    id: "addMember.permissions",
+                  })}
+                </h2>
               </div>
-            )}
+              {isOwner ? (
+                <div className="px-6 py-4 flex flex-col gap-4">
+                  <p className="text-sm text-[#6B7280]">
+                    {formatMessage({
+                      id: "addMember.permissionsDescOwner",
+                    })}
+                  </p>
+                </div>
+              ) : (
+                <PermissionsSection />
+              )}
+            </div>
 
             {/* Communications */}
             {!isOwner && (

@@ -432,23 +432,16 @@ export function JobsListPage() {
               return (
                 <ListingItemCard
                   key={job.id}
-                  variant="request"
+                  variant="job"
                   status={job.status}
                   statusLabel={job.statusLabel}
-                  lastActiveAt={job.createdAt}
-                  lastActiveLabel={intl.formatMessage({
-                    id: "requests.lastActiveAt",
-                  })}
+                  lastActiveAt={""}
+                  lastActiveLabel={""}
                   clientId={job.clientId}
                   clientName={clientName}
                   companyName={company}
-                  requestTitle=""
                   addressFooterLabel={addressCountSummaryLabel(job, intl)}
                   code={String(job.jobId)}
-                  requestedLabel={intl.formatMessage({
-                    id: "requests.requestedDate",
-                  })}
-                  requestedDate={job.createdAt}
                   onClick={() => handleJobClick(job)}
                 />
               );

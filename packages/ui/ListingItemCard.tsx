@@ -10,6 +10,49 @@ function rawLastActiveOrDash(dateStr: string): string {
   return s === "" ? "—" : s;
 }
 
+function RequestOrJobFooter({
+  addressFooterLabel,
+  code,
+}: {
+  addressFooterLabel?: string;
+  code?: string;
+}) {
+  const addr = addressFooterLabel?.trim();
+  const codeStr = code?.trim();
+  if (!addr && !codeStr) return null;
+  return (
+    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
+      {addr ? (
+        <span
+          className="flex min-w-0 items-start gap-2"
+          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
+        >
+          <FiMapPin
+            className="mb-[2px] shrink-0 text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate">{addr}</span>
+        </span>
+      ) : null}
+      {codeStr ? (
+        <span
+          className="flex min-w-0 items-start gap-2"
+          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
+        >
+          <MdOutlineNumbers
+            className="mb-[2px] shrink-0 text-gray-400"
+            size={12}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate">{codeStr}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 /** Shared props for both variants */
 interface ListingItemCardBase {
   status: StatusBadgeStatus;
@@ -55,9 +98,21 @@ export interface ListingItemCardRequestProps extends ListingItemCardBase {
   relativeTime?: string;
 }
 
+export interface ListingItemCardJobProps extends ListingItemCardBase {
+  variant: "job";
+  clientName: string;
+  companyName?: string;
+  /** Optional second line under client name (job type label, etc.) */
+  title?: string;
+  addressFooterLabel?: string;
+  code?: string;
+  relativeTime?: string;
+}
+
 export type ListingItemCardProps =
   | ListingItemCardClientProps
-  | ListingItemCardRequestProps;
+  | ListingItemCardRequestProps
+  | ListingItemCardJobProps;
 
 /**
  * Unified listing item card for clients and requests.
@@ -161,7 +216,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 cursor: clientId != null ? "pointer" : "default",
               }}
             >
-              {props.name}  
+              {props.name}
             </h3>
             {props.subtitle && (
               <p className="text-xs text-gray-500 truncate">{props.subtitle}</p>
@@ -185,6 +240,40 @@ export function ListingItemCard(props: ListingItemCardProps) {
             </span>
           </div>
         </>
+      ) : variant === "job" ? (
+        <>
+          <div className="flex flex-col gap-0.5 min-w-0 flex-1">
+            <h3
+              className="text-base font-semibold text-gray-900 truncate cursor-pointer hover:underline"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (clientId != null) {
+                  window.open(`/clients/${clientId}`, "_self");
+                }
+              }}
+            >
+              {(props as ListingItemCardJobProps).clientName}
+            </h3>
+            {(props as ListingItemCardJobProps).title != null &&
+              String((props as ListingItemCardJobProps).title).trim() !==
+                "" && (
+                <p className="text-sm text-gray-500 truncate">
+                  {(props as ListingItemCardJobProps).title}
+                </p>
+              )}
+            {(props as ListingItemCardJobProps).companyName && (
+              <p className="text-sm text-gray-600 truncate">
+                {(props as ListingItemCardJobProps).companyName}
+              </p>
+            )}
+          </div>
+          <RequestOrJobFooter
+            addressFooterLabel={
+              (props as ListingItemCardJobProps).addressFooterLabel
+            }
+            code={(props as ListingItemCardJobProps).code}
+          />
+        </>
       ) : (
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
@@ -197,70 +286,42 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 }
               }}
             >
-              {props.clientName}
+              {(props as ListingItemCardRequestProps).clientName}
             </h3>
-            {(props.requestTitle ?? "").trim() !== "" && (
+            {(props as ListingItemCardRequestProps).requestTitle.trim() !==
+              "" && (
               <p className="text-sm text-gray-500 truncate">
-                {props.requestTitle}
+                {(props as ListingItemCardRequestProps).requestTitle}
               </p>
             )}
-            {props.companyName && (
+            {(props as ListingItemCardRequestProps).companyName && (
               <p className="text-sm text-gray-600 truncate">
-                {props.companyName}
+                {(props as ListingItemCardRequestProps).companyName}
               </p>
             )}
-            {props.location && (
+            {(props as ListingItemCardRequestProps).location && (
               <p className="text-sm text-gray-500 truncate min-w-0">
-                {props.location}
+                {(props as ListingItemCardRequestProps).location}
               </p>
             )}
           </div>
-          {props.clientEmail && (
+          {(props as ListingItemCardRequestProps).clientEmail ? (
             <div
               className="flex items-center gap-1.5 shrink-0 min-w-0"
               style={{ color: "#6B7280", fontSize: 12 }}
             >
               <FiMail className="shrink-0 mb-[2px]" size={12} aria-hidden />
-              <span className="truncate">{props.clientEmail}</span>
+              <span className="truncate">
+                {(props as ListingItemCardRequestProps).clientEmail}
+              </span>
             </div>
-          )}
-          {(() => {
-            const req = props as ListingItemCardRequestProps;
-            const addr = req.addressFooterLabel?.trim();
-            const code = req.code?.trim();
-            if (!addr && !code) return null;
-            return (
-              <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
-                {addr ? (
-                  <span
-                    className="flex min-w-0 items-start gap-2"
-                    style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
-                  >
-                    <FiMapPin
-                      className="mb-[2px] shrink-0 text-gray-400"
-                      size={12}
-                      strokeWidth={2}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 truncate">{addr}</span>
-                  </span>
-                ) : null}
-                {code ? (
-                  <span
-                    className="flex min-w-0 items-start gap-2"
-                    style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
-                  >
-                    <MdOutlineNumbers
-                      className="mb-[2px] shrink-0 text-gray-400"
-                      size={12}
-                      aria-hidden
-                    />
-                    <span className="min-w-0 truncate">{code}</span>
-                  </span>
-                ) : null}
-              </div>
-            );
-          })()}
+          ) : null}
+          <RequestOrJobFooter
+            addressFooterLabel={
+              (props as ListingItemCardRequestProps).addressFooterLabel
+            }
+            code={(props as ListingItemCardRequestProps).code}
+          />
         </>
       )}
     </article>

@@ -159,7 +159,7 @@ export function ClientDetailsPage() {
       behavior: "smooth",
     });
     setTimeout(() => {
-      navigate(-1);
+      navigate("/clients");
     }, 100);
   };
 
