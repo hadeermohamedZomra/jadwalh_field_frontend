@@ -4,6 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
   Modal,
+  SyncfusionButton,
   SyncfusionInput,
   SyncfusionSelect,
   SyncfusionSwitch,
@@ -57,6 +58,8 @@ export interface AddProductServiceModalProps {
   apiErrors?: Record<string, string[]> | null;
   /** When false, cost and markup fields are hidden; unit price is edited directly. */
   showCosts?: boolean;
+  /** True while create/update API request is in progress. */
+  savePending?: boolean;
 }
 
 export function AddProductServiceModal({
@@ -69,6 +72,7 @@ export function AddProductServiceModal({
   editError = false,
   apiErrors,
   showCosts = true,
+  savePending = false,
 }: AddProductServiceModalProps) {
   const costsVisible = Boolean(showCosts);
   const { formatMessage, locale } = useIntl();
@@ -88,12 +92,18 @@ export function AddProductServiceModal({
     handleSubmit,
     watch,
     setValue,
+    getValues,
     setError,
     clearErrors,
+    trigger,
     formState: { errors },
     reset,
   } = useForm<ProductServiceSettingsFormValues>({
     defaultValues: DEFAULT_VALUES,
+    // Show min/max (and other) validation while typing; max still needs trigger when min changes.
+    mode: "onChange",
+    reValidateMode: "onChange",
+    shouldFocusError: true,
   });
 
   const cost = watch("cost");
@@ -162,6 +172,33 @@ export function AddProductServiceModal({
     }
   }, [isOpen, reset, effectiveInitialData]);
 
+  /** MUI pattern: footer `mousedown` default prevented so a focused field does not swallow the button `click`. */
+  useEffect(() => {
+    if (!isOpen || isLoadingEdit || isShowError) return;
+    const root =
+      ".e-dialog.add-product-service-settings-modal .e-footer-content";
+    const preventMouseDown = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+    let detach: (() => void) | undefined;
+    const attach = () => {
+      detach?.();
+      const footer = document.querySelector(root);
+      if (!footer) return;
+      const btns = footer.querySelectorAll<HTMLElement>(".e-btn");
+      btns.forEach((b) => b.addEventListener("mousedown", preventMouseDown));
+      detach = () =>
+        btns.forEach((b) =>
+          b.removeEventListener("mousedown", preventMouseDown),
+        );
+    };
+    const timerIds = [0, 50, 150].map((ms) => window.setTimeout(attach, ms));
+    return () => {
+      timerIds.forEach(clearTimeout);
+      detach?.();
+    };
+  }, [isOpen, isLoadingEdit, isShowError]);
+
   /** Format number on blur: remove leading zeros, clamp to range, round to 2 decimals */
   const formatNumericOnBlur = (
     value: number | string | undefined,
@@ -207,9 +244,26 @@ export function AddProductServiceModal({
   };
 
   const handleSave = (data: ProductServiceSettingsFormValues) => {
+    const normalized =
+      data.allow_quantity_selection
+        ? {
+            ...data,
+            min_quantity: formatNumericOnBlur(data.min_quantity, {
+              min: 1,
+              max: 9999,
+              decimals: 0,
+            }),
+            max_quantity: formatNumericOnBlur(data.max_quantity, {
+              min: 1,
+              max: 9999,
+              decimals: 0,
+            }),
+          }
+        : data;
+
     if (
-      data.allow_quantity_selection &&
-      data.max_quantity <= data.min_quantity
+      normalized.allow_quantity_selection &&
+      normalized.max_quantity <= normalized.min_quantity
     ) {
       setError("max_quantity", {
         type: "manual",
@@ -221,8 +275,8 @@ export function AddProductServiceModal({
     }
 
     const payload: ProductServiceSettingsPayload = {
-      ...data,
-      item_type: normalizeItemTypeForPayload(data.item_type),
+      ...normalized,
+      item_type: normalizeItemTypeForPayload(normalized.item_type),
     };
 
     if (isEditMode) {
@@ -246,6 +300,52 @@ export function AddProductServiceModal({
     }
 
     onSave(payload);
+  };
+
+  const syncDomAndSubmit = () => {
+    if (savePending) return;
+
+    if (allow_quantity_selection) {
+      const dlg = document.querySelector(
+        ".e-dialog.add-product-service-settings-modal",
+      );
+      const minEl = dlg?.querySelector("#ps-min-qty");
+      const maxEl = dlg?.querySelector("#ps-max-qty");
+      if (minEl instanceof HTMLInputElement) {
+        const raw = minEl.value;
+        const parsed =
+          raw === "" || raw == null ? 1 : Math.round(Number(raw));
+        setValue(
+          "min_quantity",
+          formatNumericOnBlur(parsed, {
+            min: 1,
+            max: 9999,
+            decimals: 0,
+          }),
+          { shouldDirty: true, shouldValidate: false },
+        );
+      }
+      if (maxEl instanceof HTMLInputElement) {
+        const raw = maxEl.value;
+        const parsed =
+          raw === "" || raw == null ? 1 : Math.round(Number(raw));
+        setValue(
+          "max_quantity",
+          formatNumericOnBlur(parsed, {
+            min: 1,
+            max: 9999,
+            decimals: 0,
+          }),
+          { shouldDirty: true, shouldValidate: false },
+        );
+      }
+    }
+
+    const ae = document.activeElement;
+    if (ae instanceof HTMLElement) ae.blur();
+    window.setTimeout(() => {
+      handleSubmit(handleSave)();
+    }, 0);
   };
 
   const handleFilesChange = (next: UploadedFile[]) => {
@@ -292,32 +392,52 @@ export function AddProductServiceModal({
       maxWidth="564px"
       className="add-product-service-settings-modal"
       closeButtonLabel={formatMessage({ id: "productsServices.close" })}
-      buttons={[
-        {
-          click: () => {
-            if (savePending) return;
-            onClose();
-          },
-          buttonModel: {
-            content: formatMessage({ id: "productsServices.cancel" }),
-            disabled: savePending,
-          },
-        },
-        {
-          click: savePending ? () => {} : () => handleSubmit(handleSave)(),
-          buttonModel: {
-            isPrimary: true,
-            content: savePending
-              ? formatMessage({ id: "loading" })
-              : formatMessage({
-                  id: isEditMode
-                    ? "productsServices.update"
-                    : "productsServices.create",
-                }),
-            disabled: savePending,
-          },
-        },
-      ]}
+      footer={
+        isLoadingEdit || isShowError ? (
+          <SyncfusionButton
+            type="button"
+            variant="outline"
+            disabled={savePending}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              if (savePending) return;
+              onClose();
+            }}
+          >
+            {formatMessage({ id: "productsServices.cancel" })}
+          </SyncfusionButton>
+        ) : undefined
+      }
+      buttons={
+        !isLoadingEdit && !isShowError
+          ? [
+              {
+                click: () => {
+                  if (savePending) return;
+                  onClose();
+                },
+                buttonModel: {
+                  content: formatMessage({ id: "productsServices.cancel" }),
+                  disabled: savePending,
+                },
+              },
+              {
+                click: () => syncDomAndSubmit(),
+                buttonModel: {
+                  isPrimary: true,
+                  content: savePending
+                    ? formatMessage({ id: "loading" })
+                    : formatMessage({
+                        id: isEditMode
+                          ? "productsServices.update"
+                          : "productsServices.create",
+                      }),
+                  disabled: savePending,
+                },
+              },
+            ]
+          : undefined
+      }
     >
       {isLoadingEdit ? (
         <div className="py-1" role="status" aria-busy="true">
@@ -329,9 +449,8 @@ export function AddProductServiceModal({
           {formatMessage({ id: "productsServices.errorLoading" })}
         </div>
       ) : (
-        <form
+        <div
           className="flex flex-col gap-4 px-[7px]"
-          onSubmit={(e) => e.preventDefault()}
         >
           {/* Item Type Dropdown */}
           <div>
@@ -861,20 +980,36 @@ export function AddProductServiceModal({
                             field.onChange(
                               v === "" || v == null ? 1 : Math.round(Number(v)),
                             );
+                            window.setTimeout(() => {
+                              void trigger(["min_quantity", "max_quantity"]);
+                            }, 0);
                           }}
                           htmlAttributes={
                             {
                               min: "1",
                               max: "9999",
                               step: "1",
-                              onBlur: () => {
-                                field.onChange(
-                                  formatNumericOnBlur(field.value, {
-                                    min: 1,
-                                    max: 9999,
-                                    decimals: 0,
-                                  }),
-                                );
+                              onBlur: (e: Event) => {
+                                const raw = (e.target as HTMLInputElement)
+                                  ?.value;
+                                queueMicrotask(() => {
+                                  const parsed =
+                                    raw === "" || raw == null
+                                      ? 1
+                                      : Math.round(Number(raw));
+                                  field.onChange(
+                                    formatNumericOnBlur(parsed, {
+                                      min: 1,
+                                      max: 9999,
+                                      decimals: 0,
+                                    }),
+                                  );
+                                  field.onBlur();
+                                  void trigger([
+                                    "min_quantity",
+                                    "max_quantity",
+                                  ]);
+                                });
                               },
                             } as unknown as Record<string, string>
                           }
@@ -897,17 +1032,27 @@ export function AddProductServiceModal({
                         required: formatMessage({
                           id: "productsServices.validation.maxQuantityRequired",
                         }),
-                        min: {
-                          value: (Number(min_quantity) || 1) + 1,
-                          message: formatMessage({
-                            id: "productsServices.validation.maxQuantityGreaterThanMin",
-                          }),
-                        },
-                        max: {
-                          value: 9999,
-                          message: formatMessage({
-                            id: "productsServices.validation.quantityBetween1And9999",
-                          }),
+                        validate: {
+                          gtMin: (val) => {
+                            const max = Math.round(Number(val));
+                            const minVal =
+                              Math.round(Number(getValues("min_quantity"))) || 1;
+                            if (!Number.isFinite(max) || max <= minVal) {
+                              return formatMessage({
+                                id: "productsServices.validation.maxQuantityGreaterThanMin",
+                              });
+                            }
+                            return true;
+                          },
+                          range: (val) => {
+                            const max = Math.round(Number(val));
+                            if (!Number.isFinite(max) || max < 1 || max > 9999) {
+                              return formatMessage({
+                                id: "productsServices.validation.quantityBetween1And9999",
+                              });
+                            }
+                            return true;
+                          },
                         },
                       }}
                       render={({ field }) => (
@@ -924,10 +1069,9 @@ export function AddProductServiceModal({
                             const num =
                               v === "" || v == null ? 1 : Math.round(Number(v));
                             field.onChange(num);
-                            // Clear error when user types a valid value
-                            if (num > min_quantity) {
-                              clearErrors("max_quantity");
-                            }
+                            window.setTimeout(() => {
+                              void trigger(["min_quantity", "max_quantity"]);
+                            }, 0);
                           }}
                           htmlAttributes={
                             {
@@ -936,26 +1080,26 @@ export function AddProductServiceModal({
                               ),
                               max: "9999",
                               step: "1",
-                              onBlur: () => {
-                                const formatted = formatNumericOnBlur(
-                                  field.value,
-                                  {
-                                    min: 1,
-                                    max: 9999,
-                                    decimals: 0,
-                                  },
-                                );
-                                field.onChange(formatted);
-                                if (formatted <= min_quantity) {
-                                  setError("max_quantity", {
-                                    type: "manual",
-                                    message: formatMessage({
-                                      id: "productsServices.validation.maxQuantityGreaterThanMin",
-                                    }),
-                                  });
-                                } else {
-                                  clearErrors("max_quantity");
-                                }
+                              onBlur: (e: Event) => {
+                                const raw = (e.target as HTMLInputElement)
+                                  ?.value;
+                                queueMicrotask(() => {
+                                  const parsed =
+                                    raw === "" || raw == null
+                                      ? 1
+                                      : Math.round(Number(raw));
+                                  const formatted = formatNumericOnBlur(
+                                    parsed,
+                                    {
+                                      min: 1,
+                                      max: 9999,
+                                      decimals: 0,
+                                    },
+                                  );
+                                  field.onChange(formatted);
+                                  field.onBlur();
+                                  void trigger("max_quantity");
+                                });
                               },
                             } as unknown as Record<string, string>
                           }
@@ -974,7 +1118,7 @@ export function AddProductServiceModal({
               )}
             </div>
           )}
-        </form>
+        </div>
       )}
     </Modal>
   );
