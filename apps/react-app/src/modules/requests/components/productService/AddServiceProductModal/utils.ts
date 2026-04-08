@@ -1,5 +1,5 @@
 import type { Path } from "react-hook-form";
-import type { ProductServiceFormValues } from "../../types";
+import type { ProductAttachment, ProductServiceFormValues } from "../../types";
 import type { UploadedFile } from "@/components/shared";
 import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 import type { AddServiceProductInitialData } from "./types";
@@ -36,6 +36,24 @@ export function catalogImageToUploadedFile(
 }
 
 /**
+ * Product image shown for an existing request/job line must come from that line’s attachments
+ * (show endpoint), not from the catalog. URL-only rows need url, name, and size; local `File`
+ * rows always count (e.g. user picked a file before save).
+ */
+export function hasCompleteRequestLineProductImage(
+  a: ProductAttachment,
+): boolean {
+  if (a.file instanceof File) return true;
+  const url = (a.url ?? "").trim();
+  const name = (a.name ?? "").trim();
+  if (!url || !name) return false;
+  if (typeof a.size === "number")
+    return Number.isFinite(a.size) && a.size > 0;
+  if (typeof a.size === "string") return a.size.trim().length > 0;
+  return false;
+}
+
+/**
  * Key for “should we run `reset()` from `initialData` again in this modal session?”
  * Must NOT include fields the user edits in the modal (description, qty, unitPrice, unitCost,
  * markupPercent): the parent often passes a new `initialData` object each render; if those
@@ -47,7 +65,7 @@ export function initialDataHydrationKey(
 ): string {
   if (data == null) return "new";
   const att = (data.attachments ?? [])
-    .map((a) => `${a.url ?? ""}\0${a.name ?? ""}`)
+    .map((a) => `${a.url ?? ""}\0${a.name ?? ""}\0${String(a.size ?? "")}`)
     .join("\x1e");
   const line = (data.lineId ?? "").trim();
   if (line !== "") {

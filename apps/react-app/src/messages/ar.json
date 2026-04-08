@@ -1043,6 +1043,8 @@
   "productsServices.validation.minQuantityRequired": "الحد الادني للكمية مطلوب",
   "productsServices.validation.maxQuantityRequired": "الحد الاقصي للكمية مطلوب",
   "productsServices.validation.quantityBetween1And9999": "يجب أن تكون الكمية بين 1 و 9999",
+  "productsServices.validation.costBetween0And9999": "يجب أن تكون التكلفة بين 0 و 9999",
+  "productsServices.validation.unitPriceBetween0And9999": "يجب أن يكون سعر الوحدة بين 0 و 9999",
   "productsServices.validation.maxQuantityGreaterThanMin": "يجب أن يكون الحد الاقصي للكمية اكبر من الحد الادني للكمية",
   "productsServices.create": "إنشاء",
   "productsServices.update": "تعديل",

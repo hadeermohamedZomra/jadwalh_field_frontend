@@ -176,7 +176,14 @@ export function AddProductServiceModal({
       : Math.round(num);
   };
 
-  /** Cost / markup % live input: clamp to [0, 9999] per spec (blur still normalizes decimals). */
+  /** Cost / unit price blur: round to 2 decimals only; do not clamp max (validation shows if out of range). */
+  const formatPriceFieldOnBlur = (value: number | string | undefined): number => {
+    let num = Number(value);
+    if (Number.isNaN(num)) return 0;
+    return Math.round(num * 100) / 100;
+  };
+
+  /** Markup % live input: clamp percentage to [0, 9999] per spec (blur still normalizes decimals). */
   const clampSpecRange = (raw: number): number => {
     if (Number.isNaN(raw)) return 0;
     return Math.max(0, Math.min(9999, raw));
@@ -287,20 +294,27 @@ export function AddProductServiceModal({
       closeButtonLabel={formatMessage({ id: "productsServices.close" })}
       buttons={[
         {
-          click: onClose,
+          click: () => {
+            if (savePending) return;
+            onClose();
+          },
           buttonModel: {
             content: formatMessage({ id: "productsServices.cancel" }),
+            disabled: savePending,
           },
         },
         {
-          click: () => handleSubmit(handleSave)(),
+          click: savePending ? () => {} : () => handleSubmit(handleSave)(),
           buttonModel: {
             isPrimary: true,
-            content: formatMessage({
-              id: isEditMode
-                ? "productsServices.update"
-                : "productsServices.create",
-            }),
+            content: savePending
+              ? formatMessage({ id: "loading" })
+              : formatMessage({
+                  id: isEditMode
+                    ? "productsServices.update"
+                    : "productsServices.create",
+                }),
+            disabled: savePending,
           },
         },
       ]}
@@ -497,43 +511,68 @@ export function AddProductServiceModal({
               {costsVisible && (
                 <>
                   {/* Cost */}
-                  <Controller
-                    name="cost"
-                    control={control}
-                    render={({ field }) => (
-                      <SyncfusionInput
-                        id="ps-cost"
-                        type="number"
-                        label={formatMessage({
-                          id: "productsServices.cost",
-                        })}
-                        value={field.value === 0 ? "0.00" : String(field.value)}
-                        change={(e: { value?: string }) => {
-                          const v = (e as { value?: string })?.value;
-                          if (v === "" || v == null) {
-                            field.onChange(0);
-                            return;
+                  <div>
+                    <Controller
+                      name="cost"
+                      control={control}
+                      rules={{
+                        validate: (val) => {
+                          const n = Number(val);
+                          if (Number.isNaN(n)) {
+                            return formatMessage({
+                              id: "productsServices.validation.costBetween0And9999",
+                            });
                           }
-                          field.onChange(clampSpecRange(Number(v)));
-                        }}
-                        htmlAttributes={
-                          {
-                            min: "0",
-                            max: "9999",
-                            step: "0.01",
-                            onBlur: () => {
-                              field.onChange(
-                                formatNumericOnBlur(field.value, {
-                                  min: 0,
-                                  max: 9999,
-                                }),
-                              );
-                            },
-                          } as unknown as Record<string, string>
-                        }
-                      />
-                    )}
-                  />
+                          if (n < 0 || n > 9999) {
+                            return formatMessage({
+                              id: "productsServices.validation.costBetween0And9999",
+                            });
+                          }
+                          return true;
+                        },
+                      }}
+                      render={({ field }) => (
+                        <SyncfusionInput
+                          id="ps-cost"
+                          type="number"
+                          label={formatMessage({
+                            id: "productsServices.cost",
+                          })}
+                          value={
+                            field.value === 0 ? "0.00" : String(field.value)
+                          }
+                          error={!!errors.cost}
+                          change={(e: { value?: string }) => {
+                            const v = (e as { value?: string })?.value;
+                            if (v === "" || v == null) {
+                              field.onChange(0);
+                              return;
+                            }
+                            const parsed = Number(v);
+                            field.onChange(Number.isNaN(parsed) ? 0 : parsed);
+                          }}
+                          htmlAttributes={
+                            {
+                              min: "0",
+                              step: "0.01",
+                              onBlur: () => {
+                                field.onChange(formatPriceFieldOnBlur(field.value));
+                                field.onBlur();
+                                void trigger("cost");
+                              },
+                            } as unknown as Record<string, string>
+                          }
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="cost"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
                   {/* Markup (%) - form stores absolute markup; display as percentage (0–9999) */}
                   <Controller
                     name="markup"
@@ -585,39 +624,68 @@ export function AddProductServiceModal({
                 </>
               )}
               {/* Unit Price */}
-              <Controller
-                name="unit_price"
-                control={control}
-                render={({ field }) => (
-                  <SyncfusionInput
-                    id="ps-unit-price"
-                    type="number"
-                    label={formatMessage({
-                      id: "productsServices.unitPrice",
-                    })}
-                    value={field.value === 0 ? "0.00" : String(field.value)}
-                    change={(e: { value?: string }) => {
-                      const v = (e as { value?: string })?.value;
-                      field.onChange(v === "" || v == null ? 0 : Number(v));
-                    }}
-                    htmlAttributes={
-                      {
-                        min: "0",
-                        max: "9999",
-                        step: "0.01",
-                        onBlur: () => {
-                          field.onChange(
-                            formatNumericOnBlur(field.value, {
-                              min: 0,
-                              max: 9999,
-                            }),
-                          );
-                        },
-                      } as unknown as Record<string, string>
-                    }
-                  />
-                )}
-              />
+              <div>
+                <Controller
+                  name="unit_price"
+                  control={control}
+                  rules={{
+                    validate: (val) => {
+                      const n = Number(val);
+                      if (Number.isNaN(n)) {
+                        return formatMessage({
+                          id: "productsServices.validation.unitPriceBetween0And9999",
+                        });
+                      }
+                      if (n < 0 || n > 9999) {
+                        return formatMessage({
+                          id: "productsServices.validation.unitPriceBetween0And9999",
+                        });
+                      }
+                      return true;
+                    },
+                  }}
+                  render={({ field }) => (
+                    <SyncfusionInput
+                      id="ps-unit-price"
+                      type="number"
+                      label={formatMessage({
+                        id: "productsServices.unitPrice",
+                      })}
+                      value={field.value === 0 ? "0.00" : String(field.value)}
+                      error={!!errors.unit_price}
+                      change={(e: { value?: string }) => {
+                        const v = (e as { value?: string })?.value;
+                        if (v === "" || v == null) {
+                          field.onChange(0);
+                          return;
+                        }
+                        const parsed = Number(v);
+                        field.onChange(Number.isNaN(parsed) ? 0 : parsed);
+                      }}
+                      htmlAttributes={
+                        {
+                          min: "0",
+                          step: "0.01",
+                          onBlur: () => {
+                            field.onChange(
+                              formatPriceFieldOnBlur(field.value),
+                            );
+                            field.onBlur();
+                            void trigger("unit_price");
+                          },
+                        } as unknown as Record<string, string>
+                      }
+                    />
+                  )}
+                />
+                <ErrorMessage
+                  errors={errors}
+                  name="unit_price"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-1" />
+                  )}
+                />
+              </div>
             </div>
           </div>
 

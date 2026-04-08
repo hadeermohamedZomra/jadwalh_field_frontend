@@ -197,9 +197,13 @@ export function AddPropertyModal({
       maxWidth="548px"
       buttons={[
         {
-          click: onClose,
+          click: () => {
+            if (isSubmitting) return;
+            onClose();
+          },
           buttonModel: {
             content: formatMessage({ id: "settings.cancel" }),
+            disabled: isSubmitting,
           },
         },
         {

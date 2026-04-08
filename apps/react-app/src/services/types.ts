@@ -824,7 +824,9 @@ export interface ProductServiceApi {
   unit_price: number;
   is_exempt_from_tax: boolean;
   is_online_booking_enabled: boolean;
-  booking_type: number;
+  booking_type?: number;
+  /** Show/detail often sends this instead of `booking_type`; may be numeric code or slug. */
+  booking_type_key?: number | string;
   service_duration?: number;
   /** Numeric key when backend sends service_duration_key instead of service_duration (e.g. 150 for 2h 30m) */
   service_duration_key?: number;

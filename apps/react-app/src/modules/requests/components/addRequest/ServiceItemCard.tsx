@@ -2,6 +2,7 @@ import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal, HiOutlinePaperClip } from "react-icons/hi2";
 import { DropdownMenu, FieldErrorMessage } from "@jadwalh-field/ui";
 import type { ProductAttachment, ProductServiceItem } from "../types";
+import { hasCompleteRequestLineProductImage } from "../productService/AddServiceProductModal/utils";
 
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
 
@@ -38,10 +39,13 @@ export function ServiceItemCard({
 }: ServiceItemCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
-  const attachmentCount = item.attachments?.length ?? 0;
+  const displayableAttachments = (item.attachments ?? []).filter(
+    hasCompleteRequestLineProductImage,
+  );
+  const attachmentCount = displayableAttachments.length;
   const titleLine = headline?.trim() || item.title?.trim() || "";
   const hasValidation = Boolean(validationMessage?.trim());
-  const primary = item.attachments?.[0];
+  const primary = displayableAttachments[0];
   const primaryAtt =
     primary && typeof primary !== "string" ? primary : undefined;
   const isUploading =
