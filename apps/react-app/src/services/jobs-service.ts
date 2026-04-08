@@ -4,7 +4,12 @@
  * Row shape matches `ServiceRequestApi` for mapping; backend may wrap rows as `jobs` or Laravel `data` + `meta`.
  */
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type { NoteApi, ServiceRequestApi } from "./types";
@@ -256,9 +261,29 @@ export async function updateJob(
   return data;
 }
 
-export async function updateJobStatus(jobId: string, status: number): Promise<unknown> {
-  const { data } = await instance.put<unknown>(`${jobsListUrl()}/${jobId}/status`, { status }, { headers: { Accept: "application/json" } });
+export async function updateJobStatus(
+  jobId: string,
+  status: number,
+): Promise<unknown> {
+  const { data } = await instance.put<unknown>(
+    `${jobsListUrl()}/${jobId}/status`,
+    { status },
+    { headers: { Accept: "application/json" } },
+  );
   return data;
+}
+
+export async function deleteJob(jobId: string): Promise<unknown> {
+  const { data } = await instance.delete<unknown>(`${jobsListUrl()}/${jobId}`, {
+    headers: { Accept: "application/json" },
+  });
+  return data;
+}
+
+export function useDeleteJob() {
+  return useMutation({
+    mutationFn: (jobId: string) => deleteJob(jobId),
+  });
 }
 
 function extractJobNumberDigitsFromPayload(payload: unknown): string | null {
@@ -1052,7 +1077,7 @@ export function useUpdateJobStatus() {
   return useMutation({
     mutationFn: ({ jobId, status }: { jobId: string; status: number }) =>
       updateJobStatus(jobId, status),
-    onSuccess: ( _, { jobId }) => {
+    onSuccess: (_, { jobId }) => {
       queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
     },
   });

@@ -13,7 +13,11 @@ import {
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
-import { useGetJobDetails, useUpdateJobStatus } from "@/services/jobs-service";
+import {
+  useGetJobDetails,
+  useUpdateJobStatus,
+  useDeleteJob,
+} from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 
 import { NotesPanel } from "@/modules/requests/components/note/NotesPanel";
@@ -40,6 +44,9 @@ export function JobDetailPage() {
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const job = jobBundle?.job;
   const { mutate: updateJob } = useUpdateJobStatus();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const { mutate: deleteJob } = useDeleteJob();
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -65,6 +72,15 @@ export function JobDetailPage() {
     updateJobStatus(8);
     setShowArchiveConfirm(false);
   }, [updateJobStatus]);
+
+  const handleDeleteConfirm = useCallback(() => {
+    deleteJob(jobId ?? "", {
+      onSuccess: () => {
+        navigate("/jobs");
+      },
+    });
+    setShowDeleteConfirm(false);
+  }, [deleteJob, jobId]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -161,6 +177,15 @@ export function JobDetailPage() {
                           setShowArchiveConfirm(true);
                           close();
                         }
+                      }}
+                    />
+                    <MenuRow
+                      label={intl.formatMessage({
+                        id: "requests.details.delete",
+                      })}
+                      onClick={() => {
+                        setShowDeleteConfirm(true);
+                        close();
                       }}
                     />
                     {/* <MenuRow
@@ -285,6 +310,21 @@ export function JobDetailPage() {
         })}
         onConfirm={handleArchiveConfirm}
         onClose={() => setShowArchiveConfirm(false)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
+      />
+      <DeleteConfirmationModal
+        isOpen={showDeleteConfirm}
+        title={intl.formatMessage({
+          id: "jobs.details.deleteConfirmTitle",
+        })}
+        message={intl.formatMessage({
+          id: "jobs.details.deleteConfirmMessage",
+        })}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",

@@ -146,11 +146,6 @@ export function JobsListPage() {
   const jobTypeOptions = useMemo(
     () => [
       {
-        value: "",
-        label: intl.formatMessage({ id: "jobs.jobType" }),
-        disabled: true,
-      },
-      {
         value: "1",
         label: intl.formatMessage({ id: "jobs.jobTypeOneOff" }),
       },
