@@ -29,7 +29,7 @@ import {
   DEFAULT_VALUES,
 } from "./constants";
 import {
-  catalogImageToUploadedFile,
+  hasCompleteRequestLineProductImage,
   initialDataHydrationKey,
   resolveDescriptionForSave,
   resolveProductModalApiFieldPath,
@@ -57,7 +57,6 @@ export function useAddServiceProductModal({
   const productFilesRef = useRef<UploadedFile[]>([]);
   const [productFiles, setProductFiles] = useState<UploadedFile[]>([]);
   const hadInitialImage = useRef(false);
-  const catalogAttachmentHydratedRef = useRef(false);
   const modalSessionIdRef = useRef(0);
   const wasModalOpenRef = useRef(false);
   const lastHydrationCompositeKeyRef = useRef<string | null>(null);
@@ -103,6 +102,7 @@ export function useAddServiceProductModal({
         (initialData?.attachments ?? []).map((a) => ({
           url: a.url ?? "",
           name: a.name ?? "",
+          size: a.size ?? "",
         })),
       ),
     ],
@@ -301,7 +301,6 @@ export function useAddServiceProductModal({
     if (!isOpen) {
       wasModalOpenRef.current = false;
       lastHydrationCompositeKeyRef.current = null;
-      catalogAttachmentHydratedRef.current = false;
       lineHydratedCatalogIdRef.current = null;
       lastAppliedCatalogItemIdRef.current = null;
       modalClosingRef.current = false;
@@ -327,7 +326,8 @@ export function useAddServiceProductModal({
       qtyUserTouchedRef.current = false;
       const price = initialData.unitPrice;
       const atts = initialData.attachments ?? [];
-      hadInitialImage.current = atts.length > 0;
+      const displayableAtts = atts.filter(hasCompleteRequestLineProductImage);
+      hadInitialImage.current = displayableAtts.length > 0;
       const hasExplicitCost =
         initialData.unitCost != null && Number.isFinite(initialData.unitCost);
       const hasExplicitMarkup =
@@ -364,8 +364,8 @@ export function useAddServiceProductModal({
       lineHydratedCatalogIdRef.current = pid || null;
       lastAppliedCatalogItemIdRef.current = pid || null;
       setProductFiles(
-        atts.map((a, i) => ({
-          id: `existing-${i}`,
+        displayableAtts.map((a, i) => ({
+          id: a.id?.trim() ? String(a.id) : `existing-${i}`,
           url: a.url,
           name: a.name,
           size:
@@ -432,29 +432,6 @@ export function useAddServiceProductModal({
       setValue("productId", match.id);
     }
   }, [isOpen, editCatalogProductId, editLineTitle, catalogList, setValue]);
-
-  useEffect(() => {
-    if (!isOpen || catalogList.length === 0 || initialData == null) return;
-    if (catalogAttachmentHydratedRef.current) return;
-    const atts = initialData.attachments ?? [];
-    if (atts.length > 0) {
-      catalogAttachmentHydratedRef.current = true;
-      return;
-    }
-    const pid = initialData.productId;
-    const item =
-      pid != null
-        ? catalogList.find((p) => p.id === pid)
-        : editLineTitle
-          ? catalogList.find((p) => p.name === editLineTitle)
-          : undefined;
-    const uploaded = item ? catalogImageToUploadedFile(item) : null;
-    if (uploaded) {
-      setProductFiles([uploaded]);
-      hadInitialImage.current = true;
-    }
-    catalogAttachmentHydratedRef.current = true;
-  }, [isOpen, stableHydrationDataKey, catalogList, editLineTitle]);
 
   useEffect(() => {
     return () => {

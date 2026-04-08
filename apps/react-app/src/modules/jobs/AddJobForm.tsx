@@ -727,8 +727,12 @@ export function AddJobForm() {
       {selectedClientIdNum != null && (
         <AddPropertyModal
           isOpen={isAddPropertyModalOpen}
-          onClose={() => setIsAddPropertyModalOpen(false)}
+          onClose={() => {
+            if (addPropertyMutation.isPending) return;
+            setIsAddPropertyModalOpen(false);
+          }}
           onSave={handleAddPropertySave}
+          isSubmitting={addPropertyMutation.isPending}
         />
       )}
 

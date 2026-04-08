@@ -102,8 +102,14 @@ function bookServiceAsToApi(value: BookingType): number {
   return value === "assessment" ? 2 : 1;
 }
 
-/** API may send booking_type as number or string. Coerce so 2 → "assessment", else "job". */
-function apiToBookServiceAs(value: number | string): BookingType {
+/** API may send booking type as number, numeric string, or slug (`job` / `assessment`). */
+function apiToBookServiceAs(value: number | string | undefined | null): BookingType {
+  if (value == null || value === "") return "job";
+  if (typeof value === "string") {
+    const s = value.toLowerCase().trim();
+    if (s === "assessment") return "assessment";
+    if (s === "job") return "job";
+  }
   const n = Number(value);
   return n === 2 ? "assessment" : "job";
 }
@@ -243,7 +249,9 @@ export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServ
     unit_price,
     is_exempt_from_tax: Boolean(api.is_exempt_from_tax),
     is_online_booking_enabled: Boolean(api.is_online_booking_enabled),
-    booking_type: apiToBookServiceAs(api.booking_type),
+    booking_type: apiToBookServiceAs(
+      api.booking_type_key ?? api.booking_type,
+    ),
     service_duration: minutesToDurationValue(api.service_duration_key ?? api.service_duration ?? 60),
     allow_quantity_selection: Boolean(api.allow_quantity_selection),
     min_quantity: Math.max(1, Math.round(Number(api.min_quantity) || 1)),
