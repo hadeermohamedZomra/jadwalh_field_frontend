@@ -47,7 +47,7 @@ function LayoutInner() {
         }
       `}</style>
       <div
-        className="min-h-screen flex flex-col w-full"
+        className="flex h-screen max-h-screen min-h-0 w-full flex-col overflow-hidden"
         dir={isRTL ? "rtl" : "ltr"}
       >
         <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
@@ -86,7 +86,7 @@ function LayoutInner() {
             }`}
           >
             <main
-              className={`flex min-h-0 flex-1 flex-col items-stretch p-6 bg-[#EEEEEE] h-[calc(100vh-4rem)] thin-scrollbar ${
+              className={`flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#EEEEEE] p-6 thin-scrollbar h-[calc(100vh-4rem)] ${
                 !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"
               }`}
             >

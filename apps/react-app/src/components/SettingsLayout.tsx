@@ -21,11 +21,11 @@ function SettingsLayout() {
 
   return (
     <div
-      className="flex min-h-screen w-full flex-col"
+      className="flex h-screen max-h-screen min-h-0 w-full flex-col overflow-hidden"
       dir={isRTL ? "rtl" : "ltr"}
     >
       <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
-      <div className="relative flex min-h-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {isSidebarOpen && (
           <button
             type="button"
@@ -37,7 +37,9 @@ function SettingsLayout() {
         <div className="lg:hidden">
           <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
         </div>
-        <Outlet />
+        <div className="flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden">
+          <Outlet />
+        </div>
       </div>
     </div>
   );

@@ -342,7 +342,7 @@ export function AddMemberForm() {
   if (isEditMode && isMemberLoading) {
     return (
       <div
-        className={`min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} flex items-center justify-center`}
+        className={`flex h-full min-h-0 flex-1 items-center justify-center bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"}`}
       >
         <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#111827] border-t-transparent" />
       </div>
@@ -390,9 +390,9 @@ export function AddMemberForm() {
         </p>
       </Modal>
       <div
-        className={`add-member-form min-h-screen bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+        className={`add-member-form flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
       >
-        <div className="w-full flex flex-col items-center">
+        <div className="flex w-full min-h-0 flex-1 flex-col items-center">
           <FormHeader
             isEditMode={isEditMode}
             isOwner={isOwner}

@@ -232,11 +232,10 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-hidden bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="w-full flex flex-col align-center justify-center">
-        {/* Left Sidebar Navigation */}
-        <div className="w-full flex items-center justify-center py-[15px] mb-3 border-b border-[#E5E7EB]">
+      <div className="flex min-h-0 w-full min-w-0 flex-1 basis-0 flex-col overflow-hidden">
+        <div className="mb-3 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] py-[15px]">
           <div
             className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
           >
@@ -268,15 +267,18 @@ export default function SettingsPage() {
             ) : null}
           </div>
         </div>
-        {/* Main Content Area */}
-        <main className="flex-1">
+
+        {/* One scroll region (reliable height); sidebar stays visible via sticky on desktop */}
+        <main className="min-h-0 w-full min-w-0 flex-1 basis-0 overflow-y-auto overscroll-y-contain">
           <div
-            className={`flex justify-center gap-4 ${isMobile ? "flex-col items-center" : "flex-row"}`}
+            className={`mx-auto flex w-full max-w-[950px] gap-4 pb-8 ${isMobile ? "flex-col items-center" : "flex-row items-start"}`}
           >
             {!isMobile ? (
-              <SettingsSidebar />
+              <div className="sticky top-0 z-[1] max-h-[calc(100dvh-5.5rem)] shrink-0 overflow-y-auto">
+                <SettingsSidebar />
+              </div>
             ) : (
-              <div className="w-full flex justify-center shrink-0 mb-3">
+              <div className="mb-3 flex w-full shrink-0 justify-center">
                 <SyncfusionSelect
                   change={(e: any) => navigate(`/settings/${e.value}`)}
                   dataSource={(getNavigationCategories() ?? [])
@@ -293,7 +295,9 @@ export default function SettingsPage() {
                 />
               </div>
             )}
-            <div className={`${isMobile ? "w-full" : ""} p-0.5 pt-0 overflow-y-auto thin-scrollbar max-h-[calc(100vh-150px)]`}>
+            <div
+              className={`min-w-0 flex-1 p-0.5 pt-0 ${isMobile ? "w-full" : ""}`}
+            >
               {renderActiveTab()}
             </div>
           </div>
