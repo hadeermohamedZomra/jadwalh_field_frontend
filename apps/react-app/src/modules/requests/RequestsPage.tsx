@@ -209,7 +209,7 @@ export function RequestsPage() {
       {
         labelKey: "requests.overviewUnscheduled",
         count: s?.unscheduled ?? 0,
-        dotColor: "#9ca3af",
+        dotColor: "#6B7280",
         onClick: () =>
           updateFilter("status", [
             String(ServiceRequestStatusEnum.Unscheduled),
