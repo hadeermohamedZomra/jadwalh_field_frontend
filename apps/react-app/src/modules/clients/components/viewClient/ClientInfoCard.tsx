@@ -83,7 +83,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
   };
 
   return (
-    <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]/29">
+    <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
       <div className="flex items-center gap-2  px-6 py-3 rounded-t-lg">
         <div
           className="cursor-pointer w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"

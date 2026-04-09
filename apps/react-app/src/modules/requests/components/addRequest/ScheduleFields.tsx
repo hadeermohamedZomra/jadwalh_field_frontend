@@ -16,6 +16,10 @@ import type {
   UseFormTrigger,
 } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
+import {
+  isSameScheduleDate,
+  parseTimeToMinutes,
+} from "@/utils/date";
 
 /** Fixed width per design for schedule date/time inputs */
 const SCHEDULE_FIELD_W = "w-[240px] max-w-full";
@@ -281,13 +285,20 @@ export function ScheduleFields({
                   const all = getValues();
                   const startD = all.start_date?.trim() ?? "";
                   const endD = all.end_date?.trim() ?? "";
-                  const startT = all.start_time?.trim() ?? "";
+                  const startT =
+                    all.start_time == null
+                      ? ""
+                      : String(all.start_time).trim();
+                  const startM = parseTimeToMinutes(startT);
+                  const endM = parseTimeToMinutes(v);
                   if (
                     startD &&
                     endD &&
-                    startD === endD &&
+                    isSameScheduleDate(startD, endD) &&
                     startT &&
-                    startT >= v
+                    startM != null &&
+                    endM != null &&
+                    endM <= startM
                   ) {
                     return formatMessage({
                       id: "addRequest.validation.endTimeMustBeAfterStartTime",

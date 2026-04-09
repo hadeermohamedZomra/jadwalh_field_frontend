@@ -36,7 +36,8 @@ type RequestClientCardModel = {
   clientName?: string;
   clientImageUrl?: string;
   location?: string;
-  clientId?: number;
+  /** Matches `Request.clientId` (string id from API / list mapping). */
+  clientId?: string | number;
 };
 
 interface RequestClientCardProps {

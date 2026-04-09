@@ -71,7 +71,10 @@ import {
 } from "./addRequest";
 import { useGetProductServices } from "@/services/product-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
-import { apiDateStringToIsoDate } from "@/utils/date";
+import {
+  apiDateStringToIsoDate,
+  parseTimeToMinutes,
+} from "@/utils/date";
 
 export type { AddRequestFormData };
 
@@ -1211,15 +1214,19 @@ export function AddRequestForm() {
     if (!data.schedule_later && !data.schedule_anytime) {
       const startDate = data.start_date?.trim() ?? "";
       const endDate = data.end_date?.trim() ?? "";
-      const startTime = data.start_time?.trim() ?? "";
-      const endTime = data.end_time?.trim() ?? "";
+      const startTime =
+        data.start_time == null ? "" : String(data.start_time).trim();
+      const endTime = data.end_time == null ? "" : String(data.end_time).trim();
+      const startM = parseTimeToMinutes(startTime);
+      const endM = parseTimeToMinutes(endTime);
       if (
         startDate &&
         endDate &&
-        startDate === endDate &&
         startTime &&
         endTime &&
-        startTime >= endTime
+        startM != null &&
+        endM != null &&
+        endM <= startM
       ) {
         const msg = formatMessage({
           id: "addRequest.validation.endTimeMustBeAfterStartTime",

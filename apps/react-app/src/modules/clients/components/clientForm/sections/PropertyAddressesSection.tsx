@@ -24,7 +24,7 @@ export function PropertyAddressesSection({
   const { formatMessage } = useIntl()
 
   return (
-    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
+    <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]">
       <ClientFormSectionHeader
         title={formatMessage({ id: 'addClient.propertyAddresses' })}
         description={formatMessage({

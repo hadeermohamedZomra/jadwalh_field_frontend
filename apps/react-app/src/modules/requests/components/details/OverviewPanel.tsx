@@ -4,7 +4,10 @@ import { useIntl } from "react-intl";
 import { StatusBadge } from "@jadwalh-field/ui";
 import type { RequestDetail } from "../../types";
 import { ImageLightbox } from "../note/ImageLightbox";
-import { AttachmentTypeBadge, isAttachmentImage } from "@/components/shared/AttachmentTypeBadge";
+import {
+  AttachmentTypeBadge,
+  isAttachmentImage,
+} from "@/components/shared/AttachmentTypeBadge";
 
 interface OverviewPanelProps {
   request: RequestDetail;
@@ -13,8 +16,9 @@ interface OverviewPanelProps {
 export function OverviewPanel({ request }: OverviewPanelProps) {
   const intl = useIntl();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const overviewAttachments =
-    request.attachments?.length ? request.attachments : request.images ?? [];
+  const overviewAttachments = request.attachments?.length
+    ? request.attachments
+    : (request.images ?? []);
   const imageAttachments = useMemo(
     () => overviewAttachments.filter((f) => isAttachmentImage(f.name, f.url)),
     [overviewAttachments],
@@ -31,21 +35,29 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
 
       <div className="px-4 pt-3 pb-4 flex flex-col">
         <div className="flex flex-col gap-2">
-          <OverviewRow label={intl.formatMessage({ id: "requests.details.status" })}>
+          <OverviewRow
+            label={intl.formatMessage({ id: "requests.details.status" })}
+          >
             <StatusBadge status={request.status} label={request.statusLabel} />
           </OverviewRow>
 
-          <OverviewRow label={intl.formatMessage({ id: "requests.details.requestId" })}>
-            <span className="text-sm text-foreground">{request.requestNumber}</span>
+          <OverviewRow
+            label={intl.formatMessage({ id: "requests.details.requestId" })}
+          >
+            <span className="text-sm text-foreground">
+              {request.requestNumber}
+            </span>
           </OverviewRow>
 
-          <OverviewRow label={intl.formatMessage({ id: "requests.details.requestDate" })}>
+          <OverviewRow
+            label={intl.formatMessage({ id: "requests.details.requestDate" })}
+          >
             <span className="text-sm text-foreground">{request.date}</span>
           </OverviewRow>
         </div>
 
         <div
-          className="border-t-[0.5px] border-[#3C3C434A]/29 -mx-4 mt-3"
+          className="border-t-[0.5px] border-[#3C3C434A] -mx-4 mt-3"
           role="presentation"
         />
 
@@ -53,11 +65,13 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
           <p className="text-xs font-medium text-[#6B7280] mb-2">
             {intl.formatMessage({ id: "requests.details.requestDescription" })}
           </p>
-          <p className="text-sm text-foreground leading-relaxed">{request.description}</p>
+          <p className="text-sm text-foreground leading-relaxed">
+            {request.description}
+          </p>
         </div>
 
         <div
-          className="border-t-[0.5px] border-[#3C3C434A]/29 -mx-4 mt-3"
+          className="border-t-[0.5px] border-[#3C3C434A] -mx-4 mt-3"
           role="presentation"
         />
 
@@ -73,7 +87,9 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
                     .filter(Boolean)
                     .join(" · ");
                   if (isAttachmentImage(file.name, file.url)) {
-                    const idx = imageAttachments.findIndex((x) => x.id === file.id);
+                    const idx = imageAttachments.findIndex(
+                      (x) => x.id === file.id,
+                    );
                     return (
                       <button
                         key={file.id}
@@ -127,16 +143,26 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
   );
 }
 
-function OverviewRow({ label, children }: { label: string; children: ReactNode }) {
+function OverviewRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-xs font-medium text-[#6B7280] shrink-0">{label}</span>
+      <span className="text-xs font-medium text-[#6B7280] shrink-0">
+        {label}
+      </span>
       <div className="flex-1 flex justify-end min-w-0">{children}</div>
     </div>
   );
 }
 
-function formatAttachmentSize(size: string | number | undefined): string | null {
+function formatAttachmentSize(
+  size: string | number | undefined,
+): string | null {
   if (size == null || size === "") return null;
   if (typeof size === "string") return size.trim() || null;
   if (typeof size === "number" && Number.isFinite(size) && size >= 0) {

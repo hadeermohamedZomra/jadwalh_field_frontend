@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -41,7 +47,9 @@ export function RequestDetailsPage() {
   );
   const hasDestroy = useHasPermission("clients.service_requests.destroy");
   const hasHeaderActions = hasUpdate || hasUpdateStatus || hasDestroy;
-  const hasConvertToJob = useHasPermission("clients.service_requests.convert_to_job");
+  const hasConvertToJob = useHasPermission(
+    "clients.service_requests.convert_to_job",
+  );
   const {
     data: request,
     isLoading,
@@ -52,6 +60,24 @@ export function RequestDetailsPage() {
   const { mutate: deleteRequest } = useDeleteServiceRequest();
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  /** Reserves vertical space for fixed `RequestDetailsFormHeader` (same pattern as request form). */
+  const requestDetailsFormHeaderRef = useRef<HTMLDivElement>(null);
+  const [
+    requestDetailsFormHeaderSpacerPx,
+    setRequestDetailsFormHeaderSpacerPx,
+  ] = useState(64);
+  useLayoutEffect(() => {
+    const el = requestDetailsFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      const h = el.getBoundingClientRect().height;
+      setRequestDetailsFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile, isLoading, request]);
 
   const handleChangeStatus = useCallback(
     (status?: number) => {
@@ -136,7 +162,10 @@ export function RequestDetailsPage() {
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
-        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+        <div
+          ref={requestDetailsFormHeaderRef}
+          className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#f5f5f5] mb-[15px]"
+        >
           <div
             className={`flex flex-col md:flex-row  items-start md:items-center gap-4 md:gap-0 justify-between py-[15px] ${containerWidth} mx-auto`}
           >
@@ -229,11 +258,18 @@ export function RequestDetailsPage() {
                         )}
                         {hasConvertToJob && (
                           <button
-                            type="button" disabled={request.statusKey !== 1}
-                            onClick={() => navigate(`/requests/${requestId}/edit?convert=job`)}
+                            type="button"
+                            disabled={request.statusKey !== 1}
+                            onClick={() =>
+                              navigate(
+                                `/requests/${requestId}/edit?convert=job`,
+                              )
+                            }
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            {intl.formatMessage({ id: "requests.details.convertToJob" })}
+                            {intl.formatMessage({
+                              id: "requests.details.convertToJob",
+                            })}
                           </button>
                         )}
                       </>
@@ -244,6 +280,12 @@ export function RequestDetailsPage() {
             )}
           </div>
         </div>
+
+        <div
+          className="mb-7 shrink-0"
+          style={{ height: requestDetailsFormHeaderSpacerPx }}
+          aria-hidden
+        />
 
         {/* Two-column layout */}
         <div

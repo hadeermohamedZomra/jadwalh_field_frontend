@@ -415,9 +415,9 @@ export function AddMemberForm() {
           <div className="flex flex-col gap-5 pb-10">
             {/* Primary Contact + Address + Working Hours */}
             <div
-              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
             >
-              <div className="flex flex-col gap-2 px-6 py-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29">
+              <div className="flex flex-col gap-2 px-6 py-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
                 <h2 className="text-lg text-[#111827]">
                   {formatMessage({
                     id: "addMember.primaryContact",
@@ -628,9 +628,9 @@ export function AddMemberForm() {
 
             {/* Permissions */}
             <div
-              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
             >
-              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A] h-[60px]">
                 <h2 className="text-lg text-foreground">
                   {formatMessage({
                     id: "addMember.permissions",
@@ -653,9 +653,9 @@ export function AddMemberForm() {
             {/* Communications */}
             {!isOwner && (
               <div
-                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29`}
+                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
               >
-                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]/29 h-[60px]">
+                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A] h-[60px]">
                   <h2 className="text-lg text-foreground">
                     {formatMessage({
                       id: "addMember.communications",

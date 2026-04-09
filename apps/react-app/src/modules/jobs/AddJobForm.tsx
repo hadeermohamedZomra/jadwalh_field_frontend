@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -86,6 +86,21 @@ export function AddJobForm() {
   const location = useLocation();
   const { jobId } = useParams<{ jobId?: string }>();
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
+  const [addJobFormHeaderSpacerPx, setAddJobFormHeaderSpacerPx] = useState(64);
+  const addJobFormHeaderRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = addJobFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      // Prefer layout box height (content can wrap; never use a fixed h-[…] on the bar).
+      const h = el.getBoundingClientRect().height;
+      setAddJobFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
@@ -284,10 +299,7 @@ export function AddJobForm() {
     };
   }, []);
 
-  const handleNoteSave = (
-    data: NoteFormData,
-    noteId?: string,
-  ) => {
+  const handleNoteSave = (data: NoteFormData, noteId?: string) => {
     const imageUrls: NonNullable<RequestNote["attachments"]> = [
       ...data.existingImages.map((img) => ({
         id: img.id,
@@ -652,10 +664,13 @@ export function AddJobForm() {
           saveSubmitLabelId="jobs.form.saveJob"
         />
 
-        <form
-          className="flex flex-col gap-5 overflow-y-auto thin-scrollbar max-h-[calc(100vh-180px)]"
-          onSubmit={handleSubmit(onSubmit)}
-        >
+        <div
+          className="mb-7 shrink-0"
+          style={{ height: addJobFormHeaderSpacerPx / 2 }}
+          aria-hidden
+        />
+
+        <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
           <JobDetailsSection
             containerWidth={containerWidth}
             control={control}

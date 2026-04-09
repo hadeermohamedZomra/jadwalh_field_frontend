@@ -204,5 +204,35 @@ export function apiDateStringToIsoDate(
   return d.format('YYYY-MM-DD')
 }
 
+/**
+ * Parse 24h time "H:mm" or "HH:mm" to minutes since midnight.
+ * String comparison is unsafe (e.g. "09:00" < "8:30" lexicographically).
+ */
+export function parseTimeToMinutes(
+  raw: string | null | undefined,
+): number | null {
+  if (raw == null) return null
+  const s = String(raw).trim()
+  if (!s) return null
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s)
+  if (!m) return null
+  const h = Number(m[1])
+  const min = Number(m[2])
+  if (!Number.isFinite(h) || !Number.isFinite(min)) return null
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null
+  return h * 60 + min
+}
+
+/** Same calendar day for schedule strings (YYYY-MM-DD or parseable dates). */
+export function isSameScheduleDate(a: string, b: string): boolean {
+  const ta = String(a ?? '').trim()
+  const tb = String(b ?? '').trim()
+  if (!ta || !tb) return false
+  const da = dayjs(ta)
+  const db = dayjs(tb)
+  if (!da.isValid() || !db.isValid()) return false
+  return da.isSame(db, 'day')
+}
+
 // Export dayjs for advanced usage
 export { dayjs, type Dayjs }

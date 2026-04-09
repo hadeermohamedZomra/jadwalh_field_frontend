@@ -1,5 +1,8 @@
 import { type ReactNode } from "react";
-import { HiOutlineDocumentPlus, HiOutlineEllipsisHorizontal } from "react-icons/hi2";
+import {
+  HiOutlineDocumentPlus,
+  HiOutlineEllipsisHorizontal,
+} from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
 import { AttachmentTypeBadge, isAttachmentImage } from "./AttachmentTypeBadge";
 
@@ -59,12 +62,15 @@ export function NoteList({
     (editLabel != null || deleteLabel != null);
   const emptyLabel = addButtonLabelEmpty ?? addButtonLabel;
   const EmptyIcon = emptyIcon ?? (
-    <HiOutlineDocumentPlus className="w-6 h-6 text-[var(--color-text-muted)]" aria-hidden />
+    <HiOutlineDocumentPlus
+      className="w-6 h-6 text-[var(--color-text-muted)]"
+      aria-hidden
+    />
   );
 
   return (
     <div
-      className={`bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29 ${containerClassName}`.trim()}
+      className={`bg-white rounded-lg border-[0.5px] border-[#3C3C434A] ${containerClassName}`.trim()}
     >
       <div className="flex items-center px-4 md:px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
@@ -107,9 +113,13 @@ export function NoteList({
                   {note.images != null && note.images.length > 0 && (
                     <div className="flex gap-2 mt-3 flex-wrap">
                       {note.images.map((img) => {
-                        const fileName = img.name?.trim() || img.url.split("/").pop()?.split("?")[0] || "file";
+                        const fileName =
+                          img.name?.trim() ||
+                          img.url.split("/").pop()?.split("?")[0] ||
+                          "file";
                         const showImage =
-                          (img.url.startsWith("blob:") || img.url.startsWith("http")) &&
+                          (img.url.startsWith("blob:") ||
+                            img.url.startsWith("http")) &&
                           isAttachmentImage(fileName, img.url);
                         if (showImage) {
                           return (

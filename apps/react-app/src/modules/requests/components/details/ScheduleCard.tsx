@@ -130,7 +130,6 @@ function AssessmentBlock({
     navigate(`/requests/${requestId}/edit?convert=quote`);
   };
 
-
   return (
     <>
       <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A] py-4">
@@ -180,8 +179,13 @@ function AssessmentBlock({
               {intl.formatMessage({ id: "requests.details.schedule.schedule" })}
             </p>
             <p className="text-sm font-medium text-foreground">
-              {assessment.scheduledAt && assessment.scheduledAt !== null ? assessment.scheduledAt : assessment.startDate ? `${assessment.startDate}` : intl.formatMessage({ id: "requests.details.schedule.notScheduled" })}
-           
+              {assessment.scheduledAt && assessment.scheduledAt !== null
+                ? assessment.scheduledAt
+                : assessment.startDate
+                  ? `${assessment.startDate}`
+                  : intl.formatMessage({
+                      id: "requests.details.schedule.notScheduled",
+                    })}
             </p>
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input

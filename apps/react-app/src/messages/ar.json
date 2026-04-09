@@ -802,7 +802,7 @@
   "client.details.notes.quotes": "العروض",
   "client.details.notes.jobs": "المهام",
   "client.details.notes.invoices": "الفواتير",
-  "client.details.noNotes": ".اترك ملاحظة داخلية لنفسك أو لأحد أعضاء الفريق",
+  "client.details.noNotes": "اترك ملاحظة داخلية لنفسك أو لأحد أعضاء الفريق.",
   "client.details.tabs.schedule": "الجدول",
   "client.details.tabs.requests": "الطلبات",
   "client.details.tabs.quotes": "العروض",
@@ -1075,5 +1075,5 @@
   "jobs.details.deleteConfirmMessage": "هل أنت متأكد من حذف هذا أمر العمل؟",
   "clients.noTags": "لا توجد علامات",
   "addMember.permissionsDescOwner": "هذا الحساب لديه جميع الصلاحيات.",
-  "noItems": "لا توجد بيانات"
+  "noItems": "لا توجد بي"
 }

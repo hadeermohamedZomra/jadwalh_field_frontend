@@ -1,14 +1,19 @@
-import type { ReactNode } from 'react'
-import { HiPlus } from 'react-icons/hi2'
+import type { ReactNode } from "react";
+import { HiPlus } from "react-icons/hi2";
 
 export interface SidePanelProps {
-  title: string
-  addLabel?: string
-  onAdd?: () => void
-  children: ReactNode
+  title: string;
+  addLabel?: string;
+  onAdd?: () => void;
+  children: ReactNode;
 }
 
-export function SidePanel({ title, addLabel, onAdd, children }: SidePanelProps) {
+export function SidePanel({
+  title,
+  addLabel,
+  onAdd,
+  children,
+}: SidePanelProps) {
   return (
     <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]">
       <div className="flex items-center justify-between px-4 py-2 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A] min-h-[48px]">
@@ -17,7 +22,7 @@ export function SidePanel({ title, addLabel, onAdd, children }: SidePanelProps) 
           <button
             type="button"
             onClick={onAdd}
-            className="box-border flex h-[34px] w-[80px] min-h-[34px] min-w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-gray-100"
+            className="box-border flex h-[34px] w-[80px] min-h-[34px] min-w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-gray-100"
           >
             <HiPlus className="h-[16px] w-[16px] shrink-0" aria-hidden />
             {addLabel}
@@ -26,5 +31,5 @@ export function SidePanel({ title, addLabel, onAdd, children }: SidePanelProps) 
       </div>
       <div className="flex flex-col gap-2 p-3">{children}</div>
     </div>
-  )
+  );
 }

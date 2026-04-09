@@ -215,7 +215,7 @@ export function PropertyDetailsPage() {
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
-        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+        <div className="w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]">
           <div
             className={`flex min-w-0 flex-col gap-3 py-[15px] md:flex-row md:items-center md:justify-between md:gap-2 ${containerWidth} mx-auto`}
           >

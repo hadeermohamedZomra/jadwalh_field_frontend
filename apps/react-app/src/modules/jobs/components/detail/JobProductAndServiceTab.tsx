@@ -77,14 +77,8 @@ function appendProductLinePricingToFormData(
       ? Number(data.markupPercent)
       : Number.NaN;
   formData.append("unit_price", unitPriceStr);
-  formData.append(
-    "unit_cost",
-    Number.isFinite(uc) ? String(uc) : "0",
-  );
-  formData.append(
-    "markup",
-    Number.isFinite(mk) ? String(mk) : "0",
-  );
+  formData.append("unit_cost", Number.isFinite(uc) ? String(uc) : "0");
+  formData.append("markup", Number.isFinite(mk) ? String(mk) : "0");
 }
 
 function ProductLineCard({
@@ -105,20 +99,20 @@ function ProductLineCard({
   const totalStr = moneyWithCurrency(intl, totalAmount, currency);
 
   return (
-    <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
+    <div className="rounded-sm border border-[#E5E7EB] bg-white p-3 shadow-sm flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <div className="min-w-0 flex-1 pt-0.5">
-            <p className="text-[13px] font-semibold leading-snug text-gray-900">
+            <p className="text-[13px] font-semibold leading-snug text-gray-900 flex items-start justify-start gap-0.5">
               <span>{line.name}</span>
-              <span className="ms-1 font-normal text-[12px] text-[#9CA3AF]">
+              <span className="ms-1 font-normal text-[12px] text-[#374151]">
                 x{line.quantity}
               </span>
             </p>
           </div>
         </div>
         <div className="flex shrink-0 items-start gap-2">
-          <span className="text-[13px] font-bold tabular-nums text-gray-900">
+          <span className="text-[12px] font-medium tabular-nums text-[#374151]">
             {totalStr}
           </span>
           <DropdownMenu
@@ -164,51 +158,20 @@ function ProductLineCard({
         </div>
       </div>
 
-      <div>
-        <p className="text-[12px] leading-snug text-[#6B7280]">
-          <span className="font-medium text-gray-700">
+      <div className="flex flex-col gap-2">
+        <p className="text-[12px] leading-snug text-[#374151]">
+          <span className="font-normal text-xs text-gray-700">
             {intl.formatMessage({ id: "jobs.detail.productLineCost" })}
           </span>{" "}
-          <span className="tabular-nums">{costStr}</span>
+          <span className="tabular-nums  font-medium text-xs">{costStr}</span>
         </p>
-        <p className="text-[12px] leading-snug text-[#6B7280]">
-          <span className="font-medium text-gray-700">
+        <p className="text-[12px] leading-snug text-[#374151]">
+          <span className="font-normal text-xs text-gray-700">
             {intl.formatMessage({ id: "jobs.detail.productLinePrice" })}
           </span>{" "}
-          <span className="tabular-nums">{priceStr}</span>
+          <span className="tabular-nums font-medium text-xs">{priceStr}</span>
         </p>
       </div>
-
-      {line.attachments.length > 0 ? (
-        <div className="mt-3 flex flex-col gap-1.5 border-t border-[#F3F4F6] pt-3">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[#9CA3AF]">
-            {intl.formatMessage({ id: "jobs.detail.productLineAttachments" })}
-          </p>
-          <ul className="flex flex-col gap-1.5">
-            {line.attachments.map((att) => (
-              <li key={att.id}>
-                <a
-                  href={att.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-1.5 text-[12px] font-medium text-[#5B4CF5] hover:underline"
-                >
-                  <HiOutlinePaperClip
-                    className="h-3.5 w-3.5 shrink-0"
-                    aria-hidden
-                  />
-                  <span className="min-w-0 truncate">{att.name}</span>
-                  {att.size ? (
-                    <span className="shrink-0 text-[11px] text-[#9CA3AF]">
-                      ({att.size})
-                    </span>
-                  ) : null}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </div>
   );
 }

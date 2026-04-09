@@ -568,14 +568,14 @@ export function ClientForm() {
             />
             <div
               className="mb-7 shrink-0"
-              style={{ height: clientFormHeaderSpacerPx/2 }}
+              style={{ height: clientFormHeaderSpacerPx / 2 }}
               aria-hidden
             />
 
             <div className="flex w-full max-w-full flex-col items-center">
               <div className="flex flex-col gap-5">
                 <div
-                  className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A]/29 bg-white`}
+                  className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
                 >
                   <PrimaryContactSection>
                     <CommunicationSection

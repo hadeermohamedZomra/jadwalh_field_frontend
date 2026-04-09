@@ -65,7 +65,8 @@ export function ClientDetailsPage() {
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
   /** Reserves vertical space for fixed `ClientDetailsFormHeader` (same pattern as client form). */
   const clientDetailsFormHeaderRef = useRef<HTMLDivElement>(null);
-  const [clientDetailsFormHeaderSpacerPx, setClientDetailsFormHeaderSpacerPx] = useState(64);
+  const [clientDetailsFormHeaderSpacerPx, setClientDetailsFormHeaderSpacerPx] =
+    useState(64);
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
 
@@ -80,7 +81,7 @@ export function ClientDetailsPage() {
     const ro = new ResizeObserver(() => sync());
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isMobile]);
+  }, [isMobile, isLoading, clientData]);
 
   /** Use profile query permissions, not Redux — on a fresh tab Redux may be empty until Header syncs. */
   const canViewClientFromProfile =
@@ -192,7 +193,10 @@ export function ClientDetailsPage() {
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
-        <div className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10  w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+        <div
+          ref={clientDetailsFormHeaderRef}
+          className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px]  w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]"
+        >
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >
@@ -284,7 +288,7 @@ export function ClientDetailsPage() {
 
         <div
           className="mb-7 shrink-0"
-          style={{ height: clientDetailsFormHeaderSpacerPx + 0.5 / 2 }}
+          style={{ height: clientDetailsFormHeaderSpacerPx - 5 }}
           aria-hidden
         />
 
