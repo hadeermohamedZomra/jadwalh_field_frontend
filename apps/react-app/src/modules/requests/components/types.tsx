@@ -120,6 +120,8 @@ export interface RequestNoteImage {
     unitPrice: number;
     unitCost?: number | string;
     markupPercent?: number | string;
+    /** Line total (qty × unit price); editable and kept in sync with cost/markup/qty. */
+    lineTotal: number;
     /** Server-only: maps API `attachments` / `attachments.N` on the product line. */
     attachments: string;
   }

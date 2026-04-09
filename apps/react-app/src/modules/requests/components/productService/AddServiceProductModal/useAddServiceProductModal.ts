@@ -35,6 +35,16 @@ import {
   resolveProductModalApiFieldPath,
   unitCostFromPriceAndMarkup,
 } from "./utils";
+import {
+  formatBoundedNumericError,
+  formatLineItemQtyError,
+  formatLineTotalQtyZeroError,
+  validateLineTotalWithQty,
+  validateMarkupPercent,
+  validateQty,
+  validateUnitCostField,
+  validateUnitPrice,
+} from "./lineItemBoundedNumericValidation";
 
 export function useAddServiceProductModal({
   isOpen,
@@ -64,6 +74,8 @@ export function useAddServiceProductModal({
   const modalClosingRef = useRef(false);
   const selectedNameValueRef = useRef("");
   const lastAppliedCatalogItemIdRef = useRef<string | null>(null);
+  /** When true, skip overwriting `lineTotal` in the cost/markup sync effect (user edited total). */
+  const syncingPricingFromLineTotalRef = useRef(false);
 
   const {
     data: catalogList = [],
@@ -225,10 +237,7 @@ export function useAddServiceProductModal({
       });
       const price = coalesceUnitPriceFromApi(item.unit_price);
       setValue("unitPrice", price);
-      const defaultQty = item.allow_quantity_selection
-        ? Math.max(1, Math.round(Number(item.min_quantity) || 1))
-        : 1;
-      setValue("qty", defaultQty);
+      setValue("qty", 0);
 
       const apiCost = Number(item.cost);
       const apiMarkup = Number(item.markup);
@@ -245,10 +254,10 @@ export function useAddServiceProductModal({
           unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT),
         );
       } else {
-        setValue("unitCost", undefined);
-        setValue("markupPercent", undefined);
+        setValue("unitCost", 0);
+        setValue("markupPercent", DEFAULT_MARKUP_PERCENT);
       }
-      clearErrors(["qty", "unitPrice"]);
+      clearErrors(["qty", "unitPrice", "unitCost", "markupPercent", "lineTotal"]);
       lastAppliedCatalogItemIdRef.current = idStr;
     },
     [setValue, clearErrors, getValues],
@@ -273,25 +282,70 @@ export function useAddServiceProductModal({
   const unitPrice = watch("unitPrice") ?? 0;
   const unitCost = watch("unitCost");
   const markupPercent = watch("markupPercent");
-  const total = Number(qty) * Number(unitPrice);
+  const applyLineTotalEdit = useCallback(
+    (totalValue: number) => {
+      syncingPricingFromLineTotalRef.current = true;
+      const q = Number(getValues("qty")) || 0;
+      const markupRaw = getValues("markupPercent");
+      const markupNum =
+        markupRaw != null && markupRaw !== "" ? Number(markupRaw) : Number.NaN;
+      const markup = Number.isFinite(markupNum) ? markupNum : DEFAULT_MARKUP_PERCENT;
+      const t = Math.round(totalValue * 100) / 100;
+      const newUnitPrice =
+        q > 0 ? Math.round((t / q) * 100) / 100 : 0;
+      const denom = 1 + markup / 100;
+      const newUnitCost =
+        denom !== 0 ? Math.round((newUnitPrice / denom) * 100) / 100 : 0;
+      setValue("unitPrice", newUnitPrice, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      setValue("unitCost", newUnitCost, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      setValue("lineTotal", t, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      clearErrors(["lineTotal", "unitPrice", "unitCost"]);
+      void trigger(["lineTotal", "unitPrice", "unitCost", "qty"]);
+      window.setTimeout(() => {
+        syncingPricingFromLineTotalRef.current = false;
+      }, 0);
+    },
+    [getValues, setValue, clearErrors, trigger],
+  );
 
   useEffect(() => {
-    const cost = unitCost != null && unitCost !== "" ? Number(unitCost) : NaN;
+    const cost =
+      unitCost != null && unitCost !== "" ? Number(unitCost) : Number.NaN;
     const markup =
       markupPercent != null && markupPercent !== ""
         ? Number(markupPercent)
-        : NaN;
-    if (Number.isNaN(cost) || cost < 0) return;
-    const computed =
-      Math.round(cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100) /
-      100;
-    setValue("unitPrice", computed, {
-      shouldValidate: true,
-      shouldDirty: true,
-    });
-    if (computed > 0) clearErrors("unitPrice");
-    void trigger("qty");
-  }, [unitCost, markupPercent, setValue, clearErrors, trigger]);
+        : Number.NaN;
+    let nextUnitPrice = Number(getValues("unitPrice")) || 0;
+    if (!Number.isNaN(cost) && cost >= 0) {
+      nextUnitPrice =
+        Math.round(
+          cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100,
+        ) / 100;
+      setValue("unitPrice", nextUnitPrice, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+      if (nextUnitPrice > 0) clearErrors("unitPrice");
+    }
+    const q = Number(qty) || 0;
+    if (!syncingPricingFromLineTotalRef.current) {
+      setValue(
+        "lineTotal",
+        Math.round(q * nextUnitPrice * 100) / 100,
+        { shouldValidate: true, shouldDirty: true },
+      );
+    }
+    void trigger(["qty", "lineTotal"]);
+  }, [unitCost, markupPercent, qty, setValue, clearErrors, trigger, getValues]);
 
   useEffect(() => {
     productFilesRef.current = productFiles;
@@ -350,12 +404,12 @@ export function useAddServiceProductModal({
                   ? Number(initialData.markupPercent)
                   : DEFAULT_MARKUP_PERCENT,
               )
-            : undefined,
+            : 0,
         markupPercent: hasExplicitMarkup
           ? Number(initialData.markupPercent)
-          : price > 0
-            ? DEFAULT_MARKUP_PERCENT
-            : undefined,
+          : DEFAULT_MARKUP_PERCENT,
+        lineTotal:
+          Math.round((initialData.qty || 0) * (price || 0) * 100) / 100,
         attachments: "",
       });
       const pid =
@@ -464,7 +518,7 @@ export function useAddServiceProductModal({
             unit_cost: "unitCost",
             mark_up: "markupPercent",
             markup: "markupPercent",
-            total: "unitPrice",
+            total: "lineTotal",
             attachments: "attachments",
           },
           fieldKeyResolver: resolveProductModalApiFieldPath,
@@ -494,6 +548,16 @@ export function useAddServiceProductModal({
       description: desc,
     };
 
+    if (desc.length > 500) {
+      setError("description", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.validation.descriptionMaxLength",
+        }),
+      });
+      return;
+    }
+
     const productId = Number.parseInt(selectedNameValue, 10);
     if (!Number.isFinite(productId) || productId <= 0) {
       setError("productId", {
@@ -507,21 +571,69 @@ export function useAddServiceProductModal({
 
     const q = Number(data.qty);
     const p = Number(data.unitPrice);
-    if (!Number.isFinite(q) || q < 0) {
+    const lt = Number(data.lineTotal);
+    const qtyResult = validateQty(q);
+    if (qtyResult !== true) {
       setError("qty", {
         type: "validate",
-        message: formatMessage({
-          id: "addRequest.addServiceProduct.validation.qtyMin",
-        }),
+        message: formatLineItemQtyError(qtyResult, formatMessage),
       });
       return;
     }
-    if (!Number.isFinite(p) || p < 0) {
+    const unitPriceResult = validateUnitPrice(p);
+    if (unitPriceResult !== true) {
       setError("unitPrice", {
         type: "validate",
-        message: formatMessage({
-          id: "addRequest.addServiceProduct.validation.unitPriceMin",
-        }),
+        message: formatBoundedNumericError(
+          "unitPrice",
+          unitPriceResult,
+          formatMessage,
+        ),
+      });
+      return;
+    }
+
+    const lineTotalResult = validateLineTotalWithQty(lt, q);
+    if (lineTotalResult !== true) {
+      setError("lineTotal", {
+        type: "validate",
+        message:
+          lineTotalResult === "qtyZero"
+            ? formatLineTotalQtyZeroError(formatMessage)
+            : formatBoundedNumericError(
+                "lineTotal",
+                lineTotalResult,
+                formatMessage,
+              ),
+      });
+      return;
+    }
+
+    const unitCostCheck = validateUnitCostField(data.unitCost);
+    if (unitCostCheck !== true) {
+      setError("unitCost", {
+        type: "validate",
+        message: formatBoundedNumericError(
+          "unitCost",
+          unitCostCheck,
+          formatMessage,
+        ),
+      });
+      return;
+    }
+    const markupNumForSave =
+      data.markupPercent != null && data.markupPercent !== ""
+        ? Number(data.markupPercent)
+        : DEFAULT_MARKUP_PERCENT;
+    const markupFinal = validateMarkupPercent(markupNumForSave);
+    if (markupFinal !== true) {
+      setError("markupPercent", {
+        type: "validate",
+        message: formatBoundedNumericError(
+          "markupPercent",
+          markupFinal,
+          formatMessage,
+        ),
       });
       return;
     }
@@ -598,13 +710,8 @@ export function useAddServiceProductModal({
     clearErrors("productId");
 
     const costRaw = data.unitCost;
-    const markupRaw = data.markupPercent;
     const unitCostNum =
-      costRaw != null && costRaw !== "" ? Number(costRaw) : Number.NaN;
-    const markupNum =
-      markupRaw != null && markupRaw !== ""
-        ? Number(markupRaw)
-        : Number.NaN;
+      costRaw != null && costRaw !== "" ? Number(costRaw) : 0;
 
     const payload: AddServiceProductSavePayload = {
       productId,
@@ -612,8 +719,8 @@ export function useAddServiceProductModal({
       description: desc,
       qty: Number(data.qty) || 0,
       unitPrice: Number(data.unitPrice) || 0,
-      unitCost: Number.isFinite(unitCostNum) ? unitCostNum : undefined,
-      markupPercent: Number.isFinite(markupNum) ? markupNum : undefined,
+      unitCost: unitCostNum,
+      markupPercent: markupNumForSave,
       ...(imageFile ? { imageFile } : {}),
       ...(remove_image ? { remove_image: true } : {}),
       attachments: attachments.length > 0 ? attachments : undefined,
@@ -668,7 +775,7 @@ export function useAddServiceProductModal({
     descriptionTextareaRef,
     unitPriceDetailsRef,
     unitPrice,
-    total,
+    applyLineTotalEdit,
     productFiles,
     trigger,
   };
