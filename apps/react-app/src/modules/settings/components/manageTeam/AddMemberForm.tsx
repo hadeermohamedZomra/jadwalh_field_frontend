@@ -1,4 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  useLayoutEffect,
+} from "react";
 import { useIntl } from "react-intl";
 import { useNavigate, useParams, useBlocker } from "react-router-dom";
 import { useForm, Controller, FormProvider } from "react-hook-form";
@@ -337,6 +343,25 @@ export function AddMemberForm() {
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
+  /** Reserves vertical space for fixed `FormHeader` (same pattern as client / request forms). */
+  const addMemberFormHeaderRef = useRef<HTMLDivElement>(null);
+  const [addMemberFormHeaderSpacerPx, setAddMemberFormHeaderSpacerPx] =
+    useState(96);
+
+  useLayoutEffect(() => {
+    if (isEditMode && isMemberLoading) return;
+    const el = addMemberFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      const h = el.getBoundingClientRect().height;
+      setAddMemberFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile, isEditMode, isMemberLoading, isOwner, isPending, isInactive]);
+
   if (isEditMode && isMemberLoading) {
     return (
       <div
@@ -392,6 +417,7 @@ export function AddMemberForm() {
       >
         <div className="flex w-full min-h-0 flex-1 flex-col items-center">
           <FormHeader
+            ref={addMemberFormHeaderRef}
             isEditMode={isEditMode}
             isOwner={isOwner}
             isInactive={isInactive}
@@ -410,6 +436,11 @@ export function AddMemberForm() {
                 resendMutation.mutate(memberId);
               }
             }}
+          />
+          <div
+            className="shrink-0"
+            style={{ height: addMemberFormHeaderSpacerPx + 15 }}
+            aria-hidden
           />
 
           <div className="flex flex-col gap-5 pb-10">
@@ -651,20 +682,18 @@ export function AddMemberForm() {
             </div>
 
             {/* Communications */}
-            {!isOwner && (
-              <div
-                className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
-              >
-                <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A] h-[60px]">
-                  <h2 className="text-lg text-foreground">
-                    {formatMessage({
-                      id: "addMember.communications",
-                    })}
-                  </h2>
-                </div>
-                <CommunicationsSection />
+            <div
+              className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
+            >
+              <div className="flex items-center px-6 gap-4 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A] h-[60px]">
+                <h2 className="text-lg text-foreground">
+                  {formatMessage({
+                    id: "addMember.communications",
+                  })}
+                </h2>
               </div>
-            )}
+              <CommunicationsSection isOwner={isOwner} />
+            </div>
           </div>
         </div>
       </div>

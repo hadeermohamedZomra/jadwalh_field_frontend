@@ -49,6 +49,9 @@ type DeleteTarget =
   | { type: "address"; item: PropertyAddress }
   | null;
 
+/** Stable fallback so `useEffect(..., [leadSourcesResponse])` does not run every render. */
+const EMPTY_LEAD_SOURCES: LeadSourceApi[] = [];
+
 const DEFAULT_VALUES: ClientFormData = {
   title: 0,
   first_name: "",
@@ -216,7 +219,8 @@ export function ClientForm() {
     if (!el) return;
     const sync = () => {
       const h = el.getBoundingClientRect().height;
-      setClientFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+      const next = Math.max(0, Math.round(h));
+      setClientFormHeaderSpacerPx((prev) => (prev === next ? prev : next));
     };
     sync();
     const ro = new ResizeObserver(() => sync());
@@ -246,7 +250,8 @@ export function ClientForm() {
   const { data: clientData, isLoading: isClientLoading } = useGetClient(
     isEditMode ? parsedClientId : null,
   );
-  const { data: leadSourcesResponse = [] } = useGetLeadSources();
+  const { data: leadSourcesData } = useGetLeadSources();
+  const leadSourcesResponse = leadSourcesData ?? EMPTY_LEAD_SOURCES;
   const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
   const [isAddContactModalOpen, setIsAddContactModalOpen] = useState(false);
   const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
@@ -568,7 +573,7 @@ export function ClientForm() {
             />
             <div
               className="mb-7 shrink-0"
-              style={{ height: clientFormHeaderSpacerPx / 2 }}
+              style={{ height: clientFormHeaderSpacerPx / 2 - 15 }}
               aria-hidden
             />
 

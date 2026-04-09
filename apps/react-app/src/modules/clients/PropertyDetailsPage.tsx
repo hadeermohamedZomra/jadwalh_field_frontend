@@ -55,7 +55,7 @@ export function PropertyDetailsPage() {
       behavior: "smooth",
     });
     setTimeout(() => {
-      navigate(-1);
+      navigate(`/clients/${clientId}?tab=properties`);
     }, 100);
   };
 

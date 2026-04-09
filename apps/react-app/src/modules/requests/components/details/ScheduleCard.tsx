@@ -132,13 +132,14 @@ function AssessmentBlock({
 
   return (
     <>
-      <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A] py-4">
+      <div className="bg-[#F9FAFB] w-full bg-white rounded-lg border-[0.5px] bg-blue-500 border-[#3C3C434A]">
         {/* Header */}
-        <div className="flex items-start justify-between mb-3 px-4 bg-[#F9FAFB]">
-          <h3 className="text-base font-bold text-foreground">
-            {intl.formatMessage({ id: "addRequest.onSiteAssessment" })}
-          </h3>
-          {/* <button
+        <div className="bg-[#F9FAFB] rounded-t-lg">
+          <div className="flex items-start justify-between  px-4 py-4">
+            <h3 className="text-base font-bold text-foreground">
+              {intl.formatMessage({ id: "addRequest.onSiteAssessment" })}
+            </h3>
+            {/* <button
             type="button"
             onClick={onEditVisit}
             className="text-[#6B7280] hover:text-foreground transition-colors bg-transparent border-none cursor-pointer p-0"
@@ -146,12 +147,13 @@ function AssessmentBlock({
           >
             <HiOutlinePencil className="w-5 h-5" />
           </button> */}
+          </div>
         </div>
 
-        <div className="border-t-[0.5px] border-[#3C3C434A] mb-4 px-4" />
+        <div className="border-t-[0.5px] border-[#3C3C434A] px-4" />
 
         {/* Instruction (from assessments.instructions), above schedule / team */}
-        <div className="mb-4 px-4">
+        <div className="pb-8 px-4 py-4  bg-[#F9FAFB]">
           <p className="text-xs text-[#6B7280] mb-1">
             {intl.formatMessage({
               id: "requests.details.schedule.instruction",
@@ -172,7 +174,7 @@ function AssessmentBlock({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 px-4">
+        <div className="grid grid-cols-2 gap-4 px-4 py-4 bg-[#F9FAFB]">
           {/* Schedule column */}
           <div className="flex flex-col gap-2">
             <p className="text-xs text-[#6B7280]">
