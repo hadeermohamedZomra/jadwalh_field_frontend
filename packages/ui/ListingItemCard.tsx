@@ -286,7 +286,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
             </h3>
             {(props as ListingItemCardRequestProps).requestTitle.trim() !==
               "" && (
-              <p className="text-sm text-gray-500 truncate">
+              <p className="text-sm text-[#374151] truncate">
                 {(props as ListingItemCardRequestProps).requestTitle}
               </p>
             )}
@@ -296,7 +296,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
               </p>
             )}
             {(props as ListingItemCardRequestProps).location && (
-              <p className="text-sm text-gray-500 truncate min-w-0">
+              <p className="text-sm text-[#374151] truncate min-w-0">
                 {(props as ListingItemCardRequestProps).location}
               </p>
             )}
