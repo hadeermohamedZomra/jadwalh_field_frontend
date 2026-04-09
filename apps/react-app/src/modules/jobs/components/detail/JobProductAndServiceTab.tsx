@@ -3,10 +3,7 @@ import { useIntl } from "react-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import type { IntlShape } from "react-intl";
-import {
-  HiOutlineEllipsisHorizontal,
-  HiMiniPlus,
-} from "react-icons/hi2";
+import { HiOutlineEllipsisHorizontal, HiMiniPlus } from "react-icons/hi2";
 import {
   DeleteConfirmationModal,
   DropdownMenu,
@@ -112,7 +109,7 @@ function ProductLineCard({
         </div>
         <div className="flex shrink-0 items-start gap-2">
           <span className="text-[12px] font-medium tabular-nums text-[#374151]">
-    ``        {totalStr}
+            {totalStr}
           </span>
           <DropdownMenu
             isRTL={isRTL}
@@ -209,12 +206,7 @@ function ProductLineList({
     );
     obs.observe(target);
     return () => obs.disconnect();
-  }, [
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    lines.length,
-  ]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, lines.length]);
 
   if (!lines.length) {
     return (
@@ -250,11 +242,7 @@ function ProductLineList({
           </p>
         ) : null}
         {hasNextPage ? (
-          <div
-            ref={sentinelRef}
-            className="h-2 w-full shrink-0"
-            aria-hidden
-          />
+          <div ref={sentinelRef} className="h-2 w-full shrink-0" aria-hidden />
         ) : null}
       </div>
     </div>
