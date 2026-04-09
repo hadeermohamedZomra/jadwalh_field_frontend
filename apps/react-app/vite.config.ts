@@ -22,4 +22,13 @@ export default defineConfig({
       Expires: '0',
     },
   },
+  // `vite preview` serves the production build; without this, browsers often cache module graph like dev.
+  preview: {
+    port: parseInt(process.env.VITE_PREVIEW_PORT || '4173', 10),
+    headers: {
+      'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+      Pragma: 'no-cache',
+      Expires: '0',
+    },
+  },
 })
