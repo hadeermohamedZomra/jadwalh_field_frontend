@@ -57,7 +57,7 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
         </div>
 
         <div
-          className="border-t-[0.5px] border-[#3C3C434A] -mx-4 mt-3"
+          className="border-t-[0.5px] border-[#E5E7EB] mt-3"
           role="presentation"
         />
 
@@ -71,7 +71,7 @@ export function OverviewPanel({ request }: OverviewPanelProps) {
         </div>
 
         <div
-          className="border-t-[0.5px] border-[#3C3C434A] -mx-4 mt-3"
+          className="border-t-[0.5px] border-[#E5E7EB] mt-3"
           role="presentation"
         />
 

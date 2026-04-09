@@ -215,7 +215,7 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
   return {
     id: String(item.id),
     title: titleFromServiceRequestListRow(item),
-    clientName: item.client?.first_name + " " + item.client?.last_name,
+    clientName: item.client?.first_name && item.client?.last_name ? item.client?.first_name + " " + item.client?.last_name : item.client?.first_name || item.client?.last_name || "",
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
     companyName: undefined,
