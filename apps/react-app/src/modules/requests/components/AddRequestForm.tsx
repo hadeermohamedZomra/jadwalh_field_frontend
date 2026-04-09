@@ -1378,9 +1378,9 @@ export function AddRequestForm() {
     queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
-  const handleAddPropertySave = (formPayload: PropertyAddress) => {
+  const handleAddPropertySave = async (formPayload: PropertyAddress) => {
     if (selectedClientIdNum == null) return;
-    addPropertyMutation.mutate(
+    await addPropertyMutation.mutateAsync(
       { clientId: selectedClientIdNum, dto: formPayload },
       {
         onSuccess: () => {
