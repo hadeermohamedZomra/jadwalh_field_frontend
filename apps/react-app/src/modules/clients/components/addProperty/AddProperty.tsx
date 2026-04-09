@@ -1,4 +1,8 @@
-import { Modal, SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
+import {
+  Modal,
+  SyncfusionInput,
+  FieldErrorMessage,
+} from "@jadwalh-field/ui";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -25,7 +29,7 @@ const AUTOCOMPLETE_TO_FIELD: Record<string, keyof PropertyAddress> = {
 export interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: PropertyAddress) => void | Promise<void>;
+  onSave: (data: PropertyAddress) => void | Promise<unknown>;
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   /** When true, data is added to client form state only (add/edit client). When false, parent typically submits via API (e.g. PropertiesTabContent). */
@@ -48,8 +52,10 @@ export function AddPropertyModal({
 }: AddPropertyModalProps) {
   const { formatMessage } = useIntl();
   const [isCheckingAddress, setIsCheckingAddress] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const prevOpenRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const savingRef = useRef(false);
   const {
     control,
     handleSubmit,
@@ -106,15 +112,24 @@ export function AddPropertyModal({
   }, [isOpen, getValues, setValue]);
 
   const handleSave = handleSubmit(async (data) => {
-    if (isSubmitting) return;
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
     clearErrors();
-    await Promise.resolve(onSave(data as PropertyAddress));
+    try {
+      await onSave(data as PropertyAddress);
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
+    }
   });
 
   useEffect(() => {
     const justOpened = isOpen && !prevOpenRef.current;
     prevOpenRef.current = isOpen;
     if (justOpened) {
+      savingRef.current = false;
+      setIsSaving(false);
       if (initialValues) {
         reset(initialValues);
       } else {
@@ -198,22 +213,25 @@ export function AddPropertyModal({
       buttons={[
         {
           click: () => {
-            if (isSubmitting) return;
+            if (savingRef.current) return;
             onClose();
           },
           buttonModel: {
             content: formatMessage({ id: "settings.cancel" }),
-            disabled: isSubmitting,
+            disabled: isSaving,
           },
         },
         {
-          click: isSubmitting ? () => {} : handleSave,
+          click: () => {
+            if (savingRef.current) return;
+            void handleSave();
+          },
           buttonModel: {
             isPrimary: true,
-            content: isSubmitting
+            content: isSaving
               ? formatMessage({ id: "loading" })
               : formatMessage({ id: "save" }),
-            disabled: isSubmitting,
+            disabled: isSaving,
           },
         },
       ]}
@@ -313,7 +331,7 @@ export function AddPropertyModal({
                 boxSizing: "border-box",
               }}
               onClick={handleCheckShortAddress}
-              disabled={isCheckingAddress}
+              disabled={isCheckingAddress || isSubmitting}
             >
               {isCheckingAddress
                 ? formatMessage({ id: "loading" })
