@@ -193,7 +193,7 @@ export function RequestsPage() {
       {
         labelKey: "requests.overviewAssessmentComplete",
         count: s?.in_progress ?? 0,
-        dotColor: "#16a34a",
+        dotColor: "#15803D",
         onClick: () =>
           updateFilter("status", [
             String(ServiceRequestStatusEnum.AssessmentComplete),
