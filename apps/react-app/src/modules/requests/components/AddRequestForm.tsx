@@ -71,6 +71,7 @@ import {
 } from "./addRequest";
 import { useGetProductServices } from "@/services/product-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
+import { apiDateStringToIsoDate } from "@/utils/date";
 
 export type { AddRequestFormData };
 
@@ -436,9 +437,15 @@ export function AddRequestForm() {
     setValue("overview_details", d.overview_details ?? "");
     setValue("has_assessment", d.assessments?.has_assessment ?? true);
     setValue("instructions", d.assessments?.instructions ?? "");
-    setValue("start_date", d.assessments?.start_date ?? "");
+    setValue(
+      "start_date",
+      apiDateStringToIsoDate(d.assessments?.start_date ?? undefined),
+    );
     setValue("start_time", d.assessments?.start_time ?? "");
-    setValue("end_date", d.assessments?.end_date ?? "");
+    setValue(
+      "end_date",
+      apiDateStringToIsoDate(d.assessments?.end_date ?? undefined),
+    );
     setValue("end_time", d.assessments?.end_time ?? "");
     setValue("schedule_later", !!d.assessments?.is_schedule_later);
     setValue("schedule_anytime", !!d.assessments?.is_any_time);

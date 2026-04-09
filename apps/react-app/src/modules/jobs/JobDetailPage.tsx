@@ -73,7 +73,6 @@ export function JobDetailPage() {
     return () => ro.disconnect();
   }, [isMobile, isLoading, isError, job]);
 
-  console.log(job, "hhh");
 
   const handleBack = useCallback(() => {
     window.scrollTo({

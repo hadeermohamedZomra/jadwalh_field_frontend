@@ -187,5 +187,22 @@ export function parseDate(date: string | Date | Dayjs): Dayjs {
   return dayjs(date)
 }
 
+/**
+ * Normalizes API schedule/date strings to `YYYY-MM-DD` for form fields and Syncfusion DatePicker.
+ * Handles ISO dates, datetimes (`2025-01-31T12:00:00Z`), and other parseable strings.
+ */
+export function apiDateStringToIsoDate(
+  raw: string | null | undefined,
+): string {
+  if (raw == null) return ''
+  const s = String(raw).trim()
+  if (!s) return ''
+  const isoDay = s.match(/^(\d{4}-\d{2}-\d{2})/)
+  if (isoDay) return isoDay[1]
+  const d = dayjs(s)
+  if (!d.isValid()) return ''
+  return d.format('YYYY-MM-DD')
+}
+
 // Export dayjs for advanced usage
 export { dayjs, type Dayjs }

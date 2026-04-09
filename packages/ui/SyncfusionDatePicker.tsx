@@ -73,6 +73,8 @@ export function SyncfusionDatePicker({
         allowEdit={false}
         openOnFocus={true}
         dayHeaderFormat={culture === 'ar' ? 'Narrow' : 'Short'}
+        locale={culture === 'ar' ? 'ar' : 'en'}
+        enableRtl={culture === 'ar'}
       />
     </div>
   );

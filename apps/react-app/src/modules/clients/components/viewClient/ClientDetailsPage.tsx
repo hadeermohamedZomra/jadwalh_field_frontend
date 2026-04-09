@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -63,8 +63,24 @@ export function ClientDetailsPage() {
   const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
 
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
+  /** Reserves vertical space for fixed `ClientDetailsFormHeader` (same pattern as client form). */
+  const clientDetailsFormHeaderRef = useRef<HTMLDivElement>(null);
+  const [clientDetailsFormHeaderSpacerPx, setClientDetailsFormHeaderSpacerPx] = useState(64);
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
+
+  useLayoutEffect(() => {
+    const el = clientDetailsFormHeaderRef.current;
+    if (!el) return;
+    const sync = () => {
+      const h = el.getBoundingClientRect().height;
+      setClientDetailsFormHeaderSpacerPx(Math.max(0, Math.round(h)));
+    };
+    sync();
+    const ro = new ResizeObserver(() => sync());
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isMobile]);
 
   /** Use profile query permissions, not Redux — on a fresh tab Redux may be empty until Header syncs. */
   const canViewClientFromProfile =
@@ -176,7 +192,7 @@ export function ClientDetailsPage() {
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
-        <div className="w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
+        <div className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10  w-full border-b-[0.5px] border-[#3C3C434A]/29 mb-[15px]">
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >
@@ -265,6 +281,12 @@ export function ClientDetailsPage() {
             </div>
           </div>
         </div>
+
+        <div
+          className="mb-7 shrink-0"
+          style={{ height: clientDetailsFormHeaderSpacerPx + 0.5 / 2 }}
+          aria-hidden
+        />
 
         {/* Two-column layout */}
         <div

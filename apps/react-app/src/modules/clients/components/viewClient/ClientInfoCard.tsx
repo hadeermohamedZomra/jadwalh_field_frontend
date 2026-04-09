@@ -3,16 +3,42 @@ import { useIntl } from "react-intl";
 import { HiPlus } from "react-icons/hi2";
 import { TagBadge, Modal } from "@jadwalh-field/ui";
 import { AddTagModal } from "./addTag/AddTag";
-import {
-  useAttachClientTag,
-  useRemoveClientTag,
-} from "@/services/tag-service";
+import { useAttachClientTag, useRemoveClientTag } from "@/services/tag-service";
 import type { ClientDetail } from "../../types";
 import { useHasPermission } from "@/hooks/usePermission";
 
 interface ClientInfoCardProps {
   client: ClientDetail;
   clientId: number;
+}
+
+const AVATAR_COLORS = [
+  "#5B4CF5",
+  "#0EA5E9",
+  "#10B981",
+  "#F59E0B",
+  "#EF4444",
+  "#8B5CF6",
+  "#EC4899",
+  "#14B8A6",
+];
+
+function initials(name: string | undefined): string {
+  const s = name ?? "";
+  return s
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function avatarColor(name: string | undefined): string {
+  const s = name ?? "";
+  let hash = 0;
+  for (let i = 0; i < s.length; i++)
+    hash = s.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
 }
 
 export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
@@ -25,6 +51,8 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
 
   const attachTagMutation = useAttachClientTag();
   const removeTagMutation = useRemoveClientTag();
+  const abbr = initials(client.name);
+  const bg = avatarColor(client.name);
 
   const handleDeleteConfirm = () => {
     if (pendingDeleteId == null) return;
@@ -41,10 +69,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
     );
   };
 
-  const handleAddTagSave = (payload: {
-    tagName: string;
-    tagId?: number;
-  }) => {
+  const handleAddTagSave = (payload: { tagName: string; tagId?: number }) => {
     attachTagMutation.mutate(
       {
         clientId,
@@ -59,13 +84,23 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
 
   return (
     <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]/29">
-      <div className="flex flex-col px-6 py-3 rounded-t-lg">
-        <h2 className="text-lg text-(--color-text-primary) font-semibold">
-          {client.title_key !== 0 ? `${client.title_value}` : ""} {client.name}
-        </h2>
-        <p className="text-sm text-(--color-text-secondary)">
-          {client.company}
-        </p>
+      <div className="flex items-center gap-2  px-6 py-3 rounded-t-lg">
+        <div
+          className="cursor-pointer w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-white text-sm font-semibold select-none"
+          style={{ backgroundColor: bg }}
+        >
+          {abbr || "—"}
+        </div>
+
+        <div className="flex flex-col">
+          <h2 className="text-lg text-(--color-text-primary) font-semibold">
+            {client.title_key !== 0 ? `${client.title_value}` : ""}{" "}
+            {client.name}
+          </h2>
+          <p className="text-sm text-(--color-text-secondary)">
+            {client.company}
+          </p>
+        </div>
       </div>
       <div className="px-6 pb-4 flex items-center gap-2 flex-wrap">
         {client.tags.map((tag) => (
