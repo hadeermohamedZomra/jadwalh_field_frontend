@@ -435,7 +435,7 @@ function mapApiToRequestDetail(
           ),
           teamReminderText:
             assessmentReminderKey(item.assessments) !== 0
-              ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(assessmentReminderKey(item.assessments), formatMessage)} ${formatMessage({ id: "requests.details.schedule.teamReminderSuffix" })}`
+              ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(assessmentReminderKey(item.assessments), formatMessage)}`
               : item.assessments.reminder_value,
           clientReminders: [],
         },
