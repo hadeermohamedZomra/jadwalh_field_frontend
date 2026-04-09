@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { FormLabel } from "./FormLabel";
+import { useIntl } from "react-intl";
 
 export interface SearchableSelectOption {
   value: string;
@@ -91,6 +92,7 @@ export function SearchableSelect({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filterQuery, setFilterQuery] = useState("");
+  const { formatMessage } = useIntl();
   /** Viewport position for combobox list (portaled outside Syncfusion dialog to avoid clip/stack bugs). */
   const [comboboxPanelRect, setComboboxPanelRect] = useState<{
     top: number;
@@ -357,7 +359,7 @@ export function SearchableSelect({
       <div className="flex-1 overflow-y-auto py-1">
         {!hasList ? (
           <div className="px-3 py-4 text-center text-sm text-[#6b7280]">
-            No items
+            {formatMessage({ id: "noItems" })}
           </div>
         ) : filteredGroups ? (
           filteredGroups.map(({ group, options: groupItems }) => (

@@ -57,8 +57,13 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   has_assessment: true,
 };
 
+/** BCP 47 tags: avoid `ar-US` — it often keeps Latin month names; `ar-SA` matches typical Arabic Gregorian formatting. */
+function registeredDateLocaleTag(locale: "en" | "ar"): string {
+  return locale === "ar" ? "ar-SA" : "en-US";
+}
+
 export function formatRegisteredDate(locale: "en" | "ar" = "en"): string {
-  return new Date().toLocaleDateString(locale ?? "en-CA", {
+  return new Date().toLocaleDateString(registeredDateLocaleTag(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",

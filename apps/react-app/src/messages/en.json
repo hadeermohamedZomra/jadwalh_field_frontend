@@ -1062,5 +1062,6 @@
   "jobs.details.archiveConfirmTitle": "Archive job",
   "clients.noTags": "No tags",
   "jobs.details.archiveConfirmMessage": "Are you sure you want to archive this job?",
-  "addMember.permissionsDescOwner": "This account has the full permissions."
+  "addMember.permissionsDescOwner": "This account has the full permissions.",
+  "noItems": "No items"
 }

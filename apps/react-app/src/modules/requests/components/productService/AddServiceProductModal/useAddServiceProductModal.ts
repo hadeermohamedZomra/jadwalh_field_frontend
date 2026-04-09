@@ -670,7 +670,6 @@ export function useAddServiceProductModal({
     unitPrice,
     total,
     productFiles,
-    setProductFiles,
     trigger,
   };
 }

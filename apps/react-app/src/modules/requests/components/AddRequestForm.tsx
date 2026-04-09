@@ -305,7 +305,7 @@ export function AddRequestForm() {
     reValidateMode: "onChange",
     defaultValues: {
       ...DEFAULT_VALUES,
-      registered_at: formatRegisteredDate(),
+      registered_at: formatRegisteredDate(locale as "en" | "ar" | undefined),
     },
   });
 
@@ -390,9 +390,12 @@ export function AddRequestForm() {
 
   useEffect(() => {
     if (!isEditMode) {
-      setValue("registered_at", formatRegisteredDate());
+      setValue(
+        "registered_at",
+        formatRegisteredDate(locale === "ar" ? "ar" : "en"),
+      );
     }
-  }, [isEditMode, setValue]);
+  }, [isEditMode, setValue, locale]);
 
   /** Map API reminder number to form team_reminder value */
   const mapApiReminderToForm = (n: number): string => {

@@ -1074,5 +1074,6 @@
   "jobs.details.deleteConfirmTitle": "حذف أمر العمل",
   "jobs.details.deleteConfirmMessage": "هل أنت متأكد من حذف هذا أمر العمل؟",
   "clients.noTags": "لا توجد علامات",
-  "addMember.permissionsDescOwner": "هذا الحساب لديه جميع الصلاحيات."
+  "addMember.permissionsDescOwner": "هذا الحساب لديه جميع الصلاحيات.",
+  "noItems": "لا توجد بيانات"
 }
