@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import type { ButtonModel } from "@syncfusion/ej2-buttons";
 
@@ -16,6 +16,7 @@ export interface SyncfusionButtonProps extends Omit<
   type?: "button" | "submit" | "reset";
   className?: string;
   style?: React.CSSProperties;
+  onMouseDown?: (e: MouseEvent<HTMLSpanElement>) => void;
 }
 
 /**
@@ -31,6 +32,7 @@ export function SyncfusionButton({
   type = "button",
   className = "",
   style,
+  onMouseDown,
   ...rest
 }: SyncfusionButtonProps) {
   const cssClass =
@@ -43,6 +45,7 @@ export function SyncfusionButton({
   return (
     <span
       className={`syncfusion-btn-wrapper inline-block  ${fullWidth ? "w-full" : ""} ${className}`}
+      onMouseDown={onMouseDown}
     >
       <ButtonComponent
         {...rest}

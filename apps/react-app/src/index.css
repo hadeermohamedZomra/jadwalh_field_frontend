@@ -496,7 +496,9 @@ body[dir="ltr"] {
     align-items: stretch;
   }
 
-  .syncfusion-select-wrapper .e-input-group .e-input-value {
+  .syncfusion-select-wrapper .e-input-group .e-input-value,
+  .syncfusion-select-wrapper .e-ddl.e-input-group .e-input-value,
+  .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input-value {
     display: flex !important;
     align-items: center !important;
     align-self: stretch !important;
@@ -507,6 +509,9 @@ body[dir="ltr"] {
     overflow: visible !important;
     /* Syncfusion theme hard-codes "Inter"; we only load Baloo — Arabic then falls back to system UI. Match app typography. */
     font-family: var(--font-sans) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 22px !important;
   }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
@@ -540,6 +545,18 @@ body[dir="ltr"] {
   .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
   .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input {
     background: #f9fafb !important;
+  }
+
+  /* DropDownList: opening the popup adds e-input-focus; Syncfusion's
+     `.e-input-group.e-control-wrapper.e-input-focus input.e-input` sets `font: inherit`
+     from the group (--e-font-family), so the selected label can jump to a different face
+     than the closed state. Match closed-state typography on the actual input. */
+  .syncfusion-select-wrapper .e-input-group.e-control-wrapper.e-input-focus input.e-input.e-dropdownlist,
+  .syncfusion-select-wrapper .e-input-group.e-input-focus input.e-input.e-dropdownlist {
+    font-family: var(--font-sans) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    line-height: 22px !important;
   }
 
   /* Error state: light red border for all inputs/selects */

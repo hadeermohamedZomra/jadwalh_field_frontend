@@ -215,7 +215,7 @@ export function AddProductServiceModal({
 
   /** Cost / unit price blur: round to 2 decimals only; do not clamp max (validation shows if out of range). */
   const formatPriceFieldOnBlur = (value: number | string | undefined): number => {
-    let num = Number(value);
+    const num = Number(value);
     if (Number.isNaN(num)) return 0;
     return Math.round(num * 100) / 100;
   };
