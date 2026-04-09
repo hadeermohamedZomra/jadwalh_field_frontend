@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -6,7 +6,6 @@ import type { IntlShape } from "react-intl";
 import {
   HiOutlineEllipsisHorizontal,
   HiMiniPlus,
-  HiOutlinePaperClip,
 } from "react-icons/hi2";
 import {
   DeleteConfirmationModal,
@@ -17,7 +16,7 @@ import type { JobProductLineItem } from "@/modules/jobs/types";
 import {
   useCreateProductService,
   useUpdateProductService,
-  useGetProductsAndServices,
+  useInfiniteGetProductsAndServices,
   useDeleteProductService,
   globalService,
 } from "@/services/global-service";
@@ -69,11 +68,11 @@ function appendProductLinePricingToFormData(
   const up = Number(data.unitPrice);
   const unitPriceStr = Number.isFinite(up) ? String(up) : "0";
   const uc =
-    data.unitCost != null && data.unitCost !== ""
+    data.unitCost != null && data.unitCost.toString() !== ""
       ? Number(data.unitCost)
       : Number.NaN;
   const mk =
-    data.markupPercent != null && data.markupPercent !== ""
+    data.markupPercent != null && data.markupPercent.toString() !== ""
       ? Number(data.markupPercent)
       : Number.NaN;
   formData.append("unit_price", unitPriceStr);
@@ -113,7 +112,7 @@ function ProductLineCard({
         </div>
         <div className="flex shrink-0 items-start gap-2">
           <span className="text-[12px] font-medium tabular-nums text-[#374151]">
-            {totalStr}
+    ``        {totalStr}
           </span>
           <DropdownMenu
             isRTL={isRTL}
@@ -180,12 +179,42 @@ function ProductLineList({
   lines,
   onEditLine,
   onDeleteLine,
+  fetchNextPage,
+  hasNextPage,
+  isFetchingNextPage,
 }: {
   lines: JobProductLineItem[];
   onEditLine: (line: JobProductLineItem) => void;
   onDeleteLine: (id: number) => void;
+  fetchNextPage?: () => void;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
 }) {
   const intl = useIntl();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = scrollRef.current;
+    const target = sentinelRef.current;
+    if (!root || !target || !fetchNextPage || !hasNextPage) return;
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        const hit = entries.some((e) => e.isIntersecting);
+        if (!hit || isFetchingNextPage) return;
+        void fetchNextPage();
+      },
+      { root, rootMargin: "120px", threshold: 0 },
+    );
+    obs.observe(target);
+    return () => obs.disconnect();
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    lines.length,
+  ]);
 
   if (!lines.length) {
     return (
@@ -201,15 +230,33 @@ function ProductLineList({
   }
 
   return (
-    <div className="flex max-h-[min(560px,65vh)] min-h-0 flex-col gap-3 overflow-y-auto pr-0.5">
-      {lines.map((line) => (
-        <ProductLineCard
-          key={line.id}
-          line={line}
-          onEdit={onEditLine}
-          onDelete={onDeleteLine}
-        />
-      ))}
+    <div
+      ref={scrollRef}
+      className="max-h-[min(560px,65vh)] min-h-0 overflow-y-auto overscroll-y-contain pr-0.5 touch-pan-y"
+      style={{ WebkitOverflowScrolling: "touch" }}
+    >
+      <div className="flex flex-col gap-3">
+        {lines.map((line) => (
+          <ProductLineCard
+            key={line.id}
+            line={line}
+            onEdit={onEditLine}
+            onDelete={onDeleteLine}
+          />
+        ))}
+        {isFetchingNextPage ? (
+          <p className="py-2 text-center text-xs text-gray-500">
+            {intl.formatMessage({ id: "jobs.loadingMore" })}
+          </p>
+        ) : null}
+        {hasNextPage ? (
+          <div
+            ref={sentinelRef}
+            className="h-2 w-full shrink-0"
+            aria-hidden
+          />
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -218,10 +265,16 @@ export function JobProductServiceList({
   lines,
   onEditLine,
   onDeleteLine,
+  fetchNextPage,
+  hasNextPage,
+  isFetchingNextPage,
 }: {
   lines: JobProductLineItem[];
   onEditLine: (line: JobProductLineItem) => void;
   onDeleteLine: (id: number) => void;
+  fetchNextPage?: () => void;
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
 }) {
   const intl = useIntl();
   return lines.length > 0 ? (
@@ -229,6 +282,9 @@ export function JobProductServiceList({
       lines={lines}
       onEditLine={onEditLine}
       onDeleteLine={onDeleteLine}
+      fetchNextPage={fetchNextPage}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
     />
   ) : (
     <p
@@ -270,11 +326,16 @@ export function JobProductAndServiceTab({
     useState<unknown>(null);
 
   const {
-    data: lines,
+    data: pagesData,
     isPending,
     isError,
     isLoading,
-  } = useGetProductsAndServices(moduleType, jobId);
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+  } = useInfiniteGetProductsAndServices(moduleType, jobId, { perPage: 3 });
+
+  const lines = pagesData?.pages.flatMap((p) => p.items) ?? [];
 
   const createProductServiceMutation = useCreateProductService(
     () => {
@@ -413,10 +474,10 @@ export function JobProductAndServiceTab({
           </span>
         </SyncfusionButton>
       </div>
-      {isPending || (isLoading && <ProductServiceTabSkeleton />)}
+      {(isPending || isLoading) && <ProductServiceTabSkeleton />}
       {!isPending && !isLoading && !isError && (
         <JobProductServiceList
-          lines={lines ?? []}
+          lines={lines}
           onEditLine={(line) => {
             void openEditLineFromShowEndpoint(line);
           }}
@@ -424,6 +485,11 @@ export function JobProductAndServiceTab({
             setDeletedProductServiceId(id);
             setIsDeleteConfirmationModalOpen(true);
           }}
+          fetchNextPage={() => {
+            void fetchNextPage();
+          }}
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
         />
       )}
 

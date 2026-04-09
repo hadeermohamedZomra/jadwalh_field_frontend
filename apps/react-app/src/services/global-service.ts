@@ -1,7 +1,12 @@
 import instance from "@/lib/axios-instance";
 import { setEnums } from "@/store/enums.slice";
 import type { Timezone } from "./types";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getLangState } from "@/store/lang.slice";
@@ -103,6 +108,60 @@ function extractLineItemsDataArray(body: unknown): Record<string, unknown>[] {
     if (Array.isArray(o.data)) return o.data as Record<string, unknown>[];
   }
   return [];
+}
+
+export type LineItemsPageMeta = {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+};
+
+function parseLineItemsPaginatedBody(body: unknown): {
+  items: JobProductLineItem[];
+  meta: LineItemsPageMeta;
+} {
+  const rows = extractLineItemsDataArray(body);
+  const items = rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
+
+  if (body && typeof body === "object" && !Array.isArray(body)) {
+    const o = body as Record<string, unknown>;
+    const metaObj = o.meta;
+    if (metaObj && typeof metaObj === "object") {
+      const m = metaObj as Record<string, unknown>;
+      return {
+        items,
+        meta: {
+          current_page: Number(m.current_page) || 1,
+          last_page: Math.max(1, Number(m.last_page) || 1),
+          per_page: Number(m.per_page) || Math.max(rows.length, 1) || 15,
+          total: Number(m.total) || items.length,
+        },
+      };
+    }
+    if (o.current_page != null || o.last_page != null) {
+      return {
+        items,
+        meta: {
+          current_page: Number(o.current_page) || 1,
+          last_page: Math.max(1, Number(o.last_page) || 1),
+          per_page: Number(o.per_page) || 15,
+          total: Number(o.total) || items.length,
+        },
+      };
+    }
+  }
+
+  const per = Math.max(items.length, 1);
+  return {
+    items,
+    meta: {
+      current_page: 1,
+      last_page: 1,
+      per_page: per,
+      total: items.length,
+    },
+  };
 }
 
 /** Prefer `{ data: line }` when present; otherwise treat body as the line object. */
@@ -279,6 +338,23 @@ export const globalService = {
     return rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
   },
 
+  getProductsAndServicesPage: async (
+    module: "client" | "service_request" | "job",
+    moduleId: string,
+    page: number,
+    perPage: number,
+  ) => {
+    const params = new URLSearchParams({
+      module,
+      module_id: moduleId,
+      page: String(page),
+      per_page: String(perPage),
+    });
+    const url = `${productsAndServicesUrl()}?${params.toString()}`;
+    const { data: body } = await instance.get<unknown>(url);
+    return parseLineItemsPaginatedBody(body);
+  },
+
   showProductsAndService: async (
     id: number,
     module: "client" | "service_request" | "job",
@@ -335,6 +411,40 @@ export function useGetProductsAndServices(
   });
 }
 
+const DEFAULT_LINE_ITEMS_PER_PAGE = 3;
+
+/** Infinite scroll: GET line-items with `page` / `per_page` (Laravel-style). Falls back to one page if API omits meta. */
+export function useInfiniteGetProductsAndServices(
+  module: "client" | "service_request" | "job",
+  moduleId: string,
+  options?: { perPage?: number; enabled?: boolean },
+) {
+  const perPage = options?.perPage ?? DEFAULT_LINE_ITEMS_PER_PAGE;
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["productAndService", "infinite", module, moduleId, perPage],
+    queryFn: ({ pageParam }) =>
+      globalService.getProductsAndServicesPage(
+        module,
+        moduleId,
+        pageParam as number,
+        perPage,
+      ),
+    initialPageParam: 1,
+    enabled: !!getAuthTenant() && !!moduleId && enabled,
+    getNextPageParam: (lastPage) => {
+      const m = lastPage.meta;
+      const current = Number(m.current_page);
+      const last = Number(m.last_page);
+      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) {
+        return undefined;
+      }
+      if (current >= last) return undefined;
+      return current + 1;
+    },
+  });
+}
+
 export function useUpdateProductService(
   onSuccess?: () => void,
   onError?: (error: unknown) => void,
@@ -388,6 +498,7 @@ export function useDeleteProductService(
   const queryClient = useQueryClient();
   return useMutation<unknown, Error, number>({
     mutationFn: (id: number) => globalService.deleteProductService(id),
+
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
       onSuccess?.();
