@@ -92,10 +92,10 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           errors={m.errors}
           unitPriceDetailsRef={m.unitPriceDetailsRef}
           unitPrice={m.unitPrice}
-          total={m.total}
           clearErrors={m.clearErrors}
           trigger={m.trigger}
           qtyUserTouchedRef={m.qtyUserTouchedRef}
+          applyLineTotalEdit={m.applyLineTotalEdit}
         />
         <AttachmentsField
           formatMessage={m.formatMessage}

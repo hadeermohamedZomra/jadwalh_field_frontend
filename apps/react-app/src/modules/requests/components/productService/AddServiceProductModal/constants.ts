@@ -11,7 +11,8 @@ export const DEFAULT_VALUES: ProductServiceFormValues = {
   description: "",
   qty: 0,
   unitPrice: 0,
-  unitCost: undefined,
+  unitCost: 0,
   markupPercent: DEFAULT_MARKUP_PERCENT,
+  lineTotal: 0,
   attachments: "",
 };
