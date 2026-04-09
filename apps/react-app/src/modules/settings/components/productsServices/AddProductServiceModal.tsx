@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -82,10 +82,21 @@ export function AddProductServiceModal({
   const hadInitialImage = useRef(false);
   const enums = useAppSelector((state) => state.enumsData.enums);
 
+  // ── Uncontrolled textarea for description ──────────────────────────────────
+  // Syncfusion DialogComponent (portal to body) can interfere with React's
+  // controlled-input reconciliation, causing the textarea value to reset on
+  // sibling re-renders.  Using an uncontrolled textarea with defaultValue +
+  // native input listener avoids this entirely.
+  const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const descriptionDefaultValueRef = useRef("");
+  const [descriptionTextareaRevision, setDescriptionTextareaRevision] = useState(0);
+
   const effectiveInitialData = initialData;
   const isEditMode = !!editingId || !!initialData;
   const isLoadingEdit = !!editingId && editLoading;
   const isShowError = !!editingId && editError;
+  /** Prevents the reset useEffect from re-running after the form has been populated for this modal session. */
+  const formPopulated = useRef(false);
 
   const {
     control,
@@ -138,14 +149,29 @@ export function AddProductServiceModal({
     });
   }, [apiErrors, isOpen, setError]);
 
-  // Reset form when modal opens/closes
+  // Reset form when modal opens/closes.
+  // Uses formPopulated ref to ensure the form is only populated ONCE per modal
+  // session. Without this guard, TanStack Query background refetches (e.g. on
+  // window focus after the file-picker closes) produce a new data reference for
+  // effectiveInitialData, which would re-trigger the effect and wipe user edits.
   useEffect(() => {
     if (!isOpen) {
       reset(DEFAULT_VALUES);
       setUploadedFiles([]);
       hadInitialImage.current = false;
-    } else if (effectiveInitialData) {
+      formPopulated.current = false;
+      descriptionDefaultValueRef.current = "";
+      return;
+    }
+
+    // Already populated for this modal session — skip
+    if (formPopulated.current) return;
+
+    if (effectiveInitialData) {
+      // Edit mode: server data arrived — populate form once
+      formPopulated.current = true;
       const { id: _id, image_file, ...formValues } = effectiveInitialData;
+      descriptionDefaultValueRef.current = formValues.description ?? "";
       reset(formValues);
       if (image_file?.url) {
         hadInitialImage.current = true;
@@ -162,15 +188,36 @@ export function AddProductServiceModal({
         hadInitialImage.current = false;
         setUploadedFiles([]);
       }
-    } else {
+      setDescriptionTextareaRevision((n) => n + 1);
+    } else if (!isEditMode) {
+      // Create mode: set defaults once (skip when in edit mode waiting for data)
+      formPopulated.current = true;
+      descriptionDefaultValueRef.current = "";
       reset({
         ...DEFAULT_VALUES,
         service_duration: DEFAULT_SERVICE_DURATION_MINUTES,
       });
       setUploadedFiles([]);
       hadInitialImage.current = false;
+      setDescriptionTextareaRevision((n) => n + 1);
     }
-  }, [isOpen, reset, effectiveInitialData]);
+  }, [isOpen, reset, effectiveInitialData, isEditMode]);
+
+  // Sync uncontrolled textarea → react-hook-form via native input event
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const ta = descriptionTextareaRef.current;
+    if (!ta) return;
+    const onNativeInput = () => {
+      setValue("description", ta.value, {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: false,
+      });
+    };
+    ta.addEventListener("input", onNativeInput);
+    return () => ta.removeEventListener("input", onNativeInput);
+  }, [descriptionTextareaRevision, isOpen, setValue]);
 
   /** MUI pattern: footer `mousedown` default prevented so a focused field does not swallow the button `click`. */
   useEffect(() => {
@@ -244,22 +291,29 @@ export function AddProductServiceModal({
   };
 
   const handleSave = (data: ProductServiceSettingsFormValues) => {
+    // Read description directly from the uncontrolled textarea DOM node to
+    // guarantee we capture the latest value (native input listener may not
+    // have fired yet if submit was triggered while the textarea was focused).
+    const descFromDom = descriptionTextareaRef.current?.value;
+    const resolvedDesc = descFromDom ?? data.description ?? "";
+
+    const withDesc = { ...data, description: resolvedDesc };
     const normalized =
-      data.allow_quantity_selection
+      withDesc.allow_quantity_selection
         ? {
-            ...data,
-            min_quantity: formatNumericOnBlur(data.min_quantity, {
+            ...withDesc,
+            min_quantity: formatNumericOnBlur(withDesc.min_quantity, {
               min: 1,
               max: 9999,
               decimals: 0,
             }),
-            max_quantity: formatNumericOnBlur(data.max_quantity, {
+            max_quantity: formatNumericOnBlur(withDesc.max_quantity, {
               min: 1,
               max: 9999,
               decimals: 0,
             }),
           }
-        : data;
+        : withDesc;
 
     if (
       normalized.allow_quantity_selection &&
@@ -538,7 +592,10 @@ export function AddProductServiceModal({
             />
           </div>
 
-          {/* Description */}
+          {/* Description — uncontrolled textarea to avoid Syncfusion Dialog
+              portal interference with React controlled-input reconciliation.
+              Value is synced to react-hook-form via a native input listener
+              (see useLayoutEffect above). */}
           <div>
             <FormLabel htmlFor={descriptionFieldId}>
               {formatMessage({
@@ -556,34 +613,38 @@ export function AddProductServiceModal({
                   }),
                 },
               }}
-              render={({ field }) => (
-                <div
-                  className={`mt-1 overflow-hidden rounded-lg border bg-white shadow-sm ${
-                    errors.description
-                      ? "border-red-400 focus-within:border-red-500"
-                      : "border-[#D1D5DB] focus-within:border-[#060606]"
-                  }`}
-                >
-                  <textarea
-                    id={descriptionFieldId}
-                    name={field.name}
-                    ref={field.ref}
-                    onBlur={field.onBlur}
-                    value={field.value ?? ""}
-                    onChange={(e) => {
-                      field.onChange(e.target.value);
-                    }}
-                    onFocus={() => clearErrors("description")}
-                    rows={3}
-                    maxLength={500}
-                    placeholder={formatMessage({
-                      id: "productsServices.descriptionPlaceholder",
-                    })}
-                    aria-invalid={!!errors.description}
-                    className="min-h-[72px] w-full resize-none border-0 bg-transparent px-3 py-2.5 text-sm text-(--color-text-primary) outline-none focus:ring-0"
-                  />
-                </div>
-              )}
+              render={({ field }) => {
+                const { ref: fieldRef, onBlur, name } = field;
+                return (
+                  <div
+                    className={`mt-1 overflow-hidden rounded-lg border bg-white shadow-sm ${
+                      errors.description
+                        ? "border-red-400 focus-within:border-red-500"
+                        : "border-[#D1D5DB] focus-within:border-[#060606]"
+                    }`}
+                  >
+                    <textarea
+                      key={descriptionTextareaRevision}
+                      id={descriptionFieldId}
+                      name={name}
+                      ref={(node) => {
+                        descriptionTextareaRef.current = node;
+                        fieldRef(node);
+                      }}
+                      onBlur={onBlur}
+                      defaultValue={descriptionDefaultValueRef.current}
+                      onFocus={() => clearErrors("description")}
+                      rows={3}
+                      maxLength={500}
+                      placeholder={formatMessage({
+                        id: "productsServices.descriptionPlaceholder",
+                      })}
+                      aria-invalid={!!errors.description}
+                      className="min-h-[72px] w-full resize-none border-0 bg-transparent px-3 py-2.5 text-sm text-(--color-text-primary) outline-none focus:ring-0"
+                    />
+                  </div>
+                );
+              }}
             />
             <ErrorMessage
               errors={errors}
