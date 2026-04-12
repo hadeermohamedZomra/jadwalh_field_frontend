@@ -3,6 +3,7 @@ import { HiOutlineEllipsisHorizontal, HiOutlinePaperClip } from "react-icons/hi2
 import { DropdownMenu, FieldErrorMessage } from "@jadwalh-field/ui";
 import type { ProductAttachment, ProductServiceItem } from "../types";
 import { hasCompleteRequestLineProductImage } from "../productService/AddServiceProductModal/utils";
+import { productLineTotal } from "./moneyRounding";
 
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
 
@@ -57,7 +58,7 @@ export function ServiceItemCard({
     !!primaryAtt?.url && isPrimaryImageAttachment(primaryAtt);
   const menuLocked = isSubmitting || isUploading;
 
-  const lineTotal = item.qty * item.unitPrice;
+  const lineTotal = productLineTotal(item.qty, item.unitPrice);
 
   return (
     <div

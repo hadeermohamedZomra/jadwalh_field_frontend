@@ -33,6 +33,7 @@ export function CatalogComboField({
   applyCatalogItemToForm,
   clearErrors,
   setProductFiles,
+  onAfterCatalogComboPopupClose,
 }: {
   formatMessage: (descriptor: { id: string }) => string;
   control: Control<ProductServiceFormValues>;
@@ -54,6 +55,7 @@ export function CatalogComboField({
   applyCatalogItemToForm: (item: ProductServiceItemMapped) => void;
   clearErrors: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => void;
   setProductFiles: (files: import("@/components/shared").UploadedFile[]) => void;
+  onAfterCatalogComboPopupClose: () => void;
 }) {
   return (
     <div className="flex flex-col gap-0">
@@ -90,6 +92,8 @@ export function CatalogComboField({
             key={comboKey}
             id="add-service-name"
             cssClass="add-service-catalog-combo"
+            popupLayerFixSkipRefresh
+            onAfterPopupClose={onAfterCatalogComboPopupClose}
             label={formatMessage({
               id: "addRequest.addServiceProduct.name",
             })}

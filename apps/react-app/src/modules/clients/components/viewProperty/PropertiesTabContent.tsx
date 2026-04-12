@@ -79,9 +79,9 @@ export function PropertiesTabContent() {
   const editAddressMutation = useEditPropertyAddress();
   const { mutate: deleteAddress } = useDeletePropertyAddress();
 
-  const handleAdd = (data: PropertyAddress) => {
+  const handleAdd = async (data: PropertyAddress) => {
     if (!clientIdNum) return;
-    addAddressMutation.mutate(
+    await addAddressMutation.mutateAsync(
       { clientId: clientIdNum, dto: data },
       {
         onSuccess: () => {

@@ -509,9 +509,9 @@ export function AddJobForm() {
     queryClient.invalidateQueries({ queryKey: ["clients"] });
   };
 
-  const handleAddPropertySave = (data: PropertyAddress) => {
+  const handleAddPropertySave = async (data: PropertyAddress) => {
     if (selectedClientIdNum == null) return;
-    addPropertyMutation.mutate(
+    await addPropertyMutation.mutateAsync(
       { clientId: selectedClientIdNum, dto: data },
       {
         onSuccess: async (created: unknown) => {

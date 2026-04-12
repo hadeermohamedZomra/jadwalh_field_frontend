@@ -76,6 +76,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           applyCatalogItemToForm={m.applyCatalogItemToForm}
           clearErrors={m.clearErrors}
           setProductFiles={m.setProductFiles}
+          onAfterCatalogComboPopupClose={m.onAfterCatalogComboPopupClose}
         />
         <DescriptionField
           formatMessage={m.formatMessage}

@@ -20,7 +20,9 @@ interface MenuRect {
 export interface AddTagModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (payload: { tagName: string; tagId?: number }) => void;
+  onSave: (
+    payload: { tagName: string; tagId?: number },
+  ) => void | Promise<unknown>;
   isSubmitting?: boolean;
 }
 
@@ -38,6 +40,7 @@ export function AddTagModal({
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [menuRect, setMenuRect] = useState<MenuRect | null>(null);
+  const [isLocalSubmitting, setIsLocalSubmitting] = useState(false);
 
   const { control, handleSubmit, reset, formState: { errors } } =
     useForm<AddTagFormValues>({
@@ -67,8 +70,9 @@ export function AddTagModal({
     debouncedSearch,
   );
 
+  const isSavePending = isSubmitting || isLocalSubmitting;
   const dropdownIntent =
-    dropdownOpen && debouncedSearch.length >= 1 && !isSubmitting;
+    dropdownOpen && debouncedSearch.length >= 1 && !isSavePending;
   /** Only show the portal while loading or when there are matches — hide when there are zero results. */
   const showSuggestionsDropdown =
     dropdownIntent && (isFetching || searchResults.length > 0);
@@ -132,12 +136,27 @@ export function AddTagModal({
     }
   }, [debouncedSearch]);
 
-  const handleSave = handleSubmit((data) => {
+  useEffect(() => {
+    if (!isSubmitting) {
+      setIsLocalSubmitting(false);
+    }
+  }, [isSubmitting]);
+
+  const handleSave = handleSubmit(async (data) => {
+    if (isSavePending) return;
+
+    setIsLocalSubmitting(true);
     const tagName = data.tagTitle.trim();
-    onSave({
-      tagName,
-      tagId: selectedTagId ?? undefined,
-    });
+    try {
+      await onSave({
+        tagName,
+        tagId: selectedTagId ?? undefined,
+      });
+    } finally {
+      if (!isSubmitting) {
+        setIsLocalSubmitting(false);
+      }
+    }
   });
 
   return (
@@ -149,20 +168,28 @@ export function AddTagModal({
       className="add-tag-modal"
       buttons={[
         {
-          click: onClose,
+          click: () => {
+            if (isSavePending) return;
+            onClose();
+          },
           buttonModel: {
             content: intl.formatMessage({
               id: "client.details.addTag.cancel",
             }),
-            disabled: isSubmitting,
+            disabled: isSavePending,
           },
         },
         {
-          click: handleSave,
+          click: () => {
+            if (isSavePending) return;
+            void handleSave();
+          },
           buttonModel: {
             isPrimary: true,
-            content: intl.formatMessage({ id: "client.details.addTag.save" }),
-            disabled: isSubmitting,
+            content: isSavePending
+              ? intl.formatMessage({ id: "loading" })
+              : intl.formatMessage({ id: "client.details.addTag.save" }),
+            disabled: isSavePending,
           },
         },
       ]}

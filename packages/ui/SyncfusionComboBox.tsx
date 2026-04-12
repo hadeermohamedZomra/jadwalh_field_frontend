@@ -52,6 +52,14 @@ export interface SyncfusionComboBoxProps
   error?: boolean
   disabled?: boolean
   id?: string
+  /**
+   * When true, popup layer fix only sets z-index and repositions — skips `refreshPopup()`.
+   * Syncfusion can leave the list visually empty after many filter/open cycles; skipping refresh
+   * avoids corrupting the dropdown list while keeping the modal stacking fix.
+   */
+  popupLayerFixSkipRefresh?: boolean
+  /** Runs after the dropdown popup closes (Syncfusion `close` event). */
+  onAfterPopupClose?: () => void
 }
 
 /**
@@ -78,6 +86,9 @@ export function SyncfusionComboBox({
   created: userCreated,
   destroyed: userDestroyed,
   open: userOnOpen,
+  close: userOnClose,
+  popupLayerFixSkipRefresh = false,
+  onAfterPopupClose,
   ...props
 }: SyncfusionComboBoxProps) {
   const noRecordsMessage = useSelectNoRecordsMessage()
@@ -107,7 +118,9 @@ export function SyncfusionComboBox({
 
       const zi = String(zIndexRef.current)
       popup.element.style.setProperty('z-index', zi, 'important')
-      inst.refreshPopup?.()
+      if (!popupLayerFixSkipRefresh) {
+        inst.refreshPopup?.()
+      }
       popup.refreshPosition(container)
       popup.resolveCollision?.()
     }
@@ -153,7 +166,7 @@ export function SyncfusionComboBox({
       vv.addEventListener('resize', once, { passive: true })
       vv.addEventListener('scroll', once, { passive: true })
     }
-  }, [])
+  }, [popupLayerFixSkipRefresh])
 
   const mergedOpen = useCallback(
     (e: object) => {
@@ -161,6 +174,14 @@ export function SyncfusionComboBox({
       schedulePopupLayerFix()
     },
     [userOnOpen, schedulePopupLayerFix],
+  )
+
+  const mergedClose = useCallback(
+    (e: object) => {
+      ;(userOnClose as ((a: object) => void) | undefined)?.(e)
+      onAfterPopupClose?.()
+    },
+    [userOnClose, onAfterPopupClose],
   )
 
   const handleCreated = useCallback(() => {
@@ -273,6 +294,7 @@ export function SyncfusionComboBox({
         created={handleCreated}
         destroyed={handleDestroyed}
         open={mergedOpen}
+        close={mergedClose}
         cssClass={cssClass}
         placeholder={placeholder}
         dataSource={dataSource as ComboBoxModel['dataSource']}
