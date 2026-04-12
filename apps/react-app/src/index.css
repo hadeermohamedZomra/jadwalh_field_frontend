@@ -145,6 +145,27 @@ body[dir="ltr"] {
   font-family: var(--font-inter) !important;
 }
 
+/* Modal shell + content: children use inherit !important — set a real font so header/body/fields match */
+.e-dialog.custom-modal-dialog .e-dlg-header,
+.e-dialog.custom-modal-dialog .e-dlg-header-content,
+.e-dialog.custom-modal-dialog .e-dlg-content {
+  font-family: var(--font-inter) !important;
+}
+
+/* Modal title: 16px — Syncfusion theme CSS can override Modal inline <style> order */
+.e-dialog.custom-modal-dialog .e-dlg-header,
+.e-dialog.custom-modal-dialog .e-dlg-header-content {
+  font-size: 16px !important;
+  line-height: 24px !important;
+  font-weight: 600 !important;
+}
+
+/* DDL list is portaled to body; root + base ensure list text matches closed field */
+.e-popup.e-ddl,
+.e-popup.e-ddl .e-dropdownbase {
+  font-family: var(--font-inter) !important;
+}
+
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
@@ -183,13 +204,25 @@ body[dir="ltr"] {
   }
 
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
+    box-sizing: border-box !important;
+    width: 75px !important;
+    min-width: 75px !important;
+    max-width: 75px !important;
     border: 1px solid #000000 !important;
     background: #000000 !important;
     color: #ffffff !important;
     border-radius: 8px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
-    padding: 0 16px !important;
+    padding: 0 6px !important;
+  }
+
+  .e-dialog.custom-modal-dialog.add-product-service-settings-modal
+    .e-footer-content
+    .e-btn.e-primary {
+    width: 69px !important;
+    min-width: 69px !important;
+    max-width: 69px !important;
   }
 
   .e-dialog.custom-modal-dialog .e-dlg-footer-content {
@@ -261,6 +294,10 @@ body[dir="ltr"] {
 
   /* Modal footer: non-primary (Cancel) – match SyncfusionButton outline/secondary */
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary) {
+    box-sizing: border-box !important;
+    width: 71px !important;
+    min-width: 71px !important;
+    max-width: 71px !important;
     border: 0.5px solid rgba(60, 60, 67, 0.29) !important;
     background: #ffffff !important;
     color: #374151 !important;
@@ -268,7 +305,7 @@ body[dir="ltr"] {
     height: 30px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
-    padding: 0 16px !important;
+    padding: 0 8px !important;
     font-family: inherit !important;
   }
 

@@ -3,8 +3,9 @@ import { useIntl } from "react-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import type { IntlShape } from "react-intl";
-import { HiOutlineEllipsisHorizontal, HiMiniPlus } from "react-icons/hi2";
+import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import {
+  AddActionPlusIcon,
   DeleteConfirmationModal,
   DropdownMenu,
   SyncfusionButton,
@@ -454,8 +455,8 @@ export function JobProductAndServiceTab({
             width: "fit-content",
           }}
         >
-          <span className="flex items-center gap-2">
-            <HiMiniPlus className="h-4 w-4 shrink-0 text-white" aria-hidden />
+          <span className="flex items-center gap-[8px]">
+            <AddActionPlusIcon className="text-white" />
             <span className="whitespace-nowrap">
               {intl.formatMessage({ id: "jobs.detail.addNew" })}
             </span>

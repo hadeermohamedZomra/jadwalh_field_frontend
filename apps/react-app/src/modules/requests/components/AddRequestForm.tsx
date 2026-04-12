@@ -75,6 +75,7 @@ import {
   apiDateStringToIsoDate,
   parseTimeToMinutes,
 } from "@/utils/date";
+import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 
 export type { AddRequestFormData };
 
@@ -336,10 +337,9 @@ export function AddRequestForm() {
       c.company_name ||
       String(c.id),
   }));
-  const propertyOptions = (propertyPages?.addresses ?? []).map((p) => ({
-    value: String(p.id),
-    text: p.title,
-  }));
+  const propertyOptions = (propertyPages?.addresses ?? []).map(
+    propertyAddressToSelectOption,
+  );
 
   useEffect(() => {
     if (!clientId) {

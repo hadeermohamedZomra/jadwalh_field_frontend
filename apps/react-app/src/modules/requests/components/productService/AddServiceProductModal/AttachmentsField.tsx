@@ -40,6 +40,7 @@ export function AttachmentsField({
           value={productFiles}
           onChange={onFilesChange}
           dropZoneClassName="border-dashed-lg"
+          dropZoneMinHeightClassName="h-[85px] min-h-[85px] max-h-[85px]"
           hideBrowseWhenFull
         />
       </div>

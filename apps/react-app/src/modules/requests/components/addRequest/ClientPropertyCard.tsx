@@ -36,10 +36,10 @@ export function ClientPropertyCard({
 }: ClientPropertyCardProps) {
   const { formatMessage } = useIntl();
   return (
-    <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-sm">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-[#111827]">{clientDisplayText}</p>
-        <p className="truncate text-sm text-[#6B7280]">{propertyDisplayText}</p>
+    <div className="flex h-[72px] min-h-[72px] shrink-0 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-[12px] shadow-sm">
+      <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
+        <p className="truncate text-[14px] font-semibold text-[#000000]">{clientDisplayText}</p>
+        <p className="truncate text-[14px] text-[#374151]">{propertyDisplayText}</p>
       </div>
       <div className="relative shrink-0">
         <button
@@ -57,14 +57,14 @@ export function ClientPropertyCard({
               className="absolute end-0 top-full z-20 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
               role="menu"
             >
-              <p className="px-3 py-2 text-xs font-medium text-[#9CA3AF]">
+              <p className="px-3 py-2 text-[14px] font-medium text-[#6B7280]">
                 {formatMessage({ id: "addRequest.clientSettings" })}
               </p>
               {menuVariant === "minimal" ? (
                 <>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
                     onClick={() => {
                       onChangeClient();
                       onMenuClose();
@@ -75,7 +75,7 @@ export function ClientPropertyCard({
                   </button>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
                     onClick={() => {
                       onViewProfile();
                       onMenuClose();
@@ -89,7 +89,7 @@ export function ClientPropertyCard({
                 <>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
                     onClick={() => {
                       onViewProfile();
                       onMenuClose();
@@ -100,7 +100,7 @@ export function ClientPropertyCard({
                   </button>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
                     onClick={() => {
                       onChangeClient();
                       onMenuClose();
@@ -111,7 +111,7 @@ export function ClientPropertyCard({
                   </button>
                   <button
                     type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
                     onClick={() => {
                       onChangeProperty();
                       onMenuClose();

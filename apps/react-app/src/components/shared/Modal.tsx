@@ -72,7 +72,7 @@ export function Modal({
           border-bottom: 1px solid #E5E7EB !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 18px !important;
+          font-size: 16px !important;
           font-weight: 600 !important;
           color: var(--color-text-primary) !important;
         }

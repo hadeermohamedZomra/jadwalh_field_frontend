@@ -74,7 +74,7 @@ export const AddRequestFormHeader = forwardRef<
             variant="primary"
             onClick={onSave}
             disabled={isSaving}
-            className="client-form-header-primary-accent"
+            className="client-form-header-primary-accent min-w-[120px]"
           >
             {treatAsEdit
               ? isSaving
@@ -84,7 +84,11 @@ export const AddRequestFormHeader = forwardRef<
                 ? formatMessage({ id: "addRequest.saving" })
                 : formatMessage({ id: saveSubmitLabelId })}
           </SyncfusionButton>
-          <SyncfusionButton variant="outline" onClick={onBack}>
+          <SyncfusionButton
+            variant="outline"
+            onClick={onBack}
+            className="min-w-[75px]"
+          >
             {formatMessage({ id: "settings.cancel" })}
           </SyncfusionButton>
         </div>

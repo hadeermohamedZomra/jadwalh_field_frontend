@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
 import {
@@ -9,8 +9,9 @@ import {
   Page,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { FiMoreHorizontal, FiPlus } from "react-icons/fi";
+import { FiMoreHorizontal } from "react-icons/fi";
 import {
+  AddActionPlusIcon,
   SyncfusionButton,
   SyncfusionInput,
   SyncfusionSwitch,
@@ -29,6 +30,7 @@ import {
 import { useAppSelector } from "@/store/hooks";
 import { useHasPermission } from "@/hooks/usePermission";
 import { AddProductServiceModal } from "./AddProductServiceModal";
+import { ProductsServicesListSkeleton } from "./ProductsServicesListSkeleton";
 import type { ProductServiceItemMapped } from "./mappers";
 import type { ProductServiceSettingsPayload } from "./types";
 import "../manageTeam/teamManagementGrid.css";
@@ -37,6 +39,13 @@ import "./productsServicesGrid.css";
 type ProductServiceItem = ProductServiceItemMapped;
 
 const PAGE_SIZE = 5;
+const PRODUCTS_SERVICES_VISIBLE_PAGER_COUNT = 4;
+
+/** Fixed column widths (px). Syncfusion expands columns to fill the grid unless total grid width matches. */
+const PS_COL_WIDTH_NAME = 181;
+const PS_COL_WIDTH_DESCRIPTION = 297;
+const PS_COL_WIDTH_TYPE = 87;
+const PS_COL_WIDTH_ACTIONS = 65;
 
 export default function ProductsServicesTab() {
   const { formatMessage, locale } = useIntl();
@@ -50,7 +59,6 @@ export default function ProductsServicesTab() {
   const [deletingItem, setDeletingItem] = useState<ProductServiceItem | null>(
     null,
   );
-  const [currentPage, setCurrentPage] = useState(1);
   const [apiErrors, setApiErrors] = useState<Record<string, string[]> | null>(
     null,
   );
@@ -78,6 +86,30 @@ export default function ProductsServicesTab() {
     isLoading,
     isError,
   } = useGetProductServices(listParams);
+
+  const productsServicesTotalPages = Math.max(
+    1,
+    Math.ceil(items.length / PAGE_SIZE),
+  );
+
+  /**
+   * Syncfusion Grid paging — `pageCount` controls how many numeric pager items
+   * are visible at once, not the total number of pages. Keep it capped so the
+   * pager collapses large ranges with `...` instead of overflowing.
+   * @see https://ej2.syncfusion.com/react/documentation/grid/paging
+   * @see https://ej2.syncfusion.com/react/documentation/api/grid/pageSettings
+   */
+  const productsServicesPageSettings = useMemo(
+    () => ({
+      pageSize: PAGE_SIZE,
+      pageCount: Math.min(
+        PRODUCTS_SERVICES_VISIBLE_PAGER_COUNT,
+        productsServicesTotalPages,
+      ),
+    }),
+    [productsServicesTotalPages],
+  );
+
   const showQuery = useGetProductService(editingId);
   const createMutation = useCreateProductService();
   const updateMutation = useUpdateProductService();
@@ -104,16 +136,65 @@ export default function ProductsServicesTab() {
       : formatMessage({ id: "productsServices.typeService" });
   };
 
-  const forceActionsColumnWidth = () => {
+  const productsServicesColumnWidths = useMemo(
+    () =>
+      hasActions
+        ? [
+            PS_COL_WIDTH_NAME,
+            PS_COL_WIDTH_DESCRIPTION,
+            PS_COL_WIDTH_TYPE,
+            PS_COL_WIDTH_ACTIONS,
+          ]
+        : [
+            PS_COL_WIDTH_NAME,
+            PS_COL_WIDTH_DESCRIPTION,
+            PS_COL_WIDTH_TYPE,
+          ],
+    [hasActions],
+  );
+
+  const productsServicesGridWidthPx = useMemo(
+    () => productsServicesColumnWidths.reduce((a, b) => a + b, 0),
+    [productsServicesColumnWidths],
+  );
+
+  /**
+   * Syncfusion Grid scales column widths proportionally to fill 100% width by default.
+   * Set the grid root to the sum of column widths and apply widths on every colgroup `col`
+   * (header + content tables). Scoped to this page only.
+   * @see https://ej2.syncfusion.com/react/documentation/grid/columns/columns
+   */
+  const applyProductsServicesColumnWidths = useCallback(() => {
     const grid = gridRef.current;
     if (!grid) return;
-    const el = grid.element;
-    if (!el) return;
-    el.querySelectorAll("colgroup").forEach((cg) => {
-      const lastCol = cg.querySelector("col:last-child");
-      if (lastCol) (lastCol as HTMLElement).style.width = "65px";
+    const root = grid.element as HTMLElement | undefined;
+    if (!root) return;
+
+    const gridEl = root.classList.contains("e-grid")
+      ? root
+      : (root.closest(".e-grid") as HTMLElement | null);
+    if (gridEl) {
+      gridEl.style.width = `${productsServicesGridWidthPx}px`;
+      gridEl.style.maxWidth = "100%";
+    }
+
+    root.querySelectorAll("colgroup").forEach((cg) => {
+      cg.querySelectorAll("col").forEach((col, index) => {
+        const w = productsServicesColumnWidths[index];
+        if (w == null) return;
+        const cell = col as HTMLElement;
+        cell.style.width = `${w}px`;
+        cell.style.minWidth = `${w}px`;
+      });
     });
-  };
+
+  }, [productsServicesColumnWidths, productsServicesGridWidthPx]);
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    const id = window.setTimeout(() => applyProductsServicesColumnWidths(), 0);
+    return () => window.clearTimeout(id);
+  }, [items, hasActions, applyProductsServicesColumnWidths]);
 
   const handleSave = (data: ProductServiceSettingsPayload) => {
     setApiErrors(null);
@@ -136,7 +217,6 @@ export default function ProductsServicesTab() {
         onSuccess: () => {
           setIsModalOpen(false);
           setEditingId(null);
-          setCurrentPage(1);
           gridRef.current?.goToPage(1);
         },
         onError: (err: any) => {
@@ -169,37 +249,43 @@ export default function ProductsServicesTab() {
   return (
     <>
       <div
-        className={`${containerWidthClass} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden`}
+        className={`${containerWidthClass} min-h-[688px] bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden flex flex-col`}
       >
-        <div className="flex items-center px-4 gap-4 relative rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
+        <div className="relative flex items-center gap-4 rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[var(--color-bg-input)] px-4">
           <h2 className="text-lg font-medium text-foreground py-[12px]">
             {formatMessage({ id: "productsServices.pageTitle" })}
           </h2>
         </div>
 
-        <div className="px-4 py-3 border-b-[0.5px] border-[#3C3C434A]">
-          <p className="text-sm text-[#000000] leading-relaxed">
+        <div
+          className={`box-border flex bg-[#F9FAFB] px-4 ${
+            isMobile
+              ? "min-h-[64px] items-start py-3"
+              : "h-[64px] min-h-[64px] max-h-[64px] items-center overflow-hidden"
+          }`}
+        >
+          <p className="text-sm leading-relaxed text-[#000000]">
             {formatMessage({ id: "productsServices.pageDescription" })}
           </p>
         </div>
 
         <div
-          className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}
+          className={`flex gap-3 bg-[#F9FAFB] px-4 py-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}
         >
           {hasStore && (
             <SyncfusionButton
               variant="primary"
               onClick={openCreateModal}
               fullWidth={false}
-              className="syncfusion-btn-compact"
+              className="syncfusion-btn-compact min-w-[106px]"
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: "6px",
+                gap: "8px",
               }}
             >
-              <FiPlus size={16} />
+              <AddActionPlusIcon className="text-current" />
               {formatMessage({ id: "settings.addNew" })}
             </SyncfusionButton>
           )}
@@ -215,7 +301,6 @@ export default function ProductsServicesTab() {
               value={searchQuery}
               input={(e: { value?: string }) => {
                 setSearchQuery(e.value || "");
-                setCurrentPage(1);
                 gridRef.current?.goToPage(1);
               }}
             />
@@ -223,9 +308,7 @@ export default function ProductsServicesTab() {
         </div>
 
         {isLoading ? (
-          <div className="px-4 py-8 text-center text-sm text-[#6B7280]">
-            {formatMessage({ id: "loading" })}
-          </div>
+          <ProductsServicesListSkeleton />
         ) : isError ? (
           <div className="px-4 py-8 text-center text-sm text-red-600">
             {formatMessage({ id: "productsServices.errorLoading" })}
@@ -236,7 +319,13 @@ export default function ProductsServicesTab() {
           </div>
         ) : (
           <>
-            <div className="hidden sm:block overflow-x-auto">
+            <div
+              className="hidden sm:flex flex-1 min-h-0 overflow-x-auto"
+              style={{
+                width: productsServicesGridWidthPx,
+                maxWidth: "100%",
+              }}
+            >
               <GridComponent
                 ref={gridRef}
                 dataSource={items}
@@ -244,21 +333,20 @@ export default function ProductsServicesTab() {
                 allowPaging={true}
                 enableRtl={isRTL}
                 locale={locale}
-                height={420}
-                cssClass="team-management-grid products-services-grid"
-                pageSettings={{ pageSize: PAGE_SIZE, currentPage }}
-                actionComplete={(args: any) => {
-                  if (args?.requestType === "paging") {
-                    setCurrentPage(args.currentPage ?? 1);
-                  }
-                }}
-                dataBound={forceActionsColumnWidth}
-                created={forceActionsColumnWidth}
+                height="100%"
+                cssClass="team-management-grid products-services-grid products-services-fixed-columns"
+                pageSettings={productsServicesPageSettings}
+                actionComplete={applyProductsServicesColumnWidths}
+                dataBound={applyProductsServicesColumnWidths}
+                created={applyProductsServicesColumnWidths}
               >
                 <ColumnsDirective>
                   <ColumnDirective
                     field="name"
                     headerText={formatMessage({ id: "productsServices.name" })}
+                    width={PS_COL_WIDTH_NAME}
+                    minWidth={PS_COL_WIDTH_NAME}
+                    maxWidth={PS_COL_WIDTH_NAME}
                     template={(props: ProductServiceItem) => (
                       <div className="text-sm font-medium text-foreground truncate">
                         {props.name}
@@ -270,9 +358,12 @@ export default function ProductsServicesTab() {
                     headerText={formatMessage({
                       id: "productsServices.description",
                     })}
+                    width={PS_COL_WIDTH_DESCRIPTION}
+                    minWidth={PS_COL_WIDTH_DESCRIPTION}
+                    maxWidth={PS_COL_WIDTH_DESCRIPTION}
                     template={(props: ProductServiceItem) => (
                       <div
-                        className="text-sm text-[#6B7280] truncate max-w-[220px]"
+                        className="max-w-full truncate text-sm text-[#6B7280]"
                         title={props.description}
                       >
                         {props.description || "-"}
@@ -282,8 +373,14 @@ export default function ProductsServicesTab() {
                   <ColumnDirective
                     field="item_type"
                     headerText={formatMessage({ id: "productsServices.type" })}
+                    width={PS_COL_WIDTH_TYPE}
+                    minWidth={PS_COL_WIDTH_TYPE}
+                    maxWidth={PS_COL_WIDTH_TYPE}
                     template={(props: ProductServiceItem) => (
-                      <div className="text-sm text-foreground">
+                      <div
+                        className="truncate text-sm text-foreground"
+                        title={getItemTypeDisplay(props)}
+                      >
                         {getItemTypeDisplay(props)}
                       </div>
                     )}
@@ -291,9 +388,9 @@ export default function ProductsServicesTab() {
                   {hasActions && (
                     <ColumnDirective
                       headerText={formatMessage({ id: "settings.actions" })}
-                      width={65}
-                      minWidth={65}
-                      maxWidth={65}
+                      width={PS_COL_WIDTH_ACTIONS}
+                      minWidth={PS_COL_WIDTH_ACTIONS}
+                      maxWidth={PS_COL_WIDTH_ACTIONS}
                       textAlign="Left"
                       template={(props: ProductServiceItem) => (
                         <DropdownMenu
@@ -436,13 +533,17 @@ export default function ProductsServicesTab() {
       <div
         className={`${containerWidthClass} bg-white rounded-lg border-[0.5px] border-[#3C3C434A] overflow-hidden mt-4 mb-12`}
       >
-        <div className="px-4 py-4">
+        <div
+          className={`box-border px-4 py-4 ${
+            isMobile ? "min-h-[78px]" : "h-[78px]"
+          }`}
+        >
           <div className="flex touch-manipulation items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-sm font-medium text-foreground">
                 {formatMessage({ id: "productsServices.costsToggleTitle" })}
               </div>
-              <p className="text-xs text-[#6B7280] mt-1">
+              <p className="mt-1 text-xs text-[#374151]">
                 {formatMessage({
                   id: "productsServices.costsToggleDescription",
                 })}

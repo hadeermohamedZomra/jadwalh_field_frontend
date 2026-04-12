@@ -3,7 +3,11 @@ import {
   HiOutlineDocumentPlus,
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
-import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
+import {
+  AddActionPlusIcon,
+  DropdownMenu,
+  SyncfusionButton,
+} from "@jadwalh-field/ui";
 import { AttachmentTypeBadge, isAttachmentImage } from "./AttachmentTypeBadge";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -82,13 +86,18 @@ export function NoteList({
         <div className="px-4 md:px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
           {EmptyIcon}
           {emptyMessage != null && (
-            <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
+            <p className="text-center text-sm text-[#000000] max-w-sm">
               {emptyMessage}
             </p>
           )}
-          <SyncfusionButton type="button" variant="primary" onClick={onAddNote}>
-            <span className="flex items-center gap-2">
-              <span>+</span>
+          <SyncfusionButton
+            type="button"
+            variant="primary"
+            className="min-w-[118px]"
+            onClick={onAddNote}
+          >
+            <span className="flex items-center justify-center gap-[8px]">
+              <AddActionPlusIcon className="text-current" />
               {emptyLabel}
             </span>
           </SyncfusionButton>
@@ -102,7 +111,7 @@ export function NoteList({
                 className="flex items-start justify-between gap-3 p-4 rounded-lg bg-[#F9FAFB] border border-[#E5E7EB] shadow-sm"
               >
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-[var(--color-text-primary)] leading-relaxed">
+                  <p className="text-[12px] leading-[18px] text-[#374151]">
                     {note.content}
                   </p>
                   {note.subtitle != null && note.subtitle !== "" && (
@@ -125,12 +134,14 @@ export function NoteList({
                           return (
                             <div
                               key={img.id}
-                              className="w-20 h-20 rounded-lg border border-[#E5E7EB] bg-[#F3F4F6] overflow-hidden shrink-0"
+                              className="shrink-0 overflow-hidden rounded-lg border border-[#E5E7EB] bg-[#F3F4F6]"
                             >
                               <img
                                 src={img.url}
                                 alt={img.name ?? ""}
-                                className="w-full h-full object-cover"
+                                className="h-[80px] w-[80px] object-cover"
+                                width={80}
+                                height={80}
                               />
                             </div>
                           );
@@ -142,7 +153,7 @@ export function NoteList({
                             target="_blank"
                             rel="noopener noreferrer"
                             title={img.name}
-                            className="w-20 h-20 rounded-lg overflow-hidden shrink-0 block transition-opacity hover:opacity-90"
+                            className="block size-[80px] shrink-0 overflow-hidden rounded-lg transition-opacity hover:opacity-90"
                           >
                             <AttachmentTypeBadge
                               fileName={fileName}
@@ -206,10 +217,12 @@ export function NoteList({
             type="button"
             variant="outline"
             onClick={onAddNote}
-            className="inline-flex w-max items-center gap-2"
+            className="inline-block w-max min-w-[149px]"
           >
-            <span className="text-base leading-none">+</span>
-            {addButtonLabel}
+            <span className="flex items-center gap-[8px]">
+              <AddActionPlusIcon className="text-current" />
+              {addButtonLabel}
+            </span>
           </SyncfusionButton>
         </div>
       )}

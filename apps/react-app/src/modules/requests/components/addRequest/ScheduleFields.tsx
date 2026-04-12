@@ -21,8 +21,8 @@ import {
   parseTimeToMinutes,
 } from "@/utils/date";
 
-/** Fixed width per design for schedule date/time inputs */
-const SCHEDULE_FIELD_W = "w-[240px] max-w-full";
+/** Full width of parent when date/time fields sit in a shared row */
+const SCHEDULE_FIELD_PAIR_W = "w-full max-w-full";
 
 export interface ScheduleFieldsProps {
   control: Control<AddRequestFormData>;
@@ -137,67 +137,9 @@ export function ScheduleFields({
 
   return (
     <div className="flex flex-col gap-[20px]">
-      {/* Row 1: Start date, End date, Schedule later */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
-          <div className="flex flex-col">
-            <Controller
-              name="start_date"
-              control={control}
-              rules={{
-                validate: (value) => {
-                  if (scheduleLater) return true;
-                  const v = value == null ? "" : String(value).trim();
-                  if (v !== "") return true;
-                  return formatMessage({
-                    id: "addRequest.validation.scheduleStartDateRequired",
-                  });
-                },
-              }}
-              render={({ field }) => (
-                <SyncfusionDatePicker
-                  id="schedule-start-date"
-                  className={SCHEDULE_FIELD_W}
-                  placeholder={formatMessage({ id: "addRequest.startDate" })}
-                  value={field.value}
-                  change={(value) => onStartDateChange(field, value)}
-                  disabled={scheduleLater}
-                  error={!!errors.start_date}
-                />
-              )}
-            />
-            <ScheduleFieldErrorSlot errors={errors} name="start_date" />
-          </div>
-          <div className="flex flex-col">
-            <Controller
-              name="end_date"
-              control={control}
-              rules={{
-                validate: (value) => {
-                  if (scheduleLater) return true;
-                  const v = value == null ? "" : String(value).trim();
-                  if (v !== "") return true;
-                  return formatMessage({
-                    id: "addRequest.validation.scheduleEndDateRequired",
-                  });
-                },
-              }}
-              render={({ field }) => (
-                <SyncfusionDatePicker
-                  id="schedule-end-date"
-                  className={SCHEDULE_FIELD_W}
-                  placeholder={formatMessage({ id: "addRequest.endDate" })}
-                  value={field.value}
-                  change={(value) => onEndDateChange(field, value)}
-                  disabled={scheduleLater}
-                  error={!!errors.end_date}
-                />
-              )}
-            />
-            <ScheduleFieldErrorSlot errors={errors} name="end_date" />
-          </div>
-        </div>
-        <div className="mt-[8px] shrink-0 self-start">
+      {/* Dates: checkbox full width, then start + end sharing row */}
+      <div className="flex w-full flex-col gap-4">
+        <div className="w-full">
           <Controller
             name="schedule_later"
             control={control}
@@ -236,12 +178,94 @@ export function ScheduleFields({
             )}
           />
         </div>
+        <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Controller
+              name="start_date"
+              control={control}
+              rules={{
+                validate: (value) => {
+                  if (scheduleLater) return true;
+                  const v = value == null ? "" : String(value).trim();
+                  if (v !== "") return true;
+                  return formatMessage({
+                    id: "addRequest.validation.scheduleStartDateRequired",
+                  });
+                },
+              }}
+              render={({ field }) => (
+                <SyncfusionDatePicker
+                  id="schedule-start-date"
+                  className={SCHEDULE_FIELD_PAIR_W}
+                  placeholder={formatMessage({ id: "addRequest.startDate" })}
+                  value={field.value}
+                  change={(value) => onStartDateChange(field, value)}
+                  disabled={scheduleLater}
+                  error={!!errors.start_date}
+                />
+              )}
+            />
+            <ScheduleFieldErrorSlot errors={errors} name="start_date" />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <Controller
+              name="end_date"
+              control={control}
+              rules={{
+                validate: (value) => {
+                  if (scheduleLater) return true;
+                  const v = value == null ? "" : String(value).trim();
+                  if (v !== "") return true;
+                  return formatMessage({
+                    id: "addRequest.validation.scheduleEndDateRequired",
+                  });
+                },
+              }}
+              render={({ field }) => (
+                <SyncfusionDatePicker
+                  id="schedule-end-date"
+                  className={SCHEDULE_FIELD_PAIR_W}
+                  placeholder={formatMessage({ id: "addRequest.endDate" })}
+                  value={field.value}
+                  change={(value) => onEndDateChange(field, value)}
+                  disabled={scheduleLater}
+                  error={!!errors.end_date}
+                />
+              )}
+            />
+            <ScheduleFieldErrorSlot errors={errors} name="end_date" />
+          </div>
+        </div>
       </div>
 
-      {/* Row 2: Start time, End time, Anytime */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
-          <div className="flex flex-col">
+      {/* Times: checkbox full width, then start + end sharing row */}
+      <div className="flex w-full flex-col gap-4">
+        <div className="w-full">
+          <Controller
+            name="schedule_anytime"
+            control={control}
+            render={({ field }) => (
+              <SyncfusionCheckbox
+                id="schedule-anytime"
+                disabled={scheduleLater}
+                checked={field.value}
+                change={(checked) => {
+                  field.onChange(checked);
+                  if (!checked) {
+                    setValue("start_time", "09:00");
+                    setValue("end_time", "10:00");
+                  } else {
+                    setValue("start_time", "");
+                    setValue("end_time", "");
+                  }
+                }}
+                label={formatMessage({ id: "addRequest.anytime" })}
+              />
+            )}
+          />
+        </div>
+        <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
+          <div className="flex min-w-0 flex-1 flex-col">
             <Controller
               name="start_time"
               control={control}
@@ -258,7 +282,7 @@ export function ScheduleFields({
               render={({ field }) => (
                 <SyncfusionTimePicker
                   id="schedule-start-time"
-                  className={SCHEDULE_FIELD_W}
+                  className={SCHEDULE_FIELD_PAIR_W}
                   placeholder={formatMessage({ id: "addRequest.startTime" })}
                   value={field.value}
                   change={(value) => onStartTimeChange(field, value)}
@@ -269,7 +293,7 @@ export function ScheduleFields({
             />
             <ScheduleFieldErrorSlot errors={errors} name="start_time" />
           </div>
-          <div className="flex flex-col">
+          <div className="flex min-w-0 flex-1 flex-col">
             <Controller
               name="end_time"
               control={control}
@@ -310,7 +334,7 @@ export function ScheduleFields({
               render={({ field }) => (
                 <SyncfusionTimePicker
                   id="schedule-end-time"
-                  className={SCHEDULE_FIELD_W}
+                  className={SCHEDULE_FIELD_PAIR_W}
                   placeholder={formatMessage({ id: "addRequest.endTime" })}
                   value={field.value}
                   change={(value) => onEndTimeChange(field, value)}
@@ -321,30 +345,6 @@ export function ScheduleFields({
             />
             <ScheduleFieldErrorSlot errors={errors} name="end_time" />
           </div>
-        </div>
-        <div className="mt-[8px] shrink-0 self-start">
-          <Controller
-            name="schedule_anytime"
-            control={control}
-            render={({ field }) => (
-              <SyncfusionCheckbox
-                id="schedule-anytime"
-                disabled={scheduleLater}
-                checked={field.value}
-                change={(checked) => {
-                  field.onChange(checked);
-                  if (!checked) {
-                    setValue("start_time", "09:00");
-                    setValue("end_time", "10:00");
-                  } else {
-                    setValue("start_time", "");
-                    setValue("end_time", "");
-                  }
-                }}
-                label={formatMessage({ id: "addRequest.anytime" })}
-              />
-            )}
-          />
         </div>
       </div>
 

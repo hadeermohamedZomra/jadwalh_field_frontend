@@ -43,7 +43,7 @@ export function OverviewSection({
           </h3>
           <label
             htmlFor="request-overview-details"
-            className="mb-1 block text-sm text-[var(--color-text-secondary)]"
+            className="mb-1 block text-sm text-[#374151]"
           >
             {formatMessage({ id: "addRequest.serviceDetailsHint" })}
           </label>

@@ -56,6 +56,8 @@ interface SyncfusionInputProps extends Omit<
   id?: string;
   /** Optional label rendered above the input (uses FormLabel). When set, id is used for label association. */
   label?: ReactNode;
+  /** Extra classes on the label (FormLabel). */
+  labelClassName?: string;
   /** Min length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
   minLength?: number;
   /** Max length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
@@ -74,6 +76,7 @@ export function SyncfusionInput({
   error = false,
   id: idProp,
   label,
+  labelClassName,
   minLength,
   maxLength,
   ...props
@@ -94,7 +97,11 @@ export function SyncfusionInput({
     <div
       className={`syncfusion-input-wrapper flex flex-col  ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
     >
-      {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
+      {label != null && (
+        <FormLabel htmlFor={id} className={labelClassName}>
+          {label}
+        </FormLabel>
+      )}
       <TextBoxComponent
         {...props}
         cssClass="e-outline"

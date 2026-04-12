@@ -1,7 +1,12 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { SearchableSelect, FieldErrorMessage, SyncfusionInput } from "@jadwalh-field/ui";
+import {
+  SearchableSelect,
+  FieldErrorMessage,
+  SyncfusionInput,
+  type SearchableSelectOption,
+} from "@jadwalh-field/ui";
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddRequestFormData } from "./constants";
 import { ClientPropertyCard } from "./ClientPropertyCard";
@@ -13,7 +18,7 @@ export interface RequestDetailsSectionProps {
   clientId: string;
   propertyId: string;
   clientOptions: { value: string; text: string }[];
-  propertyOptions: { value: string; text: string }[];
+  propertyOptions: SearchableSelectOption[];
   selectedClientName: string | null;
   selectedPropertyText: string | null;
   setSelectedClientName: (v: string | null) => void;
@@ -265,7 +270,7 @@ export function RequestDetailsSection({
             <span className="text-sm text-[var(--color-text-secondary)]">
               {formatMessage({ id: "addRequest.registeredAt" })}
             </span>
-            <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+            <span className="text-sm font-semibold text-[#000000]">
               {registeredAt}
             </span>
             <ErrorMessage

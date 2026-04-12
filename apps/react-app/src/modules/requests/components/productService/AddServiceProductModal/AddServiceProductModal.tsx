@@ -15,7 +15,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
       isOpen={m.isOpen}
       onClose={m.onClose}
       title={m.formatMessage({ id: "addRequest.addServiceProduct.modalTitle" })}
-      maxWidth="520px"
+      maxWidth="564px"
       className="add-service-product-modal"
       contentClassName="bg-white"
       closeButtonLabel={m.formatMessage({

@@ -1047,6 +1047,8 @@
   "productsServices.exemptFromTax": "معفى من الضريبة",
   "productsServices.onlineBooking": "الحجز عبر الإنترنت",
   "productsServices.onlineBookingDescription": "هذه الإعدادات متاحة فقط للحجز عبر الإنترنت. يمكنك إدارتها في خدمات الحجز الإلكتروني.",
+  "productsServices.onlineBookingDescriptionPrefix": "هذه الإعدادات متاحة فقط للحجز عبر الإنترنت.",
+  "productsServices.onlineBookingDescriptionLink": "يمكنك إدارتها في خدمات الحجز الإلكتروني",
   "productsServices.bookServiceAs": "حجز الخدمة كـ",
   "productsServices.bookServiceAsJob": "عمل",
   "productsServices.bookServiceAsAssessment": "تقييم",

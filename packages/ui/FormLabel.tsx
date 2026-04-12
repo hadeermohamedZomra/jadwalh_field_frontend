@@ -7,8 +7,8 @@ export interface FormLabelProps {
 }
 
 /**
- * Form field label: Text-Small/Medium (Inter 500, 14px, 20px line-height).
- * Has 4px space below to separate from the input.
+ * Form field label: Inter 500, 14px (`text-sm`), 20px line-height by default.
+ * Pass `className` to override size/color per field.
  */
 export function FormLabel({
   children,
@@ -18,8 +18,7 @@ export function FormLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className={`block font-medium leading-5 text-label mb-1 ${className}`}
-      style={{ fontSize: 14 }}
+      className={`mb-1 block font-medium leading-5 text-label text-sm ${className}`}
     >
       {children}
     </label>

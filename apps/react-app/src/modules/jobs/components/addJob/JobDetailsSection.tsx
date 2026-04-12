@@ -4,7 +4,12 @@ import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { toast } from "react-toastify";
 import { HiOutlinePencilSquare } from "react-icons/hi2";
-import { SearchableSelect, FieldErrorMessage, SyncfusionInput } from "@jadwalh-field/ui";
+import {
+  SearchableSelect,
+  FieldErrorMessage,
+  SyncfusionInput,
+  type SearchableSelectOption,
+} from "@jadwalh-field/ui";
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddJobFormData } from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
@@ -17,7 +22,7 @@ export interface JobDetailsSectionProps {
   clientId: string;
   addressId: string;
   clientOptions: { value: string; text: string }[];
-  propertyOptions: { value: string; text: string }[];
+  propertyOptions: SearchableSelectOption[];
   selectedClientName: string | null;
   selectedPropertyText: string | null;
   setSelectedClientName: (v: string | null) => void;

@@ -72,6 +72,7 @@ export const ClientFormHeader = forwardRef<
                 variant="outline"
                 onClick={() => onBack()}
                 disabled={isSaving}
+                className="min-w-[75px]"
               >
                 {formatMessage({ id: "cancel" })}
               </SyncfusionButton>

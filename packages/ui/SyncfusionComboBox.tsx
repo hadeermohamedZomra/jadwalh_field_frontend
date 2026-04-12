@@ -112,12 +112,36 @@ export function SyncfusionComboBox({
       popup.resolveCollision?.()
     }
 
+    const attachResizeObserver = () => {
+      const inst = comboRef.current as unknown as ComboPopupInstance | null
+      const el = inst?.popupObj?.element
+      if (!el || typeof ResizeObserver === 'undefined') return
+      let debounce: number | undefined
+      const ro = new ResizeObserver(() => {
+        window.clearTimeout(debounce)
+        debounce = window.setTimeout(run, 0)
+      })
+      ro.observe(el)
+      window.setTimeout(() => {
+        ro.disconnect()
+        window.clearTimeout(debounce)
+      }, 800)
+    }
+
     queueMicrotask(run)
     requestAnimationFrame(run)
     requestAnimationFrame(() => requestAnimationFrame(run))
-    window.setTimeout(run, 0)
+    window.setTimeout(() => {
+      run()
+      requestAnimationFrame(run)
+    }, 0)
     window.setTimeout(run, 80)
+    window.setTimeout(run, 120)
+    window.setTimeout(run, 200)
     window.setTimeout(run, 250)
+    window.setTimeout(run, 400)
+    queueMicrotask(attachResizeObserver)
+    window.setTimeout(attachResizeObserver, 0)
 
     const vv = window.visualViewport
     if (vv) {
