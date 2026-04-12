@@ -4,6 +4,20 @@ const VIEWPORT_HEIGHT_VAR = "--app-viewport-height";
 const BOTTOM_INSET_VAR = "--app-browser-bottom-inset";
 const KEYBOARD_THRESHOLD_PX = 160;
 
+function isSafariBrowser() {
+  if (typeof window === "undefined") return false;
+
+  const { userAgent, vendor } = window.navigator;
+  const isSafariEngine = /Safari/i.test(userAgent);
+  const isAppleVendor = vendor === "Apple Computer, Inc.";
+  const isExcludedBrowser =
+    /Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(
+      userAgent,
+    );
+
+  return isSafariEngine && isAppleVendor && !isExcludedBrowser;
+}
+
 function isKeyboardFocusableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
   const tagName = element.tagName.toLowerCase();
@@ -53,6 +67,8 @@ export function ViewportHeightSync() {
   );
 
   useLayoutEffect(() => {
+    if (!isSafariBrowser()) return;
+
     syncViewportHeight(lastStableViewportHeightRef);
 
     const handleViewportChange = () => {
