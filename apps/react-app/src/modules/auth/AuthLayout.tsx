@@ -6,6 +6,7 @@ import { COOKIES_KEYS } from "@/constants/globalConstants";
 import { useDispatch, useSelector } from "react-redux";
 import { getLangState, setLang } from "@/store/lang.slice";
 import { DropdownMenu } from "@jadwalh-field/ui";
+import { useRouteScrollReset } from "@/components/RouteScrollRestoration";
 
 /**
  * Two-column auth layout matching Jadwalh main app.
@@ -18,6 +19,7 @@ export function AuthLayout() {
   const queryClient = useQueryClient();
   const { lang } = useSelector(getLangState);
   const isRTL = lang === "ar";
+  useRouteScrollReset();
 
   useEffect(() => {
     const storedLang = localStorage.getItem('lang');
@@ -29,11 +31,17 @@ export function AuthLayout() {
   const otherLabel = lang === "en" ? "العربية" : "English";
 
   return (
-    <div className="min-h-screen bg-[#f4f4f4] flex flex-col">
+    <div
+      className="flex flex-col bg-[#f4f4f4]"
+      style={{ minHeight: "var(--app-viewport-height)" }}
+    >
       <main className="flex-1 flex flex-col md:min-h-[90vh] md:bg-[#e6e6e6]">
         <div className="flex flex-1 flex-col md:flex-row md:min-h-0">
           {/* Form column: logical start (left in LTR, right in RTL) */}
-          <div className="flex-1 flex flex-col w-full md:max-w-[460px] md:min-w-0 bg-white md:rounded-tr-2xl md:rounded-tl-none rtl:md:rounded-tl-2xl rtl:md:rounded-tr-none overflow-y-auto overflow-x-hidden">
+          <div
+            data-route-scroll-container
+            className="flex-1 flex flex-col w-full md:max-w-[460px] md:min-w-0 bg-white md:rounded-tr-2xl md:rounded-tl-none rtl:md:rounded-tl-2xl rtl:md:rounded-tr-none overflow-y-auto overflow-x-hidden"
+          >
             {/* Language switch at top: right for Arabic, left for English (start = right in RTL, left in LTR) */}
             <div className="flex px-4 pt-4 md:px-10 md:pt-6 justify-start">
               <DropdownMenu

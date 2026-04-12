@@ -78,6 +78,7 @@ export function RequestDetailsSkeleton() {
   return (
     <div
       className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
+      style={{ minHeight: "var(--app-content-height)" }}
       aria-busy="true"
       aria-label="Loading request details"
     >

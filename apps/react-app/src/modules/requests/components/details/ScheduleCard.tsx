@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 // import { HiOutlinePencil } from "react-icons/hi2";
 import type { ScheduleAssessment, ScheduleTeamMember } from "../../types";
@@ -36,28 +36,106 @@ function initials(name: string): string {
 /** Same footprint as schedule skeleton placeholder (`w-7 h-7`). */
 function TeamMemberAvatar({ member }: { member: ScheduleTeamMember }) {
   const bg = avatarColor(member.name);
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const className =
     "w-7 h-7 rounded-full shrink-0 border border-[#E5E7EB] object-cover";
+  const tooltipId = `team-member-tooltip-${member.id}`;
+
+  useEffect(() => {
+    if (!isTooltipOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (triggerRef.current?.contains(event.target as Node)) return;
+      setIsTooltipOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsTooltipOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isTooltipOpen]);
+
   if (member.imageUrl) {
     return (
-      <img
-        src={member.imageUrl}
-        alt=""
+      <button
+        ref={triggerRef}
+        type="button"
         aria-label={member.name}
-        className={className}
-      />
+        aria-describedby={isTooltipOpen ? tooltipId : undefined}
+        className="relative inline-flex rounded-full border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") setIsTooltipOpen(true);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "touch") setIsTooltipOpen(false);
+        }}
+        onFocus={() => setIsTooltipOpen(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
+            setIsTooltipOpen(false);
+          }
+        }}
+        onClick={() => setIsTooltipOpen(true)}
+      >
+        <img src={member.imageUrl} alt="" aria-hidden="true" className={className} />
+        <span
+          id={tooltipId}
+          role="tooltip"
+          className={`pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-white shadow-sm transition-opacity ${
+            isTooltipOpen ? "opacity-100" : "opacity-0"
+          }`}
+        >
+          {member.name}
+        </span>
+      </button>
     );
   }
   return (
-    <div
-      className={`${className} flex items-center justify-center text-white text-xs font-semibold select-none`}
-      style={{ backgroundColor: bg }}
-      title={member.name}
-      role="img"
+    <button
+      ref={triggerRef}
+      type="button"
       aria-label={member.name}
+      aria-describedby={isTooltipOpen ? tooltipId : undefined}
+      className="relative inline-flex rounded-full border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "touch") setIsTooltipOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") setIsTooltipOpen(false);
+      }}
+      onFocus={() => setIsTooltipOpen(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setIsTooltipOpen(false);
+        }
+      }}
+      onClick={() => setIsTooltipOpen(true)}
     >
-      {initials(member.name)}
-    </div>
+      <div
+        className={`${className} flex items-center justify-center text-white text-xs font-semibold select-none`}
+        style={{ backgroundColor: bg }}
+        aria-hidden="true"
+      >
+        {initials(member.name)}
+      </div>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className={`pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-xs font-medium text-white shadow-sm transition-opacity ${
+          isTooltipOpen ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {member.name}
+      </span>
+    </button>
   );
 }
 

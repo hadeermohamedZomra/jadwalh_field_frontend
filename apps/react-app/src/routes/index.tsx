@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout'
+import { RouteScrollRestoration } from '../components/RouteScrollRestoration'
 import SettingsLayout from '../components/SettingsLayout'
 import { ProtectedRoute } from '../components/ProtectedRoute'
 import { RequirePermission } from '../components/RequirePermission'
@@ -18,198 +19,203 @@ import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 import { AcceptInvitation } from '../modules/auth/AcceptInvitation'
 
 export const router = createBrowserRouter([
-  /* Main app layout: Header + Sidebar + content (same as Settings pattern) */
   {
-    path: '/',
-    element: (
-      <ProtectedRoute>
-        <Layout />
-      </ProtectedRoute>
-    ),
+    element: <RouteScrollRestoration />,
     children: [
+      /* Main app layout: Header + Sidebar + content (same as Settings pattern) */
       {
-        index: true,
-        element: routeConfig.home.component,
-      },
-      /* Client routes: require clients.index; static before dynamic. */
-      {
-        path: 'clients',
+        path: '/',
         element: (
-          <RequirePermission permission="clients.index">
-            {routeConfig.clients.component}
-          </RequirePermission>
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
         ),
+        children: [
+          {
+            index: true,
+            element: routeConfig.home.component,
+          },
+          /* Client routes: require clients.index; static before dynamic. */
+          {
+            path: 'clients',
+            element: (
+              <RequirePermission permission="clients.index">
+                {routeConfig.clients.component}
+              </RequirePermission>
+            ),
+          },
+          /* Request routes: require clients.service_requests.index; details require .show */
+          {
+            path: 'requests',
+            element: (
+              <RequirePermission permission="clients.service_requests.index">
+                {routeConfig.requests.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'jobs/new',
+            element: (
+              <RequirePermission permission="clients.service_requests.index">
+                {routeConfig.jobAdd.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'jobs/:jobId/edit',
+            element: (
+              <RequirePermission permission="clients.service_requests.index">
+                {routeConfig.jobEdit.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'jobs/:jobId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.jobDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'jobs',
+            element: (
+              <RequirePermission permission="clients.service_requests.index">
+                {routeConfig.jobs.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'requests/new',
+            element: (
+              <RequirePermission permission="clients.service_requests.index">
+                {routeConfig.requestAdd.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'requests/:requestId/edit',
+            element: (
+              <RequirePermission permission="clients.service_requests.index">
+                {routeConfig.requestEdit.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'requests/:requestId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.requestDetails.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'clients/new',
+            element: (
+              <RequirePermission permission="clients.index">
+                {routeConfig.clientAdd.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'clients/:clientId/edit',
+            element: (
+              <RequirePermission permission="clients.index">
+                {routeConfig.clientEdit.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'clients/:clientId/properties/:propertyId',
+            element: (
+              <RequirePermission permission="clients.index">
+                {routeConfig.propertyDetails.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'clients/:clientId',
+            element: (
+              <RequirePermission permission="clients.index">
+                {routeConfig.clientDetails.component}
+              </RequirePermission>
+            ),
+          },
+        ],
       },
-      /* Request routes: require clients.service_requests.index; details require .show */
       {
-        path: 'requests',
+        path: routeConfig.settings.path,
         element: (
-          <RequirePermission permission="clients.service_requests.index">
-            {routeConfig.requests.component}
-          </RequirePermission>
+          <ProtectedRoute>
+            <SettingsLayout />
+          </ProtectedRoute>
         ),
+        children: [
+          {
+            index: true,
+            element: <Navigate to="/settings/company-settings" replace />,
+          },
+          /* Static manage-team routes must come before the :tabId catch-all */
+          {
+            path: 'manage-team/new',
+            element: routeConfig.manageTeamAdd.component,
+          },
+          {
+            path: 'manage-team/:memberId/edit',
+            element: routeConfig.manageTeamEdit.component,
+          },
+          {
+            path: ':tabId',
+            element: routeConfig.settings.component,
+          },
+        ],
+      },
+      /* Auth routes – redirect to app if already authenticated */
+      {
+        path: '/login',
+        element: (
+          <AuthRoute>
+            <AuthLayout />
+          </AuthRoute>
+        ),
+        children: [
+          { index: true, element: <LoginOptions isRegister={false} /> },
+          { path: 'email', element: <LoginEmail /> },
+          { path: 'verify-email', element: <ConfirmEmail isRegister={false} /> },
+        ],
+      },
+      /* Registration flow – redirect to app if already authenticated */
+      {
+        path: '/register',
+        element: (
+          <AuthRoute>
+            <AuthLayout />
+          </AuthRoute>
+        ),
+        children: [
+          { index: true, element: <LoginOptions isRegister /> },
+          { path: 'email', element: <RegisterPersonalInfo /> },
+          { path: 'verify-email', element: <ConfirmEmail isRegister /> },
+          { path: 'business', element: <RegisterBusinessInfo /> },
+          { path: 'company-size', element: <RegisterCompanySize /> },
+          { path: 'goals', element: <RegisterGoals /> },
+          { path: 'focus', element: <RegisterFocus /> },
+          { path: 'referral', element: <RegisterReferral /> },
+        ],
+      },
+      /* Accept invitation – no AuthRoute so link works for anyone */
+      {
+        path: '/accept-invitation',
+        element: <AuthLayout />,
+        children: [
+          { index: true, element: <AcceptInvitation /> },
+        ],
       },
       {
-        path: 'jobs/new',
-        element: (
-          <RequirePermission permission="clients.service_requests.index">
-            {routeConfig.jobAdd.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'jobs/:jobId/edit',
-        element: (
-          <RequirePermission permission="clients.service_requests.index">
-            {routeConfig.jobEdit.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'jobs/:jobId',
-        element: (
-          <RequirePermission permission="clients.service_requests.show">
-            {routeConfig.jobDetail.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'jobs',
-        element: (
-          <RequirePermission permission="clients.service_requests.index">
-            {routeConfig.jobs.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'requests/new',
-        element: (
-          <RequirePermission permission="clients.service_requests.index">
-            {routeConfig.requestAdd.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'requests/:requestId/edit',
-        element: (
-          <RequirePermission permission="clients.service_requests.index">
-            {routeConfig.requestEdit.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'requests/:requestId',
-        element: (
-          <RequirePermission permission="clients.service_requests.show">
-            {routeConfig.requestDetails.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'clients/new',
-        element: (
-          <RequirePermission permission="clients.index">
-            {routeConfig.clientAdd.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'clients/:clientId/edit',
-        element: (
-          <RequirePermission permission="clients.index">
-            {routeConfig.clientEdit.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'clients/:clientId/properties/:propertyId',
-        element: (
-          <RequirePermission permission="clients.index">
-            {routeConfig.propertyDetails.component}
-          </RequirePermission>
-        ),
-      },
-      {
-        path: 'clients/:clientId',
-        element: (
-          <RequirePermission permission="clients.index">
-            {routeConfig.clientDetails.component}
-          </RequirePermission>
-        ),
+        path: routeConfig.notFound.path,
+        element: routeConfig.notFound.component,
       },
     ],
-  },
-  {
-    path: routeConfig.settings.path,
-    element: (
-      <ProtectedRoute>
-        <SettingsLayout />
-      </ProtectedRoute>
-    ),
-    children: [
-      {
-        index: true,
-        element: <Navigate to="/settings/company-settings" replace />,
-      },
-      /* Static manage-team routes must come before the :tabId catch-all */
-      {
-        path: 'manage-team/new',
-        element: routeConfig.manageTeamAdd.component,
-      },
-      {
-        path: 'manage-team/:memberId/edit',
-        element: routeConfig.manageTeamEdit.component,
-      },
-      {
-        path: ':tabId',
-        element: routeConfig.settings.component,
-      },
-    ],
-  },
-  /* Auth routes – redirect to app if already authenticated */
-  {
-    path: '/login',
-    element: (
-      <AuthRoute>
-        <AuthLayout />
-      </AuthRoute>
-    ),
-    children: [
-      { index: true, element: <LoginOptions isRegister={false} /> },
-      { path: 'email', element: <LoginEmail /> },
-      { path: 'verify-email', element: <ConfirmEmail isRegister={false} /> },
-    ],
-  },
-  /* Registration flow – redirect to app if already authenticated */
-  {
-    path: '/register',
-    element: (
-      <AuthRoute>
-        <AuthLayout />
-      </AuthRoute>
-    ),
-    children: [
-      { index: true, element: <LoginOptions isRegister /> },
-      { path: 'email', element: <RegisterPersonalInfo /> },
-      { path: 'verify-email', element: <ConfirmEmail isRegister /> },
-      { path: 'business', element: <RegisterBusinessInfo /> },
-      { path: 'company-size', element: <RegisterCompanySize /> },
-      { path: 'goals', element: <RegisterGoals /> },
-      { path: 'focus', element: <RegisterFocus /> },
-      { path: 'referral', element: <RegisterReferral /> },
-    ],
-  },
-  /* Accept invitation – no AuthRoute so link works for anyone */
-  {
-    path: '/accept-invitation',
-    element: <AuthLayout />,
-    children: [
-      { index: true, element: <AcceptInvitation /> },
-    ],
-  },
-  {
-    path: routeConfig.notFound.path,
-    element: routeConfig.notFound.component,
   },
 ])
 

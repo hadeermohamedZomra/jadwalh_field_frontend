@@ -1515,7 +1515,10 @@ export function AddRequestForm() {
 
   if (isEditMode && isShowLoading) {
     return (
-      <div className="min-h-screen bg-[#EEEEEE] flex items-center justify-center">
+      <div
+        className="min-h-screen bg-[#EEEEEE] flex items-center justify-center"
+        style={{ minHeight: "var(--app-viewport-height)" }}
+      >
         <p className="text-sm text-[#6B7280]">
           {formatMessage({ id: "addRequest.loadingRequest" })}
         </p>
@@ -1525,7 +1528,10 @@ export function AddRequestForm() {
 
   if (isEditMode && !isShowLoading && !showData) {
     return (
-      <div className="min-h-screen bg-[#EEEEEE] flex items-center justify-center">
+      <div
+        className="min-h-screen bg-[#EEEEEE] flex items-center justify-center"
+        style={{ minHeight: "var(--app-viewport-height)" }}
+      >
         <p className="text-sm text-[#6B7280]">
           {formatMessage({ id: "requests.details.notFound" })}
         </p>

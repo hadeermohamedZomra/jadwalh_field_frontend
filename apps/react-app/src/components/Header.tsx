@@ -87,7 +87,7 @@ export function Header({
   };
 
   return (
-    <header className="relative overflow-visible bg-black text-white py-[15px] px-[24px] flex items-center justify-between gap-2 shadow-md sticky top-0 z-[1000] h-16 m-h-16 ">
+    <header className="relative z-[1000] flex h-16 min-h-16 shrink-0 items-center justify-between gap-2 overflow-visible bg-black px-[24px] py-[15px] text-white shadow-md">
       <div className={`flex items-center gap-4`}>
         {/* Mobile Menu Button */}
         <button

@@ -187,7 +187,7 @@ export function PropertyDetailsPage() {
 
   if (isLoading) {
     return (
-      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
+      <div className="-m-6  bg-[#f5f5f5] flex items-center justify-center">
         <span className="text-sm text-[#6B7280]">
           {intl.formatMessage({ id: "loading" })}
         </span>
@@ -197,7 +197,10 @@ export function PropertyDetailsPage() {
 
   if (!property) {
     return (
-      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
+      <div
+        className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center"
+        style={{ minHeight: "var(--app-content-height)" }}
+      >
         <span className="text-sm text-[#6B7280]">
           {intl.formatMessage({ id: "property.details.notFound" })}
         </span>
@@ -210,9 +213,7 @@ export function PropertyDetailsPage() {
   }
 
   return (
-    <div
-      className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
-    >
+    <div className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}>
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
         <div className="w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]">

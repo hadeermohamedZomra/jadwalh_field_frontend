@@ -4,12 +4,14 @@ import { useIntl } from "react-intl";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useLogout } from "@/services/auth-service";
+import { useRouteScrollReset } from "./RouteScrollRestoration";
 
 function SettingsLayout() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { mutate: logout } = useLogout();
+  useRouteScrollReset();
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -22,6 +24,10 @@ function SettingsLayout() {
   return (
     <div
       className="flex h-screen max-h-screen min-h-0 w-full flex-col overflow-hidden"
+      style={{
+        height: "var(--app-viewport-height)",
+        maxHeight: "var(--app-viewport-height)",
+      }}
       dir={isRTL ? "rtl" : "ltr"}
     >
       <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
@@ -37,7 +43,10 @@ function SettingsLayout() {
         <div className="lg:hidden">
           <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden">
+        <div
+          data-route-scroll-container
+          className="flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden"
+        >
           <Outlet />
         </div>
       </div>
