@@ -163,13 +163,13 @@ export function RequestDetailsPage() {
 
   return (
     <div
-      className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
+      className={`-m-6 bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
         <div
           ref={requestDetailsFormHeaderRef}
-          className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#f5f5f5] mb-[15px]"
+          className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE] mb-[15px]"
         >
           <div
             className={`flex flex-col md:flex-row  items-start md:items-center gap-4 md:gap-0 justify-between py-[15px] ${containerWidth} mx-auto`}

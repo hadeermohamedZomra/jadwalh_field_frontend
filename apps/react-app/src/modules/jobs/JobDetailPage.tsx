@@ -131,10 +131,10 @@ export function JobDetailPage() {
   }
 
   return (
-    <div className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}>
+    <div className={`-m-6 bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}>
       <div className="w-full flex flex-col items-center">
         {/* Page header — stays under app header while scrolling main */}
-        <div className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#f5f5f5]">
+        <div className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
           <div
             className={`mx-auto flex flex-col items-start justify-between gap-4 py-[15px] md:flex-row md:items-center md:gap-0 ${containerWidth}`}
           >

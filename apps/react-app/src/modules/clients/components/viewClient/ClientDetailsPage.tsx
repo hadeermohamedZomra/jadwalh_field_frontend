@@ -188,14 +188,12 @@ export function ClientDetailsPage() {
   if (isLoading) return <ClientDetailsSkeleton />;
 
   return (
-    <div
-      className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
-    >
-      <div className="w-full bg-[#f5f5f5] flex flex-col items-center">
+    <div className={`-m-6 ${isMobile ? "px-4" : "px-0"}`}>
+      <div className="w-full bg-[#EEEEEE] flex flex-col items-center">
         {/* Page header */}
         <div
           ref={clientDetailsFormHeaderRef}
-          className="bg-[#f5f5f5] fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px]  w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]"
+          className="bg-[#EEEEEE] fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px]  w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]"
         >
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
