@@ -63,12 +63,12 @@ export function OnSiteAssessmentSection({
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.onSiteAssessment" })}
         </h2>
-        {/* <SyncfusionSwitch
+        <SyncfusionSwitch
           checked={getValues("has_assessment")}
           change={() =>
             setValue("has_assessment", !getValues("has_assessment"))
           }
-        /> */}
+        />
       </div>
       {watch("has_assessment") ? (
         <div className="px-4 md:px-6 py-4 flex flex-col gap-5">

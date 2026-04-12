@@ -54,7 +54,7 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   assigned_team_member_ids: [],
   email_team_when_assigned: false,
   team_reminder: "none",
-  has_assessment: true,
+  has_assessment: false,
 };
 
 /** BCP 47 tags: avoid `ar-US` — it often keeps Latin month names; `ar-SA` matches typical Arabic Gregorian formatting. */
