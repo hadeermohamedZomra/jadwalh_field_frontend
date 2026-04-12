@@ -197,7 +197,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <>
           <div className="flex flex-col gap-0.5">
             <h3
-              className="truncate font-semibold hover:underline"
+              className="truncate font-semibold hover:underline w-fit"
               onClick={(e) => {
                 e.stopPropagation();
                 if (clientId != null) {
@@ -240,7 +240,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <h3
-              className="truncate cursor-pointer font-medium text-[#111827] hover:underline"
+              className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 if (clientId != null) {
@@ -279,7 +279,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <h3
-              className="truncate cursor-pointer font-semibold text-[#111827] hover:underline"
+              className="w-fit truncate cursor-pointer font-semibold text-[#111827] hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 if (clientId != null) {

@@ -84,7 +84,7 @@ export function JobDetailPage() {
   }, [navigate]);
 
   const updateJobStatus = useCallback(
-    (status: number) => {
+    (status?: number) => {
       updateJob({
         jobId: jobId ?? "",
         status,
@@ -199,6 +199,8 @@ export function JobDetailPage() {
                         if (job.statusKey !== 8) {
                           setShowArchiveConfirm(true);
                           close();
+                        } else {
+                          updateJobStatus(undefined);
                         }
                       }}
                     />

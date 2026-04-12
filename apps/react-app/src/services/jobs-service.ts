@@ -263,7 +263,7 @@ export async function updateJob(
 
 export async function updateJobStatus(
   jobId: string,
-  status: number,
+  status?: number,
 ): Promise<unknown> {
   const { data } = await instance.put<unknown>(
     `${jobsListUrl()}/${jobId}/status`,
@@ -1074,7 +1074,7 @@ export function useJobProductsServices(jobId: string | undefined) {
 export function useUpdateJobStatus() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ jobId, status }: { jobId: string; status: number }) =>
+    mutationFn: ({ jobId, status }: { jobId: string; status?: number }) =>
       updateJobStatus(jobId, status),
     onSuccess: (_, { jobId }) => {
       queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
