@@ -76,6 +76,19 @@ export const routeConfig: RouteConfigMap = {
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
         sideBarActiveState: "jobs",
     },
+    jobEditFromRequest: {
+        component: <AddJobForm />,
+        path: "/jobs/request/:requestId/edit",
+        privileges: true,
+        to: ({ requestId }: { requestId: string | number }) =>
+            `/jobs/request/${requestId}/edit`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "jobs.form.editPageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "jobs.form.editPageTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
+        sideBarActiveState: "jobs",
+    },
     jobDetail: {
         component: <JobDetailPage />,
         path: "/jobs/:jobId",

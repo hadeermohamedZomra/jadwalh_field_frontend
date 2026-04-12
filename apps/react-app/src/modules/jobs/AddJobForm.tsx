@@ -85,7 +85,8 @@ export function AddJobForm() {
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
-  const { jobId } = useParams<{ jobId?: string }>();
+  const { jobId, requestId } = useParams<{ jobId?: string, requestId?: string }>();
+  
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
   const [addJobFormHeaderSpacerPx, setAddJobFormHeaderSpacerPx] = useState(64);
   const addJobFormHeaderRef = useRef<HTMLDivElement>(null);
