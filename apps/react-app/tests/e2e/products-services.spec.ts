@@ -3,7 +3,7 @@ import { test } from './fixtures/auth'
 
 const PRODUCTS_SERVICES_URL = '/settings/products-services'
 
-/** Mock list: API shape (snake_case, numbers for enums). 2 items for search, edit, delete. */
+/** Mock list: API shape (snake_case, numbers for enums). */
 const MOCK_LIST = [
   {
     id: 1,
@@ -41,6 +41,96 @@ const MOCK_LIST = [
     max_quantity: 10,
     image_url: null,
   },
+  {
+    id: 3,
+    item_type: 2,
+    item_type_value: 'Service',
+    name: 'Coil Cleaning',
+    description: 'Deep cleaning for condenser and evaporator coils.',
+    cost: 80,
+    markup: 16,
+    unit_price: 96,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: true,
+    booking_type: 1,
+    service_duration: 45,
+    allow_quantity_selection: false,
+    min_quantity: 1,
+    max_quantity: 1,
+    image_url: null,
+  },
+  {
+    id: 4,
+    item_type: 1,
+    item_type_value: 'Product',
+    name: 'Air Filter Pack',
+    description: 'Replacement filter set for standard systems.',
+    cost: 35,
+    markup: 10,
+    unit_price: 45,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: false,
+    booking_type: 1,
+    service_duration: 60,
+    allow_quantity_selection: true,
+    min_quantity: 1,
+    max_quantity: 5,
+    image_url: null,
+  },
+  {
+    id: 5,
+    item_type: 2,
+    item_type_value: 'Service',
+    name: 'Duct Inspection',
+    description: 'Inspect airflow and ductwork integrity.',
+    cost: 65,
+    markup: 13,
+    unit_price: 78,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: true,
+    booking_type: 1,
+    service_duration: 30,
+    allow_quantity_selection: false,
+    min_quantity: 1,
+    max_quantity: 1,
+    image_url: null,
+  },
+  {
+    id: 6,
+    item_type: 1,
+    item_type_value: 'Product',
+    name: 'Thermostat Wiring Kit',
+    description: 'Installation kit for smart thermostat upgrades.',
+    cost: 55,
+    markup: 11,
+    unit_price: 66,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: false,
+    booking_type: 1,
+    service_duration: 60,
+    allow_quantity_selection: true,
+    min_quantity: 1,
+    max_quantity: 3,
+    image_url: null,
+  },
+  {
+    id: 7,
+    item_type: 2,
+    item_type_value: 'Service',
+    name: 'Emergency Callout',
+    description: 'Priority after-hours HVAC support.',
+    cost: 180,
+    markup: 40,
+    unit_price: 220,
+    is_exempt_from_tax: false,
+    is_online_booking_enabled: true,
+    booking_type: 1,
+    service_duration: 90,
+    allow_quantity_selection: false,
+    min_quantity: 1,
+    max_quantity: 1,
+    image_url: null,
+  },
 ]
 
 /** Single item for GET by id (edit). */
@@ -49,12 +139,28 @@ function mockItem(id: number) {
   return { ...base, id }
 }
 
-function addProductsServicesMocks(page: import('@playwright/test').Page) {
-  page.route('**/member/products-and-services', (route) => {
+function filterProductsBySearch(
+  items: typeof MOCK_LIST,
+  requestUrl: string,
+) {
+  const search = new URL(requestUrl).searchParams.get('search')?.trim().toLowerCase()
+  if (!search) {
+    return items
+  }
+
+  return items.filter((item) => item.name.toLowerCase().includes(search))
+}
+
+function addProductsServicesMocks(
+  page: import('@playwright/test').Page,
+  getList: () => typeof MOCK_LIST = () => MOCK_LIST,
+) {
+  page.route((url) => url.pathname.endsWith('/member/products-and-services'), (route) => {
     if (route.request().method() === 'GET') {
+      const items = filterProductsBySearch(getList(), route.request().url())
       return route.fulfill({
         status: 200,
-        body: JSON.stringify({ data: MOCK_LIST }),
+        body: JSON.stringify({ data: items }),
       })
     }
     if (route.request().method() === 'POST') {
@@ -69,9 +175,10 @@ function addProductsServicesMocks(page: import('@playwright/test').Page) {
     const url = route.request().url()
     const id = parseInt(url.split('/').filter(Boolean).pop() ?? '0', 10)
     if (route.request().method() === 'GET') {
+      const item = getList().find((entry) => entry.id === id) ?? mockItem(id)
       return route.fulfill({
         status: 200,
-        body: JSON.stringify({ data: mockItem(id) }),
+        body: JSON.stringify({ data: item }),
       })
     }
     if (route.request().method() === 'PUT') {
@@ -110,6 +217,13 @@ async function selectDropdownOption(
   await popup.waitFor({ state: 'hidden', timeout: 5_000 })
 }
 
+async function goToPaginationPage(
+  page: import('@playwright/test').Page,
+  pageNumber: number,
+) {
+  await page.getByRole('button', { name: String(pageNumber), exact: true }).click()
+}
+
 test.describe('Products & Services – List and navigation', () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     addProductsServicesMocks(page)
@@ -134,9 +248,9 @@ test.describe('Products & Services – List and navigation', () => {
   test('search filters list by name on input', async ({ authenticatedPage: page }) => {
     const grid = page.getByRole('grid')
     await expect(grid.getByText('AC Maintenance Visit')).toBeVisible({ timeout: 15_000 })
-    const searchInput = page.getByRole('main').getByPlaceholder('Enter name')
-    await searchInput.click()
-    await searchInput.pressSequentially('Smart')
+    const searchInput = page.getByPlaceholder('Enter name')
+    await searchInput.fill('Smart')
+    await expect(page.getByText('1 of 1 pages (1 items)')).toBeVisible({ timeout: 5_000 })
     await expect(grid.getByText('Smart Thermostat')).toBeVisible({ timeout: 5_000 })
     await expect(grid.getByText('AC Maintenance Visit')).not.toBeVisible()
   })
@@ -152,6 +266,49 @@ test.describe('Products & Services – List and navigation', () => {
     await expect(
       page.getByText(/Add costs to your product and services on quotes and jobs/)
     ).toBeVisible()
+  })
+
+  test('desktop pagination changes the visible grid rows', async ({ authenticatedPage: page }) => {
+    const grid = page.getByRole('grid')
+
+    await expect(page.getByText('1 of 2 pages (7 items)')).toBeVisible()
+    await expect(grid.getByText('Thermostat Wiring Kit')).not.toBeVisible()
+
+    await goToPaginationPage(page, 2)
+
+    await expect(page.getByText('2 of 2 pages (7 items)')).toBeVisible()
+    await expect(grid.getByText('Thermostat Wiring Kit')).toBeVisible()
+    await expect(grid.getByText('Emergency Callout')).toBeVisible()
+    await expect(grid.getByText('AC Maintenance Visit')).not.toBeVisible()
+  })
+
+  test('search resets pagination back to the first page', async ({ authenticatedPage: page }) => {
+    await goToPaginationPage(page, 2)
+    await expect(page.getByText('2 of 2 pages (7 items)')).toBeVisible()
+
+    const grid = page.getByRole('grid')
+    const searchInput = page.getByPlaceholder('Enter name')
+    await searchInput.fill('Smart')
+
+    await expect(page.getByText('1 of 1 pages (1 items)')).toBeVisible({ timeout: 5_000 })
+    await expect(grid.getByText('Smart Thermostat')).toBeVisible()
+    await expect(grid.getByText('Thermostat Wiring Kit')).not.toBeVisible()
+  })
+
+  test('mobile pagination changes the visible card list', async ({ authenticatedPage: page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(PRODUCTS_SERVICES_URL)
+    const mobileList = page.locator('.sm\\:hidden')
+
+    await expect(page.getByText('1 of 2 pages (7 items)')).toBeVisible()
+    await expect(mobileList.getByText('Thermostat Wiring Kit')).not.toBeVisible()
+
+    await goToPaginationPage(page, 2)
+
+    await expect(page.getByText('2 of 2 pages (7 items)')).toBeVisible()
+    await expect(mobileList.getByText('Thermostat Wiring Kit')).toBeVisible()
+    await expect(mobileList.getByText('Emergency Callout')).toBeVisible()
+    await expect(mobileList.getByText('AC Maintenance Visit')).not.toBeVisible()
   })
 })
 
@@ -193,7 +350,7 @@ test.describe('Products & Services – Add modal validations', () => {
     const dialog = page.getByRole('dialog')
     await selectDropdownOption(page, 'ps-item-type', 'Product')
     await dialog.locator('#ps-name').fill('Has Long Desc')
-    const descInput = dialog.locator('#ps-description')
+    const descInput = dialog.getByPlaceholder('Enter description')
     await descInput.waitFor({ state: 'visible', timeout: 5_000 })
     await descInput.evaluate((el: HTMLInputElement) => {
       el.removeAttribute('maxlength')
@@ -323,7 +480,9 @@ test.describe('Products & Services – Edit and Delete', () => {
     authenticatedPage: page,
   }) => {
     const deletedIds: number[] = []
-    await page.route('**/member/products-and-services', async (route) => {
+    const grid = page.getByRole('grid')
+
+    await page.route((url) => url.pathname.endsWith('/member/products-and-services'), async (route) => {
       if (route.request().method() === 'GET') {
         const remaining = MOCK_LIST.filter((i) => !deletedIds.includes(i.id))
         return route.fulfill({
@@ -349,12 +508,36 @@ test.describe('Products & Services – Edit and Delete', () => {
       return route.continue()
     })
 
-    const grid = page.getByRole('grid')
-    await expect(grid.getByText('Smart Thermostat')).toBeVisible({ timeout: 10_000 })
-    await page.getByRole('button', { name: /More/i }).nth(1).click({ timeout: 10_000 })
+    await goToPaginationPage(page, 2)
+    await expect(page.getByText('2 of 2 pages (7 items)')).toBeVisible()
+    await expect(grid.getByText('Thermostat Wiring Kit')).toBeVisible({ timeout: 10_000 })
+
+    await page.getByRole('button', { name: /More/i }).first().click({ timeout: 10_000 })
     await page.getByRole('button', { name: /Delete/i }).click()
     await expect(page.getByText('Are you sure you want to delete this item?')).toBeVisible({ timeout: 5_000 })
     await page.getByRole('button', { name: /Yes/i }).click()
-    await expect(grid.getByText('Smart Thermostat')).not.toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText('2 of 2 pages (6 items)')).toBeVisible({ timeout: 10_000 })
+    await expect(grid.getByText('Thermostat Wiring Kit')).not.toBeVisible({ timeout: 10_000 })
+    await expect(grid.getByText('Emergency Callout')).toBeVisible({ timeout: 10_000 })
+  })
+
+  test('create from the second page returns the list to the first page', async ({
+    authenticatedPage: page,
+  }) => {
+    const grid = page.getByRole('grid')
+
+    await goToPaginationPage(page, 2)
+    await expect(page.getByText('2 of 2 pages (7 items)')).toBeVisible()
+
+    await page.getByRole('button', { name: /Add new/i }).click()
+    const dialog = page.getByRole('dialog')
+    await selectDropdownOption(page, 'ps-item-type', 'Product')
+    await dialog.locator('#ps-name').fill('Paged Product')
+    await page.getByRole('button', { name: /Create/i }).click()
+
+    await expect(page.getByText('Add Service / Product')).not.toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText('1 of 2 pages (7 items)')).toBeVisible({ timeout: 10_000 })
+    await expect(grid.getByText('AC Maintenance Visit')).toBeVisible({ timeout: 10_000 })
+    await expect(grid.getByText('Thermostat Wiring Kit')).not.toBeVisible()
   })
 })

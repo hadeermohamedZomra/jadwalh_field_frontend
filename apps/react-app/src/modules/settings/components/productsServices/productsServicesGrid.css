@@ -1,7 +1,8 @@
 /*
- * Products & Services settings grid only (class `products-services-fixed-columns` is set on this page's GridComponent).
- * Syncfusion otherwise stretches columns proportionally to fill 100% width; fixed table layout + host width + colgroup
- * widths applied in TS keep NAME / DESCRIPTION / TYPE / ACTIONS at the intended pixel sizes.
+ * Products & Services settings grid only (class `products-services-fixed-columns`
+ * is set on this page's GridComponent). Ratio-based widths are provided from TS
+ * so the columns scale with the card width while still preserving the intended
+ * NAME / DESCRIPTION / TYPE / ACTIONS balance.
  * @see https://ej2.syncfusion.com/react/documentation/grid/columns/columns
  */
 .team-management-grid.products-services-fixed-columns .e-gridheader .e-table,
@@ -10,21 +11,19 @@
   width: 100% !important;
 }
 
-.e-grid.team-management-grid.products-services-grid.products-services-fixed-columns {
+.e-grid.team-management-grid.products-services-fixed-columns {
   display: flex !important;
   flex-direction: column !important;
   height: 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
-.e-grid.team-management-grid.products-services-grid.products-services-fixed-columns
-  .e-gridheader,
-.e-grid.team-management-grid.products-services-grid.products-services-fixed-columns
-  .e-gridpager {
+.e-grid.team-management-grid.products-services-fixed-columns .e-gridheader {
   flex-shrink: 0 !important;
 }
 
-.e-grid.team-management-grid.products-services-grid.products-services-fixed-columns
-  .e-gridcontent {
+.e-grid.team-management-grid.products-services-fixed-columns .e-gridcontent {
   flex: 1 1 auto !important;
   min-height: 456px !important;
 }
@@ -42,171 +41,12 @@
   padding-bottom: 0 !important;
 }
 
-.team-management-grid.products-services-fixed-columns .e-gridcontent .e-row td div {
+.team-management-grid.products-services-fixed-columns
+  .e-gridcontent
+  .e-row
+  td
+  div {
   font-size: 12px !important;
   line-height: 18px !important;
   max-height: 34px !important;
-}
-
-/* ── Pager ── */
-
-/* Override the base team-management-grid rule that hides the pager.
- * The .e-pager element is rendered as a sibling of .e-grid — the cssClass
- * is applied to the grid container, and the pager is a descendant of
- * the same wrapper, so the descendant selector still matches. */
-.team-management-grid.products-services-grid .e-pager,
-.e-pager.team-management-grid.products-services-grid {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  width: 100% !important;
-  height: 62px !important;
-  background-color: #f9fafb !important;
-  padding: 12px !important;
-  box-sizing: border-box !important;
-}
-
-.team-management-grid.products-services-grid .e-gridpager,
-.e-gridpager.team-management-grid.products-services-grid {
-  width: 100% !important;
-  background-color: #f9fafb !important;
-}
-
-/* Pager container (buttons): no float, shrink to fit */
-.team-management-grid.products-services-grid .e-pager .e-pagercontainer,
-.e-pager.team-management-grid.products-services-grid .e-pagercontainer {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  float: none !important;
-  overflow: hidden !important;
-  flex-shrink: 0 !important;
-  width: auto !important;
-  max-width: 417px !important;
-  border: 1px solid #dbe1ea !important;
-  border-radius: 4px !important;
-}
-
-/* Active page — no border, highlighted bg */
-.team-management-grid.products-services-grid .e-pager .e-currentitem {
-  border: none !important;
-  background-color: #e5e7eb !important;
-}
-
-/* Numeric page buttons (1, 2, 3…) */
-.team-management-grid.products-services-grid .e-pager .e-numericitem,
-.team-management-grid.products-services-grid .e-pager .e-currentitem {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-width: 40px !important;
-  width: 40px !important;
-  height: 38px !important;
-  line-height: 38px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-  border-radius: 0 !important;
-  border: 0 !important;
-  border-right: 1px solid #dbe1ea !important;
-  background-clip: border-box !important;
-  font-size: 16px !important;
-  font-weight: 500 !important;
-}
-
-/* First / Prev / Next / Last nav buttons */
-.team-management-grid.products-services-grid .e-pager .e-first,
-.team-management-grid.products-services-grid .e-pager .e-prev,
-.team-management-grid.products-services-grid .e-pager .e-next,
-.team-management-grid.products-services-grid .e-pager .e-last {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 50px !important;
-  min-width: 50px !important;
-  height: 38px !important;
-  padding: 0 !important;
-  line-height: 1 !important;
-  box-sizing: border-box !important;
-  border: 0 !important;
-  border-right: 1px solid #dbe1ea !important;
-  border-radius: 0 !important;
-}
-
-.team-management-grid.products-services-grid .e-pager .e-last {
-  border-right: 0 !important;
-}
-
-/* Nav button icons */
-.team-management-grid.products-services-grid .e-pager .e-first::before,
-.team-management-grid.products-services-grid .e-pager .e-prev::before,
-.team-management-grid.products-services-grid .e-pager .e-next::before,
-.team-management-grid.products-services-grid .e-pager .e-last::before {
-  font-size: 18px !important;
-  line-height: 18px !important;
-  width: 18px !important;
-  height: 18px !important;
-}
-
-.team-management-grid.products-services-grid .e-pager .e-first svg,
-.team-management-grid.products-services-grid .e-pager .e-prev svg,
-.team-management-grid.products-services-grid .e-pager .e-next svg,
-.team-management-grid.products-services-grid .e-pager .e-last svg {
-  width: 18px !important;
-  height: 18px !important;
-}
-
-.team-management-grid.products-services-grid .e-pager .e-first.e-icons,
-.team-management-grid.products-services-grid .e-pager .e-prev.e-icons,
-.team-management-grid.products-services-grid .e-pager .e-next.e-icons,
-.team-management-grid.products-services-grid .e-pager .e-last.e-icons {
-  font-size: 18px !important;
-}
-
-/* Page info text — push to far right via margin-left:auto */
-.team-management-grid.products-services-grid .e-pager .e-parentmsgbar,
-.e-pager.team-management-grid.products-services-grid .e-parentmsgbar {
-  display: inline-flex !important;
-  align-items: center !important;
-  float: none !important;
-  flex-shrink: 0 !important;
-  margin-left: auto !important;
-  white-space: nowrap !important;
-  font-size: 13px !important;
-  font-weight: 400 !important;
-  width: auto !important;
-  padding: 0 !important;
-}
-
-.team-management-grid.products-services-grid .e-pager .e-pagerconstant,
-.e-pager.team-management-grid.products-services-grid .e-pagerconstant {
-  font-size: 13px !important;
-  font-weight: 400 !important;
-}
-
-.team-management-grid.products-services-grid .e-pager .e-pagerexternalmsg,
-.e-pager.team-management-grid.products-services-grid .e-pagerexternalmsg {
-  display: none !important;
-}
-
-/* RTL support */
-[dir="rtl"] .team-management-grid.products-services-grid .e-pager,
-[dir="rtl"] .e-pager.team-management-grid.products-services-grid {
-  direction: rtl !important;
-}
-
-/* RTL: push message to the left instead */
-[dir="rtl"] .team-management-grid.products-services-grid .e-pager .e-parentmsgbar,
-[dir="rtl"] .e-pager.team-management-grid.products-services-grid .e-parentmsgbar {
-  margin-left: 0 !important;
-  margin-right: auto !important;
-}
-
-[dir="rtl"] .team-management-grid.products-services-grid .e-pager .e-first .e-icon-first,
-[dir="rtl"] .team-management-grid.products-services-grid .e-pager .e-prev .e-icon-prev,
-[dir="rtl"] .team-management-grid.products-services-grid .e-pager .e-next .e-icon-next,
-[dir="rtl"] .team-management-grid.products-services-grid .e-pager .e-last .e-icon-last {
-  transform: scaleX(-1) !important;
 }
