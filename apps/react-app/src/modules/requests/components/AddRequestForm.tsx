@@ -807,6 +807,7 @@ export function AddRequestForm() {
       assigned_team_member_ids: userIds,
       user_ids: userIds,
       team_reminder: teamReminder,
+      has_assessment: data.has_assessment ? 1 : 0,
       reminder: reminderNum,
       notes: notes.map((n) => {
         const text = n.content?.trim() ?? "";
@@ -906,6 +907,7 @@ export function AddRequestForm() {
     formData.append("overview_details", payload.overview_details);
     formData.append("status", String(payload.status));
     formData.append("instructions", payload.instructions);
+    formData.append("has_assessment", String(data.has_assessment));
     formData.append("start_date", payload.start_date);
     formData.append("start_time", payload.start_time);
     formData.append("end_date", payload.end_date);
@@ -1212,7 +1214,6 @@ export function AddRequestForm() {
     clearErrors();
     setProductErrorsByItemId({});
     setProductModalFieldErrorsByItemId({});
-
     if (!data.schedule_later) {
       const start = data.start_date?.trim() ?? "";
       const end = data.end_date?.trim() ?? "";
