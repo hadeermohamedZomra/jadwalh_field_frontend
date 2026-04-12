@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Modal,
   SyncfusionInput,
@@ -24,7 +24,7 @@ export interface AddContactModalProps {
    * When submitViaApi is false (default): called with form data; parent adds contact to client form state (add/edit client).
    * When submitViaApi is true: called with form data; parent submits contact via API (e.g. add contact to address).
    */
-  onSave?: (data: Contact) => void;
+  onSave?: (data: Contact) => void | Promise<unknown>;
   /** When true, contact is submitted through API by the parent (e.g. PropertyDetailsPage). When false, data is added to form only (ClientForm). */
   submitViaApi?: boolean;
   /** When submitViaApi is true, pass mutation pending state so the modal can show loading and disable Save. */
@@ -43,6 +43,7 @@ export function AddContactModal({
   externalErrors,
 }: AddContactModalProps) {
   const { formatMessage } = useIntl();
+  const [isLocalSubmitting, setIsLocalSubmitting] = useState(false);
   const enums: any = useGetEnums();
   const { data: countriesList } = useCountries();
   const phoneCountryOptions = mapCountriesToPhoneOptions(countriesList ?? []);
@@ -120,10 +121,31 @@ export function AddContactModal({
     }
   }, [isOpen, externalErrors, setError]);
 
+  useEffect(() => {
+    if (!isSubmitting) {
+      setIsLocalSubmitting(false);
+    }
+  }, [isSubmitting]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setIsLocalSubmitting(false);
+    }
+  }, [isOpen]);
+
+  const isSavePending = isSubmitting || isLocalSubmitting;
+
   // When submitViaApi is false: parent adds to form (ClientForm). When true: parent submits via API (e.g. PropertyDetailsPage).
   const handleSave = handleSubmit(async (data) => {
-    if (onSave) {
-      onSave(data as Contact);
+    if (!onSave || isSavePending) return;
+
+    setIsLocalSubmitting(true);
+    try {
+      await onSave(data as Contact);
+    } finally {
+      if (!isSubmitting) {
+        setIsLocalSubmitting(false);
+      }
     }
   });
 
@@ -141,19 +163,26 @@ export function AddContactModal({
         maxWidth="548px"
         buttons={[
           {
-            click: () => onClose(),
+            click: () => {
+              if (isSavePending) return;
+              onClose();
+            },
             buttonModel: {
               content: formatMessage({ id: "settings.cancel" }),
+              disabled: isSavePending,
             },
           },
           {
-            click: () => handleSave(),
+            click: () => {
+              if (isSavePending) return;
+              void handleSave();
+            },
             buttonModel: {
               isPrimary: true,
-              content: isSubmitting
+              content: isSavePending
                 ? formatMessage({ id: "loading" })
                 : formatMessage({ id: "settings.save" }),
-              disabled: isSubmitting,
+              disabled: isSavePending,
             },
           },
         ]}

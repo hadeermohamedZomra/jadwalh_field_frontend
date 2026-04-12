@@ -26,6 +26,17 @@ const AUTOCOMPLETE_TO_FIELD: Record<string, keyof PropertyAddress> = {
   [AC.region]: "province",
 };
 
+const EMPTY_PROPERTY_FORM: Pick<
+  PropertyAddress,
+  "title" | "short_address" | "street" | "city" | "province"
+> = {
+  title: "",
+  short_address: "",
+  street: "",
+  city: "",
+  province: "",
+};
+
 export interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -56,6 +67,7 @@ export function AddPropertyModal({
   const prevOpenRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const savingRef = useRef(false);
+  const isSavePending = isSaving || isSubmitting;
   const {
     control,
     handleSubmit,
@@ -67,11 +79,7 @@ export function AddPropertyModal({
     formState: { errors },
   } = useForm<PropertyAddress>({
     defaultValues: {
-      title: "",
-      short_address: "",
-      street: "",
-      city: "",
-      province: "",
+      ...EMPTY_PROPERTY_FORM,
       ...initialValues,
     },
   });
@@ -112,12 +120,15 @@ export function AddPropertyModal({
   }, [isOpen, getValues, setValue]);
 
   const handleSave = handleSubmit(async (data) => {
-    if (savingRef.current) return;
+    if (savingRef.current || isSubmitting) return;
     savingRef.current = true;
     setIsSaving(true);
     clearErrors();
     try {
       await onSave(data as PropertyAddress);
+      if (!isEditMode) {
+        reset(EMPTY_PROPERTY_FORM);
+      }
     } finally {
       savingRef.current = false;
       setIsSaving(false);
@@ -133,13 +144,7 @@ export function AddPropertyModal({
       if (initialValues) {
         reset(initialValues);
       } else {
-        reset({
-          title: "",
-          short_address: "",
-          street: "",
-          city: "",
-          province: "",
-        });
+        reset(EMPTY_PROPERTY_FORM);
       }
     }
   }, [isOpen, initialValues, reset]);
@@ -213,25 +218,25 @@ export function AddPropertyModal({
       buttons={[
         {
           click: () => {
-            if (savingRef.current) return;
+            if (isSavePending) return;
             onClose();
           },
           buttonModel: {
             content: formatMessage({ id: "settings.cancel" }),
-            disabled: isSaving,
+            disabled: isSavePending,
           },
         },
         {
           click: () => {
-            if (savingRef.current) return;
+            if (isSavePending) return;
             void handleSave();
           },
           buttonModel: {
             isPrimary: true,
-            content: isSaving
+            content: isSavePending
               ? formatMessage({ id: "loading" })
               : formatMessage({ id: "save" }),
-            disabled: isSaving,
+            disabled: isSavePending,
           },
         },
       ]}
@@ -331,7 +336,7 @@ export function AddPropertyModal({
                 boxSizing: "border-box",
               }}
               onClick={handleCheckShortAddress}
-              disabled={isCheckingAddress || isSubmitting}
+              disabled={isCheckingAddress || isSavePending}
             >
               {isCheckingAddress
                 ? formatMessage({ id: "loading" })

@@ -67,6 +67,7 @@ import {
   formatRegisteredDate,
   formatCurrency,
   MAX_IMAGES,
+  productLineTotal,
   type AddRequestFormData,
 } from "./addRequest";
 import { useGetProductServices } from "@/services/product-service";
@@ -868,7 +869,7 @@ export function AddRequestForm() {
           unit_cost: unitCost,
           markup: markUp,
           unit_price: unitPrice,
-          total: qty * unitPrice,
+          total: productLineTotal(qty, unitPrice),
           ...(nonBlobUrls.length === 0 ? { attachments: [] as string[] } : {}),
           ...(item.removeProductImage ? { remove_image: true } : {}),
         };
@@ -977,7 +978,10 @@ export function AddRequestForm() {
       formData.append(`products[${i}][unit_cost]`, String(unitCost));
       formData.append(`products[${i}][markup]`, String(markUp));
       formData.append(`products[${i}][unit_price]`, String(unitPrice));
-      formData.append(`products[${i}][total]`, String(qty * unitPrice));
+      formData.append(
+        `products[${i}][total]`,
+        String(productLineTotal(qty, unitPrice)),
+      );
       formData.append(
         `products[${i}][description]`,
         item.description?.trim() ?? "",

@@ -69,6 +69,8 @@ export function useAddServiceProductModal({
   const hadInitialImage = useRef(false);
   const modalSessionIdRef = useRef(0);
   const wasModalOpenRef = useRef(false);
+  /** Bumps when the modal opens or the catalog popup closes so the ComboBox remounts (avoids empty list UI after many filter/submit cycles). */
+  const [catalogComboRemountKey, setCatalogComboRemountKey] = useState(0);
   const lastHydrationCompositeKeyRef = useRef<string | null>(null);
   const lineHydratedCatalogIdRef = useRef<string | null>(null);
   const modalClosingRef = useRef(false);
@@ -366,6 +368,7 @@ export function useAddServiceProductModal({
     wasModalOpenRef.current = true;
     if (opening) {
       modalSessionIdRef.current += 1;
+      setCatalogComboRemountKey((k) => k + 1);
     }
 
     const compositeKey = `${modalSessionIdRef.current}\x1e${stableHydrationDataKey}`;
@@ -734,6 +737,10 @@ export function useAddServiceProductModal({
   const catalogBlocked =
     isCatalogLoading || isCatalogError || catalogList.length === 0;
 
+  const onAfterCatalogComboPopupClose = useCallback(() => {
+    queueMicrotask(() => setCatalogComboRemountKey((k) => k + 1));
+  }, []);
+
   const submitSave = () => {
     prepareSaveSnapshotFromDom();
     void handleSubmit(handleSave)();
@@ -755,7 +762,8 @@ export function useAddServiceProductModal({
     control,
     errors,
     initialData,
-    comboKey: `${initialDataHydrationKey(initialData)}-${comboRows.length}`,
+    comboKey: `${catalogComboRemountKey}-${initialDataHydrationKey(initialData)}-${comboRows.length}`,
+    onAfterCatalogComboPopupClose,
     selectedNameValue,
     setSelectedNameValue,
     modalClosingRef,

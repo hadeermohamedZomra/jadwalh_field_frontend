@@ -4,6 +4,7 @@ import { AddActionPlusIcon, SyncfusionButton } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
+import { productLineTotal, roundMoney2 } from "./moneyRounding";
 
 export interface ProductServiceSectionProps {
   containerWidth: string;
@@ -41,12 +42,14 @@ export function ProductServiceSection({
 }: ProductServiceSectionProps) {
   const { formatMessage } = useIntl();
 
-  const serviceSubtotal = serviceItems.reduce(
-    (sum, i) => sum + i.qty * i.unitPrice,
-    0,
+  const serviceSubtotal = roundMoney2(
+    serviceItems.reduce(
+      (sum, i) => sum + productLineTotal(i.qty, i.unitPrice),
+      0,
+    ),
   );
   const serviceVat = 0;
-  const serviceTotal = serviceSubtotal + serviceVat;
+  const serviceTotal = roundMoney2(serviceSubtotal + serviceVat);
 
   const removeItem = (item: ProductServiceItem) => {
     if (onRemoveServiceItem) {
