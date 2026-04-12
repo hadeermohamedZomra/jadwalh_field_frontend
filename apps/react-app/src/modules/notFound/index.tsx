@@ -6,7 +6,10 @@ function NotFound() {
   const intl = useIntl();
 
   return (
-    <div className="container flex flex-col items-center justify-center h-screen">
+    <div
+      className="container flex h-screen flex-col items-center justify-center"
+      style={{ height: "var(--app-viewport-height)" }}
+    >
       <TbError404 className="w-50 h-50" />
       <h1 className="flex items-center gap-2">
         {intl.formatMessage({ id: "notFound.title" })}

@@ -242,6 +242,9 @@ export function PhoneInput({
             valueTemplate={countryValueTemplate}
             open={markPopupForScrollbar}
             close={unmarkPopup}
+            repositionPopupOnOpen
+            closePopupOnParentScroll
+            zIndex={1_000_000}
             change={(e: { value?: string }) => {
               const alpha2 = (e as { value?: string })?.value ?? "";
               const country = countryOptions.find(

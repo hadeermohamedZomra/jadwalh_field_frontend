@@ -227,6 +227,8 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
         `}
         style={{
           transform: onClose ? getTransform() : "translateX(0)",
+          height: "calc(100lvh - var(--app-header-height))",
+          maxHeight: "calc(100lvh - var(--app-header-height))",
         }}
       >
         {/* Mobile Close Button */}
@@ -352,7 +354,13 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           })}
         </ul>
         {(profileData?.role_key === 1 || profileData?.role_key === 5) && (
-          <div className="flex-shrink-0 sticky bottom-0 px-[12px] bg-[#E6E6E6] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div
+            className="mt-auto flex-shrink-0 bg-[#E6E6E6] px-[12px] pt-2"
+            style={{
+              paddingBottom:
+                "calc(max(0.5rem, env(safe-area-inset-bottom)) + var(--app-browser-bottom-inset))",
+            }}
+          >
             <Link
               to="/settings"
               onClick={handleLinkClick}

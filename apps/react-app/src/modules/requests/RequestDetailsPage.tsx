@@ -138,7 +138,10 @@ export function RequestDetailsPage() {
 
   if (isError || !request) {
     return (
-      <div className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center">
+      <div
+        className="-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] flex items-center justify-center"
+        style={{ minHeight: "var(--app-content-height)" }}
+      >
         <span className="text-sm text-[#6B7280]">
           {intl.formatMessage({ id: "requests.details.notFound" })}
         </span>
@@ -159,6 +162,7 @@ export function RequestDetailsPage() {
   return (
     <div
       className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
+      style={{ minHeight: "var(--app-content-height)" }}
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
