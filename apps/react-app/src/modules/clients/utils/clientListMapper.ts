@@ -256,6 +256,13 @@ export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayloa
 }
 
 export function mapNoteApiToNote(n: NoteApi): Note {
+  const attachments = (n.attachments ?? n.images ?? []).map((img) => ({
+    id: String(img.id ?? ''),
+    url: img.url ?? '',
+    name: img.name ?? '',
+    size: img.size,
+  }));
+
   return {
     id: String(n.id),
     authorFirstName: n.created_by.first_name,
@@ -263,7 +270,8 @@ export function mapNoteApiToNote(n: NoteApi): Note {
     authorAvatar: n.created_by.image_url ?? undefined,
     createdAt: n.created_at,
     content: n.details,
-    images: n.attachments?.map((img) => ({ id: String(img.id ?? ''), url: img.url ?? '', name: img.name ?? '', size: img.size })),
+    attachments,
+    images: attachments,
     related_links: mapNoteApiRelatedLinks(n.related_links),
   };
 }

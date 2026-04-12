@@ -23,7 +23,7 @@ import type {
   PropertyAddressDetailApi,
   PropertyAddressesListResponse,
   AllPropertyAddressesListResponse,
-  Note,
+  NoteApi,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
 import {
@@ -31,7 +31,10 @@ import {
   mapNoteApiRelatedLinks,
   noteRelatedLinksToApiRecord,
 } from "@/modules/requests/components/note/noteRelatedLinks";
-import type { NoteRelatedLinks } from "@/modules/requests/components/note/types";
+import type {
+  Note as RequestNote,
+  NoteRelatedLinks,
+} from "@/modules/requests/components/note/types";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
@@ -70,6 +73,27 @@ function buildClientsListParams(params?: GetClientsParams): GetClientsParams {
   if (!p.search) delete p.search;
   if (!p.date) delete p.date;
   return p;
+}
+
+function mapClientNoteApiToNote(note: NoteApi): RequestNote {
+  const attachments = (note.attachments ?? note.images ?? []).map((item) => ({
+    id: String(item.id ?? ""),
+    url: item.url ?? "",
+    name: item.name ?? "",
+    size: item.size,
+  }));
+
+  return {
+    id: String(note.id),
+    authorFirstName: note.created_by?.first_name ?? "",
+    authorLastName: note.created_by?.last_name ?? "",
+    authorAvatar: note.created_by?.image_url ?? undefined,
+    createdAt: note.created_at,
+    content: note.details,
+    attachments,
+    images: attachments,
+    related_links: mapNoteApiRelatedLinks(note.related_links),
+  };
 }
 
 export const clientService = {
@@ -208,14 +232,10 @@ export const clientService = {
   },
 
   async getNoteData(noteId: number) {
-    const { data } = await instance.get<{ data: Note & { related_links?: unknown } }>(
+    const { data } = await instance.get<{ data: NoteApi }>(
       `${clientUrl()}/notes/${noteId}`,
     );
-    const row = data.data;
-    return {
-      ...row,
-      related_links: mapNoteApiRelatedLinks(row.related_links),
-    };
+    return mapClientNoteApiToNote(data.data);
   },
 
   async addNote(
