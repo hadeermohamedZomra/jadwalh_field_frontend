@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
@@ -7,22 +7,26 @@ import {
   ColumnsDirective,
   ColumnDirective,
   Inject,
-  Page,
   Sort,
 } from "@syncfusion/ej2-react-grids";
 import { AddActionPlusIcon, SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import ActionMenu from "./ActionMenu";
 import { TeamManagementListSkeleton } from "./TeamManagementListSkeleton";
+import { SettingsPagination } from "../SettingsPagination";
 import { useGetTeamMembers } from "@/services/team-service";
 import type { TeamMember } from "@/services/types";
 import "./teamManagementGrid.css";
-import "../productsServices/productsServicesGrid.css";
 
 /** Load enough rows for client-side paging (same pattern as products & services settings). */
 const TEAM_LIST_FETCH_LIMIT = 30;
 
 const PAGE_SIZE = 8;
 const TEAM_VISIBLE_PAGER_COUNT = 4;
+const TEAM_COL_RATIO_NAME = 42;
+const TEAM_COL_RATIO_EMAIL = 48;
+const TEAM_COL_RATIO_ACTIONS = 10;
+type TeamSortField = "full_name" | "email";
+type TeamSortDirection = "Ascending" | "Descending";
 
 export default function TeamManagementList() {
   const { formatMessage, locale } = useIntl();
@@ -30,40 +34,100 @@ export default function TeamManagementList() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortState, setSortState] = useState<{
+    field: TeamSortField;
+    direction: TeamSortDirection;
+  } | null>(null);
   const { data, isLoading } = useGetTeamMembers({
     search: searchQuery || undefined,
     page: 1,
     limit: TEAM_LIST_FETCH_LIMIT,
   });
 
-  const gridRef = useRef<GridComponent | null>(null);
   const teamMembers: TeamMember[] = data?.data ?? [];
-  const totalPages = Math.max(1, Math.ceil(teamMembers.length / PAGE_SIZE));
-
-  const teamPageSettings = useMemo(
-    () => ({
-      pageSize: PAGE_SIZE,
-      pageCount: Math.min(TEAM_VISIBLE_PAGER_COUNT, totalPages),
-    }),
-    [totalPages],
+  const collator = useMemo(
+    () => new Intl.Collator(locale, { numeric: true, sensitivity: "base" }),
+    [locale],
   );
 
-  const forceActionsColumnWidth = () => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const el = grid.element;
-    if (!el) return;
-    el.querySelectorAll("colgroup").forEach((cg) => {
-      const lastCol = cg.querySelector("col:last-child");
-      if (lastCol) (lastCol as HTMLElement).style.width = "65px";
+  const sortedTeamMembers = useMemo(() => {
+    if (!sortState) {
+      return teamMembers;
+    }
+
+    const sorted = [...teamMembers];
+    const multiplier = sortState.direction === "Ascending" ? 1 : -1;
+
+    sorted.sort((left, right) => {
+      const leftValue =
+        sortState.field === "email" ? left.email ?? "" : left.full_name ?? "";
+      const rightValue =
+        sortState.field === "email" ? right.email ?? "" : right.full_name ?? "";
+
+      return collator.compare(leftValue, rightValue) * multiplier;
     });
-  };
+
+    return sorted;
+  }, [collator, sortState, teamMembers]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedTeamMembers.length / PAGE_SIZE));
+
+  const pagedTeamMembers = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    return sortedTeamMembers.slice(startIndex, startIndex + PAGE_SIZE);
+  }, [currentPage, sortedTeamMembers]);
+
+  const teamSortSettings = useMemo(
+    () => ({
+      columns: sortState ? [sortState] : [],
+    }),
+    [sortState],
+  );
+  const teamColumnWidths = useMemo(() => {
+    const total =
+      TEAM_COL_RATIO_NAME + TEAM_COL_RATIO_EMAIL + TEAM_COL_RATIO_ACTIONS;
+    const toPercent = (ratio: number) => `${((ratio / total) * 100).toFixed(2)}%`;
+
+    return {
+      name: toPercent(TEAM_COL_RATIO_NAME),
+      email: toPercent(TEAM_COL_RATIO_EMAIL),
+      actions: toPercent(TEAM_COL_RATIO_ACTIONS),
+    };
+  }, []);
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "auto" });
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
   };
+
+  const handleSortActionBegin = (args: any) => {
+    if (args?.requestType !== "sorting") return;
+
+    const field = args?.columnName as TeamSortField | undefined;
+    if (!field || !["full_name", "email"].includes(field)) {
+      return;
+    }
+
+    args.cancel = true;
+    setCurrentPage(1);
+    setSortState((prevState) => {
+      if (!prevState || prevState.field !== field) {
+        return { field, direction: "Ascending" };
+      }
+
+      if (prevState.direction === "Ascending") {
+        return { field, direction: "Descending" };
+      }
+
+      return null;
+    });
+  };
+
+  useEffect(() => {
+    setCurrentPage((prevPage) => Math.max(1, Math.min(prevPage, totalPages)));
+  }, [totalPages]);
 
   const nameTemplate = (props: any) => (
     <div
@@ -134,7 +198,7 @@ export default function TeamManagementList() {
             value={searchQuery}
             input={(e: any) => {
               setSearchQuery(e.value || "");
-              gridRef.current?.goToPage(1);
+              setCurrentPage(1);
             }}
           />
         </div>
@@ -149,20 +213,17 @@ export default function TeamManagementList() {
       ) : (
         <>
           {/* Grid - Desktop */}
-          <div className="hidden sm:block overflow-x-auto ">
+          <div className="hidden sm:block w-full min-w-0">
             <GridComponent
-              ref={gridRef}
-              dataSource={teamMembers}
+              dataSource={pagedTeamMembers}
               allowSorting={true}
-              allowPaging={true}
               enableRtl={isRTL}
               locale={locale}
+              width="100%"
               height={420}
-              cssClass="team-management-grid products-services-grid"
-              pageSettings={teamPageSettings}
-              actionComplete={forceActionsColumnWidth}
-              dataBound={forceActionsColumnWidth}
-              created={forceActionsColumnWidth}
+              cssClass="team-management-grid"
+              sortSettings={teamSortSettings}
+              actionBegin={handleSortActionBegin}
             >
               <ColumnsDirective>
                 <ColumnDirective
@@ -170,6 +231,7 @@ export default function TeamManagementList() {
                   headerText={formatMessage({
                     id: "settings.name",
                   })}
+                  width={teamColumnWidths.name}
                   template={nameTemplate}
                 />
                 <ColumnDirective
@@ -177,26 +239,26 @@ export default function TeamManagementList() {
                   headerText={formatMessage({
                     id: "settings.emailAddress",
                   })}
+                  width={teamColumnWidths.email}
                 />
                 <ColumnDirective
                   headerText={formatMessage({
                     id: "settings.actions",
                   })}
-                  width={65}
-                  minWidth={65}
-                  maxWidth={65}
+                  width={teamColumnWidths.actions}
                   textAlign="Left"
                   template={actionsTemplate}
                   customAttributes={{ class: "actions-col" }}
+                  allowSorting={false}
                 />
               </ColumnsDirective>
-              <Inject services={[Page, Sort]} />
+              <Inject services={[Sort]} />
             </GridComponent>
           </div>
 
           {/* Card List - Mobile */}
           <div className="sm:hidden divide-y divide-[#F3F4F6]">
-            {teamMembers.map((member) => (
+            {pagedTeamMembers.map((member) => (
               <div
                 key={member.id}
                 className="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer"
@@ -227,6 +289,14 @@ export default function TeamManagementList() {
               </div>
             ))}
           </div>
+
+          <SettingsPagination
+            currentPage={currentPage}
+            pageSize={PAGE_SIZE}
+            totalItems={sortedTeamMembers.length}
+            onPageChange={setCurrentPage}
+            maxVisiblePages={TEAM_VISIBLE_PAGER_COUNT}
+          />
         </>
       )}
     </div>

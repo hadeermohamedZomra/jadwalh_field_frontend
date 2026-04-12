@@ -1,5 +1,12 @@
 .team-management-grid {
     border: none !important;
+    width: 100% !important;
+}
+
+.team-management-grid .e-gridheader .e-table,
+.team-management-grid .e-gridcontent .e-table {
+    width: 100% !important;
+    table-layout: fixed !important;
 }
 
 .team-management-grid .e-gridheader {
@@ -50,10 +57,6 @@
 
 .team-management-grid .e-gridcontent {
     overflow-y: auto !important;
-}
-
-.team-management-grid .e-pager {
-    display: none !important;
 }
 
 .team-management-grid .e-gridcontent .e-content {
