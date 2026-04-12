@@ -58,6 +58,15 @@ export function CommunicationSection({
     () => setActionKeyCounter((c) => c + 1),
     [],
   );
+  const openLeadSourceActionModal = useCallback(
+    (openModal: () => void) => {
+      bumpActionKey();
+      window.setTimeout(() => {
+        openModal();
+      }, 0);
+    },
+    [bumpActionKey],
+  );
 
   const hasCustomSources = hasAnyCustomLeadSource(leadSources);
   const showEditCustomLeadSourceOption =
@@ -218,16 +227,14 @@ export function CommunicationSection({
                     selected === CREATE_LEAD_SOURCE_VALUE &&
                     onOpenCreateLeadSource
                   ) {
-                    bumpActionKey();
-                    onOpenCreateLeadSource();
+                    openLeadSourceActionModal(onOpenCreateLeadSource);
                     return;
                   }
                   if (
                     selected === EDIT_CUSTOM_LEAD_SOURCES_VALUE &&
                     onOpenEditCustomLeadSources
                   ) {
-                    bumpActionKey();
-                    onOpenEditCustomLeadSources();
+                    openLeadSourceActionModal(onOpenEditCustomLeadSources);
                     return;
                   }
                   field.onChange(selected);

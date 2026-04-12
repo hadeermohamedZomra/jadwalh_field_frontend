@@ -32,7 +32,10 @@ function DefaultFallback({ error, resetErrorBoundary }: FallbackProps) {
   return (
     <div
       className="min-h-screen flex items-center justify-center p-6"
-      style={{ fontFamily: 'var(--font-sans)' }}
+      style={{
+        minHeight: 'var(--app-viewport-height)',
+        fontFamily: 'var(--font-sans)',
+      }}
     >
       <div
         className="w-full max-w-2xl bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden"

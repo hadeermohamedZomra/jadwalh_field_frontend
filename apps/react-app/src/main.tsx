@@ -6,6 +6,7 @@ import './index.css'
 import { router } from './routes'
 import { Providers } from './providers'
 import { registerLicense } from "@syncfusion/ej2-base";
+import { ViewportHeightSync } from './components/ViewportHeightSync';
 
 
 const storedLang = typeof window !== 'undefined' ? localStorage.getItem('lang') : null
@@ -24,6 +25,7 @@ registerLicense(
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Providers>
+      <ViewportHeightSync />
       <RouterProvider router={router} />
     </Providers>
   </StrictMode>,

@@ -91,6 +91,8 @@ export function PrimaryContactSection({
                   label={formatMessage({ id: 'addClient.titleLabel' })}
                   placeholder={formatMessage({ id: 'addClient.titlePlaceholder' })}
                   value={field.value ?? undefined}
+                  repositionPopupOnOpen={hideHeader}
+                  zIndex={hideHeader ? 1_000_000 : 1000}
                   change={(e: { value?: ClientTitle | null }) => {
                     const v = (e as { value?: ClientTitle | null })?.value
                     field.onChange(

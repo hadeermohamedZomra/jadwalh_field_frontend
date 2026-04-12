@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar";
 import { useGetEnums } from "@/services/global-service";
 import { useLogout } from "@/services/auth-service";
 import { LayoutProvider, useLayout } from "@/contexts/LayoutContext";
+import { useRouteScrollReset } from "./RouteScrollRestoration";
 
 function LayoutInner() {
   const intl = useIntl();
@@ -14,6 +15,7 @@ function LayoutInner() {
   const { mutate: logout } = useLogout();
   const { hideSidebar } = useLayout();
   useGetEnums();
+  useRouteScrollReset();
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -48,6 +50,10 @@ function LayoutInner() {
       `}</style>
       <div
         className="flex h-screen max-h-screen min-h-0 w-full flex-col overflow-hidden"
+        style={{
+          height: "var(--app-viewport-height)",
+          maxHeight: "var(--app-viewport-height)",
+        }}
         dir={isRTL ? "rtl" : "ltr"}
       >
         <Header onMenuClick={toggleSidebar} onLogout={() => logout()} />
@@ -86,9 +92,11 @@ function LayoutInner() {
             }`}
           >
             <main
+              data-route-scroll-container
               className={`flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#EEEEEE] p-6 thin-scrollbar h-[calc(100vh-4rem)] ${
                 !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"
               }`}
+              style={{ height: "var(--app-content-height)" }}
             >
               <Outlet />
             </main>
