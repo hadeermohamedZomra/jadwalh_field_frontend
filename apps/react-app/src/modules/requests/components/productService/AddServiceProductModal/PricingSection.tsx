@@ -50,7 +50,7 @@ export function PricingSection({
 
   return (
     <div>
-      <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
+      <div className="mb-2 text-[18px] font-medium text-(--color-text-primary)">
         {formatMessage({ id: "addRequest.addServiceProduct.pricing" })}
       </div>
       <div className="add-service-pricing-grid grid grid-cols-3 gap-2">
@@ -149,6 +149,7 @@ export function PricingSection({
                       max: String(UNIT_COST_MAX),
                       step: "0.01",
                     }}
+                    labelClassName="!text-[12px] !font-normal !leading-[18px] !text-[#374151]"
                     label={formatMessage({
                       id: "addRequest.addServiceProduct.unitCost",
                     })}
@@ -192,6 +193,7 @@ export function PricingSection({
                       max: String(MARKUP_PERCENT_MAX),
                       step: "0.01",
                     }}
+                    labelClassName="!text-[12px] !font-normal !leading-[18px] !text-[#374151]"
                     label={formatMessage({
                       id: "addRequest.addServiceProduct.markupPercent",
                     })}
@@ -211,7 +213,7 @@ export function PricingSection({
                   />
                 )}
               />
-              <p className="wrap-break-word text-xs leading-snug text-(--color-text-muted)">
+              <p className="wrap-break-word text-[12px] font-normal leading-[18px] text-[#374151]">
                 {formatMessage({
                   id: "addRequest.addServiceProduct.calculationsDisclaimer",
                 })}

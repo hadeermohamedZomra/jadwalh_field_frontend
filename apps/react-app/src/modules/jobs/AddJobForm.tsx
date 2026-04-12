@@ -41,6 +41,7 @@ import {
   setFormErrorsFromBackendDetailed,
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
+import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
@@ -221,10 +222,9 @@ export function AddJobForm() {
       c.company_name ||
       String(c.id),
   }));
-  const propertyOptions = (propertyPages?.addresses ?? []).map((p) => ({
-    value: String(p.id),
-    text: p.title,
-  }));
+  const propertyOptions = (propertyPages?.addresses ?? []).map(
+    propertyAddressToSelectOption,
+  );
 
   useEffect(() => {
     if (!isProfileReady) return;

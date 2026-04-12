@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HiPlus } from "react-icons/hi2";
+import { AddActionPlusIcon } from "./AddActionPlusIcon";
 
 export interface SidePanelProps {
   title: string;
@@ -22,9 +22,9 @@ export function SidePanel({
           <button
             type="button"
             onClick={onAdd}
-            className="box-border flex h-[34px] w-[80px] min-h-[34px] min-w-[80px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-gray-100"
+            className="box-border flex h-[34px] min-h-[34px] min-w-[80px] shrink-0 cursor-pointer items-center justify-center gap-[8px] rounded-lg border-[0.5px] border-[#3C3C434A] bg-white px-2 text-sm font-medium text-label transition-colors hover:bg-gray-100"
           >
-            <HiPlus className="h-[16px] w-[16px] shrink-0" aria-hidden />
+            <AddActionPlusIcon className="text-current" />
             {addLabel}
           </button>
         )}

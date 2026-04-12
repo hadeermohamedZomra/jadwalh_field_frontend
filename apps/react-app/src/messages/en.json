@@ -1028,6 +1028,8 @@
   "productsServices.exemptFromTax": "Exempt from Tax",
   "productsServices.onlineBooking": "Online booking",
   "productsServices.onlineBookingDescription": "These settings are only available for online booking. Manage in online booking services",
+  "productsServices.onlineBookingDescriptionPrefix": "These settings are only available for online booking.",
+  "productsServices.onlineBookingDescriptionLink": "Manage in online booking services",
   "productsServices.bookServiceAs": "Book a service as",
   "productsServices.bookServiceAsJob": "Job",
   "productsServices.bookServiceAsAssessment": "Assessment",

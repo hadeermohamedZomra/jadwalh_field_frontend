@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
+import { Link } from "react-router-dom";
 import {
   Modal,
   SyncfusionButton,
@@ -678,7 +679,7 @@ export function AddProductServiceModal({
           {/* Pricing Section */}
           <div>
             <hr className="border-[#E5E7EB] mb-4" />
-            <div className="mb-2 text-sm font-medium text-(--color-text-primary)">
+            <div className="mb-2 text-[18px] font-medium text-[#111827]">
               {formatMessage({ id: "productsServices.pricing" })}
             </div>
             <div
@@ -912,8 +913,16 @@ export function AddProductServiceModal({
             </div>
             <p className="mt-1 text-xs text-(--color-text-muted)">
               {formatMessage({
-                id: "productsServices.onlineBookingDescription",
-              })}
+                id: "productsServices.onlineBookingDescriptionPrefix",
+              })}{" "}
+              <Link
+                to="/settings/location-services"
+                className="text-[#4F46E5] hover:underline"
+              >
+                {formatMessage({
+                  id: "productsServices.onlineBookingDescriptionLink",
+                })}
+              </Link>
             </p>
           </div>
 

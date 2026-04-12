@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
-import { FiPlus } from "react-icons/fi";
+import { AddActionPlusIcon, ListingItemCard } from "@jadwalh-field/ui";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
 import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
-import { ListingItemCard } from "@jadwalh-field/ui";
 import { getJobsStatusFilterOptions } from "./jobs-list-filters";
 import type { RequestsFilters } from "../requests/types";
 import { useInfiniteJobs } from "@/services";
@@ -360,7 +359,7 @@ export function JobsListPage() {
             }}
             aria-label={intl.formatMessage({ id: "jobs.newJobAria" })}
           >
-            <FiPlus size={18} />
+            <AddActionPlusIcon className="text-current" />
             {intl.formatMessage({ id: "jobs.newJob" })}
           </ButtonComponent>
         )}

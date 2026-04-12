@@ -254,7 +254,7 @@ export function AddClientModal({
         isOpen={isOpen}
         onClose={onClose}
         title={formatMessage({ id: "addClient.modalTitle" })}
-        maxWidth="640px"
+        maxWidth="548px"
         buttons={[
           {
             click: onClose,

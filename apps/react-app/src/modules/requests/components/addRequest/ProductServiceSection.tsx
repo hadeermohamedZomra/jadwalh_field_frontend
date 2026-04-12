@@ -1,6 +1,6 @@
 import { useIntl } from "react-intl";
 import { HiOutlineTruck } from "react-icons/hi2";
-import { SyncfusionButton } from "@jadwalh-field/ui";
+import { AddActionPlusIcon, SyncfusionButton } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
@@ -59,7 +59,7 @@ export function ProductServiceSection({
   return (
     <div
       id="add-request-product-service"
-      className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
+      className={`${containerWidth} overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
     >
       <div className="flex items-center px-4 md:px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
@@ -67,22 +67,23 @@ export function ProductServiceSection({
         </h2>
       </div>
       {serviceItems.length === 0 ? (
-        <div className="px-4 md:px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
+        <div className="px-4 md:px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px] rounded-b-lg">
           <HiOutlineTruck className="w-6 h-6 text-[var(--color-text-muted)]" />
-          <p className="text-sm text-[var(--color-text-secondary)] text-center max-w-sm">
+          <p className="text-center text-sm text-[#000000] max-w-sm">
             {formatMessage({ id: "addRequest.productServiceHint" })}
           </p>
           <SyncfusionButton
             type="button"
             variant="primary"
+            className="min-w-[168px]"
             disabled={isSubmitting}
             onClick={() => {
               onBeforeOpenAddModal?.();
               setIsAddServiceModalOpen(true);
             }}
           >
-            <span className="flex items-center gap-2">
-              <span>+</span>
+            <span className="flex items-center justify-center gap-[8px]">
+              <AddActionPlusIcon className="text-current" />
               {formatMessage({ id: "addRequest.addNewService" })}
             </span>
           </SyncfusionButton>
@@ -115,26 +116,38 @@ export function ProductServiceSection({
                 setEditingServiceItem(null);
                 setIsAddServiceModalOpen(true);
               }}
-              className="inline-flex w-max items-center gap-2"
+              className="inline-block w-max"
             >
-              <span className="text-base leading-none">+</span>
-              {formatMessage({ id: "addRequest.addNewService" })}
+              <span className="flex items-center gap-[8px]">
+                <AddActionPlusIcon className="text-current" />
+                {formatMessage({ id: "addRequest.addNewService" })}
+              </span>
             </SyncfusionButton>
           </div>
-          <div className="border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 md:px-6 py-4">
-            <div className="flex items-center justify-between text-[16px] text-[var(--color-text-primary)]">
-              <span>
+          <div className="rounded-b-lg border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 md:px-6 py-4">
+            <div className="flex items-center justify-between text-[16px]">
+              <span className="font-light text-[#374151]">
                 {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}
               </span>
-              <span className="font-medium">{formatCurrency(serviceSubtotal)}</span>
+              <span className="font-medium text-[var(--color-text-primary)]">
+                {formatCurrency(serviceSubtotal)}
+              </span>
             </div>
-            <div className="mt-2 flex items-center justify-between text-[16px] text-[var(--color-text-primary)]">
-              <span>{formatMessage({ id: "addRequest.addServiceProduct.vat" })}</span>
-              <span className="font-medium">{formatCurrency(serviceVat)}</span>
+            <div className="mt-2 flex items-center justify-between text-[16px]">
+              <span className="font-light text-[#374151]">
+                {formatMessage({ id: "addRequest.addServiceProduct.vat" })}
+              </span>
+              <span className="font-medium text-[var(--color-text-primary)]">
+                {formatCurrency(serviceVat)}
+              </span>
             </div>
-            <div className="mt-3 flex items-center justify-between text-[16px] font-semibold text-[var(--color-text-primary)]">
-              <span>{formatMessage({ id: "addRequest.addServiceProduct.total" })}</span>
-              <span>{formatCurrency(serviceTotal)}</span>
+            <div className="mt-3 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[16px]">
+              <span className="font-semibold text-[#374151]">
+                {formatMessage({ id: "addRequest.addServiceProduct.total" })}
+              </span>
+              <span className="font-semibold text-[var(--color-text-primary)]">
+                {formatCurrency(serviceTotal)}
+              </span>
             </div>
           </div>
         </div>

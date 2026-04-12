@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
-import { FiPlus, FiMoreHorizontal, FiX } from "react-icons/fi";
+import { FiMoreHorizontal, FiX } from "react-icons/fi";
 import {
+  AddActionPlusIcon,
   SyncfusionButton,
   SyncfusionInput,
   DropdownMenu,
@@ -159,9 +160,9 @@ export function PropertiesTabContent() {
             onClick={() => setIsAddOpen(true)}
             variant="primary"
             className="syncfusion-btn-compact"
-            style={{ display: "flex", alignItems: "center", gap: "6px" }}
+            style={{ display: "flex", alignItems: "center", gap: "8px" }}
           >
-            <FiPlus size={16} />
+            <AddActionPlusIcon className="text-current" />
             {formatMessage({ id: "client.details.addNew" })}
           </SyncfusionButton>
         )}

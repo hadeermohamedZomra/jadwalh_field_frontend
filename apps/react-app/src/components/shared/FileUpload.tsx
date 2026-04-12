@@ -47,6 +47,8 @@ export interface FileUploadProps {
   className?: string;
   /** Optional class for the drop zone wrapper (e.g. for custom dashed border). When set, replaces default border. */
   dropZoneClassName?: string;
+  /** Min/fixed height classes for the browse + drop area (default `min-h-[110px]`). */
+  dropZoneMinHeightClassName?: string;
   /** When true, hide the browse/drop zone when value.length >= maxFiles (e.g. single image already set). */
   hideBrowseWhenFull?: boolean;
   /**
@@ -179,6 +181,7 @@ export function FileUpload({
   readOnly = false,
   className = "",
   dropZoneClassName,
+  dropZoneMinHeightClassName = "min-h-[110px]",
   hideBrowseWhenFull = false,
   imageExtensionOnly = false,
   browseLabel,
@@ -538,7 +541,7 @@ export function FileUpload({
         {/* Drop zone — hidden when hideBrowseWhenFull and at capacity */}
         {showDropZone && (
           <div
-            className={`px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
+            className={`${dropZoneMinHeightClassName} box-border px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
               isDragging ? "bg-indigo-50" : "bg-white"
             }`}
             onDragOver={(e) => {
@@ -578,7 +581,7 @@ export function FileUpload({
                   className="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"
                 />
               </label>
-              <span className="text-sm text-[#9CA3AF]">
+              <span className="text-sm text-[#6B7280]">
                 {dropLabel ??
                   intl.formatMessage({ id: "fileUpload.dropLabel" })}
               </span>

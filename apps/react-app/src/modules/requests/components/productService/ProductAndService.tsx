@@ -1,6 +1,6 @@
 import { useMemo, useState, type ChangeEvent } from "react";
-import { FiPlus, FiMoreHorizontal } from "react-icons/fi";
-import { Modal } from "@jadwalh-field/ui";
+import { FiMoreHorizontal } from "react-icons/fi";
+import { AddActionPlusIcon, Modal } from "@jadwalh-field/ui";
 
 const MAX_FILES = 3;
 
@@ -78,7 +78,7 @@ export function ProductAndService() {
                         className="inline-flex items-center gap-2 rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white"
                         onClick={() => setIsOpen(true)}
                     >
-                        <FiPlus size={12} />
+                        <AddActionPlusIcon className="text-current" />
                         Add new service
                     </button>
                 </div>
@@ -119,21 +119,21 @@ export function ProductAndService() {
                             className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
                             onClick={() => setIsOpen(true)}
                         >
-                            <FiPlus size={12} />
+                            <AddActionPlusIcon className="text-current" />
                             Add new service
                         </button>
                         <button
                             type="button"
                             className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
                         >
-                            <FiPlus size={12} />
+                            <AddActionPlusIcon className="text-current" />
                             Add optional line item
                         </button>
                         <button
                             type="button"
                             className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
                         >
-                            <FiPlus size={12} />
+                            <AddActionPlusIcon className="text-current" />
                             Add text
                         </button>
                     </div>

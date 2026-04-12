@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
-import { FiPlus } from "react-icons/fi";
+import { AddActionPlusIcon, ListingItemCard } from "@jadwalh-field/ui";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { RequestsFilterToolbar } from "./components/cardList/RequestsFilterToolbar";
 import { RequestsStatsRow } from "./components/cardList/RequestsStatsRow";
-import { ListingItemCard } from "@jadwalh-field/ui";
 import type { Request, RequestsFilters } from "./types";
 import { useInfiniteServiceRequests } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -277,7 +276,7 @@ export function RequestsPage() {
               boxShadow: "none",
             }}
           >
-            <FiPlus size={18} />
+            <AddActionPlusIcon className="text-current" />
             {intl.formatMessage({ id: "requests.newRequest" })}
           </ButtonComponent>
         )}

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
@@ -10,8 +10,7 @@ import {
   Page,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { FiPlus } from "react-icons/fi";
-import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
+import { AddActionPlusIcon, SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import ActionMenu from "./ActionMenu";
 import { TeamManagementListSkeleton } from "./TeamManagementListSkeleton";
 import { useGetTeamMembers } from "@/services/team-service";
@@ -23,6 +22,7 @@ import "../productsServices/productsServicesGrid.css";
 const TEAM_LIST_FETCH_LIMIT = 30;
 
 const PAGE_SIZE = 8;
+const TEAM_VISIBLE_PAGER_COUNT = 4;
 
 export default function TeamManagementList() {
   const { formatMessage, locale } = useIntl();
@@ -30,8 +30,6 @@ export default function TeamManagementList() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-
   const { data, isLoading } = useGetTeamMembers({
     search: searchQuery || undefined,
     page: 1,
@@ -40,6 +38,15 @@ export default function TeamManagementList() {
 
   const gridRef = useRef<GridComponent | null>(null);
   const teamMembers: TeamMember[] = data?.data ?? [];
+  const totalPages = Math.max(1, Math.ceil(teamMembers.length / PAGE_SIZE));
+
+  const teamPageSettings = useMemo(
+    () => ({
+      pageSize: PAGE_SIZE,
+      pageCount: Math.min(TEAM_VISIBLE_PAGER_COUNT, totalPages),
+    }),
+    [totalPages],
+  );
 
   const forceActionsColumnWidth = () => {
     const grid = gridRef.current;
@@ -109,10 +116,10 @@ export default function TeamManagementList() {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: "6px",
+            gap: "8px",
           }}
         >
-          <FiPlus size={16} />
+          <AddActionPlusIcon className="text-current" />
           {formatMessage({ id: "settings.addNew" })}
         </SyncfusionButton>
 
@@ -127,7 +134,6 @@ export default function TeamManagementList() {
             value={searchQuery}
             input={(e: any) => {
               setSearchQuery(e.value || "");
-              setCurrentPage(1);
               gridRef.current?.goToPage(1);
             }}
           />
@@ -153,15 +159,8 @@ export default function TeamManagementList() {
               locale={locale}
               height={420}
               cssClass="team-management-grid products-services-grid"
-              pageSettings={{ pageSize: PAGE_SIZE, currentPage }}
-              actionComplete={(args: {
-                requestType?: string;
-                currentPage?: number;
-              }) => {
-                if (args?.requestType === "paging") {
-                  setCurrentPage(args.currentPage ?? 1);
-                }
-              }}
+              pageSettings={teamPageSettings}
+              actionComplete={forceActionsColumnWidth}
               dataBound={forceActionsColumnWidth}
               created={forceActionsColumnWidth}
             >

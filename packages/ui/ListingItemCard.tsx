@@ -240,12 +240,17 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <h3
-              className="text-base font-semibold text-gray-900 truncate cursor-pointer hover:underline"
+              className="truncate cursor-pointer font-medium text-[#111827] hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 if (clientId != null) {
                   window.open(`/clients/${clientId}`, "_self");
                 }
+              }}
+              style={{
+                fontSize: 14,
+                lineHeight: "20px",
+                letterSpacing: 0,
               }}
             >
               {(props as ListingItemCardJobProps).clientName}
@@ -274,29 +279,35 @@ export function ListingItemCard(props: ListingItemCardProps) {
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
             <h3
-              className="truncate cursor-pointer text-sm font-medium text-[#111827] hover:underline"
+              className="truncate cursor-pointer font-semibold text-[#111827] hover:underline"
               onClick={(e) => {
                 e.stopPropagation();
                 if (clientId != null) {
                   window.open(`/clients/${clientId}`, "_self");
                 }
               }}
+              style={{
+                fontSize: 14,
+                lineHeight: "20px",
+                letterSpacing: 0,
+                cursor: clientId != null ? "pointer" : "default",
+              }}
             >
               {(props as ListingItemCardRequestProps).clientName}
             </h3>
             {(props as ListingItemCardRequestProps).requestTitle.trim() !==
               "" && (
-              <p className="text-sm text-[#374151] truncate">
+              <p className="truncate text-[12px] leading-[18px] text-[#374151]">
                 {(props as ListingItemCardRequestProps).requestTitle}
               </p>
             )}
             {(props as ListingItemCardRequestProps).companyName && (
-              <p className="text-sm text-gray-600 truncate">
+              <p className="truncate text-[12px] leading-[18px] text-gray-600">
                 {(props as ListingItemCardRequestProps).companyName}
               </p>
             )}
             {(props as ListingItemCardRequestProps).location && (
-              <p className="text-sm text-[#374151] truncate min-w-0">
+              <p className="min-w-0 truncate text-[12px] leading-[18px] text-[#374151]">
                 {(props as ListingItemCardRequestProps).location}
               </p>
             )}

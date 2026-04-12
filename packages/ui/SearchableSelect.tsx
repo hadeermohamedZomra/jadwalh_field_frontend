@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 import { FormLabel } from "./FormLabel";
+import { AddActionPlusIcon } from "./AddActionPlusIcon";
 import { useIntl } from "react-intl";
 
 export interface SearchableSelectOption {
@@ -148,9 +149,10 @@ export function SearchableSelect({
     : "hover:bg-[#f3f4f6]";
   const itemSelectedBg = isCombobox ? "bg-[#E5E7EB]" : "bg-[#f3f4f6]";
   const titleClass = isCombobox
-    ? "font-semibold text-[#374151]"
-    : "text-sm text-[#374151]";
-  const descClass = "text-xs text-[#6B7280] mt-0.5 line-clamp-2 leading-snug";
+    ? "font-semibold text-[#111827]"
+    : "text-sm font-normal text-[#111827]";
+  const descClass =
+    "text-[12px] font-normal leading-[18px] text-[#374151] mt-0.5 whitespace-normal";
 
   const openComboboxFromClosed = () => {
     setFilterQuery(selectedText ?? "");
@@ -312,21 +314,9 @@ export function SearchableSelect({
             <button
               type="button"
               data-add-new
-              className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-[#2563eb] hover:bg-[#eff6ff]"
+              className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
             >
-              <svg
-                className="h-4 w-4 shrink-0"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
+              <AddActionPlusIcon />
               {addNewLabel}
             </button>
           )}
@@ -337,21 +327,9 @@ export function SearchableSelect({
           <button
             type="button"
             data-add-new
-            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm font-medium text-[#2563eb] hover:bg-[#eff6ff]"
+            className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
           >
-            <svg
-              className="h-4 w-4 shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
+            <AddActionPlusIcon />
             {addNewLabel}
           </button>
         </div>

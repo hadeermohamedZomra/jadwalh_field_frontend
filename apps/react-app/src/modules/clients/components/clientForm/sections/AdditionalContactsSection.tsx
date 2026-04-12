@@ -1,6 +1,5 @@
 import { useIntl } from "react-intl";
-import { FiPlus } from "react-icons/fi";
-import { SyncfusionButton } from "@jadwalh-field/ui";
+import { AddActionPlusIcon, SyncfusionButton } from "@jadwalh-field/ui";
 import type { ClientContact } from "../../../types";
 import { ContactPreviewCard } from "../../previews/ContactPreviewCard";
 
@@ -43,8 +42,8 @@ export function AdditionalContactsSection({
               className="w-[134px]"
               style={{ height: "34px", minHeight: "34px" }}
             >
-              <span className="flex w-full items-center justify-center gap-2">
-                <FiPlus className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="flex w-full items-center justify-center gap-[8px]">
+                <AddActionPlusIcon className="text-current" />
                 <span className="mt-[2px] leading-none">
                   {formatMessage({ id: "addClient.addContact" })}
                 </span>

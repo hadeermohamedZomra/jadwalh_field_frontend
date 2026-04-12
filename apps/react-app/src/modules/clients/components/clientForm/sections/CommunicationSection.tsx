@@ -233,6 +233,8 @@ export function CommunicationSection({
                   field.onChange(selected);
                 }}
                 error={!!errors.lead_source_id}
+                repositionPopupOnOpen={hideHeader}
+                zIndex={hideHeader ? 1_000_000 : 1000}
               />
             )}
           />
