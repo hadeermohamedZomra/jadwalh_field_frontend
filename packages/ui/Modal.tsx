@@ -307,12 +307,18 @@ export function Modal({
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content {
           background-color: #ffffff !important;
         }
-        /* Add Service/Product: footer has z-index 10 — lift content so dropdowns (SearchableSelect) paint above footer */
+        /* Body z-index 20 so in-dialog popups paint above the bar; footer is raised separately so Save/Cancel stay clickable. */
         .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
           position: relative !important;
           z-index: 20 !important;
           overflow: visible !important;
           overflow-y: visible !important;
+        }
+        /* Footer above content (z-index 20): avoids hit targets from the body stealing footer clicks. */
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-footer-content,
+        .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-footer-content {
+          position: relative !important;
+          z-index: 30 !important;
         }
         /* Add tag: suggestions render in a body portal; keep dialog body from scrolling for overflow */
         .e-dialog.custom-modal-dialog.add-tag-modal .e-dlg-content {

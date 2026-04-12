@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Modal } from "@jadwalh-field/ui";
 import type { AddServiceProductModalProps } from "./types";
 import { useAddServiceProductModal } from "./useAddServiceProductModal";
@@ -10,6 +11,29 @@ import { AttachmentsField } from "./AttachmentsField";
 export function AddServiceProductModal(props: AddServiceProductModalProps) {
   const m = useAddServiceProductModal(props);
 
+  const footerButtons = useMemo(
+    () => [
+      {
+        click: m.onClose,
+        buttonModel: {
+          content: m.formatMessage({
+            id: "addRequest.addServiceProduct.cancel",
+          }),
+        },
+      },
+      {
+        click: m.submitSave,
+        buttonModel: {
+          isPrimary: true,
+          content: m.formatMessage({
+            id: "addRequest.addServiceProduct.save",
+          }),
+        },
+      },
+    ],
+    [m.onClose, m.submitSave, m.formatMessage],
+  );
+
   return (
     <Modal
       isOpen={m.isOpen}
@@ -21,25 +45,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
       closeButtonLabel={m.formatMessage({
         id: "addRequest.addServiceProduct.close",
       })}
-      buttons={[
-        {
-          click: m.onClose,
-          buttonModel: {
-            content: m.formatMessage({
-              id: "addRequest.addServiceProduct.cancel",
-            }),
-          },
-        },
-        {
-          click: m.submitSave,
-          buttonModel: {
-            isPrimary: true,
-            content: m.formatMessage({
-              id: "addRequest.addServiceProduct.save",
-            }),
-          },
-        },
-      ]}
+      buttons={footerButtons}
     >
       <form
         className="flex flex-col gap-4"

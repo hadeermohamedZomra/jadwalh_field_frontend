@@ -269,11 +269,26 @@ export function useAddServiceProductModal({
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
+      const t = e.target as HTMLElement | null;
+      // Syncfusion dialog footer: closing <details> on the same mousedown reflows the
+      // dialog and the button never receives click (blur on the number field still runs).
+      if (
+        t?.closest?.(".e-footer-content") ||
+        t?.closest?.(".e-dlg-footer-content") ||
+        t?.closest?.(".e-dlg-footer")
+      ) {
+        return;
+      }
       if (
         unitPriceDetailsRef.current &&
         !unitPriceDetailsRef.current.contains(e.target as Node)
       ) {
-        unitPriceDetailsRef.current.removeAttribute("open");
+        const root = unitPriceDetailsRef.current;
+        window.setTimeout(() => {
+          if (root && !root.contains(document.activeElement)) {
+            root.removeAttribute("open");
+          }
+        }, 0);
       }
     }
     document.addEventListener("mousedown", onClickOutside);
@@ -734,6 +749,9 @@ export function useAddServiceProductModal({
     }
   };
 
+  const handleSaveRef = useRef(handleSave);
+  handleSaveRef.current = handleSave;
+
   const catalogBlocked =
     isCatalogLoading || isCatalogError || catalogList.length === 0;
 
@@ -741,10 +759,10 @@ export function useAddServiceProductModal({
     queueMicrotask(() => setCatalogComboRemountKey((k) => k + 1));
   }, []);
 
-  const submitSave = () => {
+  const submitSave = useCallback(() => {
     prepareSaveSnapshotFromDom();
-    void handleSubmit(handleSave)();
-  };
+    void handleSubmit((data) => handleSaveRef.current(data))();
+  }, [prepareSaveSnapshotFromDom, handleSubmit]);
 
   return {
     formatMessage,
