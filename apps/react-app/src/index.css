@@ -295,9 +295,9 @@ body[dir="ltr"] {
   /* Modal footer: non-primary (Cancel) – match SyncfusionButton outline/secondary */
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary) {
     box-sizing: border-box !important;
-    width: 71px !important;
+    /* width: 71px !important;
     min-width: 71px !important;
-    max-width: 71px !important;
+    max-width: 71px !important; */
     border: 0.5px solid rgba(60, 60, 67, 0.29) !important;
     background: #ffffff !important;
     color: #374151 !important;
@@ -756,7 +756,8 @@ body[dir="ltr"] {
 
   .filter-datepicker-wrapper .e-input-group .e-input::placeholder,
   .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input::placeholder {
-    color: #9ca3af;
+    color: #374151;
+    opacity: 0.7;
   }
 
   .filter-datepicker-wrapper .e-input-group .e-input-group-icon,

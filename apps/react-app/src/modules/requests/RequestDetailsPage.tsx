@@ -24,6 +24,7 @@ import {
   useServiceRequestDetails,
   useUpdateRequestStatus,
   useDeleteServiceRequest,
+  useConvertToJob,
 } from "@/services/request-service";
 import { NotesPanel } from "./components/note/NotesPanel";
 import { OverviewPanel } from "./components/details/OverviewPanel";
@@ -50,6 +51,7 @@ export function RequestDetailsPage() {
   const hasConvertToJob = useHasPermission(
     "clients.service_requests.convert_to_job",
   );
+  const { mutate: convertToJob } = useConvertToJob(requestId ?? "");
   const {
     data: request,
     isLoading,
@@ -158,7 +160,7 @@ export function RequestDetailsPage() {
 
   return (
     <div
-      className={`-m-6 min-h-[calc(100vh-4rem)] bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
+      className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
@@ -260,11 +262,10 @@ export function RequestDetailsPage() {
                           <button
                             type="button"
                             disabled={request.statusKey !== 1}
-                            onClick={() =>
-                              navigate(
-                                `/requests/${requestId}/edit?convert=job`,
-                              )
-                            }
+                            onClick={() => {
+                              convertToJob();
+                              close();
+                            }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {intl.formatMessage({

@@ -1,7 +1,7 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { FieldErrorMessage } from "@jadwalh-field/ui";
+import { FieldErrorMessage, SyncfusionSwitch } from "@jadwalh-field/ui";
 import type {
   Control,
   FieldErrors,

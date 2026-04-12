@@ -130,7 +130,8 @@
 
   .filter-datepicker-wrapper .e-input-group .e-input::placeholder,
   .filter-datepicker-wrapper .e-input-group.e-control-wrapper .e-input::placeholder {
-    color: #9ca3af;
+    color: var(--color-label);
+    opacity: 0.7;
   }
 
   .filter-datepicker-wrapper .e-input-group .e-input-group-icon,

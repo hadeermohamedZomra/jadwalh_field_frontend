@@ -108,7 +108,6 @@ function AssessmentBlock({
   const [modalOpen, setModalOpen] = useState(false);
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
   const { requestId } = useParams();
-  const navigate = useNavigate();
 
   const handleUpdateRequestStatus = useCallback(
     (status?: number) => {
@@ -119,16 +118,6 @@ function AssessmentBlock({
     },
     [requestId, updateRequestStatus],
   );
-
-  const handleConvertToJob = () => {
-    if (!requestId) return;
-    navigate(`/requests/${requestId}/edit?convert=job`);
-  };
-
-  const handleConvertToQuote = () => {
-    if (!requestId) return;
-    navigate(`/requests/${requestId}/edit?convert=quote`);
-  };
 
   return (
     <>
@@ -255,8 +244,6 @@ function AssessmentBlock({
           handleUpdateRequestStatus(2);
           setModalOpen(false);
         }}
-        onConvertToJob={handleConvertToJob}
-        onConvertToQuote={handleConvertToQuote}
       />
     </>
   );

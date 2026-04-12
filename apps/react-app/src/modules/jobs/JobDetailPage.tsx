@@ -200,7 +200,7 @@ export function JobDetailPage() {
                           setShowArchiveConfirm(true);
                           close();
                         } else {
-                          updateJobStatus(undefined);
+                          updateJobStatus(6);
                         }
                       }}
                     />

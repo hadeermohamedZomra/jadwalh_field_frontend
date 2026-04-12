@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { useForm, type Path } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
@@ -64,7 +71,6 @@ import {
   ProductServiceSection,
   NotesSection,
   DEFAULT_VALUES,
-  formatRegisteredDate,
   formatCurrency,
   MAX_IMAGES,
   productLineTotal,
@@ -74,6 +80,7 @@ import { useGetProductServices } from "@/services/product-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   apiDateStringToIsoDate,
+  formatDateWithRegionalPattern,
   parseTimeToMinutes,
 } from "@/utils/date";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
@@ -234,6 +241,14 @@ export function AddRequestForm() {
   const hasUpdate =
     Array.isArray(permissions) &&
     permissions.includes("clients.service_requests.update");
+  const dateFormat = profileData?.regional_settings?.date_format;
+
+  const formatRegisteredDate = useCallback(
+    (loc: "en" | "ar" = "en") =>
+      formatDateWithRegionalPattern(new Date(), dateFormat, loc),
+    [dateFormat],
+  );
+
   const { setHideSidebar } = useLayout();
   const noteObjectUrlsRef = useRef<string[]>([]);
   const overviewFilesRef = useRef<UploadedFile[]>([]);
@@ -311,7 +326,7 @@ export function AddRequestForm() {
     reValidateMode: "onChange",
     defaultValues: {
       ...DEFAULT_VALUES,
-      registered_at: formatRegisteredDate(locale as "en" | "ar" | undefined),
+      registered_at: formatRegisteredDate(locale === "ar" ? "ar" : "en"),
     },
   });
 
@@ -400,7 +415,7 @@ export function AddRequestForm() {
         formatRegisteredDate(locale === "ar" ? "ar" : "en"),
       );
     }
-  }, [isEditMode, setValue, locale]);
+  }, [isEditMode, setValue, locale, formatRegisteredDate]);
 
   /** Map API reminder number to form team_reminder value */
   const mapApiReminderToForm = (n: number): string => {
@@ -549,6 +564,7 @@ export function AddRequestForm() {
     setServiceItems,
     setOverviewFiles,
     locale,
+    formatRegisteredDate,
   ]);
 
   useEffect(() => {

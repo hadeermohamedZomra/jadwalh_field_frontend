@@ -97,7 +97,7 @@ export function FilterMultiselect({
           aria-expanded={open}
         >
           <span
-            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? 'pe-14' : 'pe-1'}`}
+            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? 'pe-14' : 'pe-1'} ${hasSelection ? '' : 'opacity-60'}`}
           >
             {displayText}
           </span>

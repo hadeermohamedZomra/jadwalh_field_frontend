@@ -22,10 +22,81 @@ dayjs.extend(timezone)
 dayjs.locale('en')
 
 /**
+ * Values returned by the API for `regional_settings.date_format` (company profile enums).
+ * These strings are valid dayjs format tokens as-is.
+ */
+export const BACKEND_DATE_FORMAT_PATTERNS = [
+  'DD MM YYYY',
+  'DD/MM/YYYY',
+  'YYYY-MM-DD',
+  'MM/DD/YYYY',
+] as const
+
+export type BackendDateFormatPattern =
+  (typeof BACKEND_DATE_FORMAT_PATTERNS)[number]
+
+const backendDateFormatPatternSet = new Set<string>(
+  BACKEND_DATE_FORMAT_PATTERNS,
+)
+
+/**
  * Set dayjs locale
  */
 export function setDayjsLocale(locale: 'en' | 'ar') {
   dayjs.locale(locale)
+}
+
+/**
+ * Map profile `date_format` to a dayjs `format()` string.
+ * - Known API enums (see {@link BACKEND_DATE_FORMAT_PATTERNS}) pass through unchanged.
+ * - Syncfusion-style tokens (`dd`, `yyyy`, …) are normalized for dayjs.
+ */
+function toDayjsDisplayPattern(pattern: string): string {
+  if (backendDateFormatPatternSet.has(pattern)) {
+    return pattern
+  }
+  return pattern
+    .replace(/\byyyy\b/gi, 'YYYY')
+    .replace(/\byy\b(?![yY])/gi, 'YY')
+    .replace(/\bdd\b(?!d)/gi, 'DD')
+    .replace(/\bd\b(?!d)/gi, 'D')
+}
+
+/**
+ * Format a date with the company's regional pattern from the API
+ * (see {@link BACKEND_DATE_FORMAT_PATTERNS}; also accepts Syncfusion-style `dd/MM/yyyy`).
+ * Falls back to a short locale date when the pattern is missing or invalid.
+ */
+export function formatDateWithRegionalPattern(
+  date: Date,
+  pattern: string | undefined,
+  locale: 'en' | 'ar' = 'en',
+): string {
+  const trimmed = pattern?.trim()
+  if (!trimmed) {
+    return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+  const d = dayjs(date)
+  if (!d.isValid()) {
+    return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
+  try {
+    return d.locale(locale).format(toDayjsDisplayPattern(trimmed))
+  } catch {
+    return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
+  }
 }
 
 /**

@@ -557,7 +557,7 @@
   "auth.referral.google": "Google",
   "auth.referral.friend": "صديق",
   "auth.howDidYouHear": "كيف تعرفت علينا؟",
-  "auth.referralRequired": "يرجى اختيار كيف سمعت عنا",
+  "auth.referralRequired": "يرجى اختيار كيف تعرفت علينا",
   "auth.finish": "إنهاء",
   "auth.registrationSuccessTitle": "تم بنجاح!",
   "auth.registrationSuccessMessage": "شكراً لإكمال التسجيل. حسابك جاهز.",

@@ -12,8 +12,6 @@ interface AssessmentCompletedModalProps {
   onClose: () => void;
   onArchive: () => void;
   onLeaveAsCompleted: () => void;
-  onConvertToJob: () => void;
-  onConvertToQuote: () => void;
 }
 
 export function AssessmentCompletedModal({

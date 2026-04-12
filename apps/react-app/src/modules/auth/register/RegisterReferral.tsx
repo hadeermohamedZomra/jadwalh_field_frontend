@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm, FormProvider, Controller } from "react-hook-form";
+import { ErrorMessage } from "@hookform/error-message";
 import { useNavigate } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useDispatch, useSelector } from "react-redux";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { SyncfusionButton, SyncfusionSelect } from "@jadwalh-field/ui";
+import {
+  SyncfusionButton,
+  SyncfusionSelect,
+  FieldErrorMessage,
+} from "@jadwalh-field/ui";
 import { authService } from "../../../services/auth-service";
 import type { BusinessProfilePayload } from "../../../services/types";
 import {
@@ -81,6 +86,7 @@ export function RegisterReferral() {
     label: item.label,
   }));
 
+
   const methods = useForm<FormData>({
     mode: "onChange",
     defaultValues: { referral_source: registration.referralSource || "" },
@@ -88,7 +94,8 @@ export function RegisterReferral() {
   const {
     control,
     handleSubmit,
-    formState: { isValid },
+    clearErrors,
+    formState: { errors },
   } = methods;
 
   const { mutateAsync: submitProfile, isPending } = useMutation({
@@ -136,7 +143,6 @@ export function RegisterReferral() {
     if (!showLoader) return;
 
     let cancelled = false;
-    let initialTimeoutId: ReturnType<typeof setTimeout>;
     let pollTimeoutId: ReturnType<typeof setTimeout>;
 
     const poll = async () => {
@@ -171,7 +177,7 @@ export function RegisterReferral() {
       poll();
     };
 
-    initialTimeoutId = setTimeout(startPolling, INITIAL_WAIT_MS);
+    const initialTimeoutId = setTimeout(startPolling, INITIAL_WAIT_MS);
 
     return () => {
       cancelled = true;
@@ -207,22 +213,34 @@ export function RegisterReferral() {
 
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <Controller
-            name="referral_source"
-            control={control}
-            rules={{ required: formatMessage({ id: "auth.referralRequired" }) }}
-            render={({ field }) => (
-              <SyncfusionSelect
-                dataSource={referralOptions}
-                fields={{ text: "label", value: "value" }}
-                value={field.value}
-                change={(e: { value?: string }) =>
-                  field.onChange((e as { value?: string })?.value ?? "")
-                }
-                placeholder={formatMessage({ id: "auth.howDidYouHear" })}
-              />
-            )}
-          />
+          <div className="min-w-0 w-full">
+            <Controller
+              name="referral_source"
+              control={control}
+              rules={{ required: formatMessage({ id: "auth.referralRequired" }) }}
+              render={({ field }) => (
+                <SyncfusionSelect
+                  dataSource={referralOptions}
+                  fields={{ text: "label", value: "value" }}
+                  value={field.value}
+                  error={Boolean(errors.referral_source)}
+                  change={(e: { value?: string }) => {
+                    const v = (e as { value?: string })?.value ?? "";
+                    field.onChange(v);
+                    if (v) clearErrors("referral_source");
+                  }}
+                  placeholder={formatMessage({ id: "auth.howDidYouHear" })}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="referral_source"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
 
           <div className="flex flex-wrap items-center gap-3">
             <SyncfusionButton

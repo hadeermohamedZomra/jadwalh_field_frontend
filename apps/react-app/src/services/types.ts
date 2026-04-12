@@ -748,6 +748,9 @@ export interface ProfileDataApi {
   role_value: string;
   status_key: number;
   status_value: string;
+  regional_settings: {
+    date_format: string;
+  };
 }
 
 export interface Contact {

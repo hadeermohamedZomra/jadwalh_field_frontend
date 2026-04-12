@@ -40,6 +40,7 @@ export function FilterSelect({
   const selected = options.find((o) => o.value === value)
   const displayText = selected?.label ?? placeholder
   const hasValue = value !== ''
+  const isPlaceholderDisplay = !selected
 
   const clearSelection = (e: ReactMouseEvent) => {
     e.preventDefault()
@@ -77,7 +78,7 @@ export function FilterSelect({
           aria-expanded={open}
         >
           <span
-            className={`min-w-0 flex-1 truncate text-start ${hasValue ? 'pe-14' : 'pe-1'}`}
+            className={`min-w-0 flex-1 truncate text-start ${hasValue ? 'pe-14' : 'pe-1'} ${isPlaceholderDisplay ? 'opacity-60' : ''}`}
           >
             {displayText}
           </span>
