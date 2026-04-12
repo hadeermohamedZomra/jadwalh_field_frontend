@@ -1,4 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -90,7 +97,8 @@ export function AddProductServiceModal({
   // native input listener avoids this entirely.
   const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const descriptionDefaultValueRef = useRef("");
-  const [descriptionTextareaRevision, setDescriptionTextareaRevision] = useState(0);
+  const [descriptionTextareaRevision, setDescriptionTextareaRevision] =
+    useState(0);
 
   const effectiveInitialData = initialData;
   const isEditMode = !!editingId || !!initialData;
@@ -262,7 +270,9 @@ export function AddProductServiceModal({
   };
 
   /** Cost / unit price blur: round to 2 decimals only; do not clamp max (validation shows if out of range). */
-  const formatPriceFieldOnBlur = (value: number | string | undefined): number => {
+  const formatPriceFieldOnBlur = (
+    value: number | string | undefined,
+  ): number => {
     const num = Number(value);
     if (Number.isNaN(num)) return 0;
     return Math.round(num * 100) / 100;
@@ -299,22 +309,21 @@ export function AddProductServiceModal({
     const resolvedDesc = descFromDom ?? data.description ?? "";
 
     const withDesc = { ...data, description: resolvedDesc };
-    const normalized =
-      withDesc.allow_quantity_selection
-        ? {
-            ...withDesc,
-            min_quantity: formatNumericOnBlur(withDesc.min_quantity, {
-              min: 1,
-              max: 9999,
-              decimals: 0,
-            }),
-            max_quantity: formatNumericOnBlur(withDesc.max_quantity, {
-              min: 1,
-              max: 9999,
-              decimals: 0,
-            }),
-          }
-        : withDesc;
+    const normalized = withDesc.allow_quantity_selection
+      ? {
+          ...withDesc,
+          min_quantity: formatNumericOnBlur(withDesc.min_quantity, {
+            min: 1,
+            max: 9999,
+            decimals: 0,
+          }),
+          max_quantity: formatNumericOnBlur(withDesc.max_quantity, {
+            min: 1,
+            max: 9999,
+            decimals: 0,
+          }),
+        }
+      : withDesc;
 
     if (
       normalized.allow_quantity_selection &&
@@ -360,16 +369,16 @@ export function AddProductServiceModal({
   const syncDomAndSubmit = () => {
     if (savePending) return;
 
+    const dlg = document.querySelector(
+      ".e-dialog.add-product-service-settings-modal",
+    );
+
     if (allow_quantity_selection) {
-      const dlg = document.querySelector(
-        ".e-dialog.add-product-service-settings-modal",
-      );
       const minEl = dlg?.querySelector("#ps-min-qty");
       const maxEl = dlg?.querySelector("#ps-max-qty");
       if (minEl instanceof HTMLInputElement) {
         const raw = minEl.value;
-        const parsed =
-          raw === "" || raw == null ? 1 : Math.round(Number(raw));
+        const parsed = raw === "" || raw == null ? 1 : Math.round(Number(raw));
         setValue(
           "min_quantity",
           formatNumericOnBlur(parsed, {
@@ -382,8 +391,7 @@ export function AddProductServiceModal({
       }
       if (maxEl instanceof HTMLInputElement) {
         const raw = maxEl.value;
-        const parsed =
-          raw === "" || raw == null ? 1 : Math.round(Number(raw));
+        const parsed = raw === "" || raw == null ? 1 : Math.round(Number(raw));
         setValue(
           "max_quantity",
           formatNumericOnBlur(parsed, {
@@ -395,6 +403,51 @@ export function AddProductServiceModal({
         );
       }
     }
+
+    // Syncfusion TextBox can keep the typed value in the DOM without firing
+    // `change` into react-hook-form until blur; sync before submit (same idea
+    // as min/max quantity and the description textarea).
+    const syncPriceInputToField = (
+      selector: string,
+      fieldName: "cost" | "unit_price",
+    ) => {
+      const el = dlg?.querySelector(selector);
+      if (!(el instanceof HTMLInputElement)) return;
+      const raw = el.value;
+      if (raw === "" || raw == null) {
+        setValue(fieldName, 0, {
+          shouldDirty: true,
+          shouldValidate: false,
+        });
+        return;
+      }
+      const parsed = Number(raw);
+      setValue(
+        fieldName,
+        formatPriceFieldOnBlur(Number.isNaN(parsed) ? 0 : parsed),
+        { shouldDirty: true, shouldValidate: false },
+      );
+    };
+
+    syncPriceInputToField("#ps-cost", "cost");
+
+    const markupEl = dlg?.querySelector("#ps-markup");
+    if (markupEl instanceof HTMLInputElement) {
+      const raw = markupEl.value;
+      const pct = raw === "" || raw == null ? 0 : Number(raw);
+      const c = Number(getValues("cost")) || 0;
+      const normalizedPct = formatNumericOnBlur(Number.isNaN(pct) ? 0 : pct, {
+        min: 0,
+        max: 9999,
+        decimals: 2,
+      });
+      setValue("markup", markupPercentToAbsolute(normalizedPct, c), {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    }
+
+    syncPriceInputToField("#ps-unit-price", "unit_price");
 
     const ae = document.activeElement;
     if (ae instanceof HTMLElement) ae.blur();
@@ -504,9 +557,7 @@ export function AddProductServiceModal({
           {formatMessage({ id: "productsServices.errorLoading" })}
         </div>
       ) : (
-        <div
-          className="flex flex-col gap-4 px-[7px]"
-        >
+        <div className="flex min-h-0 max-h-[min(70vh,calc(100dvh-10rem))] flex-col gap-4 overflow-y-auto overscroll-y-contain scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent scroll-smooth px-[7px]">
           {/* Item Type Dropdown */}
           <div>
             <Controller
@@ -737,7 +788,9 @@ export function AddProductServiceModal({
                               min: "0",
                               step: "0.01",
                               onBlur: () => {
-                                field.onChange(formatPriceFieldOnBlur(field.value));
+                                field.onChange(
+                                  formatPriceFieldOnBlur(field.value),
+                                );
                                 field.onBlur();
                                 void trigger("cost");
                               },
@@ -848,9 +901,7 @@ export function AddProductServiceModal({
                           min: "0",
                           step: "0.01",
                           onBlur: () => {
-                            field.onChange(
-                              formatPriceFieldOnBlur(field.value),
-                            );
+                            field.onChange(formatPriceFieldOnBlur(field.value));
                             field.onBlur();
                             void trigger("unit_price");
                           },
@@ -1106,7 +1157,8 @@ export function AddProductServiceModal({
                           gtMin: (val) => {
                             const max = Math.round(Number(val));
                             const minVal =
-                              Math.round(Number(getValues("min_quantity"))) || 1;
+                              Math.round(Number(getValues("min_quantity"))) ||
+                              1;
                             if (!Number.isFinite(max) || max <= minVal) {
                               return formatMessage({
                                 id: "productsServices.validation.maxQuantityGreaterThanMin",
@@ -1116,7 +1168,11 @@ export function AddProductServiceModal({
                           },
                           range: (val) => {
                             const max = Math.round(Number(val));
-                            if (!Number.isFinite(max) || max < 1 || max > 9999) {
+                            if (
+                              !Number.isFinite(max) ||
+                              max < 1 ||
+                              max > 9999
+                            ) {
                               return formatMessage({
                                 id: "productsServices.validation.quantityBetween1And9999",
                               });
