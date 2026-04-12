@@ -84,7 +84,7 @@ export function NotesPanel({
 
   useEffect(() => {
     if (editingNoteId && noteData && !isNoteDataLoading) {
-      setEditingNote(noteData as Note);
+      setEditingNote(noteData);
     }
   }, [editingNoteId, noteData, isNoteDataLoading]);
 

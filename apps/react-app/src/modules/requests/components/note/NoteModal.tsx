@@ -120,7 +120,9 @@ export function NoteModal({
         content: editNote?.content ?? "",
         related_links: normalizedLinks,
       });
-      const serverImages = (editNote?.attachments ?? []).map((img: NoteImage) => toUploadedFile(img));
+      const serverImages = (editNote?.attachments ?? editNote?.images ?? []).map(
+        (img: NoteImage) => toUploadedFile(img),
+      );
       setImages(serverImages);
       imagesRef.current = serverImages;
       initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));
