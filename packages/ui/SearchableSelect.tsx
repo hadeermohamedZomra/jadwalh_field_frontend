@@ -49,6 +49,20 @@ export interface SearchableSelectProps {
   variant?: "default" | "combobox";
 }
 
+const PANEL_GAP_PX = 4;
+const PANEL_MARGIN_PX = 8;
+const PANEL_MAX_HEIGHT_PX = 280;
+const PANEL_Z_INDEX = 10_000_000;
+
+/**
+ * On iOS Safari, auto-focusing an input inside a position:fixed portal
+ * triggers the virtual keyboard which causes Safari to scroll-jump the page,
+ * displacing the fixed panel. Skip autoFocus on touch devices to avoid this.
+ */
+const isTouchDevice = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(pointer: coarse)").matches;
+
 const defaultGetSelectedText = (
   value: string,
   options: SearchableSelectOption[],
@@ -94,11 +108,12 @@ export function SearchableSelect({
   const [search, setSearch] = useState("");
   const [filterQuery, setFilterQuery] = useState("");
   const { formatMessage } = useIntl();
-  /** Viewport position for combobox list (portaled outside Syncfusion dialog to avoid clip/stack bugs). */
-  const [comboboxPanelRect, setComboboxPanelRect] = useState<{
+  /** Viewport position for the portaled listbox panel. */
+  const [panelRect, setPanelRect] = useState<{
     top: number;
     left: number;
     width: number;
+    maxHeight: number;
   } | null>(null);
 
   const onChangeRef = useRef(onChange);
@@ -159,32 +174,72 @@ export function SearchableSelect({
     setOpen(true);
   };
 
-  const updateComboboxPanelRect = useCallback(() => {
+  const updatePanelRect = useCallback(() => {
     const el = containerRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    setComboboxPanelRect({
-      top: r.bottom + 4,
-      left: r.left,
-      width: r.width,
+    const vv = window.visualViewport;
+    const viewportOffsetLeft = Math.round(vv?.offsetLeft ?? 0);
+    const viewportOffsetTop = Math.round(vv?.offsetTop ?? 0);
+    const viewportWidth = Math.round(vv?.width ?? window.innerWidth);
+    const viewportHeight = Math.round(vv?.height ?? window.innerHeight);
+    const width = Math.min(
+      Math.max(r.width, 200),
+      Math.max(0, viewportWidth - PANEL_MARGIN_PX * 2),
+    );
+    const left = Math.max(
+      viewportOffsetLeft + PANEL_MARGIN_PX,
+      Math.min(
+        viewportOffsetLeft + r.left,
+        viewportOffsetLeft + viewportWidth - width - PANEL_MARGIN_PX,
+      ),
+    );
+    const spaceBelow = viewportHeight - r.bottom - PANEL_GAP_PX - PANEL_MARGIN_PX;
+    const spaceAbove = r.top - PANEL_GAP_PX - PANEL_MARGIN_PX;
+    const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(
+      120,
+      Math.min(
+        PANEL_MAX_HEIGHT_PX,
+        Math.max(openAbove ? spaceAbove : spaceBelow, 120),
+      ),
+    );
+    const top = openAbove
+      ? Math.max(
+          viewportOffsetTop + PANEL_MARGIN_PX,
+          viewportOffsetTop + r.top - PANEL_GAP_PX - maxHeight,
+        )
+      : Math.min(
+          viewportOffsetTop + r.bottom + PANEL_GAP_PX,
+          viewportOffsetTop + viewportHeight - PANEL_MARGIN_PX - maxHeight,
+        );
+
+    setPanelRect({
+      top,
+      left,
+      width,
+      maxHeight,
     });
   }, []);
 
   useLayoutEffect(() => {
-    if (!isCombobox) return;
     if (!open) {
-      setComboboxPanelRect(null);
+      setPanelRect(null);
       return;
     }
-    updateComboboxPanelRect();
-    const onReposition = () => updateComboboxPanelRect();
+    updatePanelRect();
+    const onReposition = () => updatePanelRect();
     window.addEventListener("scroll", onReposition, true);
     window.addEventListener("resize", onReposition);
+    window.visualViewport?.addEventListener("resize", onReposition);
+    window.visualViewport?.addEventListener("scroll", onReposition);
     return () => {
       window.removeEventListener("scroll", onReposition, true);
       window.removeEventListener("resize", onReposition);
+      window.visualViewport?.removeEventListener("resize", onReposition);
+      window.visualViewport?.removeEventListener("scroll", onReposition);
     };
-  }, [isCombobox, open, updateComboboxPanelRect]);
+  }, [open, updatePanelRect]);
 
   // Native click on button trigger — works inside Syncfusion dialogs where React
   // synthetic events don't fire (dialog DOM is outside #root).
@@ -206,31 +261,25 @@ export function SearchableSelect({
     return () => input.removeEventListener("input", onInput);
   }, [open, isCombobox]);
 
-  // Native click delegation on the dropdown panel for option & add-new buttons
-  useEffect(() => {
-    const panel = panelRef.current;
-    if (!panel) return;
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const optBtn = target.closest<HTMLElement>("[data-option-value]");
-      if (optBtn) {
-        onChangeRef.current(optBtn.dataset.optionValue!);
-        setOpen(false);
-        setSearch("");
-        setFilterQuery("");
-        setComboboxPanelRect(null);
-        return;
-      }
-      const addBtn = target.closest<HTMLElement>("[data-add-new]");
-      if (addBtn && onAddNewRef.current) {
-        onAddNewRef.current();
-        setOpen(false);
-        setComboboxPanelRect(null);
-      }
-    };
-    panel.addEventListener("click", handleClick);
-    return () => panel.removeEventListener("click", handleClick);
-  }, [open]);
+  const closePanel = useCallback(() => {
+    setOpen(false);
+    setSearch("");
+    setFilterQuery("");
+    setPanelRect(null);
+  }, []);
+
+  const handleOptionSelect = useCallback(
+    (nextValue: string) => {
+      onChangeRef.current(nextValue);
+      closePanel();
+    },
+    [closePanel],
+  );
+
+  const handleAddNewClick = useCallback(() => {
+    onAddNewRef.current?.();
+    closePanel();
+  }, [closePanel]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -238,15 +287,12 @@ export function SearchableSelect({
       if (containerRef.current?.contains(t)) return;
       if (panelRef.current?.contains(t)) return;
       if (open) {
-        setOpen(false);
-        setSearch("");
-        setFilterQuery("");
-        setComboboxPanelRect(null);
+        closePanel();
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  }, [closePanel, open]);
 
   const hasList = filteredGroups
     ? filteredGroups.some((g) => g.options.length > 0)
@@ -267,6 +313,7 @@ export function SearchableSelect({
       role="option"
       aria-selected={value === opt.value}
       data-option-value={opt.value}
+      onClick={() => handleOptionSelect(opt.value)}
       className={`w-full px-3 py-2.5 text-left ${itemRowClasses} ${
         value === opt.value ? itemSelectedBg : ""
       }`}
@@ -306,7 +353,7 @@ export function SearchableSelect({
               defaultValue={search}
               placeholder={searchPlaceholder}
               className="h-8 w-full rounded-[4px] border border-[#D1D5DB] bg-white ps-9 pe-3 text-sm text-[#374151] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none placeholder:text-[#9ca3af] focus:border-[#060606] focus:bg-white focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
-              autoFocus
+              autoFocus={!isTouchDevice()}
               aria-label={searchPlaceholder}
             />
           </div>
@@ -314,6 +361,7 @@ export function SearchableSelect({
             <button
               type="button"
               data-add-new
+              onClick={handleAddNewClick}
               className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
             >
               <AddActionPlusIcon />
@@ -327,6 +375,7 @@ export function SearchableSelect({
           <button
             type="button"
             data-add-new
+            onClick={handleAddNewClick}
             className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
           >
             <AddActionPlusIcon />
@@ -454,34 +503,26 @@ export function SearchableSelect({
 
       {open &&
         !disabled &&
-        (!isCombobox || comboboxPanelRect != null) &&
-        (isCombobox && typeof document !== "undefined"
-          ? createPortal(
-              <div
-                ref={panelRef}
-                className="request-select-panel flex max-h-[280px] min-w-[200px] flex-col overflow-hidden rounded-lg border border-[#e5e7eb] bg-white shadow-lg"
-                style={{
-                  position: "fixed",
-                  top: comboboxPanelRect!.top,
-                  left: comboboxPanelRect!.left,
-                  width: comboboxPanelRect!.width,
-                  zIndex: 10_000_000,
-                }}
-                role="listbox"
-              >
-                {listboxBody}
-              </div>,
-              document.body,
-            )
-          : (
-              <div
-                ref={panelRef}
-                className="request-select-panel absolute z-50 mt-1 flex w-full min-w-[200px] max-h-[280px] flex-col overflow-hidden rounded-lg border border-[#e5e7eb] bg-white shadow-lg"
-                role="listbox"
-              >
-                {listboxBody}
-              </div>
-            ))}
+        panelRect != null &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panelRef}
+            className="request-select-panel flex min-w-[200px] flex-col overflow-hidden rounded-lg border border-[#e5e7eb] bg-white shadow-lg"
+            style={{
+              position: "fixed",
+              top: panelRect.top,
+              left: panelRect.left,
+              width: panelRect.width,
+              maxHeight: panelRect.maxHeight,
+              zIndex: PANEL_Z_INDEX,
+            }}
+            role="listbox"
+          >
+            {listboxBody}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -3,19 +3,15 @@ import { useLayoutEffect, useRef } from "react";
 const VIEWPORT_HEIGHT_VAR = "--app-viewport-height";
 const BOTTOM_INSET_VAR = "--app-browser-bottom-inset";
 const KEYBOARD_THRESHOLD_PX = 160;
+const ROUTE_SCROLL_CONTAINER_SELECTOR = "[data-route-scroll-container]";
+const FOCUS_MARGIN_PX = 24;
 
-function isSafariBrowser() {
+function isIOSDevice() {
   if (typeof window === "undefined") return false;
-
-  const { userAgent, vendor } = window.navigator;
-  const isSafariEngine = /Safari/i.test(userAgent);
-  const isAppleVendor = vendor === "Apple Computer, Inc.";
-  const isExcludedBrowser =
-    /Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(
-      userAgent,
-    );
-
-  return isSafariEngine && isAppleVendor && !isExcludedBrowser;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
 }
 
 function isKeyboardFocusableElement(element: Element | null) {
@@ -29,62 +25,162 @@ function isKeyboardFocusableElement(element: Element | null) {
   );
 }
 
-function syncViewportHeight(lastStableViewportHeightRef: { current: number }) {
+/**
+ * iOS Safari does NOT reliably support interactive-widget=resizes-content, so
+ * we polyfill it.  When the virtual keyboard opens, Safari may keep
+ * innerHeight at the full-screen value but shrink visualViewport.height, OR
+ * on newer iOS it may resize both.  Either way, it can scroll the *document*
+ * to keep the focused input visible, which pushes our app shell off-screen
+ * and reveals empty space below it.
+ *
+ * We fix both problems here:
+ *  1. Set --app-viewport-height to visualViewport.height so the #root
+ *     physically fits the visible area.
+ *  2. Force document.scrollTop back to 0 on every viewport change so Safari's
+ *     phantom scroll never becomes visible.
+ *  3. When a focusable element is active AND the viewport is smaller than
+ *     innerHeight, treat the keyboard as open and apply position:fixed via
+ *     the data-keyboard-open attribute.
+ */
+function syncViewportHeight(isKeyboardOpenRef: React.RefObject<boolean>) {
   const viewport = window.visualViewport;
   const fallbackHeight = window.innerHeight;
-  const rawViewportHeight = Math.round(viewport?.height ?? fallbackHeight);
+  const rawHeight = Math.round(viewport?.height ?? fallbackHeight);
+
+  // Detect keyboard via the gap between innerHeight and visualViewport
   const rawBottomInset = viewport
     ? Math.max(
         0,
-        Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
+        Math.round(
+          window.innerHeight - viewport.height - viewport.offsetTop,
+        ),
       )
     : 0;
-  const isKeyboardOpen =
+
+  // Primary detection: visualViewport reports a significant gap
+  let isKeyboardOpen =
     rawBottomInset > KEYBOARD_THRESHOLD_PX &&
     isKeyboardFocusableElement(document.activeElement);
-  const viewportHeight = isKeyboardOpen
-    ? lastStableViewportHeightRef.current
-    : rawViewportHeight;
-  const bottomInset = isKeyboardOpen ? 0 : rawBottomInset;
 
-  if (!isKeyboardOpen) {
-    lastStableViewportHeightRef.current = viewportHeight;
+  // Fallback detection for newer iOS where innerHeight may resize with the
+  // keyboard: if a focusable element is active and the viewport shrank
+  // significantly compared to screen height, treat as keyboard open.
+  if (
+    !isKeyboardOpen &&
+    isKeyboardFocusableElement(document.activeElement) &&
+    window.screen.height - rawHeight > KEYBOARD_THRESHOLD_PX
+  ) {
+    isKeyboardOpen = true;
   }
+
+  (isKeyboardOpenRef as React.MutableRefObject<boolean>).current =
+    isKeyboardOpen;
 
   document.documentElement.style.setProperty(
     VIEWPORT_HEIGHT_VAR,
-    `${viewportHeight}px`,
+    `${rawHeight}px`,
   );
   document.documentElement.style.setProperty(
     BOTTOM_INSET_VAR,
-    `${bottomInset}px`,
+    isKeyboardOpen ? "0px" : `${rawBottomInset}px`,
   );
+
+  if (isKeyboardOpen) {
+    document.documentElement.setAttribute("data-keyboard-open", "");
+    resetDocumentScroll();
+    window.requestAnimationFrame(() => {
+      resetDocumentScroll();
+      keepFocusedElementInView();
+    });
+    window.setTimeout(() => {
+      resetDocumentScroll();
+      keepFocusedElementInView();
+    }, 80);
+  } else {
+    document.documentElement.removeAttribute("data-keyboard-open");
+  }
+}
+
+function resetDocumentScroll() {
+  if (window.scrollY !== 0) window.scrollTo(0, 0);
+  if (document.documentElement.scrollTop !== 0)
+    document.documentElement.scrollTop = 0;
+  if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+}
+
+function keepFocusedElementInView() {
+  const activeElement = document.activeElement;
+  if (!(activeElement instanceof HTMLElement)) return;
+
+  const scrollContainer = activeElement.closest<HTMLElement>(
+    ROUTE_SCROLL_CONTAINER_SELECTOR,
+  );
+  if (!scrollContainer) return;
+
+  const viewport = window.visualViewport;
+  const viewportHeight = Math.round(viewport?.height ?? window.innerHeight);
+  const containerRect = scrollContainer.getBoundingClientRect();
+  const activeRect = activeElement.getBoundingClientRect();
+
+  // Position the focused element about 1/3 from the top of the visible area.
+  // This pushes content below the input into view, eliminating the gray gap
+  // between the last visible card and the keyboard.
+  const desiredTopInContainer =
+    containerRect.top + Math.round(viewportHeight * 0.3);
+  const delta = activeRect.top - desiredTopInContainer;
+
+  const maxScrollTop = Math.max(
+    0,
+    scrollContainer.scrollHeight - scrollContainer.clientHeight,
+  );
+  const targetScrollTop = Math.min(
+    maxScrollTop,
+    Math.max(0, scrollContainer.scrollTop + delta),
+  );
+
+  if (Math.abs(targetScrollTop - scrollContainer.scrollTop) > 2) {
+    scrollContainer.scrollTop = targetScrollTop;
+  }
 }
 
 export function ViewportHeightSync() {
-  const lastStableViewportHeightRef = useRef(
-    typeof window !== "undefined" ? window.innerHeight : 0,
-  );
+  const isKeyboardOpenRef = useRef(false);
 
   useLayoutEffect(() => {
-    if (!isSafariBrowser()) return;
+    if (!isIOSDevice()) return;
 
-    syncViewportHeight(lastStableViewportHeightRef);
+    const sync = () => syncViewportHeight(isKeyboardOpenRef);
+    sync();
 
-    const handleViewportChange = () => {
-      syncViewportHeight(lastStableViewportHeightRef);
+    const guardScroll = () => {
+      if (isKeyboardOpenRef.current) resetDocumentScroll();
     };
 
-    window.addEventListener("resize", handleViewportChange);
-    window.addEventListener("orientationchange", handleViewportChange);
-    window.visualViewport?.addEventListener("resize", handleViewportChange);
-    window.visualViewport?.addEventListener("scroll", handleViewportChange);
+    // Sync on focus changes — Safari's visualViewport resize can lag behind
+    // focus events, so we re-sync after a short delay to catch the final state.
+    const onFocusChange = () => {
+      sync();
+      window.setTimeout(sync, 100);
+      window.setTimeout(sync, 300);
+    };
+
+    window.addEventListener("resize", sync);
+    window.addEventListener("orientationchange", sync);
+    window.visualViewport?.addEventListener("resize", sync);
+    window.visualViewport?.addEventListener("scroll", sync);
+    window.addEventListener("scroll", guardScroll, { passive: false });
+    document.addEventListener("focusin", onFocusChange);
+    document.addEventListener("focusout", onFocusChange);
 
     return () => {
-      window.removeEventListener("resize", handleViewportChange);
-      window.removeEventListener("orientationchange", handleViewportChange);
-      window.visualViewport?.removeEventListener("resize", handleViewportChange);
-      window.visualViewport?.removeEventListener("scroll", handleViewportChange);
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("orientationchange", sync);
+      window.visualViewport?.removeEventListener("resize", sync);
+      window.visualViewport?.removeEventListener("scroll", sync);
+      window.removeEventListener("scroll", guardScroll);
+      document.removeEventListener("focusin", onFocusChange);
+      document.removeEventListener("focusout", onFocusChange);
+      document.documentElement.removeAttribute("data-keyboard-open");
     };
   }, []);
 
