@@ -216,6 +216,7 @@ export function NotesPanel({
         title={intl.formatMessage({ id: "client.details.notes" })}
         addLabel={intl.formatMessage({ id: "client.details.add" })}
         onAdd={handleAdd}
+        showPlusIcon={true}
       >
         {notes.length === 0 ? (
           <p className="text-sm text-[#6B7280] text-center py-2">

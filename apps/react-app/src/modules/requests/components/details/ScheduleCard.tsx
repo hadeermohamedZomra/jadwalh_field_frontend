@@ -267,7 +267,7 @@ function AssessmentBlock({
                     handleUpdateRequestStatus(undefined);
                   }
                 }}
-                className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground"
+                className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
               />
               <span className="text-sm text-label">
                 {intl.formatMessage({
