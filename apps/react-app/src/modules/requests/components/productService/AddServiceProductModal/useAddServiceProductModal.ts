@@ -704,8 +704,11 @@ export function useAddServiceProductModal({
           Number.isFinite(Number(p.id)) &&
           Number(p.id) === Number(selectedNameValue),
       );
-    let resolvedTitle =
-      data.productId?.toString() || catalogRow?.name?.trim() || "";
+    const typedTitle =
+      typeof data.productId === "string" && Number.isNaN(Number(data.productId))
+        ? data.productId.trim()
+        : "";
+    let resolvedTitle = catalogRow?.name?.trim() || typedTitle;
     if (
       !resolvedTitle &&
       initialData &&
