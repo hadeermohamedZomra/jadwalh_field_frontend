@@ -126,9 +126,6 @@ export function AddPropertyModal({
     clearErrors();
     try {
       await onSave(data as PropertyAddress);
-      if (!isEditMode) {
-        reset(EMPTY_PROPERTY_FORM);
-      }
     } finally {
       savingRef.current = false;
       setIsSaving(false);
