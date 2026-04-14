@@ -864,6 +864,26 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     border-radius: 20px !important;
   }
 
+  .phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group {
+    overflow: hidden !important;
+    border-radius: 4px !important;
+  }
+
+  .phone-code-dropdown-wrapper
+    .syncfusion-select-wrapper
+    .e-input-group
+    .e-input-group-icon {
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  [dir="rtl"]
+    .phone-code-dropdown-wrapper
+    .syncfusion-select-wrapper
+    .e-input-group
+    .e-input-group-icon {
+    border-radius: 4px 0 0 4px !important;
+  }
+
   /* Mobile Safari: treat ComboBox/DropDown trigger as a tap target (avoids double-tap zoom delay). */
   .syncfusion-select-wrapper .e-input-group {
     touch-action: manipulation;
@@ -900,11 +920,8 @@ html[data-keyboard-open] .route-bounded-scroll-root {
   }
 
   /* Phone code dropdown: always show scrollbar in the country list */
-  .phone-code-select.e-popup .e-list-parent,
   .phone-code-select.e-popup .e-content,
-  .e-popup.phone-code-select .e-list-parent,
   .e-popup.phone-code-select .e-content,
-  .phone-code-dropdown-popup .e-list-parent,
   .phone-code-dropdown-popup .e-content {
     overflow-y: scroll !important;
     scrollbar-gutter: stable;
@@ -912,36 +929,24 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     scrollbar-color: #d1d5db transparent;
     -webkit-overflow-scrolling: touch;
   }
-  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar,
   .phone-code-select.e-popup .e-content::-webkit-scrollbar,
-  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar,
-  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar {
     width: 8px;
   }
-  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-track,
   .phone-code-select.e-popup .e-content::-webkit-scrollbar-track,
-  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-track,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar-track,
-  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-track,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar-track {
     background: transparent;
   }
-  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-thumb,
   .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb,
-  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-thumb,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb,
-  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-thumb,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb {
     background: #d1d5db;
     border-radius: 4px;
   }
-  .phone-code-select.e-popup .e-list-parent::-webkit-scrollbar-thumb:hover,
   .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb:hover,
-  .e-popup.phone-code-select .e-list-parent::-webkit-scrollbar-thumb:hover,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb:hover,
-  .phone-code-dropdown-popup .e-list-parent::-webkit-scrollbar-thumb:hover,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb:hover {
     background: #9ca3af;
   }

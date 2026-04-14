@@ -1,10 +1,11 @@
 import { useIntl } from "react-intl";
 import {
   FilterMultiselect,
+  FilterSelect,
   FilterSearchInput,
   FilterDatePicker,
 } from "@jadwalh-field/ui";
-import type { FilterMultiselectOption } from "@jadwalh-field/ui";
+import type { FilterMultiselectOption, FilterSelectOption } from "@jadwalh-field/ui";
 export interface ClientsFilterToolbarProps {
   totalCount: number;
   dateValue?: string;
@@ -13,10 +14,10 @@ export interface ClientsFilterToolbarProps {
   searchValue?: string;
   onDateChange?: (value: string) => void;
   onStatusChange?: (value: string[]) => void;
-  /** Tag filter: array of tag ids as strings (empty = all) */
-  tagValue?: string[];
-  tagOptions?: FilterMultiselectOption[];
-  onTagChange?: (value: string[]) => void;
+  /** Tag filter: single tag id (empty = all) */
+  tagValue?: string;
+  tagOptions?: FilterSelectOption[];
+  onTagChange?: (value: string) => void;
   onSearchChange?: (value: string) => void;
   statusOptions?: FilterMultiselectOption[];
   className?: string;
@@ -29,7 +30,7 @@ export function ClientsFilterToolbar({
   searchValue = "",
   onDateChange,
   onStatusChange,
-  tagValue = [],
+  tagValue = "",
   tagOptions = [],
   onTagChange,
   onSearchChange,
@@ -78,24 +79,26 @@ export function ClientsFilterToolbar({
           className="w-[157px]"
           dropdownMinWidth="200px"
         />
-        <FilterMultiselect
-          key={`tags-${JSON.stringify(tagValue ?? [])}`}
+        <FilterSelect
+          key={`tag-${tagValue ?? ""}`}
           options={
             tagOptions.length > 0
               ? tagOptions
               : [
                   {
-                    value: "",
+                    value: "__no_tags__",
                     label: intl.formatMessage({
                       id: "clients.noTags",
                     }),
+                    disabled: true,
                   },
-                ] as FilterMultiselectOption[]
+                ]
           }
-          value={tagValue ?? []}
+          value={tagValue ?? ""}
           onChange={(value) => onTagChange?.(value)}
           placeholder={intl.formatMessage({ id: "clients.tags" })}
           className="w-[120px]"
+          dropdownMinWidth="158px"
         />
         <FilterSearchInput
           value={searchValue}

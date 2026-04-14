@@ -100,6 +100,8 @@ export interface BuildJobFormDataInput {
   data: AddJobFormData;
   notes: RequestNote[];
   serviceItems: ProductServiceItem[];
+  /** Service request id when creating a job from request prefill. */
+  serviceRequestId?: string;
   /** When set, includes update-only fields (note ids, product line ids, delete_attachments, etc.). */
   editJobId?: string;
   /** Existing line ids the user removed in the editor (multipart `deleted_products[]`). */
@@ -111,7 +113,14 @@ export interface BuildJobFormDataInput {
  * FormData keys must match the API exactly (e.g. `products[0][unit_price]`, `markup`, not camelCase).
  */
 export function buildJobFormData(input: BuildJobFormDataInput): FormData {
-  const { data, notes, serviceItems, editJobId, deletedProductLineIds } = input;
+  const {
+    data,
+    notes,
+    serviceItems,
+    serviceRequestId,
+    editJobId,
+    deletedProductLineIds,
+  } = input;
   const isEdit = editJobId != null && editJobId !== "";
 
   const formData = new FormData();
@@ -122,6 +131,9 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   formData.append("number", data.number.replace(/\D/g, ""));
   formData.append("client_id", data.client_id);
   formData.append("address_id", data.address_id);
+  if (serviceRequestId != null && serviceRequestId.trim() !== "") {
+    formData.append("service_request_id", serviceRequestId.trim());
+  }
   if (data.user_id.trim() !== "") {
     formData.append("user_id", data.user_id);
   }

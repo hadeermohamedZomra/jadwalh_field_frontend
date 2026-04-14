@@ -243,7 +243,6 @@ export function PhoneInput({
             open={markPopupForScrollbar}
             close={unmarkPopup}
             repositionPopupOnOpen
-            closePopupOnParentScroll
             zIndex={1_000_000}
             change={(e: { value?: string }) => {
               const alpha2 = (e as { value?: string })?.value ?? "";

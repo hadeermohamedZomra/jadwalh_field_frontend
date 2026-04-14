@@ -7,6 +7,7 @@ import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 const VIEWPORT_MARGIN = 8
 const POPUP_GAP = 4
 const MAX_POPUP_HEIGHT = 240
+const MODAL_POPUP_Z_INDEX = 2147483000
 
 function isScrollableElement(element: HTMLElement) {
   const style = getComputedStyle(element)
@@ -31,8 +32,11 @@ function getScrollableAncestors(element: HTMLElement) {
 
 type SelectPopupInstance = {
   hidePopup?: () => void
+  refreshPopup?: () => void
   popupObj?: {
     element: HTMLElement
+    refreshPosition?: (target: HTMLElement) => void
+    resolveCollision?: () => void
   }
   inputWrapper?: { container: HTMLElement }
 }
@@ -80,6 +84,20 @@ const noRecordsCenteredStyle: CSSProperties = {
   boxSizing: 'border-box',
 }
 
+function getPopupContentWidth(popupEl: HTMLElement) {
+  const widthCandidates = [
+    popupEl.scrollWidth,
+    popupEl.offsetWidth,
+    ...Array.from(
+      popupEl.querySelectorAll<HTMLElement>(
+        '.e-content, .e-list-parent, .e-dropdownbase, .e-list-item',
+      ),
+    ).flatMap((element) => [element.scrollWidth, element.offsetWidth]),
+  ].filter((width) => Number.isFinite(width) && width > 0)
+
+  return widthCandidates.length > 0 ? Math.max(...widthCandidates) : 0
+}
+
 function positionPopupFixed(
   anchor: HTMLElement,
   popupEl: HTMLElement,
@@ -87,45 +105,92 @@ function positionPopupFixed(
 ) {
   const rect = anchor.getBoundingClientRect()
   const rtl = getComputedStyle(anchor).direction === 'rtl'
-  const vw = window.innerWidth
-  const vh = window.innerHeight
+  const vv = window.visualViewport
+  const viewportOffsetLeft = Math.round(vv?.offsetLeft ?? 0)
+  const viewportOffsetTop = Math.round(vv?.offsetTop ?? 0)
+  const viewportWidth = Math.round(vv?.width ?? window.innerWidth)
+  const viewportHeight = Math.round(vv?.height ?? window.innerHeight)
+  const isPhoneCodePopup =
+    popupEl.classList.contains('phone-code-select') ||
+    popupEl.classList.contains('phone-code-dropdown-popup')
+  const contentWidth = getPopupContentWidth(popupEl)
   const popupWidth = Math.min(
-    Math.max(rect.width, popupEl.offsetWidth || 0),
-    vw - VIEWPORT_MARGIN * 2,
+    isPhoneCodePopup
+      ? rect.width
+      : Math.max(rect.width, contentWidth + 16, popupEl.offsetWidth || rect.width),
+    Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2),
   )
-  let left = rtl ? rect.right - popupWidth : rect.left
+  let left = rtl
+    ? viewportOffsetLeft + rect.right - popupWidth
+    : viewportOffsetLeft + rect.left
   left = Math.max(
-    VIEWPORT_MARGIN,
-    Math.min(left, vw - popupWidth - VIEWPORT_MARGIN),
+    viewportOffsetLeft + VIEWPORT_MARGIN,
+    Math.min(
+      left,
+      viewportOffsetLeft + viewportWidth - popupWidth - VIEWPORT_MARGIN,
+    ),
   )
 
   const desiredHeight = Math.min(
     MAX_POPUP_HEIGHT,
     Math.max(popupEl.offsetHeight || 0, 120),
   )
-  const spaceBelow = vh - VIEWPORT_MARGIN - rect.bottom - POPUP_GAP
-  const spaceAbove = rect.top - VIEWPORT_MARGIN - POPUP_GAP
+  const spaceBelow =
+    viewportHeight - rect.bottom - POPUP_GAP - VIEWPORT_MARGIN
+  const spaceAbove = rect.top - POPUP_GAP - VIEWPORT_MARGIN
   const openAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow
   const maxHeight = Math.max(
-    0,
-    Math.min(MAX_POPUP_HEIGHT, openAbove ? spaceAbove : spaceBelow),
+    120,
+    Math.min(
+      MAX_POPUP_HEIGHT,
+      Math.max(openAbove ? spaceAbove : spaceBelow, 120),
+    ),
   )
+  const top = openAbove
+    ? Math.max(
+        viewportOffsetTop + VIEWPORT_MARGIN,
+        viewportOffsetTop + rect.top - POPUP_GAP - maxHeight,
+      )
+    : Math.min(
+        viewportOffsetTop + rect.bottom + POPUP_GAP,
+        viewportOffsetTop + viewportHeight - VIEWPORT_MARGIN - maxHeight,
+      )
 
   popupEl.style.setProperty('position', 'fixed', 'important')
   popupEl.style.setProperty('box-sizing', 'border-box', 'important')
   popupEl.style.setProperty('left', `${left}px`, 'important')
+  popupEl.style.setProperty('top', `${top}px`, 'important')
   popupEl.style.setProperty('right', 'auto', 'important')
+  popupEl.style.setProperty('bottom', 'auto', 'important')
+  popupEl.style.setProperty('transform', 'none', 'important')
+  popupEl.style.setProperty('overflow', 'hidden', 'important')
   popupEl.style.setProperty('width', `${popupWidth}px`, 'important')
   popupEl.style.setProperty('max-height', `${maxHeight}px`, 'important')
   popupEl.style.setProperty('z-index', String(zIndex), 'important')
   popupEl.style.setProperty('visibility', 'visible', 'important')
 
-  if (openAbove) {
-    popupEl.style.setProperty('top', 'auto', 'important')
-    popupEl.style.setProperty('bottom', `${vh - rect.top + POPUP_GAP}px`, 'important')
-  } else {
-    popupEl.style.setProperty('bottom', 'auto', 'important')
-    popupEl.style.setProperty('top', `${rect.bottom + POPUP_GAP}px`, 'important')
+  if (isPhoneCodePopup) {
+    popupEl.style.setProperty('direction', 'ltr', 'important')
+    popupEl.querySelectorAll<HTMLElement>('.e-dropdownbase, .e-list-parent').forEach(
+      (element) => {
+        element.style.setProperty('direction', 'ltr', 'important')
+        element.style.setProperty('box-sizing', 'border-box', 'important')
+        element.style.setProperty('width', '100%', 'important')
+        element.style.setProperty('max-width', '100%', 'important')
+        element.style.setProperty('overflow', 'visible', 'important')
+      },
+    )
+    popupEl.querySelectorAll<HTMLElement>('.e-content').forEach((element) => {
+      element.style.setProperty('direction', 'ltr', 'important')
+      element.style.setProperty('box-sizing', 'border-box', 'important')
+      element.style.setProperty('width', '100%', 'important')
+      element.style.setProperty('max-width', '100%', 'important')
+      element.style.setProperty('height', '100%', 'important')
+      element.style.setProperty('max-height', `${maxHeight}px`, 'important')
+      element.style.setProperty('overflow-x', 'hidden', 'important')
+      element.style.setProperty('overflow-y', 'auto', 'important')
+      element.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important')
+    })
   }
 }
 
@@ -191,14 +256,11 @@ export function SyncfusionSelect({
       const anchor = inst?.inputWrapper?.container
       const popup = inst?.popupObj
       if (!anchor || !popup?.element) return false
+      const popupZIndex = Math.max(zIndexRef.current, MODAL_POPUP_Z_INDEX)
 
-      // Hide only the first paint until the popup is anchored to the field.
-      if (popup.element.dataset.cursorFixedPopupReady !== 'true') {
-        popup.element.style.setProperty('visibility', 'hidden', 'important')
-      }
-      positionPopupFixed(anchor, popup.element, zIndexRef.current)
+      inst.refreshPopup?.()
+      positionPopupFixed(anchor, popup.element, popupZIndex)
       applyPopupScrollContainment(popup.element)
-      popup.element.dataset.cursorFixedPopupReady = 'true'
       return true
     }
 
@@ -261,10 +323,29 @@ export function SyncfusionSelect({
     }
 
     attachObservers()
+    queueMicrotask(run)
     scheduleAttempt()
+    requestAnimationFrame(run)
+    requestAnimationFrame(() => requestAnimationFrame(run))
+    window.setTimeout(run, 0)
     window.setTimeout(() => {
       run()
     }, 80)
+    window.setTimeout(run, 120)
+    window.setTimeout(run, 200)
+    window.setTimeout(run, 250)
+    window.setTimeout(run, 400)
+
+    const vv = window.visualViewport
+    if (vv) {
+      const once = () => {
+        run()
+        vv.removeEventListener('resize', once)
+        vv.removeEventListener('scroll', once)
+      }
+      vv.addEventListener('resize', once, { passive: true })
+      vv.addEventListener('scroll', once, { passive: true })
+    }
   }, [cleanupPopupPositioning, closePopupOnParentScroll, repositionPopupOnOpen])
 
   const handleOpen = useCallback(
