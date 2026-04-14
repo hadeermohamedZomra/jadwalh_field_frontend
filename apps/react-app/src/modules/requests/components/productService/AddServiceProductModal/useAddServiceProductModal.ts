@@ -202,12 +202,16 @@ export function useAddServiceProductModal({
   selectedNameValueRef.current = selectedNameValue;
 
   const applyCatalogItemToForm = useCallback(
-    (item: ProductServiceItemMapped) => {
+    (
+      item: ProductServiceItemMapped,
+      options?: { force?: boolean },
+    ) => {
       const idStr = String(item.id);
       const catalogDesc = item.description ?? "";
       const catalogDescTrim = catalogDesc.trim();
       const currentDesc = (getValues("description") ?? "").trim();
       const descDiffersFromCatalog = currentDesc !== catalogDescTrim;
+      const forceApply = options?.force === true;
 
       if (
         lastAppliedCatalogItemIdRef.current != null &&
@@ -220,9 +224,11 @@ export function useAddServiceProductModal({
       const sameHydratedLine = lineHydratedCatalogIdRef.current === idStr;
       const sameAppliedId = lastAppliedCatalogItemIdRef.current === idStr;
       if (
+        !forceApply &&
         (sameHydratedLine &&
           (descriptionUserTouchedRef.current || qtyUserTouchedRef.current)) ||
-        (sameAppliedId &&
+        (!forceApply &&
+          sameAppliedId &&
           (descriptionUserTouchedRef.current ||
             qtyUserTouchedRef.current ||
             descDiffersFromCatalog))
@@ -377,6 +383,14 @@ export function useAddServiceProductModal({
       lastAppliedCatalogItemIdRef.current = null;
       modalClosingRef.current = false;
       saveClickFormSnapshotRef.current = null;
+      descriptionUserTouchedRef.current = false;
+      qtyUserTouchedRef.current = false;
+      descriptionMirrorRef.current = "";
+      descriptionDefaultValueRef.current = "";
+      hadInitialImage.current = false;
+      reset(DEFAULT_VALUES);
+      setProductFiles([]);
+      setSelectedNameValue("");
       return;
     }
 

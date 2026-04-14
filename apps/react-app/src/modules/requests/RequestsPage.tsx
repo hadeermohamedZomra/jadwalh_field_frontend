@@ -45,23 +45,6 @@ function filterRequests(
     }
   }
 
-  if (filters.date) {
-    const filterDate = new Date(filters.date);
-    if (!Number.isNaN(filterDate.getTime())) {
-      result = result.filter((r) => {
-        const d = new Date(r.createdAt);
-        return (
-          !Number.isNaN(d.getTime()) &&
-          d.getFullYear() === filterDate.getFullYear() &&
-          d.getMonth() === filterDate.getMonth() &&
-          d.getDate() === filterDate.getDate()
-        );
-      });
-    } else {
-      result = result.filter((r) => r.createdAt === filters.date);
-    }
-  }
-
   return result;
 }
 
@@ -123,6 +106,8 @@ export function RequestsPage() {
 
   const requests: Request[] = useMemo(() => {
     if (!allLoadedRequests.length) return [];
+    // Date is already filtered by the API. Re-filtering `createdAt` locally can
+    // hide valid rows when the backend returns timestamps with timezone offsets.
     return filterRequests(allLoadedRequests, filters);
   }, [allLoadedRequests, filters]);
 
