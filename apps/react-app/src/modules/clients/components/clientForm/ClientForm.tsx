@@ -573,7 +573,7 @@ export function ClientForm() {
             />
             <div
               className="mb-7 shrink-0"
-              style={{ height: clientFormHeaderSpacerPx / 2 - 15 }}
+              style={{ height: clientFormHeaderSpacerPx }}
               aria-hidden
             />
 

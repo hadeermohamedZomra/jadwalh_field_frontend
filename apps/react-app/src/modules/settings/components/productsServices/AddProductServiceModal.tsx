@@ -86,6 +86,7 @@ export function AddProductServiceModal({
   const { formatMessage, locale } = useIntl();
   const descriptionFieldId = useId();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [markupPercentValue, setMarkupPercentValue] = useState(0);
   /** True when the item was opened with a backend image URL (used to detect deletion at submit). */
   const hadInitialImage = useRef(false);
   const enums = useAppSelector((state) => state.enumsData.enums);
@@ -127,7 +128,6 @@ export function AddProductServiceModal({
   });
 
   const cost = watch("cost");
-  const markup = watch("markup");
   const is_online_booking_enabled = watch("is_online_booking_enabled");
   const allow_quantity_selection = watch("allow_quantity_selection");
   const min_quantity = watch("min_quantity");
@@ -136,14 +136,6 @@ export function AddProductServiceModal({
     () => buildServiceDurationSelectOptions(locale),
     [locale],
   );
-
-  // Auto-calculate unit_price from cost + markup when cost fields are shown
-  useEffect(() => {
-    if (!costsVisible) return;
-    const c = Number(cost) || 0;
-    const m = Number(markup) || 0;
-    setValue("unit_price", Math.round((c + m) * 100) / 100);
-  }, [cost, markup, setValue, costsVisible]);
 
   // Apply API validation errors to form (keys match field names)
   useEffect(() => {
@@ -167,6 +159,7 @@ export function AddProductServiceModal({
     if (!isOpen) {
       reset(DEFAULT_VALUES);
       setUploadedFiles([]);
+      setMarkupPercentValue(0);
       hadInitialImage.current = false;
       formPopulated.current = false;
       descriptionDefaultValueRef.current = "";
@@ -179,9 +172,15 @@ export function AddProductServiceModal({
     if (effectiveInitialData) {
       // Edit mode: server data arrived — populate form once
       formPopulated.current = true;
-      const { id: _id, image_file, ...formValues } = effectiveInitialData;
+      const { image_file, ...formValues } = effectiveInitialData;
       descriptionDefaultValueRef.current = formValues.description ?? "";
       reset(formValues);
+      setMarkupPercentValue(
+        formValues.cost !== 0
+          ? Math.round((Number(formValues.markup) / Number(formValues.cost)) * 10000) /
+              100
+          : 0,
+      );
       if (image_file?.url) {
         hadInitialImage.current = true;
         setUploadedFiles([
@@ -207,6 +206,7 @@ export function AddProductServiceModal({
         service_duration: DEFAULT_SERVICE_DURATION_MINUTES,
       });
       setUploadedFiles([]);
+      setMarkupPercentValue(0);
       hadInitialImage.current = false;
       setDescriptionTextareaRevision((n) => n + 1);
     }
@@ -278,6 +278,16 @@ export function AddProductServiceModal({
     return Math.round(num * 100) / 100;
   };
 
+  const absoluteMarkupToPercent = (
+    markupValue: number | string | undefined,
+    costValue: number | string | undefined,
+  ): number => {
+    const c = Number(costValue) || 0;
+    if (c === 0) return 0;
+    const m = Number(markupValue) || 0;
+    return Math.round(((m / c) * 100) * 100) / 100;
+  };
+
   /** Markup % live input: clamp percentage to [0, 9999] per spec (blur still normalizes decimals). */
   const clampSpecRange = (raw: number): number => {
     if (Number.isNaN(raw)) return 0;
@@ -289,6 +299,62 @@ export function AddProductServiceModal({
     const c = Number(costVal) || 0;
     const p = clampSpecRange(pct);
     return Math.round(((c * p) / 100) * 100) / 100;
+  };
+
+  /** unit_price - cost -> absolute markup amount. */
+  const unitPriceToAbsoluteMarkup = (
+    unitPriceValue: number | string | undefined,
+    costValue: number | string | undefined,
+  ): number => {
+    const price = Number(unitPriceValue) || 0;
+    const c = Number(costValue) || 0;
+    return Math.round((price - c) * 100) / 100;
+  };
+
+  const applyPricingFromCost = (
+    nextCost: number,
+    nextMarkupPct: number,
+    shouldValidate = false,
+  ) => {
+    const nextMarkup = markupPercentToAbsolute(nextMarkupPct, nextCost);
+    const nextUnitPrice = Math.round((nextCost + nextMarkup) * 100) / 100;
+    setMarkupPercentValue(nextMarkupPct);
+    setValue("cost", nextCost, { shouldDirty: true, shouldValidate });
+    setValue("markup", nextMarkup, { shouldDirty: true, shouldValidate: false });
+    setValue("unit_price", nextUnitPrice, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
+  };
+
+  const applyPricingFromMarkupPercent = (
+    nextMarkupPct: number,
+    currentCost: number,
+  ) => {
+    const nextMarkup = markupPercentToAbsolute(nextMarkupPct, currentCost);
+    const nextUnitPrice = Math.round((currentCost + nextMarkup) * 100) / 100;
+    setMarkupPercentValue(nextMarkupPct);
+    setValue("markup", nextMarkup, { shouldDirty: true, shouldValidate: false });
+    setValue("unit_price", nextUnitPrice, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
+  };
+
+  const applyPricingFromUnitPrice = (
+    nextUnitPrice: number,
+    currentCost: number,
+    shouldValidate = false,
+  ) => {
+    const nextMarkup = unitPriceToAbsoluteMarkup(nextUnitPrice, currentCost);
+    const nextMarkupPct =
+      currentCost !== 0 ? absoluteMarkupToPercent(nextMarkup, currentCost) : 0;
+    setMarkupPercentValue(nextMarkupPct);
+    setValue("markup", nextMarkup, { shouldDirty: true, shouldValidate: false });
+    setValue("unit_price", nextUnitPrice, {
+      shouldDirty: true,
+      shouldValidate,
+    });
   };
 
   /** Ensure item_type is always "product" | "service" (Syncfusion may pass object or wrong shape). */
@@ -407,47 +473,56 @@ export function AddProductServiceModal({
     // Syncfusion TextBox can keep the typed value in the DOM without firing
     // `change` into react-hook-form until blur; sync before submit (same idea
     // as min/max quantity and the description textarea).
-    const syncPriceInputToField = (
-      selector: string,
-      fieldName: "cost" | "unit_price",
-    ) => {
+    const syncPriceInputToField = (selector: string): number | null => {
       const el = dlg?.querySelector(selector);
-      if (!(el instanceof HTMLInputElement)) return;
+      if (!(el instanceof HTMLInputElement)) return null;
       const raw = el.value;
       if (raw === "" || raw == null) {
-        setValue(fieldName, 0, {
-          shouldDirty: true,
-          shouldValidate: false,
-        });
-        return;
+        return 0;
       }
       const parsed = Number(raw);
-      setValue(
-        fieldName,
-        formatPriceFieldOnBlur(Number.isNaN(parsed) ? 0 : parsed),
-        { shouldDirty: true, shouldValidate: false },
-      );
+      return formatPriceFieldOnBlur(Number.isNaN(parsed) ? 0 : parsed);
     };
 
-    syncPriceInputToField("#ps-cost", "cost");
+    const activeFieldId =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.id
+        : "";
+    const nextCost =
+      syncPriceInputToField("#ps-cost") ?? (Number(getValues("cost")) || 0);
+    const nextUnitPrice =
+      syncPriceInputToField("#ps-unit-price") ??
+      (Number(getValues("unit_price")) || 0);
 
-    const markupEl = dlg?.querySelector("#ps-markup");
-    if (markupEl instanceof HTMLInputElement) {
-      const raw = markupEl.value;
-      const pct = raw === "" || raw == null ? 0 : Number(raw);
-      const c = Number(getValues("cost")) || 0;
-      const normalizedPct = formatNumericOnBlur(Number.isNaN(pct) ? 0 : pct, {
-        min: 0,
-        max: 9999,
-        decimals: 2,
-      });
-      setValue("markup", markupPercentToAbsolute(normalizedPct, c), {
+    if (costsVisible) {
+      const markupEl = dlg?.querySelector("#ps-markup");
+      const rawMarkupPct =
+        markupEl instanceof HTMLInputElement
+          ? markupEl.value
+          : String(markupPercentValue);
+      const parsedMarkupPct =
+        rawMarkupPct === "" || rawMarkupPct == null ? 0 : Number(rawMarkupPct);
+      const normalizedMarkupPct = formatNumericOnBlur(
+        Number.isNaN(parsedMarkupPct) ? 0 : parsedMarkupPct,
+        {
+          min: 0,
+          max: 9999,
+          decimals: 2,
+        },
+      );
+
+      if (activeFieldId === "ps-unit-price") {
+        setValue("cost", nextCost, { shouldDirty: true, shouldValidate: false });
+        applyPricingFromUnitPrice(nextUnitPrice, nextCost);
+      } else {
+        applyPricingFromCost(nextCost, normalizedMarkupPct);
+      }
+    } else {
+      setValue("unit_price", nextUnitPrice, {
         shouldDirty: true,
         shouldValidate: false,
       });
     }
-
-    syncPriceInputToField("#ps-unit-price", "unit_price");
 
     const ae = document.activeElement;
     if (ae instanceof HTMLElement) ae.blur();
@@ -774,25 +849,39 @@ export function AddProductServiceModal({
                             field.value === 0 ? "0.00" : String(field.value)
                           }
                           error={!!errors.cost}
+                          input={(e: { value?: string }) => {
+                            const v = (e as { value?: string })?.value;
+                            const parsed = v === "" || v == null ? 0 : Number(v);
+                            applyPricingFromCost(
+                              Number.isNaN(parsed) ? 0 : parsed,
+                              markupPercentValue,
+                            );
+                          }}
                           change={(e: { value?: string }) => {
                             const v = (e as { value?: string })?.value;
-                            if (v === "" || v == null) {
-                              field.onChange(0);
-                              return;
-                            }
-                            const parsed = Number(v);
-                            field.onChange(Number.isNaN(parsed) ? 0 : parsed);
+                            const parsed =
+                              v === "" || v == null ? 0 : Number(v);
+                            applyPricingFromCost(
+                              Number.isNaN(parsed) ? 0 : parsed,
+                              markupPercentValue,
+                            );
                           }}
                           htmlAttributes={
                             {
                               min: "0",
                               step: "0.01",
-                              onBlur: () => {
-                                field.onChange(
-                                  formatPriceFieldOnBlur(field.value),
+                              onBlur: (e: Event) => {
+                                const raw = (e.target as HTMLInputElement)?.value;
+                                const nextCost = formatPriceFieldOnBlur(
+                                  raw === "" || raw == null ? field.value : raw,
+                                );
+                                applyPricingFromCost(
+                                  nextCost,
+                                  markupPercentValue,
+                                  true,
                                 );
                                 field.onBlur();
-                                void trigger("cost");
+                                void trigger(["cost", "unit_price"]);
                               },
                             } as unknown as Record<string, string>
                           }
@@ -813,8 +902,6 @@ export function AddProductServiceModal({
                     control={control}
                     render={({ field }) => {
                       const c = Number(cost) || 0;
-                      const displayPct =
-                        c !== 0 ? (Number(field.value) / c) * 100 : 0;
                       return (
                         <SyncfusionInput
                           id="ps-markup"
@@ -823,14 +910,25 @@ export function AddProductServiceModal({
                             id: "productsServices.markupPercent",
                           })}
                           value={
-                            displayPct === 0
+                            markupPercentValue === 0
                               ? "0"
-                              : String(Math.round(displayPct * 100) / 100)
+                              : String(Math.round(markupPercentValue * 100) / 100)
                           }
+                          input={(e: { value?: string }) => {
+                            const v = (e as { value?: string })?.value;
+                            const pct = v === "" || v == null ? 0 : Number(v);
+                            applyPricingFromMarkupPercent(
+                              Number.isNaN(pct) ? 0 : pct,
+                              c,
+                            );
+                          }}
                           change={(e: { value?: string }) => {
                             const v = (e as { value?: string })?.value;
                             const pct = v === "" || v == null ? 0 : Number(v);
-                            field.onChange(markupPercentToAbsolute(pct, c));
+                            applyPricingFromMarkupPercent(
+                              Number.isNaN(pct) ? 0 : pct,
+                              c,
+                            );
                           }}
                           htmlAttributes={
                             {
@@ -838,16 +936,19 @@ export function AddProductServiceModal({
                               max: "9999",
                               step: "0.01",
                               onBlur: () => {
-                                const abs = Number(field.value) || 0;
-                                const pct = c !== 0 ? (abs / c) * 100 : 0;
-                                const normalizedPct = formatNumericOnBlur(pct, {
+                                const normalizedPct = formatNumericOnBlur(
+                                  markupPercentValue,
+                                  {
                                   min: 0,
                                   max: 9999,
                                   decimals: 2,
-                                });
-                                field.onChange(
-                                  markupPercentToAbsolute(normalizedPct, c),
+                                  },
                                 );
+                                applyPricingFromMarkupPercent(
+                                  normalizedPct,
+                                  c,
+                                );
+                                field.onBlur();
                               },
                             } as unknown as Record<string, string>
                           }
@@ -887,21 +988,46 @@ export function AddProductServiceModal({
                       })}
                       value={field.value === 0 ? "0.00" : String(field.value)}
                       error={!!errors.unit_price}
-                      change={(e: { value?: string }) => {
+                      input={(e: { value?: string }) => {
                         const v = (e as { value?: string })?.value;
-                        if (v === "" || v == null) {
-                          field.onChange(0);
+                        const parsed = v === "" || v == null ? 0 : Number(v);
+                        const nextUnitPrice = Number.isNaN(parsed) ? 0 : parsed;
+                        if (!costsVisible) {
+                          field.onChange(nextUnitPrice);
                           return;
                         }
-                        const parsed = Number(v);
-                        field.onChange(Number.isNaN(parsed) ? 0 : parsed);
+                        applyPricingFromUnitPrice(nextUnitPrice, Number(cost) || 0);
+                      }}
+                      change={(e: { value?: string }) => {
+                        const v = (e as { value?: string })?.value;
+                        const parsed = v === "" || v == null ? 0 : Number(v);
+                        const nextUnitPrice = Number.isNaN(parsed) ? 0 : parsed;
+                        if (!costsVisible) {
+                          field.onChange(nextUnitPrice);
+                          return;
+                        }
+                        applyPricingFromUnitPrice(nextUnitPrice, Number(cost) || 0);
                       }}
                       htmlAttributes={
                         {
                           min: "0",
                           step: "0.01",
-                          onBlur: () => {
-                            field.onChange(formatPriceFieldOnBlur(field.value));
+                          onBlur: (e: Event) => {
+                            const raw = (e.target as HTMLInputElement)?.value;
+                            const nextUnitPrice = formatPriceFieldOnBlur(
+                              raw === "" || raw == null ? field.value : raw,
+                            );
+                            if (!costsVisible) {
+                              field.onChange(nextUnitPrice);
+                              field.onBlur();
+                              void trigger("unit_price");
+                              return;
+                            }
+                            applyPricingFromUnitPrice(
+                              nextUnitPrice,
+                              Number(cost) || 0,
+                              true,
+                            );
                             field.onBlur();
                             void trigger("unit_price");
                           },

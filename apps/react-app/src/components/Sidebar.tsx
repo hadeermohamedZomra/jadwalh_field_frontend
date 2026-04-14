@@ -23,6 +23,20 @@ import { useSelector } from "react-redux";
 import { getFeatureFlags } from "@/store/profile.slice";
 import { useHasPermission } from "@/hooks/usePermission";
 
+function isSafariBrowser() {
+  if (typeof window === "undefined") return false;
+
+  const { userAgent, vendor } = window.navigator;
+  const isSafariEngine = /Safari/i.test(userAgent);
+  const isAppleVendor = vendor === "Apple Computer, Inc.";
+  const isExcludedBrowser =
+    /Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(
+      userAgent,
+    );
+
+  return isSafariEngine && isAppleVendor && !isExcludedBrowser;
+}
+
 interface NavItemConfig {
   id: string;
   labelKey: string;
@@ -144,6 +158,10 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const isMobile = useMediaQuery("(max-width: 1024px)");
   const { data: profileData } = useGetProfileData();
   const navigate = useNavigate();
+  const showSettingsLink =
+    profileData?.role_key === 1 || profileData?.role_key === 5;
+  const shouldUseSafariMobileLayout =
+    Boolean(onClose) && isMobile && isSafariBrowser();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
   );
@@ -212,6 +230,26 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
         }
       `}</style>
 
+      {shouldUseSafariMobileLayout && (
+        <div
+          aria-hidden="true"
+          className={`
+            fixed
+            ${isRTL ? "right-0" : "left-0"}
+            w-[256px] max-w-[80vw]
+            bg-[#E6E6E6]
+            z-[99]
+            pointer-events-none
+            transition-transform duration-400 ease-in-out
+          `}
+          style={{
+            top: "100svh",
+            height: "calc(100lvh - 100svh)",
+            transform: getTransform(),
+          }}
+        />
+      )}
+
       <aside
         className={`
           fixed
@@ -227,8 +265,12 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
         `}
         style={{
           transform: onClose ? getTransform() : "translateX(0)",
-          height: "calc(100lvh - var(--app-header-height))",
-          maxHeight: "calc(100lvh - var(--app-header-height))",
+          height: shouldUseSafariMobileLayout
+            ? "calc(100svh - var(--app-header-height))"
+            : "calc(100lvh - var(--app-header-height))",
+          maxHeight: shouldUseSafariMobileLayout
+            ? "calc(100svh - var(--app-header-height))"
+            : "calc(100lvh - var(--app-header-height))",
         }}
       >
         {/* Mobile Close Button */}
@@ -353,12 +395,11 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             );
           })}
         </ul>
-        {(profileData?.role_key === 1 || profileData?.role_key === 5) && (
+        {showSettingsLink && (
           <div
             className="mt-auto flex-shrink-0 bg-[#E6E6E6] px-[12px] pt-2"
             style={{
-              paddingBottom:
-                "calc(max(0.5rem, env(safe-area-inset-bottom)) + var(--app-browser-bottom-inset))",
+              paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
             }}
           >
             <Link

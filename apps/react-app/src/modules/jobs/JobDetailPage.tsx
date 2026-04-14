@@ -303,7 +303,7 @@ export function JobDetailPage() {
 
         <div
           className="mb-7 shrink-0"
-          style={{ height: addJobFormHeaderSpacerPx / 2 }}
+          style={{ height: addJobFormHeaderSpacerPx }}
           aria-hidden
         />
 

@@ -93,7 +93,7 @@ function LayoutInner() {
           >
             <main
               data-route-scroll-container
-              className={`flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#EEEEEE] p-6 thin-scrollbar h-[calc(100vh-4rem)] ${
+              className={`flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#EEEEEE] p-6 thin-scrollbar ${
                 !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"
               }`}
               style={{ height: "var(--app-content-height)" }}

@@ -431,6 +431,38 @@ test.describe('Products & Services – Add modal numeric defaults and unit price
     await markupInput.fill('20')
     await expect(unitPriceInput).toHaveValue('120', { timeout: 5_000 })
   })
+
+  test('changing cost keeps markup percent and recalculates unit price', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    const costInput = dialog.locator('#ps-cost')
+    const markupInput = dialog.locator('#ps-markup')
+    const unitPriceInput = dialog.locator('#ps-unit-price')
+
+    await costInput.fill('100')
+    await markupInput.fill('20')
+    await expect(unitPriceInput).toHaveValue('120', { timeout: 5_000 })
+
+    await costInput.fill('200')
+    await expect(markupInput).toHaveValue('20', { timeout: 5_000 })
+    await expect(unitPriceInput).toHaveValue('240', { timeout: 5_000 })
+  })
+
+  test('changing unit price updates markup while keeping cost unchanged', async ({
+    authenticatedPage: page,
+  }) => {
+    const dialog = page.getByRole('dialog')
+    const costInput = dialog.locator('#ps-cost')
+    const markupInput = dialog.locator('#ps-markup')
+    const unitPriceInput = dialog.locator('#ps-unit-price')
+
+    await costInput.fill('100')
+    await unitPriceInput.fill('150')
+
+    await expect(costInput).toHaveValue('100', { timeout: 5_000 })
+    await expect(markupInput).toHaveValue('50', { timeout: 5_000 })
+  })
 })
 
 test.describe('Products & Services – Add modal online booking visibility', () => {

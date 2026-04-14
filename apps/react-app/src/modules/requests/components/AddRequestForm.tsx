@@ -1558,7 +1558,7 @@ export function AddRequestForm() {
         />
         <div
           className="mb-7 shrink-0"
-          style={{ height: addRequestFormHeaderSpacerPx / 2 }}
+          style={{ height: addRequestFormHeaderSpacerPx }}
           aria-hidden
         />
 
