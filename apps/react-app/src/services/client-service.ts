@@ -632,13 +632,11 @@ export function useArchiveClient(
   onError?: (error: any) => void,
 ) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number) => clientService.archiveClient(id),
-    onSuccess: (_, id) => {
+    onSuccess: () => {
       toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", id] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -651,13 +649,11 @@ export function useUnarchiveClient(
   onError?: (error: any) => void,
 ) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number) => clientService.unarchiveClient(id),
-    onSuccess: (_, id) => {
+    onSuccess: () => {
       toast.success(formatMessage({ id: "client.list.unarchiveSuccess" }));
-      queryClient.invalidateQueries({ queryKey: ["clients", "view", id] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

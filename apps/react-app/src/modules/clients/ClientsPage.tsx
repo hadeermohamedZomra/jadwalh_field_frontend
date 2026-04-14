@@ -27,6 +27,7 @@ import type {
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ListSkeleton } from "./components/cardList/ListSkeleton";
+import { useQueryClient } from "@tanstack/react-query";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -159,6 +160,8 @@ export function ClientsPage() {
   };
 
   const enumsData = useSelector(getEnumsData);
+  const queryClient = useQueryClient();
+
   const statusOptions: FilterMultiselectOption[] = useMemo(() => {
     const raw = enumsData?.enums?.client_status_enums;
     const base: FilterMultiselectOption[] =
@@ -286,7 +289,10 @@ export function ClientsPage() {
     setDeleteConfirmClientId(null),
   );
   const archiveClientMutation = useArchiveClient(() =>
-    setArchiveConfirmClientId(null),
+    {
+      setArchiveConfirmClientId(null);
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+    },
   );
 
   const unarchiveClientMutation = useUnarchiveClient();
@@ -495,6 +501,7 @@ export function ClientsPage() {
                                     unarchiveClientMutation.mutate(
                                       Number(client.id),
                                     );
+                                    queryClient.invalidateQueries({ queryKey: ["clients"] });
                                   }}
                                 >
                                   {intl.formatMessage({

@@ -11,6 +11,14 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+    dedupe: [
+      'react',
+      'react-dom',
+      'react-router',
+      'react-router-dom',
+      '@tanstack/react-query',
+      '@tanstack/query-core',
+    ],
   },
   server: {
     port: parseInt(process.env.VITE_DEV_PORT || '3000', 10),

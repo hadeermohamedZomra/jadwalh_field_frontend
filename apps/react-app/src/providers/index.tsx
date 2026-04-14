@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useSelector } from 'react-redux'
 import { AppIntlProvider } from './IntlProvider'
 import { EnumsLoader } from './EnumsLoader'
-import { QueryProvider } from './QueryProvider'
 import { ErrorBoundary } from './ErrorBoundary'
 import { SyncfusionProvider } from './SyncfusionProvider'
 import { ThemeProvider } from './ThemeProvider'
@@ -17,7 +16,8 @@ interface ProvidersProps {
 
 /**
  * Root providers component that wraps the app with all necessary providers
- * Order matters: ErrorBoundary > ReduxProvider > ThemeProvider > IntlProvider > QueryProvider > SyncfusionProvider > ToastProvider
+ * Order matters: ErrorBoundary > ReduxProvider > ThemeProvider > IntlProvider > SyncfusionProvider > ToastProvider
+ * (React Query is provided in `main.tsx` so it wraps the router and avoids duplicate-package context issues.)
  */
 export function Providers({ children, locale }: ProvidersProps) {
   return (
@@ -36,15 +36,13 @@ function IntlProviderBridge({ children, locale }: ProvidersProps) {
   return (
     <ThemeProvider>
       <AppIntlProvider locale={lang || locale}>
-        <QueryProvider>
-          <EnumsLoader>
-            <SyncfusionProvider>
-              <ToastProvider>
-                {children}
-              </ToastProvider>
-            </SyncfusionProvider>
-          </EnumsLoader>
-        </QueryProvider>
+        <EnumsLoader>
+          <SyncfusionProvider>
+            <ToastProvider>
+              {children}
+            </ToastProvider>
+          </SyncfusionProvider>
+        </EnumsLoader>
       </AppIntlProvider>
     </ThemeProvider>
   )

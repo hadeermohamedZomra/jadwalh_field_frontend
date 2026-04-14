@@ -112,8 +112,14 @@ export function ClientDetailsPage() {
   });
   const archiveClientMutation = useArchiveClient(() => {
     setShowArchiveConfirm(false);
+    queryClient.invalidateQueries({
+      queryKey: ["clients", "view", numericClientId],
+    });
   });
   const unarchiveClientMutation = useUnarchiveClient(() => {
+    queryClient.invalidateQueries({
+      queryKey: ["clients", "view", numericClientId],
+    });
     navigate("/clients");
   });
 
@@ -280,64 +286,64 @@ export function ClientDetailsPage() {
         </div>
 
         <div className="flex w-full flex-col items-center">
-        {/* Two-column layout */}
-        <div
-          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
-        >
-          {/* Left column */}
+          {/* Two-column layout */}
           <div
-            className={`${isMobile ? "w-full" : "flex-1"} min-w-0 space-y-4`}
+            className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
           >
-            {client && numericClientId && (
-              <ClientInfoCard client={client} clientId={numericClientId} />
-            )}
-            <ClientTabs />
-          </div>
-
-          {/* Right column */}
-          <div
-            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
-          >
-            <ContactsPanel
-              contacts={contacts}
-              onAdd={
-                hasContactsStore
-                  ? () => {
-                      setEditingContactId(null);
-                      setIsAddContactOpen(true);
-                    }
-                  : undefined
-              }
-              onEdit={
-                hasContactsUpdate
-                  ? (contact) => {
-                      setEditingContactId(Number(contact.id));
-                      // Modal opens via useEffect once editingContactData loads
-                    }
-                  : undefined
-              }
-              onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
-            />
-            {numericClientId && (
-              <NotesPanel
-                moduleInfo={{
-                  moduleId: Number(numericClientId),
-                  module: "client",
-                }}
-                notes={notes}
-                isInAddView={false}
-              />
-            )}
-            <p className="text-xs text-[#6B7280] text-center">
-              {intl.formatMessage(
-                { id: "client.details.createdOn" },
-                {
-                  date: client?.created_at,
-                },
+            {/* Left column */}
+            <div
+              className={`${isMobile ? "w-full" : "flex-1"} min-w-0 space-y-4`}
+            >
+              {client && numericClientId && (
+                <ClientInfoCard client={client} clientId={numericClientId} />
               )}
-            </p>
+              <ClientTabs />
+            </div>
+
+            {/* Right column */}
+            <div
+              className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            >
+              <ContactsPanel
+                contacts={contacts}
+                onAdd={
+                  hasContactsStore
+                    ? () => {
+                        setEditingContactId(null);
+                        setIsAddContactOpen(true);
+                      }
+                    : undefined
+                }
+                onEdit={
+                  hasContactsUpdate
+                    ? (contact) => {
+                        setEditingContactId(Number(contact.id));
+                        // Modal opens via useEffect once editingContactData loads
+                      }
+                    : undefined
+                }
+                onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
+              />
+              {numericClientId && (
+                <NotesPanel
+                  moduleInfo={{
+                    moduleId: Number(numericClientId),
+                    module: "client",
+                  }}
+                  notes={notes}
+                  isInAddView={false}
+                />
+              )}
+              <p className="text-xs text-[#6B7280] text-center">
+                {intl.formatMessage(
+                  { id: "client.details.createdOn" },
+                  {
+                    date: client?.created_at,
+                  },
+                )}
+              </p>
+            </div>
           </div>
-        </div>
         </div>
       </div>
       <AddContactModal
