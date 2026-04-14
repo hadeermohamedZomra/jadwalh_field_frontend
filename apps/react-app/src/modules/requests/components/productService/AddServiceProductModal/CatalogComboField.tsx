@@ -52,7 +52,10 @@ export function CatalogComboField({
   descriptionUserTouchedRef: MutableRefObject<boolean>;
   qtyUserTouchedRef: MutableRefObject<boolean>;
   lastAppliedCatalogItemIdRef: MutableRefObject<string | null>;
-  applyCatalogItemToForm: (item: ProductServiceItemMapped) => void;
+  applyCatalogItemToForm: (
+    item: ProductServiceItemMapped,
+    options?: { force?: boolean },
+  ) => void;
   clearErrors: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => void;
   setProductFiles: (files: import("@/components/shared").UploadedFile[]) => void;
   onAfterCatalogComboPopupClose: () => void;
@@ -173,7 +176,13 @@ export function CatalogComboField({
               setSelectedNameValue(resolvedId);
               field.onChange(item.name);
 
-              if (lineHydratedCatalogIdRef.current === resolvedId) {
+              // Keep ignoring programmatic repeats from the ComboBox, but let an
+              // actual user selection of the same catalog item reapply catalog
+              // defaults for a fresh line.
+              if (
+                lineHydratedCatalogIdRef.current === resolvedId &&
+                !isUserEvent
+              ) {
                 return;
               }
 
@@ -183,7 +192,7 @@ export function CatalogComboField({
               }
 
               lineHydratedCatalogIdRef.current = resolvedId;
-              applyCatalogItemToForm(item);
+              applyCatalogItemToForm(item, { force: isUserEvent === true });
               const uploaded = catalogImageToUploadedFile(item);
               setProductFiles(uploaded ? [uploaded] : []);
               clearErrors("attachments");
