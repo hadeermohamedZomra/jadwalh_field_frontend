@@ -362,10 +362,10 @@ export function SearchableSelect({
               type="button"
               data-add-new
               onClick={handleAddNewClick}
-              className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
+              className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] leading-5 font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
             >
               <AddActionPlusIcon />
-              {addNewLabel}
+              <span className="block">{addNewLabel}</span>
             </button>
           )}
         </div>
@@ -376,10 +376,10 @@ export function SearchableSelect({
             type="button"
             data-add-new
             onClick={handleAddNewClick}
-            className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
+            className="flex w-full cursor-pointer items-center gap-2 rounded bg-transparent px-2 py-1.5 text-left text-[14px] leading-5 font-light text-[#4F46E5] hover:bg-[#EEF2FF]"
           >
             <AddActionPlusIcon />
-            {addNewLabel}
+            <span className="block">{addNewLabel}</span>
           </button>
         </div>
       )}

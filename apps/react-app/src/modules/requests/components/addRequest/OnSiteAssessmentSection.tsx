@@ -75,7 +75,7 @@ export function OnSiteAssessmentSection({
           <div>
             <label
               htmlFor="assessment-instructions"
-              className="mb-1 block text-sm text-[var(--color-text-secondary)]"
+              className="mb-1 block text-sm text-[#374151]"
             >
               {formatMessage({ id: "addRequest.onsiteInstructions" })}
             </label>

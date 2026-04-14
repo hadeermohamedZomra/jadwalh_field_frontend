@@ -1,6 +1,7 @@
 import { useIntl } from "react-intl";
 import { HiOutlineTruck } from "react-icons/hi2";
-import { AddActionPlusIcon, SyncfusionButton } from "@jadwalh-field/ui";
+import { FiPlus } from "react-icons/fi";
+import { SyncfusionButton } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
@@ -86,7 +87,7 @@ export function ProductServiceSection({
             }}
           >
             <span className="flex items-center justify-center gap-[8px]">
-              <AddActionPlusIcon className="text-current" />
+              <FiPlus size={20} className="block shrink-0 text-current" />
               {formatMessage({ id: "addRequest.addNewService" })}
             </span>
           </SyncfusionButton>
@@ -122,7 +123,7 @@ export function ProductServiceSection({
               className="inline-block w-max"
             >
               <span className="flex items-center gap-[8px]">
-                <AddActionPlusIcon className="text-current" />
+                <FiPlus size={20} className="block shrink-0 text-current" />
                 {formatMessage({ id: "addRequest.addNewService" })}
               </span>
             </SyncfusionButton>
