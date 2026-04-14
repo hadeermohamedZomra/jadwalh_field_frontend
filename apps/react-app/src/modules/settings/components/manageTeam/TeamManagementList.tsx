@@ -9,7 +9,8 @@ import {
   Inject,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { AddActionPlusIcon, SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
+import { FiPlus } from "react-icons/fi";
+import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import ActionMenu from "./ActionMenu";
 import { TeamManagementListSkeleton } from "./TeamManagementListSkeleton";
 import { SettingsPagination } from "../SettingsPagination";
@@ -183,7 +184,7 @@ export default function TeamManagementList() {
             gap: "8px",
           }}
         >
-          <AddActionPlusIcon className="text-current" />
+          <FiPlus size={16} className="block shrink-0 text-current" />
           {formatMessage({ id: "settings.addNew" })}
         </SyncfusionButton>
 

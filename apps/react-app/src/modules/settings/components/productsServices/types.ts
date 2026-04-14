@@ -10,7 +10,7 @@ export interface ProductServiceSettingsFormValues {
   name: string;
   description: string;
   cost: number;
-  /** Absolute markup amount (matches API). UI displays as percentage (markup/cost)*100. */
+  /** Markup percentage as entered in the settings form and sent to the API. */
   markup: number;
   unit_price: number;
   is_exempt_from_tax: boolean;

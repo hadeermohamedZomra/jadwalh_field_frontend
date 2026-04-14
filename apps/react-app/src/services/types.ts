@@ -800,6 +800,9 @@ export interface ProductServiceListRowApi {
   name: string;
   /** Shown under the name in the add-request catalog dropdown when present. */
   description?: string | null;
+  cost?: number | string | null;
+  markup?: number | string | null;
+  mark_up?: number | string | null;
   unit_price?: number | string | null;
   /** Some list responses send camelCase. */
   unitPrice?: number | string | null;
@@ -823,7 +826,12 @@ export interface ProductServiceApi {
   name: string;
   description: string;
   cost: number;
+  /** Some endpoints may send the snake_case alias instead. */
+  mark_up?: number | string | null;
   markup: number;
+  /** Metadata from list parsing so request-form defaults only apply when fields are absent. */
+  hasExplicitCost?: boolean;
+  hasExplicitMarkup?: boolean;
   unit_price: number;
   is_exempt_from_tax: boolean;
   is_online_booking_enabled: boolean;

@@ -58,18 +58,31 @@ const PRODUCT_LIST_DEFAULTS: Omit<ProductServiceApi, "id" | "name"> = {
   max_quantity: 1,
 };
 
+function hasProvidedNumericValue(value: unknown): boolean {
+  return value != null && !(typeof value === "string" && value.trim() === "");
+}
+
 /** Merge slim list rows (or full rows) into shape expected by apiItemToProductServiceItem. */
 function listRowToProductServiceApi(row: ProductServiceListRowApi): ProductServiceApi {
   const r = row as ProductServiceListRowApi & Partial<ProductServiceApi>;
   const listUnitPrice = coalesceUnitPriceFromApi(r.unit_price ?? r.unitPrice);
+  const rawCost = r.cost;
+  const rawMarkup = r.markup ?? r.mark_up;
+  const hasExplicitCost = hasProvidedNumericValue(rawCost);
+  const hasExplicitMarkup = hasProvidedNumericValue(rawMarkup);
   return {
     ...PRODUCT_LIST_DEFAULTS,
     ...r,
     id: r.id,
     name: r.name,
     description: r.description ?? PRODUCT_LIST_DEFAULTS.description,
-    cost: Number(r.cost) || 0,
-    markup: Number(r.markup) || 0,
+    cost: hasExplicitCost ? Number(rawCost) || 0 : PRODUCT_LIST_DEFAULTS.cost,
+    mark_up: r.mark_up ?? null,
+    markup: hasExplicitMarkup
+      ? Number(rawMarkup) || 0
+      : PRODUCT_LIST_DEFAULTS.markup,
+    hasExplicitCost,
+    hasExplicitMarkup,
     unit_price: listUnitPrice,
     is_exempt_from_tax: Boolean(r.is_exempt_from_tax),
     is_online_booking_enabled: Boolean(r.is_online_booking_enabled),
