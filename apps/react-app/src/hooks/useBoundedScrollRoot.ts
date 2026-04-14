@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
  * box from growing with content so `overflow-y-auto` scrolls this node (not only `main`).
  */
 export const boundedScrollRootClassName =
-  "thin-scrollbar flex h-0 min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none focus:outline-none";
+  "route-bounded-scroll-root thin-scrollbar flex h-0 min-h-0 w-full flex-1 flex-col overflow-y-auto overscroll-y-contain outline-none focus:outline-none";
 
 /**
  * Ref for the bounded scroll root; focuses when `visible` so wheel/trackpad scroll works

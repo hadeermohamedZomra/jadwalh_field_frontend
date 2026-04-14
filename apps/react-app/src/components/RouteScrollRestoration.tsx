@@ -1,7 +1,8 @@
 import { useLayoutEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-const SCROLL_CONTAINER_SELECTOR = "[data-route-scroll-container]";
+const SCROLL_CONTAINER_SELECTOR =
+  ".route-bounded-scroll-root, [data-route-scroll-container]";
 
 function scrollElementToTop(element: HTMLElement) {
   element.scrollTo({ top: 0, left: 0, behavior: "auto" });
