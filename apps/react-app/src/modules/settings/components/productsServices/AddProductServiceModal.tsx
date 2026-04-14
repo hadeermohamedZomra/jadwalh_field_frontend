@@ -988,49 +988,12 @@ export function AddProductServiceModal({
                       })}
                       value={field.value === 0 ? "0.00" : String(field.value)}
                       error={!!errors.unit_price}
-                      input={(e: { value?: string }) => {
-                        const v = (e as { value?: string })?.value;
-                        const parsed = v === "" || v == null ? 0 : Number(v);
-                        const nextUnitPrice = Number.isNaN(parsed) ? 0 : parsed;
-                        if (!costsVisible) {
-                          field.onChange(nextUnitPrice);
-                          return;
-                        }
-                        applyPricingFromUnitPrice(nextUnitPrice, Number(cost) || 0);
-                      }}
-                      change={(e: { value?: string }) => {
-                        const v = (e as { value?: string })?.value;
-                        const parsed = v === "" || v == null ? 0 : Number(v);
-                        const nextUnitPrice = Number.isNaN(parsed) ? 0 : parsed;
-                        if (!costsVisible) {
-                          field.onChange(nextUnitPrice);
-                          return;
-                        }
-                        applyPricingFromUnitPrice(nextUnitPrice, Number(cost) || 0);
-                      }}
+                      readonly={true}
                       htmlAttributes={
                         {
                           min: "0",
                           step: "0.01",
-                          onBlur: (e: Event) => {
-                            const raw = (e.target as HTMLInputElement)?.value;
-                            const nextUnitPrice = formatPriceFieldOnBlur(
-                              raw === "" || raw == null ? field.value : raw,
-                            );
-                            if (!costsVisible) {
-                              field.onChange(nextUnitPrice);
-                              field.onBlur();
-                              void trigger("unit_price");
-                              return;
-                            }
-                            applyPricingFromUnitPrice(
-                              nextUnitPrice,
-                              Number(cost) || 0,
-                              true,
-                            );
-                            field.onBlur();
-                            void trigger("unit_price");
-                          },
+                          readonly: "readonly",
                         } as unknown as Record<string, string>
                       }
                     />
