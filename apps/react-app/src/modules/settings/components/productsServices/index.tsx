@@ -8,9 +8,8 @@ import {
   Inject,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { FiMoreHorizontal } from "react-icons/fi";
+import { FiMoreHorizontal, FiPlus } from "react-icons/fi";
 import {
-  AddActionPlusIcon,
   SyncfusionButton,
   SyncfusionInput,
   SyncfusionSwitch,
@@ -312,7 +311,7 @@ export default function ProductsServicesTab() {
                 gap: "8px",
               }}
             >
-              <AddActionPlusIcon className="text-current" />
+              <FiPlus size={16} className="block shrink-0 text-current" />
               {formatMessage({ id: "settings.addNew" })}
             </SyncfusionButton>
           )}

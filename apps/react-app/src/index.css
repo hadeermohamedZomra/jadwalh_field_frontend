@@ -142,7 +142,8 @@ html[data-keyboard-open] body {
   bottom: 0;
 }
 
-[data-route-scroll-container] {
+[data-route-scroll-container],
+.route-bounded-scroll-root {
   -webkit-overflow-scrolling: touch;
   overflow-anchor: none;
 }
@@ -151,6 +152,14 @@ html[data-keyboard-open] body {
    can be scrolled to the upper portion of the visible area even when it's
    near the end of the content — this prevents the gray gap below content. */
 html[data-keyboard-open] [data-route-scroll-container] {
+  padding-bottom: 60vh;
+}
+
+html[data-keyboard-open] [data-route-scroll-container]:has(.route-bounded-scroll-root) {
+  padding-bottom: 0;
+}
+
+html[data-keyboard-open] .route-bounded-scroll-root {
   padding-bottom: 60vh;
 }
 

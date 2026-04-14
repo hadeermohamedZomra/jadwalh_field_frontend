@@ -204,6 +204,10 @@ export interface ProductServiceItemMapped
   id: number;
   /** Backend display value for type column (e.g. "product") — show as-is when present. */
   item_type_value?: string | null;
+  /** True when the source payload explicitly included `cost`, even if the numeric value is 0. */
+  hasExplicitCost?: boolean;
+  /** True when the source payload explicitly included `markup`, even if the numeric value is 0. */
+  hasExplicitMarkup?: boolean;
   /** `file` is only present when the user has selected a new local file; URL-only images omit it. */
   image_file?: {
     file?: File;
@@ -231,8 +235,20 @@ function resolveItemTypeFromApi(api: ProductServiceApi): ItemType {
  * Map API list item to grid/modal shape (snake_case, enums as strings for UI).
  */
 export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServiceItemMapped {
-  const cost = Number(api.cost) || 0;
-  const markup = Number(api.markup) || 0;
+  const rawApi = api as ProductServiceApi & { mark_up?: unknown };
+  const rawCost = rawApi.cost;
+  const rawMarkup = rawApi.markup ?? rawApi.mark_up;
+  const hasExplicitCost =
+    typeof rawApi.hasExplicitCost === "boolean"
+      ? rawApi.hasExplicitCost
+      : rawCost != null && !(typeof rawCost === "string" && rawCost.trim() === "");
+  const hasExplicitMarkup =
+    typeof rawApi.hasExplicitMarkup === "boolean"
+      ? rawApi.hasExplicitMarkup
+      : rawMarkup != null &&
+        !(typeof rawMarkup === "string" && rawMarkup.trim() === "");
+  const cost = hasExplicitCost ? Number(rawCost) || 0 : 0;
+  const markup = hasExplicitMarkup ? Number(rawMarkup) || 0 : 0;
   const apiWithPrice = api as ProductServiceApi & { unitPrice?: unknown };
   const unit_price = coalesceUnitPriceFromApi(
     apiWithPrice.unit_price ?? apiWithPrice.unitPrice,
@@ -242,6 +258,8 @@ export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServ
     id: api.id,
     item_type: resolveItemTypeFromApi(api),
     item_type_value: api.item_type_value ?? null,
+    hasExplicitCost,
+    hasExplicitMarkup,
     name: api.name,
     description: api.description ?? "",
     cost,

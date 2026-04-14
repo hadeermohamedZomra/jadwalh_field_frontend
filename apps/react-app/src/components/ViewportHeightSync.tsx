@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef } from "react";
 const VIEWPORT_HEIGHT_VAR = "--app-viewport-height";
 const BOTTOM_INSET_VAR = "--app-browser-bottom-inset";
 const KEYBOARD_THRESHOLD_PX = 160;
-const ROUTE_SCROLL_CONTAINER_SELECTOR = "[data-route-scroll-container]";
+const ROUTE_SCROLL_CONTAINER_SELECTOR =
+  ".route-bounded-scroll-root, [data-route-scroll-container]";
 const FOCUS_MARGIN_PX = 24;
 
 function isIOSDevice() {

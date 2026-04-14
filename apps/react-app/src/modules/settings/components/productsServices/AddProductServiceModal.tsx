@@ -175,12 +175,7 @@ export function AddProductServiceModal({
       const { image_file, ...formValues } = effectiveInitialData;
       descriptionDefaultValueRef.current = formValues.description ?? "";
       reset(formValues);
-      setMarkupPercentValue(
-        formValues.cost !== 0
-          ? Math.round((Number(formValues.markup) / Number(formValues.cost)) * 10000) /
-              100
-          : 0,
-      );
+      setMarkupPercentValue(Math.round((Number(formValues.markup) || 0) * 100) / 100);
       if (image_file?.url) {
         hadInitialImage.current = true;
         setUploadedFiles([
@@ -316,11 +311,15 @@ export function AddProductServiceModal({
     nextMarkupPct: number,
     shouldValidate = false,
   ) => {
-    const nextMarkup = markupPercentToAbsolute(nextMarkupPct, nextCost);
+    const normalizedMarkupPct = clampSpecRange(nextMarkupPct);
+    const nextMarkup = markupPercentToAbsolute(normalizedMarkupPct, nextCost);
     const nextUnitPrice = Math.round((nextCost + nextMarkup) * 100) / 100;
-    setMarkupPercentValue(nextMarkupPct);
+    setMarkupPercentValue(normalizedMarkupPct);
     setValue("cost", nextCost, { shouldDirty: true, shouldValidate });
-    setValue("markup", nextMarkup, { shouldDirty: true, shouldValidate: false });
+    setValue("markup", normalizedMarkupPct, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
     setValue("unit_price", nextUnitPrice, {
       shouldDirty: true,
       shouldValidate: false,
@@ -331,10 +330,14 @@ export function AddProductServiceModal({
     nextMarkupPct: number,
     currentCost: number,
   ) => {
-    const nextMarkup = markupPercentToAbsolute(nextMarkupPct, currentCost);
+    const normalizedMarkupPct = clampSpecRange(nextMarkupPct);
+    const nextMarkup = markupPercentToAbsolute(normalizedMarkupPct, currentCost);
     const nextUnitPrice = Math.round((currentCost + nextMarkup) * 100) / 100;
-    setMarkupPercentValue(nextMarkupPct);
-    setValue("markup", nextMarkup, { shouldDirty: true, shouldValidate: false });
+    setMarkupPercentValue(normalizedMarkupPct);
+    setValue("markup", normalizedMarkupPct, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
     setValue("unit_price", nextUnitPrice, {
       shouldDirty: true,
       shouldValidate: false,
@@ -350,7 +353,10 @@ export function AddProductServiceModal({
     const nextMarkupPct =
       currentCost !== 0 ? absoluteMarkupToPercent(nextMarkup, currentCost) : 0;
     setMarkupPercentValue(nextMarkupPct);
-    setValue("markup", nextMarkup, { shouldDirty: true, shouldValidate: false });
+    setValue("markup", nextMarkupPct, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
     setValue("unit_price", nextUnitPrice, {
       shouldDirty: true,
       shouldValidate,
@@ -896,7 +902,7 @@ export function AddProductServiceModal({
                       )}
                     />
                   </div>
-                  {/* Markup (%) - form stores absolute markup; display as percentage (0–9999) */}
+                  {/* Markup (%) - form stores the percentage value sent to the API. */}
                   <Controller
                     name="markup"
                     control={control}
