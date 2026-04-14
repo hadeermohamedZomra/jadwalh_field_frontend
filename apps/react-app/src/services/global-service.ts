@@ -113,7 +113,7 @@ function extractLineItemsDataArray(body: unknown): Record<string, unknown>[] {
 export type LineItemsPageMeta = {
   current_page: number;
   last_page: number;
-  per_page: number;
+  limit: number;
   total: number;
 };
 
@@ -134,7 +134,7 @@ function parseLineItemsPaginatedBody(body: unknown): {
         meta: {
           current_page: Number(m.current_page) || 1,
           last_page: Math.max(1, Number(m.last_page) || 1),
-          per_page: Number(m.per_page) || Math.max(rows.length, 1) || 15,
+          limit: Number(m.limit) || Math.max(rows.length, 1) || 15,
           total: Number(m.total) || items.length,
         },
       };
@@ -145,7 +145,7 @@ function parseLineItemsPaginatedBody(body: unknown): {
         meta: {
           current_page: Number(o.current_page) || 1,
           last_page: Math.max(1, Number(o.last_page) || 1),
-          per_page: Number(o.per_page) || 15,
+          limit: Number(o.limit) || 15,
           total: Number(o.total) || items.length,
         },
       };
@@ -158,7 +158,7 @@ function parseLineItemsPaginatedBody(body: unknown): {
     meta: {
       current_page: 1,
       last_page: 1,
-      per_page: per,
+      limit: per,
       total: items.length,
     },
   };
@@ -411,7 +411,7 @@ export function useGetProductsAndServices(
   });
 }
 
-const DEFAULT_LINE_ITEMS_PER_PAGE = 3;
+const DEFAULT_LINE_ITEMS_PER_PAGE = 10;
 
 /** Infinite scroll: GET line-items with `page` / `per_page` (Laravel-style). Falls back to one page if API omits meta. */
 export function useInfiniteGetProductsAndServices(

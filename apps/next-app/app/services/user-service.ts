@@ -35,7 +35,7 @@ export const userService = {
    */
   async getUsersPaginated(page: number = 1, perPage: number = 10): Promise<PaginatedResponse<User>> {
     const { data } = await instance.get<PaginatedResponse<User>>('/users', {
-      params: { page, per_page: perPage },
+      params: { page, limit: perPage },
     })
     return data
   },

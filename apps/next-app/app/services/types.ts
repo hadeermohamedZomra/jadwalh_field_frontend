@@ -13,7 +13,7 @@ export interface PaginatedResponse<T> {
   meta: {
     current_page: number
     last_page: number
-    per_page: number
+    limit: number
     total: number
   }
 }

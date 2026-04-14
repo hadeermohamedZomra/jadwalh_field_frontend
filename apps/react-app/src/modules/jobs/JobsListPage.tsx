@@ -115,9 +115,6 @@ function filterJobsList(requests: Job[], filters: JobsListFilters): Job[] {
 //   });
 // }
 
-
-
-
 export function JobsListPage() {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -162,7 +159,7 @@ export function JobsListPage() {
     [searchParams],
   );
 
-  /** Omit `date` from API params so date filter only narrows the list client-side; overview / sprint stats stay aligned with loaded pages (not narrowed by date). */
+  /** Sent to `GET …/member/jobs` via `jobsListQueryParams` (incl. `date` when set). */
   const apiParams = useMemo(
     () => ({
       search:
@@ -175,8 +172,9 @@ export function JobsListPage() {
       type: filters.jobType?.trim()
         ? [filters.jobType].filter((t) => t !== "")
         : undefined,
+      date: filters.date?.trim() || undefined,
     }),
-    [filters.search, filters.status, filters.jobType],
+    [filters.search, filters.status, filters.jobType, filters.date],
   );
 
   const {
@@ -313,7 +311,6 @@ export function JobsListPage() {
     navigate(`/jobs/${job.id}`);
   };
 
-  console.log("jobs", jobs);
 
   if (isError) {
     return (

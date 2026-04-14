@@ -154,15 +154,16 @@ export function ViewJobsList() {
               const name =
                 job.title?.trim() ||
                 formatMessage({ id: "client.details.jobs.noTitle" });
-              const titleLine = formatMessage(
-                { id: "client.details.jobs.cardTitle" },
-                { number: job.jobId, name },
-              );
+              // const titleLine = formatMessage(
+              //   { id: "client.details.jobs.cardTitle" },
+              //   { number: job.jobId, name },
+              // );
+              const jobTitle = `${name} #${job.jobId} `;
               return (
                 <li key={job.id}>
                   <ClientTabListCard
                     articleClassName="rounded-lg border border-[#E5E7EB] bg-white px-4 py-3.5 shadow-sm"
-                    title={titleLine}
+                    title={jobTitle}
                     onTitleClick={
                       canOpenJob ? () => handleOpenJob(job) : undefined
                     }

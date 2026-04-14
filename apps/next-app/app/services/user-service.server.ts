@@ -82,7 +82,7 @@ export async function getUsersPaginated(
   try {
     const params = new URLSearchParams({
       page: page.toString(),
-      per_page: perPage.toString(),
+      limit: perPage.toString(),
     })
 
     const response = await fetchWithAuth(`/users?${params}`, {

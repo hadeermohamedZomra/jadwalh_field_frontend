@@ -21,7 +21,7 @@ function RequestOrJobFooter({
   const codeStr = code?.trim();
   if (!addr && !codeStr) return null;
   return (
-    <div className="mt-auto flex min-w-0 flex-nowrap justify-start gap-4 pt-3">
+    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
       {addr ? (
         <span
           className="flex min-w-0 items-start gap-2"
