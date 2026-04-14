@@ -243,21 +243,22 @@ export function useAddServiceProductModal({
 
       const apiCost = Number(item.cost);
       const apiMarkup = Number(item.markup);
-      if (apiCost > 0) {
+      const resolvedMarkup =
+        item.hasExplicitMarkup && Number.isFinite(apiMarkup)
+          ? apiMarkup
+          : DEFAULT_MARKUP_PERCENT;
+      if (item.hasExplicitCost && apiCost > 0) {
         setValue("unitCost", apiCost);
-        setValue(
-          "markupPercent",
-          Number.isFinite(apiMarkup) ? apiMarkup : DEFAULT_MARKUP_PERCENT,
-        );
+        setValue("markupPercent", resolvedMarkup);
       } else if (price > 0) {
-        setValue("markupPercent", DEFAULT_MARKUP_PERCENT);
+        setValue("markupPercent", resolvedMarkup);
         setValue(
           "unitCost",
-          unitCostFromPriceAndMarkup(price, DEFAULT_MARKUP_PERCENT),
+          unitCostFromPriceAndMarkup(price, resolvedMarkup),
         );
       } else {
-        setValue("unitCost", 0);
-        setValue("markupPercent", DEFAULT_MARKUP_PERCENT);
+        setValue("unitCost", Number.isFinite(apiCost) ? apiCost : 0);
+        setValue("markupPercent", resolvedMarkup);
       }
       clearErrors(["qty", "unitPrice", "unitCost", "markupPercent", "lineTotal"]);
       lastAppliedCatalogItemIdRef.current = idStr;
