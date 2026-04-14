@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -51,6 +56,7 @@ import {
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
+import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
@@ -64,6 +70,12 @@ import {
   updateJob,
   useGetJobDetailsForEdit,
 } from "@/services/jobs-service";
+import {
+  extractServiceRequestEditIds,
+  formatServiceRequestClientDisplayName,
+  useServiceRequestShow,
+} from "@/services/request-service";
+import type { ServiceRequestViewApi } from "@/services/types";
 
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
@@ -91,13 +103,115 @@ function extractCreatedPropertyAddressId(created: unknown): number | null {
   return null;
 }
 
+function toFiniteNumber(value: unknown): number | undefined {
+  if (value == null) return undefined;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function mapRequestNotesToJobNotes(
+  notes: ServiceRequestViewApi["notes"] | undefined,
+): RequestNote[] {
+  return (notes ?? []).map((n) => {
+    const fromApi =
+      n.attachments != null && n.attachments.length > 0
+        ? n.attachments
+        : (n.images ?? []);
+    return {
+      id: String(n.id),
+      content: n.details ?? "",
+      attachments: fromApi.map((img, index) => {
+        const fallbackUrl = img.url ?? "";
+        return {
+          id:
+            img.id != null && String(img.id).length > 0
+              ? String(img.id)
+              : `request-note-${n.id}-att-${index}`,
+          url: fallbackUrl,
+          name: img.name ?? fallbackUrl.split("/").pop() ?? "file",
+          size: img.size,
+        };
+      }),
+      related_links: mapNoteApiRelatedLinks(
+        (n as { related_links?: unknown }).related_links,
+      ),
+    };
+  });
+}
+
+function mapRequestProductsToJobServiceItems(
+  products: ServiceRequestViewApi["products"] | undefined,
+  requestId: string,
+): ProductServiceItem[] {
+  return (products ?? []).map((raw, i) => {
+    const p = raw as {
+      id?: number;
+      product_id?: number;
+      title?: string;
+      quantity?: number;
+      unit_price?: number;
+      unit_cost?: number;
+      markup?: number;
+      mark_up?: number;
+      description?: string;
+      attachments?: string[] | ProductAttachment[];
+    };
+    const lineId = `line-request-${requestId}-${i}`;
+    const rawAttachments = p.attachments ?? [];
+    const attachments: ProductAttachment[] = rawAttachments
+      .map((a, j) => {
+        if (typeof a === "string") {
+          return {
+            id: `${lineId}-att-${j}`,
+            url: a,
+            name: a.split("/").pop() ?? "file",
+          };
+        }
+        if (!a || typeof a !== "object") return null;
+        const o = a as ProductAttachment & { id?: string | number };
+        const url = typeof o.url === "string" ? o.url : "";
+        if (!url) return null;
+        return {
+          ...o,
+          id:
+            o.id != null && String(o.id).length > 0
+              ? String(o.id)
+              : `${lineId}-att-${j}`,
+          name: o.name ?? url.split("/").pop() ?? "file",
+        };
+      })
+      .filter((a): a is ProductAttachment => a != null);
+
+    return {
+      id: lineId,
+      serverLineId:
+        p.id != null && Number.isFinite(p.id) ? Number(p.id) : undefined,
+      productId: toFiniteNumber(p.product_id),
+      title: p.title ?? "",
+      description: p.description ?? "",
+      qty: Number(p.quantity) || 0,
+      unitPrice: Number(p.unit_price) || 0,
+      unitCost: Number(p.unit_cost) || 0,
+      markupPercent: Number(p.markup ?? p.mark_up) || 0,
+      attachments,
+    };
+  });
+}
+
+function SkeletonLine({ className = "" }: { className?: string }) {
+  return <div className={`bg-gray-200 rounded animate-pulse ${className}`} />;
+}
+
 export function AddJobForm() {
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
-  const { jobId } = useParams<{ jobId?: string; requestId?: string }>();
-  
+  const [searchParams] = useSearchParams();
+  const { jobId } = useParams<{ jobId?: string }>();
+  const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
+  const requestPrefillId =
+    !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
@@ -117,6 +231,8 @@ export function AddJobForm() {
     isLoading: isJobDetailLoading,
     isError: isJobDetailError,
   } = useGetJobDetailsForEdit(isEditMode && jobId ? jobId : "");
+  const { data: requestPrefillData, isLoading: isRequestPrefillLoading } =
+    useServiceRequestShow(requestPrefillId);
 
   const catalogById = useMemo(
     () => new Map(productCatalog.map((p) => [p.id, p])),
@@ -182,6 +298,7 @@ export function AddJobForm() {
 
   const queryClient = useQueryClient();
   const editHydratedRef = useRef(false);
+  const requestPrefillHydratedRef = useRef<string | null>(null);
   const nextJobNumberRequestedRef = useRef(false);
   const nextJobNumberInFlightRef = useRef(false);
 
@@ -254,6 +371,58 @@ export function AddJobForm() {
     setSelectedPropertyText(state.selectedPropertyText);
     editHydratedRef.current = true;
   }, [isEditMode, jobId, jobBundle?.raw, reset]);
+
+  useEffect(() => {
+    if (isEditMode) {
+      requestPrefillHydratedRef.current = null;
+      return;
+    }
+    if (!requestPrefillId) {
+      requestPrefillHydratedRef.current = null;
+      return;
+    }
+    if (
+      !requestPrefillData ||
+      requestPrefillHydratedRef.current === requestPrefillId
+    ) {
+      return;
+    }
+
+    const requestData = requestPrefillData as ServiceRequestViewApi;
+    const { clientId: resolvedClientId, addressId: resolvedAddressId } =
+      extractServiceRequestEditIds(requestData);
+    const propertyText =
+      requestData.address?.title?.trim() ||
+      requestData.address?.short_address?.trim() ||
+      [requestData.address?.city, requestData.address?.province]
+        .filter(Boolean)
+        .join(", ")
+        .trim() ||
+      null;
+
+    setValue("name", requestData.title ?? "");
+    setValue(
+      "client_id",
+      resolvedClientId != null ? String(resolvedClientId) : "",
+    );
+    setValue(
+      "address_id",
+      resolvedAddressId != null ? String(resolvedAddressId) : "",
+    );
+    setValue("user_id", "");
+    setNotes(mapRequestNotesToJobNotes(requestData.notes));
+    setServiceItems(
+      mapRequestProductsToJobServiceItems(requestData.products, requestPrefillId),
+    );
+    setDeletedJobProductLineIds([]);
+    setSelectedClientName(
+      formatServiceRequestClientDisplayName(requestData.client) || null,
+    );
+    setSelectedPropertyText(propertyText);
+    setKeepClientPropertySelectionsVisible(false);
+    setForceShowClientPropertySelects(false);
+    requestPrefillHydratedRef.current = requestPrefillId;
+  }, [isEditMode, requestPrefillId, requestPrefillData, setValue]);
 
   useEffect(() => {
     if (!clientId) {
@@ -544,10 +713,18 @@ export function AddJobForm() {
     setProductErrorsByItemId({});
     setProductModalFieldErrorsByItemId({});
     setNoteModalBackendError(null);
+    const serviceRequestIdForPayload =
+      !isEditMode && requestPrefillId && /^\d+$/.test(requestPrefillId)
+        ? requestPrefillId
+        : undefined;
+
     const formData = buildJobFormData({
       data,
       notes,
       serviceItems,
+      ...(serviceRequestIdForPayload != null
+        ? { serviceRequestId: serviceRequestIdForPayload }
+        : {}),
       ...(isEditMode && jobId
         ? {
             editJobId: jobId,
@@ -706,6 +883,11 @@ export function AddJobForm() {
   };
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+  const showRequestPrefillSkeleton =
+    !isEditMode &&
+    Boolean(requestPrefillId) &&
+    isRequestPrefillLoading &&
+    !requestPrefillData;
 
   const jobFormMainVisible =
     !isEditMode ||
@@ -713,6 +895,44 @@ export function AddJobForm() {
     (!isJobDetailLoading && !isJobDetailError && !!jobBundle?.raw);
 
   const jobFormScrollRef = useBoundedScrollRootRef(jobFormMainVisible);
+
+  if (showRequestPrefillSkeleton) {
+    return (
+      <div
+        className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      >
+        <div className="flex w-full flex-col items-center py-4">
+          <div className={`${containerWidth} flex flex-col gap-5`}>
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="h-5 w-40 mb-5" />
+              <div className="flex flex-col gap-4">
+                <SkeletonLine className="h-10 w-full" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <SkeletonLine className="h-10 w-full" />
+                  <SkeletonLine className="h-10 w-full" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <SkeletonLine className="h-10 w-full" />
+                  <SkeletonLine className="h-10 w-full" />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="h-5 w-44 mb-4" />
+              <SkeletonLine className="h-20 w-full mb-3" />
+              <SkeletonLine className="h-20 w-full" />
+            </div>
+
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="h-5 w-24 mb-4" />
+              <SkeletonLine className="h-16 w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isEditMode && jobId && isJobDetailLoading) {
     return (

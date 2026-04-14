@@ -246,7 +246,7 @@ export function RequestDetailsPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              navigate(`/jobs/request/${requestId}/edit`);
+                              navigate(`/jobs/new?request_id=${requestId}`);
                               close();
                             }}
                             className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"

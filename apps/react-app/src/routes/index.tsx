@@ -62,14 +62,6 @@ export const router = createBrowserRouter([
             ),
           },
           {
-            path: 'jobs/request/:requestId/edit',
-            element: (
-              <RequirePermission permission="clients.service_requests.index">
-                {routeConfig.jobEdit.component}
-              </RequirePermission>
-            ),
-          },
-          {
             path: 'jobs/:jobId/edit',
             element: (
               <RequirePermission permission="clients.service_requests.index">
