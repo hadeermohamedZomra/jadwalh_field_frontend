@@ -1183,6 +1183,16 @@ html[data-keyboard-open] [data-route-scroll-container] {
   .unit-price-details > summary::-webkit-details-marker {
     display: none;
   }
+  .unit-price-details {
+    position: relative;
+    z-index: 1;
+  }
+  .unit-price-details[open] {
+    z-index: 60;
+  }
+  .unit-price-details[open] > div {
+    z-index: 70;
+  }
 
   /* Name (product/service) <details> dropdown - hide default marker */
   .name-select-details > summary {
@@ -1196,6 +1206,9 @@ html[data-keyboard-open] [data-route-scroll-container] {
      Specificity (0,4,0) beats the inline <style> rule (0,3,0) that sets overflow-y:auto. */
   .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
     overflow: visible !important;
+  }
+  .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content:has(.unit-price-details[open]) {
+    z-index: 40 !important;
   }
 
   /*
