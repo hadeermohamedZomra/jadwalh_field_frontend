@@ -182,14 +182,6 @@ export function CatalogComboField({
                 return;
               }
 
-              if (
-                initialData?.productId != null &&
-                resolvedId === String(initialData.productId)
-              ) {
-                lineHydratedCatalogIdRef.current = resolvedId;
-                return;
-              }
-
               lineHydratedCatalogIdRef.current = resolvedId;
               applyCatalogItemToForm(item);
               const uploaded = catalogImageToUploadedFile(item);
