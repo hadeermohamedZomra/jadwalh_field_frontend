@@ -100,7 +100,7 @@ export interface BuildJobFormDataInput {
   data: AddJobFormData;
   notes: RequestNote[];
   serviceItems: ProductServiceItem[];
-  /** When set, includes update-only fields (note ids, product line ids, `job_id`, delete_attachments, etc.). */
+  /** When set, includes update-only fields (note ids, product line ids, delete_attachments, etc.). */
   editJobId?: string;
   /** Existing line ids the user removed in the editor (multipart `deleted_products[]`). */
   deletedProductLineIds?: number[];
@@ -113,7 +113,6 @@ export interface BuildJobFormDataInput {
 export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   const { data, notes, serviceItems, editJobId, deletedProductLineIds } = input;
   const isEdit = editJobId != null && editJobId !== "";
-  const jobIdNum = isEdit ? parseInt(editJobId, 10) : NaN;
 
   const formData = new FormData();
 
@@ -187,9 +186,6 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
 
     const p = `${JOB_PRODUCTS_FORM_KEY}[${i}]`;
 
-    if (isEdit && Number.isFinite(jobIdNum)) {
-      formData.append(`${p}[job_id]`, String(jobIdNum));
-    }
     if (
       isEdit &&
       item.serverLineId != null &&

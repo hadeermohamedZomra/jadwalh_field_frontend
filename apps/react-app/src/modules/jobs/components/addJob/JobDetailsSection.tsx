@@ -1,9 +1,6 @@
-import { useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { toast } from "react-toastify";
-import { HiOutlinePencilSquare } from "react-icons/hi2";
 import {
   SearchableSelect,
   FieldErrorMessage,
@@ -13,7 +10,6 @@ import {
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddJobFormData } from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
-import { fetchNextJobNumber } from "@/services/jobs-service";
 
 export interface JobDetailsSectionProps {
   containerWidth: string;
@@ -33,8 +29,6 @@ export interface JobDetailsSectionProps {
   keepClientPropertySelectionsVisible: boolean;
   onReopenClientPropertySelectorsWithValues: () => void;
   onFinishClientPropertySelectionEditing: () => void;
-  setValue: (name: keyof AddJobFormData, value: string) => void;
-  clearErrors: (name: keyof AddJobFormData) => void;
   onOpenAddClientModal: () => void;
   onOpenAddPropertyModal: () => void;
   onViewClientInNewTab: (clientId: string) => void;
@@ -66,8 +60,6 @@ export function JobDetailsSection({
   keepClientPropertySelectionsVisible,
   onReopenClientPropertySelectorsWithValues,
   onFinishClientPropertySelectionEditing,
-  setValue,
-  clearErrors,
   onOpenAddClientModal,
   onOpenAddPropertyModal,
   onViewClientInNewTab,
@@ -76,8 +68,6 @@ export function JobDetailsSection({
   salespersonOptions,
 }: JobDetailsSectionProps) {
   const { formatMessage } = useIntl();
-  const [nextJobNumberLoading, setNextJobNumberLoading] = useState(false);
-  const nextJobNumberInFlightRef = useRef(false);
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard = hasClientAndProperty && !forceShowClientPropertySelects;
@@ -103,15 +93,18 @@ export function JobDetailsSection({
               name="name"
               control={control}
               rules={{
-                required: formatMessage({ id: "jobs.form.validation.nameRequired" }),
                 maxLength: {
                   value: 100,
                   message: formatMessage({ id: "addRequest.validation.titleMaxLength" }),
                 },
-                pattern: {
-                  value:
-                    /^[\w\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF-]+$/,
-                  message: formatMessage({ id: "addRequest.validation.titleNoSpecialChars" }),
+                validate: (value) => {
+                  const trimmed = typeof value === "string" ? value.trim() : "";
+                  if (trimmed === "") return true;
+                  return /^[\w\s\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF-]+$/.test(
+                    trimmed,
+                  )
+                    ? true
+                    : formatMessage({ id: "addRequest.validation.titleNoSpecialChars" });
                 },
               }}
               render={({ field }) => (
@@ -303,7 +296,7 @@ export function JobDetailsSection({
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="job-number"
-                      className="text-sm text-[var(--color-text-secondary)]"
+                      className="text-sm font-medium text-[#374151]"
                     >
                       {formatMessage({ id: "jobs.form.jobNumber" })}
                     </label>
@@ -330,35 +323,9 @@ export function JobDetailsSection({
                         placeholder={formatMessage({
                           id: "jobs.form.jobNumberDigitsPlaceholder",
                         })}
-                        className="min-w-0 flex-1 border-0 bg-transparent py-0 pe-10 text-sm text-[var(--color-text-primary)] outline-none focus:ring-0"
+                        className="min-w-0 flex-1 border-0 bg-transparent py-0 pe-3 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[#9ca3af] focus:ring-0"
                         aria-invalid={errors.number ? true : undefined}
                       />
-                      <button
-                        type="button"
-                        disabled={nextJobNumberLoading}
-                        className="absolute end-2 top-1/2 -translate-y-1/2 cursor-pointer rounded p-1 text-[var(--color-text-primary)] hover:bg-black/5 disabled:pointer-events-none disabled:opacity-50"
-                        aria-label={formatMessage({ id: "jobs.form.loadNextJobNumber" })}
-                        aria-busy={nextJobNumberLoading}
-                        onClick={async () => {
-                          if (nextJobNumberLoading || nextJobNumberInFlightRef.current) return;
-                          nextJobNumberInFlightRef.current = true;
-                          setNextJobNumberLoading(true);
-                          try {
-                            const next = await fetchNextJobNumber();
-                            setValue("number", next);
-                            clearErrors("number");
-                          } catch {
-                            toast.error(
-                              formatMessage({ id: "jobs.form.fetchNextNumberFailed" }),
-                            );
-                          } finally {
-                            nextJobNumberInFlightRef.current = false;
-                            setNextJobNumberLoading(false);
-                          }
-                        }}
-                      >
-                        <HiOutlinePencilSquare className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                      </button>
                     </div>
                     <ErrorMessage
                       errors={errors}
