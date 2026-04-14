@@ -1,13 +1,10 @@
 import { type ReactNode } from "react";
+import { FiPlus } from "react-icons/fi";
 import {
   HiOutlineDocumentPlus,
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
-import {
-  AddActionPlusIcon,
-  DropdownMenu,
-  SyncfusionButton,
-} from "@jadwalh-field/ui";
+import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
 import { AttachmentTypeBadge, isAttachmentImage } from "./AttachmentTypeBadge";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -97,7 +94,7 @@ export function NoteList({
             onClick={onAddNote}
           >
             <span className="flex items-center justify-center gap-[8px]">
-              <AddActionPlusIcon className="text-current" />
+              <FiPlus size={20} className="block shrink-0 text-current" />
               {emptyLabel}
             </span>
           </SyncfusionButton>
@@ -220,7 +217,7 @@ export function NoteList({
             className="inline-block w-max min-w-[149px]"
           >
             <span className="flex items-center gap-[8px]">
-              <AddActionPlusIcon className="text-current" />
+              <FiPlus size={20} className="block shrink-0 text-current" />
               {addButtonLabel}
             </span>
           </SyncfusionButton>

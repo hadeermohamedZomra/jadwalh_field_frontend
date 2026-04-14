@@ -3,6 +3,7 @@ import { DatePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
 import { useIntl } from "react-intl";
+import "./syncfusionPickerIcons.css";
 
 export interface SyncfusionDatePickerProps {
   id?: string;

@@ -125,7 +125,7 @@ export function PricingSection({
                 />
               </svg>
             </summary>
-            <div className="absolute z-50 mt-1 w-[159px] min-w-[159px] max-w-[159px] start-0 box-border rounded-lg border border-[#E5E7EB] bg-white p-4 space-y-3 shadow-lg">
+            <div className="absolute z-50 mt-1 w-[159px] min-w-[159px] max-w-[159px] start-0 box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg">
               <Controller
                 name="unitCost"
                 control={control}

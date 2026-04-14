@@ -1,0 +1,19 @@
+.syncfusion-datepicker-wrapper .e-input-group .e-date-icon,
+.syncfusion-datepicker-wrapper .e-input-group.e-control-wrapper .e-date-icon,
+.syncfusion-timepicker-wrapper .e-input-group .e-time-icon,
+.syncfusion-timepicker-wrapper .e-input-group.e-control-wrapper .e-time-icon {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.syncfusion-datepicker-wrapper .e-input-group .e-date-icon::before,
+.syncfusion-datepicker-wrapper .e-input-group.e-control-wrapper .e-date-icon::before,
+.syncfusion-timepicker-wrapper .e-input-group .e-time-icon::before,
+.syncfusion-timepicker-wrapper .e-input-group.e-control-wrapper .e-time-icon::before {
+  display: block;
+  width: 18px;
+  height: 18px;
+  font-size: 18px !important;
+  line-height: 18px !important;
+}

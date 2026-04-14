@@ -2,6 +2,7 @@ import React, { useId, useRef, type ReactNode } from "react";
 import { TimePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
+import "./syncfusionPickerIcons.css";
 
 export interface SyncfusionTimePickerProps {
   id?: string;
