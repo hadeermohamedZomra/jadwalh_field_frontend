@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
-import { AddActionPlusIcon, ListingItemCard } from "@jadwalh-field/ui";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import { FiPlus } from "react-icons/fi";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { ListingItemCard } from "@jadwalh-field/ui";
 import { RequestsFilterToolbar } from "./components/cardList/RequestsFilterToolbar";
 import { RequestsStatsRow } from "./components/cardList/RequestsStatsRow";
 import type { Request, RequestsFilters } from "./types";
@@ -276,7 +277,7 @@ export function RequestsPage() {
               boxShadow: "none",
             }}
           >
-            <AddActionPlusIcon className="text-current" />
+            <FiPlus size={20} className="block shrink-0 text-current" />
             {intl.formatMessage({ id: "requests.newRequest" })}
           </ButtonComponent>
         )}

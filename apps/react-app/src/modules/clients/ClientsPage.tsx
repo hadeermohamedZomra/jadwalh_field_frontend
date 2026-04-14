@@ -1,6 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiMoreVertical } from "react-icons/fi";
+import { FiMoreVertical, FiPlus } from "react-icons/fi";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -16,7 +16,6 @@ import {
 import { useTagsFilterOptionsQuery } from "@/services/tag-service";
 import { getEnumsData } from "@/store/enums.slice";
 import {
-  AddActionPlusIcon,
   ListingItemCard,
   DropdownMenu,
   DeleteConfirmationModal,
@@ -339,7 +338,7 @@ export function ClientsPage() {
               boxShadow: "none",
             }}
           >
-            <AddActionPlusIcon className="text-current" />
+            <FiPlus size={20} className="block shrink-0 text-current" />
             {intl.formatMessage({ id: "clients.newClient" })}
           </ButtonComponent>
         )}
