@@ -41,7 +41,12 @@ import {
 import { useGetProductServices } from "@/services/product-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
+  extractNoteIndexFieldErrors,
+  extractProductIndexFieldErrors,
   getBackendErrorMessage,
+  getFirstNoteErrorIndex,
+  getFirstProductErrorIndex,
+  mapProductErrorsToServiceItemIds,
   setFormErrorsFromBackendDetailed,
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
@@ -54,6 +59,7 @@ import {
 import {
   buildJobFormData,
   createJob,
+  fetchNextJobNumber,
   mapJobDetailApiToEditFormState,
   updateJob,
   useGetJobDetailsForEdit,
@@ -176,10 +182,13 @@ export function AddJobForm() {
 
   const queryClient = useQueryClient();
   const editHydratedRef = useRef(false);
+  const nextJobNumberRequestedRef = useRef(false);
+  const nextJobNumberInFlightRef = useRef(false);
 
   const {
     control,
     handleSubmit,
+    getValues,
     setValue,
     setError,
     clearErrors,
@@ -227,6 +236,10 @@ export function AddJobForm() {
     editHydratedRef.current = false;
     setDeletedJobProductLineIds([]);
   }, [jobId]);
+
+  useEffect(() => {
+    nextJobNumberRequestedRef.current = false;
+  }, [isEditMode, jobId]);
 
   useEffect(() => {
     if (!isEditMode || !jobId || !jobBundle?.raw || editHydratedRef.current) {
@@ -281,6 +294,51 @@ export function AddJobForm() {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
+
+  const loadNextJobNumber = async ({
+    force = false,
+    showErrorToast = false,
+  }: {
+    force?: boolean;
+    showErrorToast?: boolean;
+  } = {}) => {
+    if (nextJobNumberInFlightRef.current) return;
+
+    const currentNumber = getValues("number").trim();
+    if (!force && currentNumber !== "") {
+      nextJobNumberRequestedRef.current = true;
+      return;
+    }
+
+    nextJobNumberInFlightRef.current = true;
+    try {
+      const next = await fetchNextJobNumber();
+      const latestNumber = getValues("number").trim();
+      if (force || latestNumber === "") {
+        setValue("number", next, {
+          shouldDirty: force,
+          shouldTouch: force,
+        });
+        clearErrors("number");
+      }
+      nextJobNumberRequestedRef.current = true;
+    } catch {
+      if (showErrorToast) {
+        toast.error(formatMessage({ id: "jobs.form.fetchNextNumberFailed" }));
+      }
+    } finally {
+      nextJobNumberInFlightRef.current = false;
+    }
+  };
+
+  useEffect(() => {
+    if (isEditMode || nextJobNumberRequestedRef.current) return;
+    if (getValues("number").trim() !== "") {
+      nextJobNumberRequestedRef.current = true;
+      return;
+    }
+    void loadNextJobNumber();
+  }, [getValues, isEditMode]);
 
   useEffect(() => {
     return () => {
@@ -384,6 +442,9 @@ export function AddJobForm() {
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
   const applyJobFormBackendErrors = (error: unknown) => {
+    setProductErrorsByItemId(mapProductErrorsToServiceItemIds(error, serviceItems));
+    const productIdx = getFirstProductErrorIndex(error);
+    const noteIdx = getFirstNoteErrorIndex(error);
     const { applied, unmappedMessages } =
       setFormErrorsFromBackendDetailed<AddJobFormData>({
         error,
@@ -406,6 +467,48 @@ export function AddJobForm() {
           salesperson_id: "user_id",
         },
       });
+
+    if (productIdx != null && serviceItems[productIdx]) {
+      const nested = extractProductIndexFieldErrors(error, productIdx);
+      if (nested && Object.keys(nested).length > 0) {
+        const itemId = serviceItems[productIdx].id;
+        setProductModalFieldErrorsByItemId((prev) => ({
+          ...prev,
+          [itemId]: wrapFieldErrorsAsAxiosShape(nested),
+        }));
+      }
+    }
+
+    if (productIdx != null && !serviceItems[productIdx]) {
+      const nested = extractProductIndexFieldErrors(error, productIdx);
+      if (nested) {
+        Object.values(nested).forEach((v) => {
+          const msg = Array.isArray(v) ? v[0] : v;
+          if (typeof msg === "string") toast.error(msg);
+        });
+      }
+    }
+
+    if (noteIdx != null && notes[noteIdx]) {
+      const nested = extractNoteIndexFieldErrors(error, noteIdx);
+      setNoteModalBackendError(
+        nested ? wrapFieldErrorsAsAxiosShape(nested) : error,
+      );
+      setEditNote(notes[noteIdx]);
+      setIsNoteModalOpen(true);
+    } else {
+      setNoteModalBackendError(null);
+      if (noteIdx != null) {
+        const nested = extractNoteIndexFieldErrors(error, noteIdx);
+        if (nested) {
+          Object.values(nested).forEach((v) => {
+            const msg = Array.isArray(v) ? v[0] : v;
+            if (typeof msg === "string") toast.error(msg);
+          });
+        }
+      }
+    }
+
     unmappedMessages.forEach((msg) => toast.error(msg));
     if (!applied && unmappedMessages.length === 0) {
       const fallback = getBackendErrorMessage(error);
@@ -440,6 +543,7 @@ export function AddJobForm() {
     clearErrors();
     setProductErrorsByItemId({});
     setProductModalFieldErrorsByItemId({});
+    setNoteModalBackendError(null);
     const formData = buildJobFormData({
       data,
       notes,
@@ -692,8 +796,6 @@ export function AddJobForm() {
             onFinishClientPropertySelectionEditing={
               finishClientPropertySelectionEditing
             }
-            setValue={setValue}
-            clearErrors={clearErrors}
             onOpenAddClientModal={() => {
               setIsAddClientModalOpen(true);
               clearErrors("client_id");
