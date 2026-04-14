@@ -244,24 +244,17 @@ export function PricingSection({
               <SyncfusionInput
                 id="add-service-line-total"
                 type="number"
+                readonly={true}
                 htmlAttributes={{
                   min: "0",
                   max: String(LINE_TOTAL_MAX),
                   step: "0.01",
+                  readonly: "readonly",
                 }}
                 label={formatMessage({
                   id: "addRequest.addServiceProduct.total",
                 })}
                 value={String(field.value ?? 0)}
-                change={(e: { value?: string }) => {
-                  const v = (e as { value?: string })?.value;
-                  const num =
-                    v === "" || v == null ? 0 : Number(v) || 0;
-                  field.onChange(num);
-                  applyLineTotalEdit(num);
-                  clearErrors(["lineTotal", "unitPrice", "unitCost"]);
-                  void trigger("lineTotal");
-                }}
                 error={!!errors.lineTotal}
               />
             </div>
