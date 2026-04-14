@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -20,6 +14,10 @@ import {
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 import {
   useServiceRequestDetails,
   useUpdateRequestStatus,
@@ -47,9 +45,6 @@ export function RequestDetailsPage() {
   );
   const hasDestroy = useHasPermission("clients.service_requests.destroy");
   const hasHeaderActions = hasUpdate || hasUpdateStatus || hasDestroy;
-  const hasConvertToJob = useHasPermission(
-    "clients.service_requests.convert_to_job",
-  );
   const {
     data: request,
     isLoading,
@@ -60,25 +55,6 @@ export function RequestDetailsPage() {
   const { mutate: deleteRequest } = useDeleteServiceRequest();
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  /** Reserves vertical space for fixed `RequestDetailsFormHeader` (same pattern as request form). */
-  const requestDetailsFormHeaderRef = useRef<HTMLDivElement>(null);
-  const [
-    requestDetailsFormHeaderSpacerPx,
-    setRequestDetailsFormHeaderSpacerPx,
-  ] = useState(64);
-  useLayoutEffect(() => {
-    const el = requestDetailsFormHeaderRef.current;
-    if (!el) return;
-    const sync = () => {
-      const h = el.getBoundingClientRect().height;
-      setRequestDetailsFormHeaderSpacerPx(Math.max(0, Math.round(h)));
-    };
-    sync();
-    const ro = new ResizeObserver(() => sync());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isMobile, isLoading, request]);
-
   const handleChangeStatus = useCallback(
     (status?: number) => {
       updateRequestStatus({
@@ -132,6 +108,12 @@ export function RequestDetailsPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
+  const requestDetailsMainVisible =
+    !isLoading && !isError && !!request;
+  const requestDetailsScrollRef = useBoundedScrollRootRef(
+    requestDetailsMainVisible,
+  );
+
   if (isLoading) {
     return <RequestDetailsSkeleton />;
   }
@@ -160,13 +142,16 @@ export function RequestDetailsPage() {
   // };
 
   return (
-    <div className={`-m-6 bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}>
-      <div className="w-full flex flex-col items-center">
+    <div
+      className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
+    >
+      <div
+        ref={requestDetailsScrollRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
+      >
         {/* Page header */}
-        <div
-          ref={requestDetailsFormHeaderRef}
-          className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE] mb-[15px]"
-        >
+        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
           <div
             className={`flex flex-col md:flex-row  items-start md:items-center gap-4 md:gap-0 justify-between py-[15px] ${containerWidth} mx-auto`}
           >
@@ -280,12 +265,7 @@ export function RequestDetailsPage() {
           </div>
         </div>
 
-        <div
-          className="mb-7 shrink-0"
-          style={{ height: requestDetailsFormHeaderSpacerPx }}
-          aria-hidden
-        />
-
+        <div className="flex w-full flex-col items-center">
         {/* Two-column layout */}
         <div
           className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
@@ -337,6 +317,7 @@ export function RequestDetailsPage() {
               isInAddView={false}
             />
           </div>
+        </div>
         </div>
       </div>
 

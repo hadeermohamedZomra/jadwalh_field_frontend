@@ -19,8 +19,8 @@ interface FormHeaderProps {
 }
 
 /**
- * Fixed below app header + main padding (`Layout` inner `p-6`).
- * Same pattern as `ClientFormHeader` / `AddRequestFormHeader`: fixed + spacer in parent.
+ * Sticky under the app header: lives inside the form scroll area so the page scrollbar
+ * sits beside the scrolling body (not the full layout band next to a fixed bar).
  */
 export const FormHeader = forwardRef<HTMLDivElement, FormHeaderProps>(
   function FormHeader(
@@ -46,7 +46,7 @@ export const FormHeader = forwardRef<HTMLDivElement, FormHeaderProps>(
     return (
       <div
         ref={ref}
-        className="fixed left-0 right-0 top-[64px] mb-[15px] z-30 flex w-full min-h-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] px-6 py-3"
+        className="mb-4 sticky top-0 z-30 flex w-full shrink-0 min-h-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] px-6 py-3"
       >
         <div
           className={`flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2 ${

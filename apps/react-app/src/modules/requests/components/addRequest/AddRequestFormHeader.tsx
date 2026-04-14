@@ -22,10 +22,7 @@ export interface AddRequestFormHeaderProps {
   isEditMode?: boolean;
 }
 
-/**
- * Fixed below app header + main padding (`Layout` inner `p-6`).
- * Matches `ClientFormHeader`: fixed + spacer in parent keeps the bar pinned.
- */
+/** Sticky inside the form scroll area so the scrollbar is beside the scrolling body, not the full main column. */
 export const AddRequestFormHeader = forwardRef<
   HTMLDivElement,
   AddRequestFormHeaderProps
@@ -49,7 +46,7 @@ export const AddRequestFormHeader = forwardRef<
   return (
     <div
       ref={ref}
-      className="fixed top-[64px] min-h-[64px] left-0 right-0 z-30 flex w-full items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] px-6 pt-0 [top:calc(4rem+1.5rem)]"
+      className="sticky mb-4 top-0 z-30 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#3C3C434A] bg-[#EEEEEE] px-6 pt-0"
     >
       <div
         className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0`}

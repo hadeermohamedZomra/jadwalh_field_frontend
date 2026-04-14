@@ -1,8 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useRef,
-  useLayoutEffect,
   useState,
   type ReactNode,
 } from "react";
@@ -20,6 +18,10 @@ import {
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 import {
   useGetJobDetails,
   useUpdateJobStatus,
@@ -54,24 +56,6 @@ export function JobDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { mutate: deleteJob } = useDeleteJob();
-
-  /** Reserves vertical space for fixed `AddRequestFormHeader` (same pattern as client form). */
-  const addJobFormHeaderRef = useRef<HTMLDivElement>(null);
-  const [addJobFormHeaderSpacerPx, setAddJobFormHeaderSpacerPx] = useState(64);
-
-  useLayoutEffect(() => {
-    const el = addJobFormHeaderRef.current;
-    if (!el) return;
-    const sync = () => {
-      // Prefer layout box height (content can wrap; never use a fixed h-[…] on the bar).
-      const h = el.getBoundingClientRect().height;
-      setAddJobFormHeaderSpacerPx(Math.max(0, Math.round(h)));
-    };
-    sync();
-    const ro = new ResizeObserver(() => sync());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isMobile, isLoading, isError, job]);
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -112,6 +96,10 @@ export function JobDetailPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
+  const jobDetailMainVisible =
+    Boolean(jobId) && !isLoading && !isError && !!job;
+  const jobDetailScrollRef = useBoundedScrollRootRef(jobDetailMainVisible);
+
   if (!jobId) {
     return <div>Job ID is required</div>;
   }
@@ -131,10 +119,16 @@ export function JobDetailPage() {
   }
 
   return (
-    <div className={`-m-6 bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}>
-      <div className="w-full flex flex-col items-center">
-        {/* Page header — stays under app header while scrolling main */}
-        <div className="fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px] w-full border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
+    <div
+      className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
+    >
+      <div
+        ref={jobDetailScrollRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
+      >
+        {/* Page header — sticky inside this scroll area */}
+        <div className="sticky top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
           <div
             className={`mx-auto flex flex-col items-start justify-between gap-4 py-[15px] md:flex-row md:items-center md:gap-0 ${containerWidth}`}
           >
@@ -301,12 +295,7 @@ export function JobDetailPage() {
           </div>
         </div>
 
-        <div
-          className="mb-7 shrink-0"
-          style={{ height: addJobFormHeaderSpacerPx }}
-          aria-hidden
-        />
-
+        <div className="flex w-full flex-col items-center">
         {/* Two-column layout */}
         <div
           className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
@@ -329,6 +318,7 @@ export function JobDetailPage() {
               isInAddView={false}
             />
           </div>
+        </div>
         </div>
       </div>
       <DeleteConfirmationModal

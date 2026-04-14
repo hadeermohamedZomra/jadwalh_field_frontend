@@ -32,6 +32,10 @@ import {
   mapAddressContactToFormValues,
 } from "./utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -185,6 +189,12 @@ export function PropertyDetailsPage() {
     );
   };
 
+  const propertyDetailsMainVisible =
+    !isLoading && !!property && hasAddressesShow;
+  const propertyDetailsScrollRef = useBoundedScrollRootRef(
+    propertyDetailsMainVisible,
+  );
+
   if (isLoading) {
     return (
       <div className="-m-6  bg-[#f5f5f5] flex items-center justify-center">
@@ -213,10 +223,14 @@ export function PropertyDetailsPage() {
   }
 
   return (
-    <div className={`-m-6 bg-[#f5f5f5] ${isMobile ? "px-4" : "px-0"}`}>
-      <div className="w-full flex flex-col items-center">
+    <div className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}>
+      <div
+        ref={propertyDetailsScrollRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
+      >
         {/* Page header */}
-        <div className="w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]">
+        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
           <div
             className={`flex min-w-0 flex-col gap-3 py-[15px] md:flex-row md:items-center md:justify-between md:gap-2 ${containerWidth} mx-auto`}
           >
@@ -263,32 +277,36 @@ export function PropertyDetailsPage() {
           </div>
         </div>
 
-        {/* Two-column layout */}
-        <div
-          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
-        >
-          {/* Left column */}
-          <div className="flex-1 min-w-0">
-            <PropertyTabs />
-          </div>
-
-          {/* Right column */}
+        <div className="flex w-full flex-col items-center">
+          {/* Two-column layout — centered column; row direction only on desktop */}
           <div
-            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            className={`flex gap-4 pb-10 ${containerWidth} ${isMobile ? "w-full flex-col" : "flex-row items-start"}`}
           >
-            <ContactsPanel
-              contacts={contacts}
-              onAdd={
-                hasAddressContactsStore
-                  ? () => setIsContactModalOpen(true)
-                  : undefined
-              }
-              onEdit={hasAddressContactsUpdate ? handleEditContact : undefined}
-              onDelete={
-                hasAddressContactsDestroy ? handleDeleteContact : undefined
-              }
-            />
-            <LocationPanel property={property} />
+            {/* Left column */}
+            <div className="min-w-0 flex-1">
+              <PropertyTabs />
+            </div>
+
+            {/* Right column */}
+            <div
+              className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            >
+              <ContactsPanel
+                contacts={contacts}
+                onAdd={
+                  hasAddressContactsStore
+                    ? () => setIsContactModalOpen(true)
+                    : undefined
+                }
+                onEdit={
+                  hasAddressContactsUpdate ? handleEditContact : undefined
+                }
+                onDelete={
+                  hasAddressContactsDestroy ? handleDeleteContact : undefined
+                }
+              />
+              <LocationPanel property={property} />
+            </div>
           </div>
         </div>
       </div>

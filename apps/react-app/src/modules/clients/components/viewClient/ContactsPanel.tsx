@@ -120,6 +120,7 @@ export function ContactsPanel({
         title={intl.formatMessage({ id: "client.details.contacts" })}
         addLabel={intl.formatMessage({ id: "client.details.add" })}
         onAdd={onAdd}
+        showPlusIcon={true}
       >
         {contacts.length === 0 ? (
           <p className="text-sm text-[#6B7280] text-center py-2">

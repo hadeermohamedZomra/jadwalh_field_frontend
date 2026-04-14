@@ -313,7 +313,7 @@ export function ClientsPage() {
   };
 
   return (
-    <div className="relative flex flex-col gap-3 min-h-0 isolate">
+    <div className="relative flex flex-col gap-3 min-h-0 isolate p-6">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
         <h1 className="text-[18px] font-semibold text-foreground">
           {intl.formatMessage({ id: "clients.title" })}

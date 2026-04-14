@@ -12,10 +12,7 @@ interface ClientFormHeaderProps {
   onSaveAndCreate?: () => void;
 }
 
-/**
- * Fixed below app header + main padding (`Layout` inner `p-6`).
- * `position:sticky` is unreliable inside nested flex/overflow; fixed + spacer in `ClientForm` keeps the bar pinned.
- */
+/** Sticky inside the form scroll area so wheel/scrollbar align with the form body, not the full `main` scroller. */
 export const ClientFormHeader = forwardRef<
   HTMLDivElement,
   ClientFormHeaderProps
@@ -29,7 +26,7 @@ export const ClientFormHeader = forwardRef<
   return (
     <div
       ref={ref}
-      className="fixed left-0 right-0 z-30 min-h-[64px] top-[64px] flex w-full items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] px-6 pt-0 [top:calc(4rem+1.5rem)]"
+      className="sticky top-0 left-0 right-0 z-30 mb-4 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#3C3C434A] bg-[#EEEEEE] px-6 pt-0"
     >
       <div
         className={`flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2 ${

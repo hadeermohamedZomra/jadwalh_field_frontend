@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -13,6 +12,10 @@ import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 import type { UploadedFile } from "@/components/shared";
 import NoteModal from "./note/NoteModal";
 import type {
@@ -388,25 +391,6 @@ export function AddRequestForm() {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
-
-  /** Reserves vertical space for fixed `AddRequestFormHeader` (same pattern as client form). */
-  const addRequestFormHeaderRef = useRef<HTMLDivElement>(null);
-  const [addRequestFormHeaderSpacerPx, setAddRequestFormHeaderSpacerPx] =
-    useState(64);
-
-  useLayoutEffect(() => {
-    const el = addRequestFormHeaderRef.current;
-    if (!el) return;
-    const sync = () => {
-      // Prefer layout box height (content can wrap; never use a fixed h-[…] on the bar).
-      const h = el.getBoundingClientRect().height;
-      setAddRequestFormHeaderSpacerPx(Math.max(0, Math.round(h)));
-    };
-    sync();
-    const ro = new ResizeObserver(() => sync());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isMobile, isEditMode, isShowLoading, showData]);
 
   useEffect(() => {
     if (!isEditMode) {
@@ -1514,6 +1498,13 @@ export function AddRequestForm() {
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
+  const addRequestFormMainVisible =
+    !isEditMode || (!isShowLoading && !!showData);
+
+  const addRequestScrollRef = useBoundedScrollRootRef(
+    addRequestFormMainVisible,
+  );
+
   if (isEditMode && isShowLoading) {
     return (
       <div
@@ -1542,11 +1533,14 @@ export function AddRequestForm() {
 
   return (
     <div
-      className={` bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex mb-5 h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="w-full flex flex-col items-center">
+      <div
+        ref={addRequestScrollRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
+      >
         <AddRequestFormHeader
-          ref={addRequestFormHeaderRef}
           isRTL={isRTL}
           containerWidth={containerWidth}
           isMobile={isMobile}
@@ -1556,13 +1550,11 @@ export function AddRequestForm() {
           isEditMode={isEditMode}
           titleKey={isEditMode ? "addRequest.editTitle" : undefined}
         />
-        <div
-          className="mb-7 shrink-0"
-          style={{ height: addRequestFormHeaderSpacerPx }}
-          aria-hidden
-        />
-
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
+        <div className="flex w-full flex-col items-center">
+          <form
+            className="flex w-full max-w-full flex-col items-center gap-5"
+            onSubmit={handleSubmit(onSubmit)}
+          >
           <RequestDetailsSection
             containerWidth={containerWidth}
             control={control}
@@ -1686,6 +1678,7 @@ export function AddRequestForm() {
             onDeleteNote={handleNoteDelete}
           />
         </form>
+        </div>
       </div>
       <AddClientModal
         isOpen={isAddClientModalOpen}

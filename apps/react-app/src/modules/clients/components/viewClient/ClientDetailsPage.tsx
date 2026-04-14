@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -33,6 +33,10 @@ import {
   mapNoteApiToNote,
 } from "../../utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 import { Navigate } from "react-router-dom";
 
 import { ClientInfoCard } from "./ClientInfoCard";
@@ -63,25 +67,8 @@ export function ClientDetailsPage() {
   const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
 
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
-  /** Reserves vertical space for fixed `ClientDetailsFormHeader` (same pattern as client form). */
-  const clientDetailsFormHeaderRef = useRef<HTMLDivElement>(null);
-  const [clientDetailsFormHeaderSpacerPx, setClientDetailsFormHeaderSpacerPx] =
-    useState(64);
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
-
-  useLayoutEffect(() => {
-    const el = clientDetailsFormHeaderRef.current;
-    if (!el) return;
-    const sync = () => {
-      const h = el.getBoundingClientRect().height;
-      setClientDetailsFormHeaderSpacerPx(Math.max(0, Math.round(h)));
-    };
-    sync();
-    const ro = new ResizeObserver(() => sync());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isMobile, isLoading, clientData]);
 
   /** Use profile query permissions, not Redux — on a fresh tab Redux may be empty until Header syncs. */
   const canViewClientFromProfile =
@@ -185,16 +172,24 @@ export function ClientDetailsPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
+  const clientDetailsMainVisible = !isLoading;
+  const clientDetailsScrollRef = useBoundedScrollRootRef(
+    clientDetailsMainVisible,
+  );
+
   if (isLoading) return <ClientDetailsSkeleton />;
 
   return (
-    <div className={`-m-6 ${isMobile ? "px-4" : "px-0"}`}>
-      <div className="w-full bg-[#EEEEEE] flex flex-col items-center">
+    <div
+      className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${isMobile ? "px-4" : "px-0"}`}
+    >
+      <div
+        ref={clientDetailsScrollRef}
+        tabIndex={-1}
+        className={`${boundedScrollRootClassName} bg-[#EEEEEE]`}
+      >
         {/* Page header */}
-        <div
-          ref={clientDetailsFormHeaderRef}
-          className="bg-[#EEEEEE] fixed top-[64px] min-h-[64px] left-0 right-0  z-10 mb-[15px]  w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]"
-        >
+        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >
@@ -284,12 +279,7 @@ export function ClientDetailsPage() {
           </div>
         </div>
 
-        <div
-          className="mb-7 shrink-0"
-          style={{ height: clientDetailsFormHeaderSpacerPx - 5 }}
-          aria-hidden
-        />
-
+        <div className="flex w-full flex-col items-center">
         {/* Two-column layout */}
         <div
           className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
@@ -347,6 +337,7 @@ export function ClientDetailsPage() {
               )}
             </p>
           </div>
+        </div>
         </div>
       </div>
       <AddContactModal

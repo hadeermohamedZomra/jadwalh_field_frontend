@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -6,6 +6,10 @@ import { useMediaQuery } from "usehooks-ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 import NoteModal from "@/modules/requests/components/note/NoteModal";
 import type {
   NoteFormData,
@@ -85,25 +89,9 @@ export function AddJobForm() {
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
-  const { jobId, requestId } = useParams<{ jobId?: string, requestId?: string }>();
+  const { jobId } = useParams<{ jobId?: string; requestId?: string }>();
   
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
-  const [addJobFormHeaderSpacerPx, setAddJobFormHeaderSpacerPx] = useState(64);
-  const addJobFormHeaderRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = addJobFormHeaderRef.current;
-    if (!el) return;
-    const sync = () => {
-      // Prefer layout box height (content can wrap; never use a fixed h-[…] on the bar).
-      const h = el.getBoundingClientRect().height;
-      setAddJobFormHeaderSpacerPx(Math.max(0, Math.round(h)));
-    };
-    sync();
-    const ro = new ResizeObserver(() => sync());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
@@ -615,6 +603,13 @@ export function AddJobForm() {
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 
+  const jobFormMainVisible =
+    !isEditMode ||
+    !jobId ||
+    (!isJobDetailLoading && !isJobDetailError && !!jobBundle?.raw);
+
+  const jobFormScrollRef = useBoundedScrollRootRef(jobFormMainVisible);
+
   if (isEditMode && jobId && isJobDetailLoading) {
     return (
       <div
@@ -648,9 +643,13 @@ export function AddJobForm() {
 
   return (
     <div
-      className={` bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="w-full flex flex-col items-center">
+      <div
+        ref={jobFormScrollRef}
+        tabIndex={-1}
+        className={boundedScrollRootClassName}
+      >
         <AddRequestFormHeader
           isRTL={isRTL}
           containerWidth={containerWidth}
@@ -664,14 +663,11 @@ export function AddJobForm() {
           }
           saveSubmitLabelId="jobs.form.saveJob"
         />
-
-        <div
-          className="mb-7 shrink-0"
-          style={{ height: addJobFormHeaderSpacerPx }}
-          aria-hidden
-        />
-
-        <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
+        <div className="flex w-full flex-col items-center">
+        <form
+          className="flex w-full max-w-full flex-col items-center gap-5"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           <JobDetailsSection
             containerWidth={containerWidth}
             control={control}
@@ -765,6 +761,7 @@ export function AddJobForm() {
             onDeleteNote={handleNoteDelete}
           />
         </form>
+        </div>
       </div>
 
       <AddClientModal

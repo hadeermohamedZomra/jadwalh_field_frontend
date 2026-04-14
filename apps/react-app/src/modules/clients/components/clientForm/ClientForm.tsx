@@ -1,9 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useLayout } from "@/contexts/LayoutContext";
+import {
+  boundedScrollRootClassName,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
 import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { Navigate } from "react-router-dom";
@@ -209,24 +213,6 @@ export function ClientForm() {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
-
-  /** Reserves vertical space for `ClientFormHeader` (fixed); height tracks responsive layout. */
-  const clientFormHeaderRef = useRef<HTMLDivElement>(null);
-  const [clientFormHeaderSpacerPx, setClientFormHeaderSpacerPx] = useState(96);
-
-  useLayoutEffect(() => {
-    const el = clientFormHeaderRef.current;
-    if (!el) return;
-    const sync = () => {
-      const h = el.getBoundingClientRect().height;
-      const next = Math.max(0, Math.round(h));
-      setClientFormHeaderSpacerPx((prev) => (prev === next ? prev : next));
-    };
-    sync();
-    const ro = new ResizeObserver(() => sync());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isMobile]);
 
   const parsedClientId = clientId ? Number(clientId) : null;
   const isEditMode = parsedClientId !== null && Number.isFinite(parsedClientId);
@@ -533,6 +519,12 @@ export function ClientForm() {
     ? "w-full"
     : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0";
 
+  const clientFormMainVisible = !(
+    isEditMode &&
+    (isClientLoading || !isFormHydrated)
+  );
+  const clientFormScrollRef = useBoundedScrollRootRef(clientFormMainVisible);
+
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
   }
@@ -541,7 +533,7 @@ export function ClientForm() {
     <FormProvider {...methods}>
       <form
         id="client-form"
-        className="w-full shrink-0"
+        className="flex h-full min-h-0 min-w-0 w-full shrink-0 flex-1 flex-col mb-5"
         onSubmit={handleSubmit(
           (data) => onSubmit(data, false),
           scrollToFirstError,
@@ -549,11 +541,14 @@ export function ClientForm() {
         autoComplete="off"
       >
         <div
-          className={`bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+          className={`flex min-h-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
         >
-          <div className="flex w-full max-w-full flex-col items-center">
+          <div
+            ref={clientFormScrollRef}
+            tabIndex={-1}
+            className={boundedScrollRootClassName}
+          >
             <ClientFormHeader
-              ref={clientFormHeaderRef}
               isEditMode={isEditMode}
               isMobile={isMobile}
               isSaving={isSaving}
@@ -571,12 +566,6 @@ export function ClientForm() {
                 )()
               }
             />
-            <div
-              className="mb-7 shrink-0"
-              style={{ height: clientFormHeaderSpacerPx }}
-              aria-hidden
-            />
-
             <div className="flex w-full max-w-full flex-col items-center">
               <div className="flex flex-col gap-5">
                 <div
