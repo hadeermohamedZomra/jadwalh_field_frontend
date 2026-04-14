@@ -75,6 +75,25 @@ function buildClientsListParams(params?: GetClientsParams): GetClientsParams {
   return p;
 }
 
+/**
+ * Axios encodes `tag: [1,2]` as `tag[]=1&tag[]=2` by default; many Laravel APIs expect `tag=1&tag=2` instead.
+ */
+function serializeClientsListQuery(params: unknown): string {
+  const p = buildClientsListParams(params as GetClientsParams | undefined);
+  const sp = new URLSearchParams();
+  if (p.page != null) sp.set("page", String(p.page));
+  if (p.limit != null) sp.set("limit", String(p.limit));
+  if (p.search) sp.set("search", p.search);
+  if (p.date) sp.set("date", p.date);
+  for (const id of p.status ?? []) {
+    sp.append("status", String(id));
+  }
+  for (const id of p.tag ?? []) {
+    sp.append("tag", String(id));
+  }
+  return sp.toString();
+}
+
 function mapClientNoteApiToNote(note: NoteApi): RequestNote {
   const attachments = (note.attachments ?? note.images ?? []).map((item) => ({
     id: String(item.id ?? ""),
@@ -98,17 +117,21 @@ function mapClientNoteApiToNote(note: NoteApi): RequestNote {
 
 export const clientService = {
   async getClients(params?: GetClientsParams) {
+    const built = buildClientsListParams(params);
     const { data } = await instance.get<ClientsListResponse>(clientsUrl(), {
-      params: buildClientsListParams(params),
+      params: built,
+      paramsSerializer: serializeClientsListQuery,
     });
     return data;
   },
 
   async getClientsList(params?: GetClientsParams) {
+    const built = buildClientsListParams(params);
     const { data } = await instance.get<AllClientsListResponse>(
       `${clientsUrl()}/list`,
       {
-        params: buildClientsListParams(params),
+        params: built,
+        paramsSerializer: serializeClientsListQuery,
       },
     );
     return data;

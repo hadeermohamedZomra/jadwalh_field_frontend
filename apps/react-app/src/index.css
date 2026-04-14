@@ -263,9 +263,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
 
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
     box-sizing: border-box !important;
-    width: 57px !important;
     min-width: 57px !important;
-    max-width: 57px !important;
     border: 1px solid #000000 !important;
     background: #000000 !important;
     color: #ffffff !important;
