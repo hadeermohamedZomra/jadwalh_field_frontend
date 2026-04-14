@@ -36,6 +36,7 @@ export interface ServiceRequestClientApi {
   title_value?: string | null;
   first_name?: string | null;
   last_name?: string | null;
+  company_name?: string | null;
 }
 
 /** API item for GET {{url}}/:tenant/client/service-requests */

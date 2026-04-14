@@ -1,11 +1,9 @@
 import { useIntl } from "react-intl";
 import {
-  FilterMultiselect,
   FilterSearchInput,
   FilterDatePicker,
   FilterSelect,
 } from "@jadwalh-field/ui";
-import type { FilterMultiselectOption } from "@jadwalh-field/ui";
 import type { FilterSelectOption } from "@jadwalh-field/ui";
 
 export interface JobsFilterToolbarProps {
@@ -13,13 +11,13 @@ export interface JobsFilterToolbarProps {
   jobTypeValue?: string;
   jobTypeOptions: FilterSelectOption[];
   dateValue?: string;
-  statusValue?: string[];
+  statusValue?: string;
   searchValue?: string;
   onJobTypeChange?: (value: string) => void;
   onDateChange?: (value: string) => void;
-  onStatusChange?: (value: string[]) => void;
+  onStatusChange?: (value: string) => void;
   onSearchChange?: (value: string) => void;
-  statusOptions?: FilterMultiselectOption[];
+  statusOptions?: FilterSelectOption[];
   className?: string;
 }
 
@@ -28,7 +26,7 @@ export function JobsFilterToolbar({
   jobTypeValue = "",
   jobTypeOptions,
   dateValue = "",
-  statusValue = [],
+  statusValue = "",
   searchValue = "",
   onJobTypeChange,
   onDateChange,
@@ -65,14 +63,12 @@ export function JobsFilterToolbar({
           onChange={(value) => onDateChange?.(value)}
           placeholder={intl.formatMessage({ id: "jobs.date" })}
         />
-        <FilterMultiselect
-          key={`status-${JSON.stringify(statusValue ?? [])}`}
+        <FilterSelect
           options={resolvedStatusOptions}
-          value={statusValue ?? []}
-          onChange={(value) => onStatusChange?.(value)}
+          value={statusValue}
+          onChange={(v) => onStatusChange?.(v)}
           placeholder={intl.formatMessage({ id: "jobs.status" })}
           className="w-[157px]"
-          dropdownMinWidth="220px"
         />
         <FilterSearchInput
           value={searchValue}

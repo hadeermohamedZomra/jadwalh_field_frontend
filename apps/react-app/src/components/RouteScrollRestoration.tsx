@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 const SCROLL_CONTAINER_SELECTOR =
@@ -24,13 +24,18 @@ export function resetScrollPosition() {
 
 export function useRouteScrollReset() {
   const location = useLocation();
+  const prevPathnameRef = useRef(location.pathname);
 
   useLayoutEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
 
-    if (document.activeElement instanceof HTMLElement) {
+    // Blur only on real route changes. In-page filter updates (`?search=…`, etc.) change
+    // `location.search` and must not steal focus from inputs (e.g. jobs list search).
+    const pathnameChanged = prevPathnameRef.current !== location.pathname;
+    prevPathnameRef.current = location.pathname;
+    if (pathnameChanged && document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
 

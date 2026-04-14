@@ -7,7 +7,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
 import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
 import { getJobsStatusFilterOptions } from "./jobs-list-filters";
-import type { RequestsFilters } from "../requests/types";
 import { useInfiniteJobs } from "@/services";
 import type { Job, JobsListFilters } from "./types";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -17,20 +16,19 @@ import { JobsStatusEnum } from "./jobs-list-filters";
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
-const SEARCH_PARAM_JOB_TYPE = "job_type";
+const SEARCH_PARAM_JOB_TYPE = "type";
 const SEARCH_PARAM_PAGE = "page";
 
 const MIN_SEARCH_LENGTH = 3;
 
-function filterRequestsBase(requests: Job[], filters: RequestsFilters): Job[] {
+function filterRequestsBase(requests: Job[], filters: JobsListFilters): Job[] {
   let result = [...requests];
 
-  if (filters.status?.length) {
-    const statusKeys = filters.status
-      .map(Number)
-      .filter((n) => !Number.isNaN(n));
-    if (statusKeys.length) {
-      result = result.filter((r) => statusKeys.includes(r.statusKey));
+  const statusStr = filters.status?.trim();
+  if (statusStr) {
+    const key = Number(statusStr);
+    if (!Number.isNaN(key)) {
+      result = result.filter((r) => r.statusKey === key);
     }
   }
 
@@ -57,9 +55,10 @@ function filterRequestsBase(requests: Job[], filters: RequestsFilters): Job[] {
 function filterJobsList(requests: Job[], filters: JobsListFilters): Job[] {
   let result = filterRequestsBase(requests, filters);
   const jt = filters.jobType?.trim();
-  if (jt === "one_off") {
+  // URL / toolbar values: "" = all, "1" = one-off, "2" = recurring (matches `jobTypeOptions`).
+  if (jt === "1") {
     result = result.filter((r) => !r.isRecurring);
-  } else if (jt === "recurring") {
+  } else if (jt === "2") {
     result = result.filter((r) => r.isRecurring === true);
   }
   return result;
@@ -116,16 +115,8 @@ function filterJobsList(requests: Job[], filters: JobsListFilters): Job[] {
 //   });
 // }
 
-function addressCount(r: Job): number {
-  return r.street || r.city || r.province || r.location ? 1 : 0;
-}
 
-function addressCountSummaryLabel(job: Job, intl: IntlShape): string {
-  const n = addressCount(job);
-  if (n === 0) return intl.formatMessage({ id: "jobs.addressCountNone" });
-  if (n === 1) return intl.formatMessage({ id: "jobs.addressCountOne" });
-  return intl.formatMessage({ id: "jobs.addressCountMany" }, { count: n });
-}
+
 
 export function JobsListPage() {
   const intl = useIntl();
@@ -145,6 +136,10 @@ export function JobsListPage() {
   const jobTypeOptions = useMemo(
     () => [
       {
+        value: "",
+        label: intl.formatMessage({ id: "jobs.jobTypeAll" }),
+      },
+      {
         value: "1",
         label: intl.formatMessage({ id: "jobs.jobTypeOneOff" }),
       },
@@ -160,7 +155,8 @@ export function JobsListPage() {
     () => ({
       search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
       date: searchParams.get(SEARCH_PARAM_DATE) ?? "",
-      status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean),
+      // Single `status` in the URL; if legacy links had multiple, use the first.
+      status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean)[0] ?? "",
       jobType: searchParams.get(SEARCH_PARAM_JOB_TYPE) ?? "",
     }),
     [searchParams],
@@ -173,11 +169,14 @@ export function JobsListPage() {
         (filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
           ? filters.search!.trim()
           : undefined,
-      status: filters.status?.length
-        ? filters.status.map(Number).filter((n) => !Number.isNaN(n))
+      status: filters.status?.trim()
+        ? [Number(filters.status)].filter((n) => !Number.isNaN(n))
+        : undefined,
+      type: filters.jobType?.trim()
+        ? [filters.jobType].filter((t) => t !== "")
         : undefined,
     }),
-    [filters.search, filters.status],
+    [filters.search, filters.status, filters.jobType],
   );
 
   const {
@@ -223,7 +222,7 @@ export function JobsListPage() {
   const hasActiveFilters = useMemo(
     () =>
       (filters.search?.trim()?.length ?? 0) >= MIN_SEARCH_LENGTH ||
-      (filters.status?.length ?? 0) > 0 ||
+      !!filters.status?.trim() ||
       !!filters.date?.trim() ||
       !!filters.jobType?.trim(),
     [filters.search, filters.status, filters.date, filters.jobType],
@@ -239,8 +238,11 @@ export function JobsListPage() {
           next.delete(SEARCH_PARAM_PAGE);
           if (key === "status") {
             next.delete(SEARCH_PARAM_STATUS);
-            const arr = value as string[];
-            arr.forEach((v) => v && next.append(SEARCH_PARAM_STATUS, v));
+            const str =
+              typeof value === "string" ? value : (value as string[])[0];
+            if (str?.trim()) {
+              next.set(SEARCH_PARAM_STATUS, str.trim());
+            }
           } else if (key === "jobType") {
             const str = value as string;
             if (str === undefined || str === "") {
@@ -278,17 +280,14 @@ export function JobsListPage() {
         labelKey: "jobs.overviewLate",
         count: s?.late ?? 0,
         dotColor: "#EF4444",
-        onClick: () =>
-          updateFilter("status", [String(JobsStatusEnum.Late)]),
+        onClick: () => updateFilter("status", String(JobsStatusEnum.Late)),
       },
       {
         labelKey: "jobs.overviewInvoicing",
         count: s?.invoicing ?? 0,
         dotColor: "#F59E0B",
         onClick: () =>
-          updateFilter("status", [
-            String(JobsStatusEnum["Requires Invoices"]),
-          ]),
+          updateFilter("status", String(JobsStatusEnum["Requires Invoices"])),
       },
       {
         labelKey: "jobs.overviewActionRequired",
@@ -300,7 +299,7 @@ export function JobsListPage() {
         count: s?.unscheduled ?? 0,
         dotColor: "#6B7280",
         onClick: () =>
-          updateFilter("status", [String(JobsStatusEnum.Unscheduled)]),
+          updateFilter("status", String(JobsStatusEnum.Unscheduled)),
       },
     ];
   }, [stats, updateFilter]);
@@ -313,6 +312,8 @@ export function JobsListPage() {
     if (!canViewRequest) return;
     navigate(`/jobs/${job.id}`);
   };
+
+  console.log("jobs", jobs);
 
   if (isError) {
     return (
@@ -390,7 +391,7 @@ export function JobsListPage() {
           jobTypeValue={filters.jobType ?? ""}
           jobTypeOptions={jobTypeOptions}
           dateValue={filters.date ?? ""}
-          statusValue={filters.status ?? []}
+          statusValue={filters.status ?? ""}
           searchValue={filters.search ?? ""}
           statusOptions={statusFilterOptions}
           onJobTypeChange={(value) => updateFilter("jobType", value)}
@@ -423,8 +424,9 @@ export function JobsListPage() {
           <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {jobs.map((job) => {
               const company = (job.companyName ?? "").trim() || undefined;
-              const clientName =
-                job.clientTitle ? `${job.clientTitle} ${job.clientName}` : job.clientName;
+              const clientName = job.clientTitle
+                ? `${job.clientTitle} ${job.clientName}`
+                : job.clientName;
               return (
                 <ListingItemCard
                   key={job.id}
@@ -436,7 +438,7 @@ export function JobsListPage() {
                   clientId={job.clientId}
                   clientName={clientName}
                   companyName={company}
-                  addressFooterLabel={addressCountSummaryLabel(job, intl)}
+                  addressFooterLabel={job.location}
                   code={String(job.jobId)}
                   onClick={() => handleJobClick(job)}
                 />

@@ -1,6 +1,5 @@
-import type { FilterMultiselectOption } from "@jadwalh-field/ui";
+import type { FilterSelectOption } from "@jadwalh-field/ui";
 import type { IntlShape } from "react-intl";
-
 
 export const JobsStatusEnum = {
   Late: 1,
@@ -17,8 +16,12 @@ export const JobsStatusEnum = {
 /** Curated status filters for the jobs list (maps to `service_request_status_enum`). */
 export function getJobsStatusFilterOptions(
   intl: IntlShape,
-): FilterMultiselectOption[] {
+): FilterSelectOption[] {
   return [
+    {
+      value: "",
+      label: intl.formatMessage({ id: "jobs.statusFilterAll" }),
+    },
     {
       value: String(JobsStatusEnum.Late),
       label: intl.formatMessage({ id: "jobs.statusFilter.late" }),

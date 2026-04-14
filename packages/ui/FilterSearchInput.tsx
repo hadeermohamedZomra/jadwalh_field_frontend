@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { FiSearch, FiX } from 'react-icons/fi'
 
 export interface FilterSearchInputProps {
@@ -24,22 +24,26 @@ export function FilterSearchInput({
   className = '',
 }: FilterSearchInputProps) {
   const [localValue, setLocalValue] = useState(value)
+  /** Latest typed value for sync logic; effect must not depend on `localValue` or it runs every keypress and can blur the input. */
+  const localRef = useRef(localValue)
+  localRef.current = localValue
 
   useEffect(() => {
-    if (value === localValue) return
+    const lv = localRef.current
+    if (value === lv) return
     if (value === '') {
-      if (localValue !== '') return
+      if (lv !== '') return
       setLocalValue('')
       return
     }
-    if (localValue.length > value.length && localValue.startsWith(value)) {
+    if (lv.length > value.length && lv.startsWith(value)) {
       return
     }
-    if (localValue.length < value.length && value.startsWith(localValue)) {
+    if (lv.length < value.length && value.startsWith(lv)) {
       return
     }
     setLocalValue(value)
-  }, [value, localValue])
+  }, [value])
 
   const showClear = localValue.length > 0
 
@@ -56,25 +60,29 @@ export function FilterSearchInput({
         placeholder={placeholder}
         className="w-full h-[30px] bg-background border border-border rounded-lg shadow-sm pl-3 pr-9 text-sm text-label placeholder:text-gray-400 outline-none focus:border-border-focus transition-colors"
       />
-      {showClear ? (
-        <button
-          type="button"
-          onClick={() => {
-            setLocalValue('')
-            onChange('')
-          }}
-          className="absolute end-2 flex h-5 w-5 cursor-pointer items-center justify-center rounded text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-300"
-          aria-label="Clear search"
-        >
-          <FiX size={16} />
-        </button>
-      ) : (
-        <FiSearch
-          className="absolute end-3 text-gray-400 pointer-events-none shrink-0"
-          size={16}
-          aria-hidden
-        />
-      )}
+      {/* Keep one control tree so toggling text length does not mount/unmount a button (focus loss). */}
+      <button
+        type="button"
+        tabIndex={showClear ? 0 : -1}
+        onClick={() => {
+          if (!showClear) return
+          setLocalValue('')
+          onChange('')
+        }}
+        className={`absolute end-2 flex h-5 w-5 items-center justify-center rounded shrink-0 ${
+          showClear
+            ? 'cursor-pointer text-gray-400 hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-300'
+            : 'pointer-events-none cursor-default text-gray-400'
+        }`}
+        aria-label="Clear search"
+        aria-hidden={!showClear}
+      >
+        {showClear ? (
+          <FiX size={16} aria-hidden />
+        ) : (
+          <FiSearch className="pointer-events-none" size={16} aria-hidden />
+        )}
+      </button>
     </div>
   )
 }

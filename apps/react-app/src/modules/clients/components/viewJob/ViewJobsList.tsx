@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
 import { useNavigate, useParams } from "react-router-dom";
-import { StatusBadge, FilterMultiselect } from "@jadwalh-field/ui";
+import { StatusBadge, FilterSelect } from "@jadwalh-field/ui";
 import type { Job } from "@/modules/jobs/types";
 import { useInfiniteJobs } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -128,14 +128,12 @@ export function ViewJobsList() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
         <div className="flex flex-wrap items-end gap-2 flex-1 min-w-0 justify-end sm:justify-start">
-          <FilterMultiselect
-            key={`job-status-${JSON.stringify([statusFilter])}`}
+          <FilterSelect
             options={statusOptions}
-            value={statusFilter ? [statusFilter] : []}
-            onChange={(next: string[]) => setStatusFilter(next[0] ?? "")}
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v)}
             placeholder={formatMessage({ id: "jobs.status" })}
             className="w-[157px]"
-            dropdownMinWidth="220px"
           />
         </div>
       </div>

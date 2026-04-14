@@ -18,6 +18,11 @@ export interface FilterMultiselectProps {
   className?: string
   /** Min width of the dropdown list (e.g. "200px"). Lets the trigger be narrower than the list. */
   dropdownMinWidth?: string
+  /**
+   * Option value that means “clear other filters” (e.g. show all). Clicking it replaces the
+   * selection with `[exclusiveValue]`; other options are toggled and never combined with it.
+   */
+  exclusiveValue?: string
 }
 
 /**
@@ -32,6 +37,7 @@ export function FilterMultiselect({
   placeholder = 'Select',
   className = '',
   dropdownMinWidth,
+  exclusiveValue,
 }: FilterMultiselectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -54,7 +60,22 @@ export function FilterMultiselect({
 
   const toggleOption = (optionValue: string) => {
     const strVal = String(optionValue)
-    preserveScrollAroundAnchor(containerRef.current, () => onChange([strVal]))
+    preserveScrollAroundAnchor(containerRef.current, () => {
+      if (exclusiveValue != null && strVal === exclusiveValue) {
+        onChange([exclusiveValue])
+        return
+      }
+      const base = normalizedValue.filter(
+        (v) => !(exclusiveValue != null && v === exclusiveValue),
+      )
+      const set = new Set(base)
+      if (set.has(strVal)) {
+        set.delete(strVal)
+      } else {
+        set.add(strVal)
+      }
+      onChange(Array.from(set))
+    })
     requestAnimationFrame(() => {
       triggerRef.current?.focus({ preventScroll: true })
     })
@@ -131,7 +152,7 @@ export function FilterMultiselect({
             const isSelected = selectedSet.has(optVal)
             return (
               <li
-                key={option.value}
+                key={option.value === '' ? '__empty__' : option.value}
                 role="option"
                 aria-selected={isSelected}
                 onClick={() => toggleOption(optVal)}

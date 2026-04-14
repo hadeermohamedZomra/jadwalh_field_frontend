@@ -39,8 +39,11 @@ export interface Job {
   salesPerson?: string | null;
 }
 
-export interface JobsListFilters extends RequestsFilters {
+/** Jobs list uses a single status id in the URL (`status=…`); `RequestsFilters` allows `status[]` for other lists. */
+export interface JobsListFilters extends Omit<RequestsFilters, "status"> {
   jobType?: string;
+  /** One `service_request_status_enum` id as a string; empty = no status filter (all). */
+  status?: string;
 }
 
 /** Attachment on a job line item (product/service row). */

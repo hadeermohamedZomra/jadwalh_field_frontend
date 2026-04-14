@@ -348,7 +348,7 @@ export const globalService = {
       module,
       module_id: moduleId,
       page: String(page),
-      per_page: String(perPage),
+      limit: String(perPage),
     });
     const url = `${productsAndServicesUrl()}?${params.toString()}`;
     const { data: body } = await instance.get<unknown>(url);

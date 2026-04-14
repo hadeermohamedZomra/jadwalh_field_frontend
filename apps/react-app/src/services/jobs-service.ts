@@ -360,6 +360,8 @@ export interface GetJobsParams {
   search?: string;
   date?: string;
   status?: number[];
+  /** Job type filter values (e.g. one-off vs recurring); sent as `type=…` (see `jobsListQueryParams`). */
+  type?: string[];
   /** Narrow member jobs list to a client (same query param as service-requests). */
   client?: number;
 }
@@ -499,6 +501,10 @@ function jobsListQueryParams(params?: GetJobsParams): URLSearchParams {
   for (const s of p.status ?? []) {
     sp.append("status", String(s));
   }
+  for (const t of p.type ?? []) {
+    const v = String(t).trim();
+    if (v) sp.append("type", v);
+  }
   return sp;
 }
 
@@ -580,9 +586,8 @@ function buildJobDetailClientName(
   const first = client.first_name?.trim() ?? "";
   const last = client.last_name?.trim() ?? "";
   const name = [first, last].filter(Boolean).join(" ").trim();
-  return  name;
+  return name;
 }
-
 
 function formatJobDetailLocation(
   address: JobDetailApiResponse["address"],
@@ -608,14 +613,13 @@ function mapSalesPerson(
   raw: JobDetailApiResponse["sales_person"],
 ): string | undefined {
   if (raw == null) return undefined;
-  if (typeof raw === "string") {
-    const t = raw.trim();
-    return t || undefined;
-  }
-  if (typeof raw === "object" && raw !== null && "name" in raw) {
-    const n = (raw as { name: unknown }).name;
-    if (typeof n === "string" && n.trim()) return n.trim();
-  }
+
+  const n =
+    (raw as { first_name: unknown }).first_name +
+    " " +
+    (raw as { last_name: unknown }).last_name;
+  if (typeof n === "string" && n.trim()) return n.trim();
+
   return undefined;
 }
 
@@ -916,7 +920,8 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     statusKey: resolved.statusKey,
     statusLabel: resolved.statusLabel,
     clientName: buildJobDetailClientName(client),
-    clientTitle: Number(client?.title_key) !== 0 ? client?.title_value ?? "" : "",
+    clientTitle:
+      Number(client?.title_key) !== 0 ? (client?.title_value ?? "") : "",
     companyName: client?.company_name?.trim() || undefined,
     street: address?.street?.trim() ?? "",
     city: address?.city?.trim() ?? "",
@@ -953,9 +958,7 @@ async function fetchJobDetailsViewBundle(
 ): Promise<JobDetailsBundle> {
   const { data: body } = await instance.get<
     { data: JobDetailApiResponse } | JobDetailApiResponse
-  >(`${jobsListUrl()}/view/${jobId}`, {
-    params: { module: "job" },
-  });
+  >(`${jobsListUrl()}/view/${jobId}`);
   const raw = unwrapJobDetailBody(body);
   return { job: mapJobDetailApiToJob(raw), raw };
 }
@@ -1093,6 +1096,7 @@ export function useInfiniteJobs(
   const enabled = options?.enabled !== false;
   return useInfiniteQuery({
     queryKey: ["jobs", "infinite", params],
+
     queryFn: ({ pageParam }) =>
       getJobs({
         ...params,

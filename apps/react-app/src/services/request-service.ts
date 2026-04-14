@@ -222,7 +222,7 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
         : item.client?.first_name || item.client?.last_name || "",
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
-    companyName: undefined,
+    companyName: item.client?.company_name ?? undefined,
     location: buildLocation(addr),
     street: addr?.street,
     city: addr?.city,
