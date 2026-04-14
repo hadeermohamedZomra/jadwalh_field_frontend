@@ -580,7 +580,7 @@ function buildJobDetailClientName(
   const first = client.first_name?.trim() ?? "";
   const last = client.last_name?.trim() ?? "";
   const name = [first, last].filter(Boolean).join(" ").trim();
-  return Number(client.title_key) !== 0 ? client.title_value + " " + name : name;
+  return  name;
 }
 
 

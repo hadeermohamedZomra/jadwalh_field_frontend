@@ -34,6 +34,7 @@ function initials(name: string | undefined): string {
 
 type RequestClientCardModel = {
   clientName?: string;
+  clientTitle?: string;
   clientImageUrl?: string;
   location?: string;
   /** Matches `Request.clientId` (string id from API / list mapping). */
@@ -51,7 +52,8 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
   const bg = avatarColor(object.clientName);
   const abbr = initials(object.clientName);
   const clientImageUrl = object.clientImageUrl;
-
+  
+  
   return (
     <div className="w-full bg-white rounded-xl border border-[#3C3C434A] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
       {/* Avatar */}
@@ -90,7 +92,7 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
             }
           }}
         >
-          {object.clientName?.trim() || "—"}
+          {object.clientTitle ? `${object.clientTitle} ${object.clientName?.trim()}` : object.clientName?.trim() || "—"}
         </p>
         {object.location && (
           <p className="text-sm font-medium text-[#111827] truncate mt-0.5">

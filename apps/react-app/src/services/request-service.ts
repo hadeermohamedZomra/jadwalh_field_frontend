@@ -171,9 +171,7 @@ export function formatServiceRequestClientDisplayName(
   const first = (c.first_name ?? "").trim();
   const last = (c.last_name ?? "").trim();
   const nameParts = [first, last].filter(Boolean).join(" ").trim();
-  const showTitle = c.title_key != null && Number(c.title_key) !== 0;
-  const title = showTitle ? (c.title_value ?? "").trim() : "";
-  const combined = [title, nameParts].filter(Boolean).join(" ").trim();
+  const combined = [nameParts].filter(Boolean).join(" ").trim();
   return combined || (c.name ?? "").trim() || "";
 }
 
