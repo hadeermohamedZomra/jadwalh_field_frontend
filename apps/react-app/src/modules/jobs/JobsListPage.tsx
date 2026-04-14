@@ -423,11 +423,8 @@ export function JobsListPage() {
           <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {jobs.map((job) => {
               const company = (job.companyName ?? "").trim() || undefined;
-              const titleVal = (job.title_value ?? "").trim();
               const clientName =
-                job.title_key !== 0 && titleVal
-                  ? `${titleVal} ${job.clientName}`
-                  : job.clientName;
+                job.clientTitle ? `${job.clientTitle} ${job.clientName}` : job.clientName;
               return (
                 <ListingItemCard
                   key={job.id}

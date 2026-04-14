@@ -471,6 +471,7 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     statusKey: r.statusKey,
     statusLabel: r.statusLabel,
     clientName: r.clientName,
+    clientTitle: r.clientTitle,
     companyName: r.companyName,
     street: r.street ?? "",
     city: r.city ?? "",
@@ -578,7 +579,8 @@ function buildJobDetailClientName(
   if (!client) return "";
   const first = client.first_name?.trim() ?? "";
   const last = client.last_name?.trim() ?? "";
-  return [first, last].filter(Boolean).join(" ").trim();
+  const name = [first, last].filter(Boolean).join(" ").trim();
+  return Number(client.title_key) !== 0 ? client.title_value + " " + name : name;
 }
 
 
@@ -914,6 +916,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     statusKey: resolved.statusKey,
     statusLabel: resolved.statusLabel,
     clientName: buildJobDetailClientName(client),
+    clientTitle: Number(client?.title_key) !== 0 ? client?.title_value ?? "" : "",
     companyName: client?.company_name?.trim() || undefined,
     street: address?.street?.trim() ?? "",
     city: address?.city?.trim() ?? "",

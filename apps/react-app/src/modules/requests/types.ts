@@ -7,6 +7,7 @@ export interface Request {
   title: string;
   /** Client or contact name */
   clientName: string;
+  clientTitle: string;
   /** Optional client avatar image */
   clientImageUrl?: string;
   /** Client ID for navigation to client profile */

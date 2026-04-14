@@ -341,7 +341,11 @@ export function RequestsPage() {
                       lastActiveLabel={intl.formatMessage({
                         id: "requests.lastActiveAt",
                       })}
-                      clientName={request.clientName}
+                      clientName={
+                        request.clientTitle
+                          ? request.clientTitle + " " + request.clientName
+                          : request.clientName
+                      }
                       clientId={Number(request.clientId)}
                       companyName={request.companyName}
                       requestTitle={request.title}

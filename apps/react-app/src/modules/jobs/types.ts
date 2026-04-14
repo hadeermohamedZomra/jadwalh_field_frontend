@@ -21,6 +21,7 @@ export interface Job {
   statusKey: number;
   statusLabel: string;
   clientName: string;
+  clientTitle: string;
   companyName?: string;
   street: string;
   city: string;

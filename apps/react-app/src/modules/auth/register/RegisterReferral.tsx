@@ -86,7 +86,6 @@ export function RegisterReferral() {
     label: item.label,
   }));
 
-
   const methods = useForm<FormData>({
     mode: "onChange",
     defaultValues: { referral_source: registration.referralSource || "" },
@@ -102,7 +101,9 @@ export function RegisterReferral() {
     mutationFn: (payload: BusinessProfilePayload) =>
       authService.submitBusinessProfile(payload),
     onSuccess: () => {
-      dispatch(setRegistrationData({ isComplete: true, provisioningPending: true }));
+      dispatch(
+        setRegistrationData({ isComplete: true, provisioningPending: true }),
+      );
       setShowLoader(true);
       pollAttempts.current = 0;
       pollFailCount.current = 0;
@@ -217,7 +218,7 @@ export function RegisterReferral() {
             <Controller
               name="referral_source"
               control={control}
-              rules={{ required: formatMessage({ id: "auth.referralRequired" }) }}
+              rules={{ required: false }}
               render={({ field }) => (
                 <SyncfusionSelect
                   dataSource={referralOptions}

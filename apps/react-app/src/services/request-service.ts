@@ -216,7 +216,12 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
   return {
     id: String(item.id),
     title: titleFromServiceRequestListRow(item),
-    clientName: item.client?.first_name && item.client?.last_name ? item.client?.first_name + " " + item.client?.last_name : item.client?.first_name || item.client?.last_name || "",
+    clientTitle:
+      Number(item.client?.title_key) !== 0 ? item.client?.title_value ?? "" : "",
+    clientName:
+      item.client?.first_name && item.client?.last_name
+        ? item.client?.first_name + " " + item.client?.last_name
+        : item.client?.first_name || item.client?.last_name || "",
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
     companyName: undefined,
@@ -447,6 +452,7 @@ function mapApiToRequestDetail(
     id: String(item.id),
     title: item.title,
     clientName: formatServiceRequestClientDisplayName(item.client),
+    clientTitle: Number(item.client?.title_key) !== 0 ? item.client?.title_value ?? "" : "",
     clientImageUrl: item.client?.image_url ?? undefined,
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
