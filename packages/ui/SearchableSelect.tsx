@@ -102,7 +102,6 @@ export function SearchableSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonTriggerRef = useRef<HTMLButtonElement>(null);
   const comboboxInputRef = useRef<HTMLInputElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -252,15 +251,6 @@ export function SearchableSelect({
     return () => btn.removeEventListener("click", toggle);
   }, [disabled, isCombobox]);
 
-  // Native input on search field (default variant panel)
-  useEffect(() => {
-    const input = searchRef.current;
-    if (!input) return;
-    const onInput = () => setSearch(input.value);
-    input.addEventListener("input", onInput);
-    return () => input.removeEventListener("input", onInput);
-  }, [open, isCombobox]);
-
   const closePanel = useCallback(() => {
     setOpen(false);
     setSearch("");
@@ -348,9 +338,9 @@ export function SearchableSelect({
               </svg>
             </span>
             <input
-              ref={searchRef}
               type="text"
-              defaultValue={search}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder={searchPlaceholder}
               className="h-8 w-full rounded-[4px] border border-[#D1D5DB] bg-white ps-9 pe-3 text-sm text-[#374151] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none placeholder:text-[#9ca3af] focus:border-[#060606] focus:bg-white focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
               autoFocus={!isTouchDevice()}
