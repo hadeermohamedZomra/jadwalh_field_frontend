@@ -71,7 +71,6 @@ export function RegisterFocus() {
         <SyncfusionButton
           variant="primary"
           onClick={handleSubmit}
-          disabled={selected.length === 0}
         >
           {formatMessage({ id: 'auth.continue' })}
         </SyncfusionButton>

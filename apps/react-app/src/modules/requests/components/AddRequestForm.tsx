@@ -419,6 +419,7 @@ export function AddRequestForm() {
     if (!isEditMode || !requestId || !showData || editHydratedRef.current) {
       return;
     }
+    debugger
     const d = showData as ServiceRequestViewApi;
     const { clientId: resolvedClientId, addressId: resolvedAddressId } =
       extractServiceRequestEditIds(d);
@@ -438,7 +439,7 @@ export function AddRequestForm() {
         : formatRegisteredDate(locale === "ar" ? "ar" : "en"),
     );
     setValue("overview_details", d.overview_details ?? "");
-    setValue("has_assessment", !!d.assessments?.has_assessment);
+    setValue("has_assessment", d?.has_assessment);
     setValue("instructions", d.assessments?.instructions ?? "");
     setValue(
       "start_date",

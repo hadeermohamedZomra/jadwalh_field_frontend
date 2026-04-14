@@ -74,6 +74,7 @@ export interface ServiceRequestViewApi {
   address_id?: number;
   /** Alias some APIs use instead of `address_id`. */
   property_id?: number;
+  has_assessment: boolean;
   client?: {
     id: number;
     name: string;
@@ -104,7 +105,6 @@ export interface ServiceRequestViewApi {
   /** Some show payloads put assignees here instead of nested under assessments. */
   user_ids?: (number | string)[];
   assessments: {
-    has_assessment: 0 | 1;
     instructions: string | null;
     start_date: string | null;
     start_time: string | null;

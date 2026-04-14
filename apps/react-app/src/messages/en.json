@@ -513,7 +513,7 @@
   "auth.lawnCareDescription": "We use this information to suggest the right tools and workflows for your team, helping you streamline tasks and improve efficiency.",
   "auth.companySizeDescription": "We use this information to suggest the right tools and workflows for your team, helping you streamline tasks and improve efficiency.",
   "auth.howManyPeople": "How many people work at your company (including you)?",
-  "auth.pleaseChooseOption": "Please choose an option",
+  "auth.pleaseChooseOption": "you have to choose at least one option",
   "auth.companySizeRequired": "Please select how many people work at your company",
   "auth.yearsInBusinessRequired": "Please select how many years you have been in business",
   "auth.companySize.just_me": "Just me",
