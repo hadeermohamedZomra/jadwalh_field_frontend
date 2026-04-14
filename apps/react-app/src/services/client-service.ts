@@ -62,14 +62,14 @@ export interface GetClientsParams {
   search?: string;
   date?: string;
   status?: number[];
-  /** Tag ids (multi-filter); serialized like `status` for GET .../member/clients */
-  tags?: number[];
+  /** Tag ids (multi-filter); query key `tag` for GET .../member/clients */
+  tag?: number[];
 }
 
 function buildClientsListParams(params?: GetClientsParams): GetClientsParams {
   const p: GetClientsParams = { ...params };
   if (!p.status?.length) delete p.status;
-  if (!p.tags?.length) delete p.tags;
+  if (!p.tag?.length) delete p.tag;
   if (!p.search) delete p.search;
   if (!p.date) delete p.date;
   return p;
@@ -470,8 +470,8 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
     params?.status?.length
       ? [...params.status].sort((a, b) => a - b).join(",")
       : "",
-    params?.tags?.length
-      ? [...params.tags].sort((a, b) => a - b).join(",")
+    params?.tag?.length
+      ? [...params.tag].sort((a, b) => a - b).join(",")
       : "",
   ] as const;
   return useInfiniteQuery({

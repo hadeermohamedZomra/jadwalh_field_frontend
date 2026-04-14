@@ -555,6 +555,8 @@ export interface PropertyAddressDetailApi extends PropertyAddressApi {
 export interface TagApi {
   id: number;
   name: string;
+  /** Present on tenant tag list for filters (clients using this tag). */
+  clients_count?: number;
 }
 
 export interface NoteApi {

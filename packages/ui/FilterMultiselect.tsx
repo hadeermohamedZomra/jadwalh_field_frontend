@@ -7,7 +7,10 @@ import { parseMinWidthPx, useFilterDropdownFixedStyle } from './useFilterDropdow
 
 export interface FilterMultiselectOption {
   value: string
+  /** Shown in the dropdown list */
   label: string
+  /** If set, shown in the closed trigger when this option is selected (defaults to `label`) */
+  triggerLabel?: string
 }
 
 export interface FilterMultiselectProps {
@@ -50,7 +53,7 @@ export function FilterMultiselect({
   const selectedSet = new Set(normalizedValue)
   const selectedLabels = options
     .filter((o) => selectedSet.has(String(o.value ?? "")))
-    .map((o) => o.label)
+    .map((o) => o.triggerLabel ?? o.label)
   const displayText =
     selectedLabels.length === 0
       ? placeholder

@@ -10,29 +10,37 @@ import type { TagApi } from "./types";
  * - GET  .../member/tags — optional `search` for typeahead; omit `search` for filter option list
  * - POST .../member/tags — multipart: tag_id (empty when new), tag_name, client_id
  * - DELETE .../member/tags/:clientId/client/:tagId
- * Clients index: GET .../member/clients — `tags` array (same axios array style as `status`)
+ * Clients index: GET .../member/clients — `tag` array (same axios array style as `status`)
  */
 const tagsMemberBase = () =>
   `${getApiBase()}/${getAuthTenant()}/member/tags`;
 
-function isTagRow(x: unknown): x is TagApi {
-  if (typeof x !== "object" || x === null) return false;
+function normalizeTagRow(x: unknown): TagApi | null {
+  if (typeof x !== "object" || x === null) return null;
   const o = x as Record<string, unknown>;
-  return typeof o.id === "number" && typeof o.name === "string";
+  if (typeof o.id !== "number" || typeof o.name !== "string") return null;
+  const cc = o.clients_count ?? o.clientsCount;
+  const clients_count =
+    typeof cc === "number" && Number.isFinite(cc) ? cc : undefined;
+  return clients_count != null
+    ? { id: o.id, name: o.name, clients_count }
+    : { id: o.id, name: o.name };
 }
 
 function normalizeTagsListPayload(payload: unknown): TagApi[] {
   if (payload == null) return [];
+  const rows = (arr: unknown[]): TagApi[] =>
+    arr.map(normalizeTagRow).filter((t): t is TagApi => t != null);
   if (Array.isArray(payload)) {
-    return payload.filter(isTagRow);
+    return rows(payload);
   }
   const root = payload as Record<string, unknown>;
   const data = root.data;
   if (Array.isArray(data)) {
-    return data.filter(isTagRow);
+    return rows(data);
   }
   if (data && typeof data === "object" && Array.isArray((data as { data?: unknown }).data)) {
-    return ((data as { data: unknown[] }).data).filter(isTagRow);
+    return rows((data as { data: unknown[] }).data);
   }
   return [];
 }

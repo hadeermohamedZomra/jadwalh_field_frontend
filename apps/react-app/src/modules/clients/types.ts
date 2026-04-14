@@ -104,8 +104,8 @@ export interface ClientsFilters {
   date?: string;
   /** Status filter: array of client_status_enum ids (empty = all) */
   status?: string[];
-  /** Tag filter: array of tag ids as strings (empty = all) */
-  tags?: string[];
+  /** Tag filter: single tag id (empty = all) */
+  tag?: string;
   search?: string;
 }
 

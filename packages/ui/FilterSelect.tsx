@@ -3,11 +3,17 @@ import { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
 import type { MouseEvent as ReactMouseEvent } from 'react'
 import { FiChevronDown, FiX } from 'react-icons/fi'
 import { useIntl } from 'react-intl'
-import { useFilterDropdownFixedStyle } from './useFilterDropdownPosition'
+import {
+  parseMinWidthPx,
+  useFilterDropdownFixedStyle,
+} from './useFilterDropdownPosition'
 
 export interface FilterSelectOption {
   value: string
+  /** Shown in the dropdown list */
   label: string
+  /** If set, shown in the closed trigger when this option is selected (defaults to `label`) */
+  triggerLabel?: string
   /** When true, the row is visible but not selectable (e.g. placeholder label). */
   disabled?: boolean
 }
@@ -18,6 +24,8 @@ export interface FilterSelectProps {
   onChange: (value: string) => void
   placeholder?: string
   className?: string
+  /** Min width of the dropdown list (e.g. "200px"). Lets the trigger be narrower than the list. */
+  dropdownMinWidth?: string
 }
 
 /**
@@ -30,15 +38,18 @@ export function FilterSelect({
   onChange,
   placeholder = 'Select',
   className = '',
+  dropdownMinWidth,
 }: FilterSelectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const intl = useIntl()
-  const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, 0)
+  const minMenuPx = parseMinWidthPx(dropdownMinWidth)
+  const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, minMenuPx)
 
   const selected = options.find((o) => o.value === value)
-  const displayText = selected?.label ?? placeholder
+  const displayText =
+    selected != null ? (selected.triggerLabel ?? selected.label) : placeholder
   const hasValue = value !== ''
   const isPlaceholderDisplay = !selected
 
