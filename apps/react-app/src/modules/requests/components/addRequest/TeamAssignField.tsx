@@ -42,17 +42,35 @@ export function TeamAssignField({
   const [searchText, setSearchText] = useState("");
 
   useEffect(() => {
+    if (!teamDropdownOpen) return;
+
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
       if (containerRef.current && !containerRef.current.contains(target)) {
         setTeamDropdownOpen(false);
       }
     }
-    if (teamDropdownOpen) {
-      document.addEventListener("mousedown", handleClickOutside, true);
-      return () =>
-        document.removeEventListener("mousedown", handleClickOutside, true);
+
+    /** Close when focus moves outside (e.g. Tab to another section); mousedown alone misses keyboard. */
+    function handleFocusOut(event: FocusEvent) {
+      const root = containerRef.current;
+      if (!root) return;
+      const next = event.relatedTarget as Node | null;
+      if (next != null && root.contains(next)) return;
+      window.setTimeout(() => {
+        if (!root.contains(document.activeElement)) {
+          setTeamDropdownOpen(false);
+        }
+      }, 0);
     }
+
+    const root = containerRef.current;
+    root?.addEventListener("focusout", handleFocusOut);
+    document.addEventListener("mousedown", handleClickOutside, true);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside, true);
+      root?.removeEventListener("focusout", handleFocusOut);
+    };
   }, [teamDropdownOpen, setTeamDropdownOpen]);
 
   const selectedMembers = assignedTeamMemberIds
