@@ -169,7 +169,7 @@ export function JobDetailPage() {
                 trigger={
                   <button
                     type="button"
-                    className="flex items-center gap-1.5 px-3 h-[34px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
+                    className="flex items-center gap-1.5 px-3 h-[38px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
                   >
                     <HiOutlineEllipsisVertical className="w-4 h-4" />
                     {intl.formatMessage({ id: "settings.more" })}

@@ -1,0 +1,32 @@
+import type { ReactNode } from "react";
+import { FiPlus } from "react-icons/fi";
+import { SyncfusionButton } from "./SyncfusionButton";
+
+export interface ListPagePrimaryActionButtonProps {
+  label: ReactNode;
+  onClick?: (e: unknown) => void;
+  disabled?: boolean;
+  className?: string;
+}
+
+export function ListPagePrimaryActionButton({
+  label,
+  onClick,
+  disabled = false,
+  className = "",
+}: ListPagePrimaryActionButtonProps) {
+  return (
+    <SyncfusionButton
+      variant="primary"
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
+      style={{ boxShadow: "none" }}
+    >
+      <span className="flex items-center justify-center gap-2 whitespace-nowrap">
+        <FiPlus className="h-[18px] w-[18px] shrink-0 text-current" />
+        <span>{label}</span>
+      </span>
+    </SyncfusionButton>
+  );
+}

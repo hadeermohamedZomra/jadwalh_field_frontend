@@ -1,5 +1,6 @@
 import { useIntl } from 'react-intl'
-import { AddActionPlusIcon, SyncfusionButton } from '@jadwalh-field/ui'
+import { SyncfusionButton } from '@jadwalh-field/ui'
+import { FiPlus } from 'react-icons/fi'
 import type { PropertyAddress } from '../../../types'
 import { PropertyAddressPreviewCard } from '../../previews/PropertyAddressPreviewCard'
 import { ClientFormSectionHeader } from './ClientFormSectionHeader'
@@ -55,13 +56,10 @@ export function PropertyAddressesSection({
             variant="outline"
             onClick={onAdd}
             className="w-[169px]"
-            style={{ height: "34px", minHeight: "34px" }}
           >
-            <span className="flex w-full items-center justify-center gap-[8px]">
-              <AddActionPlusIcon className="text-current" />
-              <span className="mt-[2px] leading-none">
-                {formatMessage({ id: 'addClient.addAddress' })}
-              </span>
+            <span className="flex w-full items-center justify-center gap-2 whitespace-nowrap">
+              <FiPlus className="h-[18px] w-[18px] shrink-0 text-current" />
+              <span>{formatMessage({ id: 'addClient.addAddress' })}</span>
             </span>
           </SyncfusionButton>
         )}

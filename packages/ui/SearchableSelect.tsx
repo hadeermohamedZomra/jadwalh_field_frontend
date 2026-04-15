@@ -342,7 +342,7 @@ export function SearchableSelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={searchPlaceholder}
-              className="h-8 w-full rounded-[4px] border border-[#D1D5DB] bg-white ps-9 pe-3 text-sm text-[#374151] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none placeholder:text-[#9ca3af] focus:border-[#060606] focus:bg-white focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
+              className="h-8 w-full rounded-lg border border-[#D1D5DB] bg-white ps-9 pe-3 text-sm text-[#374151] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none placeholder:text-[#9ca3af] focus:border-[#060606] focus:bg-white focus:shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]"
               autoFocus={!isTouchDevice()}
               aria-label={searchPlaceholder}
             />
@@ -470,7 +470,7 @@ export function SearchableSelect({
           aria-disabled={disabled}
           aria-label={typeof label === "string" ? label : placeholder}
           disabled={disabled}
-          className={`request-select-trigger box-border flex h-[38px] min-h-[38px] w-full items-center justify-between gap-2 rounded border bg-[#f9fafb] px-3 text-left text-sm leading-5 text-[#374151] outline-none ${disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb]"} ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
+          className={`request-select-trigger box-border flex h-[38px] min-h-[38px] w-full items-center justify-between gap-2 rounded-lg border bg-[#f9fafb] px-3 text-left text-sm leading-5 text-[#374151] outline-none ${disabled ? "cursor-not-allowed opacity-60" : "hover:border-[#9ca3af] focus:border-[#060606] focus:bg-[#f9fafb]"} ${error ? "border-[#f87171]" : "border-[#d1d5db]"}`}
         >
           <span className={selectedText ? "" : "text-[#9ca3af]"}>
             {selectedText || placeholder}

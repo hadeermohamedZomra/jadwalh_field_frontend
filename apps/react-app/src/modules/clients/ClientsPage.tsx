@@ -1,7 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import { FiMoreVertical, FiPlus } from "react-icons/fi";
-import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import { FiMoreVertical } from "react-icons/fi";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ClientsFilterToolbar } from "./components/cardList/ClientsFilterToolbar";
@@ -17,6 +16,7 @@ import { useTagsFilterOptionsQuery } from "@/services/tag-service";
 import { getEnumsData } from "@/store/enums.slice";
 import {
   ListingItemCard,
+  ListPagePrimaryActionButton,
   DropdownMenu,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
@@ -326,29 +326,10 @@ export function ClientsPage() {
           {intl.formatMessage({ id: "clients.title" })}
         </h1>
         {hasStore && (
-          <ButtonComponent
+          <ListPagePrimaryActionButton
             onClick={handleNewClient}
-            cssClass="e-primary"
-            style={{
-              backgroundColor: "#060606",
-              color: "white",
-              borderRadius: "8px",
-              padding: "0px 16px",
-              fontSize: "14px",
-              fontWeight: "500",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              outline: "none",
-              height: "34px",
-              minHeight: "34px",
-              border: "1px solid #4F46E5",
-              boxShadow: "none",
-            }}
-          >
-            <FiPlus size={20} className="block shrink-0 text-current" />
-            {intl.formatMessage({ id: "clients.newClient" })}
-          </ButtonComponent>
+            label={intl.formatMessage({ id: "clients.newClient" })}
+          />
         )}
       </div>
 

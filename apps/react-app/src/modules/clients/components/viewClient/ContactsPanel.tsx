@@ -43,7 +43,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
           trigger={
             <button
               type="button"
-              className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer shrink-0"
+              className="p-1 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer shrink-0"
               aria-label="More options"
             >
               <HiOutlineEllipsisHorizontal className="w-5 h-5" />

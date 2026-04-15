@@ -553,7 +553,7 @@ export function FileUpload({
           >
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
               <label
-                className={`relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] transition-colors cursor-pointer ${maxFiles && inFlight.length + value.length >= maxFiles ? "opacity-50 cursor-not-allowed" : ""}`}
+                className={`relative inline-flex min-h-[30px] items-center justify-center whitespace-nowrap px-3 py-1.5 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F9FAFB] transition-colors cursor-pointer ${maxFiles && inFlight.length + value.length >= maxFiles ? "opacity-50 cursor-not-allowed" : ""}`}
               >
                 {browseLabel ?? intl.formatMessage({ id: "fileUpload.browse" })}
                 <input

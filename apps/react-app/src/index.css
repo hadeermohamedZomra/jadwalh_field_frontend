@@ -227,7 +227,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
-    @apply min-h-[34px] h-[34px] px-[14px] py-[5px] text-sm shadow-sm;
+    @apply min-h-[38px] h-[38px] px-[14px] py-[5px] text-sm shadow-sm;
     font-family: var(--font-inter) !important;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
@@ -254,11 +254,6 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 16px !important;
-  }
-
-  /* Client form save / update: indigo border (inline styles lose to .e-primary !important) */
-  .syncfusion-btn-wrapper.client-form-header-primary-accent .e-btn.e-primary {
-    border: 1px solid #4f46e5 !important;
   }
 
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
@@ -358,7 +353,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     background: #ffffff !important;
     color: #374151 !important;
     border-radius: 8px !important;
-    height: 30px !important;
+    height: 38px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 8px !important;
@@ -373,8 +368,8 @@ html[data-keyboard-open] .route-bounded-scroll-root {
 
   /* Modal footer: base for all buttons (match .syncfusion-btn-wrapper .e-btn) */
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn {
-    min-height: 30px !important;
-    height: 30px !important;
+    min-height: 38px !important;
+    height: 38px !important;
     outline: none !important;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   }
@@ -398,7 +393,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     background: #ffffff !important;
     color: #374151 !important;
     border-radius: 8px !important;
-    height: 34px !important;
+    height: 38px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
     padding: 0 14px !important;
@@ -453,7 +448,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     min-height: var(--input-height) !important;
     height: var(--input-height) !important;
     border: 1px solid #d1d5db !important;
-    border-radius: 4px;
+    border-radius: 8px;
     background: #f9fafb !important;
     box-sizing: border-box;
   }
@@ -617,7 +612,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     margin: 0 !important;
     align-self: stretch !important;
     border: none !important;
-    border-radius: 4px;
+    border-radius: 8px;
     background: #f9fafb !important;
     font-family: var(--font-sans) !important;
     font-size: 14px !important;
@@ -706,7 +701,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     min-width: 20px !important;
     height: 20px !important;
     min-height: 20px !important;
-    border-radius: 4px !important;
+    border-radius: 8px !important;
     line-height: 18px !important;
   }
 
@@ -954,7 +949,7 @@ html[data-keyboard-open] .route-bounded-scroll-root {
     min-width: 0 !important;
     min-height: 44px !important;
     height: 44px !important;
-    border-radius: 4px !important;
+    border-radius: 8px !important;
     border: 1px solid #d1d5db !important;
     background: #f9fafb !important;
     font-size: 16px !important;

@@ -281,7 +281,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             <button
               onClick={onClose}
               aria-label="Close menu"
-              className="bg-transparent border-none text-[#111827] cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-400 hover:bg-gray-200 focus:outline-none focus-visible:outline-none [&_svg]:w-6 [&_svg]:h-6"
+              className="bg-transparent border-none text-[#111827] cursor-pointer p-2 rounded-lg flex items-center justify-center transition-colors duration-400 hover:bg-gray-200 focus:outline-none focus-visible:outline-none [&_svg]:w-6 [&_svg]:h-6"
             >
               <HiOutlineXMark />
             </button>

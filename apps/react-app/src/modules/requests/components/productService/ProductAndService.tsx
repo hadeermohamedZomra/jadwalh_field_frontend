@@ -75,7 +75,7 @@ export function ProductAndService() {
                     </p>
                     <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-md bg-black px-3 py-1.5 text-xs font-medium text-white"
+                        className="inline-flex items-center gap-2 rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white"
                         onClick={() => setIsOpen(true)}
                     >
                         <AddActionPlusIcon className="text-current" />
@@ -116,7 +116,7 @@ export function ProductAndService() {
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
+                            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
                             onClick={() => setIsOpen(true)}
                         >
                             <AddActionPlusIcon className="text-current" />
@@ -124,14 +124,14 @@ export function ProductAndService() {
                         </button>
                         <button
                             type="button"
-                            className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
+                            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
                         >
                             <AddActionPlusIcon className="text-current" />
                             Add optional line item
                         </button>
                         <button
                             type="button"
-                            className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
+                            className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700"
                         >
                             <AddActionPlusIcon className="text-current" />
                             Add text
@@ -189,7 +189,7 @@ export function ProductAndService() {
                     <div className="flex flex-col gap-1">
                         <label className="text-xs font-medium text-gray-600">Name</label>
                         <input
-                            className="h-9 rounded-md border border-gray-200 px-3 text-sm outline-none"
+                            className="h-9 rounded-lg border border-gray-200 px-3 text-sm outline-none"
                             placeholder=""
                         />
                     </div>
@@ -197,7 +197,7 @@ export function ProductAndService() {
                         <label className="text-xs font-medium text-gray-600">Details</label>
                         <textarea
                             rows={3}
-                            className="rounded-md border border-gray-200 px-3 py-2 text-sm outline-none"
+                            className="rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none"
                         />
                     </div>
 
@@ -206,15 +206,15 @@ export function ProductAndService() {
                         <div className="mt-2 grid grid-cols-3 gap-2">
                             <div className="flex flex-col gap-1">
                                 <label className="text-[11px] text-gray-500">Qty</label>
-                                <input className="h-9 rounded-md border border-gray-200 px-2 text-sm outline-none" />
+                                <input className="h-9 rounded-lg border border-gray-200 px-2 text-sm outline-none" />
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="text-[11px] text-gray-500">Unit price</label>
-                                <input className="h-9 rounded-md border border-gray-200 px-2 text-sm outline-none" />
+                                <input className="h-9 rounded-lg border border-gray-200 px-2 text-sm outline-none" />
                             </div>
                             <div className="flex flex-col gap-1">
                                 <label className="text-[11px] text-gray-500">Total</label>
-                                <input className="h-9 rounded-md border border-gray-200 px-2 text-sm outline-none" />
+                                <input className="h-9 rounded-lg border border-gray-200 px-2 text-sm outline-none" />
                             </div>
                         </div>
                     </div>

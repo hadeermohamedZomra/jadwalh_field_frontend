@@ -338,7 +338,7 @@ export function NoteModal({
                 }}
                 render={({ field }) => (
                   <div
-                    className={`overflow-hidden rounded-md border transition-colors ${
+                    className={`overflow-hidden rounded-lg border transition-colors ${
                       errors.content
                         ? "border-red-400 focus-within:border-red-500"
                         : "border-[#D1D5DB] focus-within:border-[#6B7280]"
@@ -435,7 +435,7 @@ export function NoteModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
+                className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
               >
                 {cancelLabel}
               </button>

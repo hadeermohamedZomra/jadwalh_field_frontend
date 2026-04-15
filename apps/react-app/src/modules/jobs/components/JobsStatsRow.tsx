@@ -87,7 +87,7 @@ function JobsMetricCard({
         {showInfo && (
           <button
             type="button"
-            className="shrink-0 cursor-help rounded-md border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600"
+            className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600"
             title={infoTooltip}
             aria-label={infoTooltip}
           >
