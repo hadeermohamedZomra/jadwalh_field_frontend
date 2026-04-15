@@ -81,24 +81,15 @@ export function ClientsFilterToolbar({
         />
         <FilterSelect
           key={`tag-${tagValue ?? ""}`}
-          options={
-            tagOptions.length > 0
-              ? tagOptions
-              : [
-                  {
-                    value: "__no_tags__",
-                    label: intl.formatMessage({
-                      id: "clients.noTags",
-                    }),
-                    disabled: true,
-                  },
-                ]
-          }
+          options={tagOptions}
           value={tagValue ?? ""}
           onChange={(value) => onTagChange?.(value)}
           placeholder={intl.formatMessage({ id: "clients.tags" })}
-          className="w-[120px]"
-          dropdownMinWidth="158px"
+          className="w-[132px]"
+          dropdownMinWidth="170px"
+          searchable
+          searchInputPlaceholder={intl.formatMessage({ id: "clients.search" })}
+          emptyListMessage={intl.formatMessage({ id: "clients.noTags" })}
         />
         <FilterSearchInput
           value={searchValue}
