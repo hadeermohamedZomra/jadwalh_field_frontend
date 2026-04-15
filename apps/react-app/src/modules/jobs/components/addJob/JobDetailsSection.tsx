@@ -26,15 +26,17 @@ export interface JobDetailsSectionProps {
   clientSettingsMenuOpen: boolean;
   setClientSettingsMenuOpen: (v: boolean) => void;
   forceShowClientPropertySelects: boolean;
-  keepClientPropertySelectionsVisible: boolean;
-  onReopenClientPropertySelectorsWithValues: () => void;
-  onFinishClientPropertySelectionEditing: () => void;
+  setForceShowClientPropertySelects: (v: boolean) => void;
+  setValue: (name: keyof AddJobFormData, value: string) => void;
+  clearErrors: (name: keyof AddJobFormData) => void;
   onOpenAddClientModal: () => void;
   onOpenAddPropertyModal: () => void;
   onViewClientInNewTab: (clientId: string) => void;
   selectedClientIdNum: number | null;
   propertySelectResetKey: number;
   salespersonOptions: { value: string; text: string }[];
+  /** Property line on the client card: pulse until the address exists in `propertyOptions` for this client. */
+  showClientPropertyLineSkeleton?: boolean;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -57,15 +59,16 @@ export function JobDetailsSection({
   clientSettingsMenuOpen,
   setClientSettingsMenuOpen,
   forceShowClientPropertySelects,
-  keepClientPropertySelectionsVisible,
-  onReopenClientPropertySelectorsWithValues,
-  onFinishClientPropertySelectionEditing,
+  setForceShowClientPropertySelects,
+  setValue,
+  clearErrors,
   onOpenAddClientModal,
   onOpenAddPropertyModal,
   onViewClientInNewTab,
   selectedClientIdNum,
   propertySelectResetKey,
   salespersonOptions,
+  showClientPropertyLineSkeleton = false,
 }: JobDetailsSectionProps) {
   const { formatMessage } = useIntl();
 
@@ -138,15 +141,19 @@ export function JobDetailsSection({
                 <ClientPropertyCard
                   clientDisplayText={clientDisplayText}
                   propertyDisplayText={propertyDisplayText}
+                  propertyLineSkeleton={showClientPropertyLineSkeleton}
                   menuOpen={clientSettingsMenuOpen}
                   onMenuToggle={() => setClientSettingsMenuOpen(!clientSettingsMenuOpen)}
                   onMenuClose={() => setClientSettingsMenuOpen(false)}
                   onViewProfile={() => {
                     if (clientId) onViewClientInNewTab(clientId);
                   }}
-                  onChangeClient={onReopenClientPropertySelectorsWithValues}
-                  onChangeProperty={() => {}}
-                  menuVariant="minimal"
+                  onEdit={() => {
+                    setValue("address_id", "");
+                    clearErrors("address_id");
+                    setSelectedPropertyText(null);
+                    setForceShowClientPropertySelects(true);
+                  }}
                 />
                 <ErrorMessage
                   errors={errors}
@@ -229,9 +236,6 @@ export function JobDetailsSection({
                           setSelectedPropertyText(
                             propertyOptions.find((o) => o.value === value)?.text ?? null,
                           );
-                          if (keepClientPropertySelectionsVisible) {
-                            onFinishClientPropertySelectionEditing();
-                          }
                         }}
                         options={propertyOptions}
                         searchPlaceholder={formatMessage({
@@ -259,18 +263,6 @@ export function JobDetailsSection({
                     )}
                   />
                 </div>
-                {keepClientPropertySelectionsVisible &&
-                  Boolean(clientId && addressId) && (
-                    <div className="w-full pt-1">
-                      <button
-                        type="button"
-                        onClick={onFinishClientPropertySelectionEditing}
-                        className="text-sm font-medium text-[#2563EB] hover:underline"
-                      >
-                        {formatMessage({ id: "jobs.form.doneClientProperty" })}
-                      </button>
-                    </div>
-                  )}
               </>
             )}
           </div>
