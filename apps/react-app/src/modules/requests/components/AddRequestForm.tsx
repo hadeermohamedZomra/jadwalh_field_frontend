@@ -343,10 +343,8 @@ export function AddRequestForm() {
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
   const { data: clientsResponse } = useGetAllClients();
-  const { data: propertyPages } = useGetAllPropertyAddresses(
-    selectedClientIdNum,
-    undefined,
-  );
+  const { data: propertyPages, isPending: isPropertyAddressesPending } =
+    useGetAllPropertyAddresses(selectedClientIdNum, undefined);
   const addPropertyMutation = useAddPropertyAddress();
 
   const clientOptions = (clientsResponse?.clients ?? []).map((c) => ({
@@ -359,6 +357,25 @@ export function AddRequestForm() {
   const propertyOptions = (propertyPages?.addresses ?? []).map(
     propertyAddressToSelectOption,
   );
+
+  const propertyIdInList = useMemo(
+    () =>
+      Boolean(
+        propertyId &&
+          propertyOptions.some((o) => o.value === propertyId),
+      ),
+    [propertyId, propertyOptions],
+  );
+
+  const showClientPropertyLineSkeleton =
+    Boolean(
+      clientId &&
+        propertyId &&
+        !forceShowClientPropertySelects &&
+        selectedClientIdNum != null,
+    ) &&
+    !propertyIdInList &&
+    isPropertyAddressesPending;
 
   useEffect(() => {
     if (!clientId) {
@@ -1591,6 +1608,7 @@ export function AddRequestForm() {
             selectedClientIdNum={selectedClientIdNum ?? null}
             registeredAt={registeredAt}
             propertySelectResetKey={propertySelectResetKey}
+            showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
           />
 
           <OverviewSection
