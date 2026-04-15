@@ -814,10 +814,10 @@ export function AddJobForm() {
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
     const attachments: ProductAttachment[] = payload.attachments ?? [];
-    const removeProductImage = payload.remove_image
-      ? true
-      : payload.imageFile
-        ? false
+    const removeProductImage = payload.imageFile
+      ? false
+      : payload.remove_image
+        ? true
         : (editingServiceItem?.removeProductImage ?? false);
     const clearedId = editingServiceItem?.id;
     if (clearedId) {

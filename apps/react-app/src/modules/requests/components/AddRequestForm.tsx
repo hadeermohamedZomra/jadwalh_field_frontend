@@ -166,6 +166,72 @@ function distributeUploadProgress(
   return map;
 }
 
+function pickAttachmentSize(value: unknown): string | number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "string") return value.trim() !== "" ? value : undefined;
+  return undefined;
+}
+
+function productImageAttachmentFromSource(
+  urlRaw: unknown,
+  nameRaw?: unknown,
+  sizeRaw?: unknown,
+): ProductAttachment | null {
+  if (typeof urlRaw !== "string" || !urlRaw.trim()) return null;
+  const url = urlRaw.trim();
+  const explicitName =
+    typeof nameRaw === "string" && nameRaw.trim() ? nameRaw.trim() : undefined;
+  const size = pickAttachmentSize(sizeRaw);
+  return {
+    url,
+    name: explicitName ?? url.split("/").filter(Boolean).pop() ?? "image",
+    ...(size !== undefined ? { size } : {}),
+  };
+}
+
+function mapRequestProductLineImageAttachments(
+  raw: Record<string, unknown>,
+  lineId: string,
+): ProductAttachment[] {
+  const fromImageUrl = productImageAttachmentFromSource(
+    raw.image_url,
+    raw.image_name,
+    raw.image_size,
+  );
+  if (fromImageUrl) return [{ ...fromImageUrl, id: `${lineId}-image` }];
+
+  const imageFile =
+    raw.image_file && typeof raw.image_file === "object" && !Array.isArray(raw.image_file)
+      ? (raw.image_file as Record<string, unknown>)
+      : null;
+  if (imageFile) {
+    const fromImageFile = productImageAttachmentFromSource(
+      imageFile.url ?? imageFile.image_url,
+      imageFile.name ?? imageFile.image_name,
+      imageFile.size ?? imageFile.image_size,
+    );
+    if (fromImageFile) return [{ ...fromImageFile, id: `${lineId}-image` }];
+  }
+
+  const fromImageString = productImageAttachmentFromSource(raw.image);
+  if (fromImageString) return [{ ...fromImageString, id: `${lineId}-image` }];
+
+  const imageObj =
+    raw.image && typeof raw.image === "object" && !Array.isArray(raw.image)
+      ? (raw.image as Record<string, unknown>)
+      : null;
+  if (imageObj) {
+    const fromImageObject = productImageAttachmentFromSource(
+      imageObj.url ?? imageObj.image_url,
+      imageObj.name ?? imageObj.image_name,
+      imageObj.size ?? imageObj.image_size,
+    );
+    if (fromImageObject) return [{ ...fromImageObject, id: `${lineId}-image` }];
+  }
+
+  return [];
+}
+
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
 function resolveAddRequestApiFieldPath(
   apiKey: string,
@@ -501,43 +567,17 @@ export function AddRequestForm() {
         };
       }),
     );
-    const products = (d.products ?? []) as Array<{
-      product_id?: number;
-      quantity?: number;
-      unit_price?: number;
-      unit_cost?: number;
-      markup?: number;
-      mark_up?: number;
-      description?: string;
-      attachments?: string[] | ProductAttachment[];
-    }>;
+    const products = (d.products ?? []) as Array<Record<string, unknown>>;
     setServiceItems(
       products.map((p, i) => {
         const lineId = `line-${requestId}-${i}`;
-        const rawAttachments = p.attachments ?? [];
-        const attachments: ProductAttachment[] = rawAttachments.map((a, j) => {
-          if (typeof a === "string") {
-            return {
-              id: `${lineId}-att-${j}`,
-              url: a,
-              name: a.split("/").pop() ?? "file",
-            };
-          }
-          const o = a as ProductAttachment & { id?: string | number };
-          return {
-            ...o,
-            id:
-              o.id != null && String(o.id).length > 0
-                ? String(o.id)
-                : `${lineId}-att-${j}`,
-          };
-        });
+        const attachments = mapRequestProductLineImageAttachments(p, lineId);
         const pid = p.product_id != null ? Number(p.product_id) : undefined;
         return {
           id: lineId,
           productId: Number.isFinite(pid) ? pid : undefined,
-          title: "",
-          description: p.description ?? "",
+          title: typeof p.title === "string" ? p.title : "",
+          description: typeof p.description === "string" ? p.description : "",
           qty: Number(p.quantity) || 0,
           unitPrice: Number(p.unit_price) || 0,
           unitCost: Number(p.unit_cost) || 0,
@@ -1005,13 +1045,13 @@ export function AddRequestForm() {
         `products[${i}][description]`,
         item.description?.trim() ?? "",
       );
-      if (item.removeProductImage) {
-        formData.append(`products[${i}][remove_image]`, "1");
-      }
       const imageAttachment = (item.attachments ?? []).find(
         (a): a is ProductAttachment & { file: File } =>
           typeof a !== "string" && a.file != null,
       );
+      if (item.removeProductImage && !imageAttachment?.file) {
+        formData.append(`products[${i}][remove_image]`, "1");
+      }
       if (imageAttachment?.file) {
         formData.append(
           `products[${i}][image]`,
@@ -1457,10 +1497,10 @@ export function AddRequestForm() {
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
     const attachments: ProductAttachment[] = payload.attachments ?? [];
-    const removeProductImage = payload.remove_image
-      ? true
-      : payload.imageFile
-        ? false
+    const removeProductImage = payload.imageFile
+      ? false
+      : payload.remove_image
+        ? true
         : (editingServiceItem?.removeProductImage ?? false);
     const clearedId = editingServiceItem?.id;
     if (clearedId) {

@@ -215,13 +215,12 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
     formData.append(`${p}[total]`, String(qty * unitPrice));
     formData.append(`${p}[description]`, item.description?.trim() ?? "");
 
-    if (item.removeProductImage) {
-      formData.append(`${p}[remove_image]`, "1");
-    }
-
     const imageAttachment = (item.attachments ?? []).find(
       (a): a is ProductAttachment & { file: File } => a.file != null,
     );
+    if (item.removeProductImage && !imageAttachment?.file) {
+      formData.append(`${p}[remove_image]`, "1");
+    }
     if (imageAttachment?.file) {
       formData.append(
         `${p}[image]`,
@@ -656,75 +655,62 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return null;
 }
 
-function attachmentFromUrlString(
-  url: string,
-  fallbackName = "image",
-): ProductAttachment {
-  const t = url.trim();
+function pickAttachmentSize(v: unknown): string | number | undefined {
+  if (typeof v === "number") return Number.isFinite(v) ? v : undefined;
+  if (typeof v === "string") return v.trim() !== "" ? v : undefined;
+  return undefined;
+}
+
+function imageAttachmentFromUrl(
+  urlRaw: unknown,
+  nameRaw?: unknown,
+  sizeRaw?: unknown,
+): ProductAttachment | null {
+  if (typeof urlRaw !== "string" || !urlRaw.trim()) return null;
+  const url = urlRaw.trim();
+  const explicitName =
+    typeof nameRaw === "string" && nameRaw.trim() ? nameRaw.trim() : undefined;
+  const size = pickAttachmentSize(sizeRaw);
   return {
-    url: t,
-    name: t.split("/").filter(Boolean).pop() ?? fallbackName,
+    url,
+    name: explicitName ?? url.split("/").filter(Boolean).pop() ?? "image",
+    ...(size !== undefined ? { size } : {}),
   };
 }
 
 function productAttachmentsFromLineApi(
   p: Record<string, unknown>,
 ): ProductAttachment[] {
-  if (typeof p.image === "string" && p.image.trim()) {
-    return [attachmentFromUrlString(p.image)];
-  }
-  if (typeof p.image_url === "string" && p.image_url.trim()) {
-    return [attachmentFromUrlString(p.image_url)];
-  }
+  const fromImageUrl = imageAttachmentFromUrl(
+    p.image_url,
+    p.image_name,
+    p.image_size,
+  );
+  if (fromImageUrl) return [fromImageUrl];
+
   const imageFile = asRecord(p.image_file);
   if (imageFile) {
-    const u = typeof imageFile.url === "string" ? imageFile.url.trim() : "";
-    if (u) {
-      return [
-        {
-          url: u,
-          name:
-            typeof imageFile.name === "string" && imageFile.name.trim()
-              ? imageFile.name
-              : (u.split("/").filter(Boolean).pop() ?? "image"),
-        },
-      ];
-    }
+    const fromImageFile = imageAttachmentFromUrl(
+      imageFile.url ?? imageFile.image_url,
+      imageFile.name ?? imageFile.image_name,
+      imageFile.size ?? imageFile.image_size,
+    );
+    if (fromImageFile) return [fromImageFile];
   }
 
-  const att = p.attachments;
-  if (Array.isArray(att)) {
-    return att.map((a) =>
-      typeof a === "string"
-        ? { url: a, name: a.split("/").filter(Boolean).pop() ?? "file" }
-        : {
-            url:
-              typeof (a as { url?: unknown }).url === "string"
-                ? (a as { url: string }).url
-                : "",
-            name:
-              typeof (a as { name?: unknown }).name === "string"
-                ? (a as { name: string }).name
-                : "file",
-          },
+  const fromImageString = imageAttachmentFromUrl(p.image);
+  if (fromImageString) return [fromImageString];
+
+  const imageObj = asRecord(p.image);
+  if (imageObj) {
+    const fromImageObject = imageAttachmentFromUrl(
+      imageObj.url ?? imageObj.image_url,
+      imageObj.name ?? imageObj.image_name,
+      imageObj.size ?? imageObj.image_size,
     );
+    if (fromImageObject) return [fromImageObject];
   }
-  const img = p.image;
-  if (img && typeof img === "object" && img !== null) {
-    const o = img as { url?: unknown; name?: unknown };
-    const url = typeof o.url === "string" ? o.url.trim() : "";
-    if (url) {
-      return [
-        {
-          url,
-          name:
-            typeof o.name === "string" && o.name.trim()
-              ? o.name
-              : (url.split("/").filter(Boolean).pop() ?? "image"),
-        },
-      ];
-    }
-  }
+
   return [];
 }
 
