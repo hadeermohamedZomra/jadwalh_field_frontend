@@ -6,7 +6,7 @@ import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 
 const VIEWPORT_MARGIN = 8
 const POPUP_GAP = 4
-const MAX_POPUP_HEIGHT = 240
+const DEFAULT_MAX_POPUP_HEIGHT = 240
 const MODAL_POPUP_Z_INDEX = 2147483000
 
 function isScrollableElement(element: HTMLElement) {
@@ -72,6 +72,10 @@ interface SyncfusionSelectProps extends Omit<DropDownListModel, 'value' | 'place
   repositionPopupOnOpen?: boolean
   /** When true, closes the popup if an ancestor/page scroll occurs while it is open. */
   closePopupOnParentScroll?: boolean
+  /** When true, the popup can grow wider than the field to fit long option text. */
+  expandPopupToContentWidth?: boolean
+  /** Maximum popup height used by the viewport-aware positioning helper. */
+  maxPopupHeight?: number
 }
 
 const noRecordsCenteredStyle: CSSProperties = {
@@ -102,6 +106,8 @@ function positionPopupFixed(
   anchor: HTMLElement,
   popupEl: HTMLElement,
   zIndex: number,
+  expandPopupToContentWidth: boolean,
+  maxPopupHeight: number,
 ) {
   const rect = anchor.getBoundingClientRect()
   const rtl = getComputedStyle(anchor).direction === 'rtl'
@@ -117,7 +123,9 @@ function positionPopupFixed(
   const popupWidth = Math.min(
     isPhoneCodePopup
       ? rect.width
-      : Math.max(rect.width, contentWidth + 16, popupEl.offsetWidth || rect.width),
+      : expandPopupToContentWidth
+        ? Math.max(rect.width, contentWidth + 16, popupEl.offsetWidth || rect.width)
+        : rect.width,
     Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2),
   )
   let left = rtl
@@ -132,7 +140,7 @@ function positionPopupFixed(
   )
 
   const desiredHeight = Math.min(
-    MAX_POPUP_HEIGHT,
+    maxPopupHeight,
     Math.max(popupEl.offsetHeight || 0, 120),
   )
   const spaceBelow =
@@ -142,7 +150,7 @@ function positionPopupFixed(
   const maxHeight = Math.max(
     120,
     Math.min(
-      MAX_POPUP_HEIGHT,
+      maxPopupHeight,
       Math.max(openAbove ? spaceAbove : spaceBelow, 120),
     ),
   )
@@ -225,6 +233,8 @@ export function SyncfusionSelect({
   cssClass: cssClassProp,
   repositionPopupOnOpen = false,
   closePopupOnParentScroll = false,
+  expandPopupToContentWidth = true,
+  maxPopupHeight = DEFAULT_MAX_POPUP_HEIGHT,
   zIndex = 100000,
   open: openProp,
   close: closeProp,
@@ -259,7 +269,13 @@ export function SyncfusionSelect({
       const popupZIndex = Math.max(zIndexRef.current, MODAL_POPUP_Z_INDEX)
 
       inst.refreshPopup?.()
-      positionPopupFixed(anchor, popup.element, popupZIndex)
+      positionPopupFixed(
+        anchor,
+        popup.element,
+        popupZIndex,
+        expandPopupToContentWidth,
+        maxPopupHeight,
+      )
       applyPopupScrollContainment(popup.element)
       return true
     }
@@ -346,7 +362,13 @@ export function SyncfusionSelect({
       vv.addEventListener('resize', once, { passive: true })
       vv.addEventListener('scroll', once, { passive: true })
     }
-  }, [cleanupPopupPositioning, closePopupOnParentScroll, repositionPopupOnOpen])
+  }, [
+    cleanupPopupPositioning,
+    closePopupOnParentScroll,
+    expandPopupToContentWidth,
+    maxPopupHeight,
+    repositionPopupOnOpen,
+  ])
 
   const handleOpen = useCallback(
     (args: object) => {

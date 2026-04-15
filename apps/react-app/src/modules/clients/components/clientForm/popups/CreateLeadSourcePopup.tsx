@@ -21,6 +21,15 @@ interface CreateLeadSourceFormData {
   name: string
 }
 
+function getLeadSourceWithLargestId(
+  sources: LeadSourceApi[],
+): LeadSourceApi | null {
+  if (!Array.isArray(sources) || sources.length === 0) return null
+  return sources.reduce((best, current) =>
+    current.id > best.id ? current : best,
+  )
+}
+
 export function CreateLeadSourcePopup({
   isOpen,
   onClose,
@@ -40,8 +49,9 @@ export function CreateLeadSourcePopup({
     formState: { errors },
   } = methods
 
-  const createLeadSourceMutation = useCreateLeadSource((source) => {
-    onCreated(source)
+  const createLeadSourceMutation = useCreateLeadSource((source, latestSources) => {
+    const newestSource = getLeadSourceWithLargestId(latestSources) ?? source
+    onCreated(newestSource)
     reset({ name: '' })
     onClose()
   })

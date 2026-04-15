@@ -89,8 +89,8 @@ export function JobDetailsSection({
           {formatMessage({ id: "jobs.form.jobDetails" })}
         </h2>
       </div>
-      <div className="px-4 md:px-6 py-4 flex flex-col gap-5">
-        <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
+      <div className="p-6 flex flex-col gap-5">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-5 w-full">
           <div className="w-full md:flex-1">
             <Controller
               name="name"
@@ -135,7 +135,7 @@ export function JobDetailsSection({
         </div>
 
         <div className="flex flex-col gap-4 w-full">
-          <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
+          <div className="flex flex-col md:flex-row gap-4 md:gap-5 w-full">
             {showClientPropertyCard ? (
               <div className="flex w-full flex-col gap-2">
                 <ClientPropertyCard
@@ -268,7 +268,7 @@ export function JobDetailsSection({
           </div>
         </div>
 
-        <div className="flex flex-col md:flex-row gap-4 md:gap-4 w-full">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-5 w-full">
           <div className="w-full md:flex-1">
             <Controller
               name="number"

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { FormProvider, useForm } from "react-hook-form";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
@@ -74,7 +73,6 @@ export function AddClientModal({
   const canManageCustomLeadSources =
     hasLeadSourceUpdate || hasLeadSourceDestroy;
 
-  const queryClient = useQueryClient();
   const { data: leadSourcesData } = useGetLeadSources();
   const addClientMutation = useAddClient();
   const validateClientMutation = useValidateClient();
@@ -307,14 +305,6 @@ export function AddClientModal({
         isOpen={isCreateLeadSourceOpen}
         onClose={() => setIsCreateLeadSourceOpen(false)}
         onCreated={(source) => {
-          queryClient.setQueryData<LeadSourceApi[]>(
-            ["client-lead-sources"],
-            (prev) => {
-              const list = Array.isArray(prev) ? prev : [];
-              if (list.some((item) => item.id === source.id)) return list;
-              return [...list, source];
-            },
-          );
           setValue("lead_source_id", String(source.id), { shouldDirty: true });
         }}
       />

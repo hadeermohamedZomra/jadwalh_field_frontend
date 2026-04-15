@@ -71,7 +71,7 @@ export function ProductServiceSection({
         </h2>
       </div>
       {serviceItems.length === 0 ? (
-        <div className="px-4 md:px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px] rounded-b-lg">
+        <div className="p-6 flex min-h-[140px] flex-col items-center justify-center gap-3 rounded-b-lg">
           <HiOutlineTruck className="w-6 h-6 text-[var(--color-text-muted)]" />
           <p className="text-center text-sm text-[#000000] max-w-sm">
             {formatMessage({ id: "addRequest.productServiceHint" })}
@@ -94,7 +94,7 @@ export function ProductServiceSection({
         </div>
       ) : (
         <div className="flex flex-col">
-          <div className="flex flex-col gap-4 px-4 md:px-6 py-4">
+          <div className="flex flex-col gap-4 p-6">
             {serviceItems.map((item) => (
               <ServiceItemCard
                 key={item.id}
@@ -128,7 +128,7 @@ export function ProductServiceSection({
               </span>
             </SyncfusionButton>
           </div>
-          <div className="rounded-b-lg border-t border-[#E5E7EB] bg-[#F9FAFB] px-4 md:px-6 py-4">
+          <div className="rounded-b-lg border-t border-[#E5E7EB] bg-[#F9FAFB] p-6">
             <div className="flex items-center justify-between text-[16px]">
               <span className="font-light text-[#374151]">
                 {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}

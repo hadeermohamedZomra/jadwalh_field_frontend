@@ -40,6 +40,7 @@ const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
 const leadSourcesUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/lead-source`;
+const LEAD_SOURCES_QUERY_KEY = ["client-lead-sources"] as const;
 
 const LEAD_SOURCE_FALLBACK: LeadSourceApi[] = [
   { id: -1, name: "Existing client", is_custom: 0 },
@@ -662,14 +663,17 @@ export function useUnarchiveClient(
 
 export function useGetLeadSources() {
   return useQuery({
-    queryKey: ["client-lead-sources"],
+    queryKey: LEAD_SOURCES_QUERY_KEY,
     queryFn: () => clientService.getLeadSources(),
     enabled: !!getAuthTenant(),
   });
 }
 
 export function useCreateLeadSource(
-  onSuccess?: (source: LeadSourceApi) => void,
+  onSuccess?: (
+    source: LeadSourceApi,
+    latestSources: LeadSourceApi[],
+  ) => void | Promise<void>,
   onError?: (error: any) => void,
 ) {
   const queryClient = useQueryClient();
@@ -677,9 +681,13 @@ export function useCreateLeadSource(
   return useMutation({
     mutationFn: (dto: CreateLeadSourceDto) =>
       clientService.createLeadSource(dto),
-    onSuccess: (source) => {
-      queryClient.invalidateQueries({ queryKey: ["client-lead-sources"] });
-      onSuccess?.(source);
+    onSuccess: async (source) => {
+      const latestSources = await queryClient.fetchQuery({
+        queryKey: LEAD_SOURCES_QUERY_KEY,
+        queryFn: () => clientService.getLeadSources(),
+        staleTime: 0,
+      });
+      await onSuccess?.(source, latestSources);
     },
     onError: (error: any) => onError?.(error),
   });

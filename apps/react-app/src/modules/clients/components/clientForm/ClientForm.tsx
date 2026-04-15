@@ -53,7 +53,7 @@ type DeleteTarget =
   | { type: "address"; item: PropertyAddress }
   | null;
 
-/** Stable fallback so `useEffect(..., [leadSourcesResponse])` does not run every render. */
+/** Stable fallback so `useQuery` `data ?? []` does not create a new `[]` each render. */
 const EMPTY_LEAD_SOURCES: LeadSourceApi[] = [];
 
 const DEFAULT_VALUES: ClientFormData = {
@@ -237,8 +237,11 @@ export function ClientForm() {
     isEditMode ? parsedClientId : null,
   );
   const { data: leadSourcesData } = useGetLeadSources();
-  const leadSourcesResponse = leadSourcesData ?? EMPTY_LEAD_SOURCES;
-  const [leadSources, setLeadSources] = useState<LeadSourceApi[]>([]);
+  const leadSources = useMemo(
+    () =>
+      Array.isArray(leadSourcesData) ? leadSourcesData : EMPTY_LEAD_SOURCES,
+    [leadSourcesData],
+  );
   const [isAddContactModalOpen, setIsAddContactModalOpen] = useState(false);
   const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
   const [editingContact, setEditingContact] = useState<ClientContact | null>(
@@ -274,10 +277,6 @@ export function ClientForm() {
   const [addressErrors, setAddressErrors] = useState<
     Map<number, Record<string, string>>
   >(new Map());
-
-  useEffect(() => {
-    setLeadSources(leadSourcesResponse);
-  }, [leadSourcesResponse]);
 
   const methods = useForm<ClientFormData>({
     defaultValues: {
@@ -663,10 +662,6 @@ export function ClientForm() {
         isOpen={isCreateLeadSourceOpen}
         onClose={() => setIsCreateLeadSourceOpen(false)}
         onCreated={(source) => {
-          setLeadSources((prev) => {
-            if (prev.some((item) => item.id === source.id)) return prev;
-            return [...prev, source];
-          });
           setValue("lead_source_id", String(source.id), { shouldDirty: true });
         }}
       />
