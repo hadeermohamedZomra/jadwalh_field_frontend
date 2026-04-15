@@ -403,10 +403,6 @@ export function JobProductAndServiceTab({
     appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
     formData.append("title", data.title);
-    formData.append(
-      "module",
-      moduleType as "client" | "service_request" | "job",
-    );
     formData.append("module_id", jobId);
     appendProductServiceImageFields(formData, data, false);
     createProductServiceMutation.mutate(
@@ -421,10 +417,6 @@ export function JobProductAndServiceTab({
     appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
     formData.append("title", data.title);
-    formData.append(
-      "module",
-      moduleType as "client" | "service_request" | "job",
-    );
     formData.append("module_id", jobId);
     appendProductServiceImageFields(formData, data, true);
     const lineId = editingLineItemId ?? 0;

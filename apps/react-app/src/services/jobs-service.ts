@@ -125,8 +125,6 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
 
   const formData = new FormData();
 
-  formData.append("module", "job");
-
   formData.append("title", data.name.trim());
   formData.append("number", data.number.replace(/\D/g, ""));
   formData.append("client_id", data.client_id);
@@ -963,9 +961,7 @@ async function fetchJobDetailsShowBundle(
 ): Promise<JobDetailsBundle> {
   const { data: body } = await instance.get<
     { data: JobDetailApiResponse } | JobDetailApiResponse
-  >(`${jobsListUrl()}/${jobId}`, {
-    params: { module: "job" },
-  });
+  >(`${jobsListUrl()}/${jobId}`);
   const raw = unwrapJobDetailBody(body);
   return { job: mapJobDetailApiToJob(raw), raw };
 }

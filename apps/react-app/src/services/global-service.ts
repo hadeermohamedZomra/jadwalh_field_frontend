@@ -332,7 +332,7 @@ export const globalService = {
     module: "client" | "service_request" | "job",
     moduleId: string,
   ) => {
-    const url = `${productsAndServicesUrl()}?module=${module}&module_id=${moduleId}`;
+    const url = `${productsAndServicesUrl()}?module_id=${moduleId}`;
     const { data: body } = await instance.get<unknown>(url);
     const rows = extractLineItemsDataArray(body);
     return rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
@@ -345,7 +345,6 @@ export const globalService = {
     perPage: number,
   ) => {
     const params = new URLSearchParams({
-      module,
       module_id: moduleId,
       page: String(page),
       limit: String(perPage),
@@ -360,7 +359,7 @@ export const globalService = {
     module: "client" | "service_request" | "job",
     moduleId: string,
   ) => {
-    const url = `${productsAndServicesUrl()}/${id}?module=${module}&module_id=${moduleId}`;
+    const url = `${productsAndServicesUrl()}/${id}?module_id=${moduleId}`;
     const { data } = await instance.get<unknown>(url);
     const inner = unwrapLineItemShowBody(data);
     return normalizeLineItemShowPayload(inner, module, moduleId);
