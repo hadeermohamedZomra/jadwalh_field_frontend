@@ -20,32 +20,13 @@ function RequestOrJobFooter({
   const addr = addressFooterLabel?.trim();
   const codeStr = code?.trim();
   if (!addr && !codeStr) return null;
-  const metaStyle = {
-    color: "#6B7280",
-    fontSize: 12,
-    lineHeight: "18px",
-  } as const;
-
-  if (addr && codeStr) {
-    return (
-      <div className="mt-auto flex min-w-0 items-start gap-2 pt-3">
-        <FiMapPin
-          className="mb-[2px] shrink-0 text-gray-400"
-          size={12}
-          strokeWidth={2}
-          aria-hidden
-        />
-        <span className="min-w-0 truncate" style={metaStyle}>
-          {addr}·{codeStr}
-        </span>
-      </div>
-    );
-  }
-
   return (
-    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-2 pt-3">
+    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
       {addr ? (
-        <span className="flex min-w-0 items-start gap-2" style={metaStyle}>
+        <span
+          className="flex min-w-0 items-start gap-2"
+          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
+        >
           <FiMapPin
             className="mb-[2px] shrink-0 text-gray-400"
             size={12}
@@ -56,7 +37,10 @@ function RequestOrJobFooter({
         </span>
       ) : null}
       {codeStr ? (
-        <span className="flex min-w-0 items-start gap-2" style={metaStyle}>
+        <span
+          className="flex min-w-0 items-start gap-2"
+          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
+        >
           <MdOutlineNumbers
             className="mb-[2px] shrink-0 text-gray-400"
             size={12}
