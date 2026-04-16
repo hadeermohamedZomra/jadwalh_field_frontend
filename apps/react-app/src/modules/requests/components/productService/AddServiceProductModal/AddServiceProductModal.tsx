@@ -102,6 +102,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           formatMessage={m.formatMessage}
           control={m.control}
           errors={m.errors}
+          showCosts={props.showCosts ?? true}
           unitPriceDetailsRef={m.unitPriceDetailsRef}
           unitPrice={m.unitPrice}
           clearErrors={m.clearErrors}
