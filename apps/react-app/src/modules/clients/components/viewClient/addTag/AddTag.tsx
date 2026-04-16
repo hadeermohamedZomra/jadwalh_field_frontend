@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { useIntl } from "react-intl";
 import { Modal, SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -49,14 +49,22 @@ export function AddTagModal({
 
   const tagTitle = useWatch({ control, name: "tagTitle", defaultValue: "" });
 
+  const closeSuggestionsDropdown = useCallback(() => {
+    setDropdownOpen(false);
+    setMenuRect(null);
+  }, []);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      closeSuggestionsDropdown();
+      return;
+    }
+
     reset({ tagTitle: "" });
     setSelectedTagId(null);
     setDebouncedSearch("");
-    setDropdownOpen(false);
-    setMenuRect(null);
-  }, [isOpen, reset]);
+    closeSuggestionsDropdown();
+  }, [closeSuggestionsDropdown, isOpen, reset]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -75,7 +83,7 @@ export function AddTagModal({
     dropdownOpen && debouncedSearch.length >= 1 && !isSavePending;
   /** Only show the portal while loading or when there are matches — hide when there are zero results. */
   const showSuggestionsDropdown =
-    dropdownIntent && (isFetching || searchResults.length > 0);
+    isOpen && dropdownIntent && (isFetching || searchResults.length > 0);
 
   const updateMenuPosition = useCallback(() => {
     if (!showSuggestionsDropdown || !anchorRef.current) {
@@ -159,10 +167,17 @@ export function AddTagModal({
     }
   });
 
+  const handleRequestClose = useCallback(() => {
+    flushSync(() => {
+      closeSuggestionsDropdown();
+    });
+    onClose();
+  }, [closeSuggestionsDropdown, onClose]);
+
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title={intl.formatMessage({ id: "client.details.addTag.title" })}
       maxWidth="400px"
       className="add-tag-modal"
@@ -170,7 +185,7 @@ export function AddTagModal({
         {
           click: () => {
             if (isSavePending) return;
-            onClose();
+            handleRequestClose();
           },
           buttonModel: {
             content: intl.formatMessage({
