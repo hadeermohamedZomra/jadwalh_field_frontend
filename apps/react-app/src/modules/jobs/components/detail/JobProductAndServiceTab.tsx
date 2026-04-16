@@ -347,10 +347,14 @@ export function JobProductAndServiceTab({
     },
     (err) => setProductModalBackendError(err),
   );
-  const deleteProductServiceMutation = useDeleteProductService(() => {
-    setIsDeleteConfirmationModalOpen(false);
-    setDeletedProductServiceId(null);
-  });
+  const deleteProductServiceMutation = useDeleteProductService(
+    moduleType,
+    jobId,
+    () => {
+      setIsDeleteConfirmationModalOpen(false);
+      setDeletedProductServiceId(null);
+    },
+  );
 
   const handleDelete = (id: number) => {
     deleteProductServiceMutation.mutate(id);
@@ -406,6 +410,7 @@ export function JobProductAndServiceTab({
     appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
     formData.append("title", data.title);
+    formData.append("module", moduleType);
     formData.append("module_id", jobId);
     appendProductServiceImageFields(formData, data, false);
     createProductServiceMutation.mutate(
@@ -420,6 +425,7 @@ export function JobProductAndServiceTab({
     appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
     formData.append("title", data.title);
+    formData.append("module", moduleType);
     formData.append("module_id", jobId);
     appendProductServiceImageFields(formData, data, true);
     const lineId = editingLineItemId ?? 0;

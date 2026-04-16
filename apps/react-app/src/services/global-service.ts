@@ -314,6 +314,19 @@ function getResponseMessage(data: unknown): string | undefined {
 const productsAndServicesUrl = () =>
   `${getAuthApiBase()}/${getAuthTenant()}/member/line-items`;
 
+function buildLineItemsQueryString(
+  module: "client" | "service_request" | "job",
+  moduleId: string,
+  extraParams?: Record<string, string>,
+) {
+  const params = new URLSearchParams({
+    module,
+    module_id: moduleId,
+    ...extraParams,
+  });
+  return params.toString();
+}
+
 export const globalService = {
   async getTimezones(): Promise<Timezone[]> {
     const url = `${getAuthApiBase()}/system/member/timezones`;
@@ -332,7 +345,10 @@ export const globalService = {
     module: "client" | "service_request" | "job",
     moduleId: string,
   ) => {
-    const url = `${productsAndServicesUrl()}?module_id=${moduleId}`;
+    const url = `${productsAndServicesUrl()}?${buildLineItemsQueryString(
+      module,
+      moduleId,
+    )}`;
     const { data: body } = await instance.get<unknown>(url);
     const rows = extractLineItemsDataArray(body);
     return rows.map((row, i) => mapLineItemApiRowToJobProductLineItem(row, i));
@@ -344,12 +360,14 @@ export const globalService = {
     page: number,
     perPage: number,
   ) => {
-    const params = new URLSearchParams({
-      module_id: moduleId,
-      page: String(page),
-      limit: String(perPage),
-    });
-    const url = `${productsAndServicesUrl()}?${params.toString()}`;
+    const url = `${productsAndServicesUrl()}?${buildLineItemsQueryString(
+      module,
+      moduleId,
+      {
+        page: String(page),
+        limit: String(perPage),
+      },
+    )}`;
     const { data: body } = await instance.get<unknown>(url);
     return parseLineItemsPaginatedBody(body);
   },
@@ -359,14 +377,24 @@ export const globalService = {
     module: "client" | "service_request" | "job",
     moduleId: string,
   ) => {
-    const url = `${productsAndServicesUrl()}/${id}?module_id=${moduleId}`;
+    const url = `${productsAndServicesUrl()}/${id}?${buildLineItemsQueryString(
+      module,
+      moduleId,
+    )}`;
     const { data } = await instance.get<unknown>(url);
     const inner = unwrapLineItemShowBody(data);
     return normalizeLineItemShowPayload(inner, module, moduleId);
   },
 
-  async deleteProductService(id: number): Promise<unknown> {
-    const url = `${productsAndServicesUrl()}/${id}`;
+  async deleteProductService(
+    id: number,
+    module: "client" | "service_request" | "job",
+    moduleId: string,
+  ): Promise<unknown> {
+    const url = `${productsAndServicesUrl()}/${id}?${buildLineItemsQueryString(
+      module,
+      moduleId,
+    )}`;
     const { data } = await instance.delete(url);
     return data;
   },
@@ -491,12 +519,15 @@ export function useUpdateProductService(
 }
 
 export function useDeleteProductService(
+  module: "client" | "service_request" | "job",
+  moduleId: string,
   onSuccess?: () => void,
   onError?: (error: unknown) => void,
 ) {
   const queryClient = useQueryClient();
   return useMutation<unknown, Error, number>({
-    mutationFn: (id: number) => globalService.deleteProductService(id),
+    mutationFn: (id: number) =>
+      globalService.deleteProductService(id, module, moduleId),
 
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["productAndService"] });
