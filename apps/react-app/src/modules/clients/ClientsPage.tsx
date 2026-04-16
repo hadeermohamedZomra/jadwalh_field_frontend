@@ -333,7 +333,7 @@ export function ClientsPage() {
         )}
       </div>
 
-      <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative left-[-5%]"></div>
+      <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative"></div>
 
       <>
         <ClientsStatsRow
