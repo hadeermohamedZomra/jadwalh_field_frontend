@@ -26,6 +26,8 @@ export interface AddServiceProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: AddServiceProductSavePayload) => void;
+  /** Controls visibility of the unit cost/markup dropdown; defaults to true. */
+  showCosts?: boolean;
   /** When provided, form is pre-filled (edit mode) */
   initialData?: AddServiceProductInitialData | null;
   /** Server validation for this line item (same pattern as request NoteModal). */

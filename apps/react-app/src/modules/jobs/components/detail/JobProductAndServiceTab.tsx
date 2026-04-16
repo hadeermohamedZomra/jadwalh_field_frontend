@@ -18,6 +18,7 @@ import {
   useDeleteProductService,
   globalService,
 } from "@/services/global-service";
+import { useGetProductsAndServicesSettings } from "@/services/product-service";
 import {
   AddServiceProductModal,
   type AddServiceProductInitialData,
@@ -298,6 +299,8 @@ export function JobProductAndServiceTab({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const showCosts = productsServicesSettings?.show_costs ?? true;
   const [isAddProductServiceModalOpen, setIsAddProductServiceModalOpen] =
     useState(false);
   const [productModalInitial, setProductModalInitial] =
@@ -476,6 +479,7 @@ export function JobProductAndServiceTab({
 
       <AddServiceProductModal
         isOpen={isAddProductServiceModalOpen}
+        showCosts={showCosts}
         initialData={productModalInitial}
         closeModalOnSave={false}
         backendError={productModalBackendError ?? undefined}

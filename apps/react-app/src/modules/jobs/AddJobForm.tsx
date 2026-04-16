@@ -43,7 +43,10 @@ import {
   NotesSection,
   formatCurrency,
 } from "@/modules/requests/components/addRequest";
-import { useGetProductServices } from "@/services/product-service";
+import {
+  useGetProductServices,
+  useGetProductsAndServicesSettings,
+} from "@/services/product-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   extractNoteIndexFieldErrors,
@@ -215,6 +218,8 @@ export function AddJobForm() {
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
+  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const showCosts = productsServicesSettings?.show_costs ?? true;
   const { data: usersResponse } = useGetAllTeamMembers();
 
   const { data: profileData, isSuccess: isProfileReady } = useGetProfileData();
@@ -1107,6 +1112,7 @@ export function AddJobForm() {
 
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
+        showCosts={showCosts}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
