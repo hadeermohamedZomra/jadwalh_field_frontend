@@ -122,6 +122,7 @@ export interface ServiceRequestViewApi {
     /** Alias used by some APIs instead of `reminder_key`. */
     reminder?: number;
     reminder_value: string;
+    is_checked: boolean;
   } | null;
   notes: NoteApi[];
   products: unknown[];
