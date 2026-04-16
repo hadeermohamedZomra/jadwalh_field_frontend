@@ -294,10 +294,12 @@ function AssessmentBlock({
                   if (statusKey === 3) {
                     return;
                   }
-                  if (!assessment.isCompleted && !assessment.isArchived) {
-                    setModalOpen(true);
-                  } else {
-                    handleUpdateRequestStatus(undefined);
+                  if (value) {
+                    if (!assessment.isCompleted && !assessment.isArchived) {
+                      setModalOpen(true);
+                    } else {
+                      handleUpdateRequestStatus(undefined);
+                    }
                   }
                 }}
                 className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
