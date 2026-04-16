@@ -402,14 +402,11 @@ function stripLeadingHash(s: string): string {
   return s.replace(/^#+\s*/, "").trim();
 }
 
-/**
- * Human-readable job number for EN/AR (same `#` glyph). Wraps in LRM so “#555” stays
- * left-to-right inside RTL Arabic copy.
- */
+/** Human-readable job number for EN/AR (same `#` glyph), for use inside full sentences. */
 function formatJobDisplayId(digits: string): string {
   const d = String(digits ?? "").trim();
   if (d === "") return "";
-  return `\u200E#${d}\u200E`;
+  return `#${d}`;
 }
 
 function mapJobExtraFields(

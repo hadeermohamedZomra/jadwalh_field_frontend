@@ -744,7 +744,7 @@
   "client.details.jobs.invalidClient": "Invalid client.",
   "client.details.jobs.noTitle": "Job",
   "client.details.jobs.loadingMore": "Loading more…",
-  "client.details.jobs.cardTitle": "Job {number} {name}",
+  "client.details.jobs.cardTitlePrefix": "Job",
   "client.details.jobs.scheduledFor": "Scheduled for {when}",
   "client.details.jobs.schedulePending": "No visit scheduled yet",
   "property.details.title": "Property details",

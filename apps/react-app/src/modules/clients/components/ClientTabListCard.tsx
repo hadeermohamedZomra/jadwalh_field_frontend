@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 export interface ClientTabListCardProps {
-  title: string;
+  /** Plain string or layout (e.g. grid) for mixed-direction titles. */
+  title: ReactNode;
   /** When set, the title is rendered as a button. */
   onTitleClick?: () => void;
   /** Right side of the header row (e.g. status badge, or price + badge). */

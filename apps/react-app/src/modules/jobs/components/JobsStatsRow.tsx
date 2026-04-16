@@ -22,6 +22,7 @@ export interface JobsStatsRowProps {
   periodLabel: string;
   recentVisitsTooltip?: string;
   className?: string;
+  minHeight?: number;
 }
 
 function mapOverviewItems(
@@ -140,6 +141,7 @@ export function JobsStatsRow({
   periodLabel,
   recentVisitsTooltip,
   className = "",
+  minHeight = 0,
 }: JobsStatsRowProps) {
   const intl = useIntl();
 
@@ -154,6 +156,7 @@ export function JobsStatsRow({
         items={mapOverviewItems(overviewItems, intl.formatMessage)}
         ariaLabel={intl.formatMessage({ id: "jobs.statsSummary" })}
         className="min-w-0"
+        minHeight={minHeight}
       />
       <JobsMetricCard
         title={intl.formatMessage({ id: "jobs.recentVisits" })}

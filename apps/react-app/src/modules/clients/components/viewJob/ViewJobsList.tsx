@@ -31,6 +31,7 @@ function formatJobPrice(job: Job, intl: IntlShape): string {
   return "";
 }
 
+
 export function ViewJobsList() {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -154,12 +155,24 @@ export function ViewJobsList() {
               const name =
                 job.title?.trim() ||
                 formatMessage({ id: "client.details.jobs.noTitle" });
-              const titleLine = formatMessage(
-                { id: "client.details.jobs.cardTitle" },
-                {
-                  number: intl.locale !== "ar" ? `${job.jobId}` : name,
-                  name: intl.locale === "ar" ? `${job.jobId}` : name,
-                },
+              const locale = intl.locale.toLowerCase();
+              const titleDir = locale.startsWith("ar") ? "rtl" : "ltr";
+              const titleLine = (
+                <span
+                  dir={titleDir}
+                  className="block min-w-0 truncate text-start"
+                >
+                  {formatMessage({
+                    id: "client.details.jobs.cardTitlePrefix",
+                  })}{" "}
+                  <span
+                    dir="ltr"
+                    className="inline tabular-nums whitespace-nowrap"
+                  >
+                    {job.jobId}
+                  </span>{" "}
+                  <bdi>{name}</bdi>
+                </span>
               );
               return (
                 <li key={job.id}>

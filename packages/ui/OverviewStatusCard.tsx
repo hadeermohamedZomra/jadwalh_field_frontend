@@ -40,6 +40,7 @@ export interface OverviewStatusCardProps {
   /** Stretch to container width (e.g. equal columns in a dashboard row). */
   fullWidth?: boolean
   className?: string
+  minHeight?: number
 }
 
 /**
@@ -52,11 +53,12 @@ export function OverviewStatusCard({
   ariaLabel,
   fullWidth = false,
   className = '',
+  minHeight = 0,
 }: OverviewStatusCardProps) {
   const cardStyle = fullWidth
     ? { ...SUMMARY_CARD, width: '100%', minWidth: 0, maxWidth: '100%' }
     : SUMMARY_CARD
-  const heightPx = overviewCardHeightPx(items.length)
+  const heightPx = minHeight > 0 ? minHeight : overviewCardHeightPx(items.length)
   return (
     <div
       className={`flex flex-col shrink-0 overflow-hidden ${className}`}

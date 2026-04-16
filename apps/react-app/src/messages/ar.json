@@ -845,7 +845,7 @@
   "client.details.jobs.invalidClient": "عميل غير صالح.",
   "client.details.jobs.noTitle": "أمر عمل",
   "client.details.jobs.loadingMore": "جاري تحميل المزيد…",
-  "client.details.jobs.cardTitle": "أمر عمل {number} {name}",
+  "client.details.jobs.cardTitlePrefix": "أمر عمل",
   "client.details.jobs.scheduledFor": "مجدولة في {when}",
   "client.details.jobs.schedulePending": "لا يوجد موعد زيارة بعد",
   "property.details.title": "تفاصيل العنوان",

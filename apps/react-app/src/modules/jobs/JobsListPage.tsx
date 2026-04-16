@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
-import { ListPagePrimaryActionButton, ListingItemCard } from "@jadwalh-field/ui";
+import {
+  ListPagePrimaryActionButton,
+  ListingItemCard,
+} from "@jadwalh-field/ui";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
 import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
@@ -309,7 +312,6 @@ export function JobsListPage() {
     navigate(`/jobs/${job.id}`);
   };
 
-
   if (isError) {
     return (
       <div className="relative flex flex-col gap-6 min-h-0 isolate">
@@ -358,6 +360,7 @@ export function JobsListPage() {
         scheduledVisitsChange={intl.formatMessage({
           id: "jobs.scheduledVisitsSampleDelta",
         })}
+        minHeight={196}
       />
 
       <div className="relative py-3">
