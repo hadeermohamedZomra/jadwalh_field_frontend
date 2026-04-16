@@ -412,7 +412,10 @@ export function AddJobForm() {
     setValue("user_id", "");
     setNotes(mapRequestNotesToJobNotes(requestData.notes));
     setServiceItems(
-      mapRequestProductsToJobServiceItems(requestData.products, requestPrefillId),
+      mapRequestProductsToJobServiceItems(
+        requestData.products,
+        requestPrefillId,
+      ),
     );
     setDeletedJobProductLineIds([]);
     setSelectedClientName(
@@ -611,7 +614,9 @@ export function AddJobForm() {
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
   const applyJobFormBackendErrors = (error: unknown) => {
-    setProductErrorsByItemId(mapProductErrorsToServiceItemIds(error, serviceItems));
+    setProductErrorsByItemId(
+      mapProductErrorsToServiceItemIds(error, serviceItems),
+    );
     const productIdx = getFirstProductErrorIndex(error);
     const noteIdx = getFirstNoteErrorIndex(error);
     const { applied, unmappedMessages } =
@@ -702,7 +707,7 @@ export function AddJobForm() {
       queryClient.invalidateQueries({ queryKey: ["jobs", "view", id] });
       queryClient.invalidateQueries({ queryKey: ["jobs", "show", id] });
       toast.success(formatMessage({ id: "jobs.form.updateSuccess" }));
-      navigate(`/jobs/${id}`);
+      navigate(`/jobs`);
     },
   });
 
@@ -988,101 +993,101 @@ export function AddJobForm() {
           saveSubmitLabelId="jobs.form.saveJob"
         />
         <div className="flex w-full flex-col items-center">
-        <form
-          className="flex w-full max-w-full flex-col items-center gap-5"
-          onSubmit={handleSubmit(onSubmit)}
-        >
-          <JobDetailsSection
-            containerWidth={containerWidth}
-            control={control}
-            errors={errors}
-            clientId={clientId}
-            addressId={addressId}
-            clientOptions={clientOptions}
-            propertyOptions={propertyOptions}
-            selectedClientName={selectedClientName}
-            selectedPropertyText={selectedPropertyText}
-            setSelectedClientName={setSelectedClientName}
-            setSelectedPropertyText={setSelectedPropertyText}
-            clientSettingsMenuOpen={clientSettingsMenuOpen}
-            setClientSettingsMenuOpen={setClientSettingsMenuOpen}
-            forceShowClientPropertySelects={forceShowClientPropertySelects}
-            keepClientPropertySelectionsVisible={
-              keepClientPropertySelectionsVisible
-            }
-            onReopenClientPropertySelectorsWithValues={
-              reopenClientPropertySelectorsWithValues
-            }
-            onFinishClientPropertySelectionEditing={
-              finishClientPropertySelectionEditing
-            }
-            onOpenAddClientModal={() => {
-              setIsAddClientModalOpen(true);
-              clearErrors("client_id");
-              clearErrors("address_id");
-            }}
-            onOpenAddPropertyModal={() => {
-              setIsAddPropertyModalOpen(true);
-              clearErrors("address_id");
-            }}
-            onViewClientInNewTab={(id) => {
-              window.open(`/clients/${id}`, "_blank", "noopener,noreferrer");
-            }}
-            selectedClientIdNum={selectedClientIdNum ?? null}
-            propertySelectResetKey={propertySelectResetKey}
-            salespersonOptions={salespersonOptions}
-          />
-
-          <ProductServiceSection
-            containerWidth={containerWidth}
-            serviceItems={serviceItems}
-            setServiceItems={setServiceItems}
-            editingServiceItem={editingServiceItem}
-            setEditingServiceItem={setEditingServiceItem}
-            isAddServiceModalOpen={isAddServiceModalOpen}
-            setIsAddServiceModalOpen={setIsAddServiceModalOpen}
-            formatCurrency={formatCurrency}
-            onBeforeOpenAddModal={() => {}}
-            getServiceLineHeadline={getServiceLineHeadline}
-            serviceItemErrors={productErrorsByItemId}
-            onRemoveServiceItem={(item) => {
-              if (
-                isEditMode &&
-                item.serverLineId != null &&
-                Number.isFinite(item.serverLineId)
-              ) {
-                setDeletedJobProductLineIds((prev) =>
-                  prev.includes(item.serverLineId!)
-                    ? prev
-                    : [...prev, item.serverLineId!],
-                );
+          <form
+            className="flex w-full max-w-full flex-col items-center gap-5"
+            onSubmit={handleSubmit(onSubmit)}
+          >
+            <JobDetailsSection
+              containerWidth={containerWidth}
+              control={control}
+              errors={errors}
+              clientId={clientId}
+              addressId={addressId}
+              clientOptions={clientOptions}
+              propertyOptions={propertyOptions}
+              selectedClientName={selectedClientName}
+              selectedPropertyText={selectedPropertyText}
+              setSelectedClientName={setSelectedClientName}
+              setSelectedPropertyText={setSelectedPropertyText}
+              clientSettingsMenuOpen={clientSettingsMenuOpen}
+              setClientSettingsMenuOpen={setClientSettingsMenuOpen}
+              forceShowClientPropertySelects={forceShowClientPropertySelects}
+              keepClientPropertySelectionsVisible={
+                keepClientPropertySelectionsVisible
               }
-              setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
-              setProductErrorsByItemId((prev) => {
-                const next = { ...prev };
-                delete next[item.id];
-                return next;
-              });
-              setProductModalFieldErrorsByItemId((prev) => {
-                const next = { ...prev };
-                delete next[item.id];
-                return next;
-              });
-            }}
-          />
+              onReopenClientPropertySelectorsWithValues={
+                reopenClientPropertySelectorsWithValues
+              }
+              onFinishClientPropertySelectionEditing={
+                finishClientPropertySelectionEditing
+              }
+              onOpenAddClientModal={() => {
+                setIsAddClientModalOpen(true);
+                clearErrors("client_id");
+                clearErrors("address_id");
+              }}
+              onOpenAddPropertyModal={() => {
+                setIsAddPropertyModalOpen(true);
+                clearErrors("address_id");
+              }}
+              onViewClientInNewTab={(id) => {
+                window.open(`/clients/${id}`, "_blank", "noopener,noreferrer");
+              }}
+              selectedClientIdNum={selectedClientIdNum ?? null}
+              propertySelectResetKey={propertySelectResetKey}
+              salespersonOptions={salespersonOptions}
+            />
 
-          <NotesSection
-            containerWidth={containerWidth}
-            notes={notes}
-            onAddNote={() => {
-              setNoteModalBackendError(null);
-              setEditNote(null);
-              setIsNoteModalOpen(true);
-            }}
-            onEditNote={handleNoteEdit}
-            onDeleteNote={handleNoteDelete}
-          />
-        </form>
+            <ProductServiceSection
+              containerWidth={containerWidth}
+              serviceItems={serviceItems}
+              setServiceItems={setServiceItems}
+              editingServiceItem={editingServiceItem}
+              setEditingServiceItem={setEditingServiceItem}
+              isAddServiceModalOpen={isAddServiceModalOpen}
+              setIsAddServiceModalOpen={setIsAddServiceModalOpen}
+              formatCurrency={formatCurrency}
+              onBeforeOpenAddModal={() => {}}
+              getServiceLineHeadline={getServiceLineHeadline}
+              serviceItemErrors={productErrorsByItemId}
+              onRemoveServiceItem={(item) => {
+                if (
+                  isEditMode &&
+                  item.serverLineId != null &&
+                  Number.isFinite(item.serverLineId)
+                ) {
+                  setDeletedJobProductLineIds((prev) =>
+                    prev.includes(item.serverLineId!)
+                      ? prev
+                      : [...prev, item.serverLineId!],
+                  );
+                }
+                setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
+                setProductErrorsByItemId((prev) => {
+                  const next = { ...prev };
+                  delete next[item.id];
+                  return next;
+                });
+                setProductModalFieldErrorsByItemId((prev) => {
+                  const next = { ...prev };
+                  delete next[item.id];
+                  return next;
+                });
+              }}
+            />
+
+            <NotesSection
+              containerWidth={containerWidth}
+              notes={notes}
+              onAddNote={() => {
+                setNoteModalBackendError(null);
+                setEditNote(null);
+                setIsNoteModalOpen(true);
+              }}
+              onEditNote={handleNoteEdit}
+              onDeleteNote={handleNoteDelete}
+            />
+          </form>
         </div>
       </div>
 

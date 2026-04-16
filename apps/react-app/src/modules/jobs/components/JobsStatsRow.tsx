@@ -58,6 +58,8 @@ function JobsMetricCard({
         ...SUMMARY_CARD,
         minWidth: "288px",
         maxWidth: "288px",
+        height: "196px",
+        minHeight: "196px",
         boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",

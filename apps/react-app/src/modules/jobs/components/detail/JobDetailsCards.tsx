@@ -321,7 +321,7 @@ export function JobOverviewCard({ job }: { job: Job }) {
           {job.jobValue}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "jobs.detail.jobId" })}>
-          #{job.jobId}
+          {job.jobId}
         </OverviewRow>
         <OverviewRow
           label={intl.formatMessage({ id: "jobs.detail.startedOn" })}

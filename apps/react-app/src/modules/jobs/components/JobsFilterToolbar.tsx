@@ -57,6 +57,8 @@ export function JobsFilterToolbar({
           value={jobTypeValue}
           onChange={(v) => onJobTypeChange?.(v)}
           placeholder={intl.formatMessage({ id: "jobs.jobType" })}
+          dropdownMinWidth="105px"
+          className="min-w-[105px]!"
         />
         <FilterDatePicker
           value={dateValue}
@@ -68,7 +70,8 @@ export function JobsFilterToolbar({
           value={statusValue}
           onChange={(v) => onStatusChange?.(v)}
           placeholder={intl.formatMessage({ id: "jobs.status" })}
-          className="w-[157px]"
+          dropdownMinWidth="90px"
+          className="min-w-[90px]!"
         />
         <FilterSearchInput
           value={searchValue}

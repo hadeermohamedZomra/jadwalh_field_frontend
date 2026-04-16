@@ -79,7 +79,7 @@ export function FilterSelect({
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      <div className="relative h-[30px] w-full min-w-[120px] max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
+      <div className="relative h-[30px] w-full  max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
         <button
           ref={triggerRef}
           type="button"

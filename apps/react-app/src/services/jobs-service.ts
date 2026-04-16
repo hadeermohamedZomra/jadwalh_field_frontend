@@ -400,9 +400,19 @@ function pickString(
   return undefined;
 }
 
-/** Strip leading `#` from API job numbers so UI can format as `Job #555`. */
+/** Strip leading `#` from API job numbers before we normalize display. */
 function stripLeadingHash(s: string): string {
   return s.replace(/^#+\s*/, "").trim();
+}
+
+/**
+ * Human-readable job number for EN/AR (same `#` glyph). Wraps in LRM so “#555” stays
+ * left-to-right inside RTL Arabic copy.
+ */
+function formatJobDisplayId(digits: string): string {
+  const d = String(digits ?? "").trim();
+  if (d === "") return "";
+  return `\u200E#${d}\u200E`;
 }
 
 function mapJobExtraFields(
@@ -454,12 +464,13 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
 
   const fromListNumber = pickString(raw, ["number", "job_number", "jobNumber"]);
   const fromIds = pickString(raw, ["job_id", "request_id", "requestId"]);
-  const jobId =
+  const jobIdDigits =
     (fromListNumber != null && fromListNumber !== ""
       ? stripLeadingHash(fromListNumber)
       : "") ||
     (fromIds != null && fromIds !== "" ? stripLeadingHash(fromIds) : "") ||
     String(r.id);
+  const jobId = formatJobDisplayId(jobIdDigits);
 
   const updatedAt = pickString(raw, ["updated_at"]) ?? r.createdAt ?? "";
 
@@ -919,7 +930,9 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
 
   return {
     id: raw.id,
-    jobId: normalizeJobDetailNumber(raw.number ?? null, raw.id),
+    jobId: formatJobDisplayId(
+      normalizeJobDetailNumber(raw.number ?? null, raw.id),
+    ),
     title: raw.title?.trim() ?? "",
     createdAt,
     updatedAt,

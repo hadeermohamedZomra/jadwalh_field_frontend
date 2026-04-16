@@ -31,7 +31,6 @@ function formatJobPrice(job: Job, intl: IntlShape): string {
   return "";
 }
 
-
 export function ViewJobsList() {
   const intl = useIntl();
   const navigate = useNavigate();
@@ -133,7 +132,8 @@ export function ViewJobsList() {
             value={statusFilter}
             onChange={(v) => setStatusFilter(v)}
             placeholder={formatMessage({ id: "jobs.status" })}
-            className="w-[157px]"
+            className="h-[30px]"
+            dropdownMinWidth="114px"
           />
         </div>
       </div>
@@ -154,21 +154,21 @@ export function ViewJobsList() {
               const name =
                 job.title?.trim() ||
                 formatMessage({ id: "client.details.jobs.noTitle" });
-              // const titleLine = formatMessage(
-              //   { id: "client.details.jobs.cardTitle" },
-              //   { number: job.jobId, name },
-              // );
-              const jobTitle = `${name} #${job.jobId} `;
+              const titleLine = formatMessage(
+                { id: "client.details.jobs.cardTitle" },
+                {
+                  number: intl.locale !== "ar" ? `${job.jobId}` : name,
+                  name: intl.locale === "ar" ? `${job.jobId}` : name,
+                },
+              );
               return (
                 <li key={job.id}>
                   <ClientTabListCard
-                    articleClassName="rounded-lg border border-[#E5E7EB] bg-white px-4 py-3.5 shadow-sm"
-                    title={jobTitle}
+                    title={titleLine}
                     onTitleClick={
                       canOpenJob ? () => handleOpenJob(job) : undefined
                     }
-                    titleClassName="text-[#4F46E5]"
-                    titleStaticClassName="text-[#4F46E5]"
+                    articleClassName="h-[70px] min-h-[70px]"
                     trailing={
                       <>
                         <span className="text-sm font-bold tabular-nums text-[#111827] whitespace-nowrap">
@@ -177,7 +177,9 @@ export function ViewJobsList() {
                         <StatusBadge
                           status={job.status}
                           label={job.statusLabel}
-                          className="shrink-0"
+                          className="shrink-0 h-[18px]! min-h-[18px]!"
+                          fontSize={10}
+                          lineHeight="14px"
                         />
                       </>
                     }

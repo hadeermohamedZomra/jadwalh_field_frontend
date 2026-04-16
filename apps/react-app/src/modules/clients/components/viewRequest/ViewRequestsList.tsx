@@ -2,10 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
 import { useNavigate, useParams } from "react-router-dom";
-import {
-  StatusBadge,
-  FilterMultiselect,
-} from "@jadwalh-field/ui";
+import { StatusBadge, FilterMultiselect } from "@jadwalh-field/ui";
 import type { Request } from "@/modules/requests/types";
 import { useInfiniteServiceRequests } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -28,7 +25,7 @@ export function ViewRequestsList() {
   const [statusFilter, setStatusFilter] = useState<string>("");
 
   const hasIndex = useHasPermission("clients.service_requests.index");
-//   const hasStore = useHasPermission("clients.service_requests.store");
+  //   const hasStore = useHasPermission("clients.service_requests.store");
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
   const canOpenRequest = hasShow || hasView;
@@ -145,15 +142,13 @@ export function ViewRequestsList() {
 
         <div className="flex flex-wrap items-end gap-2 flex-1 min-w-0 justify-end sm:justify-start">
           <FilterMultiselect
-            key={`status-${JSON.stringify([statusFilter])}`}
             options={statusOptions}
             value={statusFilter ? [statusFilter] : []}
-            onChange={(next: string[]) =>
-              setStatusFilter(next[0] ?? "")
-            }
+            singleSelect
+            onChange={(next: string[]) => setStatusFilter(next[0] ?? "")}
             placeholder={formatMessage({ id: "requests.status" })}
-            className="w-[157px]"
-            dropdownMinWidth="150px"
+            className="h-[30px]"
+            dropdownMinWidth="114px"
           />
         </div>
       </div>
@@ -179,17 +174,16 @@ export function ViewRequestsList() {
                   <ClientTabListCard
                     title={titleText}
                     onTitleClick={
-                      canOpenRequest
-                        ? () => handleOpenRequest(r)
-                        : undefined
+                      canOpenRequest ? () => handleOpenRequest(r) : undefined
                     }
-                    titleClassName="text-[#2563EB]"
-                    titleStaticClassName="text-[#2563EB]"
+                    articleClassName="h-[70px] min-h-[70px]"
                     trailing={
                       <StatusBadge
                         status={r.status}
                         label={r.statusLabel}
-                        className="shrink-0"
+                        className="shrink-0 h-[18px]! min-h-[18px]!"
+                        fontSize={10}
+                        lineHeight="14px"
                       />
                     }
                     subtitle={subtitle || undefined}

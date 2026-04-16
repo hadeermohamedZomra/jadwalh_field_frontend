@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
-import type { IntlShape } from "react-intl";
 import { AddActionPlusIcon, ListingItemCard } from "@jadwalh-field/ui";
 import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -428,6 +427,7 @@ export function JobsListPage() {
                 <ListingItemCard
                   key={job.id}
                   variant="job"
+                  className="h-[146px] min-h-[146px]"
                   status={job.status}
                   statusLabel={job.statusLabel}
                   lastActiveAt={""}

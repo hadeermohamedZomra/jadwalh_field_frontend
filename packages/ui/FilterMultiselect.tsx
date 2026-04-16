@@ -26,6 +26,11 @@ export interface FilterMultiselectProps {
    * selection with `[exclusiveValue]`; other options are toggled and never combined with it.
    */
   exclusiveValue?: string
+  /**
+   * When true, at most one option is selected: choosing a new option replaces the current one;
+   * choosing the same option again clears the selection (radio-like behavior).
+   */
+  singleSelect?: boolean
 }
 
 /**
@@ -41,6 +46,7 @@ export function FilterMultiselect({
   className = '',
   dropdownMinWidth,
   exclusiveValue,
+  singleSelect = false,
 }: FilterMultiselectProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -66,12 +72,23 @@ export function FilterMultiselect({
     preserveScrollAroundAnchor(containerRef.current, () => {
       if (exclusiveValue != null && strVal === exclusiveValue) {
         onChange([exclusiveValue])
+        setOpen(false)
         return
       }
       const base = normalizedValue.filter(
         (v) => !(exclusiveValue != null && v === exclusiveValue),
       )
       const set = new Set(base)
+      if (singleSelect) {
+        if (set.has(strVal)) {
+          set.delete(strVal)
+          onChange(Array.from(set))
+        } else {
+          onChange([strVal])
+        }
+        setOpen(false)
+        return
+      }
       if (set.has(strVal)) {
         set.delete(strVal)
       } else {
@@ -146,7 +163,7 @@ export function FilterMultiselect({
       {open && (
         <ul
           role="listbox"
-          aria-multiselectable="true"
+          aria-multiselectable={!singleSelect}
           className="fixed bg-background border border-border rounded-lg shadow-md py-1 overflow-x-hidden overflow-y-auto overscroll-contain"
           style={menuFixedStyle}
         >

@@ -4,10 +4,6 @@ export interface ClientTabListCardProps {
   title: string;
   /** When set, the title is rendered as a button. */
   onTitleClick?: () => void;
-  /** Classes for the clickable title (e.g. color + font-semibold). */
-  titleClassName: string;
-  /** Classes for the non-clickable title; defaults to `titleClassName`. */
-  titleStaticClassName?: string;
   /** Right side of the header row (e.g. status badge, or price + badge). */
   trailing?: ReactNode;
   /** Secondary line (e.g. address). */
@@ -18,8 +14,6 @@ export interface ClientTabListCardProps {
   articleClassName?: string;
 }
 
-const defaultArticleClass =
-  "rounded-lg border border-[#E5E7EB] bg-white px-3 py-3 shadow-sm";
 
 /**
  * Shared list card for client detail tabs (requests, jobs, etc.).
@@ -27,25 +21,19 @@ const defaultArticleClass =
 export function ClientTabListCard({
   title,
   onTitleClick,
-  titleClassName,
-  titleStaticClassName,
   trailing,
   subtitle,
   footer,
-  articleClassName = defaultArticleClass,
+  articleClassName = "",
 }: ClientTabListCardProps) {
-  const staticTitleClass = titleStaticClassName ?? titleClassName;
-
   return (
     <article
-      className={`${articleClassName} ${onTitleClick ? "cursor-pointer" : ""}`}
+      className={`rounded-lg border border-[#E5E7EB] bg-white px-3 py-3 shadow-sm ${articleClassName} ${onTitleClick ? "cursor-pointer" : ""}`}
       onClick={onTitleClick}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <span
-            className={`min-w-0 text-[#4F46E5] text-sm font-medium ${staticTitleClass}`}
-          >
+      <div className="flex items-start justify-between gap-3 h-[20px]! min-h-[20px]!">
+        <div className="min-w-0 flex-1 h-[20px]! min-h-[20px]!">
+          <span className={`min-w-0 text-[#4F46E5] text-sm font-medium leading-[20px]`}>
             {title}
           </span>
         </div>

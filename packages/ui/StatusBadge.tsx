@@ -20,6 +20,8 @@ export interface StatusBadgeProps {
   /** Optional override for displayed label */
   label?: string;
   className?: string;
+  fontSize?: number;
+  lineHeight?: string;
 }
 
 /** Design order: 1 warm, 2 indigo, 3 neutral (archived), 4 success. */
@@ -127,10 +129,14 @@ export function StatusBadge({
   status,
   label,
   className = "",
+  fontSize,
+  lineHeight,
 }: StatusBadgeProps) {
   const safeStatus = resolveBadgeStatus(status);
   const config = statusConfig[safeStatus];
   const text = label ?? defaultLabels[safeStatus];
+
+  console.log(fontSize, lineHeight);
 
   return (
     <span
@@ -159,8 +165,8 @@ export function StatusBadge({
       <span
         style={{
           color: config.color,
-          fontSize: 12,
-          lineHeight: "16px",
+          fontSize: fontSize ?? 12,
+          lineHeight: lineHeight ?? "16px",
         }}
       >
         {text.charAt(0).toUpperCase() + text.slice(1)}
