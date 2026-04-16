@@ -205,7 +205,7 @@ export function RequestDetailsPage() {
                   >
                     {(close) => (
                       <>
-                        {hasUpdateStatus && (
+                        {hasUpdateStatus && request.statusKey !== 3 && (
                           <button
                             type="button"
                             onClick={() => {
@@ -277,6 +277,7 @@ export function RequestDetailsPage() {
               request?.scheduleAssessments.length > 0 && (
                 <ScheduleCard
                   assessments={request?.scheduleAssessments ?? []}
+                  statusKey={request.statusKey}
                 />
               )}
             {/* <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">

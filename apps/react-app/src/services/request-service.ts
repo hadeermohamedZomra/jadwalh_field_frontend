@@ -215,7 +215,9 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
     id: String(item.id),
     title: titleFromServiceRequestListRow(item),
     clientTitle:
-      Number(item.client?.title_key) !== 0 ? item.client?.title_value ?? "" : "",
+      Number(item.client?.title_key) !== 0
+        ? (item.client?.title_value ?? "")
+        : "",
     clientName:
       item.client?.first_name && item.client?.last_name
         ? item.client?.first_name + " " + item.client?.last_name
@@ -442,6 +444,7 @@ function mapApiToRequestDetail(
               ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(assessmentReminderKey(item.assessments), formatMessage)}`
               : item.assessments.reminder_value,
           clientReminders: [],
+          checked: item.assessments.is_checked,
         },
       ]
     : undefined;
@@ -450,7 +453,10 @@ function mapApiToRequestDetail(
     id: String(item.id),
     title: item.title,
     clientName: formatServiceRequestClientDisplayName(item.client),
-    clientTitle: Number(item.client?.title_key) !== 0 ? item.client?.title_value ?? "" : "",
+    clientTitle:
+      Number(item.client?.title_key) !== 0
+        ? (item.client?.title_value ?? "")
+        : "",
     clientImageUrl: item.client?.image_url ?? undefined,
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
@@ -637,6 +643,15 @@ export const requestService = {
     return data;
   },
 
+  async updateCompleteAssessment(
+    requestId: string | number,
+    isChecked: boolean,
+  ): Promise<{ data: unknown }> {
+    const path = `${serviceRequestsUrl()}/${requestId}/complete-assessment`;
+    const { data } = await instance.put<{ data: unknown }>(path, { is_checked: isChecked });
+    return data;
+  },
+
   async convertToJob(requestId: string): Promise<void> {
     await instance.post(`${serviceRequestsUrl()}/${requestId}/convert-to-job`);
   },
@@ -812,6 +827,22 @@ export function useUpdateRequestStatus() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-request-details"] });
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
+    },
+  });
+}
+
+export function useUpdateCompleteAssessment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      requestId,
+      isChecked,
+    }: {
+      requestId: string;
+      isChecked: boolean;
+    }) => requestService.updateCompleteAssessment(requestId, isChecked),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["service-request-details"] });
     },
   });
 }

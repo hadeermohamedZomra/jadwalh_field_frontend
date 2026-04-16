@@ -69,6 +69,7 @@ export interface ScheduleAssessment {
   teamMembers: ScheduleTeamMember[];
   teamReminderText?: string;
   clientReminders: string[];
+  checked: boolean;
 }
 
 export interface RequestDetail extends Request {

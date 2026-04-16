@@ -3,7 +3,10 @@ import { useIntl } from "react-intl";
 // import { HiOutlinePencil } from "react-icons/hi2";
 import type { ScheduleAssessment, ScheduleTeamMember } from "../../types";
 import { AssessmentCompletedModal } from "./AssessmentCompletedModal";
-import { useUpdateRequestStatus } from "@/services/request-service";
+import {
+  useUpdateRequestStatus,
+  useUpdateCompleteAssessment,
+} from "@/services/request-service";
 import { useNavigate, useParams } from "react-router-dom";
 
 const AVATAR_COLORS = [
@@ -85,7 +88,12 @@ function TeamMemberAvatar({ member }: { member: ScheduleTeamMember }) {
         }}
         onClick={() => setIsTooltipOpen(true)}
       >
-        <img src={member.imageUrl} alt="" aria-hidden="true" className={className} />
+        <img
+          src={member.imageUrl}
+          alt=""
+          aria-hidden="true"
+          className={className}
+        />
         <span
           id={tooltipId}
           role="tooltip"
@@ -141,9 +149,10 @@ function TeamMemberAvatar({ member }: { member: ScheduleTeamMember }) {
 
 interface ScheduleCardProps {
   assessments: ScheduleAssessment[];
+  statusKey: number;
 }
 
-export function ScheduleCard({ assessments }: ScheduleCardProps) {
+export function ScheduleCard({ assessments, statusKey }: ScheduleCardProps) {
   if (!assessments.length) return null;
   const navigate = useNavigate();
   const { requestId } = useParams();
@@ -171,6 +180,7 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
       <AssessmentBlock
         assessment={firstAssessment}
         onEditVisit={handleEditVisit}
+        statusKey={statusKey}
       />
     </div>
   );
@@ -178,13 +188,23 @@ export function ScheduleCard({ assessments }: ScheduleCardProps) {
 
 function AssessmentBlock({
   assessment,
+  statusKey,
 }: {
   assessment: ScheduleAssessment;
   onEditVisit: () => void;
+  statusKey: number;
 }) {
   const intl = useIntl();
   const [modalOpen, setModalOpen] = useState(false);
+  const [isChecked, setIsChecked] = useState(false);
+
+  useEffect(() => {
+    setIsChecked(assessment.checked);
+  }, [assessment.checked]);
+
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
+  const { mutate: updateCompleteAssessment } = useUpdateCompleteAssessment();
+
   const { requestId } = useParams();
 
   const handleUpdateRequestStatus = useCallback(
@@ -196,6 +216,13 @@ function AssessmentBlock({
     },
     [requestId, updateRequestStatus],
   );
+
+  const handleCompleteAssessment = (value: boolean) => {
+    updateCompleteAssessment({
+      requestId: requestId ?? "",
+      isChecked: value,
+    });
+  };
 
   return (
     <>
@@ -259,8 +286,14 @@ function AssessmentBlock({
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
-                checked={assessment.isCompleted || assessment.isArchived}
-                onChange={() => {
+                checked={isChecked}
+                onChange={(e) => {
+                  const value = e.target.checked;
+                  setIsChecked(value);
+                  // handleCompleteAssessment(value);
+                  if (statusKey === 3) {
+                    return;
+                  }
                   if (!assessment.isCompleted && !assessment.isArchived) {
                     setModalOpen(true);
                   } else {
