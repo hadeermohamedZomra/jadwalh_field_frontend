@@ -84,7 +84,7 @@ export function SettingsPagination({
         }`}
       >
         <div className="overflow-x-auto">
-          <div className="inline-flex min-w-max items-stretch overflow-hidden rounded-[4px] border border-[#DBE1EA] bg-white">
+          <div className="inline-flex min-w-max items-stretch overflow-hidden rounded-lg border border-[#DBE1EA] bg-white">
             <button
               type="button"
               onClick={() => goToPage(1)}

@@ -21,7 +21,7 @@ export interface SyncfusionButtonProps extends Omit<
 
 /**
  * Syncfusion Button styled with Tailwind: Primary (#060606) and Secondary (white + border).
- * Height 34px, radius 8px, padding 5px 14px, Inter. Overrides in app CSS via .syncfusion-btn-wrapper.
+ * Height 38px, radius 8px, padding 5px 14px, Inter. Overrides in app CSS via .syncfusion-btn-wrapper.
  */
 export function SyncfusionButton({
   children,

@@ -8,9 +8,9 @@ import {
   Inject,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { FiMoreHorizontal, FiPlus } from "react-icons/fi";
+import { FiMoreHorizontal } from "react-icons/fi";
 import {
-  SyncfusionButton,
+  ListPagePrimaryActionButton,
   SyncfusionInput,
   SyncfusionSwitch,
   DropdownMenu,
@@ -299,21 +299,11 @@ export default function ProductsServicesTab() {
           className={`flex gap-3 bg-[#F9FAFB] px-4 py-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}
         >
           {hasStore && (
-            <SyncfusionButton
-              variant="primary"
+            <ListPagePrimaryActionButton
               onClick={openCreateModal}
-              fullWidth={false}
-              className="syncfusion-btn-compact min-w-[106px]"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-              }}
-            >
-              <FiPlus size={16} className="block shrink-0 text-current" />
-              {formatMessage({ id: "settings.addNew" })}
-            </SyncfusionButton>
+              className="min-w-[106px]"
+              label={formatMessage({ id: "settings.addNew" })}
+            />
           )}
 
           <div className="w-[148px] min-w-[148px] max-w-[148px]">

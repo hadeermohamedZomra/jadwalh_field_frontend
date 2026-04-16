@@ -26,12 +26,26 @@ export interface FilterSelectProps {
   className?: string
   /** Min width of the dropdown list (e.g. "200px"). Lets the trigger be narrower than the list. */
   dropdownMinWidth?: string
+  /** When true, shows a search field in the dropdown and filters options by label. */
+  searchable?: boolean
+  /** Placeholder for the in-dropdown search input (only when `searchable`). */
+  searchInputPlaceholder?: string
+  /** Shown when there are no options, or search yields no matches (only when `searchable` or list is empty). */
+  emptyListMessage?: string
 }
 
 /**
  * Lightweight filter dropdown with content-hugging width.
  * Styled for filter toolbars: 30px height, 8px radius, border #D1D5DB, shadow-sm.
  */
+function optionMatchesQuery(option: FilterSelectOption, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (q === '') return true
+  const label = (option.label ?? '').toLowerCase()
+  const trigger = (option.triggerLabel ?? '').toLowerCase()
+  return label.includes(q) || trigger.includes(q)
+}
+
 export function FilterSelect({
   options,
   value,
@@ -39,10 +53,15 @@ export function FilterSelect({
   placeholder = 'Select',
   className = '',
   dropdownMinWidth,
+  searchable = false,
+  searchInputPlaceholder = '',
+  emptyListMessage,
 }: FilterSelectProps) {
   const [open, setOpen] = useState(false)
+  const [listSearch, setListSearch] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const listSearchInputRef = useRef<HTMLInputElement>(null)
   const intl = useIntl()
   const minMenuPx = parseMinWidthPx(dropdownMinWidth)
   const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, minMenuPx)
@@ -77,78 +96,143 @@ export function FilterSelect({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
+  useEffect(() => {
+    if (!open) {
+      setListSearch('')
+      return
+    }
+    if (searchable) {
+      requestAnimationFrame(() => {
+        listSearchInputRef.current?.focus({ preventScroll: true })
+      })
+    }
+  }, [open, searchable])
+
+  const selectableOptions = searchable
+    ? options.filter((o) => optionMatchesQuery(o, listSearch))
+    : options
+
+  const renderOptionRows = (opts: FilterSelectOption[]) =>
+    opts.map((option) => {
+      const isDisabled = option.disabled === true
+      return (
+        <li
+          key={option.value}
+          role="option"
+          aria-selected={option.value === value}
+          aria-disabled={isDisabled}
+          onClick={() => {
+            if (isDisabled) return
+            preserveScrollAroundAnchor(containerRef.current, () => {
+              onChange(option.value)
+              setOpen(false)
+            })
+            requestAnimationFrame(() => {
+              triggerRef.current?.focus({ preventScroll: true })
+            })
+          }}
+          className={`px-3 py-1.5 text-sm select-none ${
+            isDisabled
+              ? 'cursor-not-allowed text-gray-400 bg-gray-50/80'
+              : `cursor-pointer hover:bg-gray-50 ${
+                  option.value === value
+                    ? 'font-medium text-gray-900'
+                    : 'text-label'
+                }`
+          }`}
+        >
+          {option.label}
+        </li>
+      )
+    })
+
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      <div className="relative h-[30px] w-full  max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
+      <div className="relative flex h-[30px] w-full max-w-full items-stretch rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
         <button
           ref={triggerRef}
           type="button"
           onClick={toggleOpen}
-          className="inline-flex h-full w-full items-center gap-1.5 px-3 pe-2 text-sm text-label"
+          className="flex min-h-0 min-w-0 flex-1 items-center gap-1.5 ps-3 pe-1 text-sm text-label outline-none"
           aria-haspopup="listbox"
           aria-expanded={open}
         >
           <span
-            className={`min-w-0 flex-1 truncate text-start ${hasValue ? 'pe-14' : 'pe-1'} ${isPlaceholderDisplay ? 'opacity-60' : ''}`}
+            className={`min-w-0 flex-1 truncate text-start ${isPlaceholderDisplay ? 'opacity-60' : ''}`}
           >
             {displayText}
           </span>
-          <FiChevronDown
-            size={14}
-            className={`shrink-0 text-gray-400 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-            aria-hidden
-          />
         </button>
         {hasValue && (
           <button
             type="button"
             onClick={clearSelection}
             aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
-            className="absolute end-10 top-1/2 flex w-4 h-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="flex h-full w-5 shrink-0 cursor-pointer items-center justify-center rounded-none text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
             <FiX size={10} aria-hidden />
           </button>
         )}
+        <span
+          role="presentation"
+          onClick={toggleOpen}
+          className="flex h-full shrink-0 cursor-pointer items-center pe-2 ps-0 text-gray-400 hover:text-gray-600"
+        >
+          <FiChevronDown
+            size={14}
+            className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            aria-hidden
+          />
+        </span>
       </div>
 
-      {open && (
+      {open && searchable && (
+        <div
+          className="fixed flex min-w-0 flex-col overflow-hidden border border-border bg-background shadow-md rounded-lg overscroll-contain"
+          style={menuFixedStyle}
+        >
+          <div className="shrink-0 border-b border-border px-2 py-2">
+            <input
+              ref={listSearchInputRef}
+              type="search"
+              value={listSearch}
+              onChange={(e) => setListSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setOpen(false)
+                  requestAnimationFrame(() => {
+                    triggerRef.current?.focus({ preventScroll: true })
+                  })
+                }
+              }}
+              placeholder={searchInputPlaceholder}
+              className="h-[30px] w-full rounded-md border border-border bg-background px-2.5 text-sm text-label placeholder:text-gray-400 outline-none focus:border-gray-400"
+              aria-label={searchInputPlaceholder || placeholder}
+            />
+          </div>
+          {selectableOptions.length === 0 ? (
+            <div className="px-3 py-4 text-center text-sm text-gray-500">
+              {emptyListMessage ?? ''}
+            </div>
+          ) : (
+            <ul
+              role="listbox"
+              className="min-h-0 flex-1 list-none overflow-x-hidden overflow-y-auto py-1"
+            >
+              {renderOptionRows(selectableOptions)}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {open && !searchable && (
         <ul
           role="listbox"
           className="fixed min-w-0 bg-background border border-border rounded-lg shadow-md py-1 overflow-x-hidden overflow-y-auto overscroll-contain"
           style={menuFixedStyle}
         >
-          {options.map((option) => {
-            const isDisabled = option.disabled === true
-            return (
-              <li
-                key={option.value}
-                role="option"
-                aria-selected={option.value === value}
-                aria-disabled={isDisabled}
-                onClick={() => {
-                  if (isDisabled) return
-                  preserveScrollAroundAnchor(containerRef.current, () => {
-                    onChange(option.value)
-                    setOpen(false)
-                  })
-                  requestAnimationFrame(() => {
-                    triggerRef.current?.focus({ preventScroll: true })
-                  })
-                }}
-                className={`px-3 py-1.5 text-sm select-none ${
-                  isDisabled
-                    ? 'cursor-not-allowed text-gray-400 bg-gray-50/80'
-                    : `cursor-pointer hover:bg-gray-50 ${
-                        option.value === value
-                          ? 'font-medium text-gray-900'
-                          : 'text-label'
-                      }`
-                }`}
-              >
-                {option.label}
-              </li>
-            )
-          })}
+          {renderOptionRows(selectableOptions)}
         </ul>
       )}
     </div>

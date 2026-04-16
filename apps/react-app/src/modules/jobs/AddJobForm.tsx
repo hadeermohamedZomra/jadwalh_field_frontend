@@ -266,11 +266,6 @@ export function AddJobForm() {
   const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
   const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
     useState(false);
-  /** True after ⋮ → Edit while client+property were set: keep values visible until user changes a field or clicks Done. */
-  const [
-    keepClientPropertySelectionsVisible,
-    setKeepClientPropertySelectionsVisible,
-  ] = useState(false);
   const [selectedClientName, setSelectedClientName] = useState<string | null>(
     null,
   );
@@ -324,10 +319,8 @@ export function AddJobForm() {
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
   const { data: clientsResponse } = useGetAllClients();
-  const { data: propertyPages } = useGetAllPropertyAddresses(
-    selectedClientIdNum,
-    undefined,
-  );
+  const { data: propertyPages, isPending: isPropertyAddressesPending } =
+    useGetAllPropertyAddresses(selectedClientIdNum, undefined);
   const addPropertyMutation = useAddPropertyAddress();
 
   const clientOptions = (clientsResponse?.clients ?? []).map((c) => ({
@@ -340,6 +333,22 @@ export function AddJobForm() {
   const propertyOptions = (propertyPages?.addresses ?? []).map(
     propertyAddressToSelectOption,
   );
+
+  const propertyAddressInList = useMemo(
+    () =>
+      Boolean(addressId && propertyOptions.some((o) => o.value === addressId)),
+    [addressId, propertyOptions],
+  );
+
+  const showClientPropertyLineSkeleton =
+    Boolean(
+      clientId &&
+      addressId &&
+      !forceShowClientPropertySelects &&
+      selectedClientIdNum != null,
+    ) &&
+    !propertyAddressInList &&
+    isPropertyAddressesPending;
 
   useEffect(() => {
     if (!isProfileReady) return;
@@ -422,7 +431,6 @@ export function AddJobForm() {
       formatServiceRequestClientDisplayName(requestData.client) || null,
     );
     setSelectedPropertyText(propertyText);
-    setKeepClientPropertySelectionsVisible(false);
     setForceShowClientPropertySelects(false);
     requestPrefillHydratedRef.current = requestPrefillId;
   }, [isEditMode, requestPrefillId, requestPrefillData, setValue]);
@@ -435,32 +443,10 @@ export function AddJobForm() {
   }, [clientId, setValue]);
 
   useEffect(() => {
-    if (!clientId || !addressId) {
-      setKeepClientPropertySelectionsVisible(false);
-      return;
-    }
-    if (
-      forceShowClientPropertySelects &&
-      !keepClientPropertySelectionsVisible
-    ) {
+    if (clientId && addressId && forceShowClientPropertySelects) {
       setForceShowClientPropertySelects(false);
     }
-  }, [
-    clientId,
-    addressId,
-    forceShowClientPropertySelects,
-    keepClientPropertySelectionsVisible,
-  ]);
-
-  const reopenClientPropertySelectorsWithValues = () => {
-    setKeepClientPropertySelectionsVisible(true);
-    setForceShowClientPropertySelects(true);
-  };
-
-  const finishClientPropertySelectionEditing = () => {
-    setKeepClientPropertySelectionsVisible(false);
-    setForceShowClientPropertySelects(false);
-  };
+  }, [clientId, addressId, forceShowClientPropertySelects]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -830,10 +816,10 @@ export function AddJobForm() {
 
   const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
     const attachments: ProductAttachment[] = payload.attachments ?? [];
-    const removeProductImage = payload.remove_image
-      ? true
-      : payload.imageFile
-        ? false
+    const removeProductImage = payload.imageFile
+      ? false
+      : payload.remove_image
+        ? true
         : (editingServiceItem?.removeProductImage ?? false);
     const clearedId = editingServiceItem?.id;
     if (clearedId) {
@@ -1012,15 +998,11 @@ export function AddJobForm() {
               clientSettingsMenuOpen={clientSettingsMenuOpen}
               setClientSettingsMenuOpen={setClientSettingsMenuOpen}
               forceShowClientPropertySelects={forceShowClientPropertySelects}
-              keepClientPropertySelectionsVisible={
-                keepClientPropertySelectionsVisible
+              setForceShowClientPropertySelects={
+                setForceShowClientPropertySelects
               }
-              onReopenClientPropertySelectorsWithValues={
-                reopenClientPropertySelectorsWithValues
-              }
-              onFinishClientPropertySelectionEditing={
-                finishClientPropertySelectionEditing
-              }
+              setValue={setValue}
+              clearErrors={clearErrors}
               onOpenAddClientModal={() => {
                 setIsAddClientModalOpen(true);
                 clearErrors("client_id");
@@ -1036,6 +1018,7 @@ export function AddJobForm() {
               selectedClientIdNum={selectedClientIdNum ?? null}
               propertySelectResetKey={propertySelectResetKey}
               salespersonOptions={salespersonOptions}
+              showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
             />
 
             <ProductServiceSection

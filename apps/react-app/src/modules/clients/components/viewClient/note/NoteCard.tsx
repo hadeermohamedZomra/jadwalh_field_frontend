@@ -77,7 +77,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
             trigger={
               <button
                 type="button"
-                className="p-1 rounded-md text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
+                className="p-1 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-gray-100 transition-colors bg-transparent border-none cursor-pointer"
                 aria-label="More options"
               >
                 <HiOutlineEllipsisHorizontal className="w-5 h-5" />
@@ -154,7 +154,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                   type="button"
                   title={title}
                   onClick={() => setLightboxIndex(idx >= 0 ? idx : 0)}
-                  className="p-0 border-none bg-transparent cursor-zoom-in rounded-md overflow-hidden shrink-0"
+                  className="p-0 border-none bg-transparent cursor-zoom-in rounded-lg overflow-hidden shrink-0"
                 >
                   <img
                     src={att.url}

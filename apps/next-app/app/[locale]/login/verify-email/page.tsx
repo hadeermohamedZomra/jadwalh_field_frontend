@@ -129,7 +129,7 @@ export default function VerifyEmailPage() {
           type="button"
           variant="outline"
           style={{ width: 'auto', minWidth: 'unset', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-          className="inline-flex !rounded-md !px-2 !py-1 text-sm font-medium"
+          className="inline-flex !rounded-lg !px-2 !py-1 text-sm font-medium"
           onClick={() => {
             clearErrors('otp')
             resendOtp.mutate(email)

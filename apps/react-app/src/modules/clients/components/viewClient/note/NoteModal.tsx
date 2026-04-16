@@ -218,7 +218,7 @@ export function NoteModal({
                   <textarea
                     {...field}
                     maxLength={500}
-                    className={`w-full h-[80px] px-3 py-2 text-sm border rounded-md outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
+                    className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
                   />
                 )}
               />
@@ -287,7 +287,7 @@ export function NoteModal({
             </div>
 
             <div className="flex justify-end gap-3">
-              <button type="button" onClick={onClose} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-md hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none">
+              <button type="button" onClick={onClose} disabled={isSubmitting} className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none">
                 {cancelLabel}
               </button>
               <button type="submit" disabled={isSubmitting} className="h-9 px-4 text-sm font-medium text-white bg-[#060606] border border-[#060606] rounded-lg hover:bg-black hover:border-black disabled:opacity-70 disabled:pointer-events-none">

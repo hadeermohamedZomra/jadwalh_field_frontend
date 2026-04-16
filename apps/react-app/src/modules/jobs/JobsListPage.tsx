@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
-import { AddActionPlusIcon, ListingItemCard } from "@jadwalh-field/ui";
-import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
+import { ListPagePrimaryActionButton, ListingItemCard } from "@jadwalh-field/ui";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
 import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
@@ -335,30 +334,10 @@ export function JobsListPage() {
           {intl.formatMessage({ id: "jobs.title" })}
         </h1>
         {hasStore && (
-          <ButtonComponent
+          <ListPagePrimaryActionButton
             onClick={handleNewJob}
-            cssClass="e-primary"
-            style={{
-              backgroundColor: "#060606",
-              color: "white",
-              borderRadius: "8px",
-              padding: "0px 16px",
-              fontSize: "14px",
-              fontWeight: "500",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              outline: "none",
-              height: "34px",
-              minHeight: "34px",
-              border: "1px solid #4F46E5",
-              boxShadow: "none",
-            }}
-            aria-label={intl.formatMessage({ id: "jobs.newJobAria" })}
-          >
-            <AddActionPlusIcon className="text-current" />
-            {intl.formatMessage({ id: "jobs.newJob" })}
-          </ButtonComponent>
+            label={intl.formatMessage({ id: "jobs.newJob" })}
+          />
         )}
       </div>
 

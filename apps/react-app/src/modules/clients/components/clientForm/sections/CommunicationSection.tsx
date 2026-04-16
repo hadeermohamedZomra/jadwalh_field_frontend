@@ -241,6 +241,8 @@ export function CommunicationSection({
                 }}
                 error={!!errors.lead_source_id}
                 repositionPopupOnOpen={hideHeader}
+                expandPopupToContentWidth={false}
+                maxPopupHeight={hideHeader ? 320 : undefined}
                 zIndex={hideHeader ? 1_000_000 : 1000}
               />
             )}

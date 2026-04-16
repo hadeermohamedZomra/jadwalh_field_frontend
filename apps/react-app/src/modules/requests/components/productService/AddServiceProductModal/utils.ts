@@ -26,7 +26,7 @@ export function catalogImageToUploadedFile(
       ? img.size
       : typeof img.size === "string"
         ? img.size
-        : 0;
+        : undefined;
   return {
     id: `catalog-${item.id}`,
     url,
@@ -37,20 +37,15 @@ export function catalogImageToUploadedFile(
 
 /**
  * Product image shown for an existing request/job line must come from that line’s attachments
- * (show endpoint), not from the catalog. URL-only rows need url, name, and size; local `File`
- * rows always count (e.g. user picked a file before save).
+ * (show endpoint), not from the catalog. URL-only rows only need a non-empty url so
+ * line images from API/catalog stay previewable even when size metadata is missing.
  */
 export function hasCompleteRequestLineProductImage(
   a: ProductAttachment,
 ): boolean {
   if (a.file instanceof File) return true;
   const url = (a.url ?? "").trim();
-  const name = (a.name ?? "").trim();
-  if (!url || !name) return false;
-  if (typeof a.size === "number")
-    return Number.isFinite(a.size) && a.size > 0;
-  if (typeof a.size === "string") return a.size.trim().length > 0;
-  return false;
+  return url.length > 0;
 }
 
 /**

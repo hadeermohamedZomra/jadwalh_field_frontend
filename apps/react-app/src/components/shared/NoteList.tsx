@@ -80,7 +80,7 @@ export function NoteList({
       </div>
 
       {notes.length === 0 ? (
-        <div className="px-4 md:px-6 py-8 flex flex-col items-center justify-center gap-3 min-h-[140px]">
+        <div className="flex min-h-[140px] flex-col items-center justify-center gap-3 p-6">
           {EmptyIcon}
           {emptyMessage != null && (
             <p className="text-center text-sm text-[#000000] max-w-sm">
@@ -100,7 +100,7 @@ export function NoteList({
           </SyncfusionButton>
         </div>
       ) : (
-        <div className="px-4 md:px-6 py-4 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 p-6">
           <ul className="flex flex-col gap-3 list-none m-0 p-0">
             {notes.map((note) => (
               <li

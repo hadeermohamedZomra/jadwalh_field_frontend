@@ -10,6 +10,7 @@ import { AttachmentsField } from "./AttachmentsField";
 
 export function AddServiceProductModal(props: AddServiceProductModalProps) {
   const m = useAddServiceProductModal(props);
+  const isEditMode = Boolean(props.initialData);
 
   const footerButtons = useMemo(
     () => [
@@ -38,7 +39,11 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
     <Modal
       isOpen={m.isOpen}
       onClose={m.onClose}
-      title={m.formatMessage({ id: "addRequest.addServiceProduct.modalTitle" })}
+      title={m.formatMessage({
+        id: isEditMode
+          ? "addRequest.addServiceProduct.modalTitleEdit"
+          : "addRequest.addServiceProduct.modalTitle",
+      })}
       maxWidth="564px"
       className="add-service-product-modal"
       contentClassName="bg-white"

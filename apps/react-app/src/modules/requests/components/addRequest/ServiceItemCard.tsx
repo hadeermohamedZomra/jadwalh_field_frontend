@@ -10,6 +10,7 @@ const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|svg)$/i;
 function isPrimaryImageAttachment(a: ProductAttachment | undefined): boolean {
   if (!a?.url) return false;
   if (a.file?.type?.startsWith("image/")) return true;
+  if (/^(blob:|data:image\/|https?:)/i.test(a.url)) return true;
   return (
     IMAGE_EXT.test(a.name || "") ||
     (/^https?:/i.test(a.url) && IMAGE_EXT.test(a.url))

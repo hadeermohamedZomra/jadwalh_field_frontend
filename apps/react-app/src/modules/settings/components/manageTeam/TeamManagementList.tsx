@@ -9,8 +9,7 @@ import {
   Inject,
   Sort,
 } from "@syncfusion/ej2-react-grids";
-import { FiPlus } from "react-icons/fi";
-import { SyncfusionButton, SyncfusionInput } from "@jadwalh-field/ui";
+import { ListPagePrimaryActionButton, SyncfusionInput } from "@jadwalh-field/ui";
 import ActionMenu from "./ActionMenu";
 import { TeamManagementListSkeleton } from "./TeamManagementListSkeleton";
 import { SettingsPagination } from "../SettingsPagination";
@@ -169,24 +168,14 @@ export default function TeamManagementList() {
       <div
         className={`px-4 py-3 flex gap-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-center"}`}
       >
-        <SyncfusionButton
+        <ListPagePrimaryActionButton
           onClick={() => {
             scrollToTop();
             navigate("/settings/manage-team/new");
           }}
-          variant="primary"
-          fullWidth={false}
-          className="syncfusion-btn-compact shrink-0"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-          }}
-        >
-          <FiPlus size={16} className="block shrink-0 text-current" />
-          {formatMessage({ id: "settings.addNew" })}
-        </SyncfusionButton>
+          className="shrink-0 min-w-[106px]"
+          label={formatMessage({ id: "settings.addNew" })}
+        />
 
         <div className="w-[148px] min-w-[148px] max-w-[148px]">
           <SyncfusionInput

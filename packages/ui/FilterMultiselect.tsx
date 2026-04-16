@@ -128,36 +128,42 @@ export function FilterMultiselect({
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
-      <div className="relative h-[30px] w-full min-w-[120px] max-w-full rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
+      <div className="relative flex h-[30px] w-full min-w-[120px] max-w-full items-stretch rounded-lg border border-border bg-background shadow-sm transition-colors hover:border-gray-400">
         <button
           ref={triggerRef}
           type="button"
           onClick={toggleOpen}
-          className="inline-flex h-full w-full items-center gap-1.5 px-3 pe-2 text-sm text-label"
+          className="flex min-h-0 min-w-0 flex-1 items-center gap-1.5 ps-3 pe-1 text-sm text-label outline-none"
           aria-haspopup="listbox"
           aria-expanded={open}
         >
           <span
-            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? 'pe-14' : 'pe-1'} ${hasSelection ? '' : 'opacity-60'}`}
+            className={`min-w-0 flex-1 truncate text-start ${hasSelection ? '' : 'opacity-60'}`}
           >
             {displayText}
           </span>
-          <FiChevronDown
-            size={14}
-            className={`shrink-0 text-gray-400 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
-            aria-hidden
-          />
         </button>
         {hasSelection && (
           <button
             type="button"
             onClick={clearSelection}
             aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
-            className="absolute end-7 top-1/2 flex w-4 h-4 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+            className="flex h-full w-5 shrink-0 cursor-pointer items-center justify-center rounded-none text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
             <FiX size={10} aria-hidden />
           </button>
         )}
+        <span
+          role="presentation"
+          onClick={toggleOpen}
+          className="flex h-full shrink-0 cursor-pointer items-center pe-2 ps-0 text-gray-400 hover:text-gray-600"
+        >
+          <FiChevronDown
+            size={14}
+            className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            aria-hidden
+          />
+        </span>
       </div>
 
       {open && (

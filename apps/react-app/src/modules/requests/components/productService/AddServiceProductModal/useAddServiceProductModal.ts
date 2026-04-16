@@ -686,9 +686,6 @@ export function useAddServiceProductModal({
     if (isEditLine) {
       if (hasNewFile && firstFile.file) {
         imageFile = { file: firstFile.file, url: firstFile.url };
-        if (hadInitialImage.current) {
-          remove_image = true;
-        }
       } else if (hadInitialImage.current && !hasDisplayableImage) {
         remove_image = true;
       }

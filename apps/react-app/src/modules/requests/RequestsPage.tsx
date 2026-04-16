@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
-import { ButtonComponent } from "@syncfusion/ej2-react-buttons";
-import { FiPlus } from "react-icons/fi";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ListingItemCard } from "@jadwalh-field/ui";
+import { ListPagePrimaryActionButton, ListingItemCard } from "@jadwalh-field/ui";
 import { RequestsFilterToolbar } from "./components/cardList/RequestsFilterToolbar";
 import { RequestsStatsRow } from "./components/cardList/RequestsStatsRow";
 import type { Request, RequestsFilters } from "./types";
@@ -244,27 +242,10 @@ export function RequestsPage() {
           {intl.formatMessage({ id: "requests.title" })}
         </h1>
         {hasStore && (
-          <ButtonComponent
+          <ListPagePrimaryActionButton
             onClick={handleNewRequest}
-            cssClass="e-primary"
-            style={{
-              backgroundColor: "#060606",
-              color: "white",
-              borderRadius: "8px",
-              padding: "8px 16px",
-              fontSize: "14px",
-              fontWeight: "500",
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              outline: "none",
-              border: "1px solid #4F46E5",
-              boxShadow: "none",
-            }}
-          >
-            <FiPlus size={20} className="block shrink-0 text-current" />
-            {intl.formatMessage({ id: "requests.newRequest" })}
-          </ButtonComponent>
+            label={intl.formatMessage({ id: "requests.newRequest" })}
+          />
         )}
       </div>
       <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative left-[-5%]"></div>

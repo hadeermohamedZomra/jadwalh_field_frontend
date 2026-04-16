@@ -36,6 +36,8 @@ export interface RequestDetailsSectionProps {
   registeredAt: string;
   /** Bump after adding a property so the property select remounts with the new value/label. */
   propertySelectResetKey: number;
+  /** Property line on the client card: pulse until the address exists in `propertyOptions` for this client. */
+  showClientPropertyLineSkeleton?: boolean;
 }
 
 export function RequestDetailsSection({
@@ -62,6 +64,7 @@ export function RequestDetailsSection({
   selectedClientIdNum,
   registeredAt,
   propertySelectResetKey,
+  showClientPropertyLineSkeleton = false,
 }: RequestDetailsSectionProps) {
   const { formatMessage } = useIntl();
   const hasClientAndProperty = Boolean(clientId && propertyId);
@@ -129,21 +132,14 @@ export function RequestDetailsSection({
                 <ClientPropertyCard
                   clientDisplayText={clientDisplayText}
                   propertyDisplayText={propertyDisplayText}
+                  propertyLineSkeleton={showClientPropertyLineSkeleton}
                   menuOpen={clientSettingsMenuOpen}
                   onMenuToggle={() => setClientSettingsMenuOpen(!clientSettingsMenuOpen)}
                   onMenuClose={() => setClientSettingsMenuOpen(false)}
                   onViewProfile={() => {
                     if (clientId) onViewClientProfile(clientId);
                   }}
-                  onChangeClient={() => {
-                    setValue("client_id", "");
-                    setValue("property_id", "");
-                    clearErrors("client_id");
-                    setSelectedClientName(null);
-                    setSelectedPropertyText(null);
-                    setForceShowClientPropertySelects(true);
-                  }}
-                  onChangeProperty={() => {
+                  onEdit={() => {
                     setValue("property_id", "");
                     clearErrors("property_id");
                     setSelectedPropertyText(null);

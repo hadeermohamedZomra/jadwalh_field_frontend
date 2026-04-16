@@ -90,7 +90,7 @@ export const ClientFormHeader = forwardRef<
                 onClick={onSaveAndCreate}
                 disabled={isSaving}
                 className="w-[196px]"
-                style={{ height: "34px", minHeight: "34px" }}
+                style={{ height: "38px", minHeight: "38px" }}
               >
                 {formatMessage({ id: "addClient.saveAndCreateAnother" })}
               </SyncfusionButton>

@@ -93,7 +93,7 @@ export function Header({
         <button
           onClick={onMenuClick}
           aria-label="Toggle menu"
-          className="lg:hidden bg-transparent border-none text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] hover:bg-transparent focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+          className="lg:hidden bg-transparent border-none text-white cursor-pointer p-2 rounded-lg flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] hover:bg-transparent focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
         >
           <HiOutlineMenu />
         </button>
@@ -121,13 +121,13 @@ export function Header({
             >
               <FiSearch />
             </div>
-            <div className="w-[321px] h-[34px] bg-black border border-gray-700 rounded-md">
+            <div className="w-[321px] h-[34px] bg-black border border-gray-700 rounded-lg">
               <input
                 type="text"
                 placeholder={intl.formatMessage({ id: "header.search" })}
                 value={searchQuery}
                 onChange={handleSearchChange}
-                className={`bg-black border border-gray-700 rounded-md ${isRTL ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 text-white text-sm w-[321px] transition-all duration-200 h-[34px] focus:outline-none focus:border-gray-600 focus:bg-black placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
+                className={`bg-black border border-gray-700 rounded-lg ${isRTL ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 text-white text-sm w-[321px] transition-all duration-200 h-[34px] focus:outline-none focus:border-gray-600 focus:bg-black placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
               />
             </div>
           </div>
@@ -139,7 +139,7 @@ export function Header({
               type="button"
               aria-label={intl.formatMessage({ id: "header.search" })}
               onClick={() => setIsMobileSearchOpen((prev) => !prev)}
-              className="bg-transparent text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+              className="bg-transparent text-white cursor-pointer p-2 rounded-lg flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
             >
               <FiSearch />
             </button>
@@ -151,7 +151,7 @@ export function Header({
         <button
           onClick={onNotificationsClick}
           aria-label="Notifications"
-          className=" bg-transparent text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+          className=" bg-transparent text-white cursor-pointer p-2 rounded-lg flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
         >
           <GoBell />
         </button>
@@ -160,7 +160,7 @@ export function Header({
         <button
           onClick={onNotificationsClick}
           aria-label="Notifications"
-          className="bg-transparent text-white cursor-pointer p-2 rounded-md flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
+          className="bg-transparent text-white cursor-pointer p-2 rounded-lg flex items-center justify-center transition-colors duration-200 w-[34px] h-[34px] text-xl hover:bg-transparent active:border-none focus:outline-none focus-visible:outline-none [&_svg]:w-5 [&_svg]:h-5"
         >
           <BsInfoCircle />
         </button>
@@ -271,7 +271,7 @@ export function Header({
                 value={searchQuery}
                 onChange={handleSearchChange}
                 autoFocus
-                className={`w-full bg-black border border-gray-700 rounded-md ${isRTL ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 text-white text-sm h-[38px] focus:outline-none focus:border-gray-600 focus:bg-black placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
+                className={`w-full bg-black border border-gray-700 rounded-lg ${isRTL ? "pr-10 pl-4" : "pl-10 pr-4"} py-2 text-white text-sm h-[38px] focus:outline-none focus:border-gray-600 focus:bg-black placeholder:text-gray-500 placeholder:text-sm placeholder:leading-5`}
               />
             </div>
           </div>

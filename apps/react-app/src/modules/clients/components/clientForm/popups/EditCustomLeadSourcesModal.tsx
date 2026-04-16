@@ -214,7 +214,7 @@ export function EditCustomLeadSourcesModal({
                   <div className="flex shrink-0 items-center gap-0.5">
                     {canUpdate && (
                       <NativeClickButton
-                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-[#374151] hover:bg-[#E5E7EB]"
+                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-[#374151] hover:bg-[#E5E7EB]"
                         aria-label={formatMessage({ id: 'addClient.edit' })}
                         onClick={() => handleEditClick(source)}
                       >
@@ -223,7 +223,7 @@ export function EditCustomLeadSourcesModal({
                     )}
                     {canDestroy && (
                       <NativeClickButton
-                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border-none bg-transparent text-[#374151] hover:bg-[#E5E7EB]"
+                        className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-[#374151] hover:bg-[#E5E7EB]"
                         aria-label={formatMessage({ id: 'addClient.delete' })}
                         onClick={() => setDeleteTargetId(source.id)}
                       >
