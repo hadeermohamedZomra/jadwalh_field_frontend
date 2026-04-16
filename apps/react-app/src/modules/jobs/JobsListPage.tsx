@@ -20,7 +20,8 @@ const SEARCH_PARAM_STATUS = "status";
 const SEARCH_PARAM_JOB_TYPE = "type";
 const SEARCH_PARAM_PAGE = "page";
 
-const MIN_SEARCH_LENGTH = 3;
+/** Min trimmed length before `search` is sent to `GET …/member/jobs` (1 = first letter). */
+const MIN_SEARCH_LENGTH = 1;
 
 function filterRequestsBase(requests: Job[], filters: JobsListFilters): Job[] {
   let result = [...requests];
