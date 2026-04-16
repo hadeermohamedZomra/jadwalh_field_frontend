@@ -9,7 +9,7 @@ import type { TagApi } from "./types";
  * Tenant tag endpoints (adjust query keys / paths here if the backend contract differs):
  * - GET  .../member/tags — optional `search` for typeahead; omit `search` for filter option list
  * - POST .../member/tags — multipart: tag_id (empty when new), tag_name, client_id
- * - DELETE .../member/tags/:clientId/client/:tagId
+ * - DELETE .../member/tags/:tagId/client/:clientId
  * Clients index: GET .../member/clients — `tag` array (same axios array style as `status`)
  */
 const tagsMemberBase = () =>
@@ -74,9 +74,9 @@ export const tagService = {
     return data;
   },
 
-  async removeTagFromClient(clientId: number, tagId: number) {
+  async removeTagFromClient(tagId: number, clientId: number) {
     const { data } = await instance.delete(
-      `${tagsMemberBase()}/${clientId}/client/${tagId}`,
+      `${tagsMemberBase()}/${tagId}/client/${clientId}`,
     );
     return data;
   },
@@ -146,7 +146,7 @@ export function useRemoveClientTag(
     }: {
       clientId: number;
       tagId: number;
-    }) => tagService.removeTagFromClient(clientId, tagId),
+    }) => tagService.removeTagFromClient(tagId, clientId),
     onSuccess: (_data, variables) => {
       toast.success(
         formatMessage({ id: "client.details.removeTag.success" }),
