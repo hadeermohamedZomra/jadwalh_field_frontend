@@ -1,4 +1,5 @@
 import type {
+  AddServiceProductCreateDraft,
   AddServiceProductSavePayload,
   ProductAttachment,
 } from "../../types";
@@ -26,6 +27,11 @@ export interface AddServiceProductModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: AddServiceProductSavePayload) => void;
+  onCreateNewProduct?: (data: AddServiceProductCreateDraft) => void;
+  catalogParams?: {
+    request_id?: string;
+    job_id?: string;
+  };
   /** Controls visibility of the unit cost/markup dropdown; defaults to true. */
   showCosts?: boolean;
   /** When provided, form is pre-filled (edit mode) */

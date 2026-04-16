@@ -22,11 +22,14 @@ import type {
   RequestNote,
 } from "@/modules/requests/components/note/NoteModal";
 import type {
+  AddServiceProductCreateDraft,
   ProductServiceItem,
   ProductAttachment,
   AddServiceProductSavePayload,
 } from "@/modules/requests/components/types";
 import { AddServiceProductModal } from "@/modules/requests/components/productService/AddServiceProductModal";
+import { AddProductServiceModal } from "@/modules/settings/components/productsServices/AddProductServiceModal";
+import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
 import {
   useGetAllClients,
   useAddPropertyAddress,
@@ -44,9 +47,15 @@ import {
   formatCurrency,
 } from "@/modules/requests/components/addRequest";
 import {
+  getProductServiceItemFromMutationResponse,
+  useCreateProductService as useCreateSettingsProductService,
   useGetProductServices,
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
+import {
+  createdProductToLineItemPayload,
+  lineDraftToSettingsProductPayload,
+} from "@/modules/requests/components/productService/productFlowMappings";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   extractNoteIndexFieldErrors,
@@ -245,6 +254,7 @@ export function AddJobForm() {
   );
   const getServiceLineHeadline = (item: ProductServiceItem) =>
     item.title?.trim() ||
+    item.name?.trim() ||
     (item.productId != null
       ? catalogById.get(item.productId)?.name?.trim()
       : undefined) ||
@@ -282,6 +292,16 @@ export function AddJobForm() {
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<ProductServiceItem | null>(null);
+  const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
+    draft: AddServiceProductCreateDraft;
+    editingItem: ProductServiceItem | null;
+  } | null>(null);
+  const [isCreateCatalogProductModalOpen, setIsCreateCatalogProductModalOpen] =
+    useState(false);
+  const [createCatalogProductApiErrors, setCreateCatalogProductApiErrors] =
+    useState<Record<string, string[]> | null>(null);
+  const createCatalogProductPayloadRef =
+    useRef<ProductServiceSettingsPayload | null>(null);
   const [productModalFieldErrorsByItemId, setProductModalFieldErrorsByItemId] =
     useState<Record<string, ReturnType<typeof wrapFieldErrorsAsAxiosShape>>>(
       {},
@@ -301,6 +321,44 @@ export function AddJobForm() {
   const requestPrefillHydratedRef = useRef<string | null>(null);
   const nextJobNumberRequestedRef = useRef(false);
   const nextJobNumberInFlightRef = useRef(false);
+  const createCatalogProductMutation = useCreateSettingsProductService(
+    (data) => {
+      const created = getProductServiceItemFromMutationResponse(data);
+      const pendingFlow = pendingCreatedProductFlow;
+      const savedSettingsPayload = createCatalogProductPayloadRef.current;
+      if (!created || !pendingFlow) {
+        toast.error(formatMessage({ id: "productsServices.errorLoading" }));
+        return;
+      }
+      const nextLinePayload = createdProductToLineItemPayload(created, {
+        ...pendingFlow.draft,
+        title:
+          savedSettingsPayload?.name?.trim() ||
+          pendingFlow.draft.title.trim() ||
+          pendingFlow.draft.name.trim(),
+        name:
+          savedSettingsPayload?.name?.trim() || pendingFlow.draft.name.trim(),
+        description:
+          savedSettingsPayload?.description ?? pendingFlow.draft.description,
+        unitPrice:
+          savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
+        unitCost: savedSettingsPayload?.cost ?? pendingFlow.draft.unitCost,
+        markupPercent:
+          savedSettingsPayload?.markup ?? pendingFlow.draft.markupPercent,
+      });
+      applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem);
+      setCreateCatalogProductApiErrors(null);
+      setPendingCreatedProductFlow(null);
+      setIsCreateCatalogProductModalOpen(false);
+      createCatalogProductPayloadRef.current = null;
+    },
+    (err: any) => {
+      const errors = err?.response?.data?.errors;
+      if (errors && typeof errors === "object") {
+        setCreateCatalogProductApiErrors(errors);
+      }
+    },
+  );
 
   const {
     control,
@@ -819,14 +877,17 @@ export function AddJobForm() {
     );
   };
 
-  const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
+  const applyServiceItemPayload = (
+    payload: AddServiceProductSavePayload,
+    editingItemOverride?: ProductServiceItem | null,
+  ) => {
     const attachments: ProductAttachment[] = payload.attachments ?? [];
     const removeProductImage = payload.imageFile
       ? false
       : payload.remove_image
         ? true
-        : (editingServiceItem?.removeProductImage ?? false);
-    const clearedId = editingServiceItem?.id;
+        : (editingItemOverride?.removeProductImage ?? false);
+    const clearedId = editingItemOverride?.id;
     if (clearedId) {
       setProductErrorsByItemId((prev) => {
         const next = { ...prev };
@@ -839,14 +900,16 @@ export function AddJobForm() {
         return next;
       });
     }
-    if (editingServiceItem) {
+    if (editingItemOverride) {
       setServiceItems((prev) =>
         prev.map((i) =>
-          i.id === editingServiceItem.id
+          i.id === editingItemOverride.id
             ? {
                 ...i,
-                serverLineId: editingServiceItem.serverLineId,
+                serverLineId: editingItemOverride.serverLineId,
                 productId: payload.productId,
+                name: payload.name,
+                is_private: payload.is_private,
                 title: payload.title,
                 description: payload.description,
                 qty: payload.qty,
@@ -859,11 +922,12 @@ export function AddJobForm() {
             : i,
         ),
       );
-      setEditingServiceItem(null);
     } else {
       const item: ProductServiceItem = {
         id: crypto.randomUUID?.() ?? String(Date.now()),
         productId: payload.productId,
+        name: payload.name,
+        is_private: payload.is_private,
         title: payload.title,
         description: payload.description,
         qty: payload.qty,
@@ -876,6 +940,28 @@ export function AddJobForm() {
       setServiceItems((prev) => [...prev, item]);
     }
     setIsAddServiceModalOpen(false);
+    setEditingServiceItem(null);
+  };
+
+  const handleAddServiceSave = (payload: AddServiceProductSavePayload) => {
+    applyServiceItemPayload(payload, editingServiceItem);
+  };
+
+  const handleStartCreateCatalogProduct = (draft: AddServiceProductCreateDraft) => {
+    setCreateCatalogProductApiErrors(null);
+    setPendingCreatedProductFlow({
+      draft,
+      editingItem: editingServiceItem,
+    });
+    setIsCreateCatalogProductModalOpen(true);
+  };
+
+  const handleCreateCatalogProductSave = (
+    payload: ProductServiceSettingsPayload,
+  ) => {
+    createCatalogProductPayloadRef.current = payload;
+    setCreateCatalogProductApiErrors(null);
+    createCatalogProductMutation.mutate(payload);
   };
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
@@ -1113,11 +1199,13 @@ export function AddJobForm() {
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         showCosts={showCosts}
+        catalogParams={isEditMode && jobId ? { job_id: jobId } : undefined}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
         }}
         onSave={handleAddServiceSave}
+        onCreateNewProduct={handleStartCreateCatalogProduct}
         initialData={
           editingServiceItem
             ? {
@@ -1138,6 +1226,25 @@ export function AddJobForm() {
             ? productModalFieldErrorsByItemId[editingServiceItem.id]
             : undefined
         }
+      />
+      <AddProductServiceModal
+        isOpen={isCreateCatalogProductModalOpen}
+        onClose={() => {
+          if (createCatalogProductMutation.isPending) return;
+          setIsCreateCatalogProductModalOpen(false);
+          setCreateCatalogProductApiErrors(null);
+          setPendingCreatedProductFlow(null);
+          createCatalogProductPayloadRef.current = null;
+        }}
+        onSave={handleCreateCatalogProductSave}
+        prefillData={
+          pendingCreatedProductFlow
+            ? lineDraftToSettingsProductPayload(pendingCreatedProductFlow.draft)
+            : null
+        }
+        apiErrors={createCatalogProductApiErrors}
+        showCosts={showCosts}
+        savePending={createCatalogProductMutation.isPending}
       />
     </div>
   );

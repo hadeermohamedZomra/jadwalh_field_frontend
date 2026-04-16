@@ -1,4 +1,5 @@
 export type ItemType = "product" | "service";
+export type ItemTypeApiValue = 1 | 2;
 export type BookingType = "job" | "assessment";
 
 /**
@@ -23,7 +24,8 @@ export interface ProductServiceSettingsFormValues {
 }
 
 export interface ProductServiceSettingsPayload
-  extends ProductServiceSettingsFormValues {
+  extends Omit<ProductServiceSettingsFormValues, "item_type"> {
+  item_type: ItemType | ItemTypeApiValue;
   imageFile?: { file: File; url: string } | null;
   /** When true, request backend to remove the product image (edit only). */
   remove_image?: boolean;

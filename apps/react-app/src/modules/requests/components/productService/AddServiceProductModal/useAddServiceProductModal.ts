@@ -50,11 +50,14 @@ export function useAddServiceProductModal({
   isOpen,
   onClose,
   onSave,
+  onCreateNewProduct,
+  catalogParams,
   initialData,
   backendError,
   onClearBackendError,
   closeModalOnSave = true,
 }: AddServiceProductModalProps) {
+  const CREATE_NEW_PRODUCT_ROW_ID = "__create_new_product__";
   const { formatMessage } = useIntl();
   const descriptionFieldId = useId();
   const descriptionTextareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -75,15 +78,24 @@ export function useAddServiceProductModal({
   const lineHydratedCatalogIdRef = useRef<string | null>(null);
   const modalClosingRef = useRef(false);
   const selectedNameValueRef = useRef("");
+  const [typedCatalogName, setTypedCatalogName] = useState("");
+  const typedCatalogNameRef = useRef("");
+  typedCatalogNameRef.current = typedCatalogName;
   const lastAppliedCatalogItemIdRef = useRef<string | null>(null);
   /** When true, skip overwriting `lineTotal` in the cost/markup sync effect (user edited total). */
   const syncingPricingFromLineTotalRef = useRef(false);
+  const pricingEditSequenceRef = useRef(2);
+  const pricingEditOrderRef = useRef({
+    unitCost: 1,
+    markupPercent: 2,
+    unitPrice: 0,
+  });
 
   const {
     data: catalogList = [],
     isLoading: isCatalogLoading,
     isError: isCatalogError,
-  } = useGetProductServices(undefined, {
+  } = useGetProductServices(catalogParams, {
     enabled: isOpen,
     useCatalogEndpoint: true,
   });
@@ -177,11 +189,10 @@ export function useAddServiceProductModal({
     [catalogList],
   );
 
-  const handleCatalogComboFiltering = useCallback(
-    (args: FilteringEventArgs) => {
-      args.preventDefaultAction = true;
-      const q = (args.text ?? "").trim().toLowerCase();
-      const filtered = !q
+  const filterCatalogRows = useCallback(
+    (rawText: string) => {
+      const q = rawText.trim().toLowerCase();
+      return !q
         ? comboRows
         : comboRows.filter(
             (row) =>
@@ -189,17 +200,56 @@ export function useAddServiceProductModal({
               (row.description != null &&
                 row.description.toLowerCase().includes(q)),
           );
-      args.updateData(
-        filtered as unknown as Parameters<
-          NonNullable<FilteringEventArgs["updateData"]>
-        >[0],
-      );
     },
     [comboRows],
   );
 
+  const handleCatalogComboFiltering = useCallback(
+    (args: FilteringEventArgs) => {
+      args.preventDefaultAction = true;
+      const rawText = args.text ?? "";
+      setTypedCatalogName(rawText);
+      const filtered = filterCatalogRows(rawText);
+      const hasTypedSearch = rawText.trim().length > 0;
+      const nextRows =
+        hasTypedSearch && filtered.length === 0 && onCreateNewProduct
+          ? [
+              {
+                id: CREATE_NEW_PRODUCT_ROW_ID,
+                name: formatMessage({
+                  id: "addRequest.addServiceProduct.createNewProduct",
+                }),
+                description: rawText.trim(),
+                isCreateAction: true,
+              },
+            ]
+          : filtered;
+      args.updateData(
+        nextRows as unknown as Parameters<
+          NonNullable<FilteringEventArgs["updateData"]>
+        >[0],
+      );
+    },
+    [CREATE_NEW_PRODUCT_ROW_ID, filterCatalogRows, formatMessage, onCreateNewProduct],
+  );
+
   const [selectedNameValue, setSelectedNameValue] = useState("");
   selectedNameValueRef.current = selectedNameValue;
+
+  const resolveTypedCatalogName = useCallback(() => {
+    const typed = typedCatalogNameRef.current.trim();
+    if (typed.length > 0) return typed;
+    const raw = getValuesRef.current().productId;
+    return typeof raw === "string" ? raw.trim() : "";
+  }, []);
+
+  const markPricingFieldEdited = useCallback(
+    (field: "unitCost" | "markupPercent" | "unitPrice") => {
+      pricingEditSequenceRef.current += 1;
+      pricingEditOrderRef.current[field] = pricingEditSequenceRef.current;
+    },
+    [],
+  );
 
   const applyCatalogItemToForm = useCallback(
     (
@@ -267,6 +317,12 @@ export function useAddServiceProductModal({
         setValue("markupPercent", resolvedMarkup);
       }
       clearErrors(["qty", "unitPrice", "unitCost", "markupPercent", "lineTotal"]);
+      pricingEditOrderRef.current = {
+        unitCost: 1,
+        markupPercent: 2,
+        unitPrice: 0,
+      };
+      pricingEditSequenceRef.current = 2;
       lastAppliedCatalogItemIdRef.current = idStr;
     },
     [setValue, clearErrors, getValues],
@@ -332,6 +388,10 @@ export function useAddServiceProductModal({
         shouldValidate: true,
         shouldDirty: true,
       });
+      pricingEditSequenceRef.current += 1;
+      pricingEditOrderRef.current.unitPrice = pricingEditSequenceRef.current;
+      pricingEditSequenceRef.current += 1;
+      pricingEditOrderRef.current.markupPercent = pricingEditSequenceRef.current;
       clearErrors(["lineTotal", "unitPrice", "unitCost"]);
       void trigger(["lineTotal", "unitPrice", "unitCost", "qty"]);
       window.setTimeout(() => {
@@ -344,21 +404,52 @@ export function useAddServiceProductModal({
   useEffect(() => {
     const cost =
       unitCost != null && unitCost !== "" ? Number(unitCost) : Number.NaN;
+    const price = Number(unitPrice) || 0;
     const markup =
       markupPercent != null && markupPercent !== ""
         ? Number(markupPercent)
         : Number.NaN;
-    let nextUnitPrice = Number(getValues("unitPrice")) || 0;
-    if (!Number.isNaN(cost) && cost >= 0) {
+    const safeCost = !Number.isNaN(cost) && cost >= 0 ? cost : 0;
+    const safeMarkup = Number.isNaN(markup) ? DEFAULT_MARKUP_PERCENT : markup;
+    const orders = pricingEditOrderRef.current;
+    const staleField = (Object.entries(orders) as Array<
+      ["unitCost" | "markupPercent" | "unitPrice", number]
+    >).reduce((minField, entry) =>
+      entry[1] < minField[1] ? entry : minField,
+    )[0];
+
+    let nextUnitPrice = price;
+    if (staleField === "unitPrice") {
       nextUnitPrice =
-        Math.round(
-          cost * (1 + (Number.isNaN(markup) ? 0 : markup) / 100) * 100,
-        ) / 100;
-      setValue("unitPrice", nextUnitPrice, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
+        Math.round(safeCost * (1 + safeMarkup / 100) * 100) / 100;
+      if (Math.abs(nextUnitPrice - price) > 0.005) {
+        setValue("unitPrice", nextUnitPrice, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
       if (nextUnitPrice > 0) clearErrors("unitPrice");
+    } else if (staleField === "markupPercent") {
+      const nextMarkup =
+        safeCost > 0
+          ? Math.round((((price - safeCost) / safeCost) * 100) * 100) / 100
+          : 0;
+      if (Math.abs(nextMarkup - safeMarkup) > 0.005) {
+        setValue("markupPercent", nextMarkup, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+      nextUnitPrice = price;
+    } else {
+      const nextUnitCost = unitCostFromPriceAndMarkup(price, safeMarkup);
+      if (Math.abs(nextUnitCost - safeCost) > 0.005) {
+        setValue("unitCost", nextUnitCost, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+      }
+      nextUnitPrice = price;
     }
     const q = Number(qty) || 0;
     if (!syncingPricingFromLineTotalRef.current) {
@@ -391,6 +482,7 @@ export function useAddServiceProductModal({
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
+      setTypedCatalogName("");
       return;
     }
 
@@ -448,6 +540,7 @@ export function useAddServiceProductModal({
       const pid =
         initialData.productId != null ? String(initialData.productId) : "";
       setSelectedNameValue(pid);
+      setTypedCatalogName(initialData.title ?? "");
       lineHydratedCatalogIdRef.current = pid || null;
       lastAppliedCatalogItemIdRef.current = pid || null;
       setProductFiles(
@@ -476,6 +569,7 @@ export function useAddServiceProductModal({
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
+      setTypedCatalogName("");
     }
     setDescriptionTextareaRevision((n) => n + 1);
   }, [isOpen, reset, stableHydrationDataKey]);
@@ -503,10 +597,11 @@ export function useAddServiceProductModal({
     if (editCatalogProductId == null && editLineTitle === "") return;
     if (editCatalogProductId != null) {
       const pid = String(editCatalogProductId);
+      const row = catalogList.find((p) => String(p.id) === pid);
       setSelectedNameValue(pid);
+      setTypedCatalogName(row?.name ?? editLineTitle);
       lineHydratedCatalogIdRef.current = pid;
       lastAppliedCatalogItemIdRef.current = pid;
-      const row = catalogList.find((p) => String(p.id) === pid);
       if (row) setValue("productId", row.id);
       return;
     }
@@ -514,10 +609,13 @@ export function useAddServiceProductModal({
     if (match) {
       const idStr = String(match.id);
       setSelectedNameValue(idStr);
+      setTypedCatalogName(match.name);
       lineHydratedCatalogIdRef.current = idStr;
       lastAppliedCatalogItemIdRef.current = idStr;
       setValue("productId", match.id);
+      return;
     }
+    setTypedCatalogName(editLineTitle);
   }, [isOpen, editCatalogProductId, editLineTitle, catalogList, setValue]);
 
   useEffect(() => {
@@ -565,7 +663,21 @@ export function useAddServiceProductModal({
     });
   }, [isOpen, backendError, onClearBackendError, setError]);
 
-  const handleSave = (submitted: ProductServiceFormValues) => {
+  const buildPreparedSubmission = useCallback((
+    submitted: ProductServiceFormValues,
+  ): {
+    productId?: number;
+    typedName: string;
+    title: string;
+    description: string;
+    qty: number;
+    unitPrice: number;
+    unitCost: number;
+    markupPercent: number;
+    attachments?: AddServiceProductSavePayload["attachments"];
+    imageFile?: AddServiceProductSavePayload["imageFile"];
+    remove_image?: boolean;
+  } | null => {
     const snap = saveClickFormSnapshotRef.current;
     saveClickFormSnapshotRef.current = null;
     const base = snap ?? submitted;
@@ -588,19 +700,13 @@ export function useAddServiceProductModal({
           id: "addRequest.addServiceProduct.validation.descriptionMaxLength",
         }),
       });
-      return;
+      return null;
     }
 
-    const productId = Number.parseInt(selectedNameValue, 10);
-    if (!Number.isFinite(productId) || productId <= 0) {
-      setError("productId", {
-        type: "validate",
-        message: formatMessage({
-          id: "addRequest.addServiceProduct.selectFromCatalog",
-        }),
-      });
-      return;
-    }
+    const productIdRaw = Number.parseInt(selectedNameValueRef.current, 10);
+    const productId =
+      Number.isFinite(productIdRaw) && productIdRaw > 0 ? productIdRaw : undefined;
+    const typedName = resolveTypedCatalogName();
 
     const q = Number(data.qty);
     const p = Number(data.unitPrice);
@@ -611,7 +717,7 @@ export function useAddServiceProductModal({
         type: "validate",
         message: formatLineItemQtyError(qtyResult, formatMessage),
       });
-      return;
+      return null;
     }
     const unitPriceResult = validateUnitPrice(p);
     if (unitPriceResult !== true) {
@@ -623,7 +729,7 @@ export function useAddServiceProductModal({
           formatMessage,
         ),
       });
-      return;
+      return null;
     }
 
     const lineTotalResult = validateLineTotalWithQty(lt, q);
@@ -639,7 +745,7 @@ export function useAddServiceProductModal({
                 formatMessage,
               ),
       });
-      return;
+      return null;
     }
 
     const unitCostCheck = validateUnitCostField(data.unitCost);
@@ -652,7 +758,7 @@ export function useAddServiceProductModal({
           formatMessage,
         ),
       });
-      return;
+      return null;
     }
     const markupNumForSave =
       data.markupPercent != null && data.markupPercent !== ""
@@ -668,7 +774,7 @@ export function useAddServiceProductModal({
           formatMessage,
         ),
       });
-      return;
+      return null;
     }
 
     const isEditLine = !!initialData;
@@ -709,21 +815,26 @@ export function useAddServiceProductModal({
         }))
         .filter((a) => a.url.length > 0);
     const catalogRow =
-      catalogList.find((p) => String(p.id) === String(selectedNameValue)) ??
+      catalogList.find((p) => String(p.id) === String(productId ?? "")) ??
       catalogList.find(
         (p) =>
           Number.isFinite(Number(p.id)) &&
-          Number(p.id) === Number(selectedNameValue),
+          Number(p.id) === Number(productId),
       );
-    const typedTitle =
-      typeof data.productId === "string" && Number.isNaN(Number(data.productId))
-        ? data.productId.trim()
-        : "";
-    let resolvedTitle = catalogRow?.name?.trim() || typedTitle;
+    if (productId == null && typedName.length > 0 && filterCatalogRows(typedName).length > 0) {
+      setError("productId", {
+        type: "validate",
+        message: formatMessage({
+          id: "addRequest.addServiceProduct.selectFromCatalog",
+        }),
+      });
+      return null;
+    }
+    let resolvedTitle = catalogRow?.name?.trim() || typedName;
     if (
       !resolvedTitle &&
       initialData &&
-      String(initialData.productId ?? "") === selectedNameValue
+      String(initialData.productId ?? "") === String(productId ?? "")
     ) {
       resolvedTitle = initialData.title?.trim() ?? "";
     }
@@ -734,11 +845,7 @@ export function useAddServiceProductModal({
           id: "addRequest.addServiceProduct.selectFromCatalog",
         }),
       });
-      return;
-    }
-
-    if (closeModalOnSave) {
-      modalClosingRef.current = true;
+      return null;
     }
     clearErrors("productId");
 
@@ -746,8 +853,9 @@ export function useAddServiceProductModal({
     const unitCostNum =
       costRaw != null && costRaw !== "" ? Number(costRaw) : 0;
 
-    const payload: AddServiceProductSavePayload = {
-      productId,
+    return {
+      ...(productId != null ? { productId } : {}),
+      typedName,
       title: resolvedTitle,
       description: desc,
       qty: Number(data.qty) || 0,
@@ -758,17 +866,74 @@ export function useAddServiceProductModal({
       ...(remove_image ? { remove_image: true } : {}),
       attachments: attachments.length > 0 ? attachments : undefined,
     };
+  }, [
+    catalogList,
+    clearErrors,
+    filterCatalogRows,
+    formatMessage,
+    initialData,
+    productFiles,
+    resolveTypedCatalogName,
+    setError,
+  ]);
+
+  const handleSave = (submitted: ProductServiceFormValues) => {
+    const prepared = buildPreparedSubmission(submitted);
+    if (!prepared) return;
+
+    if (closeModalOnSave) {
+      modalClosingRef.current = true;
+    }
+
+    const payload: AddServiceProductSavePayload = {
+      ...(prepared.productId != null ? { productId: prepared.productId } : {}),
+      ...(prepared.productId == null
+        ? { name: prepared.typedName || prepared.title, is_private: true }
+        : {}),
+      title: prepared.title,
+      description: prepared.description,
+      qty: prepared.qty,
+      unitPrice: prepared.unitPrice,
+      unitCost: prepared.unitCost,
+      markupPercent: prepared.markupPercent,
+      ...(prepared.imageFile ? { imageFile: prepared.imageFile } : {}),
+      ...(prepared.remove_image ? { remove_image: true } : {}),
+      attachments: prepared.attachments,
+    };
     onSave(payload);
     if (closeModalOnSave) {
       onClose();
     }
   };
 
+  const handleCreateNewProductRequest = useCallback(() => {
+    if (!onCreateNewProduct) return;
+    prepareSaveSnapshotFromDom();
+    const prepared = buildPreparedSubmission(getValuesRef.current());
+    if (!prepared) return;
+    const draftName = prepared.typedName || prepared.title;
+    if (!draftName.trim()) return;
+    modalClosingRef.current = true;
+    onCreateNewProduct({
+      name: draftName.trim(),
+      title: draftName.trim(),
+      description: prepared.description,
+      qty: prepared.qty,
+      unitPrice: prepared.unitPrice,
+      unitCost: prepared.unitCost,
+      markupPercent: prepared.markupPercent,
+      ...(prepared.imageFile ? { imageFile: prepared.imageFile } : {}),
+      ...(prepared.remove_image ? { remove_image: true } : {}),
+      attachments: prepared.attachments,
+    });
+    onClose();
+  }, [buildPreparedSubmission, onClose, onCreateNewProduct, prepareSaveSnapshotFromDom]);
+
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;
 
   const catalogBlocked =
-    isCatalogLoading || isCatalogError || catalogList.length === 0;
+    isCatalogLoading || isCatalogError;
 
   const onAfterCatalogComboPopupClose = useCallback(() => {
     queueMicrotask(() => setCatalogComboRemountKey((k) => k + 1));
@@ -799,6 +964,9 @@ export function useAddServiceProductModal({
     onAfterCatalogComboPopupClose,
     selectedNameValue,
     setSelectedNameValue,
+    typedCatalogName,
+    setTypedCatalogName,
+    markPricingFieldEdited,
     modalClosingRef,
     lineHydratedCatalogIdRef,
     selectedNameValueRef,
@@ -807,6 +975,8 @@ export function useAddServiceProductModal({
     qtyUserTouchedRef,
     lastAppliedCatalogItemIdRef,
     applyCatalogItemToForm,
+    createNewProductRowId: CREATE_NEW_PRODUCT_ROW_ID,
+    onCreateNewProductRequest: handleCreateNewProductRequest,
     clearErrors,
     setProductFiles,
     setValue,

@@ -20,13 +20,26 @@ import {
 } from "@/services/global-service";
 import { useGetProductsAndServicesSettings } from "@/services/product-service";
 import {
+  AddProductServiceModal,
+} from "@/modules/settings/components/productsServices/AddProductServiceModal";
+import {
   AddServiceProductModal,
   type AddServiceProductInitialData,
 } from "@/modules/requests/components/productService/AddServiceProductModal";
 import type {
+  AddServiceProductCreateDraft,
   AddServiceProductSavePayload,
   productServiceFormData,
 } from "@/modules/requests/components/types";
+import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
+import {
+  createdProductToLineItemPayload,
+  lineDraftToSettingsProductPayload,
+} from "@/modules/requests/components/productService/productFlowMappings";
+import {
+  getProductServiceItemFromMutationResponse,
+  useCreateProductService as useCreateSettingsProductService,
+} from "@/services/product-service";
 import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
 
@@ -316,6 +329,16 @@ export function JobProductAndServiceTab({
   >(null);
   const [productModalBackendError, setProductModalBackendError] =
     useState<unknown>(null);
+  const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
+    draft: AddServiceProductCreateDraft;
+    editingLineItemId: number | null;
+  } | null>(null);
+  const [isCreateCatalogProductModalOpen, setIsCreateCatalogProductModalOpen] =
+    useState(false);
+  const [createCatalogProductApiErrors, setCreateCatalogProductApiErrors] =
+    useState<Record<string, string[]> | null>(null);
+  const createCatalogProductPayloadRef =
+    useRef<ProductServiceSettingsPayload | null>(null);
 
   const {
     data: pagesData,
@@ -346,6 +369,49 @@ export function JobProductAndServiceTab({
       setEditingLineItemId(null);
     },
     (err) => setProductModalBackendError(err),
+  );
+  const createCatalogProductMutation = useCreateSettingsProductService(
+    (data) => {
+      const created = getProductServiceItemFromMutationResponse(data);
+      const pendingFlow = pendingCreatedProductFlow;
+      const savedSettingsPayload = createCatalogProductPayloadRef.current;
+      if (!created || !pendingFlow) {
+        toast.error(intl.formatMessage({ id: "productsServices.errorLoading" }));
+        return;
+      }
+      const nextLinePayload = createdProductToLineItemPayload(created, {
+        ...pendingFlow.draft,
+        title:
+          savedSettingsPayload?.name?.trim() ||
+          pendingFlow.draft.title.trim() ||
+          pendingFlow.draft.name.trim(),
+        name:
+          savedSettingsPayload?.name?.trim() || pendingFlow.draft.name.trim(),
+        description:
+          savedSettingsPayload?.description ?? pendingFlow.draft.description,
+        unitPrice:
+          savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
+        unitCost: savedSettingsPayload?.cost ?? pendingFlow.draft.unitCost,
+        markupPercent:
+          savedSettingsPayload?.markup ?? pendingFlow.draft.markupPercent,
+      });
+      if (pendingFlow.editingLineItemId != null && pendingFlow.editingLineItemId > 0) {
+        setEditingLineItemId(pendingFlow.editingLineItemId);
+        handleUpdate(nextLinePayload);
+      } else {
+        handleAddNew(nextLinePayload);
+      }
+      setCreateCatalogProductApiErrors(null);
+      setPendingCreatedProductFlow(null);
+      setIsCreateCatalogProductModalOpen(false);
+      createCatalogProductPayloadRef.current = null;
+    },
+    (err: any) => {
+      const errors = err?.response?.data?.errors;
+      if (errors && typeof errors === "object") {
+        setCreateCatalogProductApiErrors(errors);
+      }
+    },
   );
   const deleteProductServiceMutation = useDeleteProductService(
     moduleType,
@@ -405,7 +471,20 @@ export function JobProductAndServiceTab({
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
-    formData.append("product_id", data.productId.toString());
+    if (
+      data.productId != null &&
+      Number.isFinite(data.productId) &&
+      data.productId > 0
+    ) {
+      formData.append("product_id", data.productId.toString());
+    } else {
+      formData.append("product_id", "null");
+    }
+    if (data.is_private && (data.name?.trim() ?? "") !== "") {
+      formData.append("name", data.name!.trim());
+      formData.append("is_private", "1");
+      formData.append("item_type", "product");
+    }
     formData.append("quantity", data.qty.toString());
     appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
@@ -420,7 +499,20 @@ export function JobProductAndServiceTab({
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
-    formData.append("product_id", data.productId.toString());
+    if (
+      data.productId != null &&
+      Number.isFinite(data.productId) &&
+      data.productId > 0
+    ) {
+      formData.append("product_id", data.productId.toString());
+    } else {
+      formData.append("product_id", "null");
+    }
+    if (data.is_private && (data.name?.trim() ?? "") !== "") {
+      formData.append("name", data.name!.trim());
+      formData.append("is_private", "1");
+      formData.append("item_type", "product");
+    }
     formData.append("quantity", data.qty.toString());
     appendProductLinePricingToFormData(formData, data);
     formData.append("description", data.description);
@@ -434,6 +526,23 @@ export function JobProductAndServiceTab({
       productId: lineId,
       payload: formData as unknown as productServiceFormData,
     });
+  };
+
+  const handleStartCreateCatalogProduct = (draft: AddServiceProductCreateDraft) => {
+    setCreateCatalogProductApiErrors(null);
+    setPendingCreatedProductFlow({
+      draft,
+      editingLineItemId,
+    });
+    setIsCreateCatalogProductModalOpen(true);
+  };
+
+  const handleCreateCatalogProductSave = (
+    payload: ProductServiceSettingsPayload,
+  ) => {
+    createCatalogProductPayloadRef.current = payload;
+    setCreateCatalogProductApiErrors(null);
+    createCatalogProductMutation.mutate(payload);
   };
 
   return (
@@ -486,6 +595,13 @@ export function JobProductAndServiceTab({
       <AddServiceProductModal
         isOpen={isAddProductServiceModalOpen}
         showCosts={showCosts}
+        catalogParams={
+          moduleType === "job"
+            ? { job_id: jobId }
+            : moduleType === "service_request"
+              ? { request_id: jobId }
+              : undefined
+        }
         initialData={productModalInitial}
         closeModalOnSave={false}
         backendError={productModalBackendError ?? undefined}
@@ -496,9 +612,29 @@ export function JobProductAndServiceTab({
           setEditingLineItemId(null);
           setProductModalBackendError(null);
         }}
+        onCreateNewProduct={handleStartCreateCatalogProduct}
         onSave={(data: AddServiceProductSavePayload) =>
           productModalInitial ? handleUpdate(data) : handleAddNew(data)
         }
+      />
+      <AddProductServiceModal
+        isOpen={isCreateCatalogProductModalOpen}
+        onClose={() => {
+          if (createCatalogProductMutation.isPending) return;
+          setIsCreateCatalogProductModalOpen(false);
+          setCreateCatalogProductApiErrors(null);
+          setPendingCreatedProductFlow(null);
+          createCatalogProductPayloadRef.current = null;
+        }}
+        onSave={handleCreateCatalogProductSave}
+        prefillData={
+          pendingCreatedProductFlow
+            ? lineDraftToSettingsProductPayload(pendingCreatedProductFlow.draft)
+            : null
+        }
+        apiErrors={createCatalogProductApiErrors}
+        showCosts={showCosts}
+        savePending={createCatalogProductMutation.isPending}
       />
 
       <DeleteConfirmationModal

@@ -77,7 +77,11 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           comboKey={m.comboKey}
           selectedNameValue={m.selectedNameValue}
           setSelectedNameValue={m.setSelectedNameValue}
+          typedCatalogName={m.typedCatalogName}
+          setTypedCatalogName={m.setTypedCatalogName}
           handleCatalogComboFiltering={m.handleCatalogComboFiltering}
+          createNewProductRowId={m.createNewProductRowId}
+          onCreateNewProductRequest={m.onCreateNewProductRequest}
           modalClosingRef={m.modalClosingRef}
           lineHydratedCatalogIdRef={m.lineHydratedCatalogIdRef}
           selectedNameValueRef={m.selectedNameValueRef}
@@ -109,6 +113,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           trigger={m.trigger}
           qtyUserTouchedRef={m.qtyUserTouchedRef}
           applyLineTotalEdit={m.applyLineTotalEdit}
+          markPricingFieldEdited={m.markPricingFieldEdited}
         />
         <AttachmentsField
           formatMessage={m.formatMessage}

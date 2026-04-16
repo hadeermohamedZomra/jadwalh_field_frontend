@@ -13,6 +13,7 @@ import {
   MARKUP_PERCENT_MIN,
   QTY_MAX,
   UNIT_COST_MAX,
+  UNIT_PRICE_MAX,
   validateLineTotalWithQty,
   validateMarkupField,
   validateQty,
@@ -31,6 +32,7 @@ export function PricingSection({
   trigger,
   qtyUserTouchedRef,
   applyLineTotalEdit,
+  markPricingFieldEdited,
 }: {
   formatMessage: (descriptor: { id: string }) => string;
   control: Control<ProductServiceFormValues>;
@@ -42,6 +44,9 @@ export function PricingSection({
   trigger: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => Promise<boolean>;
   qtyUserTouchedRef: MutableRefObject<boolean>;
   applyLineTotalEdit: (totalValue: number) => void;
+  markPricingFieldEdited: (
+    field: "unitCost" | "markupPercent" | "unitPrice",
+  ) => void;
 }) {
   const pricingError =
     !!errors.unitPrice ||
@@ -94,41 +99,54 @@ export function PricingSection({
           )}
         />
         <div className="relative flex flex-col gap-1">
-          <FormLabel htmlFor="add-service-unit-price" className="mb-0!">
-            {formatMessage({
-              id: "addRequest.addServiceProduct.unitPrice",
-            })}
-          </FormLabel>
+          <Controller
+            name="unitPrice"
+            control={control}
+            rules={{
+              validate: (value) => {
+                const result = validateUnitPrice(Number(value));
+                if (result === true) return true;
+                return formatBoundedNumericError(
+                  "unitPrice",
+                  result,
+                  formatMessage,
+                );
+              },
+            }}
+            render={({ field }) => (
+              <SyncfusionInput
+                id="add-service-unit-price"
+                type="number"
+                htmlAttributes={{
+                  min: "0",
+                  max: String(UNIT_PRICE_MAX),
+                  step: "0.01",
+                }}
+                label={formatMessage({
+                  id: "addRequest.addServiceProduct.unitPrice",
+                })}
+                value={String(field.value ?? 0)}
+                change={(e: { value?: string }) => {
+                  const raw = (e as { value?: string })?.value;
+                  const nextPrice =
+                    raw === "" || raw == null ? 0 : Number(raw) || 0;
+                  field.onChange(nextPrice);
+                  markPricingFieldEdited("unitPrice");
+                  clearErrors(["unitPrice", "markupPercent", "unitCost", "lineTotal"]);
+                  void trigger(["unitPrice", "markupPercent", "unitCost", "lineTotal"]);
+                }}
+                error={!!errors.unitPrice}
+              />
+            )}
+          />
           {showCosts ? (
-            <details
-              ref={unitPriceDetailsRef}
-              className="unit-price-details group"
-            >
-              <summary
-                className={`box-border flex h-[38px] min-h-[38px] w-full cursor-pointer list-none items-center justify-between gap-2 rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-label outline-none hover:border-[#9ca3af] focus:bg-[#F9FAFB] [&::-webkit-details-marker]:hidden ${
-                  pricingError
-                    ? "border-red-400 focus:border-red-500"
-                    : "border-border focus:border-[#060606]"
-                }`}
-              >
-                <span className={unitPrice > 0 ? "" : "text-[#9ca3af]"}>
-                  {unitPrice > 0 ? String(unitPrice) : "0"}
-                </span>
-                <svg
-                  className="shrink-0 w-4 h-4 text-muted transition-transform group-open:rotate-180"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M19 9l-7 7-7-7"
-                  />
-                </svg>
+            <details ref={unitPriceDetailsRef} className="unit-price-details group">
+              <summary className="mt-1 cursor-pointer list-none text-[12px] font-medium leading-4 text-label [&::-webkit-details-marker]:hidden">
+                {formatMessage({
+                  id: "addRequest.addServiceProduct.editCostMarkup",
+                })}
               </summary>
-              <div className="absolute z-50 mt-1 w-[159px] min-w-[159px] max-w-[159px] start-0 box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg">
+              <div className="absolute z-50 mt-2 w-[159px] min-w-[159px] max-w-[159px] start-0 box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg">
                 <Controller
                   name="unitCost"
                   control={control}
@@ -166,8 +184,9 @@ export function PricingSection({
                         field.onChange(
                           raw === "" || raw == null ? 0 : raw,
                         );
+                        markPricingFieldEdited("unitCost");
                         clearErrors(["unitPrice", "unitCost", "lineTotal"]);
-                        void trigger("unitCost");
+                        void trigger(["unitCost", "unitPrice", "lineTotal"]);
                       }}
                       error={!!errors.unitCost}
                     />
@@ -209,8 +228,9 @@ export function PricingSection({
                         field.onChange(
                           (e as { value?: string })?.value ?? "",
                         );
+                        markPricingFieldEdited("markupPercent");
                         clearErrors(["unitPrice", "markupPercent", "lineTotal"]);
-                        void trigger("markupPercent");
+                        void trigger(["markupPercent", "unitPrice", "unitCost", "lineTotal"]);
                       }}
                       error={!!errors.markupPercent}
                     />
@@ -223,17 +243,7 @@ export function PricingSection({
                 </p>
               </div>
             </details>
-          ) : (
-            <div
-              className={`box-border flex h-[38px] min-h-[38px] w-full items-center rounded border bg-[#F9FAFB] px-3 text-left text-sm leading-5 text-label ${
-                pricingError ? "border-red-400" : "border-border"
-              }`}
-            >
-              <span className={unitPrice > 0 ? "" : "text-[#9ca3af]"}>
-                {unitPrice > 0 ? String(unitPrice) : "0"}
-              </span>
-            </div>
-          )}
+          ) : null}
         </div>
         <Controller
           name="lineTotal"
@@ -275,39 +285,6 @@ export function PricingSection({
           )}
         />
       </div>
-      <Controller
-        name="unitPrice"
-        control={control}
-        rules={{
-          validate: (value) => {
-            const result = validateUnitPrice(Number(value));
-            if (result === true) return true;
-            return formatBoundedNumericError(
-              "unitPrice",
-              result,
-              formatMessage,
-            );
-          },
-        }}
-        render={({ field }) => (
-          <input
-            type="hidden"
-            name={field.name}
-            ref={field.ref}
-            value={
-              field.value === undefined || field.value === null
-                ? ""
-                : String(field.value)
-            }
-            onChange={(e) => {
-              const raw = e.target.value;
-              const n = raw === "" ? 0 : Number(raw);
-              field.onChange(Number.isFinite(n) ? n : 0);
-            }}
-            onBlur={field.onBlur}
-          />
-        )}
-      />
       <ErrorMessage
         errors={errors}
         name="qty"

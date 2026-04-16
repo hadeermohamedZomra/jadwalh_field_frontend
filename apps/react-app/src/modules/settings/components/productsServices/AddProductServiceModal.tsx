@@ -26,6 +26,7 @@ import type {
   ProductServiceSettingsFormValues,
   ProductServiceSettingsPayload,
   ItemType,
+  ItemTypeApiValue,
 } from "./types";
 import { durationToMinutes, type ProductServiceItemMapped } from "./mappers";
 import { AddProductServiceModalSkeleton } from "./AddProductServiceModalSkeleton";
@@ -33,6 +34,7 @@ import {
   buildServiceDurationSelectOptions,
   DEFAULT_SERVICE_DURATION_MINUTES,
 } from "./serviceDurationOptions";
+import { unitCostFromPriceAndMarkup } from "@/modules/requests/components/productService/AddServiceProductModal/utils";
 
 const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   item_type: "",
@@ -58,6 +60,8 @@ export interface AddProductServiceModalProps {
   editingId?: number | null;
   /** Item data from show endpoint (parent fetches when editingId is set). */
   initialData?: ProductServiceItemMapped | null;
+  /** Prefill values for cross-module create flows; does not switch the modal into edit mode. */
+  prefillData?: Partial<ProductServiceSettingsFormValues> | null;
   /** True while show request is in progress (edit mode). */
   editLoading?: boolean;
   /** True when show request failed (edit mode). */
@@ -76,6 +80,7 @@ export function AddProductServiceModal({
   onSave,
   editingId,
   initialData,
+  prefillData,
   editLoading = false,
   editError = false,
   apiErrors,
@@ -87,6 +92,12 @@ export function AddProductServiceModal({
   const descriptionFieldId = useId();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [markupPercentValue, setMarkupPercentValue] = useState(0);
+  const pricingEditSequenceRef = useRef(2);
+  const pricingEditOrderRef = useRef({
+    cost: 1,
+    markup: 2,
+    unit_price: 0,
+  });
   /** True when the item was opened with a backend image URL (used to detect deletion at submit). */
   const hadInitialImage = useRef(false);
   const enums = useAppSelector((state) => state.enumsData.enums);
@@ -160,6 +171,8 @@ export function AddProductServiceModal({
       reset(DEFAULT_VALUES);
       setUploadedFiles([]);
       setMarkupPercentValue(0);
+      pricingEditOrderRef.current = { cost: 1, markup: 2, unit_price: 0 };
+      pricingEditSequenceRef.current = 2;
       hadInitialImage.current = false;
       formPopulated.current = false;
       descriptionDefaultValueRef.current = "";
@@ -176,6 +189,8 @@ export function AddProductServiceModal({
       descriptionDefaultValueRef.current = formValues.description ?? "";
       reset(formValues);
       setMarkupPercentValue(Math.round((Number(formValues.markup) || 0) * 100) / 100);
+      pricingEditOrderRef.current = { cost: 1, markup: 2, unit_price: 0 };
+      pricingEditSequenceRef.current = 2;
       if (image_file?.url) {
         hadInitialImage.current = true;
         setUploadedFiles([
@@ -195,17 +210,23 @@ export function AddProductServiceModal({
     } else if (!isEditMode) {
       // Create mode: set defaults once (skip when in edit mode waiting for data)
       formPopulated.current = true;
-      descriptionDefaultValueRef.current = "";
+      const nextPrefill = prefillData ?? {};
+      descriptionDefaultValueRef.current = nextPrefill.description ?? "";
       reset({
         ...DEFAULT_VALUES,
         service_duration: DEFAULT_SERVICE_DURATION_MINUTES,
+        ...nextPrefill,
       });
       setUploadedFiles([]);
-      setMarkupPercentValue(0);
+      setMarkupPercentValue(
+        Math.round((Number(nextPrefill.markup ?? 0) || 0) * 100) / 100,
+      );
+      pricingEditOrderRef.current = { cost: 1, markup: 2, unit_price: 0 };
+      pricingEditSequenceRef.current = 2;
       hadInitialImage.current = false;
       setDescriptionTextareaRevision((n) => n + 1);
     }
-  }, [isOpen, reset, effectiveInitialData, isEditMode]);
+  }, [isOpen, reset, effectiveInitialData, isEditMode, prefillData]);
 
   // Sync uncontrolled textarea → react-hook-form via native input event
   useLayoutEffect(() => {
@@ -306,42 +327,84 @@ export function AddProductServiceModal({
     return Math.round((price - c) * 100) / 100;
   };
 
+  const markPricingFieldEdited = (
+    field: "cost" | "markup" | "unit_price",
+  ) => {
+    pricingEditSequenceRef.current += 1;
+    pricingEditOrderRef.current[field] = pricingEditSequenceRef.current;
+  };
+
+  const syncPricingFields = (
+    nextValues: Partial<Record<"cost" | "markup" | "unit_price", number>>,
+    editedField: "cost" | "markup" | "unit_price",
+    shouldValidate = false,
+  ) => {
+    markPricingFieldEdited(editedField);
+
+    let nextCost =
+      nextValues.cost != null ? Number(nextValues.cost) || 0 : Number(getValues("cost")) || 0;
+    let nextMarkupPct =
+      nextValues.markup != null
+        ? clampSpecRange(Number(nextValues.markup) || 0)
+        : clampSpecRange(Number(getValues("markup")) || 0);
+    let nextUnitPrice =
+      nextValues.unit_price != null
+        ? Number(nextValues.unit_price) || 0
+        : Number(getValues("unit_price")) || 0;
+
+    const staleField = (Object.entries(pricingEditOrderRef.current) as Array<
+      ["cost" | "markup" | "unit_price", number]
+    >).reduce((minField, entry) =>
+      entry[1] < minField[1] ? entry : minField,
+    )[0];
+
+    if (staleField === "unit_price") {
+      const absoluteMarkup = markupPercentToAbsolute(nextMarkupPct, nextCost);
+      nextUnitPrice = Math.round((nextCost + absoluteMarkup) * 100) / 100;
+    } else if (staleField === "markup") {
+      const absoluteMarkup = unitPriceToAbsoluteMarkup(nextUnitPrice, nextCost);
+      nextMarkupPct =
+        nextCost !== 0 ? absoluteMarkupToPercent(absoluteMarkup, nextCost) : 0;
+      nextMarkupPct = clampSpecRange(nextMarkupPct);
+    } else {
+      nextCost = unitCostFromPriceAndMarkup(nextUnitPrice, nextMarkupPct);
+    }
+
+    setMarkupPercentValue(nextMarkupPct);
+    setValue("cost", nextCost, {
+      shouldDirty: true,
+      shouldValidate: shouldValidate && editedField === "cost",
+    });
+    setValue("markup", nextMarkupPct, {
+      shouldDirty: true,
+      shouldValidate: shouldValidate && editedField === "markup",
+    });
+    setValue("unit_price", nextUnitPrice, {
+      shouldDirty: true,
+      shouldValidate: shouldValidate && editedField === "unit_price",
+    });
+  };
+
   const applyPricingFromCost = (
     nextCost: number,
     nextMarkupPct: number,
     shouldValidate = false,
   ) => {
-    const normalizedMarkupPct = clampSpecRange(nextMarkupPct);
-    const nextMarkup = markupPercentToAbsolute(normalizedMarkupPct, nextCost);
-    const nextUnitPrice = Math.round((nextCost + nextMarkup) * 100) / 100;
-    setMarkupPercentValue(normalizedMarkupPct);
-    setValue("cost", nextCost, { shouldDirty: true, shouldValidate });
-    setValue("markup", normalizedMarkupPct, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
-    setValue("unit_price", nextUnitPrice, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
+    syncPricingFields(
+      { cost: nextCost, markup: clampSpecRange(nextMarkupPct) },
+      "cost",
+      shouldValidate,
+    );
   };
 
   const applyPricingFromMarkupPercent = (
     nextMarkupPct: number,
     currentCost: number,
   ) => {
-    const normalizedMarkupPct = clampSpecRange(nextMarkupPct);
-    const nextMarkup = markupPercentToAbsolute(normalizedMarkupPct, currentCost);
-    const nextUnitPrice = Math.round((currentCost + nextMarkup) * 100) / 100;
-    setMarkupPercentValue(normalizedMarkupPct);
-    setValue("markup", normalizedMarkupPct, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
-    setValue("unit_price", nextUnitPrice, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
+    syncPricingFields(
+      { cost: currentCost, markup: clampSpecRange(nextMarkupPct) },
+      "markup",
+    );
   };
 
   const applyPricingFromUnitPrice = (
@@ -349,28 +412,21 @@ export function AddProductServiceModal({
     currentCost: number,
     shouldValidate = false,
   ) => {
-    const nextMarkup = unitPriceToAbsoluteMarkup(nextUnitPrice, currentCost);
-    const nextMarkupPct =
-      currentCost !== 0 ? absoluteMarkupToPercent(nextMarkup, currentCost) : 0;
-    setMarkupPercentValue(nextMarkupPct);
-    setValue("markup", nextMarkupPct, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
-    setValue("unit_price", nextUnitPrice, {
-      shouldDirty: true,
+    syncPricingFields(
+      { cost: currentCost, unit_price: nextUnitPrice },
+      "unit_price",
       shouldValidate,
-    });
+    );
   };
 
-  /** Ensure item_type is always "product" | "service" (Syncfusion may pass object or wrong shape). */
-  const normalizeItemTypeForPayload = (raw: unknown): "product" | "service" => {
+  /** Ensure payload item_type is always API-compatible 1 | 2. */
+  const normalizeItemTypeForPayload = (raw: unknown): ItemTypeApiValue => {
     const v =
       typeof raw === "object" && raw !== null && "value" in (raw as object)
         ? (raw as { value?: string }).value
         : raw;
     const s = typeof v === "string" ? v.toLowerCase().trim() : "";
-    return s === "product" ? "product" : "service";
+    return s === "product" ? 1 : 2;
   };
 
   const handleSave = (data: ProductServiceSettingsFormValues) => {
@@ -520,6 +576,9 @@ export function AddProductServiceModal({
       if (activeFieldId === "ps-unit-price") {
         setValue("cost", nextCost, { shouldDirty: true, shouldValidate: false });
         applyPricingFromUnitPrice(nextUnitPrice, nextCost);
+      } else if (activeFieldId === "ps-markup") {
+        setValue("cost", nextCost, { shouldDirty: true, shouldValidate: false });
+        applyPricingFromMarkupPercent(normalizedMarkupPct, nextCost);
       } else {
         applyPricingFromCost(nextCost, normalizedMarkupPct);
       }
@@ -994,12 +1053,41 @@ export function AddProductServiceModal({
                       })}
                       value={field.value === 0 ? "0.00" : String(field.value)}
                       error={!!errors.unit_price}
-                      readonly={true}
+                      input={(e: { value?: string }) => {
+                        const v = (e as { value?: string })?.value;
+                        const nextUnitPrice =
+                          v === "" || v == null ? 0 : Number(v);
+                        applyPricingFromUnitPrice(
+                          Number.isNaN(nextUnitPrice) ? 0 : nextUnitPrice,
+                          Number(cost) || 0,
+                        );
+                      }}
+                      change={(e: { value?: string }) => {
+                        const v = (e as { value?: string })?.value;
+                        const nextUnitPrice =
+                          v === "" || v == null ? 0 : Number(v);
+                        applyPricingFromUnitPrice(
+                          Number.isNaN(nextUnitPrice) ? 0 : nextUnitPrice,
+                          Number(cost) || 0,
+                        );
+                      }}
                       htmlAttributes={
                         {
                           min: "0",
                           step: "0.01",
-                          readonly: "readonly",
+                          onBlur: (e: Event) => {
+                            const raw = (e.target as HTMLInputElement)?.value;
+                            const nextUnitPrice = formatPriceFieldOnBlur(
+                              raw === "" || raw == null ? field.value : raw,
+                            );
+                            applyPricingFromUnitPrice(
+                              nextUnitPrice,
+                              Number(cost) || 0,
+                              true,
+                            );
+                            field.onBlur();
+                            void trigger(["unit_price", "cost", "markup"]);
+                          },
                         } as unknown as Record<string, string>
                       }
                     />

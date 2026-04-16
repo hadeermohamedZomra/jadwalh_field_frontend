@@ -185,6 +185,7 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
       item.productId > 0
         ? item.productId
         : 0;
+    const privateName = item.name?.trim() ?? item.title?.trim() ?? "";
     const unitCost =
       item.unitCost != null && Number.isFinite(item.unitCost)
         ? item.unitCost
@@ -204,7 +205,16 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
       formData.append(`${p}[id]`, String(item.serverLineId));
     }
 
-    formData.append(`${p}[product_id]`, String(catalogProductId));
+    if (catalogProductId > 0) {
+      formData.append(`${p}[product_id]`, String(catalogProductId));
+    } else {
+      formData.append(`${p}[product_id]`, "null");
+    }
+    if (item.is_private && privateName !== "") {
+      formData.append(`${p}[name]`, privateName);
+      formData.append(`${p}[is_private]`, "1");
+      formData.append(`${p}[item_type]`, "product");
+    }
     formData.append(`${p}[title]`, item.title?.trim() ?? "");
     formData.append(`${p}[quantity]`, String(qty));
     formData.append(`${p}[unit_cost]`, String(unitCost));

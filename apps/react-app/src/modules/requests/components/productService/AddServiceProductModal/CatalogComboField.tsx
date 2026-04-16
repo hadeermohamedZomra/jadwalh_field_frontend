@@ -19,11 +19,14 @@ export function CatalogComboField({
   comboRows,
   catalogBlocked,
   catalogListRef,
-  initialData,
   comboKey,
   selectedNameValue,
   setSelectedNameValue,
+  typedCatalogName,
+  setTypedCatalogName,
   handleCatalogComboFiltering,
+  createNewProductRowId,
+  onCreateNewProductRequest,
   modalClosingRef,
   lineHydratedCatalogIdRef,
   selectedNameValueRef,
@@ -45,7 +48,11 @@ export function CatalogComboField({
   comboKey: string;
   selectedNameValue: string;
   setSelectedNameValue: (v: string) => void;
+  typedCatalogName: string;
+  setTypedCatalogName: (v: string) => void;
   handleCatalogComboFiltering: (args: FilteringEventArgs) => void;
+  createNewProductRowId: string;
+  onCreateNewProductRequest: () => void;
   modalClosingRef: MutableRefObject<boolean>;
   lineHydratedCatalogIdRef: MutableRefObject<string | null>;
   selectedNameValueRef: MutableRefObject<string>;
@@ -69,6 +76,10 @@ export function CatalogComboField({
           validate: () => {
             if (modalClosingRef.current) return true;
             const sel = selectedNameValueRef.current.trim();
+            if (sel === "") {
+              const typed = typedCatalogName.trim();
+              if (typed.length > 0) return true;
+            }
             const pid = Number.parseInt(sel, 10);
             if (!Number.isFinite(pid) || pid <= 0) {
               return formatMessage({
@@ -105,16 +116,26 @@ export function CatalogComboField({
             })}
             dataSource={comboRows}
             fields={{ value: "id", text: "name" }}
-            value={selectedNameValue || null}
+            value={selectedNameValue || typedCatalogName || null}
             error={!!errors.productId}
             disabled={catalogBlocked}
             zIndex={10_000_000}
             allowFiltering
-            allowCustom={false}
+            allowCustom
             filtering={handleCatalogComboFiltering}
-            itemTemplate={(data: { name: string; description?: string }) => (
+            itemTemplate={(data: {
+              name: string;
+              description?: string;
+              isCreateAction?: boolean;
+            }) => (
               <div className="min-w-0 max-w-full py-1 text-start">
-                <div className="break-words text-[14px] font-normal leading-5 text-foreground">
+                <div
+                  className={`break-words text-[14px] leading-5 ${
+                    data.isCreateAction
+                      ? "font-medium text-primary"
+                      : "font-normal text-foreground"
+                  }`}
+                >
                   {data.name}
                 </div>
                 {data.description ? (
@@ -129,6 +150,10 @@ export function CatalogComboField({
               const v = e.value;
               const isUserEvent = (e as { isInteracted?: boolean })
                 .isInteracted;
+              if (String(v ?? "") === createNewProductRowId) {
+                onCreateNewProductRequest();
+                return;
+              }
               if (v == null || v === "") {
                 const hadSelection =
                   lineHydratedCatalogIdRef.current != null &&
@@ -137,6 +162,7 @@ export function CatalogComboField({
                   return;
                 }
                 setSelectedNameValue("");
+                setTypedCatalogName("");
                 lineHydratedCatalogIdRef.current = null;
                 lastAppliedCatalogItemIdRef.current = null;
                 descriptionUserTouchedRef.current = false;
@@ -163,17 +189,16 @@ export function CatalogComboField({
                   return;
                 }
                 setSelectedNameValue("");
+                setTypedCatalogName(String(v));
                 lineHydratedCatalogIdRef.current = null;
                 lastAppliedCatalogItemIdRef.current = null;
-                descriptionUserTouchedRef.current = false;
-                qtyUserTouchedRef.current = false;
-                field.onChange("");
-                setProductFiles([]);
-                clearErrors("attachments");
+                field.onChange(String(v));
+                clearErrors("productId");
                 return;
               }
               const resolvedId = String(item.id);
               setSelectedNameValue(resolvedId);
+              setTypedCatalogName(item.name);
               field.onChange(item.name);
 
               // Keep ignoring programmatic repeats from the ComboBox, but let an

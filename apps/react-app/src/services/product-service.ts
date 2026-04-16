@@ -17,6 +17,12 @@ import {
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 
+export interface ProductServicesCatalogQueryParams {
+  search?: string;
+  request_id?: string;
+  job_id?: string;
+}
+
 /** Extract success message from backend response (top-level or data.message). */
 function getResponseMessage(data: unknown): string | undefined {
   if (!data || typeof data !== "object") return undefined;
@@ -120,6 +126,47 @@ function parseProductServicesListPayload(data: unknown): ProductServiceApi[] {
   return [];
 }
 
+function looksLikeProductServiceRecord(value: unknown): value is ProductServiceListRowApi {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return Number.isFinite(Number(row.id)) && typeof row.name === "string";
+}
+
+function extractProductServiceRecordFromResponse(data: unknown): ProductServiceListRowApi | null {
+  if (looksLikeProductServiceRecord(data)) return data;
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const root = data as Record<string, unknown>;
+  const directCandidates = [
+    root.data,
+    root.product_service,
+    root.productService,
+    root.item,
+  ];
+  for (const candidate of directCandidates) {
+    if (looksLikeProductServiceRecord(candidate)) return candidate;
+    if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+      const nested = candidate as Record<string, unknown>;
+      if (looksLikeProductServiceRecord(nested.data)) return nested.data;
+      if (looksLikeProductServiceRecord(nested.product_service)) {
+        return nested.product_service;
+      }
+      if (looksLikeProductServiceRecord(nested.productService)) {
+        return nested.productService;
+      }
+      if (looksLikeProductServiceRecord(nested.item)) return nested.item;
+    }
+  }
+  return null;
+}
+
+export function getProductServiceItemFromMutationResponse(
+  data: unknown,
+): ProductServiceItemMapped | null {
+  const record = extractProductServiceRecordFromResponse(data);
+  if (!record) return null;
+  return apiItemToProductServiceItem(listRowToProductServiceApi(record));
+}
+
 /** Settings grid: GET .../member/products-and-services (no /list) — `data` array or top-level array. */
 function parseProductServicesLegacyListPayload(data: unknown): ProductServiceApi[] {
   if (data == null) return [];
@@ -164,9 +211,9 @@ export const productService = {
   },
 
   /** Add-request catalog — GET .../products-and-services/list (`products_and_services` or `data` array). */
-  async getProductServicesCatalog(params?: {
-    search?: string;
-  }): Promise<ProductServiceItemMapped[]> {
+  async getProductServicesCatalog(
+    params?: ProductServicesCatalogQueryParams,
+  ): Promise<ProductServiceItemMapped[]> {
     const { data } = await instance.get<unknown>(
       productsAndServicesListUrl(),
       { params },
@@ -249,7 +296,7 @@ const PRODUCTS_SERVICES_SETTINGS_QUERY_KEY = [
 ];
 
 export function useGetProductServices(
-  params?: { search?: string },
+  params?: ProductServicesCatalogQueryParams,
   options?: { enabled?: boolean; useCatalogEndpoint?: boolean },
 ) {
   const enabledByCaller = options?.enabled ?? true;
@@ -273,7 +320,7 @@ export function useGetProductService(id: number | null) {
 }
 
 export function useCreateProductService(
-  onSuccess?: () => void,
+  onSuccess?: (data: unknown) => void,
   onError?: (error: unknown) => void
 ) {
   const queryClient = useQueryClient();
@@ -287,7 +334,7 @@ export function useCreateProductService(
       const message =
         getResponseMessage(data) ?? formatMessage({ id: "changedSuccessfully" });
       toast.success(message);
-      onSuccess?.();
+      onSuccess?.(data);
     },
     onError: (err) => {
       const status = (err as { response?: { status?: number } })?.response?.status;
@@ -301,7 +348,7 @@ export function useCreateProductService(
 }
 
 export function useUpdateProductService(
-  onSuccess?: () => void,
+  onSuccess?: (data: unknown) => void,
   onError?: (error: unknown) => void
 ) {
   const queryClient = useQueryClient();
@@ -320,7 +367,7 @@ export function useUpdateProductService(
       const message =
         getResponseMessage(data) ?? formatMessage({ id: "changedSuccessfully" });
       toast.success(message);
-      onSuccess?.();
+      onSuccess?.(data);
     },
     onError: (err) => {
       const status = (err as { response?: { status?: number } })?.response?.status;

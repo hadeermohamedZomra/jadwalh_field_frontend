@@ -4,7 +4,7 @@ import type {
   ProductServiceImageApi,
 } from "@/services/types";
 import type { ProductServiceSettingsPayload, ProductServiceSettingsFormValues } from "./types";
-import type { ItemType, BookingType } from "./types";
+import type { ItemType, ItemTypeApiValue, BookingType } from "./types";
 import { store } from "@/store/store";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 
@@ -77,7 +77,12 @@ function normalizeItemType(
 }
 
 /** UI key → API number using system item_type_enum. Fallback when enum not loaded. */
-function itemTypeToApi(value: ItemType | "" | { value?: string } | unknown): number {
+function itemTypeToApi(
+  value: ItemType | ItemTypeApiValue | "" | { value?: string } | unknown,
+): number {
+  const numericValue = Number(value);
+  if (numericValue === 1 || numericValue === 2) return numericValue;
+
   const normalized = normalizeItemType(value);
   const enumList = getItemTypeEnum();
   if (enumList.length > 0) {
@@ -236,8 +241,8 @@ function resolveItemTypeFromApi(api: ProductServiceApi): ItemType {
  */
 export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServiceItemMapped {
   const rawApi = api as ProductServiceApi & { mark_up?: unknown };
-  const rawCost = rawApi.cost;
-  const rawMarkup = rawApi.markup ?? rawApi.mark_up;
+  const rawCost = rawApi.cost as unknown;
+  const rawMarkup = (rawApi.markup ?? rawApi.mark_up) as unknown;
   const hasExplicitCost =
     typeof rawApi.hasExplicitCost === "boolean"
       ? rawApi.hasExplicitCost

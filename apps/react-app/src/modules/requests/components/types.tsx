@@ -57,6 +57,10 @@ export interface RequestNoteImage {
     serverLineId?: number;
     /** Catalog id from GET .../products-and-services (sent as product_id on save). */
     productId?: number;
+    /** Typed/private product name when no catalog item is selected. */
+    name?: string;
+    /** True when the line should be submitted as a private typed product. */
+    is_private?: boolean;
     title: string;
     description: string;
     qty: number;
@@ -83,10 +87,24 @@ export interface RequestNoteImage {
     markupPercent?: number;
   }
 
+  export interface AddServiceProductCreateDraft extends ProductServiceFormData {
+    name: string;
+    /** Attachments to preserve when continuing the flow after catalog creation. */
+    attachments?: ProductAttachment[];
+    /** New image file to preserve when continuing the flow after catalog creation. */
+    imageFile?: { file: File; url: string } | null;
+    /** Preserve edit-mode image deletion when continuing the flow after catalog creation. */
+    remove_image?: boolean;
+  }
+
   /** Payload from Add Service Product modal including optional image files and attachments */
   export interface AddServiceProductSavePayload extends ProductServiceFormData {
     /** Selected row from products-and-services list. */
-    productId: number;
+    productId?: number;
+    /** Typed/private product name when no catalog item is selected. */
+    name?: string;
+    /** True when backend should treat the typed name as a request/job private item. */
+    is_private?: boolean;
     /** New image file to upload (multipart field `image`), same pattern as settings product modal. */
     imageFile?: { file: File; url: string } | null;
     /** When true, backend should remove the line’s product image (edit: had a saved image, user cleared it). */
@@ -104,17 +122,19 @@ export interface RequestNoteImage {
     markup?: number;
     description: string;
     title: string;
+    name?: string;
+    is_private?: boolean;
     image?: ProductAttachment;
     module: "client" | "service_request" | "job";
     module_id: string;
     remove_image?: boolean;
     /** Catalog id (products-and-services). Show API may send `product_and_service_id` instead. */
-    product_id: number;
+    product_id?: number;
     product_and_service_id?: number;
   }
   
   export interface ProductServiceFormValues {
-    productId: number;
+    productId: number | string;
     description: string;
     qty: number;
     unitPrice: number;
