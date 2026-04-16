@@ -245,7 +245,7 @@ export function AddTagModal({
                       field.onChange(e?.value ?? "");
                     }}
                     error={!!errors.tagTitle}
-                    htmlAttributes={{ maxlength: "20" }}
+                    htmlAttributes={{ maxlength: "20", autocomplete: "off" }}
                   />
                 </div>
                 <ErrorMessage
