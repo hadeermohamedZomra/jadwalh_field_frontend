@@ -159,7 +159,7 @@ export function FilterMultiselect({
           className="flex h-full shrink-0 cursor-pointer items-center pe-2 ps-0 text-gray-400 hover:text-gray-600"
         >
           <FiChevronDown
-            size={14}
+            size={16}
             className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
             aria-hidden
           />

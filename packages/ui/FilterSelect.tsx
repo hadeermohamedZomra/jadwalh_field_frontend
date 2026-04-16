@@ -1,120 +1,130 @@
-import { useState, useRef, useEffect } from 'react'
-import { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
-import type { MouseEvent as ReactMouseEvent } from 'react'
-import { FiChevronDown, FiX } from 'react-icons/fi'
-import { useIntl } from 'react-intl'
+import { useState, useRef, useEffect } from "react";
+import { preserveScrollAroundAnchor } from "./preserveScrollAroundAnchor";
+import type { MouseEvent as ReactMouseEvent } from "react";
+import { FiChevronDown, FiX } from "react-icons/fi";
+import { useIntl } from "react-intl";
 import {
   parseMinWidthPx,
   useFilterDropdownFixedStyle,
-} from './useFilterDropdownPosition'
+} from "./useFilterDropdownPosition";
 
 export interface FilterSelectOption {
-  value: string
+  value: string;
   /** Shown in the dropdown list */
-  label: string
+  label: string;
   /** If set, shown in the closed trigger when this option is selected (defaults to `label`) */
-  triggerLabel?: string
+  triggerLabel?: string;
   /** When true, the row is visible but not selectable (e.g. placeholder label). */
-  disabled?: boolean
+  disabled?: boolean;
 }
 
 export interface FilterSelectProps {
-  options: FilterSelectOption[]
-  value: string
-  onChange: (value: string) => void
-  placeholder?: string
-  className?: string
+  options: FilterSelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
   /** Min width of the dropdown list (e.g. "200px"). Lets the trigger be narrower than the list. */
-  dropdownMinWidth?: string
+  dropdownMinWidth?: string;
   /** When true, shows a search field in the dropdown and filters options by label. */
-  searchable?: boolean
+  searchable?: boolean;
   /** Placeholder for the in-dropdown search input (only when `searchable`). */
-  searchInputPlaceholder?: string
+  searchInputPlaceholder?: string;
   /** Shown when there are no options, or search yields no matches (only when `searchable` or list is empty). */
-  emptyListMessage?: string
+  emptyListMessage?: string;
 }
 
 /**
  * Lightweight filter dropdown with content-hugging width.
  * Styled for filter toolbars: 30px height, 8px radius, border #D1D5DB, shadow-sm.
  */
-function optionMatchesQuery(option: FilterSelectOption, query: string): boolean {
-  const q = query.trim().toLowerCase()
-  if (q === '') return true
-  const label = (option.label ?? '').toLowerCase()
-  const trigger = (option.triggerLabel ?? '').toLowerCase()
-  return label.includes(q) || trigger.includes(q)
+function optionMatchesQuery(
+  option: FilterSelectOption,
+  query: string,
+): boolean {
+  const q = query.trim().toLowerCase();
+  if (q === "") return true;
+  const label = (option.label ?? "").toLowerCase();
+  const trigger = (option.triggerLabel ?? "").toLowerCase();
+  return label.includes(q) || trigger.includes(q);
 }
 
 export function FilterSelect({
   options,
   value,
   onChange,
-  placeholder = 'Select',
-  className = '',
+  placeholder = "Select",
+  className = "",
   dropdownMinWidth,
   searchable = false,
-  searchInputPlaceholder = '',
+  searchInputPlaceholder = "",
   emptyListMessage,
 }: FilterSelectProps) {
-  const [open, setOpen] = useState(false)
-  const [listSearch, setListSearch] = useState('')
-  const containerRef = useRef<HTMLDivElement>(null)
-  const triggerRef = useRef<HTMLButtonElement>(null)
-  const listSearchInputRef = useRef<HTMLInputElement>(null)
-  const intl = useIntl()
-  const minMenuPx = parseMinWidthPx(dropdownMinWidth)
-  const menuFixedStyle = useFilterDropdownFixedStyle(open, containerRef, minMenuPx)
+  const [open, setOpen] = useState(false);
+  const [listSearch, setListSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listSearchInputRef = useRef<HTMLInputElement>(null);
+  const intl = useIntl();
+  const minMenuPx = parseMinWidthPx(dropdownMinWidth);
+  const menuFixedStyle = useFilterDropdownFixedStyle(
+    open,
+    containerRef,
+    minMenuPx,
+  );
 
-  const selected = options.find((o) => o.value === value)
+  const selected = options.find((o) => o.value === value);
   const displayText =
-    selected != null ? (selected.triggerLabel ?? selected.label) : placeholder
-  const hasValue = value !== ''
-  const isPlaceholderDisplay = !selected
+    selected != null ? (selected.triggerLabel ?? selected.label) : placeholder;
+  const hasValue = value !== "";
+  const isPlaceholderDisplay = !selected;
 
   const clearSelection = (e: ReactMouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
+    e.preventDefault();
+    e.stopPropagation();
     preserveScrollAroundAnchor(containerRef.current, () => {
-      onChange('')
-      setOpen(false)
-    })
+      onChange("");
+      setOpen(false);
+    });
     requestAnimationFrame(() => {
-      triggerRef.current?.focus({ preventScroll: true })
-    })
-  }
+      triggerRef.current?.focus({ preventScroll: true });
+    });
+  };
 
-  const toggleOpen = () => setOpen((prev) => !prev)
+  const toggleOpen = () => setOpen((prev) => !prev);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false)
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
       }
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     if (!open) {
-      setListSearch('')
-      return
+      setListSearch("");
+      return;
     }
     if (searchable) {
       requestAnimationFrame(() => {
-        listSearchInputRef.current?.focus({ preventScroll: true })
-      })
+        listSearchInputRef.current?.focus({ preventScroll: true });
+      });
     }
-  }, [open, searchable])
+  }, [open, searchable]);
 
   const selectableOptions = searchable
     ? options.filter((o) => optionMatchesQuery(o, listSearch))
-    : options
+    : options;
 
   const renderOptionRows = (opts: FilterSelectOption[]) =>
     opts.map((option) => {
-      const isDisabled = option.disabled === true
+      const isDisabled = option.disabled === true;
       return (
         <li
           key={option.value}
@@ -122,29 +132,29 @@ export function FilterSelect({
           aria-selected={option.value === value}
           aria-disabled={isDisabled}
           onClick={() => {
-            if (isDisabled) return
+            if (isDisabled) return;
             preserveScrollAroundAnchor(containerRef.current, () => {
-              onChange(option.value)
-              setOpen(false)
-            })
+              onChange(option.value);
+              setOpen(false);
+            });
             requestAnimationFrame(() => {
-              triggerRef.current?.focus({ preventScroll: true })
-            })
+              triggerRef.current?.focus({ preventScroll: true });
+            });
           }}
           className={`px-3 py-1.5 text-sm select-none ${
             isDisabled
-              ? 'cursor-not-allowed text-gray-400 bg-gray-50/80'
+              ? "cursor-not-allowed text-gray-400 bg-gray-50/80"
               : `cursor-pointer hover:bg-gray-50 ${
                   option.value === value
-                    ? 'font-medium text-gray-900'
-                    : 'text-label'
+                    ? "font-medium text-gray-900"
+                    : "text-label"
                 }`
           }`}
         >
           {option.label}
         </li>
-      )
-    })
+      );
+    });
 
   return (
     <div ref={containerRef} className={`relative inline-block ${className}`}>
@@ -158,7 +168,7 @@ export function FilterSelect({
           aria-expanded={open}
         >
           <span
-            className={`min-w-0 flex-1 truncate text-start ${isPlaceholderDisplay ? 'opacity-60' : ''}`}
+            className={`min-w-0 flex-1 truncate text-start ${isPlaceholderDisplay ? "opacity-60" : ""}`}
           >
             {displayText}
           </span>
@@ -167,7 +177,7 @@ export function FilterSelect({
           <button
             type="button"
             onClick={clearSelection}
-            aria-label={intl.formatMessage({ id: 'addRequest.clearSelection' })}
+            aria-label={intl.formatMessage({ id: "addRequest.clearSelection" })}
             className="flex h-full w-5 shrink-0 cursor-pointer items-center justify-center rounded-none text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
             <FiX size={10} aria-hidden />
@@ -175,12 +185,14 @@ export function FilterSelect({
         )}
         <span
           role="presentation"
-          onClick={toggleOpen}
+          onClick={() => {
+            toggleOpen();
+          }}
           className="flex h-full shrink-0 cursor-pointer items-center pe-2 ps-0 text-gray-400 hover:text-gray-600"
         >
           <FiChevronDown
-            size={14}
-            className={`shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''}`}
+            size={16}
+            className={`shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
             aria-hidden
           />
         </span>
@@ -198,12 +210,12 @@ export function FilterSelect({
               value={listSearch}
               onChange={(e) => setListSearch(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.stopPropagation()
-                  setOpen(false)
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setOpen(false);
                   requestAnimationFrame(() => {
-                    triggerRef.current?.focus({ preventScroll: true })
-                  })
+                    triggerRef.current?.focus({ preventScroll: true });
+                  });
                 }
               }}
               placeholder={searchInputPlaceholder}
@@ -213,7 +225,7 @@ export function FilterSelect({
           </div>
           {selectableOptions.length === 0 ? (
             <div className="px-3 py-4 text-center text-sm text-gray-500">
-              {emptyListMessage ?? ''}
+              {emptyListMessage ?? ""}
             </div>
           ) : (
             <ul
@@ -236,5 +248,5 @@ export function FilterSelect({
         </ul>
       )}
     </div>
-  )
+  );
 }
