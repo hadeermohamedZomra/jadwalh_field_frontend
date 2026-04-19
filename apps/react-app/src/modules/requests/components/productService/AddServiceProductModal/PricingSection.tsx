@@ -29,6 +29,7 @@ import {
 } from "./lineItemBoundedNumericValidation";
 
 export function PricingSection({
+  isModalOpen,
   formatMessage,
   control,
   errors,
@@ -38,6 +39,7 @@ export function PricingSection({
   qtyUserTouchedRef,
   markPricingFieldEdited,
 }: {
+  isModalOpen: boolean;
   formatMessage: (descriptor: { id: string }) => string;
   control: Control<ProductServiceFormValues>;
   errors: FieldErrors<ProductServiceFormValues>;
@@ -61,17 +63,28 @@ export function PricingSection({
   } | null>(null);
 
   const openUnitPriceDetails = () => {
-    if (!showCosts) return;
+    if (!isModalOpen || !showCosts) return;
     setIsCostPopoverOpen(true);
   };
 
+  useEffect(() => {
+    if (isModalOpen) return;
+    setIsCostPopoverOpen(false);
+    setPopoverPosition(null);
+  }, [isModalOpen]);
+
   // Position the portal-rendered popover under the unit price input.
   useLayoutEffect(() => {
-    if (!isCostPopoverOpen) return;
+    if (!isModalOpen || !isCostPopoverOpen) return;
     function updatePosition() {
       const anchor = popoverAnchorRef.current;
       if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        setIsCostPopoverOpen(false);
+        setPopoverPosition(null);
+        return;
+      }
       setPopoverPosition({
         top: rect.bottom + 8,
         left: rect.left,
@@ -85,10 +98,10 @@ export function PricingSection({
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
     };
-  }, [isCostPopoverOpen]);
+  }, [isCostPopoverOpen, isModalOpen]);
 
   useEffect(() => {
-    if (!isCostPopoverOpen) return;
+    if (!isModalOpen || !isCostPopoverOpen) return;
     function onDocMouseDown(e: MouseEvent) {
       const t = e.target as HTMLElement | null;
       if (!t) return;
@@ -110,7 +123,7 @@ export function PricingSection({
     }
     document.addEventListener("mousedown", onDocMouseDown);
     return () => document.removeEventListener("mousedown", onDocMouseDown);
-  }, [isCostPopoverOpen]);
+  }, [isCostPopoverOpen, isModalOpen]);
 
   return (
     <div>
@@ -204,7 +217,7 @@ export function PricingSection({
               />
             )}
           />
-          {showCosts && isCostPopoverOpen && popoverPosition
+          {isModalOpen && showCosts && isCostPopoverOpen && popoverPosition
             ? createPortal(
                 <div
                   ref={popoverContentRef}

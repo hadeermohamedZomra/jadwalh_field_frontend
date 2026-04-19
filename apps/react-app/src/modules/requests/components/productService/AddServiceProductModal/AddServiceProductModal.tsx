@@ -92,6 +92,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           descriptionTextareaRef={m.descriptionTextareaRef}
         />
         <PricingSection
+          isModalOpen={m.isOpen}
           formatMessage={m.formatMessage}
           control={m.control}
           errors={m.errors}
