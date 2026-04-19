@@ -42,6 +42,7 @@ import {
 } from "@/services/product-service";
 import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 
 function formatMoneyAmount(intl: IntlShape, value: number) {
   return intl.formatNumber(value, {
@@ -471,19 +472,28 @@ export function JobProductAndServiceTab({
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
+    const hasCatalogProduct =
+      data.productId != null &&
+      Number.isFinite(data.productId) &&
+      data.productId > 0;
     if (
       data.productId != null &&
       Number.isFinite(data.productId) &&
       data.productId > 0
     ) {
       formData.append("product_id", data.productId.toString());
-    } else {
-      formData.append("product_id", "null");
     }
-    if (data.is_private && (data.name?.trim() ?? "") !== "") {
+    if (
+      !hasCatalogProduct &&
+      data.is_private &&
+      (data.name?.trim() ?? "") !== ""
+    ) {
       formData.append("name", data.name!.trim());
       formData.append("is_private", "1");
-      formData.append("item_type", "product");
+      formData.append(
+        "item_type",
+        String(resolvePrivateLineItemType(data.item_type, 1)),
+      );
     }
     formData.append("quantity", data.qty.toString());
     appendProductLinePricingToFormData(formData, data);
@@ -499,19 +509,28 @@ export function JobProductAndServiceTab({
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
+    const hasCatalogProduct =
+      data.productId != null &&
+      Number.isFinite(data.productId) &&
+      data.productId > 0;
     if (
       data.productId != null &&
       Number.isFinite(data.productId) &&
       data.productId > 0
     ) {
       formData.append("product_id", data.productId.toString());
-    } else {
-      formData.append("product_id", "null");
     }
-    if (data.is_private && (data.name?.trim() ?? "") !== "") {
+    if (
+      !hasCatalogProduct &&
+      data.is_private &&
+      (data.name?.trim() ?? "") !== ""
+    ) {
       formData.append("name", data.name!.trim());
       formData.append("is_private", "1");
-      formData.append("item_type", "product");
+      formData.append(
+        "item_type",
+        String(resolvePrivateLineItemType(data.item_type, 1)),
+      );
     }
     formData.append("quantity", data.qty.toString());
     appendProductLinePricingToFormData(formData, data);
@@ -599,7 +618,7 @@ export function JobProductAndServiceTab({
           moduleType === "job"
             ? { job_id: jobId }
             : moduleType === "service_request"
-              ? { request_id: jobId }
+              ? { service_request_id: jobId }
               : undefined
         }
         initialData={productModalInitial}

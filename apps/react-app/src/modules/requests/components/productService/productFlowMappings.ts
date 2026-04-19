@@ -9,7 +9,7 @@ export function lineDraftToSettingsProductPayload(
   draft: AddServiceProductCreateDraft,
 ): ProductServiceSettingsPayload {
   return {
-    item_type: "product",
+    item_type: draft.item_type === 2 ? 2 : 1,
     name: draft.name.trim(),
     description: draft.description ?? "",
     cost:

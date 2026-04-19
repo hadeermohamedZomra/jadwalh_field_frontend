@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -99,6 +100,7 @@ import {
   parseTimeToMinutes,
 } from "@/utils/date";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 
 export type { AddRequestFormData };
 
@@ -176,6 +178,10 @@ function distributeUploadProgress(
     cumulative += size;
   }
   return map;
+}
+
+function SkeletonLine({ className = "" }: { className?: string }) {
+  return <div className={`bg-gray-200 rounded animate-pulse ${className}`} />;
 }
 
 function pickAttachmentSize(value: unknown): string | number | undefined {
@@ -288,9 +294,19 @@ function resolveAddRequestApiFieldPath(
 
 export function AddRequestForm() {
   const { formatMessage, locale } = useIntl();
-  const { data: productCatalog = [] } = useGetProductServices(undefined, {
-    useCatalogEndpoint: true,
-  });
+  const navigate = useNavigate();
+  const { requestId } = useParams<{ requestId: string }>();
+  const isEditMode = !!requestId;
+  const requestCatalogParams =
+    isEditMode && requestId
+      ? { service_request_id: requestId }
+      : undefined;
+  const { data: productCatalog = [] } = useGetProductServices(
+    requestCatalogParams,
+    {
+      useCatalogEndpoint: true,
+    },
+  );
   const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
 
@@ -313,9 +329,6 @@ export function AddRequestForm() {
     "";
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const navigate = useNavigate();
-  const { requestId } = useParams<{ requestId: string }>();
-  const isEditMode = !!requestId;
   /** Same source as route guards (RequirePermission); Redux profile is still [] until Header syncs — that caused refresh → /requests. */
   const { data: profileData, isSuccess: isProfileReady } = useGetProfileData();
   const permissions = profileData?.permissions;
@@ -533,7 +546,7 @@ export function AddRequestForm() {
     }
   }, [scheduleAnytime, clearErrors]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
@@ -1095,17 +1108,19 @@ export function AddRequestForm() {
         `products[${i}][service_request_id]`,
         String(Number.isFinite(serviceRequestId) ? serviceRequestId : 0),
       );
+      const isPrivateLine =
+        catalogProductId <= 0 && item.is_private && privateName !== "";
       if (catalogProductId > 0) {
         formData.append(`products[${i}][product_id]`, String(catalogProductId));
-      } else {
-        formData.append(`products[${i}][product_id]`, "null");
       }
-      if (item.is_private && privateName !== "") {
+      if (isPrivateLine) {
         formData.append(`products[${i}][name]`, privateName);
         formData.append(`products[${i}][is_private]`, "1");
-        formData.append(`products[${i}][item_type]`, "product");
+        formData.append(
+          `products[${i}][item_type]`,
+          String(resolvePrivateLineItemType(item.item_type, 1)),
+        );
       }
-      formData.append(`products[${i}][title]`, item.title?.trim() ?? "");
       formData.append(`products[${i}][quantity]`, String(qty));
       formData.append(`products[${i}][unit_cost]`, String(unitCost));
       formData.append(`products[${i}][markup]`, String(markUp));
@@ -1591,6 +1606,14 @@ export function AddRequestForm() {
         return next;
       });
     }
+    const hasCatalogProduct =
+      payload.productId != null &&
+      Number.isFinite(payload.productId) &&
+      payload.productId > 0;
+    const privateName = (payload.name ?? "").trim();
+    const isPrivateLine =
+      !hasCatalogProduct && payload.is_private && privateName !== "";
+
     if (editingItemOverride) {
       setServiceItems((prev) =>
         prev.map((i) =>
@@ -1598,8 +1621,18 @@ export function AddRequestForm() {
             ? {
                 ...i,
                 productId: payload.productId,
-                name: payload.name,
-                is_private: payload.is_private,
+                ...(hasCatalogProduct
+                  ? { name: undefined, is_private: false, item_type: undefined }
+                  : isPrivateLine
+                    ? {
+                        name: payload.name,
+                        is_private: true,
+                        item_type: resolvePrivateLineItemType(
+                          payload.item_type,
+                          1,
+                        ),
+                      }
+                    : { name: undefined, is_private: false, item_type: undefined }),
                 title: payload.title,
                 description: payload.description,
                 qty: payload.qty,
@@ -1616,8 +1649,15 @@ export function AddRequestForm() {
       const item: ProductServiceItem = {
         id: crypto.randomUUID?.() ?? String(Date.now()),
         productId: payload.productId,
-        name: payload.name,
-        is_private: payload.is_private,
+        ...(hasCatalogProduct
+          ? { name: undefined, is_private: false, item_type: undefined }
+          : isPrivateLine
+            ? {
+                name: payload.name,
+                is_private: true,
+                item_type: resolvePrivateLineItemType(payload.item_type, 1),
+              }
+            : { name: undefined, is_private: false, item_type: undefined }),
         title: payload.title,
         description: payload.description,
         qty: payload.qty,
@@ -1666,12 +1706,37 @@ export function AddRequestForm() {
   if (isEditMode && isShowLoading) {
     return (
       <div
-        className="min-h-screen bg-[#EEEEEE] flex items-center justify-center"
-        style={{ minHeight: "var(--app-viewport-height)" }}
+        className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
       >
-        <p className="text-sm text-[#6B7280]">
-          {formatMessage({ id: "addRequest.loadingRequest" })}
-        </p>
+        <div className="flex w-full flex-col items-center py-4">
+          <div className={`${containerWidth} flex flex-col gap-5`}>
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="mb-5 h-5 w-40" />
+              <div className="flex flex-col gap-4">
+                <SkeletonLine className="h-10 w-full" />
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <SkeletonLine className="h-10 w-full" />
+                  <SkeletonLine className="h-10 w-full" />
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <SkeletonLine className="h-10 w-full" />
+                  <SkeletonLine className="h-10 w-full" />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="mb-4 h-5 w-44" />
+              <SkeletonLine className="mb-3 h-20 w-full" />
+              <SkeletonLine className="h-20 w-full" />
+            </div>
+
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="mb-4 h-5 w-24" />
+              <SkeletonLine className="h-16 w-full" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -1873,7 +1938,7 @@ export function AddRequestForm() {
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         showCosts={showCosts}
-        catalogParams={isEditMode && requestId ? { request_id: requestId } : undefined}
+        catalogParams={requestCatalogParams}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);

@@ -224,6 +224,16 @@ html[data-keyboard-open] .route-bounded-scroll-root {
   font-family: var(--font-inter) !important;
 }
 
+/*
+ * Syncfusion dropdown popups are portaled to `body`. In modals, the default popup
+ * layer can end up under the dialog/backdrop, making the menu appear "invisible".
+ * Keep all DDL popups above modal layers; specific dropdowns can still override
+ * sizing/positioning with extra classes.
+ */
+.e-popup.e-ddl {
+  z-index: 2147483000 !important;
+}
+
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {

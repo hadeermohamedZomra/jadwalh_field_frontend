@@ -19,7 +19,7 @@ import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 
 export interface ProductServicesCatalogQueryParams {
   search?: string;
-  request_id?: string;
+  service_request_id?: string;
   job_id?: string;
 }
 

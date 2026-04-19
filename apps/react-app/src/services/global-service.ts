@@ -319,9 +319,16 @@ function buildLineItemsQueryString(
   moduleId: string,
   extraParams?: Record<string, string>,
 ) {
+  const scopedModuleParams =
+    module === "job"
+      ? { job_id: moduleId }
+      : module === "service_request"
+        ? { service_request_id: moduleId }
+        : {};
   const params = new URLSearchParams({
     module,
     module_id: moduleId,
+    ...scopedModuleParams,
     ...extraParams,
   });
   return params.toString();

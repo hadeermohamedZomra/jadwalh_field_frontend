@@ -53,10 +53,15 @@ export interface RequestNoteImage {
 
   export interface ProductServiceItem {
     id: string;
-    /** Existing line id from API (multipart `products[i][id]` on job / request update). */
+    /** Existing backend line id when hydrating edit forms (kept for local bookkeeping only). */
     serverLineId?: number;
     /** Catalog id from GET .../products-and-services (sent as product_id on save). */
     productId?: number;
+    /**
+     * When `is_private` is true, sent as multipart `item_type` (API: 1 = product, 2 = service).
+     * Defaults to 1 when omitted.
+     */
+    item_type?: 1 | 2;
     /** Typed/private product name when no catalog item is selected. */
     name?: string;
     /** True when the line should be submitted as a private typed product. */
@@ -89,6 +94,8 @@ export interface RequestNoteImage {
 
   export interface AddServiceProductCreateDraft extends ProductServiceFormData {
     name: string;
+    /** 1 = product, 2 = service — used when creating catalog rows from a typed line. */
+    item_type?: 1 | 2;
     /** Attachments to preserve when continuing the flow after catalog creation. */
     attachments?: ProductAttachment[];
     /** New image file to preserve when continuing the flow after catalog creation. */
@@ -105,6 +112,8 @@ export interface RequestNoteImage {
     name?: string;
     /** True when backend should treat the typed name as a request/job private item. */
     is_private?: boolean;
+    /** When private: API `item_type` (1 = product, 2 = service). Defaults to 1. */
+    item_type?: 1 | 2;
     /** New image file to upload (multipart field `image`), same pattern as settings product modal. */
     imageFile?: { file: File; url: string } | null;
     /** When true, backend should remove the line’s product image (edit: had a saved image, user cleared it). */
@@ -124,6 +133,7 @@ export interface RequestNoteImage {
     title: string;
     name?: string;
     is_private?: boolean;
+    item_type?: 1 | 2;
     image?: ProductAttachment;
     module: "client" | "service_request" | "job";
     module_id: string;

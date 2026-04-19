@@ -18,6 +18,7 @@ import {
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { useGetProductServices } from "@/services/product-service";
 import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import type { UploadedFile } from "@/components/shared";
 import type {
   ProductServiceFormValues,
@@ -460,7 +461,16 @@ export function useAddServiceProductModal({
       );
     }
     void trigger(["qty", "lineTotal"]);
-  }, [unitCost, markupPercent, qty, setValue, clearErrors, trigger, getValues]);
+  }, [
+    unitCost,
+    markupPercent,
+    unitPrice,
+    qty,
+    setValue,
+    clearErrors,
+    trigger,
+    getValues,
+  ]);
 
   useEffect(() => {
     productFilesRef.current = productFiles;
@@ -674,6 +684,7 @@ export function useAddServiceProductModal({
     unitPrice: number;
     unitCost: number;
     markupPercent: number;
+    item_type?: 1 | 2;
     attachments?: AddServiceProductSavePayload["attachments"];
     imageFile?: AddServiceProductSavePayload["imageFile"];
     remove_image?: boolean;
@@ -853,6 +864,11 @@ export function useAddServiceProductModal({
     const unitCostNum =
       costRaw != null && costRaw !== "" ? Number(costRaw) : 0;
 
+    const item_type =
+      productId == null
+        ? resolvePrivateLineItemType(catalogRow?.item_type, 1)
+        : undefined;
+
     return {
       ...(productId != null ? { productId } : {}),
       typedName,
@@ -862,6 +878,7 @@ export function useAddServiceProductModal({
       unitPrice: Number(data.unitPrice) || 0,
       unitCost: unitCostNum,
       markupPercent: markupNumForSave,
+      ...(productId == null ? { item_type } : {}),
       ...(imageFile ? { imageFile } : {}),
       ...(remove_image ? { remove_image: true } : {}),
       attachments: attachments.length > 0 ? attachments : undefined,
@@ -896,6 +913,7 @@ export function useAddServiceProductModal({
       unitPrice: prepared.unitPrice,
       unitCost: prepared.unitCost,
       markupPercent: prepared.markupPercent,
+      ...(prepared.item_type != null ? { item_type: prepared.item_type } : {}),
       ...(prepared.imageFile ? { imageFile: prepared.imageFile } : {}),
       ...(prepared.remove_image ? { remove_image: true } : {}),
       attachments: prepared.attachments,
@@ -917,6 +935,7 @@ export function useAddServiceProductModal({
     onCreateNewProduct({
       name: draftName.trim(),
       title: draftName.trim(),
+      ...(prepared.item_type != null ? { item_type: prepared.item_type } : {}),
       description: prepared.description,
       qty: prepared.qty,
       unitPrice: prepared.unitPrice,
