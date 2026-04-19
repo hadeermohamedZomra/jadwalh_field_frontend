@@ -36,7 +36,7 @@ import {
   createdProductToLineItemPayload,
   lineDraftToSettingsProductPayload,
 } from "@/modules/requests/components/productService/productFlowMappings";
-import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import {
   getProductServiceItemFromMutationResponse,
   useCreateProductService as useCreateSettingsProductService,
@@ -334,6 +334,42 @@ export function JobProductAndServiceTab({
 
   const lines = pagesData?.pages.flatMap((p) => p.items) ?? [];
 
+  const buildJobViewLineItemPayload = (data: AddServiceProductSavePayload) => {
+    const qty = Number(data.qty) || 0;
+    const unitPrice = Number(data.unitPrice) || 0;
+    const unitCost = Number(data.unitCost) || 0;
+    const markup = Number(data.markupPercent) || 0;
+    const normalizedProductId = Number(data.productId);
+    const hasCatalogProduct =
+      Number.isFinite(normalizedProductId) && normalizedProductId > 0;
+    const isPrivate =
+      data.is_private === true &&
+      typeof data.name === "string" &&
+      data.name.trim().length > 0;
+
+    return {
+      title: data.title?.trim() ?? "",
+      description: data.description?.trim() ?? "",
+      quantity: qty,
+      unit_cost: unitCost,
+      markup,
+      unit_price: unitPrice,
+      total: qty * unitPrice,
+      module: moduleType,
+      module_id: jobId,
+      delete_image: data.remove_image ? 1 : 0,
+      // Job-view popup requirement: always send real JSON null when not using a catalog product.
+      product_id: isPrivate ? null : hasCatalogProduct ? normalizedProductId : null,
+      ...(isPrivate
+        ? {
+            name: data.name?.trim() ?? "",
+            is_private: true,
+            item_type: resolvePrivateLineItemType(data.item_type, 1),
+          }
+        : {}),
+    };
+  };
+
   const createProductServiceMutation = useCreateProductService(
     () => {
       setProductModalBackendError(null);
@@ -435,43 +471,17 @@ export function JobProductAndServiceTab({
   );
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
-    const formData = new FormData();
-    appendProductLineToFormData(formData, "", data, {
-      flat: true,
-      includeTitle: true,
-      extras: {
-        module: moduleType,
-        module_id: jobId,
-      },
-      removeImageFieldName: "delete_image",
-    });
-    if (!formData.has("delete_image")) {
-      formData.append("delete_image", "0");
-    }
-    createProductServiceMutation.mutate(
-      formData as unknown as productServiceFormData,
-    );
+    const payload = buildJobViewLineItemPayload(data);
+    createProductServiceMutation.mutate(payload as unknown as productServiceFormData);
   };
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
-    const formData = new FormData();
-    appendProductLineToFormData(formData, "", data, {
-      flat: true,
-      includeTitle: true,
-      extras: {
-        module: moduleType,
-        module_id: jobId,
-      },
-      removeImageFieldName: "delete_image",
-    });
-    if (!formData.has("delete_image")) {
-      formData.append("delete_image", "0");
-    }
     const lineId = editingLineItemId ?? 0;
     if (lineId <= 0) return;
+    const payload = buildJobViewLineItemPayload(data);
     updateProductServiceMutation.mutate({
       productId: lineId,
-      payload: formData as unknown as productServiceFormData,
+      payload: payload as unknown as productServiceFormData,
     });
   };
 
