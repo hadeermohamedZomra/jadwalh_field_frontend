@@ -1,32 +1,71 @@
+import { useMemo } from "react";
 import { useIntl } from "react-intl";
+import { useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { ViewRequestsList } from "../../../CommonTabs/viewRequest/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/viewJob/ViewJobsList";
 
+type PropertyTabId =
+  | "schedule"
+  | "requests"
+  | "quotes"
+  | "jobs"
+  | "invoices";
+
+const TAB_IDS: PropertyTabId[] = [
+  "schedule",
+  "requests",
+  "quotes",
+  "jobs",
+  "invoices",
+];
+
 export function PropertyTabs() {
   const intl = useIntl();
-  const tabs: TabItem[] = [
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.schedule" }),
-      content: <>schedule</>,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.requests" }),
-      content: <ViewRequestsList />,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.quotes" }),
-      content: <>quotes</>,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.jobs" }),
-      content: <ViewJobsList />,
-    },
-    {
-      label: intl.formatMessage({ id: "client.details.tabs.invoices" }),
-      content: <>invoices</>,
-    },
-  ];
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  return <Tabs tabs={tabs} />;
+  const tabParam = searchParams.get("tab");
+  const activeIndex = useMemo(() => {
+    if (tabParam && TAB_IDS.includes(tabParam as PropertyTabId)) {
+      return TAB_IDS.indexOf(tabParam as PropertyTabId);
+    }
+    return 0;
+  }, [tabParam]);
+
+  const tabs: TabItem[] = useMemo(() => {
+    const label = (id: PropertyTabId) =>
+      intl.formatMessage({ id: `client.details.tabs.${id}` });
+
+    function tabItemFor(id: PropertyTabId): TabItem {
+      switch (id) {
+        case "schedule":
+          return { label: label("schedule"), content: <>schedule</> };
+        case "requests":
+          return { label: label("requests"), content: <ViewRequestsList /> };
+        case "quotes":
+          return { label: label("quotes"), content: <>quotes</> };
+        case "jobs":
+          return { label: label("jobs"), content: <ViewJobsList /> };
+        case "invoices":
+          return { label: label("invoices"), content: <>invoices</> };
+      }
+    }
+
+    return TAB_IDS.map(tabItemFor);
+  }, [intl]);
+
+  const onTabChange = (index: number) => {
+    const id = TAB_IDS[index];
+    if (id == null) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", id);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+
+  return <Tabs tabs={tabs} activeTab={activeIndex} onTabChange={onTabChange} />;
 }

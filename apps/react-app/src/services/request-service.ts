@@ -492,6 +492,7 @@ export interface GetServiceRequestsParams {
   date?: string;
   status?: number[];
   client?: number;
+  address?: number;
 }
 
 function numStat(v: unknown): number {
@@ -562,6 +563,9 @@ function serviceRequestsListQueryParams(
   if (p.date) sp.set("date", p.date);
   if (p.client != null && Number.isFinite(p.client)) {
     sp.set("client", String(p.client));
+  }
+  if (p.address != null && Number.isFinite(p.address)) {
+    sp.set("address", String(p.address));
   }
   for (const s of p.status ?? []) {
     sp.append("status", String(s));

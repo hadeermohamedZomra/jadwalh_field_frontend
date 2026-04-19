@@ -61,6 +61,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const featureFlags = useSelector(getFeatureFlags);
   const hasClientsIndex = useHasPermission("clients.index");
   const hasServiceRequestsIndex = useHasPermission("clients.service_requests.index");
+  const hasJobsIndex = useHasPermission("jobs.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
 
   const navItems: NavItemConfig[] = [
@@ -90,7 +91,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.jobs",
       icon: <HiOutlineWrenchScrewdriver color="#0D2B46" />,
       path: "/jobs",
-      visible: isFeatureEnabled("jobs"),
+      visible: isFeatureEnabled("jobs") && hasJobsIndex,
     },
     {
       id: "invoices",

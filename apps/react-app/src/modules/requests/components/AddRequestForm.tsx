@@ -1781,6 +1781,7 @@ export function AddRequestForm() {
           <RequestDetailsSection
             containerWidth={containerWidth}
             control={control}
+            statusKey={showData?.status}
             errors={errors}
             clientId={clientId}
             propertyId={propertyId}

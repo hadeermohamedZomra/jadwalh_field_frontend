@@ -375,6 +375,7 @@ export interface GetJobsParams {
   type?: string[];
   /** Narrow member jobs list to a client (same query param as service-requests). */
   client?: number;
+  address?: number;
 }
 
 function pickNumericCost(
@@ -516,6 +517,9 @@ function jobsListQueryParams(params?: GetJobsParams): URLSearchParams {
   if (p.date) sp.set("date", p.date);
   if (p.client != null && Number.isFinite(p.client)) {
     sp.set("client", String(p.client));
+  }
+  if (p.address != null && Number.isFinite(p.address)) {
+    sp.set("address", String(p.address));
   }
   for (const s of p.status ?? []) {
     sp.append("status", String(s));

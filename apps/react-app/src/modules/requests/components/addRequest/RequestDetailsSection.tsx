@@ -38,6 +38,7 @@ export interface RequestDetailsSectionProps {
   propertySelectResetKey: number;
   /** Property line on the client card: pulse until the address exists in `propertyOptions` for this client. */
   showClientPropertyLineSkeleton?: boolean;
+  statusKey?: string;
 }
 
 export function RequestDetailsSection({
@@ -47,6 +48,7 @@ export function RequestDetailsSection({
   clientId,
   propertyId,
   clientOptions,
+  statusKey,
   propertyOptions,
   selectedClientName,
   selectedPropertyText,
@@ -139,6 +141,7 @@ export function RequestDetailsSection({
                   onViewProfile={() => {
                     if (clientId) onViewClientProfile(clientId);
                   }}
+                  statusKey={Number(statusKey)}
                   onEdit={() => {
                     setValue("property_id", "");
                     clearErrors("property_id");

@@ -34,7 +34,10 @@ function formatJobPrice(job: Job, intl: IntlShape): string {
 export function ViewJobsList() {
   const intl = useIntl();
   const navigate = useNavigate();
-  const { clientId } = useParams<{ clientId: string }>();
+  const { clientId, propertyId } = useParams<{
+    clientId: string;
+    propertyId: string;
+  }>();
   const clientIdNum = Number(clientId);
 
   const [statusFilter, setStatusFilter] = useState("");
@@ -55,10 +58,11 @@ export function ViewJobsList() {
         ? [Number(statusFilter)].filter((n) => !Number.isNaN(n))
         : undefined;
     return {
-      client: clientIdNum,
+      client: propertyId ? undefined : clientIdNum,
       status: status?.length ? status : undefined,
+      address: propertyId ? Number(propertyId) : undefined,
     };
-  }, [clientIdNum, statusFilter]);
+  }, [clientIdNum, statusFilter, propertyId]);
 
   const {
     data,

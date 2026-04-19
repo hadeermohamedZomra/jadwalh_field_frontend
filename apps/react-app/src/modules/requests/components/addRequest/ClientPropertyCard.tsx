@@ -4,7 +4,6 @@ import {
   HiOutlineEye,
   HiOutlinePencil,
 } from "react-icons/hi2";
-import { useSearchParams } from "react-router-dom";
 
 export interface ClientPropertyCardProps {
   clientDisplayText: string;
@@ -17,6 +16,7 @@ export interface ClientPropertyCardProps {
   onViewProfile: () => void;
   /** Clears only the property, shows client + property selects (legacy “change property”). */
   onEdit: () => void;
+  statusKey?: number;
 }
 
 export function ClientPropertyCard({
@@ -28,10 +28,9 @@ export function ClientPropertyCard({
   onMenuClose,
   onViewProfile,
   onEdit,
+  statusKey,
 }: ClientPropertyCardProps) {
   const { formatMessage } = useIntl();
-  const [searchParams] = useSearchParams();
-  const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
 
   return (
     <div className="flex h-[72px] min-h-[72px] shrink-0 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-[12px] shadow-sm">
@@ -84,7 +83,7 @@ export function ClientPropertyCard({
                 <HiOutlineEye className="h-4 w-4" />
                 {formatMessage({ id: "addRequest.viewProfile" })}
               </button>
-              {!requestIdFromQuery && (
+              {statusKey !== 3 && statusKey !== 2 && (
                 <button
                   type="button"
                   className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"

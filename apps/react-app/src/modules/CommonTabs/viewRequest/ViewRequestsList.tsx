@@ -19,8 +19,13 @@ function formatPropertyLine(r: Request): string {
 export function ViewRequestsList() {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
-  const { clientId } = useParams<{ clientId: string }>();
+  const { clientId, propertyId } = useParams<{
+    clientId: string;
+    propertyId: string;
+  }>();
   const clientIdNum = Number(clientId);
+  const propertyIdNum = Number(propertyId);
+
   const enumsData = useSelector(getEnumsData);
   const [statusFilter, setStatusFilter] = useState<string>("");
 
@@ -44,10 +49,11 @@ export function ViewRequestsList() {
         ? [Number(statusFilter)].filter((n) => !Number.isNaN(n))
         : [];
     return {
-      client: clientIdNum,
+      client: propertyId ? undefined : clientIdNum,
+      address: propertyId ? propertyIdNum : undefined,
       ...(statusKeys.length ? { status: statusKeys } : {}),
     };
-  }, [clientIdNum, statusFilter]);
+  }, [clientIdNum, statusFilter, propertyId, propertyIdNum]);
 
   const {
     data,
