@@ -1,15 +1,17 @@
 import { useIntl } from "react-intl";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
+import { CompanyDetailsSkeleton } from "./components/companyProfile/CompanyDetailsSkeleton";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
+import { TeamManagementListSkeleton } from "./components/manageTeam/TeamManagementListSkeleton";
 import ProductsServicesTab from "./components/productsServices";
+import { ProductsServicesListSkeleton } from "./components/productsServices/ProductsServicesListSkeleton";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
 import { SyncfusionButton, SyncfusionSelect } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useGetProfileData } from "@/services/client-service";
-import { FiLoader } from "react-icons/fi";
 import { useCallback, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { getPermissions } from "@/store/profile.slice";
@@ -18,6 +20,71 @@ import { getPermissions } from "@/store/profile.slice";
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
 };
+
+function SettingsShellSkeleton({
+  activeTab,
+  isRTL,
+  isMobile,
+}: {
+  activeTab: string;
+  isRTL: boolean;
+  isMobile: boolean;
+}) {
+  const renderActiveTabSkeleton = () => {
+    switch (activeTab) {
+      case "manage-team":
+        return <TeamManagementListSkeleton />;
+      case "products-services":
+        return <ProductsServicesListSkeleton />;
+      default:
+        return <CompanyDetailsSkeleton />;
+    }
+  };
+
+  return (
+    <div
+      className={`w-full bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+    >
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
+        <div
+          className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
+        >
+          <div className="flex items-center gap-2">
+            <div className="h-5 w-5 animate-pulse rounded bg-gray-200" />
+            <div className="h-6 w-32 animate-pulse rounded bg-gray-200" />
+          </div>
+          <div className="h-[34px] w-20 animate-pulse rounded bg-gray-200" />
+        </div>
+      </div>
+
+      <div
+        className={`mx-auto flex w-full max-w-[950px] gap-4 pb-8 pt-3 ${isMobile ? "flex-col items-stretch" : "flex-row items-start"}`}
+      >
+        {!isMobile ? (
+          <div className="w-[300px] shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4">
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5, 6].map((item) => (
+                <div
+                  key={item}
+                  className="h-5 w-full animate-pulse rounded bg-gray-200"
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="mb-3 w-full min-w-0 shrink-0">
+            <div className="h-[38px] w-full animate-pulse rounded-lg bg-gray-200" />
+          </div>
+        )}
+        <div
+          className={`min-w-0 flex-1 p-0.5 pt-0 ${isMobile ? "w-full" : ""}`}
+        >
+          {renderActiveTabSkeleton()}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function SettingsPage() {
   const intl = useIntl();
@@ -220,9 +287,11 @@ export default function SettingsPage() {
 
   if (isProfilePending || !profileData) {
     return (
-      <div className="flex items-center justify-center min-h-[200px] text-gray-500">
-        <FiLoader className="animate-spin" />
-      </div>
+      <SettingsShellSkeleton
+        activeTab={activeTab}
+        isRTL={isRTL}
+        isMobile={isMobile}
+      />
     );
   }
 

@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -12,12 +11,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import type { UploadedFile } from "@/components/shared";
+import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import NoteModal from "./note/NoteModal";
 import type {
   NoteFormData,
@@ -93,6 +92,10 @@ import {
   createdProductToLineItemPayload,
   lineDraftToSettingsProductPayload,
 } from "./productService/productFlowMappings";
+import {
+  appendProductLineToFormData,
+  applyProductLinePayload,
+} from "./productService/productLineSerialization";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   apiDateStringToIsoDate,
@@ -100,7 +103,7 @@ import {
   parseTimeToMinutes,
 } from "@/utils/date";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
-import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
+import { MODULE, scopedModuleParams } from "@/services/moduleType";
 
 export type { AddRequestFormData };
 
@@ -178,10 +181,6 @@ function distributeUploadProgress(
     cumulative += size;
   }
   return map;
-}
-
-function SkeletonLine({ className = "" }: { className?: string }) {
-  return <div className={`bg-gray-200 rounded animate-pulse ${className}`} />;
 }
 
 function pickAttachmentSize(value: unknown): string | number | undefined {
@@ -299,7 +298,7 @@ export function AddRequestForm() {
   const isEditMode = !!requestId;
   const requestCatalogParams =
     isEditMode && requestId
-      ? { service_request_id: requestId }
+      ? scopedModuleParams(MODULE.SERVICE_REQUEST, requestId)
       : undefined;
   const { data: productCatalog = [] } = useGetProductServices(
     requestCatalogParams,
@@ -346,7 +345,6 @@ export function AddRequestForm() {
     [dateFormat],
   );
 
-  const { setHideSidebar } = useLayout();
   const noteObjectUrlsRef = useRef<string[]>([]);
   const overviewFilesRef = useRef<UploadedFile[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
@@ -545,11 +543,6 @@ export function AddRequestForm() {
       clearErrors(["end_date", "end_time"]);
     }
   }, [scheduleAnytime, clearErrors]);
-
-  useLayoutEffect(() => {
-    setHideSidebar(true);
-    return () => setHideSidebar(false);
-  }, [setHideSidebar]);
 
   useEffect(() => {
     if (!isEditMode) {
@@ -1093,60 +1086,14 @@ export function AddRequestForm() {
     serviceItems.forEach((item, i) => {
       const serviceRequestId =
         isEditMode && requestId ? parseInt(requestId, 10) : 0;
-      const qty = Number(item.qty) || 0;
-      const unitPrice = Number(item.unitPrice) || 0;
-      const unitCost = Number(item.unitCost) || 0;
-      const markUp = Number(item.markupPercent) || 0;
-      const catalogProductId =
-        item.productId != null &&
-        Number.isFinite(item.productId) &&
-        item.productId > 0
-          ? item.productId
-          : 0;
-      const privateName = item.name?.trim() ?? item.title?.trim() ?? "";
-      formData.append(
-        `products[${i}][service_request_id]`,
-        String(Number.isFinite(serviceRequestId) ? serviceRequestId : 0),
-      );
-      const isPrivateLine =
-        catalogProductId <= 0 && item.is_private && privateName !== "";
-      if (catalogProductId > 0) {
-        formData.append(`products[${i}][product_id]`, String(catalogProductId));
-      }
-      if (isPrivateLine) {
-        formData.append(`products[${i}][name]`, privateName);
-        formData.append(`products[${i}][is_private]`, "1");
-        formData.append(
-          `products[${i}][item_type]`,
-          String(resolvePrivateLineItemType(item.item_type, 1)),
-        );
-      }
-      formData.append(`products[${i}][quantity]`, String(qty));
-      formData.append(`products[${i}][unit_cost]`, String(unitCost));
-      formData.append(`products[${i}][markup]`, String(markUp));
-      formData.append(`products[${i}][unit_price]`, String(unitPrice));
-      formData.append(
-        `products[${i}][total]`,
-        String(productLineTotal(qty, unitPrice)),
-      );
-      formData.append(
-        `products[${i}][description]`,
-        item.description?.trim() ?? "",
-      );
-      const imageAttachment = (item.attachments ?? []).find(
-        (a): a is ProductAttachment & { file: File } =>
-          typeof a !== "string" && a.file != null,
-      );
-      if (item.removeProductImage && !imageAttachment?.file) {
-        formData.append(`products[${i}][remove_image]`, "1");
-      }
-      if (imageAttachment?.file) {
-        formData.append(
-          `products[${i}][image]`,
-          imageAttachment.file,
-          imageAttachment.name || imageAttachment.file.name,
-        );
-      }
+      appendProductLineToFormData(formData, `products[${i}]`, item, {
+        extras: {
+          service_request_id: String(
+            Number.isFinite(serviceRequestId) ? serviceRequestId : 0,
+          ),
+        },
+        total: productLineTotal(Number(item.qty) || 0, Number(item.unitPrice) || 0),
+      });
     });
 
     overviewFiles.forEach((f, index) => {
@@ -1587,12 +1534,6 @@ export function AddRequestForm() {
     payload: AddServiceProductSavePayload,
     editingItemOverride?: ProductServiceItem | null,
   ) => {
-    const attachments: ProductAttachment[] = payload.attachments ?? [];
-    const removeProductImage = payload.imageFile
-      ? false
-      : payload.remove_image
-        ? true
-        : (editingItemOverride?.removeProductImage ?? false);
     const clearedId = editingItemOverride?.id;
     if (clearedId) {
       setProductErrorsByItemId((prev) => {
@@ -1606,68 +1547,16 @@ export function AddRequestForm() {
         return next;
       });
     }
-    const hasCatalogProduct =
-      payload.productId != null &&
-      Number.isFinite(payload.productId) &&
-      payload.productId > 0;
-    const privateName = (payload.name ?? "").trim();
-    const isPrivateLine =
-      !hasCatalogProduct && payload.is_private && privateName !== "";
-
     if (editingItemOverride) {
       setServiceItems((prev) =>
         prev.map((i) =>
           i.id === editingItemOverride.id
-            ? {
-                ...i,
-                productId: payload.productId,
-                ...(hasCatalogProduct
-                  ? { name: undefined, is_private: false, item_type: undefined }
-                  : isPrivateLine
-                    ? {
-                        name: payload.name,
-                        is_private: true,
-                        item_type: resolvePrivateLineItemType(
-                          payload.item_type,
-                          1,
-                        ),
-                      }
-                    : { name: undefined, is_private: false, item_type: undefined }),
-                title: payload.title,
-                description: payload.description,
-                qty: payload.qty,
-                unitPrice: payload.unitPrice,
-                unitCost: payload.unitCost,
-                markupPercent: payload.markupPercent,
-                attachments,
-                removeProductImage,
-              }
+            ? applyProductLinePayload(i, payload)
             : i,
         ),
       );
     } else {
-      const item: ProductServiceItem = {
-        id: crypto.randomUUID?.() ?? String(Date.now()),
-        productId: payload.productId,
-        ...(hasCatalogProduct
-          ? { name: undefined, is_private: false, item_type: undefined }
-          : isPrivateLine
-            ? {
-                name: payload.name,
-                is_private: true,
-                item_type: resolvePrivateLineItemType(payload.item_type, 1),
-              }
-            : { name: undefined, is_private: false, item_type: undefined }),
-        title: payload.title,
-        description: payload.description,
-        qty: payload.qty,
-        unitPrice: payload.unitPrice,
-        unitCost: payload.unitCost,
-        markupPercent: payload.markupPercent,
-        attachments,
-        removeProductImage,
-      };
-      setServiceItems((prev) => [...prev, item]);
+      setServiceItems((prev) => [...prev, applyProductLinePayload(null, payload)]);
     }
     setIsAddServiceModalOpen(false);
     setEditingServiceItem(null);
@@ -1704,41 +1593,7 @@ export function AddRequestForm() {
   );
 
   if (isEditMode && isShowLoading) {
-    return (
-      <div
-        className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
-      >
-        <div className="flex w-full flex-col items-center py-4">
-          <div className={`${containerWidth} flex flex-col gap-5`}>
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="mb-5 h-5 w-40" />
-              <div className="flex flex-col gap-4">
-                <SkeletonLine className="h-10 w-full" />
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <SkeletonLine className="h-10 w-full" />
-                  <SkeletonLine className="h-10 w-full" />
-                </div>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <SkeletonLine className="h-10 w-full" />
-                  <SkeletonLine className="h-10 w-full" />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="mb-4 h-5 w-44" />
-              <SkeletonLine className="mb-3 h-20 w-full" />
-              <SkeletonLine className="h-20 w-full" />
-            </div>
-
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="mb-4 h-5 w-24" />
-              <SkeletonLine className="h-16 w-full" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <FormPageSkeleton />;
   }
 
   if (isEditMode && !isShowLoading && !showData) {

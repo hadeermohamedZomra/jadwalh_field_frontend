@@ -127,7 +127,6 @@ export function CatalogComboField({
             }
             error={!!errors.productId}
             disabled={catalogBlocked}
-            zIndex={10_000_000}
             allowFiltering
             allowCustom
             filtering={handleCatalogComboFiltering}

@@ -23,6 +23,7 @@ import type {
   JobProductLineAttachment,
   JobProductLineItem,
 } from "@/modules/jobs/types";
+import { scopedModuleParams, type ModuleType } from "./moduleType";
 
 function pickNum(v: unknown, fallback = 0): number {
   const n = Number(v);
@@ -315,20 +316,14 @@ const productsAndServicesUrl = () =>
   `${getAuthApiBase()}/${getAuthTenant()}/member/line-items`;
 
 function buildLineItemsQueryString(
-  module: "client" | "service_request" | "job",
+  module: ModuleType,
   moduleId: string,
   extraParams?: Record<string, string>,
 ) {
-  const scopedModuleParams =
-    module === "job"
-      ? { job_id: moduleId }
-      : module === "service_request"
-        ? { service_request_id: moduleId }
-        : {};
   const params = new URLSearchParams({
     module,
     module_id: moduleId,
-    ...scopedModuleParams,
+    ...scopedModuleParams(module, moduleId),
     ...extraParams,
   });
   return params.toString();

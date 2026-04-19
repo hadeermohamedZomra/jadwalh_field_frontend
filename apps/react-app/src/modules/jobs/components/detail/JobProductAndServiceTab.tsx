@@ -36,13 +36,14 @@ import {
   createdProductToLineItemPayload,
   lineDraftToSettingsProductPayload,
 } from "@/modules/requests/components/productService/productFlowMappings";
+import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 import {
   getProductServiceItemFromMutationResponse,
   useCreateProductService as useCreateSettingsProductService,
 } from "@/services/product-service";
 import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
-import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
+import { MODULE, scopedModuleParams, type ModuleType } from "@/services/moduleType";
 
 function formatMoneyAmount(intl: IntlShape, value: number) {
   return intl.formatNumber(value, {
@@ -71,26 +72,6 @@ function resolveLineTotal(line: JobProductLineItem): number {
   if (t > 0) return t;
   if (subtotal > 0) return subtotal;
   return t;
-}
-
-/** POST/PUT `member/line-items`: same snake_case as job/request product rows (`unit_price`, `unit_cost`, `markup`). */
-function appendProductLinePricingToFormData(
-  formData: FormData,
-  data: AddServiceProductSavePayload,
-) {
-  const up = Number(data.unitPrice);
-  const unitPriceStr = Number.isFinite(up) ? String(up) : "0";
-  const uc =
-    data.unitCost != null && data.unitCost.toString() !== ""
-      ? Number(data.unitCost)
-      : Number.NaN;
-  const mk =
-    data.markupPercent != null && data.markupPercent.toString() !== ""
-      ? Number(data.markupPercent)
-      : Number.NaN;
-  formData.append("unit_price", unitPriceStr);
-  formData.append("unit_cost", Number.isFinite(uc) ? String(uc) : "0");
-  formData.append("markup", Number.isFinite(mk) ? String(mk) : "0");
 }
 
 function ProductLineCard({
@@ -309,7 +290,7 @@ export function JobProductAndServiceTab({
   moduleType,
 }: {
   jobId: string;
-  moduleType: "client" | "service_request" | "job";
+  moduleType: ModuleType;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -453,55 +434,20 @@ export function JobProductAndServiceTab({
     [queryClient, moduleType, jobId, intl],
   );
 
-  const appendProductServiceImageFields = (
-    formData: FormData,
-    data: AddServiceProductSavePayload,
-    isUpdate: boolean,
-  ) => {
-    const imageFile =
-      data.imageFile?.file ?? data.attachments?.find((a) => a.file)?.file;
-    if (isUpdate && data.remove_image) {
-      formData.append("delete_image", "1");
-    } else {
-      formData.append("delete_image", "0");
-    }
-    if (imageFile) {
-      formData.append("image", imageFile);
-    }
-  };
-
   const handleAddNew = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
-    const hasCatalogProduct =
-      data.productId != null &&
-      Number.isFinite(data.productId) &&
-      data.productId > 0;
-    if (
-      data.productId != null &&
-      Number.isFinite(data.productId) &&
-      data.productId > 0
-    ) {
-      formData.append("product_id", data.productId.toString());
+    appendProductLineToFormData(formData, "", data, {
+      flat: true,
+      includeTitle: true,
+      extras: {
+        module: moduleType,
+        module_id: jobId,
+      },
+      removeImageFieldName: "delete_image",
+    });
+    if (!formData.has("delete_image")) {
+      formData.append("delete_image", "0");
     }
-    if (
-      !hasCatalogProduct &&
-      data.is_private &&
-      (data.name?.trim() ?? "") !== ""
-    ) {
-      formData.append("name", data.name!.trim());
-      formData.append("is_private", "1");
-      formData.append(
-        "item_type",
-        String(resolvePrivateLineItemType(data.item_type, 1)),
-      );
-    }
-    formData.append("quantity", data.qty.toString());
-    appendProductLinePricingToFormData(formData, data);
-    formData.append("description", data.description);
-    formData.append("title", data.title);
-    formData.append("module", moduleType);
-    formData.append("module_id", jobId);
-    appendProductServiceImageFields(formData, data, false);
     createProductServiceMutation.mutate(
       formData as unknown as productServiceFormData,
     );
@@ -509,36 +455,18 @@ export function JobProductAndServiceTab({
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
     const formData = new FormData();
-    const hasCatalogProduct =
-      data.productId != null &&
-      Number.isFinite(data.productId) &&
-      data.productId > 0;
-    if (
-      data.productId != null &&
-      Number.isFinite(data.productId) &&
-      data.productId > 0
-    ) {
-      formData.append("product_id", data.productId.toString());
+    appendProductLineToFormData(formData, "", data, {
+      flat: true,
+      includeTitle: true,
+      extras: {
+        module: moduleType,
+        module_id: jobId,
+      },
+      removeImageFieldName: "delete_image",
+    });
+    if (!formData.has("delete_image")) {
+      formData.append("delete_image", "0");
     }
-    if (
-      !hasCatalogProduct &&
-      data.is_private &&
-      (data.name?.trim() ?? "") !== ""
-    ) {
-      formData.append("name", data.name!.trim());
-      formData.append("is_private", "1");
-      formData.append(
-        "item_type",
-        String(resolvePrivateLineItemType(data.item_type, 1)),
-      );
-    }
-    formData.append("quantity", data.qty.toString());
-    appendProductLinePricingToFormData(formData, data);
-    formData.append("description", data.description);
-    formData.append("title", data.title);
-    formData.append("module", moduleType);
-    formData.append("module_id", jobId);
-    appendProductServiceImageFields(formData, data, true);
     const lineId = editingLineItemId ?? 0;
     if (lineId <= 0) return;
     updateProductServiceMutation.mutate({
@@ -614,13 +542,7 @@ export function JobProductAndServiceTab({
       <AddServiceProductModal
         isOpen={isAddProductServiceModalOpen}
         showCosts={showCosts}
-        catalogParams={
-          moduleType === "job"
-            ? { job_id: jobId }
-            : moduleType === "service_request"
-              ? { service_request_id: jobId }
-              : undefined
-        }
+        catalogParams={scopedModuleParams(moduleType, jobId)}
         initialData={productModalInitial}
         closeModalOnSave={false}
         backendError={productModalBackendError ?? undefined}
