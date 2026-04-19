@@ -244,12 +244,46 @@ export function useAddServiceProductModal({
     return typeof raw === "string" ? raw.trim() : "";
   }, []);
 
+  const setDerivedPricingField = useCallback(
+    (derivedField: "unitCost" | "markupPercent" | "unitPrice") => {
+      if (derivedField === "unitPrice") {
+        pricingEditOrderRef.current = {
+          unitCost: 1,
+          markupPercent: 2,
+          unitPrice: 0,
+        };
+        return;
+      }
+      if (derivedField === "unitCost") {
+        pricingEditOrderRef.current = {
+          unitCost: 0,
+          markupPercent: 1,
+          unitPrice: 2,
+        };
+        return;
+      }
+      pricingEditOrderRef.current = {
+        unitCost: 1,
+        markupPercent: 0,
+        unitPrice: 2,
+      };
+    },
+    [],
+  );
+
   const markPricingFieldEdited = useCallback(
     (field: "unitCost" | "markupPercent" | "unitPrice") => {
+      setDerivedPricingField(
+        field === "unitPrice"
+          ? "markupPercent"
+          : field === "markupPercent"
+            ? "unitPrice"
+            : "unitPrice",
+      );
       pricingEditSequenceRef.current += 1;
       pricingEditOrderRef.current[field] = pricingEditSequenceRef.current;
     },
-    [],
+    [setDerivedPricingField],
   );
 
   const applyCatalogItemToForm = useCallback(
@@ -329,36 +363,6 @@ export function useAddServiceProductModal({
     [setValue, clearErrors, getValues],
   );
 
-  const unitPriceDetailsRef = useRef<HTMLDetailsElement>(null);
-
-  useEffect(() => {
-    function onClickOutside(e: MouseEvent) {
-      const t = e.target as HTMLElement | null;
-      // Syncfusion dialog footer: closing <details> on the same mousedown reflows the
-      // dialog and the button never receives click (blur on the number field still runs).
-      if (
-        t?.closest?.(".e-footer-content") ||
-        t?.closest?.(".e-dlg-footer-content") ||
-        t?.closest?.(".e-dlg-footer")
-      ) {
-        return;
-      }
-      if (
-        unitPriceDetailsRef.current &&
-        !unitPriceDetailsRef.current.contains(e.target as Node)
-      ) {
-        const root = unitPriceDetailsRef.current;
-        window.setTimeout(() => {
-          if (root && !root.contains(document.activeElement)) {
-            root.removeAttribute("open");
-          }
-        }, 0);
-      }
-    }
-    document.addEventListener("mousedown", onClickOutside);
-    return () => document.removeEventListener("mousedown", onClickOutside);
-  }, []);
-
   const qty = watch("qty") ?? 0;
   const unitPrice = watch("unitPrice") ?? 0;
   const unitCost = watch("unitCost");
@@ -389,17 +393,16 @@ export function useAddServiceProductModal({
         shouldValidate: true,
         shouldDirty: true,
       });
+      setDerivedPricingField("unitCost");
       pricingEditSequenceRef.current += 1;
       pricingEditOrderRef.current.unitPrice = pricingEditSequenceRef.current;
-      pricingEditSequenceRef.current += 1;
-      pricingEditOrderRef.current.markupPercent = pricingEditSequenceRef.current;
       clearErrors(["lineTotal", "unitPrice", "unitCost"]);
       void trigger(["lineTotal", "unitPrice", "unitCost", "qty"]);
       window.setTimeout(() => {
         syncingPricingFromLineTotalRef.current = false;
       }, 0);
     },
-    [getValues, setValue, clearErrors, trigger],
+    [getValues, setValue, clearErrors, trigger, setDerivedPricingField],
   );
 
   useEffect(() => {
@@ -1000,7 +1003,6 @@ export function useAddServiceProductModal({
     descriptionTextareaRevision,
     descriptionDefaultValueRef,
     descriptionTextareaRef,
-    unitPriceDetailsRef,
     unitPrice,
     applyLineTotalEdit,
     productFiles,

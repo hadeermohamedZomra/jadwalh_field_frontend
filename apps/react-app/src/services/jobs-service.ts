@@ -36,6 +36,7 @@ import type {
   ProductServiceItem,
 } from "@/modules/requests/components/types";
 import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 
 /** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
 const USE_DUMMY_JOB_PRODUCTS = true;
