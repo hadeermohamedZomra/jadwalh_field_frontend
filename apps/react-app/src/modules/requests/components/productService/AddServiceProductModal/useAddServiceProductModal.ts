@@ -31,10 +31,15 @@ import {
 } from "./constants";
 import {
   hasCompleteRequestLineProductImage,
+  hasPresentSharedPricingValues,
   initialDataHydrationKey,
+  markupFromCostAndUnitPrice,
   resolveDescriptionForSave,
+  resolveDerivedPricingField,
   resolveProductModalApiFieldPath,
+  toSharedPricingNumber,
   unitCostFromPriceAndMarkup,
+  unitPriceFromCostAndMarkup,
 } from "./utils";
 import {
   formatBoundedNumericError,
@@ -85,7 +90,11 @@ export function useAddServiceProductModal({
   const lastAppliedCatalogItemIdRef = useRef<string | null>(null);
   /** When true, skip overwriting `lineTotal` in the cost/markup sync effect (user edited total). */
   const syncingPricingFromLineTotalRef = useRef(false);
+  const pricingUsesExistingRulesRef = useRef(true);
   const pricingEditSequenceRef = useRef(2);
+  const lastEditedPricingFieldRef = useRef<"cost" | "markup" | "unitPrice" | null>(
+    null,
+  );
   const pricingEditOrderRef = useRef({
     unitCost: 1,
     markupPercent: 2,
@@ -273,6 +282,12 @@ export function useAddServiceProductModal({
 
   const markPricingFieldEdited = useCallback(
     (field: "unitCost" | "markupPercent" | "unitPrice") => {
+      lastEditedPricingFieldRef.current =
+        field === "unitCost"
+          ? "cost"
+          : field === "markupPercent"
+            ? "markup"
+            : "unitPrice";
       setDerivedPricingField(
         field === "unitPrice"
           ? "markupPercent"
@@ -330,7 +345,7 @@ export function useAddServiceProductModal({
       });
       const price = coalesceUnitPriceFromApi(item.unit_price);
       setValue("unitPrice", price);
-      setValue("qty", 0);
+      setValue("qty", 1);
 
       const apiCost = Number(item.cost);
       const apiMarkup = Number(item.markup);
@@ -338,6 +353,14 @@ export function useAddServiceProductModal({
         item.hasExplicitMarkup && Number.isFinite(apiMarkup)
           ? apiMarkup
           : DEFAULT_MARKUP_PERCENT;
+      const resolvedUnitCost =
+        item.hasExplicitCost && apiCost > 0
+          ? apiCost
+          : price > 0
+            ? unitCostFromPriceAndMarkup(price, resolvedMarkup)
+            : Number.isFinite(apiCost)
+              ? apiCost
+              : 0;
       if (item.hasExplicitCost && apiCost > 0) {
         setValue("unitCost", apiCost);
         setValue("markupPercent", resolvedMarkup);
@@ -351,6 +374,12 @@ export function useAddServiceProductModal({
         setValue("unitCost", Number.isFinite(apiCost) ? apiCost : 0);
         setValue("markupPercent", resolvedMarkup);
       }
+      pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
+        cost: resolvedUnitCost,
+        markup: resolvedMarkup,
+        unitPrice: price,
+      });
+      lastEditedPricingFieldRef.current = null;
       clearErrors(["qty", "unitPrice", "unitCost", "markupPercent", "lineTotal"]);
       pricingEditOrderRef.current = {
         unitCost: 1,
@@ -406,48 +435,46 @@ export function useAddServiceProductModal({
   );
 
   useEffect(() => {
-    const cost =
-      unitCost != null && unitCost !== "" ? Number(unitCost) : Number.NaN;
-    const price = Number(unitPrice) || 0;
-    const markup =
-      markupPercent != null && markupPercent !== ""
-        ? Number(markupPercent)
-        : Number.NaN;
-    const safeCost = !Number.isNaN(cost) && cost >= 0 ? cost : 0;
-    const safeMarkup = Number.isNaN(markup) ? DEFAULT_MARKUP_PERCENT : markup;
-    const orders = pricingEditOrderRef.current;
-    const staleField = (Object.entries(orders) as Array<
-      ["unitCost" | "markupPercent" | "unitPrice", number]
-    >).reduce((minField, entry) =>
-      entry[1] < minField[1] ? entry : minField,
-    )[0];
+    const cost = toSharedPricingNumber(unitCost);
+    const price = toSharedPricingNumber(unitPrice);
+    const markup = toSharedPricingNumber(markupPercent);
+    const derivedField = resolveDerivedPricingField({
+      values: {
+        cost,
+        markup,
+        unitPrice: price,
+      },
+      editedField: lastEditedPricingFieldRef.current,
+      useExistingValueRules: pricingUsesExistingRulesRef.current,
+      editOrder: {
+        cost: pricingEditOrderRef.current.unitCost,
+        markup: pricingEditOrderRef.current.markupPercent,
+        unitPrice: pricingEditOrderRef.current.unitPrice,
+      },
+    });
 
-    let nextUnitPrice = price;
-    if (staleField === "unitPrice") {
-      nextUnitPrice =
-        Math.round(safeCost * (1 + safeMarkup / 100) * 100) / 100;
-      if (Math.abs(nextUnitPrice - price) > 0.005) {
+    let nextUnitPrice = price ?? 0;
+    if (derivedField === "unitPrice" && cost != null && markup != null) {
+      nextUnitPrice = unitPriceFromCostAndMarkup(cost, markup);
+      if (price == null || Math.abs(nextUnitPrice - price) > 0.005) {
         setValue("unitPrice", nextUnitPrice, {
           shouldValidate: true,
           shouldDirty: true,
         });
       }
       if (nextUnitPrice > 0) clearErrors("unitPrice");
-    } else if (staleField === "markupPercent") {
-      const nextMarkup =
-        safeCost > 0
-          ? Math.round((((price - safeCost) / safeCost) * 100) * 100) / 100
-          : 0;
-      if (Math.abs(nextMarkup - safeMarkup) > 0.005) {
+    } else if (derivedField === "markup" && cost != null && price != null) {
+      const nextMarkup = markupFromCostAndUnitPrice(cost, price);
+      if (markup == null || Math.abs(nextMarkup - markup) > 0.005) {
         setValue("markupPercent", nextMarkup, {
           shouldValidate: true,
           shouldDirty: true,
         });
       }
       nextUnitPrice = price;
-    } else {
-      const nextUnitCost = unitCostFromPriceAndMarkup(price, safeMarkup);
-      if (Math.abs(nextUnitCost - safeCost) > 0.005) {
+    } else if (derivedField === "cost" && price != null && markup != null) {
+      const nextUnitCost = unitCostFromPriceAndMarkup(price, markup);
+      if (cost == null || Math.abs(nextUnitCost - cost) > 0.005) {
         setValue("unitCost", nextUnitCost, {
           shouldValidate: true,
           shouldDirty: true,
@@ -459,7 +486,7 @@ export function useAddServiceProductModal({
     if (!syncingPricingFromLineTotalRef.current) {
       setValue(
         "lineTotal",
-        Math.round(q * nextUnitPrice * 100) / 100,
+        Math.round(q * (nextUnitPrice || 0) * 100) / 100,
         { shouldValidate: true, shouldDirty: true },
       );
     }
@@ -492,6 +519,8 @@ export function useAddServiceProductModal({
       descriptionMirrorRef.current = "";
       descriptionDefaultValueRef.current = "";
       hadInitialImage.current = false;
+      pricingUsesExistingRulesRef.current = true;
+      lastEditedPricingFieldRef.current = null;
       reset(DEFAULT_VALUES);
       setProductFiles([]);
       setSelectedNameValue("");
@@ -550,6 +579,23 @@ export function useAddServiceProductModal({
           Math.round((initialData.qty || 0) * (price || 0) * 100) / 100,
         attachments: "",
       });
+      pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
+        cost: hasExplicitCost
+          ? Number(initialData.unitCost)
+          : price > 0
+            ? unitCostFromPriceAndMarkup(
+                price,
+                hasExplicitMarkup
+                  ? Number(initialData.markupPercent)
+                  : DEFAULT_MARKUP_PERCENT,
+              )
+            : 0,
+        markup: hasExplicitMarkup
+          ? Number(initialData.markupPercent)
+          : DEFAULT_MARKUP_PERCENT,
+        unitPrice: price,
+      });
+      lastEditedPricingFieldRef.current = null;
       const pid =
         initialData.productId != null ? String(initialData.productId) : "";
       setSelectedNameValue(pid);
@@ -580,6 +626,12 @@ export function useAddServiceProductModal({
       descriptionUserTouchedRef.current = false;
       qtyUserTouchedRef.current = false;
       reset(DEFAULT_VALUES);
+      pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
+        cost: DEFAULT_VALUES.unitCost ?? null,
+        markup: DEFAULT_VALUES.markupPercent ?? null,
+        unitPrice: DEFAULT_VALUES.unitPrice,
+      });
+      lastEditedPricingFieldRef.current = null;
       setProductFiles([]);
       setSelectedNameValue("");
       setTypedCatalogName("");

@@ -94,6 +94,75 @@ export function unitCostFromPriceAndMarkup(
   return Math.round((unitPrice / m) * 100) / 100;
 }
 
+export type SharedPricingField = "cost" | "markup" | "unitPrice";
+
+export type SharedPricingValues = Record<SharedPricingField, number | null>;
+
+export type SharedPricingEditOrder = Record<SharedPricingField, number>;
+
+export function toSharedPricingNumber(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const numeric = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+export function hasPresentSharedPricingValues(
+  values: SharedPricingValues,
+): boolean {
+  return Object.values(values).some((value) => value != null);
+}
+
+export function unitPriceFromCostAndMarkup(
+  cost: number,
+  markupPercent: number,
+): number {
+  return Math.round(cost * (1 + markupPercent / 100) * 100) / 100;
+}
+
+export function markupFromCostAndUnitPrice(
+  cost: number,
+  unitPrice: number,
+): number {
+  if (!Number.isFinite(cost) || cost === 0) return 0;
+  return Math.round((((unitPrice - cost) / cost) * 100) * 100) / 100;
+}
+
+function getLowestPriorityPricingField(
+  editOrder: SharedPricingEditOrder,
+): SharedPricingField {
+  return (Object.entries(editOrder) as Array<[SharedPricingField, number]>).reduce(
+    (lowest, entry) => (entry[1] < lowest[1] ? entry : lowest),
+  )[0];
+}
+
+export function resolveDerivedPricingField({
+  values,
+  editedField,
+  useExistingValueRules,
+  editOrder,
+}: {
+  values: SharedPricingValues;
+  editedField: SharedPricingField | null;
+  useExistingValueRules: boolean;
+  editOrder: SharedPricingEditOrder;
+}): SharedPricingField {
+  const missingField = (
+    Object.entries(values) as Array<[SharedPricingField, number | null]>
+  ).find(([, value]) => value == null)?.[0];
+  const presentCount = Object.values(values).filter((value) => value != null).length;
+
+  if (missingField != null && presentCount >= 2) {
+    return missingField;
+  }
+
+  if (useExistingValueRules) {
+    if (editedField === "unitPrice") return "markup";
+    if (editedField === "cost" || editedField === "markup") return "unitPrice";
+  }
+
+  return getLowestPriorityPricingField(editOrder);
+}
+
 /** Prefer live textarea `.value` at save (teardown-safe); then modal query if ref is gone. */
 export function readDescriptionFromLiveDom(textareaRef: {
   current: HTMLTextAreaElement | null;
