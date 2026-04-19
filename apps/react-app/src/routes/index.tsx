@@ -1,10 +1,14 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import Layout from '../components/Layout'
+import { HiddenSidebarLayout } from '../components/HiddenSidebarLayout'
 import { RouteScrollRestoration } from '../components/RouteScrollRestoration'
 import SettingsLayout from '../components/SettingsLayout'
 import { ProtectedRoute } from '../components/ProtectedRoute'
 import { RequirePermission } from '../components/RequirePermission'
 import { FormPageSkeleton } from '../components/FormPageSkeleton'
+import { ClientsListSkeleton } from '../modules/clients/components/cardList/ClientsListSkeleton'
+import { RequestsListSkeleton } from '../modules/requests/components/cardList/RequestsListSkeleton'
+import { ListSkeleton } from '../modules/clients/components/cardList/ListSkeleton'
 import { AuthRoute } from '../components/AuthRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
@@ -40,7 +44,10 @@ export const router = createBrowserRouter([
           {
             path: 'clients',
             element: (
-              <RequirePermission permission="clients.index">
+              <RequirePermission
+                permission="clients.index"
+                pendingFallback={<ClientsListSkeleton />}
+              >
                 {routeConfig.clients.component}
               </RequirePermission>
             ),
@@ -49,30 +56,11 @@ export const router = createBrowserRouter([
           {
             path: 'requests',
             element: (
-              <RequirePermission permission="clients.service_requests.index">
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<RequestsListSkeleton />}
+              >
                 {routeConfig.requests.component}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'jobs/new',
-            element: (
-              <RequirePermission
-                permission="clients.service_requests.index"
-                pendingFallback={<FormPageSkeleton />}
-              >
-                {routeConfig.jobAdd.component}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'jobs/:jobId/edit',
-            element: (
-              <RequirePermission
-                permission="clients.service_requests.index"
-                pendingFallback={<FormPageSkeleton />}
-              >
-                {routeConfig.jobEdit.component}
               </RequirePermission>
             ),
           },
@@ -87,30 +75,11 @@ export const router = createBrowserRouter([
           {
             path: 'jobs',
             element: (
-              <RequirePermission permission="clients.service_requests.index">
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
                 {routeConfig.jobs.component}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'requests/new',
-            element: (
-              <RequirePermission
-                permission="clients.service_requests.index"
-                pendingFallback={<FormPageSkeleton />}
-              >
-                {routeConfig.requestAdd.component}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'requests/:requestId/edit',
-            element: (
-              <RequirePermission
-                permission="clients.service_requests.index"
-                pendingFallback={<FormPageSkeleton />}
-              >
-                {routeConfig.requestEdit.component}
               </RequirePermission>
             ),
           },
@@ -121,6 +90,55 @@ export const router = createBrowserRouter([
                 {routeConfig.requestDetails.component}
               </RequirePermission>
             ),
+          },
+          {
+            element: <HiddenSidebarLayout />,
+            children: [
+              {
+                path: 'jobs/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.jobAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'jobs/:jobId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.jobEdit.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'requests/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.requestAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'requests/:requestId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.requestEdit.component}
+                  </RequirePermission>
+                ),
+              },
+            ],
           },
           {
             path: 'clients/new',

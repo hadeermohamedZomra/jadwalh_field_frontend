@@ -227,10 +227,10 @@ html[data-keyboard-open] .route-bounded-scroll-root {
 /*
  * Syncfusion dropdown popups are portaled to `body`. In modals, the default popup
  * layer can end up under the dialog/backdrop, making the menu appear "invisible".
- * Keep all DDL popups above modal layers; specific dropdowns can still override
- * sizing/positioning with extra classes.
+ * Scope the boost to modal sessions so normal page dropdowns keep their default
+ * stacking behavior outside dialogs.
  */
-.e-popup.e-ddl {
+body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   z-index: 2147483000 !important;
 }
 

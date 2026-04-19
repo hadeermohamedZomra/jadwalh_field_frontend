@@ -35,6 +35,7 @@ import type {
   ProductAttachment,
   ProductServiceItem,
 } from "@/modules/requests/components/types";
+import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 
 /** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
@@ -178,60 +179,7 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   });
 
   serviceItems.forEach((item, i) => {
-    const qty = Number(item.qty) || 0;
-    const unitPrice = Number(item.unitPrice) || 0;
-    const catalogProductId =
-      item.productId != null &&
-      Number.isFinite(item.productId) &&
-      item.productId > 0
-        ? item.productId
-        : 0;
-    const privateName = item.name?.trim() ?? item.title?.trim() ?? "";
-    const unitCost =
-      item.unitCost != null && Number.isFinite(item.unitCost)
-        ? item.unitCost
-        : 0;
-    const markup =
-      item.markupPercent != null && Number.isFinite(item.markupPercent)
-        ? item.markupPercent
-        : 0;
-
-    const p = `${JOB_PRODUCTS_FORM_KEY}[${i}]`;
-
-    const isPrivateLine =
-      catalogProductId <= 0 && item.is_private && privateName !== "";
-
-    if (catalogProductId > 0) {
-      formData.append(`${p}[product_id]`, String(catalogProductId));
-    }
-    if (isPrivateLine) {
-      formData.append(`${p}[name]`, privateName);
-      formData.append(`${p}[is_private]`, "1");
-      formData.append(
-        `${p}[item_type]`,
-        String(resolvePrivateLineItemType(item.item_type, 1)),
-      );
-    }
-    formData.append(`${p}[quantity]`, String(qty));
-    formData.append(`${p}[unit_cost]`, String(unitCost));
-    formData.append(`${p}[markup]`, String(markup));
-    formData.append(`${p}[unit_price]`, String(unitPrice));
-    formData.append(`${p}[total]`, String(qty * unitPrice));
-    formData.append(`${p}[description]`, item.description?.trim() ?? "");
-
-    const imageAttachment = (item.attachments ?? []).find(
-      (a): a is ProductAttachment & { file: File } => a.file != null,
-    );
-    if (item.removeProductImage && !imageAttachment?.file) {
-      formData.append(`${p}[remove_image]`, "1");
-    }
-    if (imageAttachment?.file) {
-      formData.append(
-        `${p}[image]`,
-        imageAttachment.file,
-        imageAttachment.name || imageAttachment.file.name,
-      );
-    }
+    appendProductLineToFormData(formData, `${JOB_PRODUCTS_FORM_KEY}[${i}]`, item);
   });
 
   if (
@@ -820,7 +768,6 @@ function mapJobProductLineApiToServiceItem(
 
   return {
     id: lineId != null ? `job-prod-${lineId}` : `job-prod-new-${index}`,
-    serverLineId: lineId,
     productId: pid,
     ...(treatAsPrivate && privateName !== ""
       ? {

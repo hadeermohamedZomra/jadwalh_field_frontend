@@ -1,8 +1,15 @@
 import { Controller } from "react-hook-form";
 import type { Control, FieldErrors } from "react-hook-form";
-import { FormLabel, SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
+import { SyncfusionInput, FieldErrorMessage } from "@jadwalh-field/ui";
 import { ErrorMessage } from "@hookform/error-message";
-import type { MutableRefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import type { ProductServiceFormValues } from "../../types";
 import {
   formatBoundedNumericError,
@@ -22,23 +29,21 @@ import {
 } from "./lineItemBoundedNumericValidation";
 
 export function PricingSection({
+  isModalOpen,
   formatMessage,
   control,
   errors,
   showCosts = true,
-  unitPriceDetailsRef,
-  unitPrice,
   clearErrors,
   trigger,
   qtyUserTouchedRef,
-  applyLineTotalEdit,
   markPricingFieldEdited,
 }: {
+  isModalOpen: boolean;
   formatMessage: (descriptor: { id: string }) => string;
   control: Control<ProductServiceFormValues>;
   errors: FieldErrors<ProductServiceFormValues>;
   showCosts?: boolean;
-  unitPriceDetailsRef: MutableRefObject<HTMLDetailsElement | null>;
   unitPrice: number;
   clearErrors: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => void;
   trigger: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => Promise<boolean>;
@@ -48,12 +53,77 @@ export function PricingSection({
     field: "unitCost" | "markupPercent" | "unitPrice",
   ) => void;
 }) {
-  const pricingError =
-    !!errors.unitPrice ||
-    !!errors.qty ||
-    !!errors.unitCost ||
-    !!errors.markupPercent ||
-    !!errors.lineTotal;
+  const [isCostPopoverOpen, setIsCostPopoverOpen] = useState(false);
+  const popoverAnchorRef = useRef<HTMLDivElement | null>(null);
+  const popoverContentRef = useRef<HTMLDivElement | null>(null);
+  const [popoverPosition, setPopoverPosition] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const openUnitPriceDetails = () => {
+    if (!isModalOpen || !showCosts) return;
+    setIsCostPopoverOpen(true);
+  };
+
+  useEffect(() => {
+    if (isModalOpen) return;
+    setIsCostPopoverOpen(false);
+    setPopoverPosition(null);
+  }, [isModalOpen]);
+
+  // Position the portal-rendered popover under the unit price input.
+  useLayoutEffect(() => {
+    if (!isModalOpen || !isCostPopoverOpen) return;
+    function updatePosition() {
+      const anchor = popoverAnchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) {
+        setIsCostPopoverOpen(false);
+        setPopoverPosition(null);
+        return;
+      }
+      setPopoverPosition({
+        top: rect.bottom + 8,
+        left: rect.left,
+        width: Math.max(rect.width, 159),
+      });
+    }
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [isCostPopoverOpen, isModalOpen]);
+
+  useEffect(() => {
+    if (!isModalOpen || !isCostPopoverOpen) return;
+    function onDocMouseDown(e: MouseEvent) {
+      const t = e.target as HTMLElement | null;
+      if (!t) return;
+      // Keep popover open for clicks on dialog footer (Syncfusion footer
+      // closes synchronously and the click would never fire otherwise) and
+      // for any click within the popover anchor or the popover content.
+      if (
+        t.closest?.(".e-footer-content") ||
+        t.closest?.(".e-dlg-footer-content") ||
+        t.closest?.(".e-dlg-footer")
+      ) {
+        return;
+      }
+      const anchor = popoverAnchorRef.current;
+      if (anchor && anchor.contains(t)) return;
+      const popover = popoverContentRef.current;
+      if (popover && popover.contains(t)) return;
+      setIsCostPopoverOpen(false);
+    }
+    document.addEventListener("mousedown", onDocMouseDown);
+    return () => document.removeEventListener("mousedown", onDocMouseDown);
+  }, [isCostPopoverOpen, isModalOpen]);
 
   return (
     <div>
@@ -98,7 +168,13 @@ export function PricingSection({
             />
           )}
         />
-        <div className="relative flex flex-col gap-1">
+        <div
+          ref={popoverAnchorRef}
+          className="unit-price-popover-anchor relative flex flex-col gap-1"
+          onPointerDown={openUnitPriceDetails}
+          onClick={openUnitPriceDetails}
+          onFocus={openUnitPriceDetails}
+        >
           <Controller
             name="unitPrice"
             control={control}
@@ -126,6 +202,7 @@ export function PricingSection({
                   id: "addRequest.addServiceProduct.unitPrice",
                 })}
                 value={String(field.value ?? 0)}
+                focus={openUnitPriceDetails}
                 change={(e: { value?: string }) => {
                   const raw = (e as { value?: string })?.value;
                   const nextPrice =
@@ -134,19 +211,23 @@ export function PricingSection({
                   markPricingFieldEdited("unitPrice");
                   clearErrors(["unitPrice", "markupPercent", "unitCost", "lineTotal"]);
                   void trigger(["unitPrice", "markupPercent", "unitCost", "lineTotal"]);
+                  openUnitPriceDetails();
                 }}
                 error={!!errors.unitPrice}
               />
             )}
           />
-          {showCosts ? (
-            <details ref={unitPriceDetailsRef} className="unit-price-details group">
-              <summary className="mt-1 cursor-pointer list-none text-[12px] font-medium leading-4 text-label [&::-webkit-details-marker]:hidden">
-                {formatMessage({
-                  id: "addRequest.addServiceProduct.editCostMarkup",
-                })}
-              </summary>
-              <div className="absolute z-50 mt-2 w-[159px] min-w-[159px] max-w-[159px] start-0 box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg">
+          {isModalOpen && showCosts && isCostPopoverOpen && popoverPosition
+            ? createPortal(
+                <div
+                  ref={popoverContentRef}
+                  className="unit-price-details fixed z-[10001] box-border rounded-lg border border-[#E5E7EB] bg-white p-3 space-y-3 shadow-lg"
+                  style={{
+                    top: popoverPosition.top,
+                    left: popoverPosition.left,
+                    width: popoverPosition.width,
+                  }}
+                >
                 <Controller
                   name="unitCost"
                   control={control}
@@ -241,9 +322,10 @@ export function PricingSection({
                     id: "addRequest.addServiceProduct.calculationsDisclaimer",
                   })}
                 </p>
-              </div>
-            </details>
-          ) : null}
+                </div>,
+                document.body,
+              )
+            : null}
         </div>
         <Controller
           name="lineTotal"

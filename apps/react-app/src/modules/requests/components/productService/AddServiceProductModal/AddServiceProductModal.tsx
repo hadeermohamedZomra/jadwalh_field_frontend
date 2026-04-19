@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { Modal } from "@jadwalh-field/ui";
 import type { AddServiceProductModalProps } from "./types";
 import { useAddServiceProductModal } from "./useAddServiceProductModal";
-import { CatalogStatusBanner } from "./CatalogStatusBanner";
 import { CatalogComboField } from "./CatalogComboField";
 import { DescriptionField } from "./DescriptionField";
 import { PricingSection } from "./PricingSection";
@@ -56,16 +55,6 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
         className="flex flex-col gap-4"
         onSubmit={(e) => e.preventDefault()}
       >
-        <CatalogStatusBanner
-          formatMessage={m.formatMessage}
-          isCatalogLoading={m.isCatalogLoading}
-          isCatalogError={m.isCatalogError}
-          catalogEmpty={
-            !m.isCatalogLoading &&
-            !m.isCatalogError &&
-            m.catalogList.length === 0
-          }
-        />
         <CatalogComboField
           formatMessage={m.formatMessage}
           control={m.control}
@@ -103,11 +92,11 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           descriptionTextareaRef={m.descriptionTextareaRef}
         />
         <PricingSection
+          isModalOpen={m.isOpen}
           formatMessage={m.formatMessage}
           control={m.control}
           errors={m.errors}
           showCosts={props.showCosts ?? true}
-          unitPriceDetailsRef={m.unitPriceDetailsRef}
           unitPrice={m.unitPrice}
           clearErrors={m.clearErrors}
           trigger={m.trigger}

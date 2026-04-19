@@ -334,6 +334,20 @@ export function AddProductServiceModal({
     pricingEditOrderRef.current[field] = pricingEditSequenceRef.current;
   };
 
+  const setDerivedPricingField = (
+    derivedField: "cost" | "markup" | "unit_price",
+  ) => {
+    if (derivedField === "unit_price") {
+      pricingEditOrderRef.current = { cost: 1, markup: 2, unit_price: 0 };
+      return;
+    }
+    if (derivedField === "cost") {
+      pricingEditOrderRef.current = { cost: 0, markup: 1, unit_price: 2 };
+      return;
+    }
+    pricingEditOrderRef.current = { cost: 1, markup: 0, unit_price: 2 };
+  };
+
   const syncPricingFields = (
     nextValues: Partial<Record<"cost" | "markup" | "unit_price", number>>,
     editedField: "cost" | "markup" | "unit_price",
@@ -390,6 +404,7 @@ export function AddProductServiceModal({
     nextMarkupPct: number,
     shouldValidate = false,
   ) => {
+    setDerivedPricingField("unit_price");
     syncPricingFields(
       { cost: nextCost, markup: clampSpecRange(nextMarkupPct) },
       "cost",
@@ -401,6 +416,7 @@ export function AddProductServiceModal({
     nextMarkupPct: number,
     currentCost: number,
   ) => {
+    setDerivedPricingField("unit_price");
     syncPricingFields(
       { cost: currentCost, markup: clampSpecRange(nextMarkupPct) },
       "markup",
@@ -412,6 +428,7 @@ export function AddProductServiceModal({
     currentCost: number,
     shouldValidate = false,
   ) => {
+    setDerivedPricingField("markup");
     syncPricingFields(
       { cost: currentCost, unit_price: nextUnitPrice },
       "unit_price",

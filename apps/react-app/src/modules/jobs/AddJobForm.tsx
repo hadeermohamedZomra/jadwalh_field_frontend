@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import {
@@ -10,11 +10,11 @@ import {
 import { useMediaQuery } from "usehooks-ts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
-import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import NoteModal from "@/modules/requests/components/note/NoteModal";
 import type {
   NoteFormData,
@@ -56,6 +56,7 @@ import {
   createdProductToLineItemPayload,
   lineDraftToSettingsProductPayload,
 } from "@/modules/requests/components/productService/productFlowMappings";
+import { applyProductLinePayload } from "@/modules/requests/components/productService/productLineSerialization";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   extractNoteIndexFieldErrors,
@@ -68,8 +69,8 @@ import {
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
-import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
+import { MODULE, scopedModuleParams } from "@/services/moduleType";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
@@ -120,6 +121,13 @@ function toFiniteNumber(value: unknown): number | undefined {
   if (value == null) return undefined;
   const n = Number(value);
   return Number.isFinite(n) ? n : undefined;
+}
+
+function parseExistingJobLineId(lineKey: string): number | null {
+  const match = /^job-prod-(\d+)$/.exec(lineKey);
+  if (!match) return null;
+  const id = Number(match[1]);
+  return Number.isFinite(id) ? id : null;
 }
 
 function mapRequestNotesToJobNotes(
@@ -197,8 +205,6 @@ function mapRequestProductsToJobServiceItems(
 
     return {
       id: lineId,
-      serverLineId:
-        p.id != null && Number.isFinite(p.id) ? Number(p.id) : undefined,
       productId: toFiniteNumber(p.product_id),
       title: p.title ?? "",
       description: p.description ?? "",
@@ -209,10 +215,6 @@ function mapRequestProductsToJobServiceItems(
       attachments,
     };
   });
-}
-
-function SkeletonLine({ className = "" }: { className?: string }) {
-  return <div className={`bg-gray-200 rounded animate-pulse ${className}`} />;
 }
 
 export function AddJobForm() {
@@ -227,9 +229,9 @@ export function AddJobForm() {
     !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
   const jobCatalogParams =
     isEditMode && jobId
-      ? { job_id: jobId }
+      ? scopedModuleParams(MODULE.JOB, jobId)
       : requestPrefillId
-        ? { service_request_id: requestPrefillId }
+        ? scopedModuleParams(MODULE.SERVICE_REQUEST, requestPrefillId)
         : undefined;
   const { data: productCatalog = [] } = useGetProductServices(
     jobCatalogParams,
@@ -281,7 +283,6 @@ export function AddJobForm() {
 
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const { setHideSidebar } = useLayout();
   const noteObjectUrlsRef = useRef<string[]>([]);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [editNote, setEditNote] = useState<NoteModalProps["editNote"]>(null);
@@ -520,11 +521,6 @@ export function AddJobForm() {
       setForceShowClientPropertySelects(false);
     }
   }, [clientId, addressId, forceShowClientPropertySelects]);
-
-  useLayoutEffect(() => {
-    setHideSidebar(true);
-    return () => setHideSidebar(false);
-  }, [setHideSidebar]);
 
   const loadNextJobNumber = async ({
     force = false,
@@ -891,12 +887,6 @@ export function AddJobForm() {
     payload: AddServiceProductSavePayload,
     editingItemOverride?: ProductServiceItem | null,
   ) => {
-    const attachments: ProductAttachment[] = payload.attachments ?? [];
-    const removeProductImage = payload.imageFile
-      ? false
-      : payload.remove_image
-        ? true
-        : (editingItemOverride?.removeProductImage ?? false);
     const clearedId = editingItemOverride?.id;
     if (clearedId) {
       setProductErrorsByItemId((prev) => {
@@ -910,69 +900,16 @@ export function AddJobForm() {
         return next;
       });
     }
-    const hasCatalogProduct =
-      payload.productId != null &&
-      Number.isFinite(payload.productId) &&
-      payload.productId > 0;
-    const privateName = (payload.name ?? "").trim();
-    const isPrivateLine =
-      !hasCatalogProduct && payload.is_private && privateName !== "";
-
     if (editingItemOverride) {
       setServiceItems((prev) =>
         prev.map((i) =>
           i.id === editingItemOverride.id
-            ? {
-                ...i,
-                serverLineId: editingItemOverride.serverLineId,
-                productId: payload.productId,
-                ...(hasCatalogProduct
-                  ? { name: undefined, is_private: false, item_type: undefined }
-                  : isPrivateLine
-                    ? {
-                        name: payload.name,
-                        is_private: true,
-                        item_type: resolvePrivateLineItemType(
-                          payload.item_type,
-                          1,
-                        ),
-                      }
-                    : { name: undefined, is_private: false, item_type: undefined }),
-                title: payload.title,
-                description: payload.description,
-                qty: payload.qty,
-                unitPrice: payload.unitPrice,
-                unitCost: payload.unitCost,
-                markupPercent: payload.markupPercent,
-                attachments,
-                removeProductImage,
-              }
+            ? applyProductLinePayload(i, payload)
             : i,
         ),
       );
     } else {
-      const item: ProductServiceItem = {
-        id: crypto.randomUUID?.() ?? String(Date.now()),
-        productId: payload.productId,
-        ...(hasCatalogProduct
-          ? { name: undefined, is_private: false, item_type: undefined }
-          : isPrivateLine
-            ? {
-                name: payload.name,
-                is_private: true,
-                item_type: resolvePrivateLineItemType(payload.item_type, 1),
-              }
-            : { name: undefined, is_private: false, item_type: undefined }),
-        title: payload.title,
-        description: payload.description,
-        qty: payload.qty,
-        unitPrice: payload.unitPrice,
-        unitCost: payload.unitCost,
-        markupPercent: payload.markupPercent,
-        attachments,
-        removeProductImage,
-      };
-      setServiceItems((prev) => [...prev, item]);
+      setServiceItems((prev) => [...prev, applyProductLinePayload(null, payload)]);
     }
     setIsAddServiceModalOpen(false);
     setEditingServiceItem(null);
@@ -1014,79 +951,11 @@ export function AddJobForm() {
   const jobFormScrollRef = useBoundedScrollRootRef(jobFormMainVisible);
 
   if (showRequestPrefillSkeleton) {
-    return (
-      <div
-        className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
-      >
-        <div className="flex w-full flex-col items-center py-4">
-          <div className={`${containerWidth} flex flex-col gap-5`}>
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="h-5 w-40 mb-5" />
-              <div className="flex flex-col gap-4">
-                <SkeletonLine className="h-10 w-full" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <SkeletonLine className="h-10 w-full" />
-                  <SkeletonLine className="h-10 w-full" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <SkeletonLine className="h-10 w-full" />
-                  <SkeletonLine className="h-10 w-full" />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="h-5 w-44 mb-4" />
-              <SkeletonLine className="h-20 w-full mb-3" />
-              <SkeletonLine className="h-20 w-full" />
-            </div>
-
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="h-5 w-24 mb-4" />
-              <SkeletonLine className="h-16 w-full" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <FormPageSkeleton />;
   }
 
   if (isEditMode && jobId && isJobDetailLoading) {
-    return (
-      <div
-        className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
-      >
-        <div className="flex w-full flex-col items-center py-4">
-          <div className={`${containerWidth} flex flex-col gap-5`}>
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="h-5 w-40 mb-5" />
-              <div className="flex flex-col gap-4">
-                <SkeletonLine className="h-10 w-full" />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <SkeletonLine className="h-10 w-full" />
-                  <SkeletonLine className="h-10 w-full" />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <SkeletonLine className="h-10 w-full" />
-                  <SkeletonLine className="h-10 w-full" />
-                </div>
-              </div>
-            </div>
-
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="h-5 w-44 mb-4" />
-              <SkeletonLine className="h-20 w-full mb-3" />
-              <SkeletonLine className="h-20 w-full" />
-            </div>
-
-            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
-              <SkeletonLine className="h-5 w-24 mb-4" />
-              <SkeletonLine className="h-16 w-full" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <FormPageSkeleton />;
   }
 
   if (isEditMode && jobId && (isJobDetailError || !jobBundle?.raw)) {
@@ -1186,15 +1055,12 @@ export function AddJobForm() {
               getServiceLineHeadline={getServiceLineHeadline}
               serviceItemErrors={productErrorsByItemId}
               onRemoveServiceItem={(item) => {
-                if (
-                  isEditMode &&
-                  item.serverLineId != null &&
-                  Number.isFinite(item.serverLineId)
-                ) {
+                const existingLineId = parseExistingJobLineId(item.id);
+                if (isEditMode && existingLineId != null) {
                   setDeletedJobProductLineIds((prev) =>
-                    prev.includes(item.serverLineId!)
+                    prev.includes(existingLineId)
                       ? prev
-                      : [...prev, item.serverLineId!],
+                      : [...prev, existingLineId],
                   );
                 }
                 setServiceItems((prev) => prev.filter((i) => i.id !== item.id));

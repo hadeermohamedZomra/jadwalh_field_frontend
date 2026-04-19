@@ -1,7 +1,5 @@
-import { useLayoutEffect } from "react";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
-import { useLayout } from "@/contexts/LayoutContext";
 
 function SkeletonLine({ className = "" }: { className?: string }) {
   return <div className={`bg-gray-200 rounded animate-pulse ${className}`} />;
@@ -11,12 +9,6 @@ export function FormPageSkeleton() {
   const { locale } = useIntl();
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
-  const { setHideSidebar } = useLayout();
-
-  useLayoutEffect(() => {
-    setHideSidebar(true);
-    return () => setHideSidebar(false);
-  }, [setHideSidebar]);
 
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
 

@@ -53,8 +53,6 @@ export interface RequestNoteImage {
 
   export interface ProductServiceItem {
     id: string;
-    /** Existing backend line id when hydrating edit forms (kept for local bookkeeping only). */
-    serverLineId?: number;
     /** Catalog id from GET .../products-and-services (sent as product_id on save). */
     productId?: number;
     /**
