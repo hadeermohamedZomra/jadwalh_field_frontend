@@ -88,7 +88,10 @@ export interface CreateServiceRequestPayload {
   }>;
   products: Array<{
     service_request_id: number;
-    product_id: number;
+    product_id?: number;
+    name?: string;
+    is_private?: boolean;
+    item_type?: 1 | 2;
     title: string;
     quantity: number;
     unit_cost: number;

@@ -95,7 +95,10 @@ import {
 import {
   appendProductLineToFormData,
   applyProductLinePayload,
+  resolveCatalogProductId,
+  resolvePrivateName,
 } from "./productService/productLineSerialization";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   apiDateStringToIsoDate,
@@ -978,18 +981,15 @@ export function AddRequestForm() {
               !url.startsWith("blob:"),
           );
         const catalogProductId =
-          item.productId != null &&
-          Number.isFinite(item.productId) &&
-          item.productId > 0
-            ? item.productId
-            : 0;
+          resolveCatalogProductId(item) ?? 0;
+        const privateName = resolvePrivateName(item);
+        const isPrivate = item.is_private === true && privateName !== "";
         // Same as notes: do not send remote URLs as `attachments` in JSON (API expects files).
         // Omit the key when server URLs remain so the backend keeps them; `[]` when none.
         const row: CreateServiceRequestPayload["products"][number] = {
           service_request_id: Number.isFinite(serviceRequestId)
             ? serviceRequestId
             : 0,
-          product_id: catalogProductId,
           title: item.title?.trim() ?? "",
           description: item.description?.trim() ?? "",
           quantity: qty,
@@ -997,6 +997,15 @@ export function AddRequestForm() {
           markup: markUp,
           unit_price: unitPrice,
           total: productLineTotal(qty, unitPrice),
+          ...(isPrivate
+            ? {
+                name: privateName,
+                is_private: true,
+                item_type: resolvePrivateLineItemType(item.item_type, 1),
+              }
+            : catalogProductId > 0
+              ? { product_id: catalogProductId }
+              : {}),
           ...(nonBlobUrls.length === 0 ? { attachments: [] as string[] } : {}),
           ...(item.removeProductImage ? { remove_image: true } : {}),
         };

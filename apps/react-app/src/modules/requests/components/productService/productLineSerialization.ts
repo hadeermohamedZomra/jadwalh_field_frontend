@@ -94,13 +94,16 @@ export function appendProductLineToFormData(
   const unitCost = Number(source.unitCost) || 0;
   const markup = Number(source.markupPercent) || 0;
   const catalogProductId = resolveCatalogProductId(source);
+  const hasPrivateFlag = source.is_private === true;
+  const privateName = resolvePrivateName(source);
+  const shouldAppendPrivateFields = hasPrivateFlag && privateName !== "";
 
-  if (catalogProductId != null) {
+  if (!hasPrivateFlag && catalogProductId != null) {
     appendField(formData, keyPath, "product_id", String(catalogProductId), flat);
   }
 
-  if (isPrivateLineItem(source)) {
-    appendField(formData, keyPath, "name", resolvePrivateName(source), flat);
+  if (shouldAppendPrivateFields || isPrivateLineItem(source)) {
+    appendField(formData, keyPath, "name", privateName, flat);
     appendField(formData, keyPath, "is_private", "1", flat);
     appendField(
       formData,
