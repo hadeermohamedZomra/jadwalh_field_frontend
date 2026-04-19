@@ -122,10 +122,10 @@ export interface ServiceRequestViewApi {
     /** Alias used by some APIs instead of `reminder_key`. */
     reminder?: number;
     reminder_value: string;
-    is_checked: boolean;
   } | null;
   notes: NoteApi[];
   products: unknown[];
+  is_assessment_completed: boolean;
 }
 
 export interface ValidationError {
@@ -534,6 +534,7 @@ export interface PropertyAddressApi {
   street: string;
   city: string;
   province: string;
+  client: ClientDetailApi;
 }
 
 export interface PropertyAddressesListResponse {
@@ -640,6 +641,9 @@ export interface ClientViewApi {
   title_value?: string;
   status_key?: number;
   status_value?: string;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
 }
 
 export interface ClientDetailApi {
@@ -663,6 +667,7 @@ export interface ClientDetailApi {
   status_key?: number;
   created_at?: string;
   updated_at?: string;
+  title_value?: string;
 }
 
 export interface ClientCommunicationSettingsDto {

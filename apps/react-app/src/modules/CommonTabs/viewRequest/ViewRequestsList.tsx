@@ -9,7 +9,7 @@ import { useHasPermission } from "@/hooks/usePermission";
 import { getEnumsData } from "@/store/enums.slice";
 import { getServiceRequestStatusFilterOptionsFromEnums } from "@/modules/requests/service-request-status";
 import { ViewRequestsListSkeleton } from "./CardSkeleton";
-import { ClientTabListCard } from "../ClientTabListCard";
+import { ClientTabListCard } from "../../clients/components/ClientTabListCard";
 
 function formatPropertyLine(r: Request): string {
   const parts = [r.street, r.city, r.province].filter(Boolean);

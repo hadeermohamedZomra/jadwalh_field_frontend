@@ -10,6 +10,7 @@ import {
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddJobFormData } from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
+  import { useSearchParams } from "react-router-dom";
 
 export interface JobDetailsSectionProps {
   containerWidth: string;
@@ -71,6 +72,10 @@ export function JobDetailsSection({
   showClientPropertyLineSkeleton = false,
 }: JobDetailsSectionProps) {
   const { formatMessage } = useIntl();
+  const [searchParams] = useSearchParams();
+
+  const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
+
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard = hasClientAndProperty && !forceShowClientPropertySelects;
@@ -187,6 +192,7 @@ export function JobDetailsSection({
                         label={formatMessage({ id: "addRequest.clientName" })}
                         placeholder={formatMessage({ id: "addRequest.selectClient" })}
                         value={field.value}
+                        disabled={!!requestIdFromQuery}
                         onChange={(value) => {
                           field.onChange(value);
                           setSelectedClientName(

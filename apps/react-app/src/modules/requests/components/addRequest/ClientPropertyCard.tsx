@@ -1,5 +1,10 @@
 import { useIntl } from "react-intl";
-import { HiOutlineEllipsisHorizontal, HiOutlineEye, HiOutlinePencil } from "react-icons/hi2";
+import {
+  HiOutlineEllipsisHorizontal,
+  HiOutlineEye,
+  HiOutlinePencil,
+} from "react-icons/hi2";
+import { useSearchParams } from "react-router-dom";
 
 export interface ClientPropertyCardProps {
   clientDisplayText: string;
@@ -25,17 +30,24 @@ export function ClientPropertyCard({
   onEdit,
 }: ClientPropertyCardProps) {
   const { formatMessage } = useIntl();
+  const [searchParams] = useSearchParams();
+  const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
+
   return (
     <div className="flex h-[72px] min-h-[72px] shrink-0 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-[12px] shadow-sm">
       <div className="flex min-w-0 flex-1 flex-col gap-[8px]">
-        <p className="truncate text-[14px] font-semibold text-[#000000]">{clientDisplayText}</p>
+        <p className="truncate text-[14px] font-semibold text-[#000000]">
+          {clientDisplayText}
+        </p>
         {propertyLineSkeleton ? (
           <div
             className="h-[14px] max-w-[220px] rounded bg-[#E5E7EB] animate-pulse"
             aria-hidden="true"
           />
         ) : (
-          <p className="truncate text-[14px] text-[#374151]">{propertyDisplayText}</p>
+          <p className="truncate text-[14px] text-[#374151]">
+            {propertyDisplayText}
+          </p>
         )}
       </div>
       <div className="relative shrink-0">
@@ -49,7 +61,11 @@ export function ClientPropertyCard({
         </button>
         {menuOpen && (
           <>
-            <div className="fixed inset-0 z-10" onClick={onMenuClose} aria-hidden="true" />
+            <div
+              className="fixed inset-0 z-10"
+              onClick={onMenuClose}
+              aria-hidden="true"
+            />
             <div
               className="absolute end-0 top-full z-20 mt-1 min-w-[200px] rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
               role="menu"
@@ -68,17 +84,19 @@ export function ClientPropertyCard({
                 <HiOutlineEye className="h-4 w-4" />
                 {formatMessage({ id: "addRequest.viewProfile" })}
               </button>
-              <button
-                type="button"
-                className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
-                onClick={() => {
-                  onEdit();
-                  onMenuClose();
-                }}
-              >
-                <HiOutlinePencil className="h-4 w-4" />
-                {formatMessage({ id: "jobs.form.editClientProperty" })}
-              </button>
+              {!requestIdFromQuery && (
+                <button
+                  type="button"
+                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
+                  onClick={() => {
+                    onEdit();
+                    onMenuClose();
+                  }}
+                >
+                  <HiOutlinePencil className="h-4 w-4" />
+                  {formatMessage({ id: "jobs.form.editClientProperty" })}
+                </button>
+              )}
             </div>
           </>
         )}

@@ -113,6 +113,7 @@ export function mapApiPropertyToUi(api: PropertyAddressApi): PropertyDetail {
     province: api.province,
     tags: [],
     createdAt: (api as any).created_at ?? '',
+    client:api.client ? mapClientDetailApiToClientDetail(api.client) : undefined,
   };
 }
 
@@ -214,6 +215,11 @@ export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDe
     tags: mapApiTagsToClientTags(api.tags),
     created_at: api.created_at ?? '',
     statusKey: api.status_key ?? 0,
+    phone_country_code: api.phone_country_code,
+    phone_national_number: api.phone_national_number,
+    email: api.email ?? '',
+    title_value: api.title_value ?? '',
+    title_key: api.title_key ?? 0,
   };
 }
 
@@ -227,6 +233,9 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     title_value: api.title_value ?? '',
     title_key: api.title_key ?? 0,
     statusKey: api.status_key ?? 0,
+    phone_country_code: api.phone_country_code,
+    phone_national_number: api.phone_national_number,
+    email: api.email ?? '',
   };
 }
 

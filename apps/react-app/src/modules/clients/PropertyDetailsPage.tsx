@@ -36,6 +36,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { RequestClientCard } from "../requests/components/details/RequestClientCard";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -222,8 +223,11 @@ export function PropertyDetailsPage() {
     return <Navigate to={`/clients/${clientId}`} replace />;
   }
 
+
   return (
-    <div className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}>
+    <div
+      className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
+    >
       <div
         ref={propertyDetailsScrollRef}
         tabIndex={-1}
@@ -282,9 +286,19 @@ export function PropertyDetailsPage() {
           <div
             className={`flex gap-4 pb-10 ${containerWidth} ${isMobile ? "w-full flex-col" : "flex-row items-start"}`}
           >
-            {/* Left column */}
-            <div className="min-w-0 flex-1">
-              <PropertyTabs />
+            <div className="flex-1 min-w-0 flex flex-col gap-4">
+              <RequestClientCard
+                object={{
+                  clientName: property.client?.name,
+                  clientTitle: property.client?.title_key ? property.client?.title_value : '',
+                  clientId: property.client?.id,
+                }}
+              />
+
+              {/* Left column */}
+              <div className="min-w-0 flex-1">
+                <PropertyTabs />
+              </div>
             </div>
 
             {/* Right column */}

@@ -150,9 +150,10 @@ function TeamMemberAvatar({ member }: { member: ScheduleTeamMember }) {
 interface ScheduleCardProps {
   assessments: ScheduleAssessment[];
   statusKey: number;
+  isAssessmentCompleted: boolean;
 }
 
-export function ScheduleCard({ assessments, statusKey }: ScheduleCardProps) {
+export function ScheduleCard({ assessments, statusKey, isAssessmentCompleted }: ScheduleCardProps) {
   if (!assessments.length) return null;
   const navigate = useNavigate();
   const { requestId } = useParams();
@@ -181,6 +182,7 @@ export function ScheduleCard({ assessments, statusKey }: ScheduleCardProps) {
         assessment={firstAssessment}
         onEditVisit={handleEditVisit}
         statusKey={statusKey}
+        isAssessmentCompleted={isAssessmentCompleted}
       />
     </div>
   );
@@ -189,18 +191,21 @@ export function ScheduleCard({ assessments, statusKey }: ScheduleCardProps) {
 function AssessmentBlock({
   assessment,
   statusKey,
+  isAssessmentCompleted,
 }: {
   assessment: ScheduleAssessment;
   onEditVisit: () => void;
   statusKey: number;
+  isAssessmentCompleted: boolean;
 }) {
   const intl = useIntl();
   const [modalOpen, setModalOpen] = useState(false);
   const [isChecked, setIsChecked] = useState(false);
 
   useEffect(() => {
-    setIsChecked(assessment.checked);
-  }, [assessment.checked]);
+    // debugger
+    setIsChecked(isAssessmentCompleted);
+  }, [isAssessmentCompleted]);
 
   const { mutate: updateRequestStatus } = useUpdateRequestStatus();
   const { mutate: updateCompleteAssessment } = useUpdateCompleteAssessment();
@@ -243,107 +248,116 @@ function AssessmentBlock({
           </button> */}
           </div>
         </div>
-
         <div className="border-t-[0.5px] border-[#3C3C434A] px-4" />
-
         {/* Instruction (from assessments.instructions), above schedule / team */}
-        <div className="pb-8 px-4 py-4  bg-[#F9FAFB]">
-          <p className="text-xs text-[#6B7280] mb-1">
-            {intl.formatMessage({
-              id: "requests.details.schedule.instruction",
-            })}
-          </p>
-          <p
-            className={
-              assessment.instructions?.trim()
-                ? "text-sm text-foreground"
-                : "text-sm italic text-[#6B7280]"
-            }
-          >
-            {assessment.instructions?.trim()
-              ? assessment.instructions
-              : intl.formatMessage({
-                  id: "requests.details.schedule.noInstruction",
-                })}
-          </p>
-        </div>
 
-        <div className="grid grid-cols-2 gap-4 px-4 py-4 bg-[#F9FAFB]">
-          {/* Schedule column */}
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-[#6B7280]">
-              {intl.formatMessage({ id: "requests.details.schedule.schedule" })}
-            </p>
-            <p className="text-sm font-medium text-foreground">
-              {assessment.scheduledAt && assessment.scheduledAt !== null
-                ? assessment.scheduledAt
-                : assessment.startDate
-                  ? `${assessment.startDate}`
-                  : intl.formatMessage({
-                      id: "requests.details.schedule.notScheduled",
-                    })}
-            </p>
-            <label className="flex items-center gap-2 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={isChecked}
-                onChange={(e) => {
-                  const value = e.target.checked;
-                  setIsChecked(value);
-                  // handleCompleteAssessment(value);
-                  if (statusKey === 3) {
-                    return;
-                  }
-                  if (value) {
-                    if (!assessment.isCompleted && !assessment.isArchived) {
-                      setModalOpen(true);
-                    } else {
-                      handleUpdateRequestStatus(undefined);
-                    }
-                  }
-                }}
-                className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
-              />
-              <span className="text-sm text-label">
+        {assessment.hasAssessment ? (
+          <>
+            <div className="pb-8 px-4 py-4  bg-[#F9FAFB]">
+              <p className="text-xs text-[#6B7280] mb-1">
                 {intl.formatMessage({
-                  id: "requests.details.schedule.completeAssessment",
+                  id: "requests.details.schedule.instruction",
                 })}
-              </span>
-            </label>
-          </div>
-
-          {/* Team column */}
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-[#6B7280]">
-              {intl.formatMessage({ id: "requests.details.schedule.team" })}
-            </p>
-            <div className="flex flex-col gap-2">
-              {assessment.teamMembers.length > 0 ? (
-                assessment.teamMembers.map((member) => (
-                  <div
-                    key={member.id}
-                    className="flex items-center gap-2 min-w-0"
-                  >
-                    <TeamMemberAvatar member={member} />
-                    <span
-                      className="text-sm text-foreground truncate"
-                      title={member.name}
-                    >
-                      {member.name}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-sm text-[#6B7280]">-</p>
-              )}
-            </div>
-            {assessment.teamReminderText && (
-              <p className="text-xs italic text-[#6B7280] mt-1">
-                {assessment.teamReminderText}
               </p>
-            )}
+              <p
+                className={
+                  assessment.instructions?.trim()
+                    ? "text-sm text-foreground"
+                    : "text-sm italic text-[#6B7280]"
+                }
+              >
+                {assessment.instructions?.trim()
+                  ? assessment.instructions
+                  : intl.formatMessage({
+                      id: "requests.details.schedule.noInstruction",
+                    })}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 px-4 py-4 bg-[#F9FAFB]">
+              {/* Schedule column */}
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-[#6B7280]">
+                  {intl.formatMessage({
+                    id: "requests.details.schedule.schedule",
+                  })}
+                </p>
+                <p className="text-sm font-medium text-foreground">
+                  {assessment.scheduledAt && assessment.scheduledAt !== null
+                    ? assessment.scheduledAt
+                    : assessment.startDate
+                      ? `${assessment.startDate}`
+                      : intl.formatMessage({
+                          id: "requests.details.schedule.notScheduled",
+                        })}
+                </p>
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={(e) => {
+                      const value = e.target.checked;
+                      setIsChecked(value);
+                      handleCompleteAssessment(value);
+                      if (statusKey === 3) {
+                        return;
+                      }
+                      if (value) {
+                        setModalOpen(true);
+                      }
+                    }}
+                    className="w-4 h-4 rounded border-[#D1D5DB] accent-foreground cursor-pointer"
+                  />
+                  <span className="text-sm text-label">
+                    {intl.formatMessage({
+                      id: "requests.details.schedule.completeAssessment",
+                    })}
+                  </span>
+                </label>
+              </div>
+
+              {/* Team column */}
+              <div className="flex flex-col gap-2">
+                <p className="text-xs text-[#6B7280]">
+                  {intl.formatMessage({ id: "requests.details.schedule.team" })}
+                </p>
+                <div className="flex flex-col gap-2">
+                  {assessment.teamMembers.length > 0 ? (
+                    assessment.teamMembers.map((member) => (
+                      <div
+                        key={member.id}
+                        className="flex items-center gap-2 min-w-0"
+                      >
+                        <TeamMemberAvatar member={member} />
+                        <span
+                          className="text-sm text-foreground truncate"
+                          title={member.name}
+                        >
+                          {member.name}
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-sm text-[#6B7280]">-</p>
+                  )}
+                </div>
+                {assessment.teamReminderText && (
+                  <p className="text-xs italic text-[#6B7280] mt-1">
+                    {assessment.teamReminderText}
+                  </p>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="pb-8 px-4 py-4  bg-[#F9FAFB] rounded-b-lg flex items-center justify-center">
+            <p className="text-sm text-[#6B7280] text-center py-2">
+              {intl.formatMessage({
+                id: "requests.details.schedule.noAssessment",
+              })}
+            </p>
           </div>
-        </div>
+        )}
       </div>
 
       <AssessmentCompletedModal

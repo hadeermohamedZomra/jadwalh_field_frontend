@@ -8,7 +8,7 @@ import { useInfiniteJobs } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
 import { getJobsStatusFilterOptions } from "@/modules/jobs/jobs-list-filters";
 import { ViewJobsListSkeleton } from "./jobCardSkeleton";
-import { ClientTabListCard } from "../ClientTabListCard";
+import { ClientTabListCard } from "../../clients/components/ClientTabListCard";
 
 function formatPropertyLine(job: Job): string {
   const parts = [job.street, job.city, job.province].filter(Boolean);
@@ -30,7 +30,6 @@ function formatJobPrice(job: Job, intl: IntlShape): string {
   }
   return "";
 }
-
 
 export function ViewJobsList() {
   const intl = useIntl();

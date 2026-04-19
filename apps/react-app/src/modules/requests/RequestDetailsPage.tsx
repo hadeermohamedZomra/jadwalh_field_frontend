@@ -108,8 +108,7 @@ export function RequestDetailsPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
-  const requestDetailsMainVisible =
-    !isLoading && !isError && !!request;
+  const requestDetailsMainVisible = !isLoading && !isError && !!request;
   const requestDetailsScrollRef = useBoundedScrollRootRef(
     requestDetailsMainVisible,
   );
@@ -243,18 +242,18 @@ export function RequestDetailsPage() {
                           </button>
                         )}
                         {/* {hasConvertToJob && ( */}
-                          <button
-                            type="button"
-                            onClick={() => {
-                              navigate(`/jobs/new?request_id=${requestId}`);
-                              close();
-                            }}
-                            className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {intl.formatMessage({
-                              id: "requests.details.convertToJob",
-                            })}
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigate(`/jobs/new?request_id=${requestId}`);
+                            close();
+                          }}
+                          className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {intl.formatMessage({
+                            id: "requests.details.convertToJob",
+                          })}
+                        </button>
                         {/* )} */}
                       </>
                     )}
@@ -266,59 +265,39 @@ export function RequestDetailsPage() {
         </div>
 
         <div className="flex w-full flex-col items-center">
-        {/* Two-column layout */}
-        <div
-          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
-        >
-          {/* Left column */}
-          <div className="flex-1 min-w-0 flex flex-col gap-4">
-            <RequestClientCard object={request} />
-            {request?.scheduleAssessments &&
-              request?.scheduleAssessments.length > 0 && (
-                <ScheduleCard
-                  assessments={request?.scheduleAssessments ?? []}
-                  statusKey={request.statusKey}
-                />
-              )}
-            {/* <div className="w-full bg-white rounded-lg border-[0.5px] border-[#3C3C434A]/29">
-              <div className="flex items-center justify-between px-4 py-3 border-b-[0.5px] border-[#3C3C434A]/29">
-                <h3 className="text-sm font-semibold text-foreground">
-                  {intl.formatMessage({ id: "requests.details.quotation" })}
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleConvertToQuote}
-                  className="text-sm font-medium text-[var(--color-text-primary)] hover:opacity-80 transition-opacity bg-transparent border-none cursor-pointer"
-                >
-                  {intl.formatMessage({
-                    id: "requests.details.convertToQuote",
-                  })}
-                </button>
-              </div>
-              <div className="px-4 py-4">
-                <p className="text-sm text-[#6B7280]">
-                  {intl.formatMessage({ id: "requests.details.noQuotation" })}
-                </p>
-              </div>
-            </div> */}
-          </div>
-
-          {/* Right column */}
+          {/* Two-column layout */}
           <div
-            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} gap-4 pb-10 ${containerWidth}`}
           >
-            <OverviewPanel request={request} />
-            <NotesPanel
-              moduleInfo={{
-                moduleId: Number(requestId),
-                module: "service_request",
-              }}
-              notes={request.notes ?? []}
-              onChange={() => {}}
-              isInAddView={false}
-            />
+            {/* Left column */}
+            <div className="flex-1 min-w-0 flex flex-col gap-4">
+              <RequestClientCard object={request} />
+              {request?.scheduleAssessments &&
+                request?.scheduleAssessments.length > 0 && (
+                  <ScheduleCard
+                    assessments={request?.scheduleAssessments ?? []}
+                    statusKey={request.statusKey}
+                    isAssessmentCompleted={request.isAssessmentCompleted}
+                  />
+                )}
+            </div>
+
+            {/* Right column */}
+            <div
+              className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            >
+              <OverviewPanel request={request} />
+              <NotesPanel
+                moduleInfo={{
+                  moduleId: Number(requestId),
+                  module: "service_request",
+                }}
+                notes={request.notes ?? []}
+                onChange={() => {}}
+                isInAddView={false}
+              />
+            </div>
           </div>
-        </div>
         </div>
       </div>
 

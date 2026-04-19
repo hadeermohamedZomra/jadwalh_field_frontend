@@ -45,6 +45,7 @@ import { ContactsPanel } from "./ContactsPanel";
 import { NotesPanel } from "../../../requests/components/note/NotesPanel";
 import { AddContactModal } from "../addContact/AddContact";
 import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
+import { ClientPanel } from "./ClientPanel";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -65,6 +66,7 @@ export function ClientDetailsPage() {
   const hasContactsStore = useHasPermission("clients.contacts.store");
   const hasContactsUpdate = useHasPermission("clients.contacts.update");
   const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
+
 
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
   const { data: profileData, isPending: isProfilePending } =
@@ -90,6 +92,7 @@ export function ClientDetailsPage() {
     title: c.title_key !== 0 ? c.title_value : undefined,
   }));
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote);
+
 
   const addContactMutation = useAddContactInClient(undefined, () => {
     setIsAddContactOpen(false);
@@ -304,6 +307,7 @@ export function ClientDetailsPage() {
             <div
               className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
             >
+              {client && <ClientPanel client={client} />}
               <ContactsPanel
                 contacts={contacts}
                 onAdd={

@@ -69,7 +69,7 @@ export interface ScheduleAssessment {
   teamMembers: ScheduleTeamMember[];
   teamReminderText?: string;
   clientReminders: string[];
-  checked: boolean;
+  hasAssessment: boolean;
 }
 
 export interface RequestDetail extends Request {
@@ -80,4 +80,5 @@ export interface RequestDetail extends Request {
   attachments?: RequestDetailImage[];
   scheduleAssessments?: ScheduleAssessment[];
   notes?: Note[];
+  isAssessmentCompleted: boolean;
 }

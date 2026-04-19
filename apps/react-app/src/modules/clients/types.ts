@@ -125,6 +125,9 @@ export interface ClientDetail {
   tags: ClientTag[];
   created_at: string;
   statusKey: number;
+  phone_country_code: string;
+  phone_national_number: string;
+  email: string;
 }
 
 export interface Contact {
@@ -149,4 +152,5 @@ export interface PropertyDetail {
   province: string;
   tags: ClientTag[];
   createdAt: string;
+  client?: ClientDetail;
 }

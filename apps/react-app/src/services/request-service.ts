@@ -418,12 +418,14 @@ function mapApiToRequestDetail(
   const location = addr
     ? [addr.street, addr.city, addr.province].filter(Boolean).join(", ")
     : undefined;
+  const is_assessment_completed = item.is_assessment_completed
   const scheduleAssessments = item.assessments
     ? [
         {
           id: "assessment-1",
           title: item.title,
           instructions: item.assessments.instructions || undefined,
+          hasAssessment: item.has_assessment,
           startDate: item.assessments.start_date
             ? formatDate(item.assessments.start_date, locale)
             : undefined,
@@ -444,7 +446,6 @@ function mapApiToRequestDetail(
               ? `${formatMessage({ id: "requests.details.schedule.teamReminderPrefix" })} ${getReminderLabel(assessmentReminderKey(item.assessments), formatMessage)}`
               : item.assessments.reminder_value,
           clientReminders: [],
-          checked: item.assessments.is_checked,
         },
       ]
     : undefined;
@@ -479,6 +480,7 @@ function mapApiToRequestDetail(
       name: a.name,
       size: a.size,
     })),
+    isAssessmentCompleted: is_assessment_completed,
     scheduleAssessments,
     notes: (item.notes ?? []).map(mapNoteApiToNote),
   };
@@ -648,7 +650,7 @@ export const requestService = {
     isChecked: boolean,
   ): Promise<{ data: unknown }> {
     const path = `${serviceRequestsUrl()}/${requestId}/complete-assessment`;
-    const { data } = await instance.put<{ data: unknown }>(path, { is_checked: isChecked });
+    const { data } = await instance.put<{ data: unknown }>(path, { is_assessment_completed: isChecked });
     return data;
   },
 
