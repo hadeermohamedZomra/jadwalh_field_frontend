@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
-import { useIntl } from "react-intl";
 import { Navigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
-import { LoadingIndicator } from "@syncfusion/ej2-react-grids";
 import { FiLoader } from "react-icons/fi";
 
 interface RequirePermissionProps {
   permission: string;
   children: ReactNode;
   fallbackTo?: string;
+  pendingFallback?: ReactNode;
 }
 
 /**
@@ -22,6 +21,7 @@ export function RequirePermission({
   permission,
   children,
   fallbackTo = "/",
+  pendingFallback,
 }: RequirePermissionProps) {
   const { data: profileData, isPending } = useGetProfileData();
   const hasPermission =
@@ -29,7 +29,7 @@ export function RequirePermission({
     profileData.permissions.includes(permission);
 
   if (isPending || !profileData) {
-    return (
+    return pendingFallback ?? (
       <div className="flex items-center justify-center min-h-[200px] text-gray-500">
         <FiLoader className="animate-spin" />
       </div>

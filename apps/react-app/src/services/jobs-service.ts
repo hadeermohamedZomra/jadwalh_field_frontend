@@ -35,6 +35,7 @@ import type {
   ProductAttachment,
   ProductServiceItem,
 } from "@/modules/requests/components/types";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 
 /** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
 const USE_DUMMY_JOB_PRODUCTS = true;
@@ -197,25 +198,20 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
 
     const p = `${JOB_PRODUCTS_FORM_KEY}[${i}]`;
 
-    if (
-      isEdit &&
-      item.serverLineId != null &&
-      Number.isFinite(item.serverLineId)
-    ) {
-      formData.append(`${p}[id]`, String(item.serverLineId));
-    }
+    const isPrivateLine =
+      catalogProductId <= 0 && item.is_private && privateName !== "";
 
     if (catalogProductId > 0) {
       formData.append(`${p}[product_id]`, String(catalogProductId));
-    } else {
-      formData.append(`${p}[product_id]`, "null");
     }
-    if (item.is_private && privateName !== "") {
+    if (isPrivateLine) {
       formData.append(`${p}[name]`, privateName);
       formData.append(`${p}[is_private]`, "1");
-      formData.append(`${p}[item_type]`, "product");
+      formData.append(
+        `${p}[item_type]`,
+        String(resolvePrivateLineItemType(item.item_type, 1)),
+      );
     }
-    formData.append(`${p}[title]`, item.title?.trim() ?? "");
     formData.append(`${p}[quantity]`, String(qty));
     formData.append(`${p}[unit_cost]`, String(unitCost));
     formData.append(`${p}[markup]`, String(markup));
@@ -795,10 +791,40 @@ function mapJobProductLineApiToServiceItem(
     pickNum(p.job_product_line_id) ??
     (pivot ? pickNum(pivot.id) : undefined);
 
+  const privateNameRaw =
+    pickString(p, ["private_name", "typed_name", "custom_name"]) ??
+    (typeof p.name === "string" ? p.name : undefined);
+  const privateName = privateNameRaw?.trim() ?? "";
+
+  const isPrivateRaw = p.is_private ?? p.isPrivate;
+  const isPrivate =
+    isPrivateRaw === true ||
+    isPrivateRaw === 1 ||
+    isPrivateRaw === "1" ||
+    String(isPrivateRaw).toLowerCase() === "true";
+
+  const itemTypeRaw =
+    p.item_type ??
+    p.item_type_key ??
+    nestedProduct?.item_type ??
+    nestedProduct?.item_type_key;
+
+  const hasCatalogProduct =
+    pid != null && Number.isFinite(pid) && pid > 0;
+  const treatAsPrivate =
+    !hasCatalogProduct && (isPrivate || privateName !== "");
+
   return {
     id: lineId != null ? `job-prod-${lineId}` : `job-prod-new-${index}`,
     serverLineId: lineId,
     productId: pid,
+    ...(treatAsPrivate && privateName !== ""
+      ? {
+          name: privateName,
+          is_private: true,
+          item_type: resolvePrivateLineItemType(itemTypeRaw, 1),
+        }
+      : {}),
     title: title.trim(),
     description: typeof p.description === "string" ? p.description : "",
     qty,

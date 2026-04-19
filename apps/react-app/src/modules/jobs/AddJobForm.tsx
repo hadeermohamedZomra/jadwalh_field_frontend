@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import {
@@ -68,6 +68,7 @@ import {
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
+import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import {
@@ -224,9 +225,18 @@ export function AddJobForm() {
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
   const requestPrefillId =
     !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
-  const { data: productCatalog = [] } = useGetProductServices(undefined, {
-    useCatalogEndpoint: true,
-  });
+  const jobCatalogParams =
+    isEditMode && jobId
+      ? { job_id: jobId }
+      : requestPrefillId
+        ? { service_request_id: requestPrefillId }
+        : undefined;
+  const { data: productCatalog = [] } = useGetProductServices(
+    jobCatalogParams,
+    {
+      useCatalogEndpoint: true,
+    },
+  );
   const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
   const { data: usersResponse } = useGetAllTeamMembers();
@@ -511,7 +521,7 @@ export function AddJobForm() {
     }
   }, [clientId, addressId, forceShowClientPropertySelects]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
@@ -900,6 +910,14 @@ export function AddJobForm() {
         return next;
       });
     }
+    const hasCatalogProduct =
+      payload.productId != null &&
+      Number.isFinite(payload.productId) &&
+      payload.productId > 0;
+    const privateName = (payload.name ?? "").trim();
+    const isPrivateLine =
+      !hasCatalogProduct && payload.is_private && privateName !== "";
+
     if (editingItemOverride) {
       setServiceItems((prev) =>
         prev.map((i) =>
@@ -908,8 +926,18 @@ export function AddJobForm() {
                 ...i,
                 serverLineId: editingItemOverride.serverLineId,
                 productId: payload.productId,
-                name: payload.name,
-                is_private: payload.is_private,
+                ...(hasCatalogProduct
+                  ? { name: undefined, is_private: false, item_type: undefined }
+                  : isPrivateLine
+                    ? {
+                        name: payload.name,
+                        is_private: true,
+                        item_type: resolvePrivateLineItemType(
+                          payload.item_type,
+                          1,
+                        ),
+                      }
+                    : { name: undefined, is_private: false, item_type: undefined }),
                 title: payload.title,
                 description: payload.description,
                 qty: payload.qty,
@@ -926,8 +954,15 @@ export function AddJobForm() {
       const item: ProductServiceItem = {
         id: crypto.randomUUID?.() ?? String(Date.now()),
         productId: payload.productId,
-        name: payload.name,
-        is_private: payload.is_private,
+        ...(hasCatalogProduct
+          ? { name: undefined, is_private: false, item_type: undefined }
+          : isPrivateLine
+            ? {
+                name: payload.name,
+                is_private: true,
+                item_type: resolvePrivateLineItemType(payload.item_type, 1),
+              }
+            : { name: undefined, is_private: false, item_type: undefined }),
         title: payload.title,
         description: payload.description,
         qty: payload.qty,
@@ -1019,11 +1054,37 @@ export function AddJobForm() {
   if (isEditMode && jobId && isJobDetailLoading) {
     return (
       <div
-        className={`flex min-h-[40vh] items-center justify-center bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} px-4`}
+        className={`flex h-full min-h-0 mb-5 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
       >
-        <p className="text-sm text-[var(--color-text-secondary)]">
-          {formatMessage({ id: "loading" })}
-        </p>
+        <div className="flex w-full flex-col items-center py-4">
+          <div className={`${containerWidth} flex flex-col gap-5`}>
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="h-5 w-40 mb-5" />
+              <div className="flex flex-col gap-4">
+                <SkeletonLine className="h-10 w-full" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <SkeletonLine className="h-10 w-full" />
+                  <SkeletonLine className="h-10 w-full" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <SkeletonLine className="h-10 w-full" />
+                  <SkeletonLine className="h-10 w-full" />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="h-5 w-44 mb-4" />
+              <SkeletonLine className="h-20 w-full mb-3" />
+              <SkeletonLine className="h-20 w-full" />
+            </div>
+
+            <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white p-4 md:p-6">
+              <SkeletonLine className="h-5 w-24 mb-4" />
+              <SkeletonLine className="h-16 w-full" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -1199,7 +1260,7 @@ export function AddJobForm() {
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         showCosts={showCosts}
-        catalogParams={isEditMode && jobId ? { job_id: jobId } : undefined}
+        catalogParams={jobCatalogParams}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);

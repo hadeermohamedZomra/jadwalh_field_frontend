@@ -4,6 +4,7 @@ import { RouteScrollRestoration } from '../components/RouteScrollRestoration'
 import SettingsLayout from '../components/SettingsLayout'
 import { ProtectedRoute } from '../components/ProtectedRoute'
 import { RequirePermission } from '../components/RequirePermission'
+import { FormPageSkeleton } from '../components/FormPageSkeleton'
 import { AuthRoute } from '../components/AuthRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
@@ -56,7 +57,10 @@ export const router = createBrowserRouter([
           {
             path: 'jobs/new',
             element: (
-              <RequirePermission permission="clients.service_requests.index">
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<FormPageSkeleton />}
+              >
                 {routeConfig.jobAdd.component}
               </RequirePermission>
             ),
@@ -64,7 +68,10 @@ export const router = createBrowserRouter([
           {
             path: 'jobs/:jobId/edit',
             element: (
-              <RequirePermission permission="clients.service_requests.index">
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<FormPageSkeleton />}
+              >
                 {routeConfig.jobEdit.component}
               </RequirePermission>
             ),
@@ -88,7 +95,10 @@ export const router = createBrowserRouter([
           {
             path: 'requests/new',
             element: (
-              <RequirePermission permission="clients.service_requests.index">
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<FormPageSkeleton />}
+              >
                 {routeConfig.requestAdd.component}
               </RequirePermission>
             ),
@@ -96,7 +106,10 @@ export const router = createBrowserRouter([
           {
             path: 'requests/:requestId/edit',
             element: (
-              <RequirePermission permission="clients.service_requests.index">
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<FormPageSkeleton />}
+              >
                 {routeConfig.requestEdit.component}
               </RequirePermission>
             ),

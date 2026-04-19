@@ -6,7 +6,7 @@ export function CatalogStatusBanner({
   formatMessage,
   isCatalogLoading,
   isCatalogError,
-  catalogEmpty,
+  catalogEmpty: _catalogEmpty,
 }: {
   formatMessage: FormatMessage;
   isCatalogLoading: boolean;
@@ -25,11 +25,6 @@ export function CatalogStatusBanner({
       {isCatalogError && (
         <p className="text-sm text-red-600">
           {formatMessage({ id: "addRequest.addServiceProduct.catalogError" })}
-        </p>
-      )}
-      {!isCatalogLoading && !isCatalogError && catalogEmpty && (
-        <p className="text-sm text-(--color-text-secondary)">
-          {formatMessage({ id: "addRequest.addServiceProduct.catalogEmpty" })}
         </p>
       )}
     </>

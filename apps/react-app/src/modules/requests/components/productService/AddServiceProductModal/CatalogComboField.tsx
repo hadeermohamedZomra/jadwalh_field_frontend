@@ -67,6 +67,10 @@ export function CatalogComboField({
   setProductFiles: (files: import("@/components/shared").UploadedFile[]) => void;
   onAfterCatalogComboPopupClose: () => void;
 }) {
+  const hasSelectedCatalogRow =
+    selectedNameValue.trim() !== "" &&
+    comboRows.some((row) => String(row.id) === selectedNameValue);
+
   return (
     <div className="flex flex-col gap-0">
       <Controller
@@ -116,7 +120,11 @@ export function CatalogComboField({
             })}
             dataSource={comboRows}
             fields={{ value: "id", text: "name" }}
-            value={selectedNameValue || typedCatalogName || null}
+            value={
+              hasSelectedCatalogRow
+                ? selectedNameValue
+                : typedCatalogName || null
+            }
             error={!!errors.productId}
             disabled={catalogBlocked}
             zIndex={10_000_000}
