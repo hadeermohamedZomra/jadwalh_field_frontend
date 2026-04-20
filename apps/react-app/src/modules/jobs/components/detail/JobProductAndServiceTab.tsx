@@ -96,9 +96,9 @@ function ProductLineCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <div className="min-w-0 flex-1 pt-0.5">
-            <p className="text-[13px] font-semibold leading-snug text-gray-900 flex items-start justify-start gap-0.5">
-              <span>{line.name}</span>
-              <span className="ms-1 font-normal text-[12px] text-[#374151]">
+            <p className="min-w-0 text-[13px] font-semibold leading-snug text-gray-900">
+              <span className="break-words">{line.name}</span>
+              <span className="ms-1 whitespace-nowrap font-normal text-[12px] text-[#374151]">
                 x{line.quantity}
               </span>
             </p>

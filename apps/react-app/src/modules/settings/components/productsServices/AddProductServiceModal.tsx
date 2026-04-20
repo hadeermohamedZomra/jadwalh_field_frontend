@@ -737,6 +737,8 @@ export function AddProductServiceModal({
               render={({ field }) => (
                 <SyncfusionSelect
                   id="ps-item-type"
+                  repositionPopupOnOpen
+                  expandPopupToContentWidth={false}
                   label={formatMessage({
                     id: "productsServices.itemType",
                   })}
@@ -1196,6 +1198,8 @@ export function AddProductServiceModal({
                 render={({ field }) => (
                   <SyncfusionSelect
                     id="ps-book-service-as"
+                    repositionPopupOnOpen
+                    expandPopupToContentWidth={false}
                     label={formatMessage({
                       id: "productsServices.bookServiceAs",
                     })}
@@ -1224,6 +1228,8 @@ export function AddProductServiceModal({
                 render={({ field }) => (
                   <SyncfusionSelect
                     id="ps-service-duration"
+                    repositionPopupOnOpen
+                    expandPopupToContentWidth={false}
                     label={formatMessage({
                       id: "productsServices.serviceDuration",
                     })}
