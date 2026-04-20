@@ -18,7 +18,7 @@ function RequestOrJobFooter({
   code?: string;
 }) {
   const addr = addressFooterLabel?.trim();
-  const codeStr = code?.trim();
+  const codeStr = code?.trim().split("#")[1];
   if (!addr && !codeStr) return null;
   return (
     <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
@@ -38,8 +38,8 @@ function RequestOrJobFooter({
       ) : null}
       {codeStr ? (
         <span
-          className="flex min-w-0 items-start gap-2"
-          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px" }}
+          className="flex min-w-0 items-start gap-2 [direction: ltr]!"
+          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px", direction: "ltr" }}
         >
           <MdOutlineNumbers
             className="mb-[2px] shrink-0 text-gray-400"
@@ -258,12 +258,12 @@ export function ListingItemCard(props: ListingItemCardProps) {
             {(props as ListingItemCardJobProps).title != null &&
               String((props as ListingItemCardJobProps).title).trim() !==
                 "" && (
-                <p className="text-sm text-gray-500 truncate">
+                <p className="text-sm text-[#111827] truncate">
                   {(props as ListingItemCardJobProps).title}
                 </p>
               )}
             {(props as ListingItemCardJobProps).companyName && (
-              <p className="text-sm text-gray-600 truncate">
+              <p className="text-sm text-[#374151] truncate">
                 {(props as ListingItemCardJobProps).companyName}
               </p>
             )}

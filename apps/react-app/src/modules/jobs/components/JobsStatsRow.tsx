@@ -80,10 +80,7 @@ function JobsMetricCard({
           >
             {title}
           </h3>
-          <p
-            className="m-0 font-normal text-gray-500"
-            style={{ fontSize: 13, lineHeight: "18px" }}
-          >
+          <p className="m-0 font-normal text-sm text-[#6B7280]">
             {periodLabel}
           </p>
         </div>
@@ -94,35 +91,19 @@ function JobsMetricCard({
             title={infoTooltip}
             aria-label={infoTooltip}
           >
-            <FiInfo size={18} aria-hidden color="#0D2B46" />
+            <FiInfo size={20} aria-hidden color="#0D2B46" />
           </button>
         )}
       </div>
       <div className="flex flex-col gap-1">
         <span
-          className="tabular-nums"
-          style={{
-            fontFamily: "inherit",
-            fontWeight: 700,
-            fontSize: 24,
-            lineHeight: "32px",
-            color: "#111827",
-            letterSpacing: "-0.02em",
-          }}
+          className="tabular-nums text-xl font-bold text-[#111827]"
         >
           {value}
         </span>
         {percentageChange != null && percentageChange !== "" && (
           <span
-            style={{
-              fontFamily: "inherit",
-              fontWeight: 500,
-              fontSize: 14,
-              lineHeight: "20px",
-              color: percentageChange.trim().startsWith("-")
-                ? "#dc2626"
-                : "#15803D",
-            }}
+            className={`text-sm font-medium ${percentageChange.trim().startsWith("-") ? "text-[#dc2626]" : "text-[#15803D]"}`}
           >
             {percentageChange}
           </span>

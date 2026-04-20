@@ -5,7 +5,9 @@ import {
   HiOutlineArchiveBox,
   HiOutlineClipboardDocumentCheck,
   HiXMark,
+  HiOutlineWrenchScrewdriver
 } from "react-icons/hi2";
+import { useNavigate, useParams } from "react-router-dom";
 
 interface AssessmentCompletedModalProps {
   isOpen: boolean;
@@ -21,13 +23,25 @@ export function AssessmentCompletedModal({
   onLeaveAsCompleted,
 }: AssessmentCompletedModalProps) {
   const intl = useIntl();
+  const navigate = useNavigate();
+  const { requestId } = useParams();
 
   useEffect(() => {
     if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("keydown", handleKey);
     return () => document.removeEventListener("keydown", handleKey);
   }, [isOpen, onClose]);
+
+  const handleConvertToJob = () => {
+    navigate(`/jobs/new?request_id=${requestId}`, {
+      state: {
+        requestId: requestId,
+      },
+    });
+  };
 
   if (!isOpen) return null;
 
@@ -44,7 +58,9 @@ export function AssessmentCompletedModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <h2 className="text-lg font-bold text-foreground">
-            {intl.formatMessage({ id: "requests.details.schedule.assessmentCompleted" })}
+            {intl.formatMessage({
+              id: "requests.details.schedule.assessmentCompleted",
+            })}
           </h2>
           <button
             type="button"
@@ -58,14 +74,19 @@ export function AssessmentCompletedModal({
         {/* Options */}
         <div className="flex flex-col">
           {/* Convert to job */}
-          {/* <button
+          <button
             type="button"
-            onClick={() => { onConvertToJob(); onClose(); }}
+            onClick={() => {
+              handleConvertToJob();
+              onClose();
+            }}
             className="flex items-center gap-3 px-6 py-4 text-sm text-foreground hover:bg-[#F9FAFB] transition-colors bg-transparent border-none cursor-pointer text-start"
           >
-            <HiOutlineBriefcase className="w-5 h-5 text-[#6B7280] shrink-0" />
-            {intl.formatMessage({ id: "requests.details.schedule.convertToJob" })}
-          </button> */}
+            <HiOutlineWrenchScrewdriver className="w-5 h-5 text-[#6B7280] shrink-0" />
+            {intl.formatMessage({
+              id: "requests.details.schedule.convertToJob",
+            })}
+          </button>
 
           <div className="border-t border-[#E5E7EB] mx-6" />
 
@@ -79,16 +100,21 @@ export function AssessmentCompletedModal({
             {intl.formatMessage({ id: "requests.details.schedule.convertToQuote" })}
           </button> */}
 
-          <div className="border-t border-[#E5E7EB] mx-6" />
+          {/* <div className="border-t border-[#E5E7EB] mx-6" /> */}
 
           {/* Archive */}
           <button
             type="button"
-            onClick={() => { onArchive(); onClose(); }}
+            onClick={() => {
+              onArchive();
+              onClose();
+            }}
             className="flex items-center gap-3 px-6 py-4 text-sm text-foreground hover:bg-[#F9FAFB] transition-colors bg-transparent border-none cursor-pointer text-start"
           >
             <HiOutlineArchiveBox className="w-5 h-5 text-[#6B7280] shrink-0" />
-            {intl.formatMessage({ id: "requests.details.schedule.archiveAssesment" })}
+            {intl.formatMessage({
+              id: "requests.details.schedule.archiveAssesment",
+            })}
           </button>
 
           <div className="border-t border-[#E5E7EB] mx-6" />
@@ -96,11 +122,16 @@ export function AssessmentCompletedModal({
           {/* Leave as assessment completed */}
           <button
             type="button"
-            onClick={() => { onLeaveAsCompleted(); onClose(); }}
+            onClick={() => {
+              onLeaveAsCompleted();
+              onClose();
+            }}
             className="flex items-center gap-3 px-6 py-4 text-sm text-foreground bg-[#F9FAFB] hover:bg-[#F3F4F6] transition-colors border-none cursor-pointer text-start"
           >
             <HiOutlineClipboardDocumentCheck className="w-5 h-5 text-[#6B7280] shrink-0" />
-            {intl.formatMessage({ id: "requests.details.schedule.leaveAsCompleted" })}
+            {intl.formatMessage({
+              id: "requests.details.schedule.leaveAsCompleted",
+            })}
           </button>
         </div>
       </div>

@@ -192,10 +192,10 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
               key={id}
               type="button"
               onClick={() => setActive(id)}
-              className={`cursor-pointer w-fit whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2 text-[13px] font-medium transition-colors -mb-px sm:px-3 ${
+              className={`cursor-pointer w-fit whitespace-nowrap border-b-2 px-2.5 pb-2.5 pt-2 text-sm font-medium transition-colors -mb-px sm:px-3 ${
                 active === id
-                  ? "border-current text-gray-900"
-                  : "border-transparent text-gray-500 hover:text-gray-700"
+                  ? "border-b-[2px] border-[#4F46E5] text-[#4F46E5]"
+                  : "border-transparent text-[#6B7280]"
               }`}
               style={
                 active === id ? { borderBottomColor: ACCENT_TAB } : undefined
@@ -347,7 +347,7 @@ export function JobOverviewCard({ job }: { job: Job }) {
           <p className="text-xs text-[#6B7280] mt-4 mb-1.5">
             {intl.formatMessage({ id: "requests.details.requestDescription" })}
           </p>
-          <p className="text-[13px] text-gray-800 leading-relaxed mb-4 whitespace-pre-wrap">
+          <p className="text-[13px] text-[#111827] leading-relaxed mb-4 whitespace-pre-wrap">
             {job.description?.trim()
               ? job.description
               : intl.formatMessage({ id: "jobs.detail.noDescription" })}

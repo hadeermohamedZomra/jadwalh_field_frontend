@@ -43,7 +43,7 @@ import {
 } from "@/services/product-service";
 import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
-import { MODULE, scopedModuleParams, type ModuleType } from "@/services/moduleType";
+import {  scopedModuleParams, type ModuleType } from "@/services/moduleType";
 
 function formatMoneyAmount(intl: IntlShape, value: number) {
   return intl.formatNumber(value, {
@@ -96,7 +96,7 @@ function ProductLineCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <div className="min-w-0 flex-1 pt-0.5">
-            <p className="text-[13px] font-semibold leading-snug text-gray-900 flex items-start justify-start gap-0.5">
+            <p className="text-[14px] font-semibold leading-snug text-[#111827] flex items-start justify-start gap-0.5">
               <span>{line.name}</span>
               <span className="ms-1 font-normal text-[12px] text-[#374151]">
                 x{line.quantity}
@@ -119,7 +119,7 @@ function ProductLineCard({
                   id: "jobs.detail.scheduleRowMenu",
                 })}
               >
-                <HiOutlineEllipsisHorizontal className="h-5 w-5" />
+                <HiOutlineEllipsisHorizontal className="h-4 w-4 text-[#0D2B46]" />
               </button>
             }
           >
@@ -153,13 +153,13 @@ function ProductLineCard({
 
       <div className="flex flex-col gap-2">
         <p className="text-[12px] leading-snug text-[#374151]">
-          <span className="font-normal text-xs text-gray-700">
+          <span className="font-normal text-xs text-[#374151]">
             {intl.formatMessage({ id: "jobs.detail.productLineCost" })}
           </span>{" "}
           <span className="tabular-nums  font-medium text-xs">{costStr}</span>
         </p>
         <p className="text-[12px] leading-snug text-[#374151]">
-          <span className="font-normal text-xs text-gray-700">
+          <span className="font-normal text-xs text-[#374151]">
             {intl.formatMessage({ id: "jobs.detail.productLinePrice" })}
           </span>{" "}
           <span className="tabular-nums font-medium text-xs">{priceStr}</span>
@@ -506,7 +506,7 @@ export function JobProductAndServiceTab({
           }}
           className="inline-flex! items-center! gap-1.5! rounded-lg! px-3! py-1.5! text-[13px]! font-medium!"
           style={{
-            backgroundColor: "#0A0A0A",
+            backgroundColor: "#000000",
             color: "#fff",
             border: "none",
             width: "fit-content",

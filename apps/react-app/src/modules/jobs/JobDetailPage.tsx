@@ -36,8 +36,8 @@ import {
   JobOverviewCard,
 } from "@/modules/jobs/components/detail/JobDetailsCards";
 import {
-  HiOutlineEllipsisVertical,
   HiOutlineChevronDown,
+  HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
 
 export function JobDetailPage() {
@@ -171,7 +171,7 @@ export function JobDetailPage() {
                     type="button"
                     className="flex items-center gap-1.5 px-3 h-[38px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
                   >
-                    <HiOutlineEllipsisVertical className="w-4 h-4" />
+                    <HiOutlineEllipsisHorizontal className="w-4 h-4" />
                     {intl.formatMessage({ id: "settings.more" })}
                     <HiOutlineChevronDown className="w-4 h-4 opacity-70" />
                   </button>
@@ -194,7 +194,7 @@ export function JobDetailPage() {
                           setShowArchiveConfirm(true);
                           close();
                         } else {
-                          updateJobStatus(6);
+                          updateJobStatus();
                         }
                       }}
                     />
