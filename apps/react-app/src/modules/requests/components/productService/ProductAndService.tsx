@@ -229,7 +229,7 @@ export function ProductAndService() {
                     </div>
 
                     <div className="rounded-lg border border-dashed border-gray-200 bg-gray-50 px-4 py-5 text-center">
-                        <label className="text-xs font-medium text-indigo-600 border border-indigo-600 rounded-sm px-3 py-0.5 hover:bg-indigo-50 transition-colors cursor-pointer">
+                        <label className="inline-flex h-[38px] items-center justify-center rounded-lg border border-indigo-600 px-3 text-sm font-medium text-indigo-600 transition-colors hover:bg-indigo-50 cursor-pointer">
                             Browse...
                             <input
                                 type="file"
