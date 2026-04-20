@@ -345,7 +345,7 @@ export function NoteModal({
         <div className="flex items-center justify-between px-6 py-4">
           <h2
             id="note-modal-title"
-            className="text-lg font-semibold leading-6 text-foreground"
+            className="font-semibold text-foreground [font-size:var(--font-size-modal-title)] [line-height:var(--line-height-modal-title)]"
           >
             {modalTitle}
           </h2>
@@ -355,7 +355,7 @@ export function NoteModal({
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer"
             aria-label={cancelLabel}
           >
-            <HiXMark className="h-[18px] w-[18px]" aria-hidden />
+            <HiXMark className="h-4 w-4" aria-hidden />
           </button>
         </div>
 
@@ -446,7 +446,7 @@ export function NoteModal({
                           return (
                             <label
                               key={key}
-                              className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-label sm:min-h-0"
+                              className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-foreground sm:min-h-0"
                             >
                               <input
                                 type="checkbox"
@@ -483,14 +483,14 @@ export function NoteModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
+                className="px-4 py-2 text-sm font-medium text-label bg-background border border-border rounded-lg hover:bg-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50 disabled:pointer-events-none"
               >
                 {cancelLabel}
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-9 px-4 text-sm font-medium text-white bg-[#060606] border border-[#060606] rounded-lg hover:bg-black hover:border-black disabled:opacity-70 disabled:pointer-events-none"
+                className="app-btn-focus-ring-primary h-9 px-4 text-sm font-medium text-primary-foreground border border-black bg-black rounded-lg hover:opacity-90 disabled:opacity-70 disabled:pointer-events-none"
               >
                 {isSubmitting
                   ? intl.formatMessage({ id: "client.details.notes.saving" })

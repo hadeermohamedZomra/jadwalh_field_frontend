@@ -291,16 +291,17 @@ export function Modal({
             padding-top: 0 !important;
             padding-left: 0px !important;
             padding-right: 0px !important;
-            font-size: 16px !important;
+            font-size: var(--font-size-modal-title, 18px) !important;
             font-weight: 600 !important;
-            line-height: 24px !important;
+            line-height: var(--line-height-modal-title, 28px) !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-closeicon-btn {
             float: ${isRTL ? "left" : "right"} !important;
       }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 16px !important;
+          font-size: var(--font-size-modal-title, 18px) !important;
           font-weight: 600 !important;
+          line-height: var(--line-height-modal-title, 28px) !important;
           color: var(--color-text-primary) !important;
           padding: 16px !important;
         }
