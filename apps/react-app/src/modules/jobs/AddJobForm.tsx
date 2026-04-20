@@ -579,6 +579,10 @@ export function AddJobForm() {
         id: img.id,
         url: img.url,
         name: img.name ?? "",
+        ...(typeof img.size === "number" || typeof img.size === "string"
+          ? { size: img.size }
+          : {}),
+        ...(img.file instanceof File ? { file: img.file } : {}),
       })),
       ...data.newImageItems.map((item, i) => {
         const url = URL.createObjectURL(item.file);
@@ -588,6 +592,7 @@ export function AddJobForm() {
           url,
           name: item.file.name,
           file: item.file,
+          size: item.file.size,
         };
       }),
     ];

@@ -66,11 +66,18 @@ export interface NoteModalProps {
 
 /** Convert a NoteImage to the UploadedFile shape expected by ImageUpload */
 function toUploadedFile(img: NoteImage): UploadedFile {
+  const size =
+    typeof img.size === "number" || typeof img.size === "string"
+      ? img.size
+      : img.file instanceof File
+        ? img.file.size
+        : 0;
   return {
     id: String(img.id),
     url: img.url,
     name: img.name,
-    size: img.size ?? 0,
+    size,
+    ...(img.file instanceof File ? { file: img.file } : {}),
   };
 }
 
@@ -104,6 +111,8 @@ export function NoteModal({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const initialServerIdsRef = useRef<Set<string>>(new Set());
+  /** Blob URLs present when the modal opened — parent (request/job form) still owns these; do not revoke on close. */
+  const parentHydratedBlobUrlsRef = useRef<Set<string>>(new Set());
   const initialRelatedLinksRef = useRef<NoteRelatedLinks>({});
   const imagesRef = useRef<UploadedFile[]>([]);
   const prevIsOpenRef = useRef(false);
@@ -125,10 +134,23 @@ export function NoteModal({
       );
       setImages(serverImages);
       imagesRef.current = serverImages;
-      initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));
+      initialServerIdsRef.current = new Set(
+        serverImages.map((i) => String(i.id)),
+      );
+      parentHydratedBlobUrlsRef.current = new Set(
+        serverImages
+          .filter((i) => i.url.startsWith("blob:"))
+          .map((i) => i.url),
+      );
     } else if (!isOpen && wasOpen) {
       imagesRef.current.forEach((img) => {
-        if (img.file != null) URL.revokeObjectURL(img.url);
+        if (
+          img.file != null &&
+          img.url.startsWith("blob:") &&
+          !parentHydratedBlobUrlsRef.current.has(img.url)
+        ) {
+          URL.revokeObjectURL(img.url);
+        }
       });
       imagesRef.current = [];
       setImages([]);
@@ -138,7 +160,13 @@ export function NoteModal({
   useEffect(() => {
     return () => {
       imagesRef.current.forEach((img) => {
-        if (img.file != null) URL.revokeObjectURL(img.url);
+        if (
+          img.file != null &&
+          img.url.startsWith("blob:") &&
+          !parentHydratedBlobUrlsRef.current.has(img.url)
+        ) {
+          URL.revokeObjectURL(img.url);
+        }
       });
     };
   }, []);
@@ -166,27 +194,44 @@ export function NoteModal({
     const removed = images.filter(
       (img) => img.file != null && !next.some((n) => n.id === img.id),
     );
-    removed.forEach((img) => URL.revokeObjectURL(img.url));
+    removed.forEach((img) => {
+      if (
+        img.url.startsWith("blob:") &&
+        !parentHydratedBlobUrlsRef.current.has(img.url)
+      ) {
+        URL.revokeObjectURL(img.url);
+      }
+    });
     imagesRef.current = next;
     setImages(next);
   };
 
   const handleFormSubmit = handleSubmit((data) => {
+    const initialIds = initialServerIdsRef.current;
+
     const newImageItems = images
-      .filter((img) => img.file != null)
+      .filter(
+        (img) => img.file != null && !initialIds.has(String(img.id)),
+      )
       .map((img) => ({ file: img.file!, url: img.url }));
 
     const existingImages: NoteImage[] = images
-      .filter((img) => img.file == null)
+      .filter((img) => initialIds.has(String(img.id)))
       .map((img) => ({
         id: img.id,
         url: img.url,
         name: img.name,
-        size: img.size,
+        size:
+          typeof img.size === "number" || typeof img.size === "string"
+            ? img.size
+            : img.file instanceof File
+              ? img.file.size
+              : undefined,
+        ...(img.file instanceof File ? { file: img.file } : {}),
       }));
 
     const deleteImageIds = [...initialServerIdsRef.current].filter(
-      (id) => !images.some((img) => img.id === id),
+      (id) => !images.some((img) => String(img.id) === id),
     );
 
     if (newImageItems.length > 0) {
@@ -212,7 +257,10 @@ export function NoteModal({
       },
       editNote?.id,
       (percent) => {
-        const localImages = imagesRef.current.filter((img) => img.file != null);
+        const localImages = imagesRef.current.filter(
+          (img) =>
+            img.file != null && !initialServerIdsRef.current.has(String(img.id)),
+        );
         const totalSize = localImages.reduce(
           (sum, img) => sum + img.file!.size,
           0,
@@ -297,7 +345,7 @@ export function NoteModal({
         <div className="flex items-center justify-between px-6 py-4">
           <h2
             id="note-modal-title"
-            className="text-lg font-semibold leading-6 text-foreground"
+            className="font-semibold text-foreground [font-size:var(--font-size-modal-title)] [line-height:var(--line-height-modal-title)]"
           >
             {modalTitle}
           </h2>
@@ -307,7 +355,7 @@ export function NoteModal({
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer"
             aria-label={cancelLabel}
           >
-            <HiXMark className="h-[18px] w-[18px]" aria-hidden />
+            <HiXMark className="h-4 w-4" aria-hidden />
           </button>
         </div>
 
@@ -398,7 +446,7 @@ export function NoteModal({
                           return (
                             <label
                               key={key}
-                              className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-label sm:min-h-0"
+                              className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-foreground sm:min-h-0"
                             >
                               <input
                                 type="checkbox"
@@ -435,14 +483,14 @@ export function NoteModal({
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium text-label bg-white border border-[#D1D5DB] rounded-lg hover:bg-[#F9FAFB] disabled:opacity-50 disabled:pointer-events-none"
+                className="px-4 py-2 text-sm font-medium text-label bg-background border border-border rounded-lg hover:bg-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50 disabled:pointer-events-none"
               >
                 {cancelLabel}
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-9 px-4 text-sm font-medium text-white bg-[#060606] border border-[#060606] rounded-lg hover:bg-black hover:border-black disabled:opacity-70 disabled:pointer-events-none"
+                className="app-btn-focus-ring-primary h-[38px] px-4 text-sm font-medium text-primary-foreground border border-black bg-black rounded-lg hover:opacity-90 disabled:opacity-70 disabled:pointer-events-none"
               >
                 {isSubmitting
                   ? intl.formatMessage({ id: "client.details.notes.saving" })

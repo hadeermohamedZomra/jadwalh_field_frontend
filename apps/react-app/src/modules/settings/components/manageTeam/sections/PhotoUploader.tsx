@@ -88,7 +88,7 @@ export function PhotoUploader({
                         <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="text-sm text-[#060606] underline cursor-pointer bg-transparent border-none p-0"
+                            className="inline-flex h-[38px] items-center rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm font-medium text-[#060606] transition-colors hover:bg-[#F9FAFB] cursor-pointer"
                         >
                             {formatMessage({ id: "addMember.uploadPhoto" })}
                         </button>

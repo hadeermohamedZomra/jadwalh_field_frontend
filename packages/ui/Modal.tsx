@@ -31,6 +31,53 @@ export interface ModalProps {
   closeButtonLabel?: string;
 }
 
+const KEYBOARD_THRESHOLD_PX = 160;
+const MOBILE_KEYBOARD_TOP_GAP_PX = 12;
+const MOBILE_KEYBOARD_BOTTOM_GAP_PX = 12;
+const MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX = 20;
+const MOBILE_MIN_DIALOG_HEIGHT_PX = 240;
+const MOBILE_MIN_CONTENT_HEIGHT_PX = 140;
+const FOCUS_TOP_MARGIN_PX = 20;
+const FOCUS_BOTTOM_MARGIN_PX = 20;
+
+function isEditableElement(element: Element | null) {
+  if (!(element instanceof HTMLElement)) return false;
+  const tagName = element.tagName.toLowerCase();
+  return (
+    element.isContentEditable ||
+    tagName === "input" ||
+    tagName === "textarea" ||
+    tagName === "select"
+  );
+}
+
+function isLikelyMobileBrowser() {
+  if (typeof window === "undefined") return false;
+  const coarsePointer = window.matchMedia(
+    "(hover: none) and (pointer: coarse)",
+  ).matches;
+  return coarsePointer || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+}
+
+function scrollFocusedElementIntoView(
+  scrollContainer: HTMLElement,
+  focusedElement: HTMLElement,
+) {
+  const containerRect = scrollContainer.getBoundingClientRect();
+  const focusedRect = focusedElement.getBoundingClientRect();
+  const topBound = containerRect.top + FOCUS_TOP_MARGIN_PX;
+  const bottomBound = containerRect.bottom - FOCUS_BOTTOM_MARGIN_PX;
+
+  if (focusedRect.bottom > bottomBound) {
+    scrollContainer.scrollTop += focusedRect.bottom - bottomBound;
+    return;
+  }
+
+  if (focusedRect.top < topBound) {
+    scrollContainer.scrollTop += focusedRect.top - topBound;
+  }
+}
+
 /**
  * Reusable Modal component using Syncfusion DialogComponent
  *
@@ -108,14 +155,186 @@ export function Modal({
     .trim();
 
   const dialogRef = useRef<DialogComponent>(null);
+  const isKeyboardAdjustedRef = useRef(false);
+
+  /**
+   * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
+   * `document.querySelector`. With nested modals (e.g. Add Service/Product
+   * opening Add Product Service), the global selectors used to pick the
+   * wrong dialog/overlay and leave stale state on body — which broke the
+   * catalog ComboBox click-to-open wiring after the inner modal closed.
+   */
+  const getDialogElement = (): HTMLElement | null => {
+    const inst = dialogRef.current as unknown as
+      | { element?: HTMLElement }
+      | null;
+    return inst?.element ?? null;
+  };
+
+  const getOwnOverlay = (): HTMLElement | null => {
+    const dialogEl = getDialogElement();
+    const container = dialogEl?.parentElement ?? null;
+    if (!container) return null;
+    return container.querySelector<HTMLElement>(":scope > .e-dlg-overlay");
+  };
+
+  const getDialogContentElement = (): HTMLElement | null => {
+    return (
+      getDialogElement()?.querySelector<HTMLElement>(".e-dlg-content") ?? null
+    );
+  };
+
+  const resetKeyboardAdjustedLayout = () => {
+    const dialogElement = getDialogElement();
+    const contentElement = getDialogContentElement();
+
+    if (dialogElement) {
+      dialogElement.style.removeProperty("top");
+      dialogElement.style.removeProperty("left");
+      dialogElement.style.removeProperty("transform");
+      dialogElement.style.removeProperty("margin");
+      dialogElement.style.removeProperty("margin-top");
+      dialogElement.style.removeProperty("margin-left");
+      dialogElement.style.removeProperty("position");
+      dialogElement.style.removeProperty("max-height");
+    }
+
+    if (contentElement) {
+      contentElement.style.removeProperty("max-height");
+      contentElement.style.removeProperty("padding-bottom");
+      contentElement.style.removeProperty("overflow-y");
+    }
+
+    isKeyboardAdjustedRef.current = false;
+  };
+
+  const syncKeyboardAwareModalLayout = () => {
+    if (!isOpen || !isLikelyMobileBrowser()) {
+      if (isKeyboardAdjustedRef.current) {
+        resetKeyboardAdjustedLayout();
+      }
+      return;
+    }
+
+    const viewport = window.visualViewport;
+    const dialogElement = getDialogElement();
+    const contentElement = getDialogContentElement();
+    const activeElement = document.activeElement;
+
+    if (!viewport || !dialogElement || !contentElement) {
+      if (isKeyboardAdjustedRef.current) {
+        resetKeyboardAdjustedLayout();
+      }
+      return;
+    }
+
+    const isActiveInDialog =
+      activeElement instanceof HTMLElement &&
+      dialogElement.contains(activeElement) &&
+      isEditableElement(activeElement);
+
+    const viewportHeight = Math.round(viewport.height ?? window.innerHeight);
+    const keyboardInset = Math.max(
+      0,
+      Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
+    );
+    const keyboardFromInset = keyboardInset > KEYBOARD_THRESHOLD_PX;
+    const keyboardFromScreen =
+      window.screen.height - viewportHeight > KEYBOARD_THRESHOLD_PX;
+    const isKeyboardOpen =
+      isActiveInDialog && (keyboardFromInset || keyboardFromScreen);
+
+    if (!isKeyboardOpen) {
+      if (isKeyboardAdjustedRef.current) {
+        resetKeyboardAdjustedLayout();
+        window.setTimeout(centerDialog, 0);
+      }
+      return;
+    }
+
+    isKeyboardAdjustedRef.current = true;
+
+    const dialogHeader = dialogElement.querySelector<HTMLElement>(
+      ".e-dlg-header-content",
+    );
+    const dialogFooter = dialogElement.querySelector<HTMLElement>(
+      ".e-dlg-footer-content, .e-footer-content",
+    );
+    const dialogTop = Math.max(
+      MOBILE_KEYBOARD_TOP_GAP_PX,
+      Math.round(viewport.offsetTop + MOBILE_KEYBOARD_TOP_GAP_PX),
+    );
+    const availableDialogHeight = Math.max(
+      MOBILE_MIN_DIALOG_HEIGHT_PX,
+      viewportHeight - MOBILE_KEYBOARD_TOP_GAP_PX - MOBILE_KEYBOARD_BOTTOM_GAP_PX,
+    );
+    const contentMaxHeight = Math.max(
+      MOBILE_MIN_CONTENT_HEIGHT_PX,
+      availableDialogHeight -
+        (dialogHeader?.offsetHeight ?? 0) -
+        (dialogFooter?.offsetHeight ?? 0),
+    );
+
+    dialogElement.style.setProperty("top", `${dialogTop}px`, "important");
+    dialogElement.style.setProperty("left", "50%", "important");
+    dialogElement.style.setProperty("transform", "translateX(-50%)", "important");
+    dialogElement.style.setProperty("margin", "0", "important");
+    dialogElement.style.setProperty("margin-top", "0", "important");
+    dialogElement.style.setProperty("margin-left", "0", "important");
+    dialogElement.style.setProperty("position", "fixed", "important");
+    dialogElement.style.setProperty(
+      "max-height",
+      `${availableDialogHeight}px`,
+      "important",
+    );
+
+    contentElement.style.setProperty(
+      "max-height",
+      `${contentMaxHeight}px`,
+      "important",
+    );
+    contentElement.style.setProperty("overflow-y", "auto", "important");
+    contentElement.style.setProperty(
+      "padding-bottom",
+      `${MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX}px`,
+      "important",
+    );
+
+    if (activeElement instanceof HTMLElement && isActiveInDialog) {
+      window.requestAnimationFrame(() =>
+        scrollFocusedElementIntoView(contentElement, activeElement),
+      );
+      window.setTimeout(() => {
+        scrollFocusedElementIntoView(contentElement, activeElement);
+      }, 80);
+    }
+  };
+
+  const centerDialog = () => {
+    if (isKeyboardAdjustedRef.current) return;
+    const dialogElement = getDialogElement();
+    if (!dialogElement) return;
+    dialogElement.style.setProperty("top", "50%", "important");
+    dialogElement.style.setProperty("left", "50%", "important");
+    dialogElement.style.setProperty(
+      "transform",
+      "translate(-50%, -50%)",
+      "important",
+    );
+    dialogElement.style.setProperty("margin", "0", "important");
+    dialogElement.style.setProperty("margin-top", "0", "important");
+    dialogElement.style.setProperty("margin-left", "0", "important");
+    dialogElement.style.setProperty("position", "fixed", "important");
+  };
 
   // Set aria-label on close icon for accessibility when closeButtonLabel is provided
   useEffect(() => {
     if (!isOpen || !closeButtonLabel || typeof document === "undefined") return;
     const setCloseLabel = () => {
-      const closeBtn = document.querySelector(
-        ".e-dialog.custom-modal-dialog .e-dlg-closeicon-btn",
-      ) as HTMLElement;
+      const dialogEl = getDialogElement();
+      const closeBtn = dialogEl?.querySelector(
+        ".e-dlg-closeicon-btn",
+      ) as HTMLElement | null;
       if (closeBtn) {
         closeBtn.setAttribute("aria-label", closeButtonLabel);
       }
@@ -125,81 +344,98 @@ export function Modal({
     return () => clearTimeout(t);
   }, [isOpen, closeButtonLabel]);
 
-  const overlayClickHandlerRef = useRef<(() => void) | null>(null);
-
-  // Force center positioning, button styles, and overlay click handler after dialog is opened
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(centerDialog, 0);
-      setTimeout(centerDialog, 50);
-      setTimeout(centerDialog, 100);
+    if (!isOpen) {
+      resetKeyboardAdjustedLayout();
+      return;
+    }
 
-      const attachOverlayClick = () => {
-        const overlay = document.querySelector(".e-dlg-overlay") as HTMLElement;
-        if (
-          overlay &&
-          closeOnBackdropClick &&
-          !overlay.dataset.modalOverlayBound
-        ) {
-          overlay.dataset.modalOverlayBound = "true";
-          const handler = () => {
-            onClose();
-          };
-          overlayClickHandlerRef.current = handler;
-          overlay.addEventListener("click", handler);
-        }
+    const syncLayout = () => {
+      syncKeyboardAwareModalLayout();
+    };
+
+    syncLayout();
+    window.visualViewport?.addEventListener("resize", syncLayout);
+    window.visualViewport?.addEventListener("scroll", syncLayout);
+    window.addEventListener("orientationchange", syncLayout);
+    document.addEventListener("focusin", syncLayout);
+    document.addEventListener("focusout", syncLayout);
+
+    return () => {
+      window.visualViewport?.removeEventListener("resize", syncLayout);
+      window.visualViewport?.removeEventListener("scroll", syncLayout);
+      window.removeEventListener("orientationchange", syncLayout);
+      document.removeEventListener("focusin", syncLayout);
+      document.removeEventListener("focusout", syncLayout);
+      resetKeyboardAdjustedLayout();
+    };
+  }, [isOpen]);
+
+  const overlayClickHandlerRef = useRef<(() => void) | null>(null);
+  const boundOverlayRef = useRef<HTMLElement | null>(null);
+
+  // Force center positioning and overlay click handler after dialog is opened
+  useEffect(() => {
+    if (!isOpen) return;
+
+    setTimeout(centerDialog, 0);
+    setTimeout(centerDialog, 50);
+    setTimeout(centerDialog, 100);
+
+    const attachOverlayClick = () => {
+      const overlay = getOwnOverlay();
+      if (!overlay || !closeOnBackdropClick) return;
+      // Already bound for this exact element
+      if (boundOverlayRef.current === overlay) return;
+      // Cleanup any previously bound overlay before rebinding
+      if (boundOverlayRef.current && overlayClickHandlerRef.current) {
+        boundOverlayRef.current.removeEventListener(
+          "click",
+          overlayClickHandlerRef.current,
+        );
+      }
+      const handler = () => {
+        onClose();
       };
+      overlayClickHandlerRef.current = handler;
+      boundOverlayRef.current = overlay;
+      overlay.addEventListener("click", handler);
+    };
 
-      const t1 = setTimeout(attachOverlayClick, 50);
-      const t2 = setTimeout(attachOverlayClick, 200);
+    const t1 = setTimeout(attachOverlayClick, 50);
+    const t2 = setTimeout(attachOverlayClick, 200);
 
-      const observer = new MutationObserver(() => {
+    /**
+     * Observe the dialog's own container instead of the entire document.body.
+     * Body-wide observation re-fired on every Syncfusion popup mount (combo,
+     * datepicker, etc.) and made nested modals more likely to clobber each
+     * other's centering and overlay binding.
+     */
+    const dialogEl = getDialogElement();
+    const observerTarget = dialogEl?.parentElement ?? null;
+    let observer: MutationObserver | null = null;
+    if (observerTarget) {
+      observer = new MutationObserver(() => {
         centerDialog();
         attachOverlayClick();
       });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-        observer.disconnect();
-        const overlay = document.querySelector(".e-dlg-overlay") as HTMLElement;
-        if (overlay && overlayClickHandlerRef.current) {
-          overlay.removeEventListener("click", overlayClickHandlerRef.current);
-          overlayClickHandlerRef.current = null;
-          delete overlay.dataset.modalOverlayBound;
-        }
-      };
+      observer.observe(observerTarget, { childList: true, subtree: false });
     }
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      observer?.disconnect();
+      if (boundOverlayRef.current && overlayClickHandlerRef.current) {
+        boundOverlayRef.current.removeEventListener(
+          "click",
+          overlayClickHandlerRef.current,
+        );
+      }
+      boundOverlayRef.current = null;
+      overlayClickHandlerRef.current = null;
+    };
   }, [isOpen, closeOnBackdropClick, onClose]);
-
-  const centerDialog = () => {
-    // Find the dialog element in the DOM - try multiple selectors
-    let dialogElement = document.querySelector(
-      ".e-dialog.custom-modal-dialog",
-    ) as HTMLElement;
-    if (!dialogElement) {
-      dialogElement = document.querySelector(".e-dialog") as HTMLElement;
-    }
-    if (dialogElement) {
-      // Use setProperty with important flag to override inline styles
-      dialogElement.style.setProperty("top", "50%", "important");
-      dialogElement.style.setProperty("left", "50%", "important");
-      dialogElement.style.setProperty(
-        "transform",
-        "translate(-50%, -50%)",
-        "important",
-      );
-      dialogElement.style.setProperty("margin", "0", "important");
-      dialogElement.style.setProperty("margin-top", "0", "important");
-      dialogElement.style.setProperty("margin-left", "0", "important");
-      dialogElement.style.setProperty("position", "fixed", "important");
-    }
-  };
 
   const handleCreated = () => {
     setTimeout(centerDialog, 10);
@@ -207,6 +443,7 @@ export function Modal({
 
   const handleOpen = () => {
     setTimeout(centerDialog, 10);
+    setTimeout(syncKeyboardAwareModalLayout, 20);
   };
 
   const handleBeforeClose = (args: any) => {
@@ -263,16 +500,17 @@ export function Modal({
             padding-top: 0 !important;
             padding-left: 0px !important;
             padding-right: 0px !important;
-            font-size: 16px !important;
+            font-size: var(--font-size-modal-title, 18px) !important;
             font-weight: 600 !important;
-            line-height: 24px !important;
+            line-height: var(--line-height-modal-title, 28px) !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-closeicon-btn {
             float: ${isRTL ? "left" : "right"} !important;
       }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 16px !important;
+          font-size: var(--font-size-modal-title, 18px) !important;
           font-weight: 600 !important;
+          line-height: var(--line-height-modal-title, 28px) !important;
           color: var(--color-text-primary) !important;
           padding: 16px !important;
         }

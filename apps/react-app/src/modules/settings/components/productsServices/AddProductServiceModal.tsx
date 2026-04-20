@@ -34,7 +34,14 @@ import {
   buildServiceDurationSelectOptions,
   DEFAULT_SERVICE_DURATION_MINUTES,
 } from "./serviceDurationOptions";
-import { unitCostFromPriceAndMarkup } from "@/modules/requests/components/productService/AddServiceProductModal/utils";
+import {
+  hasPresentSharedPricingValues,
+  markupFromCostAndUnitPrice,
+  resolveDerivedPricingField,
+  toSharedPricingNumber,
+  unitCostFromPriceAndMarkup,
+  unitPriceFromCostAndMarkup,
+} from "@/modules/requests/components/productService/AddServiceProductModal/utils";
 
 const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   item_type: "",
@@ -92,7 +99,11 @@ export function AddProductServiceModal({
   const descriptionFieldId = useId();
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [markupPercentValue, setMarkupPercentValue] = useState(0);
+  const pricingUsesExistingRulesRef = useRef(true);
   const pricingEditSequenceRef = useRef(2);
+  const lastEditedPricingFieldRef = useRef<"cost" | "markup" | "unitPrice" | null>(
+    null,
+  );
   const pricingEditOrderRef = useRef({
     cost: 1,
     markup: 2,
@@ -173,6 +184,8 @@ export function AddProductServiceModal({
       setMarkupPercentValue(0);
       pricingEditOrderRef.current = { cost: 1, markup: 2, unit_price: 0 };
       pricingEditSequenceRef.current = 2;
+      pricingUsesExistingRulesRef.current = true;
+      lastEditedPricingFieldRef.current = null;
       hadInitialImage.current = false;
       formPopulated.current = false;
       descriptionDefaultValueRef.current = "";
@@ -188,6 +201,12 @@ export function AddProductServiceModal({
       const { image_file, ...formValues } = effectiveInitialData;
       descriptionDefaultValueRef.current = formValues.description ?? "";
       reset(formValues);
+      pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
+        cost: toSharedPricingNumber(formValues.cost),
+        markup: toSharedPricingNumber(formValues.markup),
+        unitPrice: toSharedPricingNumber(formValues.unit_price),
+      });
+      lastEditedPricingFieldRef.current = null;
       setMarkupPercentValue(Math.round((Number(formValues.markup) || 0) * 100) / 100);
       pricingEditOrderRef.current = { cost: 1, markup: 2, unit_price: 0 };
       pricingEditSequenceRef.current = 2;
@@ -217,6 +236,14 @@ export function AddProductServiceModal({
         service_duration: DEFAULT_SERVICE_DURATION_MINUTES,
         ...nextPrefill,
       });
+      pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
+        cost: toSharedPricingNumber(nextPrefill.cost ?? DEFAULT_VALUES.cost),
+        markup: toSharedPricingNumber(nextPrefill.markup ?? DEFAULT_VALUES.markup),
+        unitPrice: toSharedPricingNumber(
+          nextPrefill.unit_price ?? DEFAULT_VALUES.unit_price,
+        ),
+      });
+      lastEditedPricingFieldRef.current = null;
       setUploadedFiles([]);
       setMarkupPercentValue(
         Math.round((Number(nextPrefill.markup ?? 0) || 0) * 100) / 100,
@@ -294,42 +321,17 @@ export function AddProductServiceModal({
     return Math.round(num * 100) / 100;
   };
 
-  const absoluteMarkupToPercent = (
-    markupValue: number | string | undefined,
-    costValue: number | string | undefined,
-  ): number => {
-    const c = Number(costValue) || 0;
-    if (c === 0) return 0;
-    const m = Number(markupValue) || 0;
-    return Math.round(((m / c) * 100) * 100) / 100;
-  };
-
   /** Markup % live input: clamp percentage to [0, 9999] per spec (blur still normalizes decimals). */
   const clampSpecRange = (raw: number): number => {
     if (Number.isNaN(raw)) return 0;
     return Math.max(0, Math.min(9999, raw));
   };
 
-  /** Markup % (0–9999) → absolute LE given cost. */
-  const markupPercentToAbsolute = (pct: number, costVal: number): number => {
-    const c = Number(costVal) || 0;
-    const p = clampSpecRange(pct);
-    return Math.round(((c * p) / 100) * 100) / 100;
-  };
-
-  /** unit_price - cost -> absolute markup amount. */
-  const unitPriceToAbsoluteMarkup = (
-    unitPriceValue: number | string | undefined,
-    costValue: number | string | undefined,
-  ): number => {
-    const price = Number(unitPriceValue) || 0;
-    const c = Number(costValue) || 0;
-    return Math.round((price - c) * 100) / 100;
-  };
-
   const markPricingFieldEdited = (
     field: "cost" | "markup" | "unit_price",
   ) => {
+    lastEditedPricingFieldRef.current =
+      field === "unit_price" ? "unitPrice" : field;
     pricingEditSequenceRef.current += 1;
     pricingEditOrderRef.current[field] = pricingEditSequenceRef.current;
   };
@@ -366,20 +368,27 @@ export function AddProductServiceModal({
         ? Number(nextValues.unit_price) || 0
         : Number(getValues("unit_price")) || 0;
 
-    const staleField = (Object.entries(pricingEditOrderRef.current) as Array<
-      ["cost" | "markup" | "unit_price", number]
-    >).reduce((minField, entry) =>
-      entry[1] < minField[1] ? entry : minField,
-    )[0];
+    const derivedField = resolveDerivedPricingField({
+      values: {
+        cost: toSharedPricingNumber(nextCost),
+        markup: toSharedPricingNumber(nextMarkupPct),
+        unitPrice: toSharedPricingNumber(nextUnitPrice),
+      },
+      editedField: lastEditedPricingFieldRef.current,
+      useExistingValueRules: pricingUsesExistingRulesRef.current,
+      editOrder: {
+        cost: pricingEditOrderRef.current.cost,
+        markup: pricingEditOrderRef.current.markup,
+        unitPrice: pricingEditOrderRef.current.unit_price,
+      },
+    });
 
-    if (staleField === "unit_price") {
-      const absoluteMarkup = markupPercentToAbsolute(nextMarkupPct, nextCost);
-      nextUnitPrice = Math.round((nextCost + absoluteMarkup) * 100) / 100;
-    } else if (staleField === "markup") {
-      const absoluteMarkup = unitPriceToAbsoluteMarkup(nextUnitPrice, nextCost);
-      nextMarkupPct =
-        nextCost !== 0 ? absoluteMarkupToPercent(absoluteMarkup, nextCost) : 0;
-      nextMarkupPct = clampSpecRange(nextMarkupPct);
+    if (derivedField === "unitPrice") {
+      nextUnitPrice = unitPriceFromCostAndMarkup(nextCost, nextMarkupPct);
+    } else if (derivedField === "markup") {
+      nextMarkupPct = clampSpecRange(
+        markupFromCostAndUnitPrice(nextCost, nextUnitPrice),
+      );
     } else {
       nextCost = unitCostFromPriceAndMarkup(nextUnitPrice, nextMarkupPct);
     }
@@ -728,6 +737,8 @@ export function AddProductServiceModal({
               render={({ field }) => (
                 <SyncfusionSelect
                   id="ps-item-type"
+                  repositionPopupOnOpen
+                  expandPopupToContentWidth={false}
                   label={formatMessage({
                     id: "productsServices.itemType",
                   })}
@@ -1187,6 +1198,8 @@ export function AddProductServiceModal({
                 render={({ field }) => (
                   <SyncfusionSelect
                     id="ps-book-service-as"
+                    repositionPopupOnOpen
+                    expandPopupToContentWidth={false}
                     label={formatMessage({
                       id: "productsServices.bookServiceAs",
                     })}
@@ -1215,6 +1228,8 @@ export function AddProductServiceModal({
                 render={({ field }) => (
                   <SyncfusionSelect
                     id="ps-service-duration"
+                    repositionPopupOnOpen
+                    expandPopupToContentWidth={false}
                     label={formatMessage({
                       id: "productsServices.serviceDuration",
                     })}

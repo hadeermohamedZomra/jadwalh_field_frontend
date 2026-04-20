@@ -238,8 +238,8 @@ export function BusinessHoursTab() {
               type="button"
               style={{
                 backgroundColor: "white",
-                borderRadius: "6px",
-                height: "30px",
+                borderRadius: "8px",
+                height: "38px",
                 padding: "0 20px",
                 fontSize: "14px",
                 width: "100%",

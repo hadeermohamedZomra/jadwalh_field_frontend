@@ -34,7 +34,7 @@ export function ImageLightbox({ images, index, onClose, onChange }: ImageLightbo
         className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 transition-colors cursor-pointer border-none"
         aria-label="Close"
       >
-        <HiXMark className="w-5 h-5" />
+        <HiXMark className="h-4 w-4" />
       </button>
 
       {images.length > 1 && index > 0 && (

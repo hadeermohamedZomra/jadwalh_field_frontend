@@ -32,7 +32,7 @@ export function WorkingHoursSection({
         <button
           type="button"
           onClick={onEditSchedule}
-          className="text-sm text-label bg-white border border-[#E5E7EB] rounded-lg cursor-pointer hover:bg-[#F9FAFB] transition-colors shrink-0 flex items-center justify-center w-[50px] h-[32px]"
+          className="flex h-[38px] shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-label cursor-pointer transition-colors hover:bg-[#F9FAFB]"
         >
           {formatMessage({ id: "addMember.editSchedule" })}
         </button>

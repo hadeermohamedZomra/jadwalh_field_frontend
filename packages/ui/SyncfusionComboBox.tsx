@@ -24,6 +24,7 @@ type ComboBoxWireTarget = {
 }
 
 type ComboPopupInstance = {
+  hidePopup?: () => void
   refreshPopup?: () => void
   popupObj?: {
     element: HTMLElement
@@ -31,6 +32,131 @@ type ComboPopupInstance = {
     resolveCollision?: () => void
   }
   inputWrapper?: { container: HTMLElement }
+}
+
+const VIEWPORT_MARGIN = 8
+const POPUP_GAP = 0
+const DEFAULT_MAX_POPUP_HEIGHT = 240
+const MODAL_POPUP_Z_INDEX = 2147483000
+
+function isScrollableElement(element: HTMLElement) {
+  const style = getComputedStyle(element)
+  return /(auto|scroll|overlay)/.test(
+    `${style.overflow}${style.overflowY}${style.overflowX}`,
+  )
+}
+
+function getScrollableAncestors(element: HTMLElement) {
+  const ancestors: HTMLElement[] = []
+  let current = element.parentElement
+
+  while (current) {
+    if (isScrollableElement(current)) {
+      ancestors.push(current)
+    }
+    current = current.parentElement
+  }
+
+  return ancestors
+}
+
+function getPopupContentWidth(popupEl: HTMLElement) {
+  const widthCandidates = [
+    popupEl.scrollWidth,
+    popupEl.offsetWidth,
+    ...Array.from(
+      popupEl.querySelectorAll<HTMLElement>(
+        '.e-content, .e-list-parent, .e-dropdownbase, .e-list-item',
+      ),
+    ).flatMap((element) => [element.scrollWidth, element.offsetWidth]),
+  ].filter((width) => Number.isFinite(width) && width > 0)
+
+  return widthCandidates.length > 0 ? Math.max(...widthCandidates) : 0
+}
+
+function positionPopupFixed(
+  anchor: HTMLElement,
+  popupEl: HTMLElement,
+  zIndex: number,
+  expandPopupToContentWidth: boolean,
+  maxPopupHeight: number,
+) {
+  const rect = anchor.getBoundingClientRect()
+  const rtl = getComputedStyle(anchor).direction === 'rtl'
+  const vv = window.visualViewport
+  const viewportOffsetLeft = Math.round(vv?.offsetLeft ?? 0)
+  const viewportOffsetTop = Math.round(vv?.offsetTop ?? 0)
+  const viewportWidth = Math.round(vv?.width ?? window.innerWidth)
+  const viewportHeight = Math.round(vv?.height ?? window.innerHeight)
+  const contentWidth = getPopupContentWidth(popupEl)
+  const popupWidth = Math.min(
+    expandPopupToContentWidth
+      ? Math.max(rect.width, contentWidth + 16, popupEl.offsetWidth || rect.width)
+      : rect.width,
+    Math.max(0, viewportWidth - VIEWPORT_MARGIN * 2),
+  )
+
+  let left = rtl
+    ? viewportOffsetLeft + rect.right - popupWidth
+    : viewportOffsetLeft + rect.left
+  left = Math.max(
+    viewportOffsetLeft + VIEWPORT_MARGIN,
+    Math.min(
+      left,
+      viewportOffsetLeft + viewportWidth - popupWidth - VIEWPORT_MARGIN,
+    ),
+  )
+
+  const desiredHeight = Math.min(
+    maxPopupHeight,
+    Math.max(popupEl.offsetHeight || 0, 120),
+  )
+  const spaceBelow =
+    viewportHeight - rect.bottom - POPUP_GAP - VIEWPORT_MARGIN
+  const spaceAbove = rect.top - POPUP_GAP - VIEWPORT_MARGIN
+  const openAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow
+  const maxHeight = Math.max(
+    120,
+    Math.min(
+      maxPopupHeight,
+      Math.max(openAbove ? spaceAbove : spaceBelow, 120),
+    ),
+  )
+  const top = openAbove
+    ? Math.max(
+        viewportOffsetTop + VIEWPORT_MARGIN,
+        viewportOffsetTop + rect.top - POPUP_GAP - maxHeight,
+      )
+    : Math.min(
+        viewportOffsetTop + rect.bottom + POPUP_GAP,
+        viewportOffsetTop + viewportHeight - VIEWPORT_MARGIN - maxHeight,
+      )
+
+  popupEl.style.setProperty('position', 'fixed', 'important')
+  popupEl.style.setProperty('box-sizing', 'border-box', 'important')
+  popupEl.style.setProperty('left', `${left}px`, 'important')
+  popupEl.style.setProperty('top', `${top}px`, 'important')
+  popupEl.style.setProperty('right', 'auto', 'important')
+  popupEl.style.setProperty('bottom', 'auto', 'important')
+  popupEl.style.setProperty('transform', 'none', 'important')
+  popupEl.style.setProperty('overflow', 'hidden', 'important')
+  popupEl.style.setProperty('width', `${popupWidth}px`, 'important')
+  popupEl.style.setProperty('max-height', `${maxHeight}px`, 'important')
+  popupEl.style.setProperty('z-index', String(zIndex), 'important')
+  popupEl.style.setProperty('visibility', 'visible', 'important')
+}
+
+function applyPopupScrollContainment(popupEl: HTMLElement) {
+  popupEl.style.setProperty('overscroll-behavior', 'contain', 'important')
+  popupEl.style.setProperty('touch-action', 'pan-y', 'important')
+
+  popupEl
+    .querySelectorAll<HTMLElement>('.e-content, .e-list-parent, .e-dropdownbase')
+    .forEach((element) => {
+      element.style.setProperty('overscroll-behavior', 'contain', 'important')
+      element.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important')
+      element.style.setProperty('touch-action', 'pan-y', 'important')
+    })
 }
 
 const noRecordsCenteredStyle: CSSProperties = {
@@ -60,6 +186,14 @@ export interface SyncfusionComboBoxProps
   popupLayerFixSkipRefresh?: boolean
   /** Runs after the dropdown popup closes (Syncfusion `close` event). */
   onAfterPopupClose?: () => void
+  /** Repositions the popup against the viewport after open. */
+  repositionPopupOnOpen?: boolean
+  /** When true, the popup closes if an ancestor/page scroll occurs while it is open. */
+  closePopupOnParentScroll?: boolean
+  /** When true, the popup can grow wider than the field to fit long option text. */
+  expandPopupToContentWidth?: boolean
+  /** Maximum popup height used by the viewport-aware positioning helper. */
+  maxPopupHeight?: number
 }
 
 /**
@@ -89,6 +223,10 @@ export function SyncfusionComboBox({
   close: userOnClose,
   popupLayerFixSkipRefresh = false,
   onAfterPopupClose,
+  repositionPopupOnOpen = false,
+  closePopupOnParentScroll = false,
+  expandPopupToContentWidth = true,
+  maxPopupHeight = DEFAULT_MAX_POPUP_HEIGHT,
   ...props
 }: SyncfusionComboBoxProps) {
   const noRecordsMessage = useSelectNoRecordsMessage()
@@ -100,6 +238,7 @@ export function SyncfusionComboBox({
 
   const comboRef = useRef<ComboBoxComponent | null>(null)
   const zIndexRef = useRef(zIndex)
+  const cleanupPopupPositionRef = useRef<(() => void) | null>(null)
   zIndexRef.current = zIndex
 
   const containerTouchWireRef = useRef<{
@@ -108,22 +247,141 @@ export function SyncfusionComboBox({
     touchStart?: (e: TouchEvent) => void
     mouseDown?: (e: MouseEvent) => void
   } | null>(null)
+  const wireRetryTimersRef = useRef<number[]>([])
+
+  const clearContainerWire = useCallback(() => {
+    const w = containerTouchWireRef.current
+    if (!w) return
+    if (w.pointerDown) {
+      w.el.removeEventListener('pointerdown', w.pointerDown)
+    }
+    if (w.touchStart) {
+      w.el.removeEventListener('touchstart', w.touchStart)
+    }
+    if (w.mouseDown) {
+      w.el.removeEventListener('mousedown', w.mouseDown)
+    }
+    containerTouchWireRef.current = null
+  }, [])
+
+  const clearWireRetryTimers = useCallback(() => {
+    wireRetryTimersRef.current.forEach((id) => window.clearTimeout(id))
+    wireRetryTimersRef.current = []
+  }, [])
+
+  const cleanupPopupPositioning = useCallback(() => {
+    cleanupPopupPositionRef.current?.()
+    cleanupPopupPositionRef.current = null
+  }, [])
 
   const schedulePopupLayerFix = useCallback(() => {
+    cleanupPopupPositioning()
+
     const run = () => {
       const inst = comboRef.current as unknown as ComboPopupInstance | null
       const container = inst?.inputWrapper?.container
       const popup = inst?.popupObj
       if (!inst || !container || !popup?.element) return
 
-      const zi = String(zIndexRef.current)
-      popup.element.style.setProperty('z-index', zi, 'important')
+      const popupZIndex = Math.max(zIndexRef.current, MODAL_POPUP_Z_INDEX)
+      popup.element.style.setProperty('z-index', String(popupZIndex), 'important')
       if (!popupLayerFixSkipRefresh) {
         inst.refreshPopup?.()
+      }
+      if (repositionPopupOnOpen) {
+        positionPopupFixed(
+          container,
+          popup.element,
+          popupZIndex,
+          expandPopupToContentWidth,
+          maxPopupHeight,
+        )
+        applyPopupScrollContainment(popup.element)
+        return
       }
       popup.refreshPosition(container)
       popup.resolveCollision?.()
     }
+
+    const attachObservers = () => {
+      if (!repositionPopupOnOpen) return
+
+      const inst = comboRef.current as unknown as ComboPopupInstance | null
+      const anchor = inst?.inputWrapper?.container
+      if (!anchor) return
+
+      const onAnchorScroll = () => {
+        if (closePopupOnParentScroll) {
+          inst?.hidePopup?.()
+          return
+        }
+        requestAnimationFrame(() => {
+          run()
+        })
+      }
+      const scrollParents = getScrollableAncestors(anchor)
+
+      window.addEventListener('resize', onAnchorScroll)
+      window.addEventListener('scroll', onAnchorScroll, { passive: true })
+      scrollParents.forEach((parent) => {
+        parent.addEventListener('scroll', onAnchorScroll, { passive: true })
+      })
+
+      const vv = window.visualViewport
+      vv?.addEventListener('resize', onAnchorScroll, { passive: true })
+      vv?.addEventListener('scroll', onAnchorScroll, { passive: true })
+
+      let ro: ResizeObserver | null = null
+      if (typeof ResizeObserver !== 'undefined') {
+        ro = new ResizeObserver(() => {
+          requestAnimationFrame(() => {
+            run()
+          })
+        })
+        ro.observe(anchor)
+      }
+
+      let rafId = 0
+      let stopTrackingTimer = 0
+      let lastRect = anchor.getBoundingClientRect()
+      const trackAnchorMovement = () => {
+        const nextRect = anchor.getBoundingClientRect()
+        const moved =
+          Math.abs(nextRect.left - lastRect.left) > 1 ||
+          Math.abs(nextRect.top - lastRect.top) > 1 ||
+          Math.abs(nextRect.width - lastRect.width) > 1 ||
+          Math.abs(nextRect.height - lastRect.height) > 1
+        if (moved) {
+          lastRect = nextRect
+          run()
+        }
+        rafId = window.requestAnimationFrame(trackAnchorMovement)
+      }
+      rafId = window.requestAnimationFrame(trackAnchorMovement)
+      stopTrackingTimer = window.setTimeout(() => {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+      }, 1500)
+
+      cleanupPopupPositionRef.current = () => {
+        window.removeEventListener('resize', onAnchorScroll)
+        window.removeEventListener('scroll', onAnchorScroll)
+        scrollParents.forEach((parent) => {
+          parent.removeEventListener('scroll', onAnchorScroll)
+        })
+        vv?.removeEventListener('resize', onAnchorScroll)
+        vv?.removeEventListener('scroll', onAnchorScroll)
+        ro?.disconnect()
+        if (rafId) {
+          window.cancelAnimationFrame(rafId)
+        }
+        window.clearTimeout(stopTrackingTimer)
+      }
+    }
+
+    attachObservers()
 
     const attachResizeObserver = () => {
       const inst = comboRef.current as unknown as ComboPopupInstance | null
@@ -166,7 +424,14 @@ export function SyncfusionComboBox({
       vv.addEventListener('resize', once, { passive: true })
       vv.addEventListener('scroll', once, { passive: true })
     }
-  }, [popupLayerFixSkipRefresh])
+  }, [
+    cleanupPopupPositioning,
+    closePopupOnParentScroll,
+    expandPopupToContentWidth,
+    maxPopupHeight,
+    popupLayerFixSkipRefresh,
+    repositionPopupOnOpen,
+  ])
 
   const mergedOpen = useCallback(
     (e: object) => {
@@ -178,18 +443,29 @@ export function SyncfusionComboBox({
 
   const mergedClose = useCallback(
     (e: object) => {
+      cleanupPopupPositioning()
       ;(userOnClose as ((a: object) => void) | undefined)?.(e)
       onAfterPopupClose?.()
     },
-    [userOnClose, onAfterPopupClose],
+    [cleanupPopupPositioning, userOnClose, onAfterPopupClose],
   )
 
-  const handleCreated = useCallback(() => {
-    userCreated?.()
-    queueMicrotask(() => {
+  const wireContainerTouchHandlers = useCallback(
+    (attempt = 0) => {
       const inst = comboRef.current as unknown as ComboBoxWireTarget | null
       const container = inst?.inputWrapper?.container
-      if (!inst || !container) return
+      if (!inst || !container) {
+        if (attempt < 8) {
+          const retryId = window.setTimeout(
+            () => wireContainerTouchHandlers(attempt + 1),
+            attempt === 0 ? 0 : 40,
+          )
+          wireRetryTimersRef.current.push(retryId)
+        }
+        return
+      }
+
+      clearContainerWire()
 
       let lastTouchOpenGestureAt = 0
       const gestureDedupeMs = 450
@@ -262,25 +538,29 @@ export function SyncfusionComboBox({
       }
 
       containerTouchWireRef.current = wire
-    })
-  }, [userCreated, schedulePopupLayerFix])
+    },
+    [clearContainerWire, schedulePopupLayerFix],
+  )
+
+  const handleCreated = useCallback(() => {
+    userCreated?.()
+    clearWireRetryTimers()
+    wireContainerTouchHandlers(0)
+  }, [userCreated, clearWireRetryTimers, wireContainerTouchHandlers])
 
   const handleDestroyed = useCallback(() => {
-    const w = containerTouchWireRef.current
-    if (w) {
-      if (w.pointerDown) {
-        w.el.removeEventListener('pointerdown', w.pointerDown)
-      }
-      if (w.touchStart) {
-        w.el.removeEventListener('touchstart', w.touchStart)
-      }
-      if (w.mouseDown) {
-        w.el.removeEventListener('mousedown', w.mouseDown)
-      }
-      containerTouchWireRef.current = null
-    }
+    cleanupPopupPositioning()
+    clearWireRetryTimers()
+    clearContainerWire()
+    const inst = comboRef.current as unknown as ComboPopupInstance | null
+    inst?.hidePopup?.()
     userDestroyed?.()
-  }, [userDestroyed])
+  }, [
+    cleanupPopupPositioning,
+    clearContainerWire,
+    clearWireRetryTimers,
+    userDestroyed,
+  ])
 
   return (
     <div

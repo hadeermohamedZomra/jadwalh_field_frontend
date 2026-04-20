@@ -71,7 +71,7 @@ export function ServiceItemCard({
       <div className="min-w-0 flex-1 text-start">
         <div
           dir="auto"
-          className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]"
+          className="min-w-0 break-words text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]"
         >
           {titleLine ||
             formatMessage({ id: "addRequest.addServiceProduct.unnamedLine" })}
@@ -79,7 +79,7 @@ export function ServiceItemCard({
         {item.description?.trim() ? (
           <p
             dir="auto"
-            className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[var(--color-text-secondary)]"
+            className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[#374151]"
           >
             {item.description}
           </p>
@@ -88,19 +88,15 @@ export function ServiceItemCard({
          * Keep qty × price = total in a forced LTR segment so digits and $ order stay correct in RTL.
          */}
         <div
-          className="mt-2 text-[16px] leading-[24px] font-normal text-[var(--color-text-primary)]"
+          className="mt-2 text-[16px] leading-[24px] font-normal text-[#374151]"
           dir="ltr"
         >
           <span className="inline-flex flex-wrap items-baseline gap-x-1 tabular-nums">
             <span>{item.qty}</span>
-            <span className="text-[var(--color-text-secondary)]" aria-hidden>
-              ×
-            </span>
+            <span aria-hidden>×</span>
             <span>{formatCurrency(item.unitPrice)}</span>
-            <span className="text-[var(--color-text-secondary)]" aria-hidden>
-              =
-            </span>
-            <span className="font-semibold text-[var(--color-text-primary)]">
+            <span aria-hidden>=</span>
+            <span className="font-semibold text-[#374151]">
               {formatCurrency(lineTotal)}
             </span>
           </span>

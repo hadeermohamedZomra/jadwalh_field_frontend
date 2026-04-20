@@ -9,6 +9,7 @@ import { FormPageSkeleton } from '../components/FormPageSkeleton'
 import { ClientsListSkeleton } from '../modules/clients/components/cardList/ClientsListSkeleton'
 import { RequestsListSkeleton } from '../modules/requests/components/cardList/RequestsListSkeleton'
 import { ListSkeleton } from '../modules/clients/components/cardList/ListSkeleton'
+import { JobDetailsSkeleton } from '../modules/jobs/components/detail/JobDetailsSkeleton'
 import { AuthRoute } from '../components/AuthRoute'
 import { routeConfig } from './config'
 import { AuthLayout } from '../modules/auth/AuthLayout'
@@ -67,7 +68,10 @@ export const router = createBrowserRouter([
           {
             path: 'jobs/:jobId',
             element: (
-              <RequirePermission permission="clients.service_requests.show">
+              <RequirePermission
+                permission="clients.service_requests.show"
+                pendingFallback={<JobDetailsSkeleton />}
+              >
                 {routeConfig.jobDetail.component}
               </RequirePermission>
             ),

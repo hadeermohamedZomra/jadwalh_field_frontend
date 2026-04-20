@@ -9,7 +9,7 @@ export const DEFAULT_MARKUP_PERCENT = 100;
 export const DEFAULT_VALUES: ProductServiceFormValues = {
   productId: 0,
   description: "",
-  qty: 0,
+  qty: 1,
   unitPrice: 0,
   unitCost: 0,
   markupPercent: DEFAULT_MARKUP_PERCENT,

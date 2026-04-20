@@ -13,12 +13,25 @@
   --color-border: #d1d5db;
   --color-border-subtle: rgba(60, 60, 67, 0.29);
   --color-border-focus: #060606;
+  /* Keyboard focus rings: on light surfaces vs on primary (dark) buttons */
+  --color-focus-ring: var(--color-border-focus);
+  --color-focus-ring-on-primary: var(--color-primary-foreground);
+  --color-accent: #4f46e5;
+  /* Dark primary focus: white gap + accent ring (same pattern as Syncfusion default / Cancel) */
+  --color-focus-ring-primary-inner: rgba(255, 255, 255, 0.95);
+  --color-focus-ring-primary-outer: var(--color-accent);
+  --shadow-focus-ring-on-dark: 0 0 0 2px var(--color-focus-ring-primary-inner),
+    0 0 0 4px var(--color-focus-ring-primary-outer);
   --color-input: #f9fafb;
   --color-background: #ffffff;
-  --color-accent: #4f46e5;
+  /* Pure #000000 — distinct from brand primary (#060606); use for solid black CTAs */
+  --color-black: #000000;
   --radius-sm: 4px;
   --radius-md: 8px;
   --shadow-sm: 0px 1px 2px 0px rgba(0, 0, 0, 0.05);
+  /* Modal / dialog titles (Syncfusion + custom note modals) */
+  --font-size-modal-title: 18px;
+  --line-height-modal-title: 28px;
 }
 
 /* Legacy tokens for Syncfusion and raw CSS (var(--color-*)); prefer Tailwind classes elsewhere */
@@ -36,6 +49,15 @@
   --color-bg-input: var(--color-input);
   --color-bg-primary: var(--color-primary);
   --color-bg-secondary: var(--color-background);
+  --color-black: #000000;
+  --color-focus-ring: var(--color-border-focus);
+  --color-focus-ring-on-primary: var(--color-primary-foreground);
+  --color-focus-ring-primary-inner: rgba(255, 255, 255, 0.95);
+  --color-focus-ring-primary-outer: var(--color-accent);
+  --shadow-focus-ring-on-dark: 0 0 0 2px var(--color-focus-ring-primary-inner),
+    0 0 0 4px var(--color-focus-ring-primary-outer);
+  --font-size-modal-title: 18px;
+  --line-height-modal-title: 28px;
   --radius-s: var(--radius-sm);
   --input-height: 38px;
   --button-height: 34px;
@@ -200,28 +222,28 @@ html[data-keyboard-open] .route-bounded-scroll-root {
 .e-control *:not(.e-icons):not([class*="e-icon"]),
 .e-popup,
 .e-popup *:not(.e-icons):not([class*="e-icon"]) {
-  font-family: var(--font-inter) !important;
+  font-family: var(--app-font-family) !important;
 }
 
 /* Modal shell + content: children use inherit !important — set a real font so header/body/fields match */
 .e-dialog.custom-modal-dialog .e-dlg-header,
 .e-dialog.custom-modal-dialog .e-dlg-header-content,
 .e-dialog.custom-modal-dialog .e-dlg-content {
-  font-family: var(--font-inter) !important;
+  font-family: var(--app-font-family) !important;
 }
 
-/* Modal title: 16px — Syncfusion theme CSS can override Modal inline <style> order */
+/* Modal title: 18px — Syncfusion theme CSS can override Modal inline <style> order */
 .e-dialog.custom-modal-dialog .e-dlg-header,
 .e-dialog.custom-modal-dialog .e-dlg-header-content {
-  font-size: 16px !important;
-  line-height: 24px !important;
+  font-size: var(--font-size-modal-title) !important;
+  line-height: var(--line-height-modal-title) !important;
   font-weight: 600 !important;
 }
 
-/* DDL list is portaled to body; root + base ensure list text matches closed field */
+/* DDL list is portaled to body; root + base ensure list text matches closed field (same as --app-font-family) */
 .e-popup.e-ddl,
 .e-popup.e-ddl .e-dropdownbase {
-  font-family: var(--font-inter) !important;
+  font-family: var(--app-font-family) !important;
 }
 
 /*
@@ -245,15 +267,15 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     cursor: pointer !important;
   }
 
-  /* Keyboard focus (WCAG 2.4.7, W3C C45 :focus-visible) */
+  /* Keyboard focus: inset ring survives overflow:hidden on form/scroll ancestors */
   .syncfusion-btn-wrapper .e-btn:focus-visible {
-    outline: 2px solid var(--color-border-focus) !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    outline: none !important;
+    box-shadow: inset 0 0 0 2px var(--color-focus-ring), var(--shadow-sm) !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-primary:focus-visible {
-    outline-color: #ffffff !important;
+    outline: none !important;
+    box-shadow: var(--shadow-focus-ring-on-dark), var(--shadow-sm) !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-primary {
@@ -312,6 +334,10 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   .custom-modal-dialog .e-icon-dlg-close,
   .custom-modal-dialog .e-btn-icon.e-icon-dlg-close {
     font-family: "e-icons" !important;
+    font-size: 16px !important;
+    width: 16px !important;
+    height: 16px !important;
+    line-height: 16px !important;
   }
 
   /* Edit custom lead sources modal: native icon buttons must receive clicks (dialog overlay / flex text row) */
@@ -326,9 +352,9 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
 
   /* Compact primary: same look as primary but reduced height and padding */
   .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
-    height: 30px !important;
-    min-height: 30px !important;
-    padding: 0 10px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 14px !important;
     background: #000000 !important;
     border-color: #000000 !important;
   }
@@ -385,13 +411,13 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   }
 
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn:focus-visible {
-    outline: 2px solid var(--color-border-focus) !important;
-    outline-offset: 2px !important;
-    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    outline: none !important;
+    box-shadow: inset 0 0 0 2px var(--color-focus-ring), var(--shadow-sm) !important;
   }
 
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary:focus-visible {
-    outline-color: #ffffff !important;
+    outline: none !important;
+    box-shadow: var(--shadow-focus-ring-on-dark), var(--shadow-sm) !important;
   }
 
   .syncfusion-btn-wrapper .e-btn.e-outline {
@@ -757,13 +783,13 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
 
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame,
   .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame {
-    outline: 2px solid var(--color-border-focus) !important;
+    outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame.e-check,
   .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame.e-check {
-    outline-color: #ffffff !important;
+    outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
   /* Filter date picker: filter-toolbar style (30px, white bg, shadow-sm, 8px radius, #D1D5DB border); width fits content only */
@@ -1019,12 +1045,12 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   }
 
   .syncfusion-chip-radio-option .e-radio:focus-visible + label {
-    outline: 2px solid var(--color-border-focus) !important;
+    outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
   .syncfusion-chip-radio-option .e-radio:focus-visible:checked + label {
-    outline-color: #ffffff !important;
+    outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
   /* Syncfusion pill radio: hide circle, style as pills (light grey unselected, dark selected) */
@@ -1083,12 +1109,12 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   }
 
   .syncfusion-pill-radio-option .e-radio:focus-visible + label {
-    outline: 2px solid var(--color-border-focus) !important;
+    outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
   .syncfusion-pill-radio-option .e-radio:focus-visible:checked + label {
-    outline-color: #ffffff !important;
+    outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
   /* Pill radio: group wraps within container width; each option stays one line; allow height to grow when wrapped */
@@ -1187,12 +1213,12 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   }
 
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:focus-visible) {
-    outline: 2px solid var(--color-border-focus) !important;
+    outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
   .syncfusion-pill-checkbox-option .e-checkbox-wrapper:has(.e-checkbox:focus-visible):has(.e-checkbox:checked) {
-    outline-color: #ffffff !important;
+    outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
   
@@ -1295,4 +1321,51 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     }
   }
 
+}
+
+/*
+ * Syncfusion primary (black) buttons: unlayered Syncfusion `.e-btn:focus` wins over @layer.
+ * White + indigo double ring (matches Cancel / Syncfusion default). :focus:not(:focus-visible)
+ * hides the ring for pointer focus.
+ */
+.syncfusion-btn-wrapper .e-btn.e-primary:focus,
+.e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary:focus,
+.e-dialog.custom-modal-dialog .e-dlg-footer-content .e-btn.e-primary:focus {
+  outline: none !important;
+  box-shadow: var(--shadow-focus-ring-on-dark), var(--shadow-sm) !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-primary:focus:not(:focus-visible),
+.e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary:focus:not(:focus-visible),
+.e-dialog.custom-modal-dialog .e-dlg-footer-content .e-btn.e-primary:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-outline:focus,
+.syncfusion-btn-wrapper .e-btn.e-secondary:focus,
+.e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary):focus,
+.e-dialog.custom-modal-dialog .e-dlg-footer-content .e-btn:not(.e-primary):focus {
+  outline: none !important;
+  box-shadow: inset 0 0 0 2px var(--color-focus-ring), var(--shadow-sm) !important;
+}
+
+.syncfusion-btn-wrapper .e-btn.e-outline:focus:not(:focus-visible),
+.syncfusion-btn-wrapper .e-btn.e-secondary:focus:not(:focus-visible),
+.e-dialog.custom-modal-dialog .e-footer-content .e-btn:not(.e-primary):focus:not(:focus-visible),
+.e-dialog.custom-modal-dialog .e-dlg-footer-content .e-btn:not(.e-primary):focus:not(:focus-visible) {
+  box-shadow: var(--shadow-sm) !important;
+}
+
+/*
+ * Native <button> dark CTAs (note modal save, etc.): same double ring as Syncfusion primary.
+ */
+.app-btn-focus-ring-primary:focus-visible {
+  outline: none !important;
+  box-shadow: var(--shadow-focus-ring-on-dark), var(--shadow-sm) !important;
+}
+
+.app-btn-focus-ring-primary:focus:not(:focus-visible) {
+  outline: none !important;
+  box-shadow: none !important;
 }

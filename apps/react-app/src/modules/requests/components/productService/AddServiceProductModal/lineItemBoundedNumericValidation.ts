@@ -1,8 +1,8 @@
-export const QTY_MAX = 999;
-export const UNIT_PRICE_MAX = 999_999;
-export const UNIT_COST_MAX = 999;
-export const MARKUP_PERCENT_MIN = -999;
-export const MARKUP_PERCENT_MAX = 999;
+export const QTY_MAX = 9999;
+export const UNIT_PRICE_MAX = 9999;
+export const UNIT_COST_MAX = 9999;
+export const MARKUP_PERCENT_MIN = 0;
+export const MARKUP_PERCENT_MAX = 9999;
 /** Max line total when qty and unit price are at their caps. */
 export const LINE_TOTAL_MAX = QTY_MAX * UNIT_PRICE_MAX;
 
