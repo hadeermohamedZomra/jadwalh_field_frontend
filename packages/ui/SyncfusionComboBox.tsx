@@ -24,6 +24,7 @@ type ComboBoxWireTarget = {
 }
 
 type ComboPopupInstance = {
+  hidePopup?: () => void
   refreshPopup?: () => void
   popupObj?: {
     element: HTMLElement
@@ -108,6 +109,27 @@ export function SyncfusionComboBox({
     touchStart?: (e: TouchEvent) => void
     mouseDown?: (e: MouseEvent) => void
   } | null>(null)
+  const wireRetryTimersRef = useRef<number[]>([])
+
+  const clearContainerWire = useCallback(() => {
+    const w = containerTouchWireRef.current
+    if (!w) return
+    if (w.pointerDown) {
+      w.el.removeEventListener('pointerdown', w.pointerDown)
+    }
+    if (w.touchStart) {
+      w.el.removeEventListener('touchstart', w.touchStart)
+    }
+    if (w.mouseDown) {
+      w.el.removeEventListener('mousedown', w.mouseDown)
+    }
+    containerTouchWireRef.current = null
+  }, [])
+
+  const clearWireRetryTimers = useCallback(() => {
+    wireRetryTimersRef.current.forEach((id) => window.clearTimeout(id))
+    wireRetryTimersRef.current = []
+  }, [])
 
   const schedulePopupLayerFix = useCallback(() => {
     const run = () => {
@@ -184,12 +206,22 @@ export function SyncfusionComboBox({
     [userOnClose, onAfterPopupClose],
   )
 
-  const handleCreated = useCallback(() => {
-    userCreated?.()
-    queueMicrotask(() => {
+  const wireContainerTouchHandlers = useCallback(
+    (attempt = 0) => {
       const inst = comboRef.current as unknown as ComboBoxWireTarget | null
       const container = inst?.inputWrapper?.container
-      if (!inst || !container) return
+      if (!inst || !container) {
+        if (attempt < 8) {
+          const retryId = window.setTimeout(
+            () => wireContainerTouchHandlers(attempt + 1),
+            attempt === 0 ? 0 : 40,
+          )
+          wireRetryTimersRef.current.push(retryId)
+        }
+        return
+      }
+
+      clearContainerWire()
 
       let lastTouchOpenGestureAt = 0
       const gestureDedupeMs = 450
@@ -262,25 +294,23 @@ export function SyncfusionComboBox({
       }
 
       containerTouchWireRef.current = wire
-    })
-  }, [userCreated, schedulePopupLayerFix])
+    },
+    [clearContainerWire, schedulePopupLayerFix],
+  )
+
+  const handleCreated = useCallback(() => {
+    userCreated?.()
+    clearWireRetryTimers()
+    wireContainerTouchHandlers(0)
+  }, [userCreated, clearWireRetryTimers, wireContainerTouchHandlers])
 
   const handleDestroyed = useCallback(() => {
-    const w = containerTouchWireRef.current
-    if (w) {
-      if (w.pointerDown) {
-        w.el.removeEventListener('pointerdown', w.pointerDown)
-      }
-      if (w.touchStart) {
-        w.el.removeEventListener('touchstart', w.touchStart)
-      }
-      if (w.mouseDown) {
-        w.el.removeEventListener('mousedown', w.mouseDown)
-      }
-      containerTouchWireRef.current = null
-    }
+    clearWireRetryTimers()
+    clearContainerWire()
+    const inst = comboRef.current as unknown as ComboPopupInstance | null
+    inst?.hidePopup?.()
     userDestroyed?.()
-  }, [userDestroyed])
+  }, [clearContainerWire, clearWireRetryTimers, userDestroyed])
 
   return (
     <div

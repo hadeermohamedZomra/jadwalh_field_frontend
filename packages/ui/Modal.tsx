@@ -109,13 +109,51 @@ export function Modal({
 
   const dialogRef = useRef<DialogComponent>(null);
 
+  /**
+   * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
+   * `document.querySelector`. With nested modals (e.g. Add Service/Product
+   * opening Add Product Service), the global selectors used to pick the
+   * wrong dialog/overlay and leave stale state on body — which broke the
+   * catalog ComboBox click-to-open wiring after the inner modal closed.
+   */
+  const getDialogElement = (): HTMLElement | null => {
+    const inst = dialogRef.current as unknown as
+      | { element?: HTMLElement }
+      | null;
+    return inst?.element ?? null;
+  };
+
+  const getOwnOverlay = (): HTMLElement | null => {
+    const dialogEl = getDialogElement();
+    const container = dialogEl?.parentElement ?? null;
+    if (!container) return null;
+    return container.querySelector<HTMLElement>(":scope > .e-dlg-overlay");
+  };
+
+  const centerDialog = () => {
+    const dialogElement = getDialogElement();
+    if (!dialogElement) return;
+    dialogElement.style.setProperty("top", "50%", "important");
+    dialogElement.style.setProperty("left", "50%", "important");
+    dialogElement.style.setProperty(
+      "transform",
+      "translate(-50%, -50%)",
+      "important",
+    );
+    dialogElement.style.setProperty("margin", "0", "important");
+    dialogElement.style.setProperty("margin-top", "0", "important");
+    dialogElement.style.setProperty("margin-left", "0", "important");
+    dialogElement.style.setProperty("position", "fixed", "important");
+  };
+
   // Set aria-label on close icon for accessibility when closeButtonLabel is provided
   useEffect(() => {
     if (!isOpen || !closeButtonLabel || typeof document === "undefined") return;
     const setCloseLabel = () => {
-      const closeBtn = document.querySelector(
-        ".e-dialog.custom-modal-dialog .e-dlg-closeicon-btn",
-      ) as HTMLElement;
+      const dialogEl = getDialogElement();
+      const closeBtn = dialogEl?.querySelector(
+        ".e-dlg-closeicon-btn",
+      ) as HTMLElement | null;
       if (closeBtn) {
         closeBtn.setAttribute("aria-label", closeButtonLabel);
       }
@@ -126,80 +164,70 @@ export function Modal({
   }, [isOpen, closeButtonLabel]);
 
   const overlayClickHandlerRef = useRef<(() => void) | null>(null);
+  const boundOverlayRef = useRef<HTMLElement | null>(null);
 
-  // Force center positioning, button styles, and overlay click handler after dialog is opened
+  // Force center positioning and overlay click handler after dialog is opened
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(centerDialog, 0);
-      setTimeout(centerDialog, 50);
-      setTimeout(centerDialog, 100);
+    if (!isOpen) return;
 
-      const attachOverlayClick = () => {
-        const overlay = document.querySelector(".e-dlg-overlay") as HTMLElement;
-        if (
-          overlay &&
-          closeOnBackdropClick &&
-          !overlay.dataset.modalOverlayBound
-        ) {
-          overlay.dataset.modalOverlayBound = "true";
-          const handler = () => {
-            onClose();
-          };
-          overlayClickHandlerRef.current = handler;
-          overlay.addEventListener("click", handler);
-        }
+    setTimeout(centerDialog, 0);
+    setTimeout(centerDialog, 50);
+    setTimeout(centerDialog, 100);
+
+    const attachOverlayClick = () => {
+      const overlay = getOwnOverlay();
+      if (!overlay || !closeOnBackdropClick) return;
+      // Already bound for this exact element
+      if (boundOverlayRef.current === overlay) return;
+      // Cleanup any previously bound overlay before rebinding
+      if (boundOverlayRef.current && overlayClickHandlerRef.current) {
+        boundOverlayRef.current.removeEventListener(
+          "click",
+          overlayClickHandlerRef.current,
+        );
+      }
+      const handler = () => {
+        onClose();
       };
+      overlayClickHandlerRef.current = handler;
+      boundOverlayRef.current = overlay;
+      overlay.addEventListener("click", handler);
+    };
 
-      const t1 = setTimeout(attachOverlayClick, 50);
-      const t2 = setTimeout(attachOverlayClick, 200);
+    const t1 = setTimeout(attachOverlayClick, 50);
+    const t2 = setTimeout(attachOverlayClick, 200);
 
-      const observer = new MutationObserver(() => {
+    /**
+     * Observe the dialog's own container instead of the entire document.body.
+     * Body-wide observation re-fired on every Syncfusion popup mount (combo,
+     * datepicker, etc.) and made nested modals more likely to clobber each
+     * other's centering and overlay binding.
+     */
+    const dialogEl = getDialogElement();
+    const observerTarget = dialogEl?.parentElement ?? null;
+    let observer: MutationObserver | null = null;
+    if (observerTarget) {
+      observer = new MutationObserver(() => {
         centerDialog();
         attachOverlayClick();
       });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-
-      return () => {
-        clearTimeout(t1);
-        clearTimeout(t2);
-        observer.disconnect();
-        const overlay = document.querySelector(".e-dlg-overlay") as HTMLElement;
-        if (overlay && overlayClickHandlerRef.current) {
-          overlay.removeEventListener("click", overlayClickHandlerRef.current);
-          overlayClickHandlerRef.current = null;
-          delete overlay.dataset.modalOverlayBound;
-        }
-      };
+      observer.observe(observerTarget, { childList: true, subtree: false });
     }
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      observer?.disconnect();
+      if (boundOverlayRef.current && overlayClickHandlerRef.current) {
+        boundOverlayRef.current.removeEventListener(
+          "click",
+          overlayClickHandlerRef.current,
+        );
+      }
+      boundOverlayRef.current = null;
+      overlayClickHandlerRef.current = null;
+    };
   }, [isOpen, closeOnBackdropClick, onClose]);
-
-  const centerDialog = () => {
-    // Find the dialog element in the DOM - try multiple selectors
-    let dialogElement = document.querySelector(
-      ".e-dialog.custom-modal-dialog",
-    ) as HTMLElement;
-    if (!dialogElement) {
-      dialogElement = document.querySelector(".e-dialog") as HTMLElement;
-    }
-    if (dialogElement) {
-      // Use setProperty with important flag to override inline styles
-      dialogElement.style.setProperty("top", "50%", "important");
-      dialogElement.style.setProperty("left", "50%", "important");
-      dialogElement.style.setProperty(
-        "transform",
-        "translate(-50%, -50%)",
-        "important",
-      );
-      dialogElement.style.setProperty("margin", "0", "important");
-      dialogElement.style.setProperty("margin-top", "0", "important");
-      dialogElement.style.setProperty("margin-left", "0", "important");
-      dialogElement.style.setProperty("position", "fixed", "important");
-    }
-  };
 
   const handleCreated = () => {
     setTimeout(centerDialog, 10);
