@@ -1,4 +1,5 @@
 import { SUMMARY_CARD } from './summaryCardStyles'
+import './OverviewStatusCard.css'
 
 /** Vertical padding from SUMMARY_CARD (24px × 2). */
 const OVERVIEW_PADDING_Y = 48
@@ -84,7 +85,12 @@ export function OverviewStatusCard({
       </h3>
       <ul
         className="list-none m-0 p-0 shrink-0"
-        style={{ display: 'flex', flexDirection: 'column', gap: OVERVIEW_ROW_GAP }}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: OVERVIEW_ROW_GAP,
+          paddingBottom: 2,
+        }}
       >
         {items.map((item, index) => (
           <li key={item.label + String(item.count) + index}>
@@ -93,8 +99,8 @@ export function OverviewStatusCard({
               onClick={item.onClick}
               className={
                 item.onClick
-                  ? 'w-full flex items-center gap-2 text-left rounded-md transition-colors cursor-pointer hover:bg-gray-50'
-                  : 'w-full flex items-center gap-2 text-left rounded-md cursor-default'
+                  ? 'overview-status-card__row--interactive w-full flex items-center gap-2 text-left rounded-md transition-[color,text-decoration-color] duration-150 cursor-pointer'
+                  : 'w-full flex items-center gap-2 text-left rounded-md cursor-default '
               }
               style={{
                 padding: '1px 4px',
@@ -105,7 +111,10 @@ export function OverviewStatusCard({
                 fontWeight: 400,
                 fontSize: OVERVIEW_STATUS_FONT_SIZE_PX,
                 lineHeight: '20px',
-                color: OVERVIEW_STATUS_TEXT_COLOR,
+                // Interactive rows: default color from CSS so :hover color is not beaten by inline styles.
+                ...(item.onClick
+                  ? { ['--overview-row-hover' as string]: item.dotColor }
+                  : { color: OVERVIEW_STATUS_TEXT_COLOR }),
               }}
             >
               <span

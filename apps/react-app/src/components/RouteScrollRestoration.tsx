@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, type Location } from "react-router-dom";
 
 const SCROLL_CONTAINER_SELECTOR =
   ".route-bounded-scroll-root, [data-route-scroll-container]";
@@ -25,10 +25,30 @@ export function resetScrollPosition() {
 export function useRouteScrollReset() {
   const location = useLocation();
   const prevPathnameRef = useRef(location.pathname);
+  const prevLocationRef = useRef<Pick<Location, "pathname" | "search"> | null>(
+    null,
+  );
 
   useLayoutEffect(() => {
     if ("scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
+    }
+
+    const prevLoc = prevLocationRef.current;
+    prevLocationRef.current = {
+      pathname: location.pathname,
+      search: location.search,
+    };
+
+    // List filters use `setSearchParams(..., { replace: true })` on the same path.
+    // Do not jump scroll to top on query-only changes; filter UIs use `preserveScrollAroundAnchor`.
+    const isQueryOnlySamePath =
+      prevLoc != null &&
+      prevLoc.pathname === location.pathname &&
+      prevLoc.search !== location.search;
+
+    if (isQueryOnlySamePath) {
+      return;
     }
 
     // Blur only on real route changes. In-page filter updates (`?search=…`, etc.) change

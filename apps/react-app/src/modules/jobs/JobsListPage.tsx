@@ -383,21 +383,24 @@ export function JobsListPage() {
       {isPending ? (
         <ListSkeleton />
       ) : jobs.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-          <p className="text-base font-medium text-gray-700">
-            {(filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
-              ? intl.formatMessage({ id: "jobs.noSearchResults" })
-              : hasActiveFilters
-                ? intl.formatMessage({ id: "jobs.noItems" })
-                : intl.formatMessage({ id: "jobs.emptyState" })}
-          </p>
-          {!hasActiveFilters &&
-            (filters.search?.trim().length ?? 0) < MIN_SEARCH_LENGTH && (
-              <p className="mt-2 max-w-md text-sm text-gray-500">
-                {intl.formatMessage({ id: "jobs.emptyStateHint" })}
-              </p>
-            )}
-        </div>
+        <>
+          <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+            <p className="text-base font-medium text-gray-700">
+              {(filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
+                ? intl.formatMessage({ id: "jobs.noSearchResults" })
+                : hasActiveFilters
+                  ? intl.formatMessage({ id: "jobs.noItems" })
+                  : intl.formatMessage({ id: "jobs.emptyState" })}
+            </p>
+            {!hasActiveFilters &&
+              (filters.search?.trim().length ?? 0) < MIN_SEARCH_LENGTH && (
+                <p className="mt-2 max-w-md text-sm text-gray-500">
+                  {intl.formatMessage({ id: "jobs.emptyStateHint" })}
+                </p>
+              )}
+          </div>
+          <div className="h-4 shrink-0" aria-hidden />
+        </>
       ) : (
         <>
           <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

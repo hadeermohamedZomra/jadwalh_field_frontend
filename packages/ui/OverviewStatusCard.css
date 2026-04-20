@@ -1,0 +1,15 @@
+/* Default + hover colors live here so :hover is not overridden by inline `color`. */
+button.overview-status-card__row--interactive {
+  color: #6b7280;
+}
+
+button.overview-status-card__row--interactive:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--overview-row-hover);
+}
+
+button.overview-status-card__row--interactive:focus-visible {
+  outline: 2px solid var(--color-border-focus, #060606);
+  outline-offset: 1px;
+}

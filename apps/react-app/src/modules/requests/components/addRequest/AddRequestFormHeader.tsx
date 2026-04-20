@@ -46,10 +46,10 @@ export const AddRequestFormHeader = forwardRef<
   return (
     <div
       ref={ref}
-      className="sticky mb-4 top-0 z-30 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#3C3C434A] bg-[#EEEEEE] px-6 pt-0"
+      className="sticky mb-4 top-0 z-30 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#3C3C434A] bg-[#EEEEEE] md:px-6 pt-0"
     >
       <div
-        className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0`}
+        className={`flex flex-wrap items-center justify-between gap-2 ${containerWidth} min-w-0 py-4 md:py-0`}
       >
         <button
           type="button"
