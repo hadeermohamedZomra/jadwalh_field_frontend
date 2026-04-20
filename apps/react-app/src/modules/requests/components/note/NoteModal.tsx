@@ -66,11 +66,18 @@ export interface NoteModalProps {
 
 /** Convert a NoteImage to the UploadedFile shape expected by ImageUpload */
 function toUploadedFile(img: NoteImage): UploadedFile {
+  const size =
+    typeof img.size === "number" || typeof img.size === "string"
+      ? img.size
+      : img.file instanceof File
+        ? img.file.size
+        : 0;
   return {
     id: String(img.id),
     url: img.url,
     name: img.name,
-    size: img.size ?? 0,
+    size,
+    ...(img.file instanceof File ? { file: img.file } : {}),
   };
 }
 
@@ -104,6 +111,8 @@ export function NoteModal({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const initialServerIdsRef = useRef<Set<string>>(new Set());
+  /** Blob URLs present when the modal opened — parent (request/job form) still owns these; do not revoke on close. */
+  const parentHydratedBlobUrlsRef = useRef<Set<string>>(new Set());
   const initialRelatedLinksRef = useRef<NoteRelatedLinks>({});
   const imagesRef = useRef<UploadedFile[]>([]);
   const prevIsOpenRef = useRef(false);
@@ -125,10 +134,23 @@ export function NoteModal({
       );
       setImages(serverImages);
       imagesRef.current = serverImages;
-      initialServerIdsRef.current = new Set(serverImages.map((i) => i.id));
+      initialServerIdsRef.current = new Set(
+        serverImages.map((i) => String(i.id)),
+      );
+      parentHydratedBlobUrlsRef.current = new Set(
+        serverImages
+          .filter((i) => i.url.startsWith("blob:"))
+          .map((i) => i.url),
+      );
     } else if (!isOpen && wasOpen) {
       imagesRef.current.forEach((img) => {
-        if (img.file != null) URL.revokeObjectURL(img.url);
+        if (
+          img.file != null &&
+          img.url.startsWith("blob:") &&
+          !parentHydratedBlobUrlsRef.current.has(img.url)
+        ) {
+          URL.revokeObjectURL(img.url);
+        }
       });
       imagesRef.current = [];
       setImages([]);
@@ -138,7 +160,13 @@ export function NoteModal({
   useEffect(() => {
     return () => {
       imagesRef.current.forEach((img) => {
-        if (img.file != null) URL.revokeObjectURL(img.url);
+        if (
+          img.file != null &&
+          img.url.startsWith("blob:") &&
+          !parentHydratedBlobUrlsRef.current.has(img.url)
+        ) {
+          URL.revokeObjectURL(img.url);
+        }
       });
     };
   }, []);
@@ -166,27 +194,44 @@ export function NoteModal({
     const removed = images.filter(
       (img) => img.file != null && !next.some((n) => n.id === img.id),
     );
-    removed.forEach((img) => URL.revokeObjectURL(img.url));
+    removed.forEach((img) => {
+      if (
+        img.url.startsWith("blob:") &&
+        !parentHydratedBlobUrlsRef.current.has(img.url)
+      ) {
+        URL.revokeObjectURL(img.url);
+      }
+    });
     imagesRef.current = next;
     setImages(next);
   };
 
   const handleFormSubmit = handleSubmit((data) => {
+    const initialIds = initialServerIdsRef.current;
+
     const newImageItems = images
-      .filter((img) => img.file != null)
+      .filter(
+        (img) => img.file != null && !initialIds.has(String(img.id)),
+      )
       .map((img) => ({ file: img.file!, url: img.url }));
 
     const existingImages: NoteImage[] = images
-      .filter((img) => img.file == null)
+      .filter((img) => initialIds.has(String(img.id)))
       .map((img) => ({
         id: img.id,
         url: img.url,
         name: img.name,
-        size: img.size,
+        size:
+          typeof img.size === "number" || typeof img.size === "string"
+            ? img.size
+            : img.file instanceof File
+              ? img.file.size
+              : undefined,
+        ...(img.file instanceof File ? { file: img.file } : {}),
       }));
 
     const deleteImageIds = [...initialServerIdsRef.current].filter(
-      (id) => !images.some((img) => img.id === id),
+      (id) => !images.some((img) => String(img.id) === id),
     );
 
     if (newImageItems.length > 0) {
@@ -212,7 +257,10 @@ export function NoteModal({
       },
       editNote?.id,
       (percent) => {
-        const localImages = imagesRef.current.filter((img) => img.file != null);
+        const localImages = imagesRef.current.filter(
+          (img) =>
+            img.file != null && !initialServerIdsRef.current.has(String(img.id)),
+        );
         const totalSize = localImages.reduce(
           (sum, img) => sum + img.file!.size,
           0,

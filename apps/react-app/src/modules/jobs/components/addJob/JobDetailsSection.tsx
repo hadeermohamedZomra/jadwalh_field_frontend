@@ -282,7 +282,12 @@ export function JobDetailsSection({
               rules={{
                 validate: (value) => {
                   const v = typeof value === "string" ? value : "";
-                  if (v === "" || /^\d+$/.test(v)) return true;
+                  if (v === "") {
+                    return formatMessage({
+                      id: "jobs.form.validation.jobNumberRequired",
+                    });
+                  }
+                  if (/^\d+$/.test(v)) return true;
                   return formatMessage({ id: "jobs.form.validation.jobNumberDigitsOnly" });
                 },
               }}

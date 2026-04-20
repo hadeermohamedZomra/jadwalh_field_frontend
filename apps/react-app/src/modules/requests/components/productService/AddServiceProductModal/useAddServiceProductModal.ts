@@ -979,15 +979,36 @@ export function useAddServiceProductModal({
     }
   };
 
+  const closeCatalogComboPopupBeforeHandoff = useCallback(() => {
+    const activeElement =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    if (activeElement?.closest(".add-service-catalog-combo")) {
+      activeElement.blur();
+    }
+    const byWrapper = document.querySelector(
+      ".e-control.e-combobox.add-service-catalog-combo",
+    ) as (HTMLElement & { ej2_instances?: Array<{ hidePopup?: () => void }> }) | null;
+    const byInput = document
+      .querySelector("#add-service-name")
+      ?.closest(".e-control.e-combobox") as (HTMLElement & {
+      ej2_instances?: Array<{ hidePopup?: () => void }>;
+    }) | null;
+    const comboHost = byWrapper ?? byInput;
+    comboHost?.ej2_instances?.[0]?.hidePopup?.();
+  }, []);
+
   const handleCreateNewProductRequest = useCallback(() => {
     if (!onCreateNewProduct) return;
+    closeCatalogComboPopupBeforeHandoff();
     prepareSaveSnapshotFromDom();
     const prepared = buildPreparedSubmission(getValuesRef.current());
     if (!prepared) return;
     const draftName = prepared.typedName || prepared.title;
     if (!draftName.trim()) return;
     modalClosingRef.current = true;
-    onCreateNewProduct({
+    const draft = {
       name: draftName.trim(),
       title: draftName.trim(),
       ...(prepared.item_type != null ? { item_type: prepared.item_type } : {}),
@@ -999,9 +1020,25 @@ export function useAddServiceProductModal({
       ...(prepared.imageFile ? { imageFile: prepared.imageFile } : {}),
       ...(prepared.remove_image ? { remove_image: true } : {}),
       attachments: prepared.attachments,
-    });
+    };
+    /**
+     * Close the outer modal first and only open the nested create-product modal
+     * after the Syncfusion DialogComponent has fully torn down its overlay,
+     * scroll lock, and portaled popups. Opening both in the same render leaves
+     * leftover modal/overlay state on body that breaks the catalog ComboBox
+     * "click anywhere in the field to open" wiring on the next reopen.
+     */
     onClose();
-  }, [buildPreparedSubmission, onClose, onCreateNewProduct, prepareSaveSnapshotFromDom]);
+    window.setTimeout(() => {
+      onCreateNewProduct(draft);
+    }, 250);
+  }, [
+    buildPreparedSubmission,
+    closeCatalogComboPopupBeforeHandoff,
+    onClose,
+    onCreateNewProduct,
+    prepareSaveSnapshotFromDom,
+  ]);
 
   const handleSaveRef = useRef(handleSave);
   handleSaveRef.current = handleSave;

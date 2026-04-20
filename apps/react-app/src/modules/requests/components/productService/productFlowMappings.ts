@@ -1,6 +1,7 @@
 import type {
   AddServiceProductCreateDraft,
   AddServiceProductSavePayload,
+  ProductAttachment,
 } from "../types";
 import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
 import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
@@ -35,6 +36,11 @@ export function createdProductToLineItemPayload(
   created: ProductServiceItemMapped,
   draft: AddServiceProductCreateDraft,
 ): AddServiceProductSavePayload {
+  const apiImageAttachment = productAttachmentFromCreatedImage(created);
+  const attachments = apiImageAttachment
+    ? [apiImageAttachment]
+    : draft.attachments;
+
   return {
     productId: created.id,
     title: created.name?.trim() || draft.title.trim() || draft.name.trim(),
@@ -51,6 +57,32 @@ export function createdProductToLineItemPayload(
         : 0,
     ...(draft.imageFile ? { imageFile: draft.imageFile } : {}),
     ...(draft.remove_image ? { remove_image: true } : {}),
-    attachments: draft.attachments,
+    attachments,
   };
+}
+
+function productAttachmentFromCreatedImage(
+  created: ProductServiceItemMapped,
+): ProductAttachment | null {
+  const url = created.image_file?.url?.trim();
+  if (!url) return null;
+  const name = created.image_file?.name?.trim() || fileNameFromUrl(url);
+
+  return {
+    id: `catalog-${created.id}`,
+    url,
+    name,
+    ...(created.image_file?.size != null ? { size: created.image_file.size } : {}),
+  };
+}
+
+function fileNameFromUrl(url: string): string {
+  try {
+    const pathname = new URL(url).pathname;
+    const candidate = pathname.split("/").filter(Boolean).pop();
+    return candidate || "image";
+  } catch {
+    const candidate = url.split("/").filter(Boolean).pop();
+    return candidate || "image";
+  }
 }
