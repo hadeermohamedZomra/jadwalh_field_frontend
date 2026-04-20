@@ -352,9 +352,9 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
 
   /* Compact primary: same look as primary but reduced height and padding */
   .syncfusion-btn-wrapper.syncfusion-btn-compact .e-btn.e-primary {
-    height: 30px !important;
-    min-height: 30px !important;
-    padding: 0 10px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 14px !important;
     background: #000000 !important;
     border-color: #000000 !important;
   }

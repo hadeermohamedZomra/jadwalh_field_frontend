@@ -490,7 +490,7 @@ export function NoteModal({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="app-btn-focus-ring-primary h-9 px-4 text-sm font-medium text-primary-foreground border border-black bg-black rounded-lg hover:opacity-90 disabled:opacity-70 disabled:pointer-events-none"
+                className="app-btn-focus-ring-primary h-[38px] px-4 text-sm font-medium text-primary-foreground border border-black bg-black rounded-lg hover:opacity-90 disabled:opacity-70 disabled:pointer-events-none"
               >
                 {isSubmitting
                   ? intl.formatMessage({ id: "client.details.notes.saving" })
