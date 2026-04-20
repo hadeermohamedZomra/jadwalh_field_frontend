@@ -34,6 +34,8 @@ type ComboPopupInstance = {
   inputWrapper?: { container: HTMLElement }
 }
 
+const MODAL_POPUP_Z_INDEX = 2147483000
+
 const noRecordsCenteredStyle: CSSProperties = {
   display: 'flex',
   justifyContent: 'center',
@@ -138,8 +140,8 @@ export function SyncfusionComboBox({
       const popup = inst?.popupObj
       if (!inst || !container || !popup?.element) return
 
-      const zi = String(zIndexRef.current)
-      popup.element.style.setProperty('z-index', zi, 'important')
+      const popupZIndex = Math.max(zIndexRef.current, MODAL_POPUP_Z_INDEX)
+      popup.element.style.setProperty('z-index', String(popupZIndex), 'important')
       if (!popupLayerFixSkipRefresh) {
         inst.refreshPopup?.()
       }
