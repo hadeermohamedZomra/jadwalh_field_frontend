@@ -320,6 +320,44 @@ test.describe('Products & Services – Add modal validations', () => {
     await expect(page.getByText('Add Service / Product')).toBeVisible()
   })
 
+  test('item type popup stays anchored at 540px after layout shift', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize({ width: 540, height: 900 })
+    await page.goto(PRODUCTS_SERVICES_URL)
+    await page.getByRole('button', { name: /Add new/i }).click()
+    await expect(page.getByText('Add Service / Product')).toBeVisible()
+
+    const input = page.locator('#ps-item-type')
+    await input.waitFor({ state: 'visible', timeout: 5_000 })
+    await page.evaluate((id) => {
+      const el = document.getElementById(id)
+      const inst = (el as any)?.ej2_instances?.[0]
+      if (!inst || typeof inst.showPopup !== 'function') {
+        throw new Error(`No Syncfusion DDL instance on #${id}`)
+      }
+      inst.showPopup()
+    }, 'ps-item-type')
+
+    const popup = page.locator('.e-popup.e-ddl')
+    await popup.waitFor({ state: 'visible', timeout: 5_000 })
+
+    await page.setViewportSize({ width: 540, height: 760 })
+    await page.waitForTimeout(250)
+
+    const inputBox = await input.boundingBox()
+    const popupBox = await popup.boundingBox()
+
+    expect(inputBox).not.toBeNull()
+    expect(popupBox).not.toBeNull()
+
+    if (!inputBox || !popupBox) return
+
+    expect(Math.abs(popupBox.x - inputBox.x)).toBeLessThanOrEqual(12)
+    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(2)
+    expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(540 - 8)
+  })
+
   test('item type is required – shows message on Create', async ({ authenticatedPage: page }) => {
     await page.getByRole('button', { name: /Create/i }).click()
     await expect(page.getByText('Item type is required')).toBeVisible()

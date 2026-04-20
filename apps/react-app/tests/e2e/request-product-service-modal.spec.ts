@@ -116,6 +116,67 @@ function addRequestFormMocks(page: import('@playwright/test').Page) {
 }
 
 test.describe('Request product/service modal regression', () => {
+  test('catalog popup stays anchored on 540px width', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize({ width: 540, height: 900 })
+    addRequestFormMocks(page)
+    await page.goto('/jobs/new')
+
+    await page.getByRole('button', { name: /add new service/i }).click()
+
+    const nameInput = page.locator('#add-service-name')
+    await expect(nameInput).toBeVisible({ timeout: 10_000 })
+    await nameInput.click({ position: { x: 24, y: 18 } })
+
+    const comboPopup = page.locator('.e-popup.e-ddl.add-service-catalog-combo')
+    await expect(comboPopup).toBeVisible({ timeout: 10_000 })
+
+    const inputBox = await nameInput.boundingBox()
+    const popupBox = await comboPopup.boundingBox()
+
+    expect(inputBox).not.toBeNull()
+    expect(popupBox).not.toBeNull()
+
+    if (!inputBox || !popupBox) return
+
+    expect(Math.abs(popupBox.x - inputBox.x)).toBeLessThanOrEqual(12)
+    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(2)
+    expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(540 - 8)
+  })
+
+  test('catalog popup repositions after viewport layout shift at 540px', async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize({ width: 540, height: 900 })
+    addRequestFormMocks(page)
+    await page.goto('/jobs/new')
+
+    await page.getByRole('button', { name: /add new service/i }).click()
+
+    const nameInput = page.locator('#add-service-name')
+    await expect(nameInput).toBeVisible({ timeout: 10_000 })
+    await nameInput.click({ position: { x: 24, y: 18 } })
+
+    const comboPopup = page.locator('.e-popup.e-ddl.add-service-catalog-combo')
+    await expect(comboPopup).toBeVisible({ timeout: 10_000 })
+
+    await page.setViewportSize({ width: 540, height: 760 })
+    await page.waitForTimeout(250)
+
+    const inputBox = await nameInput.boundingBox()
+    const popupBox = await comboPopup.boundingBox()
+
+    expect(inputBox).not.toBeNull()
+    expect(popupBox).not.toBeNull()
+
+    if (!inputBox || !popupBox) return
+
+    expect(Math.abs(popupBox.x - inputBox.x)).toBeLessThanOrEqual(12)
+    expect(Math.abs(popupBox.y - (inputBox.y + inputBox.height))).toBeLessThanOrEqual(2)
+    expect(popupBox.x + popupBox.width).toBeLessThanOrEqual(540 - 8)
+  })
+
   test('name field body click still opens combo after nested create modal closes', async ({
     authenticatedPage: page,
   }) => {

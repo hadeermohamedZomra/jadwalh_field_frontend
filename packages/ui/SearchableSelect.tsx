@@ -49,7 +49,7 @@ export interface SearchableSelectProps {
   variant?: "default" | "combobox";
 }
 
-const PANEL_GAP_PX = 4;
+const PANEL_GAP_PX = 0;
 const PANEL_MARGIN_PX = 8;
 const PANEL_MAX_HEIGHT_PX = 280;
 const PANEL_Z_INDEX = 10_000_000;
@@ -173,8 +173,15 @@ export function SearchableSelect({
     setOpen(true);
   };
 
+  const getAnchorElement = useCallback((): HTMLElement | null => {
+    if (isCombobox) {
+      return comboboxInputRef.current?.parentElement ?? comboboxInputRef.current;
+    }
+    return buttonTriggerRef.current;
+  }, [isCombobox]);
+
   const updatePanelRect = useCallback(() => {
-    const el = containerRef.current;
+    const el = getAnchorElement();
     if (!el) return;
     const r = el.getBoundingClientRect();
     const vv = window.visualViewport;
@@ -219,7 +226,7 @@ export function SearchableSelect({
       width,
       maxHeight,
     });
-  }, []);
+  }, [getAnchorElement]);
 
   useLayoutEffect(() => {
     if (!open) {

@@ -5,7 +5,7 @@ import { useSelectNoRecordsMessage } from './SelectNoRecordsContext'
 import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 
 const VIEWPORT_MARGIN = 8
-const POPUP_GAP = 4
+const POPUP_GAP = 0
 const DEFAULT_MAX_POPUP_HEIGHT = 240
 const MODAL_POPUP_Z_INDEX = 2147483000
 
@@ -326,6 +326,30 @@ export function SyncfusionSelect({
         ro.observe(anchor)
       }
 
+      let rafId = 0
+      let stopTrackingTimer = 0
+      let lastRect = anchor.getBoundingClientRect()
+      const trackAnchorMovement = () => {
+        const nextRect = anchor.getBoundingClientRect()
+        const moved =
+          Math.abs(nextRect.left - lastRect.left) > 1 ||
+          Math.abs(nextRect.top - lastRect.top) > 1 ||
+          Math.abs(nextRect.width - lastRect.width) > 1 ||
+          Math.abs(nextRect.height - lastRect.height) > 1
+        if (moved) {
+          lastRect = nextRect
+          run()
+        }
+        rafId = window.requestAnimationFrame(trackAnchorMovement)
+      }
+      rafId = window.requestAnimationFrame(trackAnchorMovement)
+      stopTrackingTimer = window.setTimeout(() => {
+        if (rafId) {
+          window.cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+      }, 1500)
+
       cleanupPopupPositionRef.current = () => {
         window.removeEventListener('resize', onAnchorScroll)
         window.removeEventListener('scroll', onAnchorScroll)
@@ -335,6 +359,10 @@ export function SyncfusionSelect({
         vv?.removeEventListener('resize', onAnchorScroll)
         vv?.removeEventListener('scroll', onAnchorScroll)
         ro?.disconnect()
+        if (rafId) {
+          window.cancelAnimationFrame(rafId)
+        }
+        window.clearTimeout(stopTrackingTimer)
       }
     }
 

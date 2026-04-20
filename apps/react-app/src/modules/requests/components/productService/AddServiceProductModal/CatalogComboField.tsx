@@ -111,6 +111,8 @@ export function CatalogComboField({
             id="add-service-name"
             cssClass="add-service-catalog-combo"
             popupLayerFixSkipRefresh
+            repositionPopupOnOpen
+            expandPopupToContentWidth={false}
             onAfterPopupClose={onAfterCatalogComboPopupClose}
             label={formatMessage({
               id: "addRequest.addServiceProduct.name",

@@ -71,7 +71,7 @@ export function ServiceItemCard({
       <div className="min-w-0 flex-1 text-start">
         <div
           dir="auto"
-          className="text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]"
+          className="min-w-0 break-words text-[14px] leading-[20px] font-medium text-[var(--color-text-primary)]"
         >
           {titleLine ||
             formatMessage({ id: "addRequest.addServiceProduct.unnamedLine" })}
