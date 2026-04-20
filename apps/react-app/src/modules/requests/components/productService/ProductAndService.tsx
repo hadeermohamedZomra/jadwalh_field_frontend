@@ -75,7 +75,7 @@ export function ProductAndService() {
                     </p>
                     <button
                         type="button"
-                        className="inline-flex items-center gap-2 rounded-lg bg-black px-3 py-1.5 text-xs font-medium text-white"
+                        className="app-btn-focus-ring-primary inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
                         onClick={() => setIsOpen(true)}
                     >
                         <AddActionPlusIcon className="text-current" />

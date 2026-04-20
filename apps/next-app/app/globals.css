@@ -70,8 +70,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Dark primary: white + accent double ring (matches react-app / Syncfusion Cancel) */
 .syncfusion-btn-wrapper .e-btn.e-primary:focus-visible {
-  outline-color: #ffffff;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 0 4px var(--color-accent),
+    var(--shadow-sm);
 }
 
 /* Auth pages: submit buttons with rounded corners and padding */

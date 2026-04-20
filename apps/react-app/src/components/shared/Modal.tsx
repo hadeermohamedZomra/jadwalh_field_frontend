@@ -72,13 +72,16 @@ export function Modal({
           border-bottom: 1px solid #E5E7EB !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-header-content {
-          font-size: 16px !important;
+          font-size: var(--font-size-modal-title, 18px) !important;
           font-weight: 600 !important;
+          line-height: var(--line-height-modal-title, 28px) !important;
           color: var(--color-text-primary) !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close {
           color: #9CA3AF !important;
-          font-size: 18px !important;
+          font-size: 16px !important;
+          width: 16px !important;
+          height: 16px !important;
         }
         .e-dialog.custom-modal-dialog .e-icon-dlg-close:hover {
           color: var(--color-text-secondary) !important;
