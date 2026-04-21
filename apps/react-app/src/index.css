@@ -893,6 +893,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     border-radius: 20px !important;
   }
 
+
   .phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group {
     overflow: hidden !important;
     border-radius: 4px !important;
@@ -922,6 +923,29 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   .e-popup.e-ddl .e-dropdownbase .e-list-item,
   .e-popup.e-ddl .e-dropdownbase.e-nodata {
     font-family: var(--font-sans) !important;
+  }
+
+  /* Vertically center option text inside each list-item row (Syncfusion theme can leave the label
+     baseline-aligned to the top so taller rows show extra space below the text). */
+  .e-popup.e-ddl .e-dropdownbase .e-list-item {
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .e-popup.e-ddl .e-dropdownbase .e-list-item .e-list-text {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    height: 100% !important;
+    line-height: 1.4 !important;
+    padding-top: 3px !important;
+  }
+
+  .e-popup.e-ddl .e-dropdownbase .e-list-item.e-active,
+  .e-popup.e-ddl .e-dropdownbase .e-list-item.e-hover {
+    font-weight: 400 !important;
   }
 
   /*
