@@ -45,6 +45,71 @@ import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
 import {  scopedModuleParams, type ModuleType } from "@/services/moduleType";
 
+type LineItemDeleteImageContext = {
+  editingLineId: number | null;
+  modalInitial: AddServiceProductInitialData | null;
+};
+
+function hadLineProductImageInModalInitial(
+  initial: AddServiceProductInitialData | null | undefined,
+): boolean {
+  return (initial?.attachments ?? []).some((a) => {
+    const u = typeof a?.url === "string" ? a.url.trim() : "";
+    return u.length > 0;
+  });
+}
+
+function savePayloadStillHasProductLineImage(
+  data: AddServiceProductSavePayload,
+): boolean {
+  if (data.imageFile?.file instanceof File) return true;
+  const imgUrl =
+    typeof data.imageFile?.url === "string"
+      ? data.imageFile.url.trim()
+      : "";
+  if (imgUrl.length > 0) return true;
+  return (data.attachments ?? []).some((a) => {
+    if (a.file instanceof File) return true;
+    const u = typeof a?.url === "string" ? a.url.trim() : "";
+    return u.length > 0;
+  });
+}
+
+function isTruthyRemoveImageFlag(v: unknown): boolean {
+  if (v === true || v === 1) return true;
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    return s === "1" || s === "true" || s === "yes";
+  }
+  return false;
+}
+
+/**
+ * `delete_image` / `remove_image`: 1 when removing the line image, or replacing it
+ * (edit had a server image and save includes a new `File` upload).
+ */
+function resolveDeleteImageFlag(
+  data: AddServiceProductSavePayload,
+  ctx: LineItemDeleteImageContext,
+): 0 | 1 {
+  const removeProductImage = (
+    data as AddServiceProductSavePayload & { removeProductImage?: boolean }
+  ).removeProductImage;
+  const explicit =
+    isTruthyRemoveImageFlag(data.remove_image) ||
+    isTruthyRemoveImageFlag(removeProductImage);
+  const editing = (ctx.editingLineId ?? 0) > 0;
+  const inferred =
+    editing &&
+    hadLineProductImageInModalInitial(ctx.modalInitial) &&
+    !savePayloadStillHasProductLineImage(data);
+  const replacingLineImage =
+    editing &&
+    hadLineProductImageInModalInitial(ctx.modalInitial) &&
+    data.imageFile?.file instanceof File;
+  return explicit || inferred || replacingLineImage ? 1 : 0;
+}
+
 function formatMoneyAmount(intl: IntlShape, value: number) {
   return intl.formatNumber(value, {
     minimumFractionDigits: 0,
@@ -310,6 +375,9 @@ export function JobProductAndServiceTab({
     useState<Record<string, string[]> | null>(null);
   const createCatalogProductPayloadRef =
     useRef<ProductServiceSettingsPayload | null>(null);
+  /** Snapshot when opening edit — stable for `delete_image` even if `productModalInitial` is cleared before save resolves. */
+  const lineModalSnapshotForDeleteImageRef =
+    useRef<AddServiceProductInitialData | null>(null);
 
   const {
     data: pagesData,
@@ -323,7 +391,10 @@ export function JobProductAndServiceTab({
 
   const lines = pagesData?.pages.flatMap((p) => p.items) ?? [];
 
-  const buildJobViewLineItemPayload = (data: AddServiceProductSavePayload) => {
+  const buildJobViewLineItemPayload = (
+    data: AddServiceProductSavePayload,
+    deleteImageCtx: LineItemDeleteImageContext,
+  ) => {
     const qty = Number(data.qty) || 0;
     const unitPrice = Number(data.unitPrice) || 0;
     const unitCost = Number(data.unitCost) || 0;
@@ -346,7 +417,7 @@ export function JobProductAndServiceTab({
       total: qty * unitPrice,
       module: moduleType,
       module_id: jobId,
-      delete_image: data.remove_image ? 1 : 0,
+      delete_image: resolveDeleteImageFlag(data, deleteImageCtx),
       image: data.imageFile,
       // Job-view popup requirement: always send real JSON null when not using a catalog product.
       product_id: isPrivate ? null : hasCatalogProduct ? normalizedProductId : null,
@@ -360,8 +431,11 @@ export function JobProductAndServiceTab({
     };
   };
 
-  const buildPayloadAsFormData = (data: AddServiceProductSavePayload) => {
-    const payload = buildJobViewLineItemPayload(data);
+  const buildPayloadAsFormData = (
+    data: AddServiceProductSavePayload,
+    deleteImageCtx: LineItemDeleteImageContext,
+  ) => {
+    const payload = buildJobViewLineItemPayload(data, deleteImageCtx);
     const formData = new FormData();
     formData.append("title", payload.title);
     formData.append("description", payload.description);
@@ -372,7 +446,10 @@ export function JobProductAndServiceTab({
     formData.append("total", String(payload.total));
     formData.append("module", payload.module);
     formData.append("module_id", payload.module_id);
-    formData.append("delete_image", String(payload.delete_image));
+    formData.append(
+      "delete_image",
+      payload.delete_image === 1 ? "1" : "0",
+    );
     if(payload.product_id) {
       formData.append("product_id", String(payload.product_id));
     }
@@ -393,6 +470,7 @@ export function JobProductAndServiceTab({
       setProductModalBackendError(null);
       setIsAddProductServiceModalOpen(false);
       setProductModalInitial(null);
+      lineModalSnapshotForDeleteImageRef.current = null;
       setEditingLineItemId(null);
     },
     (err) => setProductModalBackendError(err),
@@ -402,6 +480,7 @@ export function JobProductAndServiceTab({
       setProductModalBackendError(null);
       setIsAddProductServiceModalOpen(false);
       setProductModalInitial(null);
+      lineModalSnapshotForDeleteImageRef.current = null;
       setEditingLineItemId(null);
     },
     (err) => setProductModalBackendError(err),
@@ -474,10 +553,15 @@ export function JobProductAndServiceTab({
         });
         setProductModalBackendError(null);
         setEditingLineItemId(line.id);
-        setProductModalInitial({
+        const initial: AddServiceProductInitialData = {
           ...productServiceShowToModalInitial(row),
           lineId: String(line.id),
-        });
+        };
+        setProductModalInitial(initial);
+        lineModalSnapshotForDeleteImageRef.current = {
+          ...initial,
+          attachments: (initial.attachments ?? []).map((a) => ({ ...a })),
+        };
         setIsAddProductServiceModalOpen(true);
       } catch {
         toast.error(
@@ -489,14 +573,21 @@ export function JobProductAndServiceTab({
   );
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
-    const formData = buildPayloadAsFormData(data);
+    const formData = buildPayloadAsFormData(data, {
+      editingLineId: null,
+      modalInitial: null,
+    });
     createProductServiceMutation.mutate(formData as unknown as productServiceFormData);
   };
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
     const lineId = editingLineItemId ?? 0;
     if (lineId <= 0) return;
-    const formData = buildPayloadAsFormData(data);
+    const formData = buildPayloadAsFormData(data, {
+      editingLineId: lineId,
+      modalInitial:
+        lineModalSnapshotForDeleteImageRef.current ?? productModalInitial,
+    });
     updateProductServiceMutation.mutate({
       productId: lineId,
       payload: formData as unknown as productServiceFormData,
@@ -529,6 +620,7 @@ export function JobProductAndServiceTab({
           onClick={() => {
             setProductModalBackendError(null);
             setProductModalInitial(null);
+            lineModalSnapshotForDeleteImageRef.current = null;
             setEditingLineItemId(null);
             setIsAddProductServiceModalOpen(true);
           }}
@@ -578,12 +670,13 @@ export function JobProductAndServiceTab({
         onClose={() => {
           setIsAddProductServiceModalOpen(false);
           setProductModalInitial(null);
+          lineModalSnapshotForDeleteImageRef.current = null;
           setEditingLineItemId(null);
           setProductModalBackendError(null);
         }}
         onCreateNewProduct={handleStartCreateCatalogProduct}
         onSave={(data: AddServiceProductSavePayload) =>
-          productModalInitial ? handleUpdate(data) : handleAddNew(data)
+          (editingLineItemId ?? 0) > 0 ? handleUpdate(data) : handleAddNew(data)
         }
       />
       <AddProductServiceModal

@@ -30,7 +30,6 @@ import {
   DEFAULT_VALUES,
 } from "./constants";
 import {
-  hasCompleteRequestLineProductImage,
   hasPresentSharedPricingValues,
   initialDataHydrationKey,
   markupFromCostAndUnitPrice,
@@ -547,8 +546,14 @@ export function useAddServiceProductModal({
       qtyUserTouchedRef.current = false;
       const price = initialData.unitPrice;
       const atts = initialData.attachments ?? [];
-      const displayableAtts = atts.filter(hasCompleteRequestLineProductImage);
-      hadInitialImage.current = displayableAtts.length > 0;
+      /** Same notion as save-time “has a line image”: file row or non-empty URL (keeps `hadInitialImage` in sync with `productFiles`). */
+      const lineImageAttachments = atts.filter(
+        (a) =>
+          a != null &&
+          (a.file instanceof File ||
+            (typeof a.url === "string" && a.url.trim().length > 0)),
+      );
+      hadInitialImage.current = lineImageAttachments.length > 0;
       const hasExplicitCost =
         initialData.unitCost != null && Number.isFinite(initialData.unitCost);
       const hasExplicitMarkup =
@@ -603,7 +608,7 @@ export function useAddServiceProductModal({
       lineHydratedCatalogIdRef.current = pid || null;
       lastAppliedCatalogItemIdRef.current = pid || null;
       setProductFiles(
-        displayableAtts.map((a, i) => ({
+        lineImageAttachments.map((a, i) => ({
           id: a.id?.trim() ? String(a.id) : `existing-${i}`,
           url: a.url,
           name: a.name,
@@ -858,6 +863,10 @@ export function useAddServiceProductModal({
     if (isEditLine) {
       if (hasNewFile && firstFile.file) {
         imageFile = { file: firstFile.file, url: firstFile.url };
+        /** Replace: server must drop the previous line image while accepting the new upload. */
+        if (hadInitialImage.current) {
+          remove_image = true;
+        }
       } else if (hadInitialImage.current && !hasDisplayableImage) {
         remove_image = true;
       }
