@@ -63,11 +63,16 @@ export function OnSiteAssessmentSection({
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.onSiteAssessment" })}
         </h2>
-        <SyncfusionSwitch
-          checked={getValues("has_assessment")}
-          change={() =>
-            setValue("has_assessment", !getValues("has_assessment"))
-          }
+        <Controller
+          name="has_assessment"
+          control={control}
+          render={({ field }) => (
+            <SyncfusionSwitch
+              id="add-request-has-assessment-switch"
+              checked={!!field.value}
+              change={() => field.onChange(!field.value)}
+            />
+          )}
         />
       </div>
       {watch("has_assessment") ? (

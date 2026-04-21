@@ -252,6 +252,16 @@ function mapRequestProductLineImageAttachments(
   return [];
 }
 
+function toBoolean(value: unknown): boolean {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    return normalized === "1" || normalized === "true";
+  }
+  return false;
+}
+
 /** Laravel/API keys that differ from flat form field names (nested assessments, indices, aliases). */
 function resolveAddRequestApiFieldPath(
   apiKey: string,
@@ -593,7 +603,7 @@ export function AddRequestForm() {
         : formatRegisteredDate(locale === "ar" ? "ar" : "en"),
     );
     setValue("overview_details", d.overview_details ?? "");
-    setValue("has_assessment", d?.has_assessment);
+    setValue("has_assessment", toBoolean(d?.has_assessment));
     setValue("instructions", d.assessments?.instructions ?? "");
     setValue(
       "start_date",
@@ -1205,6 +1215,7 @@ export function AddRequestForm() {
           schedule_end_time: "end_time",
           schedule_later: "schedule_later",
           schedule_anytime: "schedule_anytime",
+          has_assessment: "has_assessment",
           is_schedule_later: "schedule_later",
           is_any_time: "schedule_anytime",
           assigned_team_member_ids: "assigned_team_member_ids",

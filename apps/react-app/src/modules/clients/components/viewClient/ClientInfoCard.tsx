@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
 import { HiPlus } from "react-icons/hi2";
 import { TagBadge, Modal } from "@jadwalh-field/ui";
@@ -51,6 +51,9 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
 
   const attachTagMutation = useAttachClientTag();
   const removeTagMutation = useRemoveClientTag();
+  const clearAttachTagError = useCallback(() => {
+    attachTagMutation.reset();
+  }, [attachTagMutation]);
   const abbr = initials(client.name);
   const bg = avatarColor(client.name);
 
@@ -167,6 +170,8 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
         onClose={() => setShowAddTagModal(false)}
         onSave={handleAddTagSave}
         isSubmitting={attachTagMutation.isPending}
+        submitError={attachTagMutation.error}
+        onClearSubmitError={clearAttachTagError}
       />
     </div>
   );

@@ -321,10 +321,10 @@ export function AddProductServiceModal({
     return Math.round(num * 100) / 100;
   };
 
-  /** Markup % live input: clamp percentage to [0, 9999] per spec (blur still normalizes decimals). */
+  /** Markup % live input: clamp percentage to [-100, 999] per spec (blur still normalizes decimals). */
   const clampSpecRange = (raw: number): number => {
     if (Number.isNaN(raw)) return 0;
-    return Math.max(0, Math.min(9999, raw));
+    return Math.max(-100, Math.min(999, raw));
   };
 
   const markPricingFieldEdited = (
@@ -593,8 +593,8 @@ export function AddProductServiceModal({
       const normalizedMarkupPct = formatNumericOnBlur(
         Number.isNaN(parsedMarkupPct) ? 0 : parsedMarkupPct,
         {
-          min: 0,
-          max: 9999,
+          min: -100,
+          max: 999,
           decimals: 2,
         },
       );
@@ -1025,15 +1025,15 @@ export function AddProductServiceModal({
                           }}
                           htmlAttributes={
                             {
-                              min: "0",
-                              max: "9999",
+                              min: "-100",
+                              max: "999",
                               step: "0.01",
                               onBlur: () => {
                                 const normalizedPct = formatNumericOnBlur(
                                   markupPercentValue,
                                   {
-                                  min: 0,
-                                  max: 9999,
+                                  min: -100,
+                                  max: 999,
                                   decimals: 2,
                                   },
                                 );
