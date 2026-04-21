@@ -210,7 +210,8 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
         {active === "schedule" && (
-          <JobVisitsTab jobId={jobId} />
+          // <JobVisitsTab jobId={jobId} />
+          <>schedule</>
         )}
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />
