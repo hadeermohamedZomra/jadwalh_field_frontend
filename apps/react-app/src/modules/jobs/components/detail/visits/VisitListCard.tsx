@@ -1,23 +1,20 @@
 import type { IntlShape } from "react-intl";
 import {
-  HiOutlineCalendarDays,
   HiOutlineCheckCircle,
   HiOutlineEllipsisHorizontal,
   HiOutlinePencilSquare,
   HiOutlineTrash,
   HiOutlineUser,
 } from "react-icons/hi2";
+import { LiaUserSlashSolid } from "react-icons/lia";
+
 import {
   DropdownMenu,
   StatusBadge,
   type StatusBadgeStatus,
 } from "@jadwalh-field/ui";
 import type { VisitRecord } from "./types";
-import {
-  deriveVisitStatus,
-  formatCompletedOnLine,
-  formatVisitSchedulePrimaryLine,
-} from "./visitListUtils";
+import { deriveVisitStatus } from "./visitListUtils";
 
 export interface VisitListCardProps {
   visit: VisitRecord;
@@ -36,8 +33,6 @@ export function VisitListCard({
   visit,
   intl,
   locale,
-  dateFormat,
-  timeFormat,
   onOpen,
   onEdit,
   onDelete,
@@ -47,26 +42,13 @@ export function VisitListCard({
   const status = deriveVisitStatus(visit);
   const isCompleted = status === "completed";
 
-  const unscheduledLabel = intl.formatMessage({
-    id: "jobs.visits.unscheduled",
-  });
-  const scheduleLaterLabel = intl.formatMessage({
-    id: "jobs.visits.scheduleLaterLabel",
-  });
-  const primaryLine = formatVisitSchedulePrimaryLine(visit, {
-    locale,
-    dateFormat,
-    timeFormat,
-    unscheduledLabel,
-    scheduleLaterLabel,
-  });
-
   const statusLabel = intl.formatMessage({
     id: `jobs.visits.status.${status}`,
   });
-  const completedOnText = isCompleted
-    ? formatCompletedOnLine(visit, { locale, dateFormat, timeFormat })
-    : "";
+
+  // const completedOnText = isCompleted
+  //   ? formatCompletedOnLine(visit, { locale, dateFormat, timeFormat })
+  //   : "";
 
   const first = visit.assigned_team_member_ids[0];
   const extra = Math.max(0, visit.assigned_team_member_ids.length - 1);
@@ -89,7 +71,11 @@ export function VisitListCard({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-[20px] text-[#111827]">
-                {primaryLine}
+                {visit.start_date
+                  ? visit.start_date
+                  : intl.formatMessage({
+                      id: "jobs.visits.unscheduled",
+                    })}
               </p>
             </div>
 
@@ -101,7 +87,7 @@ export function VisitListCard({
               lineHeight="14px"
             />
           </div>
-
+          {/* 
           {isCompleted && completedOnText ? (
             <p className="flex items-start gap-1.5 text-sm text-[#6B7280]">
               <HiOutlineCalendarDays
@@ -115,7 +101,7 @@ export function VisitListCard({
                 )}
               </span>
             </p>
-          ) : null}
+          ) : null} */}
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6B7280]">
             {first ? (
@@ -136,8 +122,8 @@ export function VisitListCard({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-[#9CA3AF]">
-                <HiOutlineUser
-                  className="h-4 w-4 shrink-0 text-[#0D2B46]"
+                <LiaUserSlashSolid
+                  className="h-4 w-4 shrink-0 text-[red]"
                   aria-hidden
                 />
                 <span className="truncate text-xs font-medium text-[#6B7280]">

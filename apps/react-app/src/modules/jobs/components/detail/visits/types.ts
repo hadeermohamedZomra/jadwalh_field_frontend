@@ -29,6 +29,7 @@ export interface VisitRecord {
   end_time: string;
   email_team_when_assigned: boolean;
   team_reminder: string;
+  status: number;
   // repeated: boolean;
   // repeatEvery: string;
   // repeatMode: string;
@@ -57,6 +58,9 @@ export function createEmptyVisit(): VisitRecord {
     schedule_anytime: true,
     start_time: "",
     end_time: "",
+    email_team_when_assigned: false,
+    team_reminder: "",
+    status: 0,
     // repeated: false,
     // repeat_every: "week",
     // repeat_mode: "after",

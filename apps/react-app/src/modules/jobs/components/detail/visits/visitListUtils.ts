@@ -85,11 +85,7 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
     parseAssessmentDate(raw.startTime ?? raw.start_time) ||
     (scheduledAt ? scheduledAt.slice(11, 16) : "");
   const endTime = parseAssessmentDate(raw.endTime ?? raw.end_time);
-  const isCompleted =
-    truthyFlag(raw.isCompleted) ||
-    truthyFlag(raw.completed) ||
-    raw.completed_at != null ||
-    String(raw.status ?? "").toLowerCase() === "completed";
+
 
   return {
     ...createEmptyVisit(),
@@ -104,18 +100,18 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
         raw.users ??
         raw.user_ids,
     ),
-    scheduleLater:
+    schedule_later:
       truthyFlag(raw.scheduleLater) ||
       truthyFlag(raw.is_schedule_later) ||
       truthyFlag(raw.schedule_later),
-    startDate,
-    endDate,
-    anytime:
+    start_date: startDate,
+    end_date: endDate,
+    schedule_anytime:
       truthyFlag(raw.anytime) ||
       truthyFlag(raw.is_any_time) ||
       truthyFlag(raw.isAnyTime),
-    startTime,
-    endTime,
+    start_time: startTime,
+    end_time: endTime,
     // repeated:
     //   truthyFlag(raw.repeated) ||
     //   truthyFlag(raw.isRepeated) ||
@@ -127,25 +123,18 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
     //     : "after",
     // "ends-after": String(raw.endsAfter ?? raw.ends_after ?? "").trim(),
     // "ends-at": String(raw.endsAt ?? raw.ends_at ?? "").trim(),
-    isCompleted,
-    completedAt:
-      typeof raw.completedAt === "string"
-        ? raw.completedAt
-        : typeof raw.completed_at === "string"
-          ? raw.completed_at
-          : null,
   };
 }
 
 /** Status for display + sorting (not completed: by date range vs today). */
 export function deriveVisitStatus(visit: VisitRecord): VisitStatusKey {
-  if (visit.isCompleted) return "completed";
-  if (!visit.startDate?.trim() && !visit.endDate?.trim()) return "unscheduled";
+  if (visit.status === 1) return "completed";
+  if (!visit.start_date?.trim() && !visit.end_date?.trim()) return "unscheduled";
 
   const todayStart = dayjs().startOf("day");
   const todayEnd = dayjs().endOf("day");
-  const start = (parseDate(visit.startDate || visit.endDate) ?? todayStart).startOf("day");
-  const end = (parseDate(visit.endDate || visit.startDate) ?? todayEnd).endOf("day");
+  const start = (parseDate(visit.start_date || visit.end_date) ?? todayStart).startOf("day");
+  const end = (parseDate(visit.end_date || visit.start_date) ?? todayEnd).endOf("day");
 
   if (end.isBefore(todayStart, "day")) return "overdue";
   if (start.isAfter(todayEnd, "day")) return "upcoming";
@@ -163,8 +152,8 @@ export function sortVisits(a: VisitRecord, b: VisitRecord): number {
   if (unscheduledA && !unscheduledB) return 1;
   if (unscheduledB && !unscheduledA) return -1;
 
-  const dateA = parseDate(a.startDate || a.endDate) ?? dayjs(0);
-  const dateB = parseDate(b.startDate || b.endDate) ?? dayjs(0);
+  const dateA = parseDate(a.start_date || a.end_date) ?? dayjs(0);
+  const dateB = parseDate(b.start_date || b.end_date) ?? dayjs(0);
   if (dateA.valueOf() !== dateB.valueOf()) {
     return dateA.valueOf() - dateB.valueOf();
   }
@@ -193,13 +182,13 @@ export function formatVisitSchedulePrimaryLine(
     scheduleLaterLabel: string;
   },
 ): string {
-  if (!visit.startDate?.trim() && !visit.endDate?.trim()) {
+  if (!visit.start_date?.trim() && !visit.end_date?.trim()) {
     return opts.unscheduledLabel;
   }
-  if (visit.scheduleLater) {
+  if (visit.schedule_later) {
     return opts.scheduleLaterLabel;
   }
-  const d = parseDate(visit.startDate || visit.endDate);
+  const d = parseDate(visit.start_date || visit.end_date);
   if (!d) return opts.unscheduledLabel;
 
   const dateStr = formatDateWithRegionalPattern(
@@ -207,31 +196,13 @@ export function formatVisitSchedulePrimaryLine(
     opts.dateFormat,
     opts.locale,
   );
-  if (visit.anytime) {
+  if (visit.schedule_anytime) {
     return `${dateStr}`;
   }
-  const st = formatTimeFromProfile(visit.startTime, opts.timeFormat);
-  const et = formatTimeFromProfile(visit.endTime, opts.timeFormat);
+  const st = formatTimeFromProfile(visit.start_time, opts.timeFormat);
+  const et = formatTimeFromProfile(visit.end_time, opts.timeFormat);
   if (st && et) return `${dateStr}, ${st} – ${et}`;
   if (st) return `${dateStr}, ${st}`;
   return dateStr;
-}
-
-export function formatCompletedOnLine(
-  visit: VisitRecord,
-  opts: { locale: "en" | "ar"; dateFormat?: string; timeFormat?: string },
-): string {
-  const raw = visit.completedAt?.trim();
-  if (!raw) return "";
-  const parsed = dayjs(raw);
-  if (!parsed.isValid()) return raw;
-  const dateStr = formatDateWithRegionalPattern(
-    parsed.toDate(),
-    opts.dateFormat,
-    opts.locale,
-  );
-  const t = parsed.format("HH:mm");
-  const timeStr = formatTimeFromProfile(t, opts.timeFormat);
-  return `${dateStr}, ${timeStr}`;
 }
 

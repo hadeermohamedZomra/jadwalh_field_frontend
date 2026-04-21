@@ -1136,22 +1136,41 @@ export function getVisitsJob(
 }
 
 export function createVisit(jobId: string, data: unknown) {
-  return instance.post(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits`, data);
+  return instance.post(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits`,
+    data,
+  );
 }
 
 export function getVisit(jobId: string, visitId: string) {
-  return instance.get(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`);
+  return instance.get(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`,
+  );
 }
 
 export function updateVisit(jobId: string, visitId: string, data: unknown) {
-  return instance.put(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`, data);
+  return instance.put(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`,
+    data,
+  );
 }
 
 export function deleteVisit(jobId: string, visitId: string) {
-  return instance.delete(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`);
+  return instance.delete(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`,
+  );
 }
 
-
+export function updateVisitStatus(
+  jobId: string,
+  visitId: string,
+  status: number,
+) {
+  return instance.put(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}/status`,
+    { status },
+  );
+}
 
 export function useGetVisitsJob(
   jobId: string,
@@ -1191,12 +1210,24 @@ export function useCreateVisit(jobId: string) {
   return useMutation({
     mutationFn: (data: unknown) => createVisit(jobId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", jobId] });
-
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
     },
   });
 }
 
+export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ visitId, status }: { visitId: string; status: number }) =>
+      updateVisitStatus(id, visitId, status),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", id] });
+      onSuccess?.();
+    },
+  });
+}
 
 export function useGetVisit(id: string, visitId: string) {
   return useQuery({
@@ -1209,15 +1240,12 @@ export function useGetVisit(id: string, visitId: string) {
 export function useUpdateVisit(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      visitId,
-      data,
-    }: {
-      visitId: string;
-      data: unknown;
-    }) => updateVisit(jobId, visitId, data),
+    mutationFn: ({ visitId, data }: { visitId: string; data: unknown }) =>
+      updateVisit(jobId, visitId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", jobId] });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
     },
   });
 }
@@ -1227,7 +1255,9 @@ export function useDeleteVisit(jobId: string) {
   return useMutation({
     mutationFn: (visitId: string) => deleteVisit(jobId, visitId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", jobId] });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
     },
   });
 }

@@ -1,14 +1,21 @@
 import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
-import { DeleteConfirmationModal, ListPagePrimaryActionButton } from "@jadwalh-field/ui";
+import {
+  DeleteConfirmationModal,
+  ListPagePrimaryActionButton,
+} from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { getProfileData } from "@/store/profile.slice";
 import { VisitModal } from "./addVisit";
 import { VisitListCard } from "./VisitListCard";
 import { createEmptyVisit, type VisitRecord } from "./types";
-import { useDeleteVisit, useCreateVisit, useUpdateVisit } from "@/services/jobs-service";
-
+import {
+  useDeleteVisit,
+  useCreateVisit,
+  useUpdateVisit,
+  useUpdateVisitStatus,
+} from "@/services/jobs-service";
 
 function Skeleton() {
   return (
@@ -38,20 +45,23 @@ export function ViewVisitsList({
   onVisitsChange,
   teamMemberOptions = [],
 }: ViewVisitsListProps) {
-  const visits : any = [
+  const visits: any = [
     {
       id: "1",
       title: "Visit 1",
       instructions: "Instructions 1",
-      assigned_team_member_ids: [{
-        id: "1",
-        name: "John Doe",
-        email: "john.doe@example.com",
-      },{
-        id: "2",
-        name: "Jane Doe",
-        email: "jane.doe@example.com",
-      }],
+      assigned_team_member_ids: [
+        {
+          id: "1",
+          name: "John Doe",
+          email: "john.doe@example.com",
+        },
+        {
+          id: "2",
+          name: "Jane Doe",
+          email: "jane.doe@example.com",
+        },
+      ],
       scheduleLater: false,
       startDate: "2026-01-01",
       endDate: "2026-01-01",
@@ -76,7 +86,7 @@ export function ViewVisitsList({
       endDate: "2026-01-01",
       anytime: false,
     },
-  ]
+  ];
   const intl = useIntl();
   const [activeVisit, setActiveVisit] = useState<VisitRecord | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -88,6 +98,7 @@ export function ViewVisitsList({
   const createVisit = useCreateVisit(jobId);
   const updateVisit = useUpdateVisit(jobId);
   const deleteVisit = useDeleteVisit(jobId);
+  const updateVisitStatus = useUpdateVisitStatus(jobId);
 
   const handleCreateVisit = useCallback(
     (visit: VisitRecord) => {
@@ -103,6 +114,20 @@ export function ViewVisitsList({
     [updateVisit],
   );
 
+  const handleUpdateVisitStatus = useCallback(
+    (visitId: string, status: number) => {
+      updateVisitStatus.mutate({ visitId, status }, {
+        onSuccess: () => {
+          if(status === 1)   {
+            toast.success(intl.formatMessage({ id: "jobs.visits.toastCompleted" }));
+          } else if(status === 0) {
+            toast.success(intl.formatMessage({ id: "jobs.visits.toastIncomplete" }));
+          } 
+        },
+      });
+    },
+    [updateVisitStatus, intl],
+  );
 
   const openEditModal = useCallback((visit: VisitRecord) => {
     setActiveVisit(visit);
@@ -118,7 +143,6 @@ export function ViewVisitsList({
 
   const saveVisit = useCallback(
     (nextVisit: VisitRecord) => {
-      debugger;
       if (activeVisit?.id) {
         handleUpdateVisit(nextVisit);
       } else {
@@ -143,15 +167,7 @@ export function ViewVisitsList({
 
   const updateCompletion = useCallback(
     (visitId: string, completed: boolean) => {
-      onVisitsChange?.([...(visits as VisitRecord[]).map((visit) => {
-        if (visit.id !== visitId) return visit;
-        return { ...visit, isCompleted: completed };
-      })]);
-      toast.success(
-        intl.formatMessage({
-          id: completed ? "jobs.visits.toastCompleted" : "jobs.visits.toastIncomplete",
-        }),
-      );
+      handleUpdateVisitStatus(visitId, completed ? 1 : 0);
     },
     [intl, onVisitsChange, visits],
   );
@@ -163,9 +179,11 @@ export function ViewVisitsList({
     <Skeleton />
   ) : visits.length === 0 ? (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-6 py-12 text-center">
-      <p className="text-sm text-[#6B7280]">{intl.formatMessage({ id: "jobs.visits.empty" })}</p>
+      <p className="text-sm text-[#6B7280]">
+        {intl.formatMessage({ id: "jobs.visits.empty" })}
+      </p>
       <div className="mt-4">
-        <ListPagePrimaryActionButton  
+        <ListPagePrimaryActionButton
           label={intl.formatMessage({ id: "jobs.visits.addNew" })}
           onClick={openAddModal}
         />
@@ -189,7 +207,7 @@ export function ViewVisitsList({
               locale={locale}
               dateFormat={dateFormat}
               timeFormat={timeFormat}
-              onOpen={() => openViewModal(visit)}
+              onOpen={() => {}}
               onEdit={() => openEditModal(visit)}
               onDelete={() => handleDelete(visit.id)}
               onMarkComplete={() => updateCompletion(visit.id, true)}
@@ -211,7 +229,7 @@ export function ViewVisitsList({
         teamMemberOptions={teamMemberOptions}
         onClose={closeModal}
         onSubmit={saveVisit}
-     />
+      />
 
       <DeleteConfirmationModal
         isOpen={pendingDeleteId != null}
