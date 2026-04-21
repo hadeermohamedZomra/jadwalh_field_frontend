@@ -1031,7 +1031,7 @@ export function AddRequestForm() {
     formData.append("overview_details", payload.overview_details);
     formData.append("status", String(payload.status));
     formData.append("instructions", payload.instructions);
-    formData.append("has_assessment", String(data.has_assessment));
+    formData.append("has_assessment", String(payload.has_assessment));
     formData.append("start_date", payload.start_date);
     formData.append("start_time", payload.start_time);
     formData.append("end_date", payload.end_date);
