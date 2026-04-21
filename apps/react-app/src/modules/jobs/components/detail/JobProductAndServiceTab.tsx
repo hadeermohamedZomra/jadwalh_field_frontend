@@ -185,25 +185,20 @@ function ProductLineList({
   isFetchingNextPage?: boolean;
 }) {
   const intl = useIntl();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const sentinelRef = useRef<HTMLDivElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const root = scrollRef.current;
-    const target = sentinelRef.current;
-    if (!root || !target || !fetchNextPage || !hasNextPage) return;
-
-    const obs = new IntersectionObserver(
+    const el = loadMoreRef.current;
+    if (!el || !fetchNextPage || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
       (entries) => {
-        const hit = entries.some((e) => e.isIntersecting);
-        if (!hit || isFetchingNextPage) return;
-        void fetchNextPage();
+        if (entries[0]?.isIntersecting) void fetchNextPage();
       },
-      { root, rootMargin: "120px", threshold: 0 },
+      { rootMargin: "100px", threshold: 0.1 },
     );
-    obs.observe(target);
-    return () => obs.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, lines.length]);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   if (!lines.length) {
     return (
@@ -219,29 +214,23 @@ function ProductLineList({
   }
 
   return (
-    <div
-      ref={scrollRef}
-      className="max-h-[min(560px,65vh)] min-h-0 overflow-y-auto overscroll-y-contain pr-0.5 touch-pan-y"
-      style={{ WebkitOverflowScrolling: "touch" }}
-    >
-      <div className="flex flex-col gap-3">
-        {lines.map((line) => (
-          <ProductLineCard
-            key={line.id}
-            line={line}
-            onEdit={onEditLine}
-            onDelete={onDeleteLine}
-          />
-        ))}
-        {isFetchingNextPage ? (
-          <p className="py-2 text-center text-xs text-gray-500">
-            {intl.formatMessage({ id: "jobs.loadingMore" })}
-          </p>
-        ) : null}
-        {hasNextPage ? (
-          <div ref={sentinelRef} className="h-2 w-full shrink-0" aria-hidden />
-        ) : null}
-      </div>
+    <div className="flex flex-col gap-3">
+      {lines.map((line) => (
+        <ProductLineCard
+          key={line.id}
+          line={line}
+          onEdit={onEditLine}
+          onDelete={onDeleteLine}
+        />
+      ))}
+      {hasNextPage ? (
+        <div ref={loadMoreRef} className="h-4 w-full shrink-0" aria-hidden />
+      ) : null}
+      {isFetchingNextPage ? (
+        <p className="py-2 text-center text-xs text-gray-500">
+          {intl.formatMessage({ id: "jobs.loadingMore" })}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -330,7 +319,7 @@ export function JobProductAndServiceTab({
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-  } = useInfiniteGetProductsAndServices(moduleType, jobId, { perPage: 3 });
+  } = useInfiniteGetProductsAndServices(moduleType, jobId);
 
   const lines = pagesData?.pages.flatMap((p) => p.items) ?? [];
 
@@ -358,6 +347,7 @@ export function JobProductAndServiceTab({
       module: moduleType,
       module_id: jobId,
       delete_image: data.remove_image ? 1 : 0,
+      image: data.imageFile,
       // Job-view popup requirement: always send real JSON null when not using a catalog product.
       product_id: isPrivate ? null : hasCatalogProduct ? normalizedProductId : null,
       ...(isPrivate
@@ -368,6 +358,34 @@ export function JobProductAndServiceTab({
           }
         : {}),
     };
+  };
+
+  const buildPayloadAsFormData = (data: AddServiceProductSavePayload) => {
+    const payload = buildJobViewLineItemPayload(data);
+    const formData = new FormData();
+    formData.append("title", payload.title);
+    formData.append("description", payload.description);
+    formData.append("quantity", String(payload.quantity));
+    formData.append("unit_cost", String(payload.unit_cost));
+    formData.append("markup", String(payload.markup));
+    formData.append("unit_price", String(payload.unit_price));
+    formData.append("total", String(payload.total));
+    formData.append("module", payload.module);
+    formData.append("module_id", payload.module_id);
+    formData.append("delete_image", String(payload.delete_image));
+    if(payload.product_id) {
+      formData.append("product_id", String(payload.product_id));
+    }
+    if(payload.is_private) {
+      formData.append("name", payload.name ?? "");
+      formData.append("is_private", String(payload.is_private));
+      formData.append("item_type", String(payload.item_type));
+    }
+    if (payload.image?.file) {
+      formData.append("image", payload.image.file);
+    }
+    return formData;
+
   };
 
   const createProductServiceMutation = useCreateProductService(
@@ -471,17 +489,17 @@ export function JobProductAndServiceTab({
   );
 
   const handleAddNew = (data: AddServiceProductSavePayload) => {
-    const payload = buildJobViewLineItemPayload(data);
-    createProductServiceMutation.mutate(payload as unknown as productServiceFormData);
+    const formData = buildPayloadAsFormData(data);
+    createProductServiceMutation.mutate(formData as unknown as productServiceFormData);
   };
 
   const handleUpdate = (data: AddServiceProductSavePayload) => {
     const lineId = editingLineItemId ?? 0;
     if (lineId <= 0) return;
-    const payload = buildJobViewLineItemPayload(data);
+    const formData = buildPayloadAsFormData(data);
     updateProductServiceMutation.mutate({
       productId: lineId,
-      payload: payload as unknown as productServiceFormData,
+      payload: formData as unknown as productServiceFormData,
     });
   };
 

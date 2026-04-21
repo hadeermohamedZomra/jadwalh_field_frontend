@@ -68,8 +68,8 @@ export function VisitListCard({
     ? formatCompletedOnLine(visit, { locale, dateFormat, timeFormat })
     : "";
 
-  const first = visit.assign_to[0];
-  const extra = Math.max(0, visit.assign_to.length - 1);
+  const first = visit.assigned_team_member_ids[0];
+  const extra = Math.max(0, visit.assigned_team_member_ids.length - 1);
 
   return (
     <article

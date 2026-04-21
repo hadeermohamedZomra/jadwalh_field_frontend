@@ -46,7 +46,7 @@ function parseAssessmentDate(raw: unknown): string {
   return typeof raw === "string" && raw.trim() ? raw.trim() : "";
 }
 
-export function normalizeAssignees(raw: unknown): VisitRecord["assign_to"] {
+export function normalizeAssignees(raw: unknown): VisitRecord["assigned_team_member_ids"] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((member, index) => {
@@ -98,10 +98,8 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
       String(raw.title ?? raw.name ?? raw.subject ?? "Visit").trim() ||
       `Visit ${index + 1}`,
     instructions: String(raw.instructions ?? raw.description ?? "").trim(),
-    assign_to: normalizeAssignees(
-      raw.assign_to ??
-        raw.assignees ??
-        raw.teamMembers ??
+    assigned_team_member_ids: normalizeAssignees(
+        raw.assigned_team_member_ids ??
         raw.team_members ??
         raw.users ??
         raw.user_ids,
@@ -118,17 +116,17 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
       truthyFlag(raw.isAnyTime),
     startTime,
     endTime,
-    repeated:
-      truthyFlag(raw.repeated) ||
-      truthyFlag(raw.isRepeated) ||
-      truthyFlag(raw.is_repeated),
-    repeatEvery: String(raw.repeatEvery ?? raw.repeat_every ?? "week").trim() || "week",
-    repeatMode:
-      String(raw.repeatMode ?? raw.repeat_mode ?? "").toLowerCase() === "at"
-        ? "at"
-        : "after",
-    endsAfter: String(raw.endsAfter ?? raw.ends_after ?? "").trim(),
-    endsAt: String(raw.endsAt ?? raw.ends_at ?? "").trim(),
+    // repeated:
+    //   truthyFlag(raw.repeated) ||
+    //   truthyFlag(raw.isRepeated) ||
+    //   truthyFlag(raw.is_repeated),
+    // repeatEvery: String(raw.repeatEvery ?? raw.repeat_every ?? "week").trim() || "week",
+    // repeatMode:
+    //   String(raw.repeatMode ?? raw.repeat_mode ?? "").toLowerCase() === "at"
+    //     ? "at"
+    //     : "after",
+    // "ends-after": String(raw.endsAfter ?? raw.ends_after ?? "").trim(),
+    // "ends-at": String(raw.endsAt ?? raw.ends_at ?? "").trim(),
     isCompleted,
     completedAt:
       typeof raw.completedAt === "string"

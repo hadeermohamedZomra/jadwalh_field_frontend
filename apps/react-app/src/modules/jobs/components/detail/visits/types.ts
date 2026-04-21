@@ -19,20 +19,23 @@ export interface VisitRecord {
   id: string;
   title: string;
   instructions?: string;
-  assign_to: VisitAssignee[];
-  scheduleLater: boolean;
-  startDate: string;
-  endDate: string;
-  anytime: boolean;
-  startTime: string;
-  endTime: string;
-  repeated: boolean;
-  repeatEvery: string;
-  repeatMode: string;
-  "ends-after": string;
-  "ends-at": string;
-  isCompleted: boolean;
-  completedAt?: string | null;
+  /** Resolved members for UI; API payloads may map to ids only. */
+  assigned_team_member_ids: VisitAssignee[];
+  schedule_later: boolean;
+  start_date: string;
+  end_date: string;
+  schedule_anytime: boolean;
+  start_time: string;
+  end_time: string;
+  email_team_when_assigned: boolean;
+  team_reminder: string;
+  // repeated: boolean;
+  // repeatEvery: string;
+  // repeatMode: string;
+  // "ends-after": string;
+  // "ends-at": string;
+  // isCompleted: boolean;
+  // completedAt?: string | null;
 }
 
 export const VISIT_REPEAT_OPTIONS: SearchableSelectOption[] = [
@@ -44,22 +47,22 @@ export const VISIT_REPEAT_OPTIONS: SearchableSelectOption[] = [
 
 export function createEmptyVisit(): VisitRecord {
   return {
-    id: `visit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: "",
     title: "",
     instructions: "",
-    assign_to: [],
-    scheduleLater: false,
-    startDate: "",
-    endDate: "",
-    anytime: false,
-    startTime: "",
-    endTime: "",
-    repeated: false,
-    repeatEvery: "week",
-    repeatMode: "after",
-    "ends-after": "",
-    "ends-at": "",
-    isCompleted: false,
-    completedAt: null,
+    assigned_team_member_ids: [],
+    schedule_later: true,
+    start_date: "",
+    end_date: "",
+    schedule_anytime: true,
+    start_time: "",
+    end_time: "",
+    // repeated: false,
+    // repeat_every: "week",
+    // repeat_mode: "after",
+    // "ends-after": "",
+    // "ends-at": "",
+    // is_completed: false,
+    // completed_at: null,
   };
 }

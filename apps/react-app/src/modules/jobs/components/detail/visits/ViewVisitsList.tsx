@@ -43,7 +43,7 @@ export function ViewVisitsList({
       id: "1",
       title: "Visit 1",
       instructions: "Instructions 1",
-      assign_to: [{
+      assigned_team_member_ids: [{
         id: "1",
         name: "John Doe",
         email: "john.doe@example.com",
@@ -70,7 +70,7 @@ export function ViewVisitsList({
       id: "2",
       title: "Visit 2",
       instructions: "Instructions 2",
-      assign_to: [],
+      assigned_team_member_ids: [],
       scheduleLater: false,
       startDate: "2026-01-01",
       endDate: "2026-01-01",
@@ -103,9 +103,6 @@ export function ViewVisitsList({
     [updateVisit],
   );
 
-  const openViewModal = useCallback((visit: VisitRecord) => {
-    setActiveVisit(visit);
-  }, []);
 
   const openEditModal = useCallback((visit: VisitRecord) => {
     setActiveVisit(visit);
@@ -121,6 +118,7 @@ export function ViewVisitsList({
 
   const saveVisit = useCallback(
     (nextVisit: VisitRecord) => {
+      debugger;
       if (activeVisit?.id) {
         handleUpdateVisit(nextVisit);
       } else {

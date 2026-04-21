@@ -11,17 +11,15 @@ import {
   type SearchableSelectOption,
   SyncfusionCheckbox,
   SyncfusionDatePicker,
-  SyncfusionSwitch,
-  SyncfusionSelect,
   SyncfusionTimePicker,
   SyncfusionInput,
   FieldErrorMessage,
   Modal,
   MultiSelectChipCombobox,
+  SyncfusionSelect,
 } from "@jadwalh-field/ui";
 import {
   createEmptyVisit,
-  VISIT_REPEAT_OPTIONS,
   type VisitAssignee,
   type VisitRecord,
 } from "./types";
@@ -29,8 +27,8 @@ import { Controller, FormProvider, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import type { User } from "@/services/types";
 import { useGetAllTeamMembers } from "@/services/team-service";
-import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { HiCheck } from "react-icons/hi2";
+import { TEAM_REMINDER_OPTIONS } from "@/modules/requests/components/addRequest/constants";
 
 /** `/users/list` rows are typed as `User` but often include `full_name` / Latin names like team roster payloads. */
 type TeamListMemberRow = User & { full_name?: string };
@@ -46,15 +44,15 @@ interface VisitModalProps {
 
 interface FormErrors {
   title?: string;
-  assign_to?: string;
-  startDate?: string;
-  endDate?: string;
-  startTime?: string;
-  endTime?: string;
-  repeatEvery?: string;
-  repeatMode?: string;
-  "ends-after"?: string;
-  "ends-at"?: string;
+  assigned_team_member_ids?: string;
+  start_date?: string;
+  end_date?: string;
+  start_time?: string;
+  end_time?: string;
+  // repeatEvery?: string;
+  // repeatMode?: string;
+  // "ends-after"?: string;
+  // "ends-at"?: string;
 }
 
 function isAlphaNumericText(value: string): boolean {
@@ -107,6 +105,30 @@ function apiHaystackLookup(map: Map<string, string>, idStr: string): string {
   return "";
 }
 
+/** Normalize RHF value: objects from API, legacy string ids, or mixed after bad toggles. */
+function toAssigneeRowList(raw: unknown): VisitAssignee[] {
+  if (!Array.isArray(raw)) return [];
+  const rows: VisitAssignee[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const entry = raw[i];
+    if (entry != null && typeof entry === "object" && "id" in entry) {
+      const o = entry as VisitAssignee;
+      const id = String(o.id ?? "").trim();
+      if (!id) continue;
+      rows.push({
+        id,
+        name: String(o.name ?? "").trim() || id,
+        ...(o.imageUrl ? { imageUrl: o.imageUrl } : {}),
+      });
+      continue;
+    }
+    const id = String(entry ?? "").trim();
+    if (!id) continue;
+    rows.push({ id, name: id });
+  }
+  return rows;
+}
+
 function filterTeamPickList(
   pool: SearchableSelectOption[],
   assignSearchText: string,
@@ -145,10 +167,10 @@ export function VisitModal({
     defaultValues: createEmptyVisit(),
   });
 
-  const repeatModeOptions: Array<{ label: string; value: string }> = [
-    { label: intl.formatMessage({ id: "jobs.visits.endsAfter" }), value: "1" },
-    { label: intl.formatMessage({ id: "jobs.visits.endsAt" }), value: "2" },
-  ];
+  // const repeatModeOptions: Array<{ label: string; value: string }> = [
+  //   { label: intl.formatMessage({ id: "jobs.visits.endsAfter" }), value: "1" },
+  //   { label: intl.formatMessage({ id: "jobs.visits.endsAt" }), value: "2" },
+  // ];
 
   const { data: teamMembersFromApi } = useGetAllTeamMembers();
 
@@ -163,10 +185,11 @@ export function VisitModal({
     formState: { errors },
   } = methods;
 
-  const scheduleLater = watch("scheduleLater");
-  const anytime = watch("anytime");
-  const scheduleDatesRequired = scheduleLater !== true;
-  const scheduleTimesRequired = anytime !== true && scheduleLater !== true;
+  const schedule_later = watch("schedule_later");
+  const schedule_anytime = watch("schedule_anytime");
+  const scheduleDatesRequired = schedule_later !== true;
+  const scheduleTimesRequired =
+    schedule_anytime !== true && schedule_later !== true;
   const { formatMessage } = useIntl();
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [assignSearchText, setAssignSearchText] = useState("");
@@ -175,7 +198,7 @@ export function VisitModal({
   const visitRef = useRef(visit);
   visitRef.current = visit;
 
-  const watchedAssignTo = watch("assign_to");
+  const watchedAssignTo = watch("assigned_team_member_ids");
 
   const apiTeamMemberOptions = useMemo((): SearchableSelectOption[] => {
     if (!teamMembersFromApi?.length) return [];
@@ -197,6 +220,18 @@ export function VisitModal({
       };
     });
   }, [teamMembersFromApi]);
+
+  /** Same labels as the roster API — used when options merge / find misses (e.g. value type quirks). */
+  const apiMemberLabelById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of apiTeamMemberOptions) {
+      const id = String(row?.value ?? "").trim();
+      if (!id) continue;
+      const t = String(row.text ?? "").trim();
+      if (t) map.set(id, t);
+    }
+    return map;
+  }, [apiTeamMemberOptions]);
 
   /** All searchable name parts per API user (display `text` may be Arabic-only while first/last/full_name are Latin). */
   const apiMemberSearchHaystackById = useMemo(() => {
@@ -238,18 +273,21 @@ export function VisitModal({
     for (const o of fromProps) {
       const id = String(o?.value ?? "").trim();
       if (!id) continue;
+      const existing = byId.get(id);
+      const propText = String(o.text ?? "").trim();
+      const text =
+        propText && propText !== id
+          ? propText
+          : existing?.text && existing.text !== id
+            ? existing.text
+            : propText || existing?.text || id;
       byId.set(id, {
-        value: o.value,
-        text: String(o.text ?? "").trim() || id,
-        description: o.description,
+        value: o.value ?? id,
+        text,
+        description: o.description ?? existing?.description,
       });
     }
-    const fromVisit = (
-      Array.isArray(watchedAssignTo) ? watchedAssignTo : []
-    ).filter(
-      (a): a is VisitAssignee =>
-        Boolean(a) && typeof a === "object" && "id" in a,
-    );
+    const fromVisit = toAssigneeRowList(watchedAssignTo);
     for (const a of fromVisit) {
       const id = String(a.id ?? "").trim();
       if (!id || byId.has(id)) continue;
@@ -262,27 +300,27 @@ export function VisitModal({
   }, [teamMemberOptions, apiTeamMemberOptions, watchedAssignTo]);
 
   const assignToChips = useMemo(() => {
-    const raw = watchedAssignTo;
-    if (!Array.isArray(raw)) return [];
-    return raw
-      .filter(
-        (a): a is VisitAssignee =>
-          Boolean(a) && typeof a === "object" && "id" in a,
-      )
-      .map((a) => ({
-        id: String(a.id),
-        label: String(a.name ?? "").trim() || String(a.id),
-      }));
-  }, [watchedAssignTo]);
+    return toAssigneeRowList(watchedAssignTo).map((a) => {
+      const id = String(a.id);
+      const stored = String(a.name ?? "").trim();
+      const fromPool = String(
+        effectiveTeamMemberOptions.find(
+          (m) => String(m.value ?? "").trim() === id,
+        )?.text ?? "",
+      ).trim();
+      const storedLooksLikeIdOnly = !stored || stored === id;
+      const label =
+        (storedLooksLikeIdOnly ? "" : stored) ||
+        fromPool ||
+        apiMemberLabelById.get(id) ||
+        stored ||
+        id;
+      return { id, label };
+    });
+  }, [watchedAssignTo, effectiveTeamMemberOptions, apiMemberLabelById]);
 
   const selectedAssignIdSet = useMemo(() => {
-    return new Set(
-      (Array.isArray(watchedAssignTo) ? watchedAssignTo : [])
-        .map((a) =>
-          a && typeof a === "object" && "id" in a ? String(a.id) : "",
-        )
-        .filter(Boolean),
-    );
+    return new Set(toAssigneeRowList(watchedAssignTo).map((a) => String(a.id)));
   }, [watchedAssignTo]);
 
   const handleAssignComboOpenChange = useCallback((nextOpen: boolean) => {
@@ -295,37 +333,46 @@ export function VisitModal({
     if (cleaned.length > 0) setTeamDropdownOpen(true);
   }, []);
 
-  const toggleAssignMember = (memberId: string) => {
-    const current = (getValues("assign_to") ?? []) as VisitAssignee[];
-    const idStr = String(memberId);
-    const exists = current.some((a) => String(a.id) === idStr);
+  const toggleAssignMember = (memberId: string, pickedLabel?: string) => {
+    const idStr = String(memberId ?? "").trim();
+    if (!idStr) return;
+    const current = toAssigneeRowList(getValues("assigned_team_member_ids"));
+    const exists = current.some((a) => a.id === idStr);
     let next: VisitAssignee[];
     if (exists) {
-      next = current.filter((a) => String(a.id) !== idStr);
+      next = current.filter((a) => a.id !== idStr);
     } else {
-      const opt = effectiveTeamMemberOptions.find(
-        (o) => String(o.value) === idStr,
-      );
-      next = [
-        ...current,
-        { id: idStr, name: String(opt?.text ?? "").trim() || idStr },
-      ];
+      const fromRow = String(pickedLabel ?? "").trim();
+      const fromMerged = String(
+        effectiveTeamMemberOptions.find(
+          (m) => String(m.value ?? "").trim() === idStr,
+        )?.text ?? "",
+      ).trim();
+      const name =
+        fromRow || fromMerged || apiMemberLabelById.get(idStr) || idStr;
+      next = [...current, { id: idStr, name }];
     }
-    setValue("assign_to", next, { shouldDirty: true, shouldValidate: true });
+    setValue("assigned_team_member_ids", next, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
   };
 
   const removeAssignMember = (memberId: string, e: MouseEvent) => {
     e.stopPropagation();
-    const current = (getValues("assign_to") ?? []) as VisitAssignee[];
+    const current = toAssigneeRowList(getValues("assigned_team_member_ids"));
     setValue(
-      "assign_to",
-      current.filter((a) => String(a.id) !== String(memberId)),
+      "assigned_team_member_ids",
+      current.filter((a) => a.id !== String(memberId)),
       { shouldDirty: true, shouldValidate: true },
     );
   };
 
   const clearAllAssignees = () => {
-    setValue("assign_to", [], { shouldDirty: true, shouldValidate: true });
+    setValue("assigned_team_member_ids", [], {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
     setAssignSearchText("");
     setTeamDropdownOpen(false);
   };
@@ -360,8 +407,6 @@ export function VisitModal({
     }
   }, [isOpen, visitFormSyncKey, reset]);
 
-  const isRepeated = watch("repeated");
-
   const validate = (): boolean => {
     const nextErrors: FormErrors = {};
 
@@ -374,71 +419,54 @@ export function VisitModal({
       });
     }
 
-    if (!getValues("assign_to")?.length) {
-      nextErrors.assign_to = intl.formatMessage({
+    if (!getValues("assigned_team_member_ids")?.length) {
+      nextErrors.assigned_team_member_ids = intl.formatMessage({
         id: "jobs.visits.assignRequired",
         defaultMessage: "Please assign at least one member.",
       });
     }
 
-    if (!getValues("scheduleLater")) {
-      if (!getValues("startDate"))
-        nextErrors.startDate = intl.formatMessage({ id: "requiredField" });
-      if (!getValues("endDate"))
-        nextErrors.endDate = intl.formatMessage({ id: "requiredField" });
+    if (!getValues("schedule_later")) {
+      if (!getValues("start_date"))
+        nextErrors.start_date = intl.formatMessage({ id: "requiredField" });
+      if (!getValues("end_date"))
+        nextErrors.end_date = intl.formatMessage({ id: "requiredField" });
     }
 
-    if (!getValues("anytime") && !getValues("scheduleLater")) {
-      if (!getValues("startTime"))
-        nextErrors.startTime = intl.formatMessage({ id: "requiredField" });
-      if (!getValues("endTime"))
-        nextErrors.endTime = intl.formatMessage({ id: "requiredField" });
-    }
-
-    if (getValues("repeated")) {
-      if (!getValues("repeatEvery")) {
-        nextErrors.repeatEvery = intl.formatMessage({ id: "requiredField" });
-      }
-      if (getValues("repeatMode") === "1") {
-        const count = Number(getValues("ends-after"));
-        if (!Number.isInteger(count) || count <= 0) {
-          nextErrors["ends-after"] = intl.formatMessage({
-            id: "jobs.visits.endsAfterValidation",
-            defaultMessage: "Please enter a positive number.",
-          });
-        }
-      } else if (!getValues("ends-at")) {
-        nextErrors["ends-at"] = intl.formatMessage({ id: "requiredField" });
-      }
+    if (!getValues("schedule_anytime") && !getValues("schedule_later")) {
+      if (!getValues("start_time"))
+        nextErrors.start_time = intl.formatMessage({ id: "requiredField" });
+      if (!getValues("end_time"))
+        nextErrors.end_time = intl.formatMessage({ id: "requiredField" });
     }
 
     if (
-      !getValues("scheduleLater") &&
-      getValues("startDate") &&
-      getValues("endDate")
+      !getValues("schedule_later") &&
+      getValues("start_date") &&
+      getValues("end_date")
     ) {
-      const start = parseComparableDate(getValues("startDate"));
-      const end = parseComparableDate(getValues("endDate"));
+      const start = parseComparableDate(getValues("start_date"));
+      const end = parseComparableDate(getValues("end_date"));
       if (start && end && end.getTime() < start.getTime()) {
-        nextErrors.endDate = intl.formatMessage({
-          id: "jobs.visits.endDateValidation",
+        nextErrors.end_date = intl.formatMessage({
+          id: "jobs.visits.end_dateValidation",
           defaultMessage: "End date must be on or after start date.",
         });
       }
     }
 
     if (
-      !getValues("scheduleLater") &&
-      !getValues("anytime") &&
-      getValues("startDate") &&
-      getValues("endDate") &&
-      getValues("startTime") &&
-      getValues("endTime") &&
-      getValues("startDate") === getValues("endDate") &&
-      getValues("endTime") <= getValues("startTime")
+      !getValues("schedule_later") &&
+      !getValues("schedule_anytime") &&
+      getValues("start_date") &&
+      getValues("end_date") &&
+      getValues("start_time") &&
+      getValues("end_time") &&
+      getValues("start_date") === getValues("end_date") &&
+      getValues("end_time") <= getValues("start_time")
     ) {
-      nextErrors.endTime = intl.formatMessage({
-        id: "jobs.visits.endTimeValidation",
+      nextErrors.end_time = intl.formatMessage({
+        id: "jobs.visits.end_timeValidation",
         defaultMessage: "End time must be later than start time.",
       });
     }
@@ -447,7 +475,6 @@ export function VisitModal({
   };
 
   const submitVisit = (data: VisitRecord) => {
-    debugger;
     if (!validate()) return;
     onSubmit({
       ...data,
@@ -569,7 +596,7 @@ export function VisitModal({
                   onLabelClick={() => {
                     closeAssignDropdownIfOpen();
                   }}
-                  error={!!errors.assign_to}
+                  error={!!errors.assigned_team_member_ids}
                   open={teamDropdownOpen}
                   onOpenChange={handleAssignComboOpenChange}
                   chips={assignToChips}
@@ -626,7 +653,10 @@ export function VisitModal({
                                 className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() =>
-                                  toggleAssignMember(String(member.value))
+                                  toggleAssignMember(
+                                    String(member.value),
+                                    member.text,
+                                  )
                                 }
                               >
                                 {isSelected ? (
@@ -648,13 +678,71 @@ export function VisitModal({
                 >
                   <ErrorMessage
                     errors={errors}
-                    name="assign_to"
+                    name="assigned_team_member_ids"
                     render={({ message }) => (
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
                   />
                 </MultiSelectChipCombobox>
               </div>
+
+              {watchedAssignTo && (
+                <>
+                  <Controller
+                    name="email_team_when_assigned"
+                    control={control}
+                    render={({ field }) => (
+                      <SyncfusionCheckbox
+                        id="email-team-when-assigned"
+                        checked={field.value}
+                        change={(checked) => field.onChange(checked)}
+                        label={formatMessage({
+                          id: "addRequest.emailTeamWhenAssigned",
+                        })}
+                      />
+                    )}
+                  />
+                  <ErrorMessage
+                    errors={errors}
+                    name="email_team_when_assigned"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-1" />
+                    )}
+                  />
+                  <Controller
+                    name="team_reminder"
+                    control={control}
+                    render={({ field }) => (
+                      <SyncfusionSelect
+                        id="team-reminder"
+                        label={formatMessage({ id: "addRequest.teamReminder" })}
+                        placeholder={formatMessage({
+                          id: "addRequest.teamReminder.none",
+                        })}
+                        value={field.value}
+                        change={(e: { value?: string }) =>
+                          field.onChange(
+                            (e as { value?: string })?.value ?? "none",
+                          )
+                        }
+                        dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({
+                          value: opt.value,
+                          text: formatMessage({ id: opt.textKey }),
+                        }))}
+                        fields={{ value: "value", text: "text" }}
+                        error={!!errors.team_reminder}
+                      />
+                    )}
+                  />
+                  <ErrorMessage
+                    errors={errors}
+                    name="team_reminder"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-1" />
+                    )}
+                  />
+                </>
+              )}
 
               <div className="border-t border-[#E5E7EB]" />
 
@@ -667,17 +755,17 @@ export function VisitModal({
                   <SyncfusionCheckbox
                     id="schedule-later"
                     disabled={false}
-                    checked={getValues("scheduleLater") ?? false}
+                    checked={getValues("schedule_later") ?? false}
                     change={(checked: boolean) => {
-                      setValue("scheduleLater", checked ?? false, {
+                      setValue("schedule_later", checked ?? false, {
                         shouldValidate: true,
                         shouldDirty: true,
                       });
                       void trigger([
-                        "startDate",
-                        "endDate",
-                        "startTime",
-                        "endTime",
+                        "start_date",
+                        "end_date",
+                        "start_time",
+                        "end_time",
                       ]);
                     }}
                     label={intl.formatMessage({
@@ -690,7 +778,7 @@ export function VisitModal({
                   <div className="relative">
                     <div className="flex flex-col gap-1">
                       <Controller
-                        name="startDate"
+                        name="start_date"
                         control={control}
                         rules={{
                           required: scheduleDatesRequired
@@ -705,8 +793,8 @@ export function VisitModal({
                             placeholder={intl.formatMessage({
                               id: "jobs.visits.startDate",
                             })}
-                            error={!!errors.startDate}
-                            disabled={getValues("scheduleLater")}
+                            error={!!errors.start_date}
+                            disabled={getValues("schedule_later")}
                             value={field.value}
                             change={(value: string) =>
                               field.onChange(value ?? "")
@@ -716,7 +804,7 @@ export function VisitModal({
                       />
                       <ErrorMessage
                         errors={errors}
-                        name="startDate"
+                        name="start_date"
                         render={({ message }) => (
                           <FieldErrorMessage
                             message={message}
@@ -729,7 +817,7 @@ export function VisitModal({
                   <div className="relative">
                     <div className="flex flex-col gap-1">
                       <Controller
-                        name="endDate"
+                        name="end_date"
                         control={control}
                         rules={{
                           required: scheduleDatesRequired
@@ -744,8 +832,8 @@ export function VisitModal({
                             placeholder={intl.formatMessage({
                               id: "jobs.visits.endDate",
                             })}
-                            error={!!errors.endDate}
-                            disabled={getValues("scheduleLater")}
+                            error={!!errors.end_date}
+                            disabled={getValues("schedule_later")}
                             value={field.value}
                             change={(value: string) =>
                               field.onChange(value ?? "")
@@ -755,7 +843,7 @@ export function VisitModal({
                       />
                       <ErrorMessage
                         errors={errors}
-                        name="endDate"
+                        name="end_date"
                         render={({ message }) => (
                           <FieldErrorMessage
                             message={message}
@@ -769,20 +857,20 @@ export function VisitModal({
 
                 <label className="flex items-center gap-2 text-sm text-[#374151]">
                   <Controller
-                    name="anytime"
+                    name="schedule_anytime"
                     control={control}
                     render={({ field }) => (
                       <SyncfusionCheckbox
-                        id="anytime"
-                        disabled={getValues("scheduleLater")}
+                        id="schedule_anytime"
+                        disabled={getValues("schedule_later")}
                         checked={field.value}
                         change={(checked: boolean) => {
                           field.onChange(checked);
-                          void trigger(["startTime", "endTime"]);
+                          void trigger(["start_time", "end_time"]);
                         }}
                         label={intl.formatMessage({
                           id: "jobs.visits.anytimeLabel",
-                          defaultMessage: "Anytime",
+                          defaultMessage: "schedule_anytime",
                         })}
                       />
                     )}
@@ -793,7 +881,7 @@ export function VisitModal({
                   <div className="relative">
                     <div className="flex flex-col gap-1">
                       <Controller
-                        name="startTime"
+                        name="start_time"
                         control={control}
                         rules={{
                           required: scheduleTimesRequired
@@ -809,10 +897,10 @@ export function VisitModal({
                               id: "jobs.visits.startTime",
                               defaultMessage: "Start time",
                             })}
-                            error={!!errors.startTime}
+                            error={!!errors.start_time}
                             disabled={
-                              getValues("anytime") === true ||
-                              getValues("scheduleLater") === true
+                              getValues("schedule_anytime") === true ||
+                              getValues("schedule_later") === true
                             }
                             value={field.value}
                             change={(value: string) =>
@@ -823,7 +911,7 @@ export function VisitModal({
                       />
                       <ErrorMessage
                         errors={errors}
-                        name="startTime"
+                        name="start_time"
                         render={({ message }) => (
                           <FieldErrorMessage
                             message={message}
@@ -836,7 +924,7 @@ export function VisitModal({
                   <div className="relative">
                     <div className="flex flex-col gap-1">
                       <Controller
-                        name="endTime"
+                        name="end_time"
                         control={control}
                         rules={{
                           required: scheduleTimesRequired
@@ -852,10 +940,10 @@ export function VisitModal({
                               id: "jobs.visits.endTime",
                               defaultMessage: "End time",
                             })}
-                            error={!!errors.endTime}
+                            error={!!errors.end_time}
                             disabled={
-                              getValues("anytime") === true ||
-                              getValues("scheduleLater") === true
+                              getValues("schedule_anytime") === true ||
+                              getValues("schedule_later") === true
                             }
                             value={field.value}
                             change={(value: string) =>
@@ -866,7 +954,7 @@ export function VisitModal({
                       />
                       <ErrorMessage
                         errors={errors}
-                        name="endTime"
+                        name="end_time"
                         render={({ message }) => (
                           <FieldErrorMessage
                             message={message}
@@ -879,7 +967,7 @@ export function VisitModal({
                 </div>
               </div>
 
-              <div className="border-t border-[#E5E7EB]" />
+              {/* <div className="border-t border-[#E5E7EB]" />
 
               <div className="space-y-3">
                 <div className="flex items-center gap-3">
@@ -993,7 +1081,7 @@ export function VisitModal({
                               id: "jobs.visits.endsAt",
                             })}
                             error={!!errors["ends-at"]}
-                            disabled={getValues("scheduleLater")}
+                            disabled={getValues("schedule_later")}
                             value={field.value ?? ""}
                             change={(value: string) =>
                               field.onChange(value ?? "")
@@ -1004,7 +1092,7 @@ export function VisitModal({
                     )}
                   </div>
                 )}
-              </div>
+              </div> */}
             </form>
           </FormProvider>
         </div>
