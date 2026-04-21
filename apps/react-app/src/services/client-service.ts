@@ -35,6 +35,7 @@ import type {
   Note as RequestNote,
   NoteRelatedLinks,
 } from "@/modules/requests/components/note/types";
+import { queryClient } from "@/lib/query-client";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
@@ -655,6 +656,7 @@ export function useUnarchiveClient(
     mutationFn: (id: number) => clientService.unarchiveClient(id),
     onSuccess: () => {
       toast.success(formatMessage({ id: "client.list.unarchiveSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

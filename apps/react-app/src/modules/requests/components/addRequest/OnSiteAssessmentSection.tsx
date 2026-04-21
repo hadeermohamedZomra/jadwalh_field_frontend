@@ -70,7 +70,20 @@ export function OnSiteAssessmentSection({
             <SyncfusionSwitch
               id="add-request-has-assessment-switch"
               checked={!!field.value}
-              change={() => field.onChange(!field.value)}
+              change={() => {
+                field.onChange(!field.value);
+                setValue("schedule_later", true);
+                setValue("schedule_anytime", true);
+                setValue("start_date", "");
+                setValue("end_date", "");
+                setValue("start_time", "");
+                setValue("end_time", "");
+                setValue("instructions", "");
+                setValue("assigned_team_member_ids", []);
+                setValue("email_team_when_assigned", false);
+                setValue("team_reminder", "none");
+                clearErrors(["start_date", "end_date", "start_time", "end_time"]);
+              }}
             />
           )}
         />

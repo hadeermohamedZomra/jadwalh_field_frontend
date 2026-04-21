@@ -166,6 +166,7 @@ export function VisitModal({
   const methods = useForm<VisitRecord>({
     defaultValues: createEmptyVisit(),
   });
+  const { clearErrors } = methods;
 
   // const repeatModeOptions: Array<{ label: string; value: string }> = [
   //   { label: intl.formatMessage({ id: "jobs.visits.endsAfter" }), value: "1" },
@@ -407,75 +408,76 @@ export function VisitModal({
     }
   }, [isOpen, visitFormSyncKey, reset]);
 
-  const validate = (): boolean => {
-    const nextErrors: FormErrors = {};
+  // const validate = (): boolean => {
+  //   const nextErrors: FormErrors = {};
 
-    if (!getValues("title")?.trim()) {
-      nextErrors.title = intl.formatMessage({ id: "requiredField" });
-    } else if (!isAlphaNumericText(getValues("title"))) {
-      nextErrors.title = intl.formatMessage({
-        id: "jobs.visits.titleValidation",
-        defaultMessage: "Title must be alpha-numeric.",
-      });
-    }
+  //   if (!getValues("title")?.trim()) {
+  //     nextErrors.title = intl.formatMessage({ id: "requiredField" });
+  //   } else if (!isAlphaNumericText(getValues("title"))) {
+  //     nextErrors.title = intl.formatMessage({
+  //       id: "jobs.visits.titleValidation",
+  //       defaultMessage: "Title must be alpha-numeric.",
+  //     });
+  //   }
 
-    if (!getValues("assigned_team_member_ids")?.length) {
-      nextErrors.assigned_team_member_ids = intl.formatMessage({
-        id: "jobs.visits.assignRequired",
-        defaultMessage: "Please assign at least one member.",
-      });
-    }
+  //   if (!getValues("assigned_team_member_ids")?.length) {
+  //     nextErrors.assigned_team_member_ids = intl.formatMessage({
+  //       id: "jobs.visits.assignRequired",
+  //       defaultMessage: "Please assign at least one member.",
+  //     });
+  //   }
 
-    if (!getValues("schedule_later")) {
-      if (!getValues("start_date"))
-        nextErrors.start_date = intl.formatMessage({ id: "requiredField" });
-      if (!getValues("end_date"))
-        nextErrors.end_date = intl.formatMessage({ id: "requiredField" });
-    }
+  //   if (!getValues("schedule_later")) {
+  //     if (!getValues("start_date"))
+  //       nextErrors.start_date = intl.formatMessage({ id: "requiredField" });
+  //     if (!getValues("end_date"))
+  //       nextErrors.end_date = intl.formatMessage({ id: "requiredField" });
+  //   }
 
-    if (!getValues("schedule_anytime") && !getValues("schedule_later")) {
-      if (!getValues("start_time"))
-        nextErrors.start_time = intl.formatMessage({ id: "requiredField" });
-      if (!getValues("end_time"))
-        nextErrors.end_time = intl.formatMessage({ id: "requiredField" });
-    }
+  //   if (!getValues("schedule_anytime") && !getValues("schedule_later")) {
+  //     if (!getValues("start_time"))
+  //       nextErrors.start_time = intl.formatMessage({ id: "requiredField" });
+  //     if (!getValues("end_time"))
+  //       nextErrors.end_time = intl.formatMessage({ id: "requiredField" });
+  //   }
 
-    if (
-      !getValues("schedule_later") &&
-      getValues("start_date") &&
-      getValues("end_date")
-    ) {
-      const start = parseComparableDate(getValues("start_date"));
-      const end = parseComparableDate(getValues("end_date"));
-      if (start && end && end.getTime() < start.getTime()) {
-        nextErrors.end_date = intl.formatMessage({
-          id: "jobs.visits.end_dateValidation",
-          defaultMessage: "End date must be on or after start date.",
-        });
-      }
-    }
+  //   if (
+  //     !getValues("schedule_later") &&
+  //     getValues("start_date") &&
+  //     getValues("end_date")
+  //   ) {
+  //     const start = parseComparableDate(getValues("start_date"));
+  //     const end = parseComparableDate(getValues("end_date"));
+  //     if (start && end && end.getTime() < start.getTime()) {
+  //       nextErrors.end_date = intl.formatMessage({
+  //         id: "jobs.visits.end_dateValidation",
+  //         defaultMessage: "End date must be on or after start date.",
+  //       });
+  //     }
+  //   }
 
-    if (
-      !getValues("schedule_later") &&
-      !getValues("schedule_anytime") &&
-      getValues("start_date") &&
-      getValues("end_date") &&
-      getValues("start_time") &&
-      getValues("end_time") &&
-      getValues("start_date") === getValues("end_date") &&
-      getValues("end_time") <= getValues("start_time")
-    ) {
-      nextErrors.end_time = intl.formatMessage({
-        id: "jobs.visits.end_timeValidation",
-        defaultMessage: "End time must be later than start time.",
-      });
-    }
+  //   if (
+  //     !getValues("schedule_later") &&
+  //     !getValues("schedule_anytime") &&
+  //     getValues("start_date") &&
+  //     getValues("end_date") &&
+  //     getValues("start_time") &&
+  //     getValues("end_time") &&
+  //     getValues("start_date") === getValues("end_date") &&
+  //     getValues("end_time") <= getValues("start_time")
+  //   ) {
+  //     nextErrors.end_time = intl.formatMessage({
+  //       id: "jobs.visits.end_timeValidation",
+  //       defaultMessage: "End time must be later than start time.",
+  //     });
+  //   }
 
-    return Object.keys(nextErrors).length === 0;
-  };
+  //   return Object.keys(nextErrors).length === 0;
+  // };
 
   const submitVisit = (data: VisitRecord) => {
-    if (!validate()) return;
+    // if (!validate()) return;
+    debugger
     onSubmit({
       ...data,
       title: data.title.trim(),
@@ -761,12 +763,29 @@ export function VisitModal({
                         shouldValidate: true,
                         shouldDirty: true,
                       });
-                      void trigger([
-                        "start_date",
-                        "end_date",
-                        "start_time",
-                        "end_time",
-                      ]);
+                      clearErrors(["start_date", "end_date"]);
+                      if (!checked) {
+                        setValue(
+                          "start_date",
+                          new Date().toISOString().split("T")[0],
+                        );
+                        setValue(
+                          "end_date",
+                          new Date().toISOString().split("T")[0],
+                        );
+                      } else {
+                        setValue("schedule_anytime", true);
+                        setValue("start_date", "");
+                        setValue("end_date", "");
+                        setValue("start_time", "");
+                        setValue("end_time", "");
+                        clearErrors([
+                          "start_date",
+                          "end_date",
+                          "start_time",
+                          "end_time",
+                        ]);
+                      }
                     }}
                     label={intl.formatMessage({
                       id: "jobs.visits.scheduleLaterLabel",
@@ -786,6 +805,14 @@ export function VisitModal({
                                 id: "requiredField",
                               })
                             : false,
+                          validate: (value) => {
+                            if (getValues("schedule_later")) return true;
+                            const v = value == null ? "" : String(value).trim();
+                            if (v !== "") return true;
+                            return formatMessage({
+                              id: "addRequest.validation.scheduleStartDateRequired",
+                            });
+                          },
                         }}
                         render={({ field }) => (
                           <SyncfusionDatePicker
@@ -825,6 +852,14 @@ export function VisitModal({
                                 id: "requiredField",
                               })
                             : false,
+                          validate: (value) => {
+                            if (getValues("schedule_later")) return true;
+                            const v = value == null ? "" : String(value).trim();
+                            if (v !== "") return true;
+                            return formatMessage({
+                              id: "addRequest.validation.scheduleEndDateRequired",
+                            });
+                          },
                         }}
                         render={({ field }) => (
                           <SyncfusionDatePicker
