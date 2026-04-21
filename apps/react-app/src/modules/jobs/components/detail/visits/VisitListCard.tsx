@@ -73,7 +73,7 @@ export function VisitListCard({
 
   return (
     <article
-      className="rounded-xl border border-[#E5E7EB] bg-white p-3 cursor-pointer min-h-[70px]! md:h-[70px]! min-w-[300px]!"
+      className="rounded-xl border border-[#E5E7EB] bg-white p-3 cursor-pointer min-h-[70px]! md:h-[70px]! min-w-[300px]! hover:bg-gray-50 transition-colors"
       role="button"
       tabIndex={0}
       onClick={onOpen}
@@ -157,15 +157,16 @@ export function VisitListCard({
             <button
               type="button"
               title={intl.formatMessage({ id: "jobs.visits.markComplete" })}
-              aria-label={intl.formatMessage({
-                id: "jobs.visits.markComplete",
-              })}
               onClick={(e) => {
                 e.stopPropagation();
                 onMarkComplete?.();
               }}
+              className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
             >
-              <HiOutlineCheckCircle className={`h-4 w-4 ${isCompleted ? "text-[#16A34A]" : "text-[#0D2B46] cursor-pointer"}`} aria-hidden />
+              <HiOutlineCheckCircle
+                className=" h-4 w-4 text-[#0D2B46] cursor-pointer"
+                aria-hidden
+              />
             </button>
           ) : null}
 
@@ -175,10 +176,7 @@ export function VisitListCard({
             trigger={
               <button
                 type="button"
-                className="inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
-                aria-label={intl.formatMessage({
-                  id: "jobs.visits.moreActions",
-                })}
+                className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
               >
                 <HiOutlineEllipsisHorizontal className="h-4 w-4 text-[#0D2B46]" />
               </button>

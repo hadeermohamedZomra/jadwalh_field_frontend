@@ -29,7 +29,7 @@ export function ClientTabListCard({
 }: ClientTabListCardProps) {
   return (
     <article
-      className={`rounded-lg border border-[#E5E7EB] bg-white px-3 py-3 shadow-sm ${articleClassName} ${onTitleClick ? "cursor-pointer" : ""}`}
+      className={`hover:bg-gray-50 transition-colors rounded-lg border border-[#E5E7EB] bg-white px-3 py-3 shadow-sm ${articleClassName} ${onTitleClick ? "cursor-pointer" : ""}`}
       onClick={onTitleClick}
     >
       <div className="flex items-start justify-between gap-3 h-[20px]! min-h-[20px]!">

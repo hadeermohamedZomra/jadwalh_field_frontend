@@ -92,7 +92,7 @@ function ProductLineCard({
   const totalStr = moneyWithCurrency(intl, totalAmount, currency);
 
   return (
-    <div className="rounded-sm border border-[#E5E7EB] bg-white p-3 shadow-sm flex flex-col gap-2">
+    <div className="hover:bg-gray-50 transition-colors rounded-sm border border-[#E5E7EB] bg-white p-3 shadow-sm flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <div className="min-w-0 flex-1 pt-0.5">
@@ -114,7 +114,7 @@ function ProductLineCard({
             trigger={
               <button
                 type="button"
-                className="cursor-pointer"
+                className="cursor-pointer h-5 w-5 hover:bg-gray-200 rounded-lg inline-flex items-center justify-center"
                 aria-label={intl.formatMessage({
                   id: "jobs.detail.scheduleRowMenu",
                 })}

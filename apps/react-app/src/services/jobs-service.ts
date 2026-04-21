@@ -1135,6 +1135,24 @@ export function getVisitsJob(
   );
 }
 
+export function createVisit(jobId: string, data: unknown) {
+  return instance.post(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits`, data);
+}
+
+export function getVisit(jobId: string, visitId: string) {
+  return instance.get(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`);
+}
+
+export function updateVisit(jobId: string, visitId: string, data: unknown) {
+  return instance.put(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`, data);
+}
+
+export function deleteVisit(jobId: string, visitId: string) {
+  return instance.delete(`${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`);
+}
+
+
+
 export function useGetVisitsJob(
   jobId: string,
   params: Omit<GetVisitsParams, "page"> | undefined,
@@ -1168,6 +1186,51 @@ export function useGetVisitsJob(
   });
 }
 
+export function useCreateVisit(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: unknown) => createVisit(jobId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", jobId] });
+
+    },
+  });
+}
+
+
+export function useGetVisit(id: string, visitId: string) {
+  return useQuery({
+    queryKey: ["visits", "view", id, visitId],
+    queryFn: () => getVisit(id, visitId),
+    enabled: Boolean(id) && Boolean(visitId),
+  });
+}
+
+export function useUpdateVisit(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      visitId,
+      data,
+    }: {
+      visitId: string;
+      data: unknown;
+    }) => updateVisit(jobId, visitId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", jobId] });
+    },
+  });
+}
+
+export function useDeleteVisit(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (visitId: string) => deleteVisit(jobId, visitId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", jobId] });
+    },
+  });
+}
 /** Add/edit job form in edit mode — uses the normal **GET** `.../jobs/:id` show endpoint. */
 export function useGetJobDetailsForEdit(jobId: string) {
   return useQuery({

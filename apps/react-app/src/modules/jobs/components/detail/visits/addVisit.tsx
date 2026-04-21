@@ -17,7 +17,7 @@ import {
   SyncfusionInput,
   FieldErrorMessage,
   Modal,
-  MultiSelectChipCombobox
+  MultiSelectChipCombobox,
 } from "@jadwalh-field/ui";
 import {
   createEmptyVisit,
@@ -35,11 +35,8 @@ import { HiCheck } from "react-icons/hi2";
 /** `/users/list` rows are typed as `User` but often include `full_name` / Latin names like team roster payloads. */
 type TeamListMemberRow = User & { full_name?: string };
 
-type VisitMode = "add" | "edit" | "view";
-
 interface VisitModalProps {
   isOpen: boolean;
-  mode: VisitMode;
   visit: VisitRecord | null;
   teamMemberOptions?: SearchableSelectOption[];
   onClose: () => void;
@@ -66,7 +63,10 @@ function isAlphaNumericText(value: string): boolean {
 
 /** Strip bidi / BOM / joiners so RTL shells do not leave “empty” queries that skip filtering. */
 function stripAssignSearchNoise(s: string): string {
-  return String(s ?? "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\u200b-\u200d\ufeff]/g, "");
+  return String(s ?? "").replace(
+    /[\u200e\u200f\u202a-\u202e\u2066-\u2069\u200b-\u200d\ufeff]/g,
+    "",
+  );
 }
 
 /** Lowercase + strip combining marks so Latin queries match roster strings reliably (RTL UI / mixed scripts). */
@@ -84,7 +84,10 @@ function foldAssignSearch(s: string): string {
   }
 }
 
-function assignSearchMatchesHaystack(haystackRaw: string, queryRaw: string): boolean {
+function assignSearchMatchesHaystack(
+  haystackRaw: string,
+  queryRaw: string,
+): boolean {
   const q = foldAssignSearch(queryRaw);
   if (!q) return false;
   const hay = foldAssignSearch(haystackRaw);
@@ -93,10 +96,7 @@ function assignSearchMatchesHaystack(haystackRaw: string, queryRaw: string): boo
   return tokens.every((t) => hay.includes(t));
 }
 
-function apiHaystackLookup(
-  map: Map<string, string>,
-  idStr: string,
-): string {
+function apiHaystackLookup(map: Map<string, string>, idStr: string): string {
   const direct = map.get(idStr);
   if (direct != null && direct !== "") return direct;
   const n = Number(idStr);
@@ -132,44 +132,8 @@ function parseComparableDate(value: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-function formatDateText(
-  dateString: string,
-  intl: ReturnType<typeof useIntl>,
-): string {
-  const d = parseComparableDate(dateString);
-  if (!d) return "";
-  return intl.formatDate(d, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-function formatTimeText(value: string): string {
-  const raw = String(value ?? "").trim();
-  if (!raw) return "";
-  const match = /^(\d{1,2}):(\d{2})$/.exec(raw);
-  if (!match) return raw;
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return raw;
-  const displayHour = hour % 12 || 12;
-  const suffix = hour >= 12 ? "PM" : "AM";
-  return `${String(displayHour).padStart(2, "0")}:${String(minute).padStart(2, "0")} ${suffix}`;
-}
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-[#6B7280]">{label}</span>
-      <span className="font-medium text-[#111827]">{value || "-"}</span>
-    </div>
-  );
-}
-
 export function VisitModal({
   isOpen,
-  mode,
   visit,
   teamMemberOptions = [],
   onClose,
@@ -186,7 +150,6 @@ export function VisitModal({
     { label: intl.formatMessage({ id: "jobs.visits.endsAt" }), value: "2" },
   ];
 
-
   const { data: teamMembersFromApi } = useGetAllTeamMembers();
 
   const {
@@ -196,8 +159,14 @@ export function VisitModal({
     getValues,
     reset,
     watch,
+    trigger,
     formState: { errors },
   } = methods;
+
+  const scheduleLater = watch("scheduleLater");
+  const anytime = watch("anytime");
+  const scheduleDatesRequired = scheduleLater !== true;
+  const scheduleTimesRequired = anytime !== true && scheduleLater !== true;
   const { formatMessage } = useIntl();
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [assignSearchText, setAssignSearchText] = useState("");
@@ -205,8 +174,6 @@ export function VisitModal({
   const lastVisitFormSyncKeyRef = useRef<string | null>(null);
   const visitRef = useRef(visit);
   visitRef.current = visit;
-  const isViewMode = mode === "view";
-  const isEditMode = mode === "edit";
 
   const watchedAssignTo = watch("assign_to");
 
@@ -239,7 +206,14 @@ export function VisitModal({
     for (const raw of list) {
       const u = raw as TeamListMemberRow;
       const id = String(u.id);
-      const parts = [u.name, u.full_name, u.first_name, u.last_name, u.email, id]
+      const parts = [
+        u.name,
+        u.full_name,
+        u.first_name,
+        u.last_name,
+        u.email,
+        id,
+      ]
         .map((x) => String(x ?? "").trim())
         .filter(Boolean);
       map.set(id, parts.join(" "));
@@ -270,7 +244,9 @@ export function VisitModal({
         description: o.description,
       });
     }
-    const fromVisit = (Array.isArray(watchedAssignTo) ? watchedAssignTo : []).filter(
+    const fromVisit = (
+      Array.isArray(watchedAssignTo) ? watchedAssignTo : []
+    ).filter(
       (a): a is VisitAssignee =>
         Boolean(a) && typeof a === "object" && "id" in a,
     );
@@ -302,26 +278,24 @@ export function VisitModal({
   const selectedAssignIdSet = useMemo(() => {
     return new Set(
       (Array.isArray(watchedAssignTo) ? watchedAssignTo : [])
-        .map((a) => (a && typeof a === "object" && "id" in a ? String(a.id) : ""))
+        .map((a) =>
+          a && typeof a === "object" && "id" in a ? String(a.id) : "",
+        )
         .filter(Boolean),
     );
   }, [watchedAssignTo]);
 
   const handleAssignComboOpenChange = useCallback((nextOpen: boolean) => {
-    if (!isViewMode) setTeamDropdownOpen(nextOpen);
-  }, [isViewMode]);
+    setTeamDropdownOpen(nextOpen);
+  }, []);
 
-  const handleAssignSearchChange = useCallback(
-    (value: string) => {
-      const cleaned = stripAssignSearchNoise(value);
-      setAssignSearchText(cleaned);
-      if (!isViewMode && cleaned.length > 0) setTeamDropdownOpen(true);
-    },
-    [isViewMode],
-  );
+  const handleAssignSearchChange = useCallback((value: string) => {
+    const cleaned = stripAssignSearchNoise(value);
+    setAssignSearchText(cleaned);
+    if (cleaned.length > 0) setTeamDropdownOpen(true);
+  }, []);
 
   const toggleAssignMember = (memberId: string) => {
-    if (isViewMode) return;
     const current = (getValues("assign_to") ?? []) as VisitAssignee[];
     const idStr = String(memberId);
     const exists = current.some((a) => String(a.id) === idStr);
@@ -342,7 +316,6 @@ export function VisitModal({
 
   const removeAssignMember = (memberId: string, e: MouseEvent) => {
     e.stopPropagation();
-    if (isViewMode) return;
     const current = (getValues("assign_to") ?? []) as VisitAssignee[];
     setValue(
       "assign_to",
@@ -352,7 +325,6 @@ export function VisitModal({
   };
 
   const clearAllAssignees = () => {
-    if (isViewMode) return;
     setValue("assign_to", [], { shouldDirty: true, shouldValidate: true });
     setAssignSearchText("");
     setTeamDropdownOpen(false);
@@ -475,6 +447,7 @@ export function VisitModal({
   };
 
   const submitVisit = (data: VisitRecord) => {
+    debugger;
     if (!validate()) return;
     onSubmit({
       ...data,
@@ -485,20 +458,15 @@ export function VisitModal({
 
   if (!isOpen) return null;
 
-  const title = isViewMode
+  const title = visit?.id
     ? intl.formatMessage({
-        id: "jobs.visits.detailsTitle",
-        defaultMessage: "Visit details",
+        id: "jobs.visits.editTitle",
+        defaultMessage: "Edit visit",
       })
-    : isEditMode
-      ? intl.formatMessage({
-          id: "jobs.visits.editTitle",
-          defaultMessage: "Edit visit",
-        })
-      : intl.formatMessage({
-          id: "jobs.visits.addTitle",
-          defaultMessage: "Add visit",
-        });
+    : intl.formatMessage({
+        id: "jobs.visits.addTitle",
+        defaultMessage: "Add visit",
+      });
 
   return (
     <>
@@ -508,7 +476,7 @@ export function VisitModal({
         title={title}
         maxWidth="564px"
         className="add-visit-modal"
-        closeOnBackdropClick={!isEditMode}
+        closeOnBackdropClick={false}
         buttons={[
           {
             click: () => {
@@ -521,7 +489,7 @@ export function VisitModal({
           },
           {
             click: () => {
-              void handleSubmit(submitVisit);
+              handleSubmit(submitVisit)();
             },
             buttonModel: {
               isPrimary: true,
@@ -567,22 +535,22 @@ export function VisitModal({
                   )}
                 />
               </div>
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
                 <Controller
                   name="instructions"
                   control={control}
-                  rules={{
-                    required: formatMessage({
-                      id: "jobs.visits.instructionsRequired",
-                    }),
-                  }}
                   render={({ field }) => (
-                    <textarea
-                      {...field}
-                      maxLength={500}
-                      rows={4}
-                      className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.instructions ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
-                    />
+                    <div className="flex flex-col gap-1">
+                      <label className="text-sm font-medium text-[#374151]">
+                        {formatMessage({ id: "jobs.visits.instructions" })}
+                      </label>
+                      <textarea
+                        {...field}
+                        maxLength={500}
+                        rows={4}
+                        className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.instructions ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
+                      />
+                    </div>
                   )}
                 />
                 <ErrorMessage
@@ -595,7 +563,6 @@ export function VisitModal({
               </div>
               <div className="relative z-[2] isolate">
                 <MultiSelectChipCombobox
-                  key={visitFormSyncKey || "assign-to"}
                   comboboxId="assign-to-input"
                   listboxId="assign-to-listbox"
                   label={intl.formatMessage({ id: "jobs.visits.assignTo" })}
@@ -603,7 +570,7 @@ export function VisitModal({
                     closeAssignDropdownIfOpen();
                   }}
                   error={!!errors.assign_to}
-                  open={isViewMode ? false : teamDropdownOpen}
+                  open={teamDropdownOpen}
                   onOpenChange={handleAssignComboOpenChange}
                   chips={assignToChips}
                   onRemoveChip={(id, e) => removeAssignMember(id, e)}
@@ -613,7 +580,7 @@ export function VisitModal({
                   })}
                   searchValue={assignSearchText}
                   onSearchChange={handleAssignSearchChange}
-                  searchInputReadOnly={isViewMode}
+                  searchInputReadOnly={false}
                   placeholder={intl.formatMessage({
                     id: "jobs.visits.assignSearch",
                     defaultMessage: "Search…",
@@ -699,11 +666,20 @@ export function VisitModal({
                 <label className="flex items-center gap-2 text-sm text-[#374151]">
                   <SyncfusionCheckbox
                     id="schedule-later"
-                    disabled={isViewMode}
+                    disabled={false}
                     checked={getValues("scheduleLater") ?? false}
-                    change={(checked: boolean) =>
-                      setValue("scheduleLater", checked ?? false)
-                    }
+                    change={(checked: boolean) => {
+                      setValue("scheduleLater", checked ?? false, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                      void trigger([
+                        "startDate",
+                        "endDate",
+                        "startTime",
+                        "endTime",
+                      ]);
+                    }}
                     label={intl.formatMessage({
                       id: "jobs.visits.scheduleLaterLabel",
                     })}
@@ -712,58 +688,82 @@ export function VisitModal({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="relative">
-                    <Controller
-                      name="startDate"
-                      control={control}
-                      rules={{
-                        required: !watch("scheduleLater")
-                          ? formatMessage({
-                              id: "requiredField",
-                            })
-                          : false,
-                      }}
-                      render={({ field }) => (
-                        <SyncfusionDatePicker
-                          id="start-date"
-                          placeholder={intl.formatMessage({
-                            id: "jobs.visits.startDate",
-                          })}
-                          error={!!errors.startDate}
-                          disabled={isViewMode || getValues("scheduleLater")}
-                          value={field.value}
-                          change={(value: string) =>
-                            field.onChange(value ?? "")
-                          }
-                        />
-                      )}
-                    />
+                    <div className="flex flex-col gap-1">
+                      <Controller
+                        name="startDate"
+                        control={control}
+                        rules={{
+                          required: scheduleDatesRequired
+                            ? formatMessage({
+                                id: "requiredField",
+                              })
+                            : false,
+                        }}
+                        render={({ field }) => (
+                          <SyncfusionDatePicker
+                            id="start-date"
+                            placeholder={intl.formatMessage({
+                              id: "jobs.visits.startDate",
+                            })}
+                            error={!!errors.startDate}
+                            disabled={getValues("scheduleLater")}
+                            value={field.value}
+                            change={(value: string) =>
+                              field.onChange(value ?? "")
+                            }
+                          />
+                        )}
+                      />
+                      <ErrorMessage
+                        errors={errors}
+                        name="startDate"
+                        render={({ message }) => (
+                          <FieldErrorMessage
+                            message={message}
+                            className="mt-1"
+                          />
+                        )}
+                      />
+                    </div>
                   </div>
                   <div className="relative">
-                    <Controller
-                      name="endDate"
-                      control={control}
-                      rules={{
-                        required: !watch("scheduleLater")
-                          ? formatMessage({
-                              id: "requiredField",
-                            })
-                          : false,
-                      }}
-                      render={({ field }) => (
-                        <SyncfusionDatePicker
-                          id="end-date"
-                          placeholder={intl.formatMessage({
-                            id: "jobs.visits.endDate",
-                          })}
-                          error={!!errors.endDate}
-                          disabled={isViewMode || getValues("scheduleLater")}
-                          value={field.value}
-                          change={(value: string) =>
-                            field.onChange(value ?? "")
-                          }
-                        />
-                      )}
-                    />
+                    <div className="flex flex-col gap-1">
+                      <Controller
+                        name="endDate"
+                        control={control}
+                        rules={{
+                          required: scheduleDatesRequired
+                            ? formatMessage({
+                                id: "requiredField",
+                              })
+                            : false,
+                        }}
+                        render={({ field }) => (
+                          <SyncfusionDatePicker
+                            id="end-date"
+                            placeholder={intl.formatMessage({
+                              id: "jobs.visits.endDate",
+                            })}
+                            error={!!errors.endDate}
+                            disabled={getValues("scheduleLater")}
+                            value={field.value}
+                            change={(value: string) =>
+                              field.onChange(value ?? "")
+                            }
+                          />
+                        )}
+                      />
+                      <ErrorMessage
+                        errors={errors}
+                        name="endDate"
+                        render={({ message }) => (
+                          <FieldErrorMessage
+                            message={message}
+                            className="mt-1"
+                          />
+                        )}
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -774,9 +774,12 @@ export function VisitModal({
                     render={({ field }) => (
                       <SyncfusionCheckbox
                         id="anytime"
-                        disabled={isViewMode || getValues("scheduleLater")}
+                        disabled={getValues("scheduleLater")}
                         checked={field.value}
-                        change={(checked: boolean) => field.onChange(checked)}
+                        change={(checked: boolean) => {
+                          field.onChange(checked);
+                          void trigger(["startTime", "endTime"]);
+                        }}
                         label={intl.formatMessage({
                           id: "jobs.visits.anytimeLabel",
                           defaultMessage: "Anytime",
@@ -788,70 +791,90 @@ export function VisitModal({
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="relative">
-                    <Controller
-                      name="startTime"
-                      control={control}
-                      rules={{
-                        required:
-                          !watch("anytime") && !watch("scheduleLater")
+                    <div className="flex flex-col gap-1">
+                      <Controller
+                        name="startTime"
+                        control={control}
+                        rules={{
+                          required: scheduleTimesRequired
                             ? formatMessage({
                                 id: "requiredField",
                               })
                             : false,
-                      }}
-                      render={({ field }) => (
-                        <SyncfusionTimePicker
-                          id="start-time"
-                          placeholder={intl.formatMessage({
-                            id: "jobs.visits.startTime",
-                            defaultMessage: "Start time",
-                          })}
-                          error={!!errors.startTime}
-                          disabled={
-                            isViewMode ||
-                            getValues("anytime") === true ||
-                            getValues("scheduleLater") === true
-                          }
-                          value={field.value}
-                          change={(value: string) =>
-                            field.onChange(value ?? "")
-                          }
-                        />
-                      )}
-                    />
+                        }}
+                        render={({ field }) => (
+                          <SyncfusionTimePicker
+                            id="start-time"
+                            placeholder={intl.formatMessage({
+                              id: "jobs.visits.startTime",
+                              defaultMessage: "Start time",
+                            })}
+                            error={!!errors.startTime}
+                            disabled={
+                              getValues("anytime") === true ||
+                              getValues("scheduleLater") === true
+                            }
+                            value={field.value}
+                            change={(value: string) =>
+                              field.onChange(value ?? "")
+                            }
+                          />
+                        )}
+                      />
+                      <ErrorMessage
+                        errors={errors}
+                        name="startTime"
+                        render={({ message }) => (
+                          <FieldErrorMessage
+                            message={message}
+                            className="mt-1"
+                          />
+                        )}
+                      />
+                    </div>
                   </div>
                   <div className="relative">
-                    <Controller
-                      name="endTime"
-                      control={control}
-                      rules={{
-                        required:
-                          !watch("anytime") && !watch("scheduleLater")
+                    <div className="flex flex-col gap-1">
+                      <Controller
+                        name="endTime"
+                        control={control}
+                        rules={{
+                          required: scheduleTimesRequired
                             ? formatMessage({
                                 id: "requiredField",
                               })
                             : false,
-                      }}
-                      render={({ field }) => (
-                        <SyncfusionTimePicker
-                          id="end-time"
-                          placeholder={intl.formatMessage({
-                            id: "jobs.visits.endTime",
-                            defaultMessage: "End time",
-                          })}
-                          error={!!errors.endTime}
-                          disabled={
-                            isViewMode ||
-                            getValues("anytime") === true ||
-                            getValues("scheduleLater") === true
-                          }
-                          value={field.value}
-                          change={(value: string) =>
-                            field.onChange(value ?? "")
-                          }
-                        />
-                      )}
-                    />
+                        }}
+                        render={({ field }) => (
+                          <SyncfusionTimePicker
+                            id="end-time"
+                            placeholder={intl.formatMessage({
+                              id: "jobs.visits.endTime",
+                              defaultMessage: "End time",
+                            })}
+                            error={!!errors.endTime}
+                            disabled={
+                              getValues("anytime") === true ||
+                              getValues("scheduleLater") === true
+                            }
+                            value={field.value}
+                            change={(value: string) =>
+                              field.onChange(value ?? "")
+                            }
+                          />
+                        )}
+                      />
+                      <ErrorMessage
+                        errors={errors}
+                        name="endTime"
+                        render={({ message }) => (
+                          <FieldErrorMessage
+                            message={message}
+                            className="mt-1"
+                          />
+                        )}
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -866,7 +889,7 @@ export function VisitModal({
                     render={({ field }) => (
                       <SyncfusionSwitch
                         checked={field.value}
-                        disabled={isViewMode}
+                        disabled={false}
                         change={() => {
                           field.onChange(!field.value);
                         }}
@@ -938,28 +961,27 @@ export function VisitModal({
                         </div>
                       )}
                     />
-                    {
-                      watch("repeatMode") === "1" && (
-                        <Controller
-                          name="ends-after"
-                          control={control}
-                          render={({ field }) => (
-                            <SyncfusionInput
-                              id="ends-after"
-                              type="number"
-                              placeholder={intl.formatMessage({
-                                id: "jobs.visits.endsAfter",
-                                defaultMessage: "Ends after",
-                              })}
-                              error={!!errors["ends-after"]}
-                              value={field.value ?? ""}
-                              change={(e: { value?: string }) =>
-                                field.onChange(e.value ?? "")
-                              }
-                            />
-                          )}
-                        />
-                      ) }
+                    {watch("repeatMode") === "1" && (
+                      <Controller
+                        name="ends-after"
+                        control={control}
+                        render={({ field }) => (
+                          <SyncfusionInput
+                            id="ends-after"
+                            type="number"
+                            placeholder={intl.formatMessage({
+                              id: "jobs.visits.endsAfter",
+                              defaultMessage: "Ends after",
+                            })}
+                            error={!!errors["ends-after"]}
+                            value={field.value ?? ""}
+                            change={(e: { value?: string }) =>
+                              field.onChange(e.value ?? "")
+                            }
+                          />
+                        )}
+                      />
+                    )}
                     {watch("repeatMode") === "2" && (
                       <Controller
                         name="ends-at"
@@ -971,7 +993,7 @@ export function VisitModal({
                               id: "jobs.visits.endsAt",
                             })}
                             error={!!errors["ends-at"]}
-                            disabled={isViewMode || getValues("scheduleLater")}
+                            disabled={getValues("scheduleLater")}
                             value={field.value ?? ""}
                             change={(value: string) =>
                               field.onChange(value ?? "")
@@ -983,68 +1005,6 @@ export function VisitModal({
                   </div>
                 )}
               </div>
-
-              {isViewMode && visit ? (
-                <>
-                  <div className="border-t border-[#E5E7EB]" />
-                  <div className="grid gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] p-4 text-sm text-[#374151] sm:grid-cols-2">
-                    <SummaryRow
-                      label={intl.formatMessage({
-                        id: "jobs.visits.status",
-                        defaultMessage: "Status",
-                      })}
-                      value={
-                        visit.isCompleted
-                          ? intl.formatMessage({
-                              id: "jobs.visits.completed",
-                              defaultMessage: "Completed",
-                            })
-                          : intl.formatMessage({
-                              id: "jobs.visits.pending",
-                              defaultMessage: "Pending",
-                            })
-                      }
-                    />
-                    <SummaryRow
-                      label={intl.formatMessage({
-                        id: "jobs.visits.schedule",
-                        defaultMessage: "Schedule",
-                      })}
-                      value={`${formatDateText(visit.startDate, intl)}${visit.startTime ? `, ${formatTimeText(visit.startTime)}` : ""}`}
-                    />
-                    <SummaryRow
-                      label={intl.formatMessage({
-                        id: "jobs.visits.endSchedule",
-                        defaultMessage: "End schedule",
-                      })}
-                      value={`${formatDateText(visit.endDate, intl)}${visit.endTime ? `, ${formatTimeText(visit.endTime)}` : ""}`}
-                    />
-                    <SummaryRow
-                      label={intl.formatMessage({
-                        id: "jobs.visits.repeat",
-                        defaultMessage: "Repeat",
-                      })}
-                      value={
-                        visit.repeated
-                          ? `${visit.repeatEvery}${visit.repeatMode === "1" ? `, ${visit["ends-after"]}` : visit["ends-at"] ? `, ${visit["ends-at"]}` : ""}`
-                          : "-"
-                      }
-                    />
-                  </div>
-                </>
-              ) : null}
-
-              {isViewMode && visit?.completedAt ? (
-                <div className="rounded-lg border border-[#DCFCE7] bg-[#F0FDF4] px-4 py-3 text-sm text-[#166534]">
-                  {intl.formatMessage(
-                    {
-                      id: "jobs.visits.completedAt",
-                      defaultMessage: "Completed on {date}",
-                    },
-                    { date: visit.completedAt },
-                  )}
-                </div>
-              ) : null}
             </form>
           </FormProvider>
         </div>

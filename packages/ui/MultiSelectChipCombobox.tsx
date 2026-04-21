@@ -53,7 +53,7 @@ export interface MultiSelectChipComboboxProps {
 }
 
 const defaultLabelClass =
-  "block text-sm font-medium text-[var(--color-text-secondary)] cursor-pointer select-none";
+  "block text-sm font-medium text-[#374151] cursor-pointer select-none";
 
 const comboboxClassBase =
   "flex min-h-[38px] min-w-0 flex-wrap items-center gap-2 rounded border bg-[#F3F4F6] px-3 py-0 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus-within:ring-0";
@@ -96,16 +96,39 @@ export function MultiSelectChipCombobox({
   const usePortal = dropdownPlacement === "portal";
   const usesLiveFilter = typeof renderDropdown === "function";
 
+  const rootRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  const onSearchChangeRef = useRef(onSearchChange);
+  onSearchChangeRef.current = onSearchChange;
+  /** Dedupe when native `input`, React `onChange`, and React `onInput` all fire for one keystroke. */
+  const lastPumpedSearchRef = useRef<string | null>(null);
+  const suppressOutsideCloseUntilRef = useRef(0);
+
   const [draftSearch, setDraftSearch] = useState(searchValue);
+
+  const pumpSearchFromInput = useCallback(
+    (v: string) => {
+      if (lastPumpedSearchRef.current === v) return;
+      lastPumpedSearchRef.current = v;
+      if (usesLiveFilter) setDraftSearch(v);
+      onSearchChangeRef.current(v);
+    },
+    [usesLiveFilter],
+  );
+
   /**
-   * With `renderDropdown`, the list uses `draftSearch` (updated in the input `onChange`).
-   * Never mirror every `searchValue` from the parent: in Syncfusion dialogs `searchValue` can lag
-   * one frame and overwrite `draftSearch` with a shorter string → filter sees "" / stale query → full list.
-   * Only reset the draft when the parent clears the query (visit change / reset).
+   * With `renderDropdown`, the list uses `draftSearch` (updated via `pumpSearchFromInput`).
+   * Do not mirror every `searchValue` from the parent (Syncfusion can lag one frame).
+   * Only reset when the parent clears the query.
    */
   useLayoutEffect(() => {
     if (usesLiveFilter) {
       if (searchValue === "") {
+        lastPumpedSearchRef.current = "";
         setDraftSearch("");
       }
       return;
@@ -113,13 +136,19 @@ export function MultiSelectChipCombobox({
     setDraftSearch(searchValue);
   }, [searchValue, usesLiveFilter]);
 
-  const rootRef = useRef<HTMLDivElement>(null);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const onOpenChangeRef = useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
-  const suppressOutsideCloseUntilRef = useRef(0);
+  /**
+   * Some modal stacks skip React's synthetic `onChange` for text inputs; native `input` still fires.
+   */
+  useEffect(() => {
+    if (!usesLiveFilter) return;
+    const el = inputRef.current;
+    if (!el) return;
+    const onNativeInput = () => {
+      pumpSearchFromInput(el.value);
+    };
+    el.addEventListener("input", onNativeInput, true);
+    return () => el.removeEventListener("input", onNativeInput, true);
+  }, [usesLiveFilter, pumpSearchFromInput]);
 
   const bumpOutsideCloseGuard = useCallback(() => {
     const now =
@@ -360,11 +389,8 @@ export function MultiSelectChipCombobox({
             aria-controls={listboxId}
             readOnly={searchInputReadOnly}
             value={usesLiveFilter ? draftSearch : searchValue}
-            onChange={(e) => {
-              const v = e.target.value;
-              if (usesLiveFilter) setDraftSearch(v);
-              onSearchChange(v);
-            }}
+            onChange={(e) => pumpSearchFromInput(e.target.value)}
+            onInput={(e) => pumpSearchFromInput(e.currentTarget.value)}
             onKeyDown={(e) => {
               if (e.key !== "Enter") return;
               e.preventDefault();

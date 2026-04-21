@@ -64,6 +64,7 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
   return (
     <>
       <ViewVisitsList
+        jobId={jobId}
         // visits={rows}
         // isLoading={isPending}
         isLoading={false}

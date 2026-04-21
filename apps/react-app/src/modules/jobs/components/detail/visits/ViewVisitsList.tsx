@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import { DeleteConfirmationModal, ListPagePrimaryActionButton } from "@jadwalh-field/ui";
@@ -7,7 +7,7 @@ import { getProfileData } from "@/store/profile.slice";
 import { VisitModal } from "./addVisit";
 import { VisitListCard } from "./VisitListCard";
 import { createEmptyVisit, type VisitRecord } from "./types";
-import { normalizeVisit, sortVisits } from "./visitListUtils";
+import { useDeleteVisit, useCreateVisit, useUpdateVisit } from "@/services/jobs-service";
 
 
 function Skeleton() {
@@ -24,6 +24,7 @@ function Skeleton() {
 }
 
 export interface ViewVisitsListProps {
+  jobId: string;
   visits?: unknown[];
   isLoading?: boolean;
   onVisitsChange?: (visits: VisitRecord[]) => void;
@@ -31,6 +32,7 @@ export interface ViewVisitsListProps {
 }
 
 export function ViewVisitsList({
+  jobId,
   // visits = [],
   isLoading = false,
   onVisitsChange,
@@ -77,52 +79,55 @@ export function ViewVisitsList({
   ]
   const intl = useIntl();
   const [activeVisit, setActiveVisit] = useState<VisitRecord | null>(null);
-  const [modalMode, setModalMode] = useState<"view" | "edit" | "add">("view");
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const profileData = useSelector(getProfileData) as {
     regional_settings?: { date_format?: string; time_format?: string };
   };
+  const createVisit = useCreateVisit(jobId);
+  const updateVisit = useUpdateVisit(jobId);
+  const deleteVisit = useDeleteVisit(jobId);
 
-  const normalizedFromProps = useMemo(
-    () => visits.map((v: any, i: number) => normalizeVisit(v, i)).sort(sortVisits),
-    [visits],
+  const handleCreateVisit = useCallback(
+    (visit: VisitRecord) => {
+      createVisit.mutate(visit);
+    },
+    [createVisit],
   );
 
-  useEffect(() => {
-    if (normalizedFromProps.length > 0) {
-      onVisitsChange?.(normalizedFromProps);
-    }
-  }, [normalizedFromProps, onVisitsChange]);
-
+  const handleUpdateVisit = useCallback(
+    (visit: VisitRecord) => {
+      updateVisit.mutate({ visitId: visit.id, data: visit });
+    },
+    [updateVisit],
+  );
 
   const openViewModal = useCallback((visit: VisitRecord) => {
     setActiveVisit(visit);
-    setModalMode("view");
   }, []);
 
   const openEditModal = useCallback((visit: VisitRecord) => {
     setActiveVisit(visit);
-    setModalMode("edit");
   }, []);
 
   const openAddModal = useCallback(() => {
     setActiveVisit(createEmptyVisit());
-    setModalMode("add");
   }, []);
 
   const closeModal = useCallback(() => {
     setActiveVisit(null);
-    setModalMode("view");
   }, []);
 
   const saveVisit = useCallback(
     (nextVisit: VisitRecord) => {
-      onVisitsChange?.([nextVisit, ...(visits as VisitRecord[])]);
-      closeModal();
+      if (activeVisit?.id) {
+        handleUpdateVisit(nextVisit);
+      } else {
+        handleCreateVisit(nextVisit);
+      }
     },
-    [closeModal, onVisitsChange, visits],
+    [activeVisit?.id, handleCreateVisit, handleUpdateVisit],
   );
 
   const handleDelete = useCallback((id: string) => {
@@ -133,9 +138,8 @@ export function ViewVisitsList({
     const id = pendingDeleteId;
     if (!id) return;
     setPendingDeleteId(null);
-    onVisitsChange?.([...(visits as VisitRecord[]).filter((item) => item.id !== id)]);
-    setActiveVisit((v) => (v?.id === id ? null : v));
-  }, [onVisitsChange, pendingDeleteId]);
+    deleteVisit.mutate(id);
+  }, [deleteVisit, pendingDeleteId]);
 
   const cancelDelete = useCallback(() => setPendingDeleteId(null), []);
 
@@ -151,7 +155,7 @@ export function ViewVisitsList({
         }),
       );
     },
-    [intl, onVisitsChange],
+    [intl, onVisitsChange, visits],
   );
 
   const dateFormat = profileData?.regional_settings?.date_format;
@@ -205,13 +209,11 @@ export function ViewVisitsList({
 
       <VisitModal
         isOpen={activeVisit != null}
-        mode={modalMode}
         visit={activeVisit}
         teamMemberOptions={teamMemberOptions}
         onClose={closeModal}
         onSubmit={saveVisit}
-        onSwitchToEdit={() => setModalMode("edit")}
-      />
+     />
 
       <DeleteConfirmationModal
         isOpen={pendingDeleteId != null}

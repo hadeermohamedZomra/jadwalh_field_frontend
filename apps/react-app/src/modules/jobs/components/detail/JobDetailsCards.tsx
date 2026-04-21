@@ -155,7 +155,7 @@ export function JobProfitabilityCard() {
 }
 
 const JOB_TABS = [
-  "visits",
+  "schedule",
   "products",
   "expenses",
   "invoices",
@@ -171,7 +171,7 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
   const active: JobTabId =
     tabParam != null && (JOB_TABS as readonly string[]).includes(tabParam)
       ? (tabParam as JobTabId)
-      : "visits";
+      : "schedule";
 
   const setActive = (id: JobTabId) => {
     setSearchParams(
@@ -209,13 +209,13 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
       </div>
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
-        {active === "visits" && (
+        {active === "schedule" && (
           <JobVisitsTab jobId={jobId} />
         )}
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />
         )}
-        {active !== "products" && active !== "visits" && (
+        {active !== "products" && active !== "schedule" && (
           <p className="py-6 text-center text-[13px] text-gray-500">
             {intl.formatMessage({ id: "jobs.detail.tabPlaceholder" })}
           </p>
