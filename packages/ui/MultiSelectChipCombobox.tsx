@@ -1,0 +1,387 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type ReactNode,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
+import { createPortal } from "react-dom";
+import { HiXMark } from "react-icons/hi2";
+
+export interface MultiSelectChipComboboxChip {
+  id: string;
+  label: string;
+}
+
+export interface MultiSelectChipComboboxProps {
+  /** `id` on the combobox trigger (use with label `htmlFor`). */
+  comboboxId: string;
+  /** `id` on the listbox panel for `aria-controls`. */
+  listboxId: string;
+  label: ReactNode;
+  /** Optional label styling; defaults to secondary label styles used in forms. */
+  labelClassName?: string;
+  onLabelClick?: (e: ReactMouseEvent<HTMLLabelElement>) => void;
+  error?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  chips: MultiSelectChipComboboxChip[];
+  onRemoveChip: (id: string, event: ReactMouseEvent) => void;
+  removeChipAriaLabel: string;
+  searchValue: string;
+  onSearchChange: (value: string) => void;
+  placeholder: string;
+  /**
+   * Static dropdown panel (same `searchValue` as the input). Prefer `renderDropdown` in heavy hosts
+   * (e.g. Syncfusion modal + portal) so the list filters on the same in-component string as the input.
+   */
+  dropdown?: ReactNode;
+  /** Build the open panel from the live filter text (updated synchronously with the input). */
+  renderDropdown?: (filterQuery: string) => ReactNode;
+  children?: ReactNode;
+  className?: string;
+  /** When true, the filter input is read-only (e.g. view-only forms). */
+  searchInputReadOnly?: boolean;
+  /**
+   * `portal` (default): list is fixed under `document.body` (avoids clipping in overflow containers).
+   * `inline`: list is absolutely positioned under the anchor (same React tree; use inside Syncfusion/RTL modals where portal children can lag).
+   */
+  dropdownPlacement?: "portal" | "inline";
+}
+
+const defaultLabelClass =
+  "block text-sm font-medium text-[var(--color-text-secondary)] cursor-pointer select-none";
+
+const comboboxClassBase =
+  "flex min-h-[38px] min-w-0 flex-wrap items-center gap-2 rounded border bg-[#F3F4F6] px-3 py-0 shadow-[0_1px_2px_0_rgba(0,0,0,0.05)] outline-none focus-within:ring-0";
+
+const PORTAL_Z = 2147483000;
+
+/** After opening, ignore outside mousedown / focus churn so modal focus traps do not close the list immediately. */
+const OPEN_OUTSIDE_GUARD_MS = 200;
+
+const inlineDropdownClass =
+  "absolute left-0 right-0 top-full z-[1001] mt-1 max-h-[min(40vh,280px)] min-w-0 overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg";
+
+/**
+ * Accessible multi-select pattern: chip list + filter input + optional dropdown.
+ * Default: dropdown portaled under `body` with `position: fixed`.
+ * Use `dropdownPlacement="inline"` in heavy modals (e.g. Syncfusion RTL) so the list updates with the filter.
+ */
+export function MultiSelectChipCombobox({
+  comboboxId,
+  listboxId,
+  label,
+  labelClassName = defaultLabelClass,
+  onLabelClick,
+  error = false,
+  open,
+  onOpenChange,
+  chips,
+  onRemoveChip,
+  removeChipAriaLabel,
+  searchValue,
+  onSearchChange,
+  placeholder,
+  dropdown,
+  renderDropdown,
+  children,
+  className = "",
+  searchInputReadOnly = false,
+  dropdownPlacement = "portal",
+}: MultiSelectChipComboboxProps) {
+  const usePortal = dropdownPlacement === "portal";
+  const usesLiveFilter = typeof renderDropdown === "function";
+
+  const [draftSearch, setDraftSearch] = useState(searchValue);
+  /**
+   * With `renderDropdown`, the list uses `draftSearch` (updated in the input `onChange`).
+   * Never mirror every `searchValue` from the parent: in Syncfusion dialogs `searchValue` can lag
+   * one frame and overwrite `draftSearch` with a shorter string → filter sees "" / stale query → full list.
+   * Only reset the draft when the parent clears the query (visit change / reset).
+   */
+  useLayoutEffect(() => {
+    if (usesLiveFilter) {
+      if (searchValue === "") {
+        setDraftSearch("");
+      }
+      return;
+    }
+    setDraftSearch(searchValue);
+  }, [searchValue, usesLiveFilter]);
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+  const suppressOutsideCloseUntilRef = useRef(0);
+
+  const bumpOutsideCloseGuard = useCallback(() => {
+    const now =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
+    suppressOutsideCloseUntilRef.current = now + OPEN_OUTSIDE_GUARD_MS;
+  }, []);
+
+  const isOutsideGuardActive = useCallback(() => {
+    const now =
+      typeof performance !== "undefined" ? performance.now() : Date.now();
+    return now < suppressOutsideCloseUntilRef.current;
+  }, []);
+
+  const [portalPos, setPortalPos] = useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
+
+  const syncPortalPosition = useCallback(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+    const r = anchor.getBoundingClientRect();
+    const vw = typeof window !== "undefined" ? window.innerWidth : 0;
+    let width = Math.max(r.width, 200);
+    let left = r.left;
+    if (vw > 0 && left + width > vw - 8) {
+      left = Math.max(8, vw - width - 8);
+    }
+    if (left < 8) left = 8;
+    setPortalPos({
+      top: r.bottom + 4,
+      left,
+      width,
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPortalPos(null);
+      return;
+    }
+    if (!usePortal) {
+      setPortalPos(null);
+      return;
+    }
+    syncPortalPosition();
+    // Intentionally omit `searchValue`: re-running layout sync on every keystroke
+    // can interrupt the controlled filter input in heavy hosts (e.g. modal dialogs).
+  }, [open, chips.length, error, syncPortalPosition, usePortal]);
+
+  useEffect(() => {
+    if (!open || !usePortal) return;
+    window.addEventListener("resize", syncPortalPosition);
+    window.addEventListener("scroll", syncPortalPosition, true);
+    const anchor = anchorRef.current;
+    const dialogContent =
+      anchor?.closest<HTMLElement>(".e-dlg-content") ?? null;
+    dialogContent?.addEventListener("scroll", syncPortalPosition, {
+      passive: true,
+    });
+    return () => {
+      window.removeEventListener("resize", syncPortalPosition);
+      window.removeEventListener("scroll", syncPortalPosition, true);
+      dialogContent?.removeEventListener("scroll", syncPortalPosition);
+    };
+  }, [open, syncPortalPosition, usePortal]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    bumpOutsideCloseGuard();
+
+    function isInsideUi(target: Node | null) {
+      if (!target) return false;
+      const root = rootRef.current;
+      const drop = dropdownRef.current;
+      return Boolean(
+        (root && root.contains(target)) || (drop && drop.contains(target)),
+      );
+    }
+
+    function handleClickOutside(event: globalThis.MouseEvent) {
+      if (isOutsideGuardActive()) return;
+      const target = event.target as Node;
+      if (!isInsideUi(target)) {
+        onOpenChangeRef.current(false);
+      }
+    }
+
+    const mousedownTimer = window.setTimeout(() => {
+      document.addEventListener("mousedown", handleClickOutside, false);
+    }, 0);
+    return () => {
+      window.clearTimeout(mousedownTimer);
+      document.removeEventListener("mousedown", handleClickOutside, false);
+    };
+  }, [open, bumpOutsideCloseGuard, isOutsideGuardActive]);
+
+  const handleInputBlur = useCallback(
+    (e: FocusEvent<HTMLInputElement>) => {
+      bumpOutsideCloseGuard();
+      const related = e.relatedTarget;
+      const drop = dropdownRef.current;
+      if (related instanceof Node && drop?.contains(related)) {
+        return;
+      }
+      window.setTimeout(() => {
+        if (isOutsideGuardActive()) return;
+        const root = rootRef.current;
+        const ae = document.activeElement;
+        if (ae === inputRef.current) return;
+        if (root?.contains(ae)) return;
+        if (drop?.contains(ae)) return;
+        onOpenChangeRef.current(false);
+      }, 0);
+    },
+    [bumpOutsideCloseGuard, isOutsideGuardActive],
+  );
+
+  useLayoutEffect(() => {
+    const el = anchorRef.current;
+    if (!el) return;
+    const onPointerDownCapture = (e: PointerEvent) => {
+      if (!(e.target instanceof Element)) return;
+      if (e.target.closest("button")) return;
+      bumpOutsideCloseGuard();
+      onOpenChangeRef.current(true);
+      const input = inputRef.current;
+      if (e.target !== input) {
+        queueMicrotask(() => input?.focus());
+      }
+    };
+    el.addEventListener("pointerdown", onPointerDownCapture, true);
+    return () =>
+      el.removeEventListener("pointerdown", onPointerDownCapture, true);
+  }, [bumpOutsideCloseGuard]);
+
+  const handleContainerClick = () => {
+    bumpOutsideCloseGuard();
+    onOpenChange(true);
+    inputRef.current?.focus();
+  };
+
+  const handleInputFocus = () => {
+    bumpOutsideCloseGuard();
+    onOpenChange(true);
+  };
+
+  const comboboxBorderClass = error
+    ? "border-red-400 focus-within:border-red-500"
+    : "border-[#D1D5DB] focus-within:border-[#060606]";
+
+  const filterKey = usesLiveFilter ? draftSearch : searchValue;
+  const resolvedPanel = usesLiveFilter
+    ? renderDropdown?.(draftSearch) ?? null
+    : (dropdown ?? null);
+
+  const portal =
+    usePortal &&
+    open &&
+    portalPos != null &&
+    typeof document !== "undefined" &&
+    createPortal(
+      <div
+        ref={dropdownRef}
+        className="rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+        style={{
+          position: "fixed",
+          top: portalPos.top,
+          left: portalPos.left,
+          width: portalPos.width,
+          zIndex: PORTAL_Z,
+          maxHeight: "min(40vh, 280px)",
+          overflowY: "auto",
+        }}
+        data-multi-select-chip-combobox-portal=""
+      >
+        <div key={filterKey} className="min-w-0">
+          {resolvedPanel}
+        </div>
+      </div>,
+      document.body,
+    );
+
+  const inlinePanel =
+    !usePortal && open ? (
+      <div ref={dropdownRef} className={inlineDropdownClass}>
+        <div key={filterKey} className="min-w-0">
+          {resolvedPanel}
+        </div>
+      </div>
+    ) : null;
+
+  return (
+    <div ref={rootRef} className={`flex flex-col gap-1 ${className}`.trim()}>
+      <label
+        htmlFor={comboboxId}
+        className={labelClassName}
+        onClick={onLabelClick}
+      >
+        {label}
+      </label>
+      <div className="relative w-full min-w-0">
+        <div
+          ref={anchorRef}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={handleContainerClick}
+          className={`${comboboxClassBase} ${comboboxBorderClass}`}
+        >
+          {chips.map((chip) => (
+            <span
+              key={chip.id}
+              className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+            >
+              {chip.label}
+              <button
+                type="button"
+                aria-label={removeChipAriaLabel}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)]"
+                onClick={(e) => onRemoveChip(chip.id, e)}
+              >
+                <HiXMark className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </span>
+          ))}
+          <input
+            ref={inputRef}
+            id={comboboxId}
+            type="text"
+            name={comboboxId}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            role="combobox"
+            aria-expanded={open}
+            aria-haspopup="listbox"
+            aria-controls={listboxId}
+            readOnly={searchInputReadOnly}
+            value={usesLiveFilter ? draftSearch : searchValue}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (usesLiveFilter) setDraftSearch(v);
+              onSearchChange(v);
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onFocus={handleInputFocus}
+            onBlur={handleInputBlur}
+            placeholder={placeholder}
+            className="min-w-[120px] flex-1 border-0 bg-transparent py-0.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-secondary)] outline-none"
+            aria-autocomplete="list"
+            aria-activedescendant={undefined}
+          />
+        </div>
+        {inlinePanel}
+      </div>
+      {portal}
+      {children}
+    </div>
+  );
+}

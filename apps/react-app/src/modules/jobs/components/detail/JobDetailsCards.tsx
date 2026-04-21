@@ -11,6 +11,7 @@ import { DropdownMenu, StatusBadge } from "@jadwalh-field/ui";
 import type { RequestDetail } from "@/modules/requests/types";
 import type { Job } from "@/modules/jobs/types";
 import { JobProductAndServiceTab } from "./JobProductAndServiceTab";
+import { JobVisitsTab } from "./JobVisitsTab";
 
 const ACCENT_TAB = "#5B4CF5";
 /** : teal, yellow, pink, magenta, blue */
@@ -154,7 +155,7 @@ export function JobProfitabilityCard() {
 }
 
 const JOB_TABS = [
-  "schedule",
+  "visits",
   "products",
   "expenses",
   "invoices",
@@ -170,7 +171,7 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
   const active: JobTabId =
     tabParam != null && (JOB_TABS as readonly string[]).includes(tabParam)
       ? (tabParam as JobTabId)
-      : "schedule";
+      : "visits";
 
   const setActive = (id: JobTabId) => {
     setSearchParams(
@@ -208,10 +209,13 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
       </div>
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
+        {active === "visits" && (
+          <JobVisitsTab jobId={jobId} />
+        )}
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />
         )}
-        {active !== "products" && (
+        {active !== "products" && active !== "visits" && (
           <p className="py-6 text-center text-[13px] text-gray-500">
             {intl.formatMessage({ id: "jobs.detail.tabPlaceholder" })}
           </p>

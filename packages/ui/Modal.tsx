@@ -564,6 +564,41 @@ export function Modal({
           overflow-y: visible !important;
           max-height: none !important;
         }
+        /*
+         * Add / edit visit: tall form. Syncfusion dialog is inline-flex; without a bounded shell
+         * the content grows and nothing scrolls. Lock the shell height and make .e-dlg-content the
+         * sole scroll region (drop the global 70vh cap here so flex + min-height:0 can win).
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-visit-modal,
+        .e-dialog.custom-modal-dialog.add-visit-modal {
+          height: calc(100vh - 2rem) !important;
+          max-height: calc(100vh - 2rem) !important;
+          height: calc(100dvh - 2rem) !important;
+          max-height: calc(100dvh - 2rem) !important;
+          min-height: 0 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        .e-dialog.custom-modal-dialog.add-visit-modal .e-dlg-header-content,
+        .e-dialog.custom-modal-dialog.add-visit-modal .e-footer-content {
+          flex-shrink: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-visit-modal .e-dlg-content {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow-y: auto !important;
+          overflow-x: hidden !important;
+          -webkit-overflow-scrolling: touch !important;
+          scrollbar-width: thin !important;
+          -ms-overflow-style: auto !important;
+        }
+        .e-dialog.custom-modal-dialog.add-visit-modal .e-dlg-content::-webkit-scrollbar {
+          display: block !important;
+          width: 8px !important;
+          height: 0 !important;
+        }
           .e-dialog .e-footer-content {
             text-align: ${!isRTL ? "right" : "left"} !important;
 }

@@ -110,6 +110,12 @@ export interface BuildJobFormDataInput {
   deletedProductLineIds?: number[];
 }
 
+export interface GetVisitsParams {
+  page?: number;
+  search?: string;
+  date?: string;
+  status?: number[];
+}
 /**
  * Multipart body for POST `.../member/jobs` or PUT `.../member/jobs/:id`.
  * FormData keys must match the API exactly (e.g. `products[0][unit_price]`, `markup`, not camelCase).
@@ -179,7 +185,11 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   });
 
   serviceItems.forEach((item, i) => {
-    appendProductLineToFormData(formData, `${JOB_PRODUCTS_FORM_KEY}[${i}]`, item);
+    appendProductLineToFormData(
+      formData,
+      `${JOB_PRODUCTS_FORM_KEY}[${i}]`,
+      item,
+    );
   });
 
   if (
@@ -761,8 +771,7 @@ function mapJobProductLineApiToServiceItem(
     nestedProduct?.item_type ??
     nestedProduct?.item_type_key;
 
-  const hasCatalogProduct =
-    pid != null && Number.isFinite(pid) && pid > 0;
+  const hasCatalogProduct = pid != null && Number.isFinite(pid) && pid > 0;
   const treatAsPrivate =
     !hasCatalogProduct && (isPrivate || privateName !== "");
 
@@ -1111,6 +1120,51 @@ export function useGetJobDetails(jobId: string) {
     queryKey: ["jobs", "view", jobId],
     queryFn: () => fetchJobDetailsViewBundle(jobId),
     enabled: Boolean(jobId),
+  });
+}
+
+export function getVisitsJob(
+  jobId: string,
+  params: GetVisitsParams | undefined,
+) {
+  return instance.get<unknown>(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits`,
+    {
+      params,
+    },
+  );
+}
+
+export function useGetVisitsJob(
+  jobId: string,
+  params: Omit<GetVisitsParams, "page"> | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["visits", "infinite", jobId, params],
+
+    queryFn: async ({ pageParam }) => {
+      const { data: body } = await getVisitsJob(jobId, {
+        ...(params ?? {}),
+        page: pageParam as number,
+      });
+      const { rows, meta } = parseMemberPaginatedList(body, "jobs");
+      return { data: rows, meta };
+    },
+    enabled: enabled && params != null,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const m = lastPage.meta;
+      if (m == null) return undefined;
+      const current = Number(m.current_page);
+      const last = Number(m.last_page);
+      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) {
+        return undefined;
+      }
+      if (current >= last) return undefined;
+      return current + 1;
+    },
   });
 }
 

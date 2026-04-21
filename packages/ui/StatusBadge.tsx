@@ -136,8 +136,6 @@ export function StatusBadge({
   const config = statusConfig[safeStatus];
   const text = label ?? defaultLabels[safeStatus];
 
-  console.log(fontSize, lineHeight);
-
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-medium ${className}`}

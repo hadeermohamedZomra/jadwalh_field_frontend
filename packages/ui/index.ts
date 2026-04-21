@@ -52,6 +52,11 @@ export { FilterSelect } from './FilterSelect'
 export { FilterMultiselect } from './FilterMultiselect'
 export { FilterSearchInput } from './FilterSearchInput'
 export { FilterDatePicker } from './FilterDatePicker'
+export { MultiSelectChipCombobox } from './MultiSelectChipCombobox'
+export type {
+  MultiSelectChipComboboxProps,
+  MultiSelectChipComboboxChip,
+} from './MultiSelectChipCombobox'
 export type { StatsCardProps } from './StatsCard'
 export type { StatusMetricCardProps } from './StatusMetricCard'
 export type { OverviewStatusCardProps, OverviewStatusItem } from './OverviewStatusCard'
