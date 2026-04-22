@@ -648,7 +648,7 @@ export const requestService = {
     const url =
       typeof status === "number" && Number.isFinite(status)
         ? `${path}?status=${encodeURIComponent(String(status))}&want_to_unarchive=${encodeURIComponent(String(want_to_unarchive ?? false))}`
-        : `${path}?want_to_unarchive=${encodeURIComponent(String(want_to_unarchive ?? false))}`;
+        : `${path}?want_to_unarchive=${encodeURIComponent(String(want_to_unarchive ?? 0))}`;
     const { data } = await instance.put<{ data: unknown }>(url);
     return data;
   },
