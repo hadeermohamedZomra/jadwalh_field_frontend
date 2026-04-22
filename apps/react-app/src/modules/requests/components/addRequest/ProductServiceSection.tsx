@@ -79,7 +79,7 @@ export function ProductServiceSection({
           <SyncfusionButton
             type="button"
             variant="primary"
-            className="min-w-[168px]"
+            className="min-w-[168px] rounded-lg border border-[#4F46E5]"
             disabled={isSubmitting}
             onClick={() => {
               onBeforeOpenAddModal?.();
