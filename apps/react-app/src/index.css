@@ -611,6 +611,20 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     min-height: 38px !important;
   }
 
+  /* DatePicker: stay inside flex parents (theme min-width can overflow narrow columns) */
+  .syncfusion-datepicker-wrapper {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .syncfusion-datepicker-wrapper .e-input-group,
+  .syncfusion-datepicker-wrapper .e-control-wrapper.e-input-group {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+
   .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
     display: flex !important;
@@ -730,6 +744,35 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     margin-right: 0px !important;
   }
 
+  /* Form-field radio: visible circle + label (SyncfusionFieldRadio) */
+  .syncfusion-field-radio-wrapper .e-radio-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+
+  .syncfusion-field-radio-wrapper .e-radio + label .e-label {
+    font-family: var(--font-inter) !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+    color: #374151 !important;
+  }
+
+  [dir="ltr"] .syncfusion-field-radio-wrapper .e-radio + label .e-label {
+    margin-left: 8px !important;
+    margin-right: 0 !important;
+  }
+
+  [dir="rtl"] .syncfusion-field-radio-wrapper .e-radio + label .e-label {
+    margin-right: 8px !important;
+    margin-left: 0 !important;
+  }
+
+  .syncfusion-field-radio-wrapper .e-radio:focus-visible + label {
+    outline: 2px solid var(--color-focus-ring) !important;
+    outline-offset: 2px !important;
+    border-radius: 2px;
+  }
+
   /* SyncfusionCheckbox: design spec 20×20, 4px radius (default theme is 16×16) */
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-frame,
   .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame {
@@ -737,7 +780,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     min-width: 20px !important;
     height: 20px !important;
     min-height: 20px !important;
-    border-radius: 8px !important;
+    border-radius: 4px !important;
     line-height: 18px !important;
   }
 

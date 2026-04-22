@@ -28,7 +28,17 @@ import {
 } from "./request-service";
 import { parseMemberPaginatedList } from "./member-list-parse";
 import { mapDummyRawToJobProductLineItems } from "./job-products-dummy";
-import type { AddJobFormData } from "@/modules/jobs/components/addJob/constants";
+import {
+  JOB_FORM_DEFAULT_VALUES,
+  type AddJobFormData,
+  visitEndAfterUnitToApi,
+} from "@/modules/jobs/components/addJob/constants";
+import {
+  JOB_REPEAT_TYPE_API,
+  endAfterUnitKeyFromApi,
+  repeatKeyFromApiValue,
+  type JobRepeatTypeKey,
+} from "@/modules/jobs/components/addJob/jobScheduleHelpers";
 import { NOTE_RELATED_LINK_KEYS } from "@/modules/requests/components/note/noteRelatedLinks";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import type {
@@ -97,6 +107,117 @@ function extractJobsOverviewStats(
 
 /** Multipart field prefix for job lines: `products[0][product_id]`, etc. */
 export const JOB_PRODUCTS_FORM_KEY = "products";
+
+function mapJobTeamReminderToApi(value: string): number {
+  const m: Record<string, number> = {
+    none: 0,
+    at_start: 1,
+    "30_min": 2,
+    "1_hr": 3,
+    "2_hr": 4,
+    "5_hr": 5,
+    "24_hr": 6,
+  };
+  return m[value] ?? 0;
+}
+
+function mapApiTeamReminderToForm(raw: unknown): string {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return "none";
+  const rev: Record<number, string> = {
+    0: "none",
+    1: "at_start",
+    2: "30_min",
+    3: "1_hr",
+    4: "2_hr",
+    5: "5_hr",
+    6: "24_hr",
+  };
+  return rev[n] ?? "none";
+}
+
+function visitAppendFormField(formData: FormData, key: string, val: string) {
+  formData.append(`visit[${key}]`, val);
+}
+
+function appendJobVisitToFormData(
+  formData: FormData,
+  data: AddJobFormData,
+) {
+  visitAppendFormField(
+    formData,
+    "start_date",
+    data.visit_start_date?.trim() ?? "",
+  );
+  visitAppendFormField(
+    formData,
+    "end_date",
+    data.visit_end_date?.trim() ?? "",
+  );
+  visitAppendFormField(
+    formData,
+    "start_time",
+    data.visit_start_time?.trim() ?? "",
+  );
+  visitAppendFormField(formData, "end_time", data.visit_end_time?.trim() ?? "");
+  visitAppendFormField(
+    formData,
+    "is_schedule_later",
+    data.visit_is_schedule_later ? "1" : "0",
+  );
+  visitAppendFormField(
+    formData,
+    "is_any_time",
+    data.visit_is_any_time ? "1" : "0",
+  );
+  visitAppendFormField(formData, "job_type", data.visit_job_type);
+  const rt = data.visit_repeat_type as JobRepeatTypeKey;
+  visitAppendFormField(
+    formData,
+    "repeat_type",
+    JOB_REPEAT_TYPE_API[rt] ?? "0",
+  );
+  visitAppendFormField(
+    formData,
+    "instructions",
+    data.visit_instructions?.trim() ?? "",
+  );
+  visitAppendFormField(
+    formData,
+    "is_send_email_for_users",
+    data.visit_is_send_email_for_users ? "1" : "0",
+  );
+  visitAppendFormField(
+    formData,
+    "reminder",
+    String(mapJobTeamReminderToApi(data.visit_team_reminder ?? "none")),
+  );
+
+  const notDoesNot = data.visit_repeat_type !== "does_not_repeat";
+  if (notDoesNot) {
+    if (data.visit_end_condition === "after") {
+      visitAppendFormField(
+        formData,
+        "end_after",
+        data.visit_end_after?.trim() ?? "",
+      );
+      visitAppendFormField(
+        formData,
+        "end_after_unit",
+        visitEndAfterUnitToApi(data.visit_end_after_unit),
+      );
+    } else if (data.visit_end_condition === "at") {
+      visitAppendFormField(
+        formData,
+        "ends_on",
+        data.visit_ends_on?.trim() ?? "",
+      );
+    }
+  }
+  (data.visit_user_ids ?? []).forEach((id, i) => {
+    formData.append(`visit[user_ids][${i}]`, String(id));
+  });
+}
 
 export interface BuildJobFormDataInput {
   data: AddJobFormData;
@@ -201,6 +322,8 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
       formData.append(`deleted_products[${j}]`, String(id));
     });
   }
+
+  appendJobVisitToFormData(formData, data);
 
   return formData;
 }
@@ -554,6 +677,9 @@ export interface JobDetailApiResponse {
   /** Legacy/alternate key some payloads may use. */
   products?: unknown;
   notes?: unknown;
+  /** Embedded visit / schedule payload (shape may vary by endpoint). */
+  visit?: unknown;
+  first_visit?: unknown;
   created_at?: string | null;
   updated_at?: string | null;
   description?: string | null;
@@ -795,6 +921,153 @@ function mapJobProductLineApiToServiceItem(
   };
 }
 
+function truthyVisitFlag(v: unknown): boolean {
+  return (
+    v === true ||
+    v === 1 ||
+    v === "1" ||
+    String(v).toLowerCase() === "true"
+  );
+}
+
+function extractVisitRecord(
+  rec: Record<string, unknown>,
+): Record<string, unknown> | null {
+  const tryKey = (k: string) => {
+    const v = rec[k];
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      return v as Record<string, unknown>;
+    }
+    return null;
+  };
+  return tryKey("visit") ?? tryKey("first_visit") ?? tryKey("default_visit");
+}
+
+function pickUserIdStringArray(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((x) => (x == null ? "" : String(x).trim()))
+    .filter((s) => s !== "");
+}
+
+function mapVisitRecordToFormPartial(
+  rec: Record<string, unknown>,
+  visit: Record<string, unknown> | null,
+): Partial<AddJobFormData> {
+  const src = visit ?? {};
+  const startDate =
+    pickString(src, ["start_date", "startDate"]) ||
+    pickString(rec, ["start_date", "startDate"]);
+  const endDate =
+    pickString(src, ["end_date", "endDate"]) ||
+    pickString(rec, ["end_date", "endDate"]);
+  const startTime =
+    pickString(src, ["start_time", "startTime"]) ||
+    pickString(rec, ["start_time", "startTime"]);
+  const endTime =
+    pickString(src, ["end_time", "endTime"]) ||
+    pickString(rec, ["end_time", "endTime"]);
+
+  if (
+    !visit &&
+    !startDate &&
+    !endDate &&
+    !startTime &&
+    !endTime
+  ) {
+    return {};
+  }
+
+  const scheduleLater = truthyVisitFlag(
+    src.is_schedule_later ?? src.schedule_later ?? rec.is_schedule_later,
+  );
+  const anyTime = truthyVisitFlag(
+    src.is_any_time ?? src.is_anytime ?? rec.is_any_time,
+  );
+
+  const jtNum =
+    pickNum(src["job_type"]) ?? pickNum(src["jobType"]) ?? pickNum(rec["job_type"]);
+  const visit_job_type: "1" | "2" = jtNum === 2 ? "2" : "1";
+
+  const repeatTypeRaw = src["repeat_type"] ?? src["repeatType"] ?? rec["repeat_type"];
+  const visit_repeat_type = repeatKeyFromApiValue(repeatTypeRaw);
+
+  const endsOnStr =
+    pickString(src, ["ends_on", "ends_at", "end_on", "recurrence_end_date"]) ??
+    pickString(rec, ["ends_on", "ends_at"]);
+  const hasEndsOn = endsOnStr != null && String(endsOnStr).trim() !== "";
+  const endAfterStr =
+    pickString(src, ["end_after"]) ?? pickString(rec, ["end_after"]) ?? "";
+  const endAfterNum = pickNum(src["end_after"]) ?? pickNum(rec["end_after"]);
+  const hasEndAfterValue =
+    (endAfterStr && endAfterStr !== "") ||
+    (endAfterNum != null && endAfterNum > 0);
+  const visit_end_condition: "" | "after" | "at" = hasEndsOn
+    ? "at"
+    : hasEndAfterValue
+      ? "after"
+      : "";
+
+  const visit_end_after =
+    endAfterStr && endAfterStr !== ""
+      ? endAfterStr
+      : endAfterNum != null
+        ? String(endAfterNum)
+        : "1";
+
+  const visit_ends_on =
+    hasEndsOn && endsOnStr != null ? String(endsOnStr).trim() : "";
+
+  const visit_end_after_unit = endAfterUnitKeyFromApi(
+    src["end_after_unit"] ?? rec["end_after_unit"],
+  );
+
+  const visit_is_send_email_for_users = truthyVisitFlag(
+    src["is_send_email_for_users"] ?? rec["is_send_email_for_users"],
+  );
+
+  const userIds = pickUserIdStringArray(
+    src["user_ids"] ?? src["assigned_user_ids"] ?? rec["user_ids"],
+  );
+
+  const instructions =
+    pickString(src, ["instructions", "visit_instructions"]) ||
+    pickString(rec, ["visit_instructions", "instructions"]) ||
+    "";
+
+  const reminderRaw =
+    src["reminder"] ??
+    src["team_reminder"] ??
+    rec["visit_reminder"] ??
+    rec["reminder"];
+  const visit_team_reminder = mapApiTeamReminderToForm(reminderRaw);
+
+  return {
+    ...(startDate != null && startDate !== ""
+      ? { visit_start_date: startDate }
+      : {}),
+    ...(endDate != null && endDate !== "" ? { visit_end_date: endDate } : {}),
+    ...(startTime != null && startTime !== ""
+      ? { visit_start_time: startTime }
+      : {}),
+    ...(endTime != null && endTime !== "" ? { visit_end_time: endTime } : {}),
+    visit_is_schedule_later: scheduleLater,
+    visit_is_any_time: anyTime,
+    visit_job_type,
+    visit_repeat_type,
+    visit_end_condition,
+    visit_end_after,
+    visit_end_after_unit,
+    ...(hasEndsOn && visit_ends_on !== ""
+      ? { visit_ends_on }
+      : {}),
+    visit_instructions: instructions,
+    visit_user_ids: userIds,
+    visit_is_send_email_for_users,
+    visit_team_reminder,
+  };
+}
+
 /** Maps job view API to add/edit job form state (multipart field names align with `buildJobFormData`). */
 export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
   form: AddJobFormData;
@@ -855,13 +1128,17 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
       ? pickString(address as Record<string, unknown>, ["title"])
       : undefined;
 
+  const visit = extractVisitRecord(rec);
+
   return {
     form: {
+      ...JOB_FORM_DEFAULT_VALUES,
       name: titleStr,
       client_id: clientId != null ? String(clientId) : "",
       address_id: addressId != null ? String(addressId) : "",
       number: numberDigits || "",
       user_id: userId != null ? String(userId) : "",
+      ...mapVisitRecordToFormPartial(rec, visit),
     },
     notes,
     serviceItems,

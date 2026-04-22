@@ -303,7 +303,10 @@ export function JobDetailPage() {
           {/* Left column */}
           <div className="flex-1 min-w-0 flex flex-col gap-4">
             <RequestClientCard object={job} />
-            <JobScheduleTabsCard jobId={jobId} />
+            <JobScheduleTabsCard
+              jobId={jobId}
+              jobDetailRaw={jobBundle.raw}
+            />
           </div>
 
           {/* Right column */}
