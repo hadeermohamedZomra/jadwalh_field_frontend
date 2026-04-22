@@ -22,7 +22,7 @@ export function ListPagePrimaryActionButton({
       variant="primary"
       onClick={onClick}
       disabled={disabled}
-      className={`${className} border border-[#4F46E5] rounded-lg`}
+      className={`${className} rounded-lg`}
       style={{ boxShadow: "none" }}
     >
       <span className="flex items-center justify-center gap-2 whitespace-nowrap">

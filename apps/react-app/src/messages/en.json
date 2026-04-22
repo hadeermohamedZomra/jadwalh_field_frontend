@@ -210,7 +210,7 @@
   "jobs.form.selectSalesperson": "Select salesperson",
   "jobs.form.editClientProperty": "Edit",
   "jobs.form.validation.nameRequired": "Job name is required",
-  "jobs.form.saveJob": "Save",
+  "jobs.form.saveJob": "Save and continue",
   "jobs.form.saveSuccess": "Job saved successfully.",
   "sidebar.invoices": "Invoices",
   "sidebar.marketing": "Marketing",

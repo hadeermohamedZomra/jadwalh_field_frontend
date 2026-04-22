@@ -217,7 +217,7 @@
   "jobs.form.selectSalesperson": "اختر مسئول المبيعات",
   "jobs.form.editClientProperty": "تعديل",
   "jobs.form.validation.nameRequired": "اسم أمر العمل مطلوب",
-  "jobs.form.saveJob": "حفظ",
+  "jobs.form.saveJob": "حفظ ومتابعة",
   "jobs.form.saveSuccess": "تم حفظ أمر العمل بنجاح.",
   "sidebar.invoices": "الفواتير",
   "sidebar.marketing": "التسويق",
