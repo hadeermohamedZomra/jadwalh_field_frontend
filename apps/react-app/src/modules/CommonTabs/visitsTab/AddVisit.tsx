@@ -33,6 +33,7 @@ interface VisitModalProps {
   onClose: () => void;
   onSubmit: (visit: VisitRecord) => void;
   onSwitchToEdit?: () => void;
+  isFetching: boolean;
 }
 
 function stripAssignSearchNoise(s: string): string {
@@ -128,6 +129,7 @@ export function VisitModal({
   teamMemberOptions = [],
   onClose,
   onSubmit,
+  isFetching,
 }: VisitModalProps) {
   const { formatMessage } = useIntl();
 
@@ -152,8 +154,8 @@ export function VisitModal({
     formState: { errors },
   } = methods;
 
-  const schedule_later = watch("schedule_later");
-  const schedule_anytime = watch("schedule_anytime");
+  const is_schedule_later = watch("is_schedule_later");
+  const is_any_time = watch("is_any_time");
   const start_date_w = watch("start_date");
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [assignSearchText, setAssignSearchText] = useState("");
@@ -168,7 +170,7 @@ export function VisitModal({
   const visitRef = useRef(visit);
   visitRef.current = visit;
 
-  const watchedAssignTo = watch("assigned_team_member_ids");
+  const watchedAssignTo = watch("user_ids");
 
   /** End date cannot be before today or before start date (whichever is later). */
   const endDateMin = useMemo(() => {
@@ -318,7 +320,7 @@ export function VisitModal({
   const toggleAssignMember = (memberId: string, pickedLabel?: string) => {
     const idStr = String(memberId ?? "").trim();
     if (!idStr) return;
-    const current = toAssigneeRowList(getValues("assigned_team_member_ids"));
+    const current = toAssigneeRowList(getValues("user_ids"));
     const exists = current.some((a) => a.id === idStr);
     let next: VisitAssignee[];
     if (exists) {
@@ -334,7 +336,7 @@ export function VisitModal({
         fromRow || fromMerged || apiMemberLabelById.get(idStr) || idStr;
       next = [...current, { id: idStr, name }];
     }
-    setValue("assigned_team_member_ids", next, {
+    setValue("user_ids", next, {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -345,16 +347,16 @@ export function VisitModal({
     e: { stopPropagation: () => void },
   ) => {
     e.stopPropagation();
-    const current = toAssigneeRowList(getValues("assigned_team_member_ids"));
+    const current = toAssigneeRowList(getValues("user_ids"));
     setValue(
-      "assigned_team_member_ids",
+      "user_ids",
       current.filter((a) => a.id !== String(memberId)),
       { shouldDirty: true, shouldValidate: true },
     );
   };
 
   const clearAllAssignees = () => {
-    setValue("assigned_team_member_ids", [], {
+    setValue("user_ids", [], {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -457,7 +459,7 @@ export function VisitModal({
       ...data,
       title: data.title.trim(),
       instructions: data.instructions?.trim() || "",
-      assigned_team_member_ids: data.assigned_team_member_ids.map((member) =>
+      user_ids: data.user_ids.map((member) =>
         typeof member === "number" ? member : Number(member.id),
       ),
     } as VisitRecord);
@@ -500,10 +502,10 @@ export function VisitModal({
             },
             buttonModel: {
               isPrimary: true,
-              content:
-                // ? formatMessage({ id: "loading" })
-                formatMessage({ id: "settings.save" }),
-              // disabled: false,
+              content: isFetching
+                ? formatMessage({ id: "loading" })
+                : formatMessage({ id: "settings.save" }),
+              disabled: isFetching,
             },
           },
         ]}
@@ -579,7 +581,7 @@ export function VisitModal({
                     e.preventDefault();
                     closeAssignDropdownIfOpen();
                   }}
-                  error={!!errors.assigned_team_member_ids}
+                  error={!!errors.user_ids}
                   open={teamDropdownOpen}
                   onOpenChange={handleAssignComboOpenChange}
                   chips={assignToChips}
@@ -676,7 +678,7 @@ export function VisitModal({
                 >
                   <ErrorMessage
                     errors={errors}
-                    name="assigned_team_member_ids"
+                    name="user_ids"
                     render={({ message }) => (
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
@@ -708,7 +710,7 @@ export function VisitModal({
                     )}
                   />
                   <Controller
-                    name="team_reminder"
+                    name="reminder"
                     control={control}
                     render={({ field }) => (
                       <SyncfusionSelect
@@ -718,23 +720,23 @@ export function VisitModal({
                           id: "addRequest.teamReminder.none",
                         })}
                         value={field.value}
-                        change={(e: { value?: string }) =>
+                        change={(e: { value?: string }) => {
                           field.onChange(
                             (e as { value?: string })?.value ?? "none",
-                          )
-                        }
+                          );
+                        }}
                         dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({
                           value: opt.value,
                           text: formatMessage({ id: opt.textKey }),
                         }))}
                         fields={{ value: "value", text: "text" }}
-                        error={!!errors.team_reminder}
+                        error={!!errors.reminder}
                       />
                     )}
                   />
                   <ErrorMessage
                     errors={errors}
-                    name="team_reminder"
+                    name="reminder"
                     render={({ message }) => (
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
@@ -753,9 +755,9 @@ export function VisitModal({
                   <SyncfusionCheckbox
                     id="schedule-later"
                     disabled={false}
-                    checked={schedule_later ?? false}
+                    checked={is_schedule_later ?? false}
                     change={(checked: boolean) => {
-                      setValue("schedule_later", checked ?? false, {
+                      setValue("is_schedule_later", checked ?? false, {
                         shouldValidate: true,
                         shouldDirty: true,
                       });
@@ -770,7 +772,7 @@ export function VisitModal({
                           new Date().toISOString().split("T")[0],
                         );
                       } else {
-                        setValue("schedule_anytime", true);
+                        setValue("is_any_time", true);
                         setValue("start_date", "");
                         setValue("end_date", "");
                         setValue("start_time", "");
@@ -795,10 +797,11 @@ export function VisitModal({
                       <Controller
                         name="start_date"
                         control={control}
-                        disabled={!!schedule_later}
+                        disabled={!!is_schedule_later}
                         rules={{
                           validate: (value, allValues) => {
-                            if (allValues.schedule_later === true) return true;
+                            if (allValues.is_schedule_later === true)
+                              return true;
                             const v = value == null ? "" : String(value).trim();
                             if (v === "") {
                               return formatMessage({
@@ -815,7 +818,7 @@ export function VisitModal({
                               id: "jobs.visits.startDate",
                             })}
                             error={!!errors.start_date}
-                            disabled={!!schedule_later}
+                            disabled={!!is_schedule_later}
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
@@ -847,10 +850,11 @@ export function VisitModal({
                       <Controller
                         name="end_date"
                         control={control}
-                        disabled={!!schedule_later}
+                        disabled={!!is_schedule_later}
                         rules={{
                           validate: (value, allValues) => {
-                            if (allValues.schedule_later === true) return true;
+                            if (allValues.is_schedule_later === true)
+                              return true;
                             const v = value == null ? "" : String(value).trim();
                             if (v === "") {
                               return formatMessage({
@@ -878,7 +882,7 @@ export function VisitModal({
                             })}
                             error={!!errors.end_date}
                             minDate={endDateMin}
-                            disabled={!!schedule_later}
+                            disabled={!!is_schedule_later}
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
@@ -903,12 +907,12 @@ export function VisitModal({
 
                 <label className="flex items-center gap-2 text-sm text-[#374151]">
                   <Controller
-                    name="schedule_anytime"
+                    name="is_any_time"
                     control={control}
                     render={({ field }) => (
                       <SyncfusionCheckbox
-                        id="schedule_anytime"
-                        disabled={!!schedule_later}
+                        id="is_any_time"
+                        disabled={!!is_schedule_later}
                         checked={field.value}
                         change={(checked: boolean) => {
                           field.onChange(checked);
@@ -919,7 +923,7 @@ export function VisitModal({
                         }}
                         label={formatMessage({
                           id: "jobs.visits.anytimeLabel",
-                          defaultMessage: "schedule_anytime",
+                          defaultMessage: "is_any_time",
                         })}
                       />
                     )}
@@ -933,13 +937,13 @@ export function VisitModal({
                         name="start_time"
                         control={control}
                         disabled={
-                          schedule_later === true || schedule_anytime === true
+                          is_schedule_later === true || is_any_time === true
                         }
                         rules={{
                           validate: (value, allValues) => {
                             if (
-                              allValues.schedule_later === true ||
-                              allValues.schedule_anytime === true
+                              allValues.is_schedule_later === true ||
+                              allValues.is_any_time === true
                             ) {
                               return true;
                             }
@@ -960,8 +964,7 @@ export function VisitModal({
                             })}
                             error={!!errors.start_time}
                             disabled={
-                              schedule_anytime === true ||
-                              schedule_later === true
+                              is_any_time === true || is_schedule_later === true
                             }
                             value={field.value}
                             change={(value: string) => {
@@ -989,13 +992,13 @@ export function VisitModal({
                         name="end_time"
                         control={control}
                         disabled={
-                          schedule_later === true || schedule_anytime === true
+                          is_schedule_later === true || is_any_time === true
                         }
                         rules={{
                           validate: (value, allValues) => {
                             if (
-                              allValues.schedule_later === true ||
-                              allValues.schedule_anytime === true
+                              allValues.is_schedule_later === true ||
+                              allValues.is_any_time === true
                             ) {
                               return true;
                             }
@@ -1037,8 +1040,7 @@ export function VisitModal({
                             })}
                             error={!!errors.end_time}
                             disabled={
-                              schedule_anytime === true ||
-                              schedule_later === true
+                              is_any_time === true || is_schedule_later === true
                             }
                             value={field.value}
                             change={(value: string) =>
@@ -1176,7 +1178,7 @@ export function VisitModal({
                               id: "jobs.visits.endsAt",
                             })}
                             error={!!errors["ends-at"]}
-                            disabled={getValues("schedule_later")}
+                            disabled={getValues("is_schedule_later")}
                             value={field.value ?? ""}
                             change={(value: string) =>
                               field.onChange(value ?? "")

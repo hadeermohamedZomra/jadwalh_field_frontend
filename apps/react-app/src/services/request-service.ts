@@ -421,7 +421,7 @@ function mapApiToRequestDetail(
   const location = addr
     ? [addr.street, addr.city, addr.province].filter(Boolean).join(", ")
     : undefined;
-  const is_assessment_completed = item.is_assessment_completed
+  const is_assessment_completed = item.is_assessment_completed;
   const scheduleAssessments = item.assessments
     ? [
         {
@@ -642,7 +642,7 @@ export const requestService = {
   async updateRequestStatus(
     requestId: string | number,
     status?: number,
-    want_to_unarchive?: number,
+    want_to_unarchive = 0,
   ): Promise<{ data: unknown }> {
     const path = `${serviceRequestsUrl()}/${requestId}/status`;
     const url =
@@ -658,7 +658,9 @@ export const requestService = {
     isChecked: boolean,
   ): Promise<{ data: unknown }> {
     const path = `${serviceRequestsUrl()}/${requestId}/complete-assessment`;
-    const { data } = await instance.put<{ data: unknown }>(path, { is_assessment_completed: isChecked });
+    const { data } = await instance.put<{ data: unknown }>(path, {
+      is_assessment_completed: isChecked,
+    });
     return data;
   },
 

@@ -1187,7 +1187,8 @@ export function useGetVisitsJob(
         page: pageParam as number,
       });
       const { rows, meta } = parseMemberPaginatedList(body, "jobs");
-      return { data: rows, meta };
+      const summary = (body as { summary: Record<string, unknown> }).summary;
+      return { data: rows, meta, summary };
     },
     enabled: enabled && params != null,
     initialPageParam: 1,
@@ -1205,7 +1206,7 @@ export function useGetVisitsJob(
   });
 }
 
-export function useCreateVisit(jobId: string) {
+export function useCreateVisit(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: unknown) => createVisit(jobId, data),
@@ -1213,9 +1214,11 @@ export function useCreateVisit(jobId: string) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", jobId],
       });
+      onSuccess?.();
     },
   });
 }
+
 
 export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
@@ -1237,7 +1240,7 @@ export function useGetVisit(id: string, visitId: string) {
   });
 }
 
-export function useUpdateVisit(jobId: string) {
+export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ visitId, data }: { visitId: string; data: unknown }) =>
@@ -1246,11 +1249,12 @@ export function useUpdateVisit(jobId: string) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", jobId],
       });
+      onSuccess?.();
     },
   });
 }
 
-export function useDeleteVisit(jobId: string) {
+export function useDeleteVisit(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (visitId: string) => deleteVisit(jobId, visitId),
@@ -1258,6 +1262,7 @@ export function useDeleteVisit(jobId: string) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", jobId],
       });
+      onSuccess?.();
     },
   });
 }

@@ -7,7 +7,7 @@ import {
 import { toast } from "react-toastify";
 import { VisitModal } from "./AddVisit";
 import { VisitListCard } from "./VisitListCard";
-import { createEmptyVisit, type VisitRecord } from "./types";
+import { createEmptyVisit, type VisitRecord, type VisitRow } from "./types";
 import {
   useDeleteVisit,
   useCreateVisit,
@@ -43,8 +43,36 @@ export function ViewVisitsList({
   isLoading = false,
   teamMemberOptions = [],
 }: ViewVisitsListProps) {
-  const visits: VisitRecord[] = [];
-  // const visits: any = [
+  const visits: VisitRow[] = [
+    {
+      id: 1,
+      start_date: null,
+      start_time: null,
+      status_key: 3,
+      status_value: "Unscheduled",
+      completed_at: null,
+      users: [
+        {
+          id: "1",
+          name: "John Doe",
+        },
+        {
+          id: "2",
+          name: "Jane Doe",
+        },
+      ],
+    },
+    {
+      id: 2,
+      start_date: "2026-01-01",
+      start_time: "10:00",
+      status_key: 4,
+      status_value: "overdue",
+      completed_at: null,
+      users: [],
+    },
+  ];
+
   //   {
   //     id: "1",
   //     title: "Visit 1",
@@ -100,14 +128,25 @@ export function ViewVisitsList({
 
   const handleCreateVisit = useCallback(
     (visit: VisitRecord) => {
-      createVisit.mutate(visit);
+      createVisit.mutate(visit, {
+        onSuccess: () => {
+          setActiveVisit(null);
+        },
+      });
     },
     [createVisit],
   );
 
   const handleUpdateVisit = useCallback(
     (visit: VisitRecord) => {
-      updateVisit.mutate({ visitId: visit.id || "", data: visit });
+      updateVisit.mutate(
+        { visitId: visit.id || "", data: visit },
+        {
+          onSuccess: () => {
+            setActiveVisit(null);
+          },
+        },
+      );
     },
     [updateVisit],
   );
@@ -134,8 +173,8 @@ export function ViewVisitsList({
     [updateVisitStatus, intl],
   );
 
-  const openEditModal = useCallback((visit: VisitRecord) => {
-    setEditingVisitId(visit.id || "");
+  const openEditModal = useCallback((visit: VisitRow) => {
+    setEditingVisitId(visit.id?.toString() || "");
     getVisit.refetch();
   }, []);
 
@@ -264,7 +303,7 @@ export function ViewVisitsList({
   ) : (
     <>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {(visits as VisitRecord[]).map((visit) => (
+        {visits.map((visit) => (
           <li key={visit.id}>
             <VisitListCard
               visit={visit}
@@ -272,9 +311,13 @@ export function ViewVisitsList({
               locale={locale}
               onOpen={() => {}}
               onEdit={() => openEditModal(visit)}
-              onDelete={() => handleDelete(visit.id || "")}
-              onMarkComplete={() => updateCompletion(visit.id || "", true)}
-              onMarkIncomplete={() => updateCompletion(visit.id || "", false)}
+              onDelete={() => handleDelete(visit.id?.toString() || "")}
+              onMarkComplete={() =>
+                updateCompletion(visit.id?.toString() || "", true)
+              }
+              onMarkIncomplete={() =>
+                updateCompletion(visit.id?.toString() || "", false)
+              }
             />
           </li>
         ))}
@@ -294,20 +337,22 @@ export function ViewVisitsList({
           onClick={() => {}}
           showIcon={false}
         />
-        <div
-          ref={infoTooltipWrapRef}
-          className="relative inline-flex shrink-0"
-        >
+        <div ref={infoTooltipWrapRef} className="relative inline-flex shrink-0">
           <button
             type="button"
             className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
-            aria-label={intl.formatMessage({ id: "jobs.visits.summaryInfoAria" })}
+            aria-label={intl.formatMessage({
+              id: "jobs.visits.summaryInfoAria",
+            })}
             aria-expanded={infoTooltipOpen}
             aria-describedby={infoTooltipOpen ? infoTooltipId : undefined}
             onPointerEnter={showInfoTooltip}
             onPointerLeave={scheduleHideInfoTooltip}
             onClick={() => {
-              if (typeof matchMedia === "function" && matchMedia("(hover: none)").matches) {
+              if (
+                typeof matchMedia === "function" &&
+                matchMedia("(hover: none)").matches
+              ) {
                 setInfoTooltipOpen((o) => !o);
               }
             }}
@@ -337,6 +382,7 @@ export function ViewVisitsList({
         teamMemberOptions={teamMemberOptions}
         onClose={closeModal}
         onSubmit={saveVisit}
+        isFetching={isLoading}
       />
 
       <DeleteConfirmationModal

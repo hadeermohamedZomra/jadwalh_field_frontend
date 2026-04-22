@@ -15,21 +15,35 @@ export interface VisitAssignee {
   imageUrl?: string;
 }
 
+
+export interface VisitRow {
+  id: number;
+  start_date: string | null;
+  start_time: string | null;
+  status_key: number;
+  status_value: string;
+  users: VisitAssignee[];
+  completed_at?: string | null;
+}
+
 export interface VisitRecord {
   id?: string;
   title: string;
   instructions?: string;
   /** Resolved members for UI; API payloads may map to ids only. */
-  assigned_team_member_ids: VisitAssignee[] | number[];
-  schedule_later: boolean;
+  user_ids: VisitAssignee[] | number[];
+  is_schedule_later: boolean;
   start_date: string;
   end_date: string;
-  schedule_anytime: boolean;
+  is_any_time: boolean;
   start_time: string;
   end_time: string;
   email_team_when_assigned: boolean;
-  team_reminder: string;
-  status?: number;
+  reminder: string;
+  status_key?: number;
+  status_value?: string;
+  completed_at?: string | null;
+  users?: VisitAssignee[];
   // repeated: boolean;
   // repeatEvery: string;
   // repeatMode: string;
@@ -50,15 +64,15 @@ export function createEmptyVisit(): VisitRecord {
   return {
     title: "",
     instructions: "",
-    assigned_team_member_ids: [],
-    schedule_later: true,
+    user_ids: [],
+    is_schedule_later: true,
     start_date: "",
     end_date: "",
-    schedule_anytime: true,
+    is_any_time: true,
     start_time: "",
     end_time: "",
     email_team_when_assigned: false,
-    team_reminder: "",
+    reminder: "",
     // repeated: false,
     // repeat_every: "week",
     // repeat_mode: "after",

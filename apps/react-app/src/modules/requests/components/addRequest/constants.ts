@@ -2,14 +2,15 @@ export const MAX_IMAGES = 3;
 export const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
 export const TEAM_REMINDER_OPTIONS = [
-  { value: "none", textKey: "addRequest.teamReminder.none" },
-  { value: "at_start", textKey: "addRequest.teamReminder.atStart" },
-  { value: "30_min", textKey: "addRequest.teamReminder.30min" },
-  { value: "1_hr", textKey: "addRequest.teamReminder.1hr" },
-  { value: "2_hr", textKey: "addRequest.teamReminder.2hr" },
-  { value: "5_hr", textKey: "addRequest.teamReminder.5hr" },
-  { value: "24_hr", textKey: "addRequest.teamReminder.24hr" },
+  { value: 0, textKey: "addRequest.teamReminder.none" },
+  { value: 1, textKey: "addRequest.teamReminder.atStart" },
+  { value: 2, textKey: "addRequest.teamReminder.30min" },
+  { value: 3, textKey: "addRequest.teamReminder.1hr" },
+  { value:  4, textKey: "addRequest.teamReminder.2hr" },
+  { value: 5, textKey: "addRequest.teamReminder.5hr" },
+  { value: 6, textKey: "addRequest.teamReminder.24hr" },
 ] as const;
+
 
 export interface AddRequestFormData {
   title: string;

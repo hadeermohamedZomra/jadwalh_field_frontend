@@ -7,17 +7,15 @@ import {
   HiOutlineUser,
 } from "react-icons/hi2";
 import { LiaUserSlashSolid } from "react-icons/lia";
-
 import {
   DropdownMenu,
   StatusBadge,
   type StatusBadgeStatus,
 } from "@jadwalh-field/ui";
-import type { VisitRecord } from "./types";
-import { deriveVisitStatus } from "./visitListUtils";
+import type { VisitRow } from "./types";
 
 export interface VisitListCardProps {
-  visit: VisitRecord;
+  visit: VisitRow;
   intl: IntlShape;
   locale: "en" | "ar";
   onOpen: () => void;
@@ -37,15 +35,11 @@ export function VisitListCard({
   onMarkComplete,
   onMarkIncomplete,
 }: VisitListCardProps) {
-  const status = deriveVisitStatus(visit);
-  const isCompleted = status === "completed";
+  const isCompleted = visit.status_key === 4;
 
-  const statusLabel = intl.formatMessage({
-    id: `jobs.visits.status.${status}`,
-  });
   
-  const first = visit.assigned_team_member_ids[0];
-  const extra = Math.max(0, visit.assigned_team_member_ids.length - 1);
+  const first = visit.users[0];
+  const extra = Math.max(0, visit.users.length - 1);
 
   return (
     <article
@@ -74,8 +68,8 @@ export function VisitListCard({
             </div>
 
             <StatusBadge
-              status={status as StatusBadgeStatus}
-              label={statusLabel}
+              status={visit.status_value as StatusBadgeStatus}
+              label={visit.status_value}
               className="shrink-0 h-[18px]! min-h-[18px]!"
               fontSize={10}
               lineHeight="14px"

@@ -6,13 +6,12 @@ import { useHasPermission } from "@/hooks/usePermission";
 
 export function JobVisitsTab({ jobId }: { jobId: string }) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
-  const hasIndex = useHasPermission("clients.jobs.index");
+  const hasIndex = useHasPermission("clients.jobs.visits.index");
 
   const visitsParams = useMemo(() => ({}), []);
 
   const {
     data,
-    isPending,
     isError,
     error,
     fetchNextPage,
@@ -51,26 +50,25 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     [teamMembers],
   );
 
-  // if (isError) {
-  //   return (
-  //     <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
-  //       <p className="text-sm font-medium text-red-700">
-  //         {error instanceof Error ? error.message : "Something went wrong"}
-  //       </p>
-  //     </div>
-  //   );
-  // }
+  if (isError) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <p className="text-sm font-medium text-red-700">
+          {error instanceof Error ? error.message : "Something went wrong"}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <>
       <ViewVisitsList
         jobId={jobId}
-        // visits={rows}
-        // isLoading={isPending}
+        visits={rows}
         isLoading={false}
         teamMemberOptions={teamMemberOptions}
       />
-      {/* <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden /> */}
+      <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
     </>
   );
 }
