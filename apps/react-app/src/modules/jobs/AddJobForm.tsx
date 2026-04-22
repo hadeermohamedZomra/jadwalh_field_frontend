@@ -71,6 +71,7 @@ import {
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import { MODULE, scopedModuleParams } from "@/services/moduleType";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
+import { JobScheduleSection } from "./components/addJob/JobScheduleSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
   type AddJobFormData,
@@ -329,6 +330,15 @@ export function AddJobForm() {
     [usersResponse],
   );
 
+  const jobScheduleTeamMembers = useMemo(
+    () =>
+      (usersResponse ?? []).map((u) => ({
+        id: String(u.id),
+        name: u.name?.trim() || u.email || String(u.id),
+      })),
+    [usersResponse],
+  );
+
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const noteObjectUrlsRef = useRef<string[]>([]);
@@ -428,7 +438,8 @@ export function AddJobForm() {
     clearErrors,
     reset,
     watch,
-    formState: { errors },
+    trigger,
+    formState: { errors, isSubmitted: scheduleFormSubmitted },
   } = useForm<AddJobFormData>({
     mode: "onSubmit",
     reValidateMode: "onChange",
@@ -748,6 +759,20 @@ export function AddJobForm() {
           property_id: "address_id",
           user_id: "user_id",
           salesperson_id: "user_id",
+          "visit.start_date": "visit_start_date",
+          "visit.end_date": "visit_end_date",
+          "visit.start_time": "visit_start_time",
+          "visit.end_time": "visit_end_time",
+          "visit.is_schedule_later": "visit_is_schedule_later",
+          "visit.is_any_time": "visit_is_any_time",
+          "visit.job_type": "visit_job_type",
+          "visit.repeat_type": "visit_repeat_type",
+          "visit.end_after": "visit_end_after",
+          "visit.end_after_unit": "visit_end_after_unit",
+          "visit.ends_on": "visit_ends_on",
+          "visit.instructions": "visit_instructions",
+          "visit.is_send_email_for_users": "visit_is_send_email_for_users",
+          "visit.reminder": "visit_team_reminder",
         },
       });
 
@@ -1094,6 +1119,19 @@ export function AddJobForm() {
               propertySelectResetKey={propertySelectResetKey}
               salespersonOptions={salespersonOptions}
               showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
+            />
+
+            <JobScheduleSection
+              containerWidth={containerWidth}
+              control={control}
+              errors={errors}
+              setValue={setValue}
+              getValues={getValues}
+              clearErrors={clearErrors}
+              trigger={trigger}
+              watch={watch}
+              scheduleFormSubmitted={scheduleFormSubmitted}
+              teamMembers={jobScheduleTeamMembers}
             />
 
             <ProductServiceSection
