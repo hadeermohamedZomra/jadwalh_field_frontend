@@ -85,7 +85,7 @@ export function RequestDetailsPage() {
   }, [requestId, deleteRequest, navigate, intl]);
 
   const handleArchiveConfirm = useCallback(() => {
-    handleChangeStatus(1, 1);
+    handleChangeStatus(1, 0);
     setShowArchiveConfirm(false);
   }, [handleChangeStatus]);
 
@@ -213,7 +213,7 @@ export function RequestDetailsPage() {
                                 setShowArchiveConfirm(true);
                                 close();
                               } else {
-                                handleChangeStatus(undefined, 0);
+                                handleChangeStatus(undefined, 1);
                                 close();
                               }
                             }}
