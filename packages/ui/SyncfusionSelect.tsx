@@ -102,6 +102,28 @@ function getPopupContentWidth(popupEl: HTMLElement) {
   return widthCandidates.length > 0 ? Math.max(...widthCandidates) : 0
 }
 
+function getPopupContentHeight(popupEl: HTMLElement) {
+  const heightCandidates = [
+    popupEl.scrollHeight,
+    popupEl.offsetHeight,
+    ...Array.from(
+      popupEl.querySelectorAll<HTMLElement>(
+        '.e-content, .e-list-parent, .e-dropdownbase, .e-list-item',
+      ),
+    ).flatMap((element) => [element.scrollHeight, element.offsetHeight]),
+  ].filter((height) => Number.isFinite(height) && height > 0)
+
+  return heightCandidates.length > 0 ? Math.max(...heightCandidates) : 0
+}
+
+function getPopupScrollContainer(popupEl: HTMLElement) {
+  return (
+    popupEl.querySelector<HTMLElement>('.e-content') ??
+    popupEl.querySelector<HTMLElement>('.e-list-parent') ??
+    popupEl.querySelector<HTMLElement>('.e-dropdownbase')
+  )
+}
+
 function positionPopupFixed(
   anchor: HTMLElement,
   popupEl: HTMLElement,
@@ -120,6 +142,7 @@ function positionPopupFixed(
     popupEl.classList.contains('phone-code-select') ||
     popupEl.classList.contains('phone-code-dropdown-popup')
   const contentWidth = getPopupContentWidth(popupEl)
+  const contentHeight = getPopupContentHeight(popupEl)
   const popupWidth = Math.min(
     isPhoneCodePopup
       ? rect.width
@@ -141,18 +164,15 @@ function positionPopupFixed(
 
   const desiredHeight = Math.min(
     maxPopupHeight,
-    Math.max(popupEl.offsetHeight || 0, 120),
+    Math.max(contentHeight, popupEl.offsetHeight || 0, 120),
   )
   const spaceBelow =
     viewportHeight - rect.bottom - POPUP_GAP - VIEWPORT_MARGIN
   const spaceAbove = rect.top - POPUP_GAP - VIEWPORT_MARGIN
-  const openAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow
+  const openAbove = spaceBelow < desiredHeight && spaceAbove > 0
   const maxHeight = Math.max(
-    120,
-    Math.min(
-      maxPopupHeight,
-      Math.max(openAbove ? spaceAbove : spaceBelow, 120),
-    ),
+    0,
+    Math.min(maxPopupHeight, openAbove ? spaceAbove : spaceBelow),
   )
   const top = openAbove
     ? Math.max(
@@ -176,6 +196,22 @@ function positionPopupFixed(
   popupEl.style.setProperty('max-height', `${maxHeight}px`, 'important')
   popupEl.style.setProperty('z-index', String(zIndex), 'important')
   popupEl.style.setProperty('visibility', 'visible', 'important')
+
+  const scrollContainer = getPopupScrollContainer(popupEl)
+  popupEl
+    .querySelectorAll<HTMLElement>('.e-content, .e-list-parent, .e-dropdownbase')
+    .forEach((element) => {
+      element.style.setProperty('box-sizing', 'border-box', 'important')
+      if (element === scrollContainer) {
+        element.style.setProperty('max-height', `${maxHeight}px`, 'important')
+        element.style.setProperty('overflow-y', 'auto', 'important')
+        element.style.setProperty('overflow-x', 'hidden', 'important')
+        return
+      }
+      element.style.removeProperty('max-height')
+      element.style.setProperty('overflow-y', 'visible', 'important')
+      element.style.setProperty('overflow-x', 'visible', 'important')
+    })
 
   if (isPhoneCodePopup) {
     popupEl.style.setProperty('direction', 'ltr', 'important')
@@ -206,13 +242,11 @@ function applyPopupScrollContainment(popupEl: HTMLElement) {
   popupEl.style.setProperty('overscroll-behavior', 'contain', 'important')
   popupEl.style.setProperty('touch-action', 'pan-y', 'important')
 
-  popupEl
-    .querySelectorAll<HTMLElement>('.e-content, .e-list-parent, .e-dropdownbase')
-    .forEach((element) => {
-      element.style.setProperty('overscroll-behavior', 'contain', 'important')
-      element.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important')
-      element.style.setProperty('touch-action', 'pan-y', 'important')
-    })
+  const scrollContainer = getPopupScrollContainer(popupEl)
+  if (!scrollContainer) return
+  scrollContainer.style.setProperty('overscroll-behavior', 'contain', 'important')
+  scrollContainer.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important')
+  scrollContainer.style.setProperty('touch-action', 'pan-y', 'important')
 }
 
 /**
