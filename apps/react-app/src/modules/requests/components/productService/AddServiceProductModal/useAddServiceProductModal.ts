@@ -1020,7 +1020,6 @@ export function useAddServiceProductModal({
     const draft = {
       name: draftName.trim(),
       title: draftName.trim(),
-      ...(prepared.item_type != null ? { item_type: prepared.item_type } : {}),
       description: prepared.description,
       qty: prepared.qty,
       unitPrice: prepared.unitPrice,

@@ -43,6 +43,14 @@ import {
   unitPriceFromCostAndMarkup,
 } from "@/modules/requests/components/productService/AddServiceProductModal/utils";
 
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 const DEFAULT_VALUES: ProductServiceSettingsFormValues = {
   item_type: "",
   name: "",
@@ -445,14 +453,17 @@ export function AddProductServiceModal({
     );
   };
 
-  /** Ensure payload item_type is always API-compatible 1 | 2. */
-  const normalizeItemTypeForPayload = (raw: unknown): ItemTypeApiValue => {
+  /** Map form / Syncfusion value to API 1 | 2; null if unset or unknown. */
+  const normalizeItemTypeForPayload = (raw: unknown): ItemTypeApiValue | null => {
     const v =
       typeof raw === "object" && raw !== null && "value" in (raw as object)
         ? (raw as { value?: string }).value
         : raw;
+    if (typeof v === "number" && (v === 1 || v === 2)) return v as ItemTypeApiValue;
     const s = typeof v === "string" ? v.toLowerCase().trim() : "";
-    return s === "product" ? 1 : 2;
+    if (s === "product" || s === "1") return 1;
+    if (s === "service" || s === "2") return 2;
+    return null;
   };
 
   const handleSave = (data: ProductServiceSettingsFormValues) => {
@@ -492,9 +503,20 @@ export function AddProductServiceModal({
       return;
     }
 
+    const resolvedItemType = normalizeItemTypeForPayload(normalized.item_type);
+    if (resolvedItemType == null) {
+      setError("item_type", {
+        type: "manual",
+        message: formatMessage({
+          id: "productsServices.validation.itemTypeRequired",
+        }),
+      });
+      return;
+    }
+
     const payload: ProductServiceSettingsPayload = {
       ...normalized,
-      item_type: normalizeItemTypeForPayload(normalized.item_type),
+      item_type: resolvedItemType,
     };
 
     if (isEditMode) {
@@ -654,8 +676,35 @@ export function AddProductServiceModal({
     },
   ];
 
+  const loadingLabel = formatMessage({ id: "loading" });
+  const primaryFooterButtonContent = savePending
+    ? `<span class="add-product-service-submit-spinner" role="status" aria-label="${escapeXmlAttr(loadingLabel)}"></span>`
+    : formatMessage({
+        id: isEditMode
+          ? "productsServices.update"
+          : "productsServices.create",
+      });
+
   return (
-    <Modal
+    <>
+      <style>{`
+        @keyframes add-product-service-submit-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+        .e-dialog.add-product-service-settings-modal .add-product-service-submit-spinner {
+          display: inline-block;
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(255, 255, 255, 0.35);
+          border-top-color: #ffffff;
+          border-radius: 50%;
+          vertical-align: middle;
+          animation: add-product-service-submit-spin 0.75s linear infinite;
+        }
+      `}</style>
+      <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={formatMessage({
@@ -699,13 +748,7 @@ export function AddProductServiceModal({
                 click: () => syncDomAndSubmit(),
                 buttonModel: {
                   isPrimary: true,
-                  content: savePending
-                    ? formatMessage({ id: "loading" })
-                    : formatMessage({
-                        id: isEditMode
-                          ? "productsServices.update"
-                          : "productsServices.create",
-                      }),
+                  content: primaryFooterButtonContent,
                   disabled: savePending,
                 },
               },
@@ -1462,5 +1505,6 @@ export function AddProductServiceModal({
         </div>
       )}
     </Modal>
+    </>
   );
 }

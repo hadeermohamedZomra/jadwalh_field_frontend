@@ -1,6 +1,40 @@
 import { expect } from '@playwright/test'
 import { test } from './fixtures/auth'
 
+/** Set item-type DDL value inside nested Add Product modal (Syncfusion instance on wrapper, not only #ps-item-type). */
+async function selectItemTypeInNestedProductModal(
+  page: import('@playwright/test').Page,
+  optionText: 'Product' | 'Service',
+) {
+  const value = optionText === 'Service' ? 'service' : 'product'
+  await page.evaluate((v) => {
+    const root = document.querySelector('.e-dialog.add-product-service-settings-modal')
+    const input = root?.querySelector('#ps-item-type')
+    let el: Element | null = input
+    while (el) {
+      const instances = (el as unknown as { ej2_instances?: unknown[] }).ej2_instances
+      if (instances?.[0]) break
+      el = el.parentElement
+    }
+    const inst = (el as unknown as { ej2_instances?: Array<Record<string, unknown>> })?.ej2_instances?.[0] as
+      | {
+          value?: string
+          index?: number
+          dataSource?: Array<{ value?: string }>
+          dataBind?: () => void
+          change?: (args: { value?: string }) => void
+        }
+      | undefined
+    if (!inst) throw new Error('Item type DropDownList instance not found')
+    const ds = Array.isArray(inst.dataSource) ? inst.dataSource : []
+    const idx = ds.findIndex((row) => String(row?.value ?? '').toLowerCase() === v)
+    inst.index = idx >= 0 ? idx : v === 'service' ? 1 : 0
+    inst.value = v
+    inst.dataBind?.()
+    inst.change?.({ value: v })
+  }, value)
+}
+
 function addRequestFormMocks(page: import('@playwright/test').Page) {
   page.route((url) => url.pathname.endsWith('/member/profile'), (route) => {
     route.fulfill({
@@ -245,6 +279,8 @@ test.describe('Request product/service modal regression', () => {
 
     await expect(outerDialog).toBeHidden({ timeout: 5_000 })
     await expect(innerDialog).toBeVisible({ timeout: 10_000 })
+
+    await selectItemTypeInNestedProductModal(page, 'Product')
 
     // Save inner modal — POST is mocked in addRequestFormMocks
     await innerDialog.getByRole('button', { name: /^create$/i }).click()
