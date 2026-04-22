@@ -3,7 +3,7 @@ import type { ServiceRequestApi, ServiceRequestsListResponse } from "./types";
 const defaultMemberListMeta = (): ServiceRequestsListResponse["meta"] => ({
   current_page: 1,
   last_page: 1,
-  per_page: 15,
+  limit: 15,
   total: 0,
 });
 
@@ -31,7 +31,7 @@ export function parseMemberPaginatedList(
       meta: {
         current_page: 1,
         last_page: 1,
-        per_page: Math.max(rows.length, 1),
+        limit: Math.max(rows.length, 1),
         total: rows.length,
       },
     };
@@ -51,7 +51,7 @@ export function parseMemberPaginatedList(
       meta: {
         current_page: 1,
         last_page: 1,
-        per_page: Math.max(rows.length, 1),
+        limit: Math.max(rows.length, 1),
         total: rows.length,
       },
     };
@@ -66,7 +66,7 @@ export function parseMemberPaginatedList(
         meta: {
           current_page: Number(m.current_page) || 1,
           last_page: Number(m.last_page) || 1,
-          per_page: Number(m.per_page) || 15,
+          limit: Number(m.limit) || 15,
           total: Number(m.total) || rows.length,
         },
       };
@@ -77,7 +77,7 @@ export function parseMemberPaginatedList(
         meta: {
           current_page: o.current_page,
           last_page: Number(o.last_page) || 1,
-          per_page: Number(o.per_page) || 15,
+          limit: Number(o.limit) || 15,
           total: Number(o.total) || rows.length,
         },
       };
@@ -87,7 +87,7 @@ export function parseMemberPaginatedList(
       meta: {
         current_page: 1,
         last_page: 1,
-        per_page: 15,
+        limit: 15,
         total: rows.length,
       },
     };
@@ -103,13 +103,13 @@ export function parseMemberPaginatedList(
           ? {
               current_page: inObj.current_page as number,
               last_page: Number(inObj.last_page) || 1,
-              per_page: Number(inObj.per_page) || 15,
+              limit: Number(inObj.limit) || 15,
               total: Number(inObj.total) || rows.length,
             }
           : {
               current_page: 1,
               last_page: 1,
-              per_page: 15,
+              limit: 15,
               total: rows.length,
             };
       return { rows, meta };

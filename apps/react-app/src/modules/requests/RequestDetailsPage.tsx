@@ -56,7 +56,7 @@ export function RequestDetailsPage() {
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const handleChangeStatus = useCallback(
-    (status?: number, isUnarchive?: boolean) => {
+    (status?: number, isUnarchive?: number) => {
       updateRequestStatus({
         requestId: requestId ?? "",
         status,
@@ -85,7 +85,7 @@ export function RequestDetailsPage() {
   }, [requestId, deleteRequest, navigate, intl]);
 
   const handleArchiveConfirm = useCallback(() => {
-    handleChangeStatus(1, true);
+    handleChangeStatus(1, 1);
     setShowArchiveConfirm(false);
   }, [handleChangeStatus]);
 
@@ -213,7 +213,7 @@ export function RequestDetailsPage() {
                                 setShowArchiveConfirm(true);
                                 close();
                               } else {
-                                handleChangeStatus(undefined, false);
+                                handleChangeStatus(undefined, 0);
                                 close();
                               }
                             }}

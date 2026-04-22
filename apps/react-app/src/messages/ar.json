@@ -1168,5 +1168,6 @@
   "jobs.visits.editAllVisits": "تعديل جميع الزيارات",
   "jobs.visits.firstVisitDate": "تاريخ اول زيارة   ",
   "jobs.visits.lastVisitDate": "  تاريخ آخر زيارة",
-  "jobs.visits.repeatedEvery": "التكرار كل"
+  "jobs.visits.repeatedEvery": "التكرار كل",
+  "jobs.visits.summaryInfoAria": "ملخص جدول الزيارات"
 }

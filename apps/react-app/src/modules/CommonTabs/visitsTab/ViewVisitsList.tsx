@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   DeleteConfirmationModal,
@@ -179,6 +179,80 @@ export function ViewVisitsList({
     [handleUpdateVisitStatus],
   );
 
+  const infoTooltipId = useId();
+  const [infoTooltipOpen, setInfoTooltipOpen] = useState(false);
+  const infoTooltipWrapRef = useRef<HTMLDivElement | null>(null);
+  const infoTooltipLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  const infoTooltip = (
+    <div className="flex flex-col items-start justify-start gap-1 text-start">
+      <div className="flex items-start justify-start gap-1">
+        <p className="text-sm font-medium text-[#111827]">
+          {intl.formatMessage({ id: "jobs.visits.firstVisitDate" })} :
+        </p>
+        <p className="text-sm text-[#6B7280]">21/1/1222</p>
+      </div>
+      <div className="flex items-start justify-start gap-1">
+        <p className="text-sm font-medium text-[#111827]">
+          {intl.formatMessage({ id: "jobs.visits.lastVisitDate" })} :
+        </p>
+        <p className="text-sm text-[#6B7280]">21/1/1222</p>
+      </div>
+      <div className="flex items-start justify-start gap-1">
+        <p className="text-sm font-medium text-[#111827]">
+          {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
+        </p>
+        <p className="text-sm text-[#6B7280]">1</p>
+      </div>
+    </div>
+  );
+
+  const clearInfoTooltipLeaveTimer = () => {
+    if (infoTooltipLeaveTimerRef.current) {
+      clearTimeout(infoTooltipLeaveTimerRef.current);
+      infoTooltipLeaveTimerRef.current = null;
+    }
+  };
+
+  const showInfoTooltip = useCallback(() => {
+    clearInfoTooltipLeaveTimer();
+    setInfoTooltipOpen(true);
+  }, []);
+
+  const scheduleHideInfoTooltip = useCallback(() => {
+    clearInfoTooltipLeaveTimer();
+    infoTooltipLeaveTimerRef.current = setTimeout(() => {
+      setInfoTooltipOpen(false);
+      infoTooltipLeaveTimerRef.current = null;
+    }, 200);
+  }, []);
+
+  useEffect(
+    () => () => {
+      clearInfoTooltipLeaveTimer();
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (!infoTooltipOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (infoTooltipWrapRef.current?.contains(event.target as Node)) return;
+      setInfoTooltipOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setInfoTooltipOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [infoTooltipOpen]);
+
   const content = isLoading ? (
     <Skeleton />
   ) : visits.length === 0 ? (
@@ -220,32 +294,41 @@ export function ViewVisitsList({
           onClick={() => {}}
           showIcon={false}
         />
-      </div>
-      {visits.length === 0 && (
-        <div className="flex  items-start justify-start gap-3 rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-3 py-3">
-          <IoInformationCircle className="text-sm text-[#111827] h-6 w-6 shrink-0" />
-          <div className="flex flex-col items-start justify-start gap-1">
-            <div className="flex items-start justify-start gap-1">
-              <p className="text-sm text-[#111827] font-medium">
-                {intl.formatMessage({ id: "jobs.visits.firstVisitDate" })} :
-              </p>
-              <p className="text-sm text-[#6B7280]">21/1/1222</p>
-            </div>
-            <div className="flex items-start justify-start gap-1">
-              <p className="text-sm text-[#111827] font-medium">
-                {intl.formatMessage({ id: "jobs.visits.lastVisitDate" })} :
-              </p>
-              <p className="text-sm text-[#6B7280]">21/1/1222</p>
-            </div>
-            <div className="flex items-start justify-start gap-1">
-              <p className="text-sm text-[#111827] font-medium">
-                {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
-              </p>
-              <p className="text-sm text-[#6B7280]">1</p>
-            </div>
+        <div
+          ref={infoTooltipWrapRef}
+          className="relative inline-flex shrink-0"
+        >
+          <button
+            type="button"
+            className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
+            aria-label={intl.formatMessage({ id: "jobs.visits.summaryInfoAria" })}
+            aria-expanded={infoTooltipOpen}
+            aria-describedby={infoTooltipOpen ? infoTooltipId : undefined}
+            onPointerEnter={showInfoTooltip}
+            onPointerLeave={scheduleHideInfoTooltip}
+            onClick={() => {
+              if (typeof matchMedia === "function" && matchMedia("(hover: none)").matches) {
+                setInfoTooltipOpen((o) => !o);
+              }
+            }}
+          >
+            <IoInformationCircle size={20} aria-hidden color="#111827" />
+          </button>
+          <div
+            id={infoTooltipId}
+            role="tooltip"
+            onPointerEnter={showInfoTooltip}
+            onPointerLeave={scheduleHideInfoTooltip}
+            className={`absolute start-0 top-full z-20 -mt-2.5 w-max min-w-[220px] max-w-[min(100vw-2rem,20rem)] rounded-lg border border-[#E5E7EB] bg-white pt-2.5 text-start shadow-lg transition-[opacity,visibility] ${
+              infoTooltipOpen
+                ? "visible pointer-events-auto opacity-100"
+                : "invisible pointer-events-none opacity-0"
+            }`}
+          >
+            <div className="p-3 pt-0">{infoTooltip}</div>
           </div>
         </div>
-      )}
+      </div>
       {content}
 
       <VisitModal

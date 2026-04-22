@@ -642,7 +642,7 @@ export const requestService = {
   async updateRequestStatus(
     requestId: string | number,
     status?: number,
-    want_to_unarchive?: boolean,
+    want_to_unarchive?: number,
   ): Promise<{ data: unknown }> {
     const path = `${serviceRequestsUrl()}/${requestId}/status`;
     const url =
@@ -834,7 +834,7 @@ export function useUpdateRequestStatus() {
     }: {
       requestId: string;
       status?: number;
-      isUnarchive?: boolean;
+      isUnarchive?: number;
     }) => requestService.updateRequestStatus(requestId, status, isUnarchive),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-request-details"] });

@@ -1158,5 +1158,6 @@
   "jobs.visits.editAllVisits": "Edit all visits",
   "jobs.visits.firstVisitDate": "First Visit Date",
   "jobs.visits.lastVisitDate": "Last Visit Date",
-  "jobs.visits.repeatedEvery": "Repeated Every"
+  "jobs.visits.repeatedEvery": "Repeated Every",
+  "jobs.visits.summaryInfoAria": "Visit schedule summary"
 }
