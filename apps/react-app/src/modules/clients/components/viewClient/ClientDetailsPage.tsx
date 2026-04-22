@@ -123,7 +123,6 @@ export function ClientDetailsPage() {
     queryClient.invalidateQueries({
       queryKey: ["clients", "view", numericClientId],
     });
-    navigate("/clients");
   });
 
   const handleDeleteContact = (contactId: string) => {
