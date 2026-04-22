@@ -1,3 +1,9 @@
+import {
+  JOB_END_AFTER_UNIT_API,
+  type JobEndAfterUnitKey,
+  type JobRepeatTypeKey,
+} from "./jobScheduleHelpers";
+
 export interface AddJobFormData {
   name: string;
   client_id: string;
@@ -5,6 +11,35 @@ export interface AddJobFormData {
   /** Job number digits only (no `#`; prefix is visual in the field). */
   number: string;
   user_id: string;
+
+  /** Nested `visit[...]` payload — schedule */
+  visit_start_date: string;
+  visit_end_date: string;
+  visit_start_time: string;
+  visit_end_time: string;
+  visit_is_schedule_later: boolean;
+  visit_is_any_time: boolean;
+
+  /** `1` = one-off, `2` = recurring (maps to `visit[job_type]`) */
+  visit_job_type: "1" | "2";
+
+  visit_repeat_type: JobRepeatTypeKey;
+  /** Recurrence end: `""` = none selected, `after` = count + unit, `at` = end date */
+  visit_end_condition: "" | "after" | "at";
+  visit_end_after: string;
+  visit_end_after_unit: JobEndAfterUnitKey;
+  /** When `visit_end_condition === "at"` — maps to `visit[ends_on]` */
+  visit_ends_on: string;
+
+  visit_instructions: string;
+  visit_user_ids: string[];
+  visit_is_send_email_for_users: boolean;
+  /** Same string values as service request `team_reminder` */
+  visit_team_reminder: string;
+}
+
+function jobFormTodayIso(): string {
+  return new Date().toISOString().split("T")[0]!;
 }
 
 export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
@@ -13,4 +48,30 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   address_id: "",
   number: "",
   user_id: "",
+
+  visit_start_date: jobFormTodayIso(),
+  visit_end_date: jobFormTodayIso(),
+  visit_start_time: "09:00",
+  visit_end_time: "10:00",
+  visit_is_schedule_later: false,
+  visit_is_any_time: false,
+
+  visit_job_type: "1",
+  visit_repeat_type: "does_not_repeat",
+  visit_end_condition: "",
+  visit_end_after: "1",
+  visit_end_after_unit: "day",
+  visit_ends_on: jobFormTodayIso(),
+
+  visit_instructions: "",
+  visit_user_ids: [],
+  visit_is_send_email_for_users: false,
+  visit_team_reminder: "none",
 };
+
+/** For payload: `visit[end_after_unit]` from form unit key */
+export function visitEndAfterUnitToApi(
+  unit: JobEndAfterUnitKey,
+): string {
+  return JOB_END_AFTER_UNIT_API[unit];
+}
