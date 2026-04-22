@@ -16,7 +16,7 @@ import {
   computeJobScheduleHeaderSummary,
   formatYmdForScheduleSummary,
 } from "./jobScheduleSummaryFromApi";
-// import { JobVisitsTab } from "./JobVisitsTab";
+import { JobVisitsTab } from "./JobVisitsTab";
 
 const ACCENT_TAB = "#5B4CF5";
 /** : teal, yellow, pink, magenta, blue */
@@ -305,10 +305,7 @@ export function JobScheduleTabsCard({
       </div>
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
-        {active === "schedule" && (
-          // <JobVisitsTab jobId={jobId} />
-          <>schedule</>
-        )}
+        {active === "schedule" && <JobVisitsTab jobId={jobId} />}
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />
         )}

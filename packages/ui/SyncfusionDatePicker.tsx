@@ -18,6 +18,10 @@ export interface SyncfusionDatePickerProps {
   className?: string;
   /** Date format for display (default: dd/MM/yyyy). */
   format?: string;
+  /** Earliest selectable day (yyyy-mm-dd or `Date`, local calendar day). */
+  minDate?: string | Date;
+  /** Latest selectable day (yyyy-mm-dd or `Date`, local calendar day). */
+  maxDate?: string | Date;
 }
 
 
@@ -40,12 +44,28 @@ export function SyncfusionDatePicker({
   error = false,
   className = "",
   format = "dd/MM/yyyy",
+  minDate,
+  maxDate,
 }: SyncfusionDatePickerProps) {
   const intl = useIntl();
   const culture = intlLocaleToSyncfusionCulture(intl.locale);
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
   const dateValue = value ? new Date(value + "T00:00:00") : undefined;
+
+  const toDayDate = (d: string | Date): Date | undefined => {
+    if (d instanceof Date) {
+      const x = new Date(d);
+      x.setHours(0, 0, 0, 0);
+      return x;
+    }
+    const s = String(d).trim();
+    if (!s) return undefined;
+    const x = new Date(s + "T00:00:00");
+    return Number.isNaN(x.getTime()) ? undefined : x;
+  };
+  const minD = minDate != null ? toDayDate(minDate) : undefined;
+  const maxD = maxDate != null ? toDayDate(maxDate) : undefined;
 
   function handleChange(args: ChangedEventArgs) {
     const d = args.value as Date | null | undefined;
@@ -66,6 +86,8 @@ export function SyncfusionDatePicker({
         id={id}
         cssClass="e-outline"
         value={dateValue}
+        min={minD}
+        max={maxD}
         placeholder={placeholder}
         format={format}
         change={handleChange}

@@ -225,7 +225,7 @@
   "jobs.form.selectSalesperson": "اختر مسئول المبيعات",
   "jobs.form.editClientProperty": "تعديل",
   "jobs.form.validation.nameRequired": "اسم أمر العمل مطلوب",
-  "jobs.form.saveJob": "حفظ",
+  "jobs.form.saveJob": "حفظ ومتابعة",
   "jobs.form.saveSuccess": "تم حفظ أمر العمل بنجاح.",
   "jobs.form.scheduleCardTitle": "الجدولة",
   "jobs.form.jobTypeOneOff": "لمرة واحدة",
@@ -1200,5 +1200,11 @@
   "noItems": "لا توجد بيانات",
   "jobs.visits.endsAfter": "ينتهي بعد",
   "jobs.visits.endsAt": "ينتهي في",
-  "jobs.visits.selectDuration": "اختر المدة"
+  "jobs.visits.selectDuration": "اختر المدة",
+  "jobs.visits.end_timeValidation": "يجب أن يكون وقت النهاية بعد وقت البداية.",
+  "jobs.visits.editAllVisits": "تعديل جميع الزيارات",
+  "jobs.visits.firstVisitDate": "تاريخ اول زيارة   ",
+  "jobs.visits.lastVisitDate": "  تاريخ آخر زيارة",
+  "jobs.visits.repeatedEvery": "التكرار كل",
+  "jobs.visits.summaryInfoAria": "ملخص جدول الزيارات"
 }

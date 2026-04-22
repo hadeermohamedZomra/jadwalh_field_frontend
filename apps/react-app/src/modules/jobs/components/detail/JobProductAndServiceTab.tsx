@@ -161,8 +161,8 @@ function ProductLineCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-start gap-2.5">
           <div className="min-w-0 flex-1 pt-0.5">
-            <p className="min-w-0 text-[13px] font-semibold leading-snug text-[#111827]">
-              <span className="break-words">{line.name}</span>
+            <p className="min-w-0 text-[14px] font-semibold leading-snug text-[#111827]">
+              <span className="break-words text-[#111827]">{line.name}</span>
               <span className="ms-1 whitespace-nowrap font-normal text-[12px] text-[#374151]">
                 x{line.quantity}
               </span>
@@ -326,12 +326,11 @@ export function JobProductServiceList({
       isFetchingNextPage={isFetchingNextPage}
     />
   ) : (
-    <p
-      className="py-8 text-center text-[13px] text-gray-500"
-      style={{ textAlign: "center" }}
-    >
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-6 py-12 text-center">
+      <p className="text-sm text-[#6B7280]">
       {intl.formatMessage({ id: "jobs.detail.productsServicesEmpty" })}
     </p>
+    </div>
   );
 }
 

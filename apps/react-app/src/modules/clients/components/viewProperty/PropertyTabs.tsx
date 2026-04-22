@@ -2,15 +2,10 @@ import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
-import { ViewRequestsList } from "../../../CommonTabs/viewRequest/ViewRequestsList";
-import { ViewJobsList } from "../../../CommonTabs/viewJob/ViewJobsList";
+import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
+import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 
-type PropertyTabId =
-  | "schedule"
-  | "requests"
-  | "quotes"
-  | "jobs"
-  | "invoices";
+type PropertyTabId = "schedule" | "requests" | "quotes" | "jobs" | "invoices";
 
 const TAB_IDS: PropertyTabId[] = [
   "schedule",

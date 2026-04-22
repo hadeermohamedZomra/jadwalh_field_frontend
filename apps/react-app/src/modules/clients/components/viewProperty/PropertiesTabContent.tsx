@@ -188,11 +188,13 @@ export function PropertiesTabContent() {
 
       {/* Property cards */}
       {properties.length === 0 ? (
-        <p className="text-sm text-[#6B7280] text-center py-4">
-          {isSearchActive
-            ? formatMessage({ id: "clients.noSearchResults" })
-            : formatMessage({ id: "property.details.noProperties" })}
-        </p>
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-6 py-12 text-center">
+          <p className="text-sm text-[#6B7280] text-center">
+            {isSearchActive
+              ? formatMessage({ id: "clients.noSearchResults" })
+              : formatMessage({ id: "property.details.noProperties" })}
+          </p>
+        </div>
       ) : (
         properties.map((property) => (
           <div
@@ -332,7 +334,9 @@ export function PropertiesTabContent() {
               },
             },
           ]}
-          title={formatMessage({ id: "property.details.deleteAddress.deleteAddressNote" })}
+          title={formatMessage({
+            id: "property.details.deleteAddress.deleteAddressNote",
+          })}
         >
           <p className="text-sm text-[#374151]">
             {formatMessage({ id: "property.details.deleteAddress.confirm" })}

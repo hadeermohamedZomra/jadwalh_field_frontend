@@ -279,8 +279,8 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   }
 
   .syncfusion-btn-wrapper .e-btn.e-primary {
-    border: 1px solid #060606 !important;
-    background: #060606 !important;
+    border: 1px solid #000000 !important;
+    background: #000000 !important;
     color: white !important;
     border-radius: 8px !important;
     font-size: 14px !important;

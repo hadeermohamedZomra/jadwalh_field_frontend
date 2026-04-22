@@ -213,10 +213,11 @@ function AssessmentBlock({
   const { requestId } = useParams();
 
   const handleUpdateRequestStatus = useCallback(
-    (status?: number) => {
+    (status?: number, isUnarchive?: number) => {
       updateRequestStatus({
         requestId: requestId ?? "",
         status,
+        isUnarchive,
       });
     },
     [requestId, updateRequestStatus],
@@ -364,11 +365,12 @@ function AssessmentBlock({
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         onArchive={() => {
-          handleUpdateRequestStatus(1);
+          handleUpdateRequestStatus(1, 0);
           setModalOpen(false);
         }}
         onLeaveAsCompleted={() => {
-          handleUpdateRequestStatus(2);
+          if(statusKey === 1) return;
+          handleUpdateRequestStatus(2, 0);
           setModalOpen(false);
         }}
       />

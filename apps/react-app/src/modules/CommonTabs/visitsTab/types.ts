@@ -16,11 +16,11 @@ export interface VisitAssignee {
 }
 
 export interface VisitRecord {
-  id: string;
+  id?: string;
   title: string;
   instructions?: string;
   /** Resolved members for UI; API payloads may map to ids only. */
-  assigned_team_member_ids: VisitAssignee[];
+  assigned_team_member_ids: VisitAssignee[] | number[];
   schedule_later: boolean;
   start_date: string;
   end_date: string;
@@ -29,7 +29,7 @@ export interface VisitRecord {
   end_time: string;
   email_team_when_assigned: boolean;
   team_reminder: string;
-  status: number;
+  status?: number;
   // repeated: boolean;
   // repeatEvery: string;
   // repeatMode: string;
@@ -48,7 +48,6 @@ export const VISIT_REPEAT_OPTIONS: SearchableSelectOption[] = [
 
 export function createEmptyVisit(): VisitRecord {
   return {
-    id: "",
     title: "",
     instructions: "",
     assigned_team_member_ids: [],
@@ -60,7 +59,6 @@ export function createEmptyVisit(): VisitRecord {
     end_time: "",
     email_team_when_assigned: false,
     team_reminder: "",
-    status: 0,
     // repeated: false,
     // repeat_every: "week",
     // repeat_mode: "after",
