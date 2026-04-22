@@ -3,14 +3,16 @@ import type {
   AddServiceProductSavePayload,
   ProductAttachment,
 } from "../types";
-import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
+import type { ProductServiceSettingsFormValues } from "@/modules/settings/components/productsServices/types";
 import type { ProductServiceItemMapped } from "@/modules/settings/components/productsServices/mappers";
 
 export function lineDraftToSettingsProductPayload(
   draft: AddServiceProductCreateDraft,
-): ProductServiceSettingsPayload {
+): Partial<ProductServiceSettingsFormValues> {
   return {
-    item_type: draft.item_type === 2 ? 2 : 1,
+    ...(draft.item_type === 1 || draft.item_type === 2
+      ? { item_type: draft.item_type === 2 ? "service" : "product" }
+      : {}),
     name: draft.name.trim(),
     description: draft.description ?? "",
     cost:

@@ -203,6 +203,7 @@ export function ClientsPage() {
         value: String(t.id),
         label: `${t.name} (${t.clients_count ?? 0})`,
         triggerLabel: t.name,
+        count: t.clients_count ?? 0,
       })),
     [tagListForFilter],
   );
