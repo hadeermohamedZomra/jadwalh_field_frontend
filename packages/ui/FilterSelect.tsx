@@ -14,6 +14,11 @@ export interface FilterSelectOption {
   label: string;
   /** If set, shown in the closed trigger when this option is selected (defaults to `label`) */
   triggerLabel?: string;
+  /**
+   * When set with `triggerLabel`, the list row lays out name + count in document order
+   * (LTR: name then count; RTL: name at inline-end, count toward inline-start).
+   */
+  count?: number;
   /** When true, the row is visible but not selectable (e.g. placeholder label). */
   disabled?: boolean;
 }
@@ -141,7 +146,7 @@ export function FilterSelect({
               triggerRef.current?.focus({ preventScroll: true });
             });
           }}
-          className={`px-3 py-1.5 text-sm select-none ${
+          className={`px-3 py-1.5 text-sm select-none min-w-0 ${
             isDisabled
               ? "cursor-not-allowed text-gray-400 bg-gray-50/80"
               : `cursor-pointer hover:bg-gray-50 ${
@@ -151,7 +156,17 @@ export function FilterSelect({
                 }`
           }`}
         >
-          {option.label}
+          {typeof option.count === "number" &&
+          option.triggerLabel !== undefined ? (
+            <span className="flex min-w-0 w-full items-center justify-start gap-1.5">
+              <span className="min-w-0 shrink truncate" dir="auto">
+                {option.triggerLabel}
+              </span>
+              <span className="shrink-0 tabular-nums" dir="ltr">{`(${option.count})`}</span>
+            </span>
+          ) : (
+            option.label
+          )}
         </li>
       );
     });
