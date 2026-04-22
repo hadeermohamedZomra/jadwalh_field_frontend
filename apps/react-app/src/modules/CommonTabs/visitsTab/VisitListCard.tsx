@@ -20,8 +20,6 @@ export interface VisitListCardProps {
   visit: VisitRecord;
   intl: IntlShape;
   locale: "en" | "ar";
-  dateFormat?: string;
-  timeFormat?: string;
   onOpen: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -45,11 +43,7 @@ export function VisitListCard({
   const statusLabel = intl.formatMessage({
     id: `jobs.visits.status.${status}`,
   });
-
-  // const completedOnText = isCompleted
-  //   ? formatCompletedOnLine(visit, { locale, dateFormat, timeFormat })
-  //   : "";
-
+  
   const first = visit.assigned_team_member_ids[0];
   const extra = Math.max(0, visit.assigned_team_member_ids.length - 1);
 
@@ -87,21 +81,6 @@ export function VisitListCard({
               lineHeight="14px"
             />
           </div>
-          {/* 
-          {isCompleted && completedOnText ? (
-            <p className="flex items-start gap-1.5 text-sm text-[#6B7280]">
-              <HiOutlineCalendarDays
-                className="h-4 w-4 shrink-0 text-[#0D2B46]"
-                aria-hidden
-              />
-              <span>
-                {intl.formatMessage(
-                  { id: "jobs.visits.completeOnLine" },
-                  { datetime: completedOnText },
-                )}
-              </span>
-            </p>
-          ) : null} */}
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#6B7280]">
             {first ? (
@@ -111,7 +90,7 @@ export function VisitListCard({
                   aria-hidden
                 />
                 <span className="truncate text-xs font-medium text-[#6B7280] leading-[18px]">
-                  {first.name}
+                  {typeof first === "number" ? first : first.name}
                 </span>
                 {extra > 0 ? (
                   <span className="shrink-0 text-xs font-normal text-[#9CA3AF]">

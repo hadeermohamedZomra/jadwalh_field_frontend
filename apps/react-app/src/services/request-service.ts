@@ -642,12 +642,13 @@ export const requestService = {
   async updateRequestStatus(
     requestId: string | number,
     status?: number,
+    want_to_unarchive?: boolean,
   ): Promise<{ data: unknown }> {
     const path = `${serviceRequestsUrl()}/${requestId}/status`;
     const url =
       typeof status === "number" && Number.isFinite(status)
-        ? `${path}?status=${encodeURIComponent(String(status))}`
-        : path;
+        ? `${path}?status=${encodeURIComponent(String(status))}&want_to_unarchive=${encodeURIComponent(String(want_to_unarchive ?? false))}`
+        : `${path}?want_to_unarchive=${encodeURIComponent(String(want_to_unarchive ?? false))}`;
     const { data } = await instance.put<{ data: unknown }>(url);
     return data;
   },
@@ -829,10 +830,12 @@ export function useUpdateRequestStatus() {
     mutationFn: ({
       requestId,
       status,
+      isUnarchive,
     }: {
       requestId: string;
       status?: number;
-    }) => requestService.updateRequestStatus(requestId, status),
+      isUnarchive?: boolean;
+    }) => requestService.updateRequestStatus(requestId, status, isUnarchive),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-request-details"] });
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });

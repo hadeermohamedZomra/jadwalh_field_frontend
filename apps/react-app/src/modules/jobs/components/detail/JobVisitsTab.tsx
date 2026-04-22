@@ -1,6 +1,6 @@
 import { useEffect, useRef, useMemo } from "react";
 import { useGetAllTeamMembers } from "@/services/team-service";
-import { ViewVisitsList } from "./visits/ViewVisitsList";
+import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
 import { useGetVisitsJob } from "@/services/jobs-service";
 import { useHasPermission } from "@/hooks/usePermission";
 

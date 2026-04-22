@@ -1153,5 +1153,10 @@
   "addMember.invitationLanguageEmail": "If the email exist ",
   "jobs.visits.endsAfter": "Ends after",
   "jobs.visits.endsAt": "Ends at",
-  "jobs.visits.selectDuration": "Select Duration"
+  "jobs.visits.selectDuration": "Select Duration",
+  "jobs.visits.end_timeValidation": "End time must be later than start time.",
+  "jobs.visits.editAllVisits": "Edit all visits",
+  "jobs.visits.firstVisitDate": "First Visit Date",
+  "jobs.visits.lastVisitDate": "Last Visit Date",
+  "jobs.visits.repeatedEvery": "Repeated Every"
 }

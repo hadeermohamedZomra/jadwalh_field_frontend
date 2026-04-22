@@ -368,6 +368,7 @@ function AssessmentBlock({
           setModalOpen(false);
         }}
         onLeaveAsCompleted={() => {
+          if(statusKey === 1) return;
           handleUpdateRequestStatus(2);
           setModalOpen(false);
         }}

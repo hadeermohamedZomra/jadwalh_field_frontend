@@ -6,6 +6,7 @@ import {
   useState,
   type FocusEvent,
   type ReactNode,
+  type SyntheticEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { createPortal } from "react-dom";
@@ -29,7 +30,7 @@ export interface MultiSelectChipComboboxProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   chips: MultiSelectChipComboboxChip[];
-  onRemoveChip: (id: string, event: ReactMouseEvent) => void;
+  onRemoveChip: (id: string, event: ReactMouseEvent | SyntheticEvent) => void;
   removeChipAriaLabel: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
@@ -104,9 +105,13 @@ export function MultiSelectChipCombobox({
   onOpenChangeRef.current = onOpenChange;
   const onSearchChangeRef = useRef(onSearchChange);
   onSearchChangeRef.current = onSearchChange;
+  const onRemoveChipRef = useRef(onRemoveChip);
+  onRemoveChipRef.current = onRemoveChip;
   /** Dedupe when native `input`, React `onChange`, and React `onInput` all fire for one keystroke. */
   const lastPumpedSearchRef = useRef<string | null>(null);
   const suppressOutsideCloseUntilRef = useRef(0);
+  const blurCloseRaf1Ref = useRef<number | null>(null);
+  const blurCloseRaf2Ref = useRef<number | null>(null);
 
   const [draftSearch, setDraftSearch] = useState(searchValue);
 
@@ -248,52 +253,121 @@ export function MultiSelectChipCombobox({
     };
   }, [open, bumpOutsideCloseGuard, isOutsideGuardActive]);
 
+  /**
+   * React 17+ dispatches `pointer`/`click` in the root bubble after native events. Blur on the
+   * combobox input and state updates can unmount the list before the synthetic handler runs.
+   * A native `pointerdown` (capture) on the list + `preventDefault` on `button` targets defers
+   * focus and keeps the list mounted so host handlers still run. Sync/modal UIs: prefer
+   * `dropdownPlacement="inline"`; still attach when portaled.
+   */
+  useLayoutEffect(() => {
+    if (!open) return;
+    const el = dropdownRef.current;
+    if (!el) return;
+    const onPointerDownCapture = (e: PointerEvent) => {
+      if (e.defaultPrevented) return;
+      const raw = e.target;
+      if (!(raw instanceof Node) || !el.contains(raw)) return;
+      const from = raw instanceof Element ? raw : raw.parentElement;
+      if (from?.closest("button")) e.preventDefault();
+    };
+    el.addEventListener("pointerdown", onPointerDownCapture, { capture: true });
+    return () => {
+      el.removeEventListener("pointerdown", onPointerDownCapture, { capture: true });
+    };
+  }, [open, usePortal, portalPos]);
+
+  const runBlurCloseIfNeeded = useCallback(() => {
+    const root = rootRef.current;
+    const drop = dropdownRef.current;
+    const ae = document.activeElement;
+    if (ae === inputRef.current) return;
+    if (root?.contains(ae)) return;
+    if (drop?.contains(ae)) return;
+    onOpenChangeRef.current(false);
+  }, []);
+
+  const clearBlurCloseAnimation = useCallback(() => {
+    if (blurCloseRaf1Ref.current != null) {
+      cancelAnimationFrame(blurCloseRaf1Ref.current);
+      blurCloseRaf1Ref.current = null;
+    }
+    if (blurCloseRaf2Ref.current != null) {
+      cancelAnimationFrame(blurCloseRaf2Ref.current);
+      blurCloseRaf2Ref.current = null;
+    }
+  }, []);
+
   const handleInputBlur = useCallback(
     (e: FocusEvent<HTMLInputElement>) => {
-      bumpOutsideCloseGuard();
       const related = e.relatedTarget;
       const drop = dropdownRef.current;
       if (related instanceof Node && drop?.contains(related)) {
         return;
       }
-      window.setTimeout(() => {
-        if (isOutsideGuardActive()) return;
-        const root = rootRef.current;
-        const ae = document.activeElement;
-        if (ae === inputRef.current) return;
-        if (root?.contains(ae)) return;
-        if (drop?.contains(ae)) return;
-        onOpenChangeRef.current(false);
-      }, 0);
+      // Portaled list: mousedown on an option often fires blur with relatedTarget=null
+      // before the option receives focus, so a single rAF/timeout can unmount the list
+      // before the click. Double rAF lets focus/activeElement catch up, then we close
+      // only if focus is truly outside the combobox + list.
+      clearBlurCloseAnimation();
+      blurCloseRaf1Ref.current = requestAnimationFrame(() => {
+        blurCloseRaf1Ref.current = null;
+        blurCloseRaf2Ref.current = requestAnimationFrame(() => {
+          blurCloseRaf2Ref.current = null;
+          runBlurCloseIfNeeded();
+        });
+      });
     },
-    [bumpOutsideCloseGuard, isOutsideGuardActive],
+    [clearBlurCloseAnimation, runBlurCloseIfNeeded],
   );
 
   useLayoutEffect(() => {
     const el = anchorRef.current;
     if (!el) return;
     const onPointerDownCapture = (e: PointerEvent) => {
-      if (!(e.target instanceof Element)) return;
-      if (e.target.closest("button")) return;
+      if (e.button !== 0) return;
+      const raw = e.target;
+      if (!(raw instanceof Node) || !el.contains(raw)) return;
+      const from = raw instanceof Element ? raw : raw.parentElement;
+      if (!from) return;
+      const removeBtn = from.closest(
+        "button[data-mscb-chip-remove]",
+      ) as HTMLButtonElement | null;
+      if (removeBtn && el.contains(removeBtn)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const id = removeBtn.getAttribute("data-mscb-remove-id");
+        if (id != null && id !== "")
+          onRemoveChipRef.current(id, e as unknown as ReactMouseEvent);
+        return;
+      }
+      if (from.closest("button")) return;
       bumpOutsideCloseGuard();
       onOpenChangeRef.current(true);
-      const input = inputRef.current;
-      if (e.target !== input) {
-        queueMicrotask(() => input?.focus());
+      const inputEl = inputRef.current;
+      if (
+        inputEl &&
+        raw !== inputEl &&
+        !(raw instanceof Node && inputEl.contains(raw))
+      ) {
+        queueMicrotask(() => inputEl.focus());
       }
     };
-    el.addEventListener("pointerdown", onPointerDownCapture, true);
-    return () =>
-      el.removeEventListener("pointerdown", onPointerDownCapture, true);
+    el.addEventListener("pointerdown", onPointerDownCapture, { capture: true });
+    return () => {
+      el.removeEventListener("pointerdown", onPointerDownCapture, { capture: true });
+    };
   }, [bumpOutsideCloseGuard]);
 
-  const handleContainerClick = () => {
+  const handleContainerClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if ((e.target as Element | null)?.closest("button")) return;
     bumpOutsideCloseGuard();
     onOpenChange(true);
     inputRef.current?.focus();
   };
 
   const handleInputFocus = () => {
+    clearBlurCloseAnimation();
     bumpOutsideCloseGuard();
     onOpenChange(true);
   };
@@ -302,7 +376,18 @@ export function MultiSelectChipCombobox({
     ? "border-red-400 focus-within:border-red-500"
     : "border-[#D1D5DB] focus-within:border-[#060606]";
 
-  const filterKey = usesLiveFilter ? draftSearch : searchValue;
+  useEffect(
+    () => () => {
+      if (blurCloseRaf1Ref.current != null) {
+        cancelAnimationFrame(blurCloseRaf1Ref.current);
+      }
+      if (blurCloseRaf2Ref.current != null) {
+        cancelAnimationFrame(blurCloseRaf2Ref.current);
+      }
+    },
+    [],
+  );
+
   const resolvedPanel = usesLiveFilter
     ? renderDropdown?.(draftSearch) ?? null
     : (dropdown ?? null);
@@ -327,7 +412,9 @@ export function MultiSelectChipCombobox({
         }}
         data-multi-select-chip-combobox-portal=""
       >
-        <div key={filterKey} className="min-w-0">
+        {/* No key=filterQuery: remounting the panel on every keystroke drops native listeners
+            and can break list actions in modals; children still receive updated filter via props. */}
+        <div className="min-w-0">
           {resolvedPanel}
         </div>
       </div>,
@@ -337,7 +424,7 @@ export function MultiSelectChipCombobox({
   const inlinePanel =
     !usePortal && open ? (
       <div ref={dropdownRef} className={inlineDropdownClass}>
-        <div key={filterKey} className="min-w-0">
+        <div className="min-w-0">
           {resolvedPanel}
         </div>
       </div>
@@ -367,9 +454,16 @@ export function MultiSelectChipCombobox({
               {chip.label}
               <button
                 type="button"
+                data-mscb-chip-remove=""
+                data-mscb-remove-id={chip.id}
                 aria-label={removeChipAriaLabel}
                 className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] hover:text-[var(--color-text-primary)]"
-                onClick={(e) => onRemoveChip(chip.id, e)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" && e.key !== " ") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onRemoveChip(chip.id, e);
+                }}
               >
                 <HiXMark className="h-3.5 w-3.5 shrink-0" />
               </button>

@@ -7,6 +7,7 @@ export interface ListPagePrimaryActionButtonProps {
   onClick?: (e: unknown) => void;
   disabled?: boolean;
   className?: string;
+  showIcon?: boolean;
 }
 
 export function ListPagePrimaryActionButton({
@@ -14,6 +15,7 @@ export function ListPagePrimaryActionButton({
   onClick,
   disabled = false,
   className = "",
+  showIcon = true,
 }: ListPagePrimaryActionButtonProps) {
   return (
     <SyncfusionButton
@@ -24,7 +26,7 @@ export function ListPagePrimaryActionButton({
       style={{ boxShadow: "none" }}
     >
       <span className="flex items-center justify-center gap-2 whitespace-nowrap">
-        <FiPlus className="h-[18px] w-[18px] shrink-0 text-current" />
+        {showIcon && <FiPlus className="h-[18px] w-[18px] shrink-0 text-current" />}
         <span>{label}</span>
       </span>
     </SyncfusionButton>

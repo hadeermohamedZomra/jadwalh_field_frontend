@@ -326,12 +326,11 @@ export function JobProductServiceList({
       isFetchingNextPage={isFetchingNextPage}
     />
   ) : (
-    <p
-      className="py-8 text-center text-[13px] text-gray-500"
-      style={{ textAlign: "center" }}
-    >
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-6 py-12 text-center">
+      <p className="text-sm text-[#6B7280]">
       {intl.formatMessage({ id: "jobs.detail.productsServicesEmpty" })}
     </p>
+    </div>
   );
 }
 

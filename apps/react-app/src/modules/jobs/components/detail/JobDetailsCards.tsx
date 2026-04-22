@@ -11,7 +11,7 @@ import { DropdownMenu, StatusBadge } from "@jadwalh-field/ui";
 import type { RequestDetail } from "@/modules/requests/types";
 import type { Job } from "@/modules/jobs/types";
 import { JobProductAndServiceTab } from "./JobProductAndServiceTab";
-// import { JobVisitsTab } from "./JobVisitsTab";
+import { JobVisitsTab } from "./JobVisitsTab";
 
 const ACCENT_TAB = "#5B4CF5";
 /** : teal, yellow, pink, magenta, blue */
@@ -210,8 +210,8 @@ export function JobScheduleTabsCard({ jobId }: { jobId: string }) {
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
         {active === "schedule" && (
-          // <JobVisitsTab jobId={jobId} />
-          <>schedule</>
+          <JobVisitsTab jobId={jobId} />
+          // <>schedule</>
         )}
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />

@@ -3,8 +3,8 @@ import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { PropertiesTabContent } from "../viewProperty/PropertiesTabContent";
-import { ViewRequestsList } from "../../../CommonTabs/viewRequest/ViewRequestsList";
-import { ViewJobsList } from "../../../CommonTabs/viewJob/ViewJobsList";
+import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
+import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 import { useHasPermission } from "@/hooks/usePermission";
 
 type ClientTabId =
