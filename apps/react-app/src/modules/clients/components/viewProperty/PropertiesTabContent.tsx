@@ -159,7 +159,7 @@ export function PropertiesTabContent() {
           <SyncfusionButton
             onClick={() => setIsAddOpen(true)}
             variant="primary"
-            className="syncfusion-btn-compact"
+            className="syncfusion-btn-compact rounded-lg border border-[#4F46E5]"
             style={{ display: "flex", alignItems: "center", gap: "8px" }}
           >
             <AddActionPlusIcon className="text-current" />

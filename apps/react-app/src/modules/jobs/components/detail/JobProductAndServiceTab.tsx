@@ -627,7 +627,7 @@ export function JobProductAndServiceTab({
           style={{
             backgroundColor: "#000000",
             color: "#fff",
-            border: "none",
+            border: "1px solid #4F46E5",
             width: "fit-content",
           }}
         >
