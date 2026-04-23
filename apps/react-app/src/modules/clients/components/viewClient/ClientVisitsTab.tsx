@@ -1,0 +1,78 @@
+import { useEffect, useRef, useMemo } from "react";
+import { useGetAllTeamMembers } from "@/services/team-service";
+import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
+import { useGetVisitsJob } from "@/services/jobs-service";
+// import { useHasPermission } from "@/hooks/usePermission";
+import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
+
+export function ClientVisitsTab({ id }: { id: string }) {
+  const { data: teamMembers = [] } = useGetAllTeamMembers();
+  // const hasIndex = useHasPermission("clients.jobs.visits.index");
+
+  const visitsParams = useMemo(() => ({}), []);
+
+  const {
+    data,
+    isError,
+    error,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useGetVisitsJob(id, visitsParams, {
+    enabled: Boolean(id),
+  });
+
+  const rows = useMemo(
+    () => data?.pages.flatMap((p: { data: unknown[] }) => p.data) ?? [],
+    [data?.pages],
+  );
+
+  const summary = useMemo(() => data?.pages[0]?.summary ?? {}, [data?.pages]);
+
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasNextPage || isFetchingNextPage) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void fetchNextPage();
+      },
+      { rootMargin: "100px", threshold: 0.1 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  const teamMemberOptions = useMemo(
+    () =>
+      teamMembers.map((u) => ({
+        value: String(u.id),
+        text: u.name?.trim() || u.email || String(u.id),
+      })),
+    [teamMembers],
+  );
+
+  if (isError) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-6 text-center">
+        <p className="text-sm font-medium text-red-700">
+          {error instanceof Error ? error.message : "Something went wrong"}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <ViewVisitsList
+        jobId={id}
+        visits={rows as VisitRow[]}
+        summary={summary}
+        isLoading={false}
+        teamMemberOptions={teamMemberOptions}
+      />
+      <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+    </>
+  );
+}

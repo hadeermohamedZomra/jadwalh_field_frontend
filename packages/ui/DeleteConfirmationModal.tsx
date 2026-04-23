@@ -1,4 +1,5 @@
 import { Modal } from './Modal'
+import type { ReactNode } from 'react'
 
 export interface DeleteConfirmationModalProps {
   /** Whether the modal is open */
@@ -17,6 +18,7 @@ export interface DeleteConfirmationModalProps {
   confirmLabel?: string
   /** Optional max width (default 400px) */
   maxWidth?: string
+  children?: ReactNode
 }
 
 const DEFAULT_CONFIRM_LABEL = 'Yes'
@@ -36,6 +38,7 @@ export function DeleteConfirmationModal({
   cancelLabel = DEFAULT_CANCEL_LABEL,
   confirmLabel = DEFAULT_CONFIRM_LABEL,
   maxWidth = '400px',
+  children,
 }: DeleteConfirmationModalProps) {
   if (!isOpen) return null
 
@@ -73,7 +76,8 @@ export function DeleteConfirmationModal({
           },
         ]}
       >
-        <p className="text-sm text-label">{message}</p>
+
+        {message ? <p className="text-sm text-label">{message}</p> : children}
       </Modal>
     </>
   )

@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { VisitModal } from "./AddVisit";
 import { VisitListCard } from "./VisitListCard";
 import { createEmptyVisit, type VisitRecord, type VisitRow } from "./types";
+import { mapVisitShowApiToRecord } from "./visitListUtils";
 import {
   useDeleteVisit,
   useCreateVisit,
@@ -32,47 +33,19 @@ function Skeleton() {
 
 export interface ViewVisitsListProps {
   jobId: string;
-  visits?: unknown[];
+  visits?: VisitRow[];
   isLoading?: boolean;
   teamMemberOptions?: { value: string; text: string }[];
+  summary?: Record<string, unknown>;
 }
 
 export function ViewVisitsList({
   jobId,
-  // visits = [],
+  visits = [],
   isLoading = false,
   teamMemberOptions = [],
+  summary = {},
 }: ViewVisitsListProps) {
-  const visits: VisitRow[] = [
-    {
-      id: 1,
-      start_date: null,
-      start_time: null,
-      status_key: 3,
-      status_value: "Unscheduled",
-      completed_at: null,
-      users: [
-        {
-          id: "1",
-          name: "John Doe",
-        },
-        {
-          id: "2",
-          name: "Jane Doe",
-        },
-      ],
-    },
-    {
-      id: 2,
-      start_date: "2026-01-01",
-      start_time: "10:00",
-      status_key: 4,
-      status_value: "overdue",
-      completed_at: null,
-      users: [],
-    },
-  ];
-
   //   {
   //     id: "1",
   //     title: "Visit 1",
@@ -124,7 +97,35 @@ export function ViewVisitsList({
   const updateVisit = useUpdateVisit(jobId);
   const deleteVisit = useDeleteVisit(jobId);
   const updateVisitStatus = useUpdateVisitStatus(jobId);
-  const getVisit = useGetVisit(jobId, editingVisitId || "");
+  const getVisit = useGetVisit(jobId, editingVisitId ?? "", {
+    enabled: Boolean(jobId) && Boolean(editingVisitId),
+  });
+
+  /** Once per (job, visit) edit; avoids resetting parent `visit` on every `getVisit.data` ref, which re-renders the modal. */
+  const lastHydratedEditKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!editingVisitId) {
+      lastHydratedEditKeyRef.current = null;
+      return;
+    }
+    if (!getVisit.isSuccess || getVisit.data == null) return;
+    const k = `${jobId}:${editingVisitId}`;
+    if (lastHydratedEditKeyRef.current === k) return;
+    lastHydratedEditKeyRef.current = k;
+    setActiveVisit(mapVisitShowApiToRecord(getVisit.data));
+  }, [editingVisitId, jobId, getVisit.isSuccess, getVisit.data]);
+
+  useEffect(() => {
+    if (!editingVisitId || !getVisit.isError) return;
+    toast.error(
+      intl.formatMessage({
+        id: "jobs.visits.loadVisitError",
+        defaultMessage: "Could not load this visit. Try again.",
+      }),
+    );
+    setEditingVisitId(null);
+    setActiveVisit(null);
+  }, [editingVisitId, getVisit.isError, intl]);
 
   const handleCreateVisit = useCallback(
     (visit: VisitRecord) => {
@@ -144,6 +145,7 @@ export function ViewVisitsList({
         {
           onSuccess: () => {
             setActiveVisit(null);
+            setEditingVisitId(null);
           },
         },
       );
@@ -152,16 +154,16 @@ export function ViewVisitsList({
   );
 
   const handleUpdateVisitStatus = useCallback(
-    (visitId: string, status: number) => {
+    (visitId: string, status: number | undefined) => {
       updateVisitStatus.mutate(
-        { visitId, status },
+        { visitId, status: status },
         {
           onSuccess: () => {
             if (status === 1) {
               toast.success(
                 intl.formatMessage({ id: "jobs.visits.toastCompleted" }),
               );
-            } else if (status === 0) {
+            } else {
               toast.success(
                 intl.formatMessage({ id: "jobs.visits.toastIncomplete" }),
               );
@@ -174,8 +176,9 @@ export function ViewVisitsList({
   );
 
   const openEditModal = useCallback((visit: VisitRow) => {
-    setEditingVisitId(visit.id?.toString() || "");
-    getVisit.refetch();
+    const idStr = visit.id?.toString() || "";
+    if (!idStr) return;
+    setEditingVisitId(idStr);
   }, []);
 
   const openAddModal = useCallback(() => {
@@ -212,8 +215,8 @@ export function ViewVisitsList({
   const cancelDelete = useCallback(() => setPendingDeleteId(null), []);
 
   const updateCompletion = useCallback(
-    (visitId: string, completed: boolean) => {
-      handleUpdateVisitStatus(visitId, completed ? 1 : 0);
+    (visitId: string, status: number | undefined) => {
+      handleUpdateVisitStatus(visitId, status);
     },
     [handleUpdateVisitStatus],
   );
@@ -231,19 +234,29 @@ export function ViewVisitsList({
         <p className="text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.visits.firstVisitDate" })} :
         </p>
-        <p className="text-sm text-[#6B7280]">21/1/1222</p>
+        <p className="text-sm text-[#6B7280]">
+          {summary?.first_visit_date
+            ? (summary?.first_visit_date as string)
+            : "_"}
+        </p>
       </div>
       <div className="flex items-start justify-start gap-1">
         <p className="text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.visits.lastVisitDate" })} :
         </p>
-        <p className="text-sm text-[#6B7280]">21/1/1222</p>
+        <p className="text-sm text-[#6B7280]">
+          {summary?.last_visit_date
+            ? (summary?.last_visit_date as string)
+            : "_"}
+        </p>
       </div>
       <div className="flex items-start justify-start gap-1">
         <p className="text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
         </p>
-        <p className="text-sm text-[#6B7280]">1</p>
+        <p className="text-sm text-[#6B7280]">
+          {summary.repeats_every ? (summary?.repeats_every as string) : "_"}
+        </p>
       </div>
     </div>
   );
@@ -303,20 +316,20 @@ export function ViewVisitsList({
   ) : (
     <>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
-        {visits.map((visit) => (
-          <li key={visit.id}>
+        {visits.map((visit: VisitRow) => (
+          <li key={visit.id?.toString()}>
             <VisitListCard
-              visit={visit}
+              visit={visit as VisitRow}
               intl={intl}
               locale={locale}
               onOpen={() => {}}
               onEdit={() => openEditModal(visit)}
               onDelete={() => handleDelete(visit.id?.toString() || "")}
               onMarkComplete={() =>
-                updateCompletion(visit.id?.toString() || "", true)
+                updateCompletion(visit.id?.toString() || "", 5)
               }
               onMarkIncomplete={() =>
-                updateCompletion(visit.id?.toString() || "", false)
+                updateCompletion(visit.id?.toString() || "", undefined)
               }
             />
           </li>
@@ -337,52 +350,63 @@ export function ViewVisitsList({
           onClick={() => {}}
           showIcon={false}
         />
-        <div ref={infoTooltipWrapRef} className="relative inline-flex shrink-0">
-          <button
-            type="button"
-            className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
-            aria-label={intl.formatMessage({
-              id: "jobs.visits.summaryInfoAria",
-            })}
-            aria-expanded={infoTooltipOpen}
-            aria-describedby={infoTooltipOpen ? infoTooltipId : undefined}
-            onPointerEnter={showInfoTooltip}
-            onPointerLeave={scheduleHideInfoTooltip}
-            onClick={() => {
-              if (
-                typeof matchMedia === "function" &&
-                matchMedia("(hover: none)").matches
-              ) {
-                setInfoTooltipOpen((o) => !o);
-              }
-            }}
-          >
-            <IoInformationCircle size={20} aria-hidden color="#111827" />
-          </button>
+        {visits.length > 1 && (
           <div
-            id={infoTooltipId}
-            role="tooltip"
-            onPointerEnter={showInfoTooltip}
-            onPointerLeave={scheduleHideInfoTooltip}
-            className={`absolute start-0 top-full z-20 -mt-2.5 w-max min-w-[220px] max-w-[min(100vw-2rem,20rem)] rounded-lg border border-[#E5E7EB] bg-white pt-2.5 text-start shadow-lg transition-[opacity,visibility] ${
-              infoTooltipOpen
-                ? "visible pointer-events-auto opacity-100"
-                : "invisible pointer-events-none opacity-0"
-            }`}
+            ref={infoTooltipWrapRef}
+            className="relative inline-flex shrink-0"
           >
-            <div className="p-3 pt-0">{infoTooltip}</div>
+            <button
+              type="button"
+              className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
+              aria-label={intl.formatMessage({
+                id: "jobs.visits.summaryInfoAria",
+              })}
+              aria-expanded={infoTooltipOpen}
+              aria-describedby={infoTooltipOpen ? infoTooltipId : undefined}
+              onPointerEnter={showInfoTooltip}
+              onPointerLeave={scheduleHideInfoTooltip}
+              onClick={() => {
+                if (
+                  typeof matchMedia === "function" &&
+                  matchMedia("(hover: none)").matches
+                ) {
+                  setInfoTooltipOpen((o) => !o);
+                }
+              }}
+            >
+              <IoInformationCircle size={20} aria-hidden color="#111827" />
+            </button>
+            <div
+              id={infoTooltipId}
+              role="tooltip"
+              onPointerEnter={showInfoTooltip}
+              onPointerLeave={scheduleHideInfoTooltip}
+              className={`absolute start-0 top-full z-20 -mt-2.5 w-max min-w-[220px] max-w-[min(100vw-2rem,20rem)] rounded-lg border border-[#E5E7EB] bg-white pt-2.5 text-start shadow-lg transition-[opacity,visibility] ${
+                infoTooltipOpen
+                  ? "visible pointer-events-auto opacity-100"
+                  : "invisible pointer-events-none opacity-0"
+              }`}
+            >
+              <div className="p-3 pt-0">{infoTooltip}</div>
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {content}
 
       <VisitModal
-        isOpen={activeVisit != null}
+        isOpen={activeVisit != null || editingVisitId != null}
         visit={activeVisit}
+        isEditingVisit={editingVisitId != null}
+        editingVisitId={editingVisitId}
         teamMemberOptions={teamMemberOptions}
         onClose={closeModal}
         onSubmit={saveVisit}
-        isFetching={isLoading}
+        isFetching={
+          isLoading ||
+          (editingVisitId != null &&
+            (getVisit.isPending || getVisit.isFetching))
+        }
       />
 
       <DeleteConfirmationModal

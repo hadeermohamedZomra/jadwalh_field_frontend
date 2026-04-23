@@ -11,8 +11,10 @@ export type VisitRepeatMode = "after" | "at";
 
 export interface VisitAssignee {
   id: string;
-  name: string;
-  imageUrl?: string;
+  first_name?: string;
+  last_name?: string;
+  name?:string | undefined;
+  imageUrl?: string | undefined;
 }
 
 
@@ -38,8 +40,8 @@ export interface VisitRecord {
   is_any_time: boolean;
   start_time: string;
   end_time: string;
-  email_team_when_assigned: boolean;
-  reminder: string;
+  is_send_email_for_users: boolean;
+  reminder: number | null;
   status_key?: number;
   status_value?: string;
   completed_at?: string | null;
@@ -71,8 +73,8 @@ export function createEmptyVisit(): VisitRecord {
     is_any_time: true,
     start_time: "",
     end_time: "",
-    email_team_when_assigned: false,
-    reminder: "",
+    is_send_email_for_users: false,
+    reminder: null,
     // repeated: false,
     // repeat_every: "week",
     // repeat_mode: "after",

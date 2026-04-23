@@ -1,9 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -26,6 +21,7 @@ import {
   useGetJobDetails,
   useUpdateJobStatus,
   useDeleteJob,
+  useGetJobVisitsCount,
 } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 
@@ -56,6 +52,10 @@ export function JobDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { mutate: deleteJob } = useDeleteJob();
+  const { data: visitsCount } = useGetJobVisitsCount(jobId ?? "");
+
+  console.log("visitsCount", visitsCount);
+  console.log("job", job);
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -296,32 +296,29 @@ export function JobDetailPage() {
         </div>
 
         <div className="flex w-full flex-col items-center">
-        {/* Two-column layout */}
-        <div
-          className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
-        >
-          {/* Left column */}
-          <div className="flex-1 min-w-0 flex flex-col gap-4">
-            <RequestClientCard object={job} />
-            <JobScheduleTabsCard
-              jobId={jobId}
-              jobDetailRaw={jobBundle.raw}
-            />
-          </div>
-
-          {/* Right column */}
+          {/* Two-column layout */}
           <div
-            className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            className={`flex ${isMobile ? "flex-col" : "flex-row items-start"} mt-5 gap-4 pb-10 ${containerWidth}`}
           >
-            <JobOverviewCard job={job} />
-            <NotesPanel
-              moduleInfo={{ moduleId: Number(jobId), module: "job" }}
-              notes={job.notes ?? []}
-              onChange={() => {}}
-              isInAddView={false}
-            />
+            {/* Left column */}
+            <div className="flex-1 min-w-0 flex flex-col gap-4">
+              <RequestClientCard object={job} />
+              <JobScheduleTabsCard jobId={jobId} jobDetailRaw={jobBundle.raw} />
+            </div>
+
+            {/* Right column */}
+            <div
+              className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
+            >
+              <JobOverviewCard job={job} />
+              <NotesPanel
+                moduleInfo={{ moduleId: Number(jobId), module: "job" }}
+                notes={job.notes ?? []}
+                onChange={() => {}}
+                isInAddView={false}
+              />
+            </div>
           </div>
-        </div>
         </div>
       </div>
       <DeleteConfirmationModal
@@ -341,9 +338,9 @@ export function JobDetailPage() {
       />
       <DeleteConfirmationModal
         isOpen={showDeleteConfirm}
-        title={intl.formatMessage({
+        title={`${intl.formatMessage({
           id: "jobs.details.deleteConfirmTitle",
-        })}
+        })} ${job.jobId}`}
         message={intl.formatMessage({
           id: "jobs.details.deleteConfirmMessage",
         })}

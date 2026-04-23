@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useIntl } from "react-intl";
 import {
   type SearchableSelectOption,
@@ -16,7 +23,12 @@ import {
   type VisitAssignee,
   type VisitRecord,
 } from "./types";
-import { Controller, FormProvider, useForm } from "react-hook-form";
+import {
+  Controller,
+  FormProvider,
+  useForm,
+  type SubmitHandler,
+} from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import type { User } from "@/services/types";
 import { useGetAllTeamMembers } from "@/services/team-service";
@@ -29,6 +41,10 @@ type TeamListMemberRow = User & { full_name?: string };
 interface VisitModalProps {
   isOpen: boolean;
   visit: VisitRecord | null;
+  /** When set, modal shows the edit title while `visit` is still loading. */
+  isEditingVisit?: boolean;
+  /** Stabilises form sync while the GET visit is in flight; omit or null for "add" only. */
+  editingVisitId?: string | null;
   teamMemberOptions?: SearchableSelectOption[];
   onClose: () => void;
   onSubmit: (visit: VisitRecord) => void;
@@ -126,11 +142,13 @@ function filterTeamPickList(
 export function VisitModal({
   isOpen,
   visit,
+  isEditingVisit = false,
+  editingVisitId = null,
   teamMemberOptions = [],
   onClose,
   onSubmit,
   isFetching,
-}: VisitModalProps) {
+}: VisitModalProps): ReactNode {
   const { formatMessage } = useIntl();
 
   const methods = useForm<VisitRecord>({
@@ -169,6 +187,10 @@ export function VisitModal({
   const lastVisitFormSyncKeyRef = useRef<string | null>(null);
   const visitRef = useRef(visit);
   visitRef.current = visit;
+  /** Syncfusion / modal timing can make `getElementById` miss the node on Save; ref always tracks the real textarea. */
+  const instructionsTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  /** Last value from the textarea onChange; survives if the field unmounts before submit. */
+  const instructionsDraftRef = useRef<string>("");
 
   const watchedAssignTo = watch("user_ids");
 
@@ -205,17 +227,48 @@ export function VisitModal({
     });
   }, [teamMembersFromApi]);
 
-  /** Same labels as the roster API — used when options merge / find misses (e.g. value type quirks). */
+  /**
+   * Display name by every id shape the job/visit API might send (`id`, `user_id`, string vs number).
+   * Built from the raw list (not only `apiTeamMemberOptions`) so we never key only on the wrong id.
+   */
   const apiMemberLabelById = useMemo(() => {
     const map = new Map<string, string>();
+    const list = teamMembersFromApi;
+    if (!Array.isArray(list)) return map;
+    for (const raw of list) {
+      const u = raw as TeamListMemberRow & {
+        user_id?: string | number;
+        member_id?: string | number;
+      };
+      const label =
+        String(u.name ?? "").trim() ||
+        String(u.full_name ?? "").trim() ||
+        `${String(u.first_name ?? "").trim()} ${String(u.last_name ?? "").trim()}`.trim() ||
+        String(u.email ?? "").trim() ||
+        "";
+      if (!label) continue;
+      const keys = new Set<string>();
+      for (const k of [u.id, u.user_id, u.member_id]) {
+        if (k == null || k === "") continue;
+        const s = String(k).trim();
+        if (!s) continue;
+        keys.add(s);
+        if (Number.isFinite(Number(s))) {
+          keys.add(String(Number(s)));
+        }
+      }
+      for (const k of keys) {
+        if (!map.has(k)) map.set(k, label);
+      }
+    }
     for (const row of apiTeamMemberOptions) {
       const id = String(row?.value ?? "").trim();
       if (!id) continue;
       const t = String(row.text ?? "").trim();
-      if (t) map.set(id, t);
+      if (t && t !== id) map.set(id, t);
     }
     return map;
-  }, [apiTeamMemberOptions]);
+  }, [teamMembersFromApi, apiTeamMemberOptions]);
 
   /** All searchable name parts per API user (display `text` may be Arabic-only while first/last/full_name are Latin). */
   const apiMemberSearchHaystackById = useMemo(() => {
@@ -292,16 +345,53 @@ export function VisitModal({
           (m) => String(m.value ?? "").trim() === id,
         )?.text ?? "",
       ).trim();
+      const fromRosterById = (uid: string) =>
+        apiMemberLabelById.get(uid) ??
+        (Number.isFinite(Number(uid)) ? apiMemberLabelById.get(String(Number(uid))) : undefined);
       const storedLooksLikeIdOnly = !stored || stored === id;
       const label =
         (storedLooksLikeIdOnly ? "" : stored) ||
         fromPool ||
-        apiMemberLabelById.get(id) ||
+        fromRosterById(id) ||
         stored ||
         id;
       return { id, label };
     });
   }, [watchedAssignTo, effectiveTeamMemberOptions, apiMemberLabelById]);
+
+  /**
+   * Visit GET often returns `user_ids` as bare ids; roster loads async. Once team members are
+   * available, merge display names into `user_ids` so chips and the payload are not id-only.
+   */
+  useEffect(() => {
+    if (!isOpen) return;
+    if (apiMemberLabelById.size === 0) return;
+    const current = toAssigneeRowList(watchedAssignTo);
+    if (current.length === 0) return;
+    const lookup = (uid: string) =>
+      apiMemberLabelById.get(uid) ??
+      (Number.isFinite(Number(uid)) ? apiMemberLabelById.get(String(Number(uid))) : undefined) ??
+      "";
+    let changed = false;
+    const next: VisitAssignee[] = current.map((a) => {
+      const id = String(a.id);
+      const rawName = String(a.name ?? "").trim();
+      const hasRealName = rawName.length > 0 && rawName !== id;
+      if (hasRealName) return a;
+      const label = lookup(id);
+      if (!label || label.trim() === id) return a;
+      if (rawName === label.trim()) return a;
+      changed = true;
+      return { ...a, name: label.trim() };
+    });
+    if (changed) {
+      setValue("user_ids", next, {
+        shouldValidate: true,
+        shouldDirty: false,
+        shouldTouch: false,
+      });
+    }
+  }, [isOpen, watchedAssignTo, apiMemberLabelById, setValue]);
 
   const selectedAssignIdSet = useMemo(() => {
     return new Set(toAssigneeRowList(watchedAssignTo).map((a) => String(a.id)));
@@ -428,15 +518,20 @@ export function VisitModal({
     [],
   );
 
-  /** Always string — mixed numeric/string `visit.id` from APIs must match the ref or the effect re-syncs every render and clears the assign search. */
+  /**
+   * Stable while editing: use `editingVisitId` when the GET is still in flight and `visit` is null
+   * so the key never flips to "" (that used to re-run the effect and `reset(createEmptyVisit())`, wiping
+   * the form right before save).
+   */
   const visitFormSyncKey =
-    visit != null && visit.id != null && visit.id !== ""
-      ? String(visit.id)
-      : "";
+    String(visit?.id ?? editingVisitId ?? "").trim() || "";
 
+  const lastServerVisitHydratedIdRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isOpen) {
       lastVisitFormSyncKeyRef.current = null;
+      lastServerVisitHydratedIdRef.current = null;
+      instructionsDraftRef.current = "";
       return;
     }
     if (lastVisitFormSyncKeyRef.current === visitFormSyncKey) {
@@ -446,20 +541,69 @@ export function VisitModal({
 
     setAssignSearchText("");
     setTeamDropdownOpen(false);
-    const v = visitRef.current;
-    if (v) {
-      reset(v);
-    } else {
+    if (visitFormSyncKey === "") {
       reset(createEmptyVisit());
+      instructionsDraftRef.current = "";
     }
+    // key non-empty (e.g. edit) but `visit` not here yet — do not reset: server effect will hydrate
   }, [isOpen, visitFormSyncKey, reset]);
 
-  const submitVisit = (data: VisitRecord) => {
+  /** One-time `reset(visit)` when a server visit row arrives; ignore later parent ref churn (same `id`) so user edits are not cleared. */
+  useEffect(() => {
+    if (!isOpen) {
+      lastServerVisitHydratedIdRef.current = null;
+      return;
+    }
+    const v = visitRef.current;
+    if (v == null || v.id == null || String(v.id).trim() === "") return;
+    const id = String(v.id);
+    if (lastServerVisitHydratedIdRef.current === id) return;
+    lastServerVisitHydratedIdRef.current = id;
+    setAssignSearchText("");
+    setTeamDropdownOpen(false);
+    const instr = String(v.instructions ?? "").trim();
+    reset({
+      ...createEmptyVisit(),
+      ...v,
+      instructions: instr,
+    });
+    instructionsDraftRef.current = instr;
+  }, [isOpen, visit, reset]);
+
+  /**
+   * Instructions must be read from the real textarea: RHF can lag, and `getElementById` can fail
+   * on Save in the Syncfusion modal. Prefer `instructionsTextareaRef`, then id, then getValues.
+   */
+  const readInstructionsFromDom = (): string | undefined => {
+    const n = instructionsTextareaRef.current;
+    if (n && n.isConnected) return n.value;
+    if (typeof document === "undefined") return undefined;
+    const byId = document.getElementById(
+      "visit-instructions-field",
+    ) as HTMLTextAreaElement | null;
+    if (byId?.isConnected) return byId.value;
+    return undefined;
+  };
+
+  const submitVisit: SubmitHandler<VisitRecord> = () => {
+    const live = readInstructionsFromDom();
+    if (live !== undefined) {
+      setValue("instructions", live, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+    const data = getValues();
+    const instructionsText = String(
+      live !== undefined
+        ? live
+        : (instructionsDraftRef.current ?? (data.instructions ?? "")),
+    ).trim();
     onSubmit({
       ...data,
-      title: data.title.trim(),
-      instructions: data.instructions?.trim() || "",
-      user_ids: data.user_ids.map((member) =>
+      title: String(data.title ?? "").trim(),
+      instructions: instructionsText,
+      user_ids: (data.user_ids ?? []).map((member) =>
         typeof member === "number" ? member : Number(member.id),
       ),
     } as VisitRecord);
@@ -467,15 +611,16 @@ export function VisitModal({
 
   if (!isOpen) return null;
 
-  const title = visit?.id
-    ? formatMessage({
-        id: "jobs.visits.editTitle",
-        defaultMessage: "Edit visit",
-      })
-    : formatMessage({
-        id: "jobs.visits.addTitle",
-        defaultMessage: "Add visit",
-      });
+  const title =
+    visit?.id || isEditingVisit
+      ? formatMessage({
+          id: "jobs.visits.editTitle",
+          defaultMessage: "Edit visit",
+        })
+      : formatMessage({
+          id: "jobs.visits.addTitle",
+          defaultMessage: "Add visit",
+        });
 
   return (
     <>
@@ -554,7 +699,19 @@ export function VisitModal({
                         {formatMessage({ id: "jobs.visits.instructions" })}
                       </label>
                       <textarea
-                        {...field}
+                        id="visit-instructions-field"
+                        name={field.name}
+                        ref={(node) => {
+                          field.ref(node);
+                          instructionsTextareaRef.current = node;
+                        }}
+                        value={String(field.value ?? "")}
+                        onBlur={field.onBlur}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          instructionsDraftRef.current = v;
+                          field.onChange(v);
+                        }}
                         maxLength={500}
                         rows={4}
                         className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.instructions ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
@@ -689,7 +846,7 @@ export function VisitModal({
               {watchedAssignTo && watchedAssignTo.length > 0 && (
                 <>
                   <Controller
-                    name="email_team_when_assigned"
+                    name="is_send_email_for_users"
                     control={control}
                     render={({ field }) => (
                       <SyncfusionCheckbox
@@ -704,7 +861,7 @@ export function VisitModal({
                   />
                   <ErrorMessage
                     errors={errors}
-                    name="email_team_when_assigned"
+                    name="is_send_email_for_users"
                     render={({ message }) => (
                       <FieldErrorMessage message={message} className="mt-1" />
                     )}
@@ -719,10 +876,17 @@ export function VisitModal({
                         placeholder={formatMessage({
                           id: "addRequest.teamReminder.none",
                         })}
-                        value={field.value}
-                        change={(e: { value?: string }) => {
+                        value={field.value ?? 0}
+                        change={(e: { value?: string | number }) => {
+                          const raw = (e as { value?: string | number })?.value;
+                          if (raw === "" || raw === undefined) {
+                            field.onChange(null);
+                            return;
+                          }
+                          const n =
+                            typeof raw === "number" ? raw : Number(raw);
                           field.onChange(
-                            (e as { value?: string })?.value ?? "none",
+                            Number.isFinite(n) ? n : null,
                           );
                         }}
                         dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({
@@ -886,7 +1050,6 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
-                              void trigger("end_time");
                             }}
                           />
                         )}
@@ -969,7 +1132,6 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
-                              void trigger("end_time");
                             }}
                           />
                         )}
@@ -1043,9 +1205,11 @@ export function VisitModal({
                               is_any_time === true || is_schedule_later === true
                             }
                             value={field.value}
-                            change={(value: string) =>
-                              field.onChange(value ?? "")
-                            }
+                            change={(value: string) => {
+                              field.onChange(value ?? "");
+                              clearErrors("end_time");
+                              void trigger("end_time");
+                            }}
                           />
                         )}
                       />

@@ -6,6 +6,7 @@ import { PropertiesTabContent } from "../viewProperty/PropertiesTabContent";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 import { useHasPermission } from "@/hooks/usePermission";
+import { ClientVisitsTab } from "./ClientVisitsTab";
 
 type ClientTabId =
   | "schedule"
@@ -49,7 +50,10 @@ export function ClientTabs() {
     function tabItemFor(id: ClientTabId): TabItem {
       switch (id) {
         case "schedule":
-          return { label: label("schedule"), content: <>schedule</> };
+          return {
+            label: label("schedule"),
+            content: <ClientVisitsTab id="1" />,
+          };
         case "requests":
           return { label: label("requests"), content: <ViewRequestsList /> };
         case "quotes":

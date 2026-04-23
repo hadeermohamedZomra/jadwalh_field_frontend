@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
+import { PropertyVisitsTab } from "./propertyVisitsTab";
 
 type PropertyTabId = "schedule" | "requests" | "quotes" | "jobs" | "invoices";
 
@@ -34,7 +35,7 @@ export function PropertyTabs() {
     function tabItemFor(id: PropertyTabId): TabItem {
       switch (id) {
         case "schedule":
-          return { label: label("schedule"), content: <>schedule</> };
+          return { label: label("schedule"), content: <PropertyVisitsTab id="1" /> };
         case "requests":
           return { label: label("requests"), content: <ViewRequestsList /> };
         case "quotes":

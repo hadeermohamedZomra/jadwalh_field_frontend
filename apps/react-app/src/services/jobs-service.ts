@@ -365,11 +365,26 @@ export async function updateJobStatus(
   return data;
 }
 
+export async function getJobVisitsCount(id: string): Promise<unknown> {
+  const { data } = await instance.get<unknown>(`${jobsListUrl()}/${id}/visits/total`, {
+    headers: { Accept: "application/json" },
+  });
+  return data;
+}
+
 export async function deleteJob(jobId: string): Promise<unknown> {
   const { data } = await instance.delete<unknown>(`${jobsListUrl()}/${jobId}`, {
     headers: { Accept: "application/json" },
   });
   return data;
+}
+
+export function useGetJobVisitsCount(id: string) {
+  return useQuery({
+    queryKey: ["job-visits-count", id],
+    queryFn: () => getJobVisitsCount(id),
+    enabled: Boolean(id),
+  });
 }
 
 export function useDeleteJob() {
@@ -1425,6 +1440,16 @@ export function getVisit(jobId: string, visitId: string) {
   );
 }
 
+/** Laravel-style `{ data: visit }` or a raw visit object from GET visit show. */
+function unwrapVisitShowBody(
+  body: { data: unknown } | unknown,
+): unknown {
+  if (body == null) return null;
+  if (typeof body !== "object") return body;
+  const o = body as { data?: unknown };
+  return o.data != null && typeof o.data === "object" ? o.data : body;
+}
+
 export function updateVisit(jobId: string, visitId: string, data: unknown) {
   return instance.put(
     `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`,
@@ -1441,7 +1466,7 @@ export function deleteVisit(jobId: string, visitId: string) {
 export function updateVisitStatus(
   jobId: string,
   visitId: string,
-  status: number,
+  status: number | undefined,
 ) {
   return instance.put(
     `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}/status`,
@@ -1500,7 +1525,7 @@ export function useCreateVisit(jobId: string, onSuccess?: () => void) {
 export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ visitId, status }: { visitId: string; status: number }) =>
+    mutationFn: ({ visitId, status }: { visitId: string; status: number | undefined }) =>
       updateVisitStatus(id, visitId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["visits", "infinite", id] });
@@ -1509,11 +1534,19 @@ export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
   });
 }
 
-export function useGetVisit(id: string, visitId: string) {
+export function useGetVisit(
+  id: string,
+  visitId: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ["visits", "view", id, visitId],
-    queryFn: () => getVisit(id, visitId),
-    enabled: Boolean(id) && Boolean(visitId),
+    queryFn: async () => {
+      const { data: body } = await getVisit(id, visitId);
+      return unwrapVisitShowBody(body);
+    },
+    enabled:
+      Boolean(id) && Boolean(visitId) && (options?.enabled ?? true),
   });
 }
 

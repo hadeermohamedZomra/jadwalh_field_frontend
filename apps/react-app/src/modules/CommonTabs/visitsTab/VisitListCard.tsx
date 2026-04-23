@@ -35,11 +35,11 @@ export function VisitListCard({
   onMarkComplete,
   onMarkIncomplete,
 }: VisitListCardProps) {
-  const isCompleted = visit.status_key === 4;
+  const isCompleted = visit.status_key === 5;
 
   
-  const first = visit.users[0];
-  const extra = Math.max(0, visit.users.length - 1);
+  const first = visit.users?.[0];
+  const extra = Math.max(0, visit.users?.length - 1);
 
   return (
     <article
@@ -60,7 +60,7 @@ export function VisitListCard({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-[20px] text-[#111827]">
                 {visit.start_date
-                  ? visit.start_date
+                  ? `${visit.start_date} ${visit.start_time}`
                   : intl.formatMessage({
                       id: "jobs.visits.unscheduled",
                     })}
@@ -84,7 +84,7 @@ export function VisitListCard({
                   aria-hidden
                 />
                 <span className="truncate text-xs font-medium text-[#6B7280] leading-[18px]">
-                  {typeof first === "number" ? first : first.name}
+                  {first.first_name} {first.last_name}
                 </span>
                 {extra > 0 ? (
                   <span className="shrink-0 text-xs font-normal text-[#9CA3AF]">
@@ -115,11 +115,11 @@ export function VisitListCard({
           {!isCompleted ? (
             <button
               type="button"
-              title={intl.formatMessage({ id: "jobs.visits.markComplete" })}
               onClick={(e) => {
                 e.stopPropagation();
                 onMarkComplete?.();
               }}
+              aria-hidden={true}
               className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
             >
               <HiOutlineCheckCircle

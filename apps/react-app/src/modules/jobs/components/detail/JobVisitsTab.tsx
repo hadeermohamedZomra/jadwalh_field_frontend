@@ -2,11 +2,12 @@ import { useEffect, useRef, useMemo } from "react";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
 import { useGetVisitsJob } from "@/services/jobs-service";
-import { useHasPermission } from "@/hooks/usePermission";
+// import { useHasPermission } from "@/hooks/usePermission";
+import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
 
 export function JobVisitsTab({ jobId }: { jobId: string }) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
-  const hasIndex = useHasPermission("clients.jobs.visits.index");
+  // const hasIndex = useHasPermission("clients.jobs.visits.index");
 
   const visitsParams = useMemo(() => ({}), []);
 
@@ -18,13 +19,15 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     hasNextPage,
     isFetchingNextPage,
   } = useGetVisitsJob(jobId, visitsParams, {
-    enabled: hasIndex && Boolean(jobId),
+    enabled: Boolean(jobId),
   });
 
   const rows = useMemo(
     () => data?.pages.flatMap((p: { data: unknown[] }) => p.data) ?? [],
     [data?.pages],
   );
+
+  const summary = useMemo(() => data?.pages[0]?.summary ?? {}, [data?.pages]);
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
@@ -64,7 +67,8 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     <>
       <ViewVisitsList
         jobId={jobId}
-        visits={rows}
+        visits={rows as VisitRow[]}
+        summary={summary}
         isLoading={false}
         teamMemberOptions={teamMemberOptions}
       />

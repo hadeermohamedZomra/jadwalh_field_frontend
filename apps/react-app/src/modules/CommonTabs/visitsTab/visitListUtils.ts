@@ -1,5 +1,10 @@
 import { dayjs, formatDateWithRegionalPattern } from "@/utils/date";
-import { createEmptyVisit, type VisitRecord, type VisitStatusKey } from "./types";
+import {
+  createEmptyVisit,
+  type VisitAssignee,
+  type VisitRecord,
+  type VisitStatusKey,
+} from "./types";
 
 export type { VisitRecord, VisitStatusKey };
 
@@ -12,7 +17,10 @@ export function truthyFlag(value: unknown): boolean {
   );
 }
 
-export function formatTimeFromProfile(value: string, timeFormat?: string): string {
+export function formatTimeFromProfile(
+  value: string,
+  timeFormat?: string,
+): string {
   const raw = String(value ?? "").trim();
   if (!raw) return "";
   const match = /^(\d{1,2}):(\d{2})$/.exec(raw);
@@ -20,7 +28,9 @@ export function formatTimeFromProfile(value: string, timeFormat?: string): strin
   const hour = Number(match[1]);
   const minute = Number(match[2]);
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return raw;
-  const fmt = String(timeFormat ?? "").trim().toLowerCase();
+  const fmt = String(timeFormat ?? "")
+    .trim()
+    .toLowerCase();
   const use12Hour =
     fmt.includes("12") ||
     fmt.includes("hh") ||
@@ -46,17 +56,27 @@ function parseAssessmentDate(raw: unknown): string {
   return typeof raw === "string" && raw.trim() ? raw.trim() : "";
 }
 
-export function normalizeAssignees(raw: unknown): VisitRecord["assigned_team_member_ids"] {
+export function normalizeAssignees(raw: unknown): VisitAssignee[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((member, index) => {
       if (member && typeof member === "object") {
         const rec = member as Record<string, unknown>;
         const name =
-          String(rec.name ?? rec.full_name ?? rec.fullName ?? "").trim() ||
-          `Member ${index + 1}`;
+          String(
+            rec.name ??
+              rec.full_name ??
+              rec.fullName ??
+              rec.display_name ??
+              rec.user_name ??
+              rec.username ??
+              rec.email ??
+              "",
+          ).trim() || `Member ${index + 1}`;
         return {
-          id: String(rec.id ?? rec.user_id ?? rec.userId ?? index + 1),
+          id: String(
+            rec.id ?? rec.user_id ?? rec.userId ?? rec.member_id ?? index + 1,
+          ),
           name,
           imageUrl:
             typeof rec.imageUrl === "string"
@@ -66,12 +86,45 @@ export function normalizeAssignees(raw: unknown): VisitRecord["assigned_team_mem
                 : undefined,
         };
       }
-      return {
-        id: String(index + 1),
-        name: String(member ?? `Member ${index + 1}`),
-      };
+      // Primitives: API sends `[1, 5, 12]` (user ids) — id must be the value, not the array index.
+      const id = String(member ?? "").trim();
+      if (!id) {
+        return { id: "", name: "" };
+      }
+      return { id, name: id };
     })
-    .filter((member) => member.name.trim().length > 0);
+    .filter(
+      (member) =>
+        member.id.length > 0 && member.name.trim().length > 0,
+    );
+}
+
+/**
+ * Map GET `.../visits/:id` (show) body into a {@link VisitRecord} for the add/edit form.
+ */
+export function mapVisitShowApiToRecord(raw: unknown): VisitRecord {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  const userIds = normalizeAssignees(
+    r.assigned_team_member_ids ?? r.team_members ?? r.users ?? r.user_ids,
+  );
+  const start = r.start_date as string;
+  const end = r.end_date as string;
+  return {
+    id: r.id as string,
+    title: String(r.title ?? r.name ?? "").trim(),
+    instructions: String(r.instructions ?? r.description ?? "").trim(),
+    user_ids: userIds,
+    is_schedule_later:truthyFlag(r.is_schedule_later),
+    start_date: start,
+    end_date: end || start,
+    is_any_time:truthyFlag(r.is_any_time) ,
+    start_time: r.start_time as string,
+    end_time: r.end_time as string,
+    is_send_email_for_users: truthyFlag(
+      r.is_send_email_for_users ,
+    ),
+    reminder: r.reminder_key as number | null,
+  };
 }
 
 export function normalizeVisit(source: unknown, index: number): VisitRecord {
@@ -86,7 +139,6 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
     (scheduledAt ? scheduledAt.slice(11, 16) : "");
   const endTime = parseAssessmentDate(raw.endTime ?? raw.end_time);
 
-
   return {
     ...createEmptyVisit(),
     id: String(raw.id ?? raw.visitId ?? raw.visit_id ?? `visit-${index + 1}`),
@@ -94,22 +146,14 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
       String(raw.title ?? raw.name ?? raw.subject ?? "Visit").trim() ||
       `Visit ${index + 1}`,
     instructions: String(raw.instructions ?? raw.description ?? "").trim(),
-    assigned_team_member_ids: normalizeAssignees(
-        raw.assigned_team_member_ids ??
-        raw.team_members ??
-        raw.users ??
-        raw.user_ids,
+    user_ids: normalizeAssignees(
+      raw.user_ids ?? raw.users ?? raw.team_members ?? raw.assigned_team_member_ids,
     ),
-    schedule_later:
-      truthyFlag(raw.scheduleLater) ||
-      truthyFlag(raw.is_schedule_later) ||
-      truthyFlag(raw.schedule_later),
+    is_schedule_later: truthyFlag(raw.is_schedule_later),
     start_date: startDate,
     end_date: endDate,
-    schedule_anytime:
-      truthyFlag(raw.anytime) ||
-      truthyFlag(raw.is_any_time) ||
-      truthyFlag(raw.isAnyTime),
+    is_any_time:
+      truthyFlag(raw.is_any_time),
     start_time: startTime,
     end_time: endTime,
     // repeated:
@@ -128,13 +172,18 @@ export function normalizeVisit(source: unknown, index: number): VisitRecord {
 
 /** Status for display + sorting (not completed: by date range vs today). */
 export function deriveVisitStatus(visit: VisitRecord): VisitStatusKey {
-  if (visit.status === 1) return "completed";
-  if (!visit.start_date?.trim() && !visit.end_date?.trim()) return "unscheduled";
+  if (visit.status_key === 1) return "completed";
+  if (!visit.start_date?.trim() && !visit.end_date?.trim())
+    return "unscheduled";
 
   const todayStart = dayjs().startOf("day");
   const todayEnd = dayjs().endOf("day");
-  const start = (parseDate(visit.start_date || visit.end_date) ?? todayStart).startOf("day");
-  const end = (parseDate(visit.end_date || visit.start_date) ?? todayEnd).endOf("day");
+  const start = (
+    parseDate(visit.start_date || visit.end_date) ?? todayStart
+  ).startOf("day");
+  const end = (parseDate(visit.end_date || visit.start_date) ?? todayEnd).endOf(
+    "day",
+  );
 
   if (end.isBefore(todayStart, "day")) return "overdue";
   if (start.isAfter(todayEnd, "day")) return "upcoming";
@@ -185,7 +234,7 @@ export function formatVisitSchedulePrimaryLine(
   if (!visit.start_date?.trim() && !visit.end_date?.trim()) {
     return opts.unscheduledLabel;
   }
-  if (visit.schedule_later) {
+  if (visit.is_schedule_later) {
     return opts.scheduleLaterLabel;
   }
   const d = parseDate(visit.start_date || visit.end_date);
@@ -196,7 +245,7 @@ export function formatVisitSchedulePrimaryLine(
     opts.dateFormat,
     opts.locale,
   );
-  if (visit.schedule_anytime) {
+  if (visit.is_any_time) {
     return `${dateStr}`;
   }
   const st = formatTimeFromProfile(visit.start_time, opts.timeFormat);
@@ -205,4 +254,3 @@ export function formatVisitSchedulePrimaryLine(
   if (st) return `${dateStr}, ${st}`;
   return dateStr;
 }
-
