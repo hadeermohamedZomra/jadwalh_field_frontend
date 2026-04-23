@@ -4,6 +4,7 @@ import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
 import { useGetVisitsJob } from "@/services/jobs-service";
 // import { useHasPermission } from "@/hooks/usePermission";
 import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
+import { ViewJobsListSkeleton } from "@/modules/CommonTabs/jobsTab/jobCardSkeleton";
 
 export function JobVisitsTab({ jobId }: { jobId: string }) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
@@ -15,6 +16,7 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     data,
     isError,
     error,
+    isPending,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
@@ -63,16 +65,22 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     );
   }
 
+  if (isPending) {
+    return <ViewJobsListSkeleton />;
+  }
+
   return (
-    <>
-      <ViewVisitsList
-        jobId={jobId}
-        visits={rows as VisitRow[]}
-        summary={summary}
-        isLoading={false}
-        teamMemberOptions={teamMemberOptions}
-      />
-      <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
-    </>
+    !isPending && (
+      <>
+        <ViewVisitsList
+          jobId={jobId}
+          visits={rows as VisitRow[]}
+          summary={summary}
+          isLoading={false}
+          teamMemberOptions={teamMemberOptions}
+        />
+        <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
+      </>
+    )
   );
 }

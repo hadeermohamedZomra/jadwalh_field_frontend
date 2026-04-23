@@ -330,6 +330,7 @@ export function ViewVisitsList({
               visit={visit as VisitRow}
               intl={intl}
               locale={locale}
+              hideActions={hideActions}
               onOpen={() => {}}
               onEdit={() => openEditModal(visit)}
               onDelete={() => handleDelete(visit.id?.toString() || "")}

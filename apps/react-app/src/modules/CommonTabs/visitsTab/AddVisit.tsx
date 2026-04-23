@@ -347,7 +347,9 @@ export function VisitModal({
       ).trim();
       const fromRosterById = (uid: string) =>
         apiMemberLabelById.get(uid) ??
-        (Number.isFinite(Number(uid)) ? apiMemberLabelById.get(String(Number(uid))) : undefined);
+        (Number.isFinite(Number(uid))
+          ? apiMemberLabelById.get(String(Number(uid)))
+          : undefined);
       const storedLooksLikeIdOnly = !stored || stored === id;
       const label =
         (storedLooksLikeIdOnly ? "" : stored) ||
@@ -370,7 +372,9 @@ export function VisitModal({
     if (current.length === 0) return;
     const lookup = (uid: string) =>
       apiMemberLabelById.get(uid) ??
-      (Number.isFinite(Number(uid)) ? apiMemberLabelById.get(String(Number(uid))) : undefined) ??
+      (Number.isFinite(Number(uid))
+        ? apiMemberLabelById.get(String(Number(uid)))
+        : undefined) ??
       "";
     let changed = false;
     const next: VisitAssignee[] = current.map((a) => {
@@ -522,13 +526,14 @@ export function VisitModal({
    * Form identity: in edit mode, `editingVisitId` must win over `visit?.id` or a stale `visit` from
    * the previous open makes the form keep the first visit until the second payload arrives.
    */
-  const visitFormSyncKey = String(
-    (isEditingVisit && editingVisitId
-      ? String(editingVisitId)
-      : visit?.id != null && String(visit.id).trim() !== ""
-        ? String(visit.id)
-        : editingVisitId) ?? "",
-  ).trim() || "";
+  const visitFormSyncKey =
+    String(
+      (isEditingVisit && editingVisitId
+        ? String(editingVisitId)
+        : visit?.id != null && String(visit.id).trim() !== ""
+          ? String(visit.id)
+          : editingVisitId) ?? "",
+    ).trim() || "";
 
   const lastServerVisitHydratedIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -615,7 +620,7 @@ export function VisitModal({
     const instructionsText = String(
       live !== undefined
         ? live
-        : (instructionsDraftRef.current ?? (data.instructions ?? "")),
+        : (instructionsDraftRef.current ?? data.instructions ?? ""),
     ).trim();
     onSubmit({
       ...data,
@@ -880,11 +885,8 @@ export function VisitModal({
                             field.onChange(null);
                             return;
                           }
-                          const n =
-                            typeof raw === "number" ? raw : Number(raw);
-                          field.onChange(
-                            Number.isFinite(n) ? n : null,
-                          );
+                          const n = typeof raw === "number" ? raw : Number(raw);
+                          field.onChange(Number.isFinite(n) ? n : null);
                         }}
                         dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({
                           value: opt.value,

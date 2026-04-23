@@ -23,6 +23,7 @@ export interface VisitListCardProps {
   onDelete?: () => void;
   onMarkComplete?: () => void;
   onMarkIncomplete?: () => void;
+  hideActions?: boolean;
 }
 
 export function VisitListCard({
@@ -34,10 +35,10 @@ export function VisitListCard({
   onDelete,
   onMarkComplete,
   onMarkIncomplete,
+  hideActions = false,
 }: VisitListCardProps) {
   const isCompleted = visit.status_key === 5;
 
-  
   const first = visit.users?.[0];
   const extra = Math.max(0, visit.users?.length - 1);
 
@@ -59,7 +60,7 @@ export function VisitListCard({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-[20px] text-[#111827]">
-                {visit.start_date 
+                {visit.start_date
                   ? `${visit.start_date} ${visit.start_time ? `, ${visit.start_time}` : ""}`
                   : intl.formatMessage({
                       id: "jobs.visits.unscheduled",
@@ -106,83 +107,84 @@ export function VisitListCard({
             )}
           </div>
         </div>
-
-        <div
-          className="flex shrink-0 flex-unwrap items-start gap-2"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          {!isCompleted ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onMarkComplete?.();
-              }}
-              aria-hidden={true}
-              className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
-            >
-              <HiOutlineCheckCircle
-                className=" h-4 w-4 text-[#0D2B46] cursor-pointer"
-                aria-hidden
-              />
-            </button>
-          ) : null}
-
-          <DropdownMenu
-            isRTL={locale === "ar"}
-            width={200}
-            trigger={
+        {!hideActions && (
+          <div
+            className="flex shrink-0 flex-unwrap items-start gap-2"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
+            {!isCompleted ? (
               <button
                 type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMarkComplete?.();
+                }}
+                aria-hidden={true}
                 className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
               >
-                <HiOutlineEllipsisHorizontal className="h-4 w-4 text-[#0D2B46]" />
+                <HiOutlineCheckCircle
+                  className=" h-4 w-4 text-[#0D2B46] cursor-pointer"
+                  aria-hidden
+                />
               </button>
-            }
-          >
-            {(close) =>
-              isCompleted ? (
+            ) : null}
+
+            <DropdownMenu
+              isRTL={locale === "ar"}
+              width={200}
+              trigger={
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
-                  onClick={() => {
-                    close();
-                    onMarkIncomplete?.();
-                  }}
+                  className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
                 >
-                  <HiOutlineCheckCircle className="h-4 w-4 shrink-0 text-[#6B7280]" />
-                  {intl.formatMessage({ id: "jobs.visits.markIncomplete" })}
+                  <HiOutlineEllipsisHorizontal className="h-4 w-4 text-[#0D2B46]" />
                 </button>
-              ) : (
-                <>
+              }
+            >
+              {(close) =>
+                isCompleted ? (
                   <button
                     type="button"
                     className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
                     onClick={() => {
                       close();
-                      onEdit?.();
+                      onMarkIncomplete?.();
                     }}
                   >
-                    <HiOutlinePencilSquare className="h-4 w-4 shrink-0" />
-                    {intl.formatMessage({ id: "jobs.visits.editVisit" })}
+                    <HiOutlineCheckCircle className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                    {intl.formatMessage({ id: "jobs.visits.markIncomplete" })}
                   </button>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#DC2626] hover:bg-red-50"
-                    onClick={() => {
-                      close();
-                      onDelete?.();
-                    }}
-                  >
-                    <HiOutlineTrash className="h-4 w-4 shrink-0" />
-                    {intl.formatMessage({ id: "jobs.visits.deleteVisit" })}
-                  </button>
-                </>
-              )
-            }
-          </DropdownMenu>
-        </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
+                      onClick={() => {
+                        close();
+                        onEdit?.();
+                      }}
+                    >
+                      <HiOutlinePencilSquare className="h-4 w-4 shrink-0" />
+                      {intl.formatMessage({ id: "jobs.visits.editVisit" })}
+                    </button>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#DC2626] hover:bg-red-50"
+                      onClick={() => {
+                        close();
+                        onDelete?.();
+                      }}
+                    >
+                      <HiOutlineTrash className="h-4 w-4 shrink-0" />
+                      {intl.formatMessage({ id: "jobs.visits.deleteVisit" })}
+                    </button>
+                  </>
+                )
+              }
+            </DropdownMenu>
+          </div>
+        )}
       </div>
     </article>
   );
