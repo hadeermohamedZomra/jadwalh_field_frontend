@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { PropertiesTabContent } from "../viewProperty/PropertiesTabContent";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
@@ -28,6 +28,7 @@ export function ClientTabs() {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const hasAddressesIndex = useHasPermission("clients.addresses.index");
+  const {clientId} = useParams<{ clientId: string }>();
 
   const tabIds = useMemo((): ClientTabId[] => {
     return hasAddressesIndex
@@ -43,6 +44,21 @@ export function ClientTabs() {
     return 0;
   }, [tabParam, tabIds]);
 
+  const defaultTabId = tabIds[0] ?? "schedule";
+
+  /** On first load (no/invalid `tab=`), default the first tab in the URL like a manual click would. */
+  useEffect(() => {
+    if (tabParam && tabIds.includes(tabParam as ClientTabId)) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("tab", defaultTabId);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [defaultTabId, setSearchParams, tabIds, tabParam]);
+
   const tabs: TabItem[] = useMemo(() => {
     const label = (id: ClientTabId) =>
       intl.formatMessage({ id: `client.details.tabs.${id}` });
@@ -52,7 +68,7 @@ export function ClientTabs() {
         case "schedule":
           return {
             label: label("schedule"),
-            content: <ClientVisitsTab id="1" />,
+            content: <ClientVisitsTab id={clientId?.toString() ?? ""} />,
           };
         case "requests":
           return { label: label("requests"), content: <ViewRequestsList /> };
@@ -71,7 +87,7 @@ export function ClientTabs() {
     }
 
     return tabIds.map(tabItemFor);
-  }, [intl, tabIds]);
+  }, [clientId, intl, tabIds]);
 
   const onTabChange = (index: number) => {
     const id = tabIds[index];
