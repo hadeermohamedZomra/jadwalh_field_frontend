@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
-import { PropertyVisitsTab } from "./propertyVisitsTab";
+import { PropertyVisitsTab } from "./PropertyVisitsTab";
 
 type PropertyTabId = "schedule" | "requests" | "quotes" | "jobs" | "invoices";
 
