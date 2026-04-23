@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useIntl } from "react-intl";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
@@ -19,6 +19,10 @@ const TAB_IDS: PropertyTabId[] = [
 export function PropertyTabs() {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { propertyId, clientId } = useParams<{
+    propertyId: string;
+    clientId: string;
+  }>();
 
   const tabParam = searchParams.get("tab");
   const activeIndex = useMemo(() => {
@@ -35,7 +39,15 @@ export function PropertyTabs() {
     function tabItemFor(id: PropertyTabId): TabItem {
       switch (id) {
         case "schedule":
-          return { label: label("schedule"), content: <PropertyVisitsTab id="1" /> };
+          return {
+            label: label("schedule"),
+            content: (
+              <PropertyVisitsTab
+                id={clientId?.toString() ?? ""}
+                addressId={propertyId?.toString() ?? ""}
+              />
+            ),
+          };
         case "requests":
           return { label: label("requests"), content: <ViewRequestsList /> };
         case "quotes":

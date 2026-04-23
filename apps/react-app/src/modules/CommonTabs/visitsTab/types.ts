@@ -40,7 +40,6 @@ export interface VisitRecord {
   is_any_time: boolean;
   start_time: string;
   end_time: string;
-  is_send_email_for_users: boolean;
   reminder: number | null;
   status_key?: number;
   status_value?: string;
@@ -73,7 +72,6 @@ export function createEmptyVisit(): VisitRecord {
     is_any_time: true,
     start_time: "",
     end_time: "",
-    is_send_email_for_users: false,
     reminder: null,
     // repeated: false,
     // repeat_every: "week",

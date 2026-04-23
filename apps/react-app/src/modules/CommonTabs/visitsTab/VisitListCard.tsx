@@ -59,8 +59,8 @@ export function VisitListCard({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-[20px] text-[#111827]">
-                {visit.start_date
-                  ? `${visit.start_date} ${visit.start_time}`
+                {visit.start_date 
+                  ? `${visit.start_date} ${visit.start_time ? `, ${visit.start_time}` : ""}`
                   : intl.formatMessage({
                       id: "jobs.visits.unscheduled",
                     })}

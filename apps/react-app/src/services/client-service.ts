@@ -36,6 +36,7 @@ import type {
   NoteRelatedLinks,
 } from "@/modules/requests/components/note/types";
 import { queryClient } from "@/lib/query-client";
+import { parseMemberPaginatedList } from "./member-list-parse";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
@@ -137,6 +138,15 @@ export const clientService = {
       },
     );
     return data;
+  },
+
+  async getClientVisits(id: number, params: GetVisitsParams | undefined) {
+    return instance.get<unknown>(
+      `${clientsUrl()}/${encodeURIComponent(id)}/visits`,
+      {
+        params,
+      },
+    );
   },
 
   async getClient(id: number) {
@@ -304,7 +314,11 @@ export const clientService = {
       formData.append("details", details);
       formData.append("module_id", moduleId.toString());
       formData.append("module", module);
-      appendNoteRelatedLinksToFormData(formData, "related_links", related_links);
+      appendNoteRelatedLinksToFormData(
+        formData,
+        "related_links",
+        related_links,
+      );
       newImages.forEach((file, i) =>
         formData.append(`attachments[${i}]`, file),
       );
@@ -360,6 +374,16 @@ export const clientService = {
     );
     return data;
   },
+
+  async getPropertyVisits(id: number, addressId: number, params: GetVisitsParams | undefined) {
+    return instance.get<unknown>(
+      `${clientsUrl()}/${encodeURIComponent(id)}/addresses/${encodeURIComponent(addressId)}/visits`,
+      {
+        params,
+      },
+    );
+  },
+
 
   async addPropertyAddress(clientId: number, dto: PropertyAddress) {
     const { data } = await instance.post(
@@ -462,6 +486,13 @@ export const clientService = {
   },
 };
 
+export interface GetVisitsParams {
+  page?: number;
+  search?: string;
+  date?: string;
+  status?: number[];
+}
+
 export function useGetClients(params?: GetClientsParams) {
   return useQuery({
     queryKey: ["clients", params],
@@ -469,6 +500,77 @@ export function useGetClients(params?: GetClientsParams) {
     enabled: !!getAuthTenant(),
   });
 }
+
+export function useGetClientVisits(
+  id: string,
+  params: Omit<GetVisitsParams, "page"> | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["visits", "infinite", id, params],
+
+    queryFn: async ({ pageParam }) => {
+      const { data: body } = await clientService.getClientVisits(Number(id), {
+        ...(params ?? {}),
+        page: pageParam as number,
+      });
+      const { rows, meta } = parseMemberPaginatedList(body, "jobs");
+      const summary = (body as { summary: Record<string, unknown> }).summary;
+      return { data: rows, meta, summary };
+    },
+    enabled: enabled && params != null,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const m = lastPage.meta;
+      if (m == null) return undefined;
+      const current = Number(m.current_page);
+      const last = Number(m.last_page);
+      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) {
+        return undefined;
+      }
+      if (current >= last) return undefined;
+      return current + 1;
+    },
+  });
+}
+
+export function useGetVisitsProperty(
+  id: string,
+  addressId: string,
+  params: Omit<GetVisitsParams, "page"> | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["visits", "infinite", id, params],
+
+    queryFn: async ({ pageParam }) => {
+      const { data: body } = await clientService.getPropertyVisits(Number(id), Number(addressId), {
+        ...(params ?? {}),
+        page: pageParam as number,
+      });
+      const { rows, meta } = parseMemberPaginatedList(body, "jobs");
+      const summary = (body as { summary: Record<string, unknown> }).summary;
+      return { data: rows, meta, summary };
+    },
+    enabled: enabled && params != null,
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const m = lastPage.meta;
+      if (m == null) return undefined;
+      const current = Number(m.current_page);
+      const last = Number(m.last_page);
+      if (!Number.isFinite(current) || !Number.isFinite(last) || last < 1) {
+        return undefined;
+      }
+      if (current >= last) return undefined;
+      return current + 1;
+    },
+  });
+}
+
+
 
 export function useGetAllClients(params?: GetClientsParams) {
   return useQuery({
@@ -495,9 +597,7 @@ export function useGetClientsInfinite(params?: Omit<GetClientsParams, "page">) {
     params?.status?.length
       ? [...params.status].sort((a, b) => a - b).join(",")
       : "",
-    params?.tag?.length
-      ? [...params.tag].sort((a, b) => a - b).join(",")
-      : "",
+    params?.tag?.length ? [...params.tag].sort((a, b) => a - b).join(",") : "",
   ] as const;
   return useInfiniteQuery({
     queryKey,
@@ -645,7 +745,6 @@ export function useArchiveClient(
   });
 }
 
-
 export function useUnarchiveClient(
   onSuccess?: () => void,
   onError?: (error: any) => void,
@@ -711,13 +810,8 @@ export function useUpdateLeadSource(
   const { formatMessage } = useIntl();
 
   return useMutation({
-    mutationFn: ({
-      id,
-      dto,
-    }: {
-      id: number;
-      dto: UpdateLeadSourceDto;
-    }) => clientService.updateLeadSource(id, dto),
+    mutationFn: ({ id, dto }: { id: number; dto: UpdateLeadSourceDto }) =>
+      clientService.updateLeadSource(id, dto),
     onSuccess: (source) => {
       queryClient.invalidateQueries({ queryKey: ["client-lead-sources"] });
       queryClient.invalidateQueries({
@@ -862,7 +956,6 @@ export function useAddNote(
   const queryClient = useQueryClient();
 
   return useMutation({
-
     mutationFn: ({
       moduleId,
       module,
@@ -896,8 +989,7 @@ export function useAddNote(
         queryClient.invalidateQueries({
           queryKey: ["service-request-details"],
         });
-      }
-      else if (variables.module === "job") {
+      } else if (variables.module === "job") {
         queryClient.invalidateQueries({
           queryKey: ["jobs", "view", variables.moduleId],
         });

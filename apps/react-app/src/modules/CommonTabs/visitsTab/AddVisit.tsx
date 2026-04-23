@@ -519,12 +519,16 @@ export function VisitModal({
   );
 
   /**
-   * Stable while editing: use `editingVisitId` when the GET is still in flight and `visit` is null
-   * so the key never flips to "" (that used to re-run the effect and `reset(createEmptyVisit())`, wiping
-   * the form right before save).
+   * Form identity: in edit mode, `editingVisitId` must win over `visit?.id` or a stale `visit` from
+   * the previous open makes the form keep the first visit until the second payload arrives.
    */
-  const visitFormSyncKey =
-    String(visit?.id ?? editingVisitId ?? "").trim() || "";
+  const visitFormSyncKey = String(
+    (isEditingVisit && editingVisitId
+      ? String(editingVisitId)
+      : visit?.id != null && String(visit.id).trim() !== ""
+        ? String(visit.id)
+        : editingVisitId) ?? "",
+  ).trim() || "";
 
   const lastServerVisitHydratedIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -544,9 +548,19 @@ export function VisitModal({
     if (visitFormSyncKey === "") {
       reset(createEmptyVisit());
       instructionsDraftRef.current = "";
+    } else if (isEditingVisit) {
+      const v = visitRef.current;
+      const needClear =
+        v == null ||
+        String(v.id).trim() === "" ||
+        String(v.id) !== String(visitFormSyncKey);
+      if (needClear) {
+        reset(createEmptyVisit());
+        lastServerVisitHydratedIdRef.current = null;
+        instructionsDraftRef.current = "";
+      }
     }
-    // key non-empty (e.g. edit) but `visit` not here yet — do not reset: server effect will hydrate
-  }, [isOpen, visitFormSyncKey, reset]);
+  }, [isOpen, visitFormSyncKey, isEditingVisit, reset]);
 
   /** One-time `reset(visit)` when a server visit row arrives; ignore later parent ref churn (same `id`) so user edits are not cleared. */
   useEffect(() => {
@@ -557,6 +571,14 @@ export function VisitModal({
     const v = visitRef.current;
     if (v == null || v.id == null || String(v.id).trim() === "") return;
     const id = String(v.id);
+    if (
+      isEditingVisit &&
+      editingVisitId != null &&
+      String(editingVisitId).trim() !== "" &&
+      id !== String(editingVisitId)
+    ) {
+      return;
+    }
     if (lastServerVisitHydratedIdRef.current === id) return;
     lastServerVisitHydratedIdRef.current = id;
     setAssignSearchText("");
@@ -568,12 +590,8 @@ export function VisitModal({
       instructions: instr,
     });
     instructionsDraftRef.current = instr;
-  }, [isOpen, visit, reset]);
+  }, [isOpen, visit, reset, isEditingVisit, editingVisitId]);
 
-  /**
-   * Instructions must be read from the real textarea: RHF can lag, and `getElementById` can fail
-   * on Save in the Syncfusion modal. Prefer `instructionsTextareaRef`, then id, then getValues.
-   */
   const readInstructionsFromDom = (): string | undefined => {
     const n = instructionsTextareaRef.current;
     if (n && n.isConnected) return n.value;
@@ -845,27 +863,6 @@ export function VisitModal({
 
               {watchedAssignTo && watchedAssignTo.length > 0 && (
                 <>
-                  <Controller
-                    name="is_send_email_for_users"
-                    control={control}
-                    render={({ field }) => (
-                      <SyncfusionCheckbox
-                        id="email-team-when-assigned"
-                        checked={field.value}
-                        change={(checked) => field.onChange(checked)}
-                        label={formatMessage({
-                          id: "addRequest.emailTeamWhenAssigned",
-                        })}
-                      />
-                    )}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="is_send_email_for_users"
-                    render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
-                    )}
-                  />
                   <Controller
                     name="reminder"
                     control={control}

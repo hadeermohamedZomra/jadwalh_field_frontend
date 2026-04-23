@@ -1,7 +1,7 @@
 import { useEffect, useRef, useMemo } from "react";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
-import { useGetVisitsJob } from "@/services/jobs-service";
+import { useGetClientVisits } from "@/services/client-service";
 // import { useHasPermission } from "@/hooks/usePermission";
 import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
 
@@ -18,7 +18,7 @@ export function ClientVisitsTab({ id }: { id: string }) {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useGetVisitsJob(id, visitsParams, {
+  } = useGetClientVisits(id, visitsParams, {
     enabled: Boolean(id),
   });
 
@@ -71,6 +71,7 @@ export function ClientVisitsTab({ id }: { id: string }) {
         summary={summary}
         isLoading={false}
         teamMemberOptions={teamMemberOptions}
+        hideActions={true}
       />
       <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
     </>

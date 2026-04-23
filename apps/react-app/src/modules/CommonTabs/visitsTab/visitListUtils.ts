@@ -120,9 +120,6 @@ export function mapVisitShowApiToRecord(raw: unknown): VisitRecord {
     is_any_time:truthyFlag(r.is_any_time) ,
     start_time: r.start_time as string,
     end_time: r.end_time as string,
-    is_send_email_for_users: truthyFlag(
-      r.is_send_email_for_users ,
-    ),
     reminder: r.reminder_key as number | null,
   };
 }

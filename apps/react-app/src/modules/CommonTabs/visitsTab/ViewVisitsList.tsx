@@ -37,6 +37,7 @@ export interface ViewVisitsListProps {
   isLoading?: boolean;
   teamMemberOptions?: { value: string; text: string }[];
   summary?: Record<string, unknown>;
+  hideActions?: boolean;
 }
 
 export function ViewVisitsList({
@@ -45,6 +46,7 @@ export function ViewVisitsList({
   isLoading = false,
   teamMemberOptions = [],
   summary = {},
+  hideActions = false,
 }: ViewVisitsListProps) {
   //   {
   //     id: "1",
@@ -111,6 +113,11 @@ export function ViewVisitsList({
     if (!getVisit.isSuccess || getVisit.data == null) return;
     const k = `${jobId}:${editingVisitId}`;
     if (lastHydratedEditKeyRef.current === k) return;
+    const data = getVisit.data as { id?: unknown };
+    if (String(data?.id) !== String(editingVisitId)) {
+      // Avoid one frame of stale data from a previous view query while the key updates.
+      return;
+    }
     lastHydratedEditKeyRef.current = k;
     setActiveVisit(mapVisitShowApiToRecord(getVisit.data));
   }, [editingVisitId, jobId, getVisit.isSuccess, getVisit.data]);
@@ -178,6 +185,7 @@ export function ViewVisitsList({
   const openEditModal = useCallback((visit: VisitRow) => {
     const idStr = visit.id?.toString() || "";
     if (!idStr) return;
+    setActiveVisit(null);
     setEditingVisitId(idStr);
   }, []);
 
@@ -340,6 +348,7 @@ export function ViewVisitsList({
 
   return (
     <div className="flex flex-col gap-3">
+      {!hideActions && (
       <div className="flex flex-wrap items-center justify-start gap-3 pb-1">
         <ListPagePrimaryActionButton
           label={intl.formatMessage({ id: "jobs.visits.addNew" })}
@@ -392,6 +401,7 @@ export function ViewVisitsList({
           </div>
         )}
       </div>
+      )}
       {content}
 
       <VisitModal
