@@ -97,6 +97,8 @@ export function ViewVisitsList({
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const createVisit = useCreateVisit(jobId);
   const updateVisit = useUpdateVisit(jobId);
+  const isCreateOrUpdateVisitLoading =
+    createVisit.isPending || updateVisit.isPending ; 
   const deleteVisit = useDeleteVisit(jobId);
   const updateVisitStatus = useUpdateVisitStatus(jobId);
   const getVisit = useGetVisit(jobId, editingVisitId ?? "", {
@@ -418,6 +420,7 @@ export function ViewVisitsList({
           (editingVisitId != null &&
             (getVisit.isPending || getVisit.isFetching))
         }
+        isSubmitting={isCreateOrUpdateVisitLoading}
       />
 
       <DeleteConfirmationModal

@@ -50,6 +50,7 @@ interface VisitModalProps {
   onSubmit: (visit: VisitRecord) => void;
   onSwitchToEdit?: () => void;
   isFetching: boolean;
+  isSubmitting: boolean;
 }
 
 function stripAssignSearchNoise(s: string): string {
@@ -148,6 +149,7 @@ export function VisitModal({
   onClose,
   onSubmit,
   isFetching,
+  isSubmitting,
 }: VisitModalProps): ReactNode {
   const { formatMessage } = useIntl();
 
@@ -661,7 +663,7 @@ export function VisitModal({
             },
             buttonModel: {
               content: formatMessage({ id: "settings.cancel" }),
-              disabled: false,
+              disabled: isSubmitting || false,
             },
           },
           {
@@ -670,10 +672,10 @@ export function VisitModal({
             },
             buttonModel: {
               isPrimary: true,
-              content: isFetching
+              content: isSubmitting
                 ? formatMessage({ id: "loading" })
                 : formatMessage({ id: "settings.save" }),
-              disabled: isFetching,
+              disabled: isFetching || isSubmitting,
             },
           },
         ]}
