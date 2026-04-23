@@ -7,7 +7,7 @@ export interface DeleteConfirmationModalProps {
   /** Modal title (e.g. formatted i18n string) */
   title: string
   /** Modal message body (e.g. formatted i18n string) */
-  message: string
+  message?: string
   /** Callback when user confirms delete */
   onConfirm: () => void
   /** Callback when user cancels or closes */

@@ -7,10 +7,12 @@ import {
   HiMiniArrowRight,
   HiOutlinePencilSquare,
 } from "react-icons/hi2";
+import { IoIosInformationCircle } from "react-icons/io";
 import {
   SyncfusionButton,
   DropdownMenu,
   DeleteConfirmationModal,
+  SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
@@ -50,12 +52,15 @@ export function JobDetailPage() {
   const job = jobBundle?.job;
   const { mutate: updateJob } = useUpdateJobStatus();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-
+  /** User must check this to allow delete (visits / consequences acknowledged). */
+  const [deleteJobAcknowledged, setDeleteJobAcknowledged] = useState(false);
+  /** Red strip only after user clicks Delete / Yes without checking the box first. */
+  const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
   const { mutate: deleteJob } = useDeleteJob();
   const { data: visitsCount } = useGetJobVisitsCount(jobId ?? "");
-
-  console.log("visitsCount", visitsCount);
-  console.log("job", job);
+  const totalVisits = Number(
+    (visitsCount as { total_visits?: number } | undefined)?.total_visits ?? 0,
+  );
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -83,19 +88,58 @@ export function JobDetailPage() {
   }, [updateJobStatus]);
 
   const handleDeleteConfirm = useCallback(() => {
+    if (totalVisits > 0 && !deleteJobAcknowledged) {
+      setShowDeleteAckWarning(true);
+      return;
+    }
     deleteJob(jobId ?? "", {
       onSuccess: () => {
         navigate("/jobs");
       },
     });
     setShowDeleteConfirm(false);
-  }, [deleteJob, jobId]);
+    setDeleteJobAcknowledged(false);
+    setShowDeleteAckWarning(false);
+  }, [deleteJob, deleteJobAcknowledged, jobId, navigate, totalVisits]);
 
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
+  const deleteJobInfo = (
+    <div className="flex flex-col gap-2">
+      {totalVisits > 0 && showDeleteAckWarning && (
+        <div className="flex items-center gap-1 text-sm text-[#B91C1C] bg-[#FEE2E2] p-2 rounded-md">
+          <div
+            className="box-border flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[#B91C1C] bg-[#B91C1C]"
+            aria-hidden
+          >
+            <IoIosInformationCircle className="h-3.5 w-3.5 text-white" />
+          </div>
+          {intl.formatMessage({ id: "jobs.detail.deleteJobInfoConfirm" })}
+        </div>
+      )}
+
+      <p className="text-sm text-[#374151]">
+        {totalVisits > 0
+          ? intl.formatMessage({ id: "jobs.detail.deleteJobInfo" })
+          : intl.formatMessage({
+              id: "jobs.details.deleteConfirmMessage",
+            })}
+      </p>
+      {totalVisits > 0 && (
+        <SyncfusionCheckbox
+          checked={deleteJobAcknowledged}
+          label={`${totalVisits} ${intl.formatMessage({ id: "jobs.detail.deleteJobInfoVisits" })}`}
+          change={(checked) => {
+            setDeleteJobAcknowledged(checked);
+            if (checked) setShowDeleteAckWarning(false);
+          }}
+        />
+      )}
+    </div>
+  );
   const jobDetailMainVisible =
     Boolean(jobId) && !isLoading && !isError && !!job;
   const jobDetailScrollRef = useBoundedScrollRootRef(jobDetailMainVisible);
@@ -203,6 +247,8 @@ export function JobDetailPage() {
                         id: "requests.details.delete",
                       })}
                       onClick={() => {
+                        setDeleteJobAcknowledged(false);
+                        setShowDeleteAckWarning(false);
                         setShowDeleteConfirm(true);
                         close();
                       }}
@@ -341,11 +387,13 @@ export function JobDetailPage() {
         title={`${intl.formatMessage({
           id: "jobs.details.deleteConfirmTitle",
         })} ${job.jobId}`}
-        message={intl.formatMessage({
-          id: "jobs.details.deleteConfirmMessage",
-        })}
+        children={deleteJobInfo}
         onConfirm={handleDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
+        onClose={() => {
+          setShowDeleteConfirm(false);
+          setDeleteJobAcknowledged(false);
+          setShowDeleteAckWarning(false);
+        }}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",

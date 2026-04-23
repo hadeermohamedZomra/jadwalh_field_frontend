@@ -856,6 +856,8 @@
   "client.list.openInNewTab": "فتح في صفحة جديدة",
   "client.list.deleteConfirmTitle": "حذف العميل؟",
   "client.list.deleteConfirmMessage": "سيتم حذف العميل نهائياً.",
+  "client.details.deleteClientNamedTitle": "حذف {name}",
+  "client.details.deleteAlsoDelete": "سيؤدي ذلك أيضاً إلى حذف:",
   "client.list.archiveConfirmTitle": "أرشفة العميل؟",
   "client.list.archiveConfirmMessage": "سيتم نقل العميل إلى الأرشيف.",
   "client.list.deleteSuccess": "تم حذف العميل بنجاح",
@@ -1206,5 +1208,8 @@
   "jobs.visits.firstVisitDate": "تاريخ اول زيارة   ",
   "jobs.visits.lastVisitDate": "  تاريخ آخر زيارة",
   "jobs.visits.repeatedEvery": "التكرار كل",
-  "jobs.visits.summaryInfoAria": "ملخص جدول الزيارات"
+  "jobs.visits.summaryInfoAria": "ملخص جدول الزيارات",
+  "jobs.detail.deleteJobInfo": "هذا سيحذف أيضاً",
+  "jobs.detail.deleteJobInfoVisits": "الزيارات والمعلومات المرتبطة.",
+  "jobs.detail.deleteJobInfoConfirm": "اختر العناصر لتأكيد الحذف"
 }

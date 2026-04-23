@@ -369,7 +369,7 @@ export async function getJobVisitsCount(id: string): Promise<unknown> {
   const { data } = await instance.get<unknown>(`${jobsListUrl()}/${id}/visits/total`, {
     headers: { Accept: "application/json" },
   });
-  return data;
+  return (data as { data: unknown }).data;
 }
 
 export async function deleteJob(jobId: string): Promise<unknown> {
@@ -1516,6 +1516,7 @@ export function useCreateVisit(jobId: string, onSuccess?: () => void) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", jobId],
       });
+      queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
       onSuccess?.();
     },
   });
@@ -1572,6 +1573,7 @@ export function useDeleteVisit(jobId: string, onSuccess?: () => void) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", jobId],
       });
+      queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
       onSuccess?.();
     },
   });

@@ -644,6 +644,14 @@ export interface ClientViewApi {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
+  /**
+   * Optional pre-formatted strings for delete-confirmation (e.g. "1 address",
+   * "3 jobs and 1 visits", "1 request") when the view API provides them.
+   */
+  client_name?: string;
+  addresses?: string;
+  jobs_and_visits?: string;
+  requests?: string;
 }
 
 export interface ClientDetailApi {

@@ -757,6 +757,8 @@
   "client.list.openInNewTab": "Open in new tab",
   "client.list.deleteConfirmTitle": "Delete client?",
   "client.list.deleteConfirmMessage": "This client will be permanently removed.",
+  "client.details.deleteClientNamedTitle": "Delete {name}",
+  "client.details.deleteAlsoDelete": "This will also delete:",
   "client.list.archiveConfirmTitle": "Archive client?",
   "client.list.archiveConfirmMessage": "This client will be moved to archived.",
   "client.list.deleteSuccess": "Client deleted successfully",
@@ -1196,5 +1198,8 @@
   "jobs.visits.firstVisitDate": "First Visit Date",
   "jobs.visits.lastVisitDate": "Last Visit Date",
   "jobs.visits.repeatedEvery": "Repeated Every",
-  "jobs.visits.summaryInfoAria": "Visit schedule summary"
+  "jobs.visits.summaryInfoAria": "Visit schedule summary",
+  "jobs.detail.deleteJobInfo": "This will also delete",
+  "jobs.detail.deleteJobInfoVisits": "visit and associated information.",
+  "jobs.detail.deleteJobInfoConfirm": "Select items to confirm deletion"
 }

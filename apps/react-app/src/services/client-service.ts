@@ -484,6 +484,13 @@ export const clientService = {
     );
     return data;
   },
+
+  async getClientActivitiesCount(id: number) {
+    const { data } = await instance.get<unknown>(`${clientsUrl()}/${id}/activities`, {
+      headers: { Accept: "application/json" },
+    });
+    return (data as { data: unknown }).data;
+  },
 };
 
 export interface GetVisitsParams {
@@ -491,6 +498,19 @@ export interface GetVisitsParams {
   search?: string;
   date?: string;
   status?: number[];
+}
+
+/** GET .../clients/:id/activities — delete-confirmation copy + activity metadata (see `extractClientDeleteImpact`). */
+export function useGetClientActivitiesCount(
+  id: number,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useQuery({
+    queryKey: ["clients", "activities", id],
+    queryFn: () => clientService.getClientActivitiesCount(id),
+    enabled: Boolean(id) && enabled,
+  });
 }
 
 export function useGetClients(params?: GetClientsParams) {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
@@ -9,8 +9,10 @@ import {
   HiOutlinePencilSquare,
   HiOutlineEllipsisVertical,
 } from "react-icons/hi2";
+import { IoIosInformationCircle } from "react-icons/io";
 import {
   SyncfusionButton,
+  SyncfusionCheckbox,
   DropdownMenu,
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
@@ -25,6 +27,7 @@ import {
   useArchiveClient,
   useUnarchiveClient,
   useGetProfileData,
+  useGetClientActivitiesCount,
 } from "@/services/client-service";
 import type { Contact as ContactPayload } from "@/services/types";
 import {
@@ -46,6 +49,15 @@ import { NotesPanel } from "../../../requests/components/note/NotesPanel";
 import { AddContactModal } from "../addContact/AddContact";
 import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
 import { ClientPanel } from "./ClientPanel";
+import { extractClientDeleteImpact } from "../../utils/clientDeleteImpact";
+
+type ClientDeleteLineKey = "addresses" | "jobs_and_visits" | "requests";
+
+const initialDeleteLineAck: Record<ClientDeleteLineKey, boolean> = {
+  addresses: false,
+  jobs_and_visits: false,
+  requests: false,
+};
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -67,10 +79,83 @@ export function ClientDetailsPage() {
   const hasContactsUpdate = useHasPermission("clients.contacts.update");
   const hasContactsDestroy = useHasPermission("clients.contacts.destroy");
 
-
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
+  const { data: clientActivitiesData, refetch: refetchClientActivities } =
+    useGetClientActivitiesCount(numericClientId ?? 0);
+
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const [deleteLineAck, setDeleteLineAck] =
+    useState<Record<ClientDeleteLineKey, boolean>>(initialDeleteLineAck);
+  const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
+
+  /** Delete modal lines + title name — only from `GET .../clients/:id/activities`. */
+  const clientDeleteImpact = useMemo(
+    () => extractClientDeleteImpact(clientActivitiesData),
+    [clientActivitiesData],
+  );
+
+  const clientDeleteLines = useMemo((): {
+    key: ClientDeleteLineKey;
+    label: string;
+  }[] => {
+    if (!clientDeleteImpact) return [];
+    const v = clientDeleteImpact;
+    const rows: { key: ClientDeleteLineKey; label: string }[] = [];
+    if (v.addresses != null && String(v.addresses).trim() !== "") {
+      rows.push({ key: "addresses", label: String(v.addresses) });
+    }
+    if (v.jobs_and_visits != null && String(v.jobs_and_visits).trim() !== "") {
+      rows.push({ key: "jobs_and_visits", label: String(v.jobs_and_visits) });
+    }
+    if (v.requests != null && String(v.requests).trim() !== "") {
+      rows.push({ key: "requests", label: String(v.requests) });
+    }
+    return rows;
+  }, [clientDeleteImpact]);
+
+  const allDeleteLinesChecked = useMemo(() => {
+    if (clientDeleteLines.length === 0) return true;
+    return clientDeleteLines.every((line) => deleteLineAck[line.key] === true);
+  }, [clientDeleteLines, deleteLineAck]);
+
+  const deleteClientMutation = useDeleteClient(() => {
+    setShowDeleteConfirm(false);
+    setDeleteLineAck({ ...initialDeleteLineAck });
+    setShowDeleteAckWarning(false);
+    navigate("/clients");
+  });
+  const archiveClientMutation = useArchiveClient(() => {
+    setShowArchiveConfirm(false);
+    queryClient.invalidateQueries({
+      queryKey: ["clients", "view", numericClientId],
+    });
+  });
+  const unarchiveClientMutation = useUnarchiveClient(() => {
+    queryClient.invalidateQueries({
+      queryKey: ["clients", "view", numericClientId],
+    });
+  });
+
+  const handleClientDeleteConfirm = useCallback(() => {
+    if (deleteClientMutation.isPending) return;
+    if (clientDeleteLines.length > 0) {
+      if (!allDeleteLinesChecked) {
+        setShowDeleteAckWarning(true);
+        return;
+      }
+    }
+    if (numericClientId != null) {
+      deleteClientMutation.mutate(numericClientId);
+    }
+  }, [
+    allDeleteLinesChecked,
+    clientDeleteLines.length,
+    deleteClientMutation,
+    numericClientId,
+  ]);
 
   /** Use profile query permissions, not Redux — on a fresh tab Redux may be empty until Header syncs. */
   const canViewClientFromProfile =
@@ -93,7 +178,6 @@ export function ClientDetailsPage() {
   }));
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote);
 
-
   const addContactMutation = useAddContactInClient(undefined, () => {
     setIsAddContactOpen(false);
     setEditingContactId(null);
@@ -105,25 +189,6 @@ export function ClientDetailsPage() {
   });
 
   const deleteContactMutation = useDeleteContactInClient();
-
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
-
-  const deleteClientMutation = useDeleteClient(() => {
-    setShowDeleteConfirm(false);
-    navigate("/clients");
-  });
-  const archiveClientMutation = useArchiveClient(() => {
-    setShowArchiveConfirm(false);
-    queryClient.invalidateQueries({
-      queryKey: ["clients", "view", numericClientId],
-    });
-  });
-  const unarchiveClientMutation = useUnarchiveClient(() => {
-    queryClient.invalidateQueries({
-      queryKey: ["clients", "view", numericClientId],
-    });
-  });
 
   const handleDeleteContact = (contactId: string) => {
     if (!numericClientId) return;
@@ -180,12 +245,31 @@ export function ClientDetailsPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
+  useEffect(() => {
+    if (showDeleteConfirm && numericClientId) {
+      void refetchClientActivities();
+    }
+  }, [showDeleteConfirm, numericClientId, refetchClientActivities]);
+
   const clientDetailsMainVisible = !isLoading;
   const clientDetailsScrollRef = useBoundedScrollRootRef(
     clientDetailsMainVisible,
   );
 
   if (isLoading) return <ClientDetailsSkeleton />;
+
+  const clientNameForDelete =
+    clientDeleteImpact?.client_name?.trim() || client?.name || "";
+  const deleteClientModalTitle = intl.formatMessage(
+    { id: "client.details.deleteClientNamedTitle" },
+    { name: clientNameForDelete },
+  );
+  const deleteClientConfirmLabel =
+    clientDeleteLines.length > 0
+      ? allDeleteLinesChecked
+        ? intl.formatMessage({ id: "client.list.delete" })
+        : intl.formatMessage({ id: "jobs.detail.deleteJobInfoConfirm" })
+      : intl.formatMessage({ id: "client.details.deleteTag.yes" });
 
   return (
     <div
@@ -273,6 +357,8 @@ export function ClientDetailsPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        setDeleteLineAck({ ...initialDeleteLineAck });
+                        setShowDeleteAckWarning(false);
                         setShowDeleteConfirm(true);
                         close();
                       }}
@@ -375,16 +461,63 @@ export function ClientDetailsPage() {
       />
       <DeleteConfirmationModal
         isOpen={showDeleteConfirm}
-        title={intl.formatMessage({ id: "client.list.deleteConfirmTitle" })}
-        message={intl.formatMessage({ id: "client.list.deleteConfirmMessage" })}
-        onConfirm={() =>
-          numericClientId && deleteClientMutation.mutate(numericClientId)
+        title={deleteClientModalTitle}
+        message={
+          clientDeleteLines.length === 0
+            ? intl.formatMessage({ id: "client.list.deleteConfirmMessage" })
+            : undefined
         }
-        onClose={() => setShowDeleteConfirm(false)}
+        maxWidth={clientDeleteLines.length > 0 ? "480px" : "400px"}
+        onConfirm={handleClientDeleteConfirm}
+        onClose={() => {
+          setShowDeleteConfirm(false);
+          setDeleteLineAck({ ...initialDeleteLineAck });
+          setShowDeleteAckWarning(false);
+        }}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",
         })}
+        children={
+          clientDeleteLines.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              {showDeleteAckWarning && (
+                <div className="flex items-center gap-1 text-sm text-[#B91C1C] bg-[#FEE2E2] p-2 rounded-md">
+                  <div
+                    className="box-border flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#B91C1C]"
+                    aria-hidden
+                  >
+                    <IoIosInformationCircle className="h-3.5 w-3.5 text-white" />
+                  </div>
+                  {intl.formatMessage({
+                    id: "jobs.detail.deleteJobInfoConfirm",
+                  })}
+                </div>
+              )}
+              <p className="m-0 text-sm text-[#374151]">
+                {intl.formatMessage({ id: "client.details.deleteAlsoDelete" })}
+              </p>
+              {clientDeleteLines.map((line) => (
+                <SyncfusionCheckbox
+                  key={line.key}
+                  checked={deleteLineAck[line.key]}
+                  label={line.label}
+                  change={(checked) => {
+                    setDeleteLineAck((prev) => {
+                      const next = { ...prev, [line.key]: checked };
+                      if (
+                        clientDeleteLines.every((l) => next[l.key] === true)
+                      ) {
+                        setShowDeleteAckWarning(false);
+                      }
+                      return next;
+                    });
+                  }}
+                />
+              ))}
+            </div>
+          ) : undefined
+        }
       />
       <DeleteConfirmationModal
         isOpen={showArchiveConfirm}
