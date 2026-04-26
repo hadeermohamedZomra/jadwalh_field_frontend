@@ -59,7 +59,7 @@ export function VisitListCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold leading-[20px] text-[#111827]">
+              <p className="text-sm font-medium leading-[20px] text-[#111827]">
                 {visit.start_date
                   ? `${visit.start_date} ${visit.start_time ? `, ${visit.start_time}` : ""}`
                   : intl.formatMessage({
@@ -170,7 +170,7 @@ export function VisitListCard({
                     </button>
                     <button
                       type="button"
-                      className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#DC2626] hover:bg-red-50"
+                      className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-red-50"
                       onClick={() => {
                         close();
                         onDelete?.();

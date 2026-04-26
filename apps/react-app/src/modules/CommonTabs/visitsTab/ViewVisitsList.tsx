@@ -260,14 +260,16 @@ export function ViewVisitsList({
             : "_"}
         </p>
       </div>
-      <div className="flex items-start justify-start gap-1">
-        <p className="text-sm font-medium text-[#111827]">
-          {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
-        </p>
-        <p className="text-sm text-[#6B7280]">
-          {summary.repeats_every ? (summary?.repeats_every as string) : "_"}
-        </p>
-      </div>
+      {Boolean(summary?.repeats_every) && (
+        <div className="flex items-start justify-start gap-1">
+          <p className="text-sm font-medium text-[#111827]">
+            {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
+          </p>
+          <p className="text-sm text-[#6B7280]">
+            {String(summary?.repeats_every ?? "")}
+          </p>
+        </div>
+      )}
     </div>
   );
 
@@ -352,7 +354,7 @@ export function ViewVisitsList({
   return (
     <div className="flex flex-col gap-3">
       {!hideActions && (
-      <div className="flex flex-wrap items-center justify-start gap-3 pb-1">
+      <div className="flex flex-wrap flex-unwrap items-center justify-start gap-2 pb-1">
         <ListPagePrimaryActionButton
           label={intl.formatMessage({ id: "jobs.visits.addNew" })}
           onClick={openAddModal}
