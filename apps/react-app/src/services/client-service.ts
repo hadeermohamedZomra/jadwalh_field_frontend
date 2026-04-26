@@ -375,7 +375,11 @@ export const clientService = {
     return data;
   },
 
-  async getPropertyVisits(id: number, addressId: number, params: GetVisitsParams | undefined) {
+  async getPropertyVisits(
+    id: number,
+    addressId: number,
+    params: GetVisitsParams | undefined,
+  ) {
     return instance.get<unknown>(
       `${clientsUrl()}/${encodeURIComponent(id)}/addresses/${encodeURIComponent(addressId)}/visits`,
       {
@@ -383,7 +387,6 @@ export const clientService = {
       },
     );
   },
-
 
   async addPropertyAddress(clientId: number, dto: PropertyAddress) {
     const { data } = await instance.post(
@@ -486,9 +489,12 @@ export const clientService = {
   },
 
   async getClientActivitiesCount(id: number) {
-    const { data } = await instance.get<unknown>(`${clientsUrl()}/${id}/activities`, {
-      headers: { Accept: "application/json" },
-    });
+    const { data } = await instance.get<unknown>(
+      `${clientsUrl()}/${id}/activities`,
+      {
+        headers: { Accept: "application/json" },
+      },
+    );
     return (data as { data: unknown }).data;
   },
 };
@@ -507,7 +513,7 @@ export function useGetClientActivitiesCount(
 ) {
   const enabled = options?.enabled !== false;
   return useQuery({
-    queryKey: ["clients", "activities", id],
+    queryKey: ["activities", id],
     queryFn: () => clientService.getClientActivitiesCount(id),
     enabled: Boolean(id) && enabled,
   });
@@ -566,10 +572,14 @@ export function useGetVisitsProperty(
     queryKey: ["visits", "infinite", id, params],
 
     queryFn: async ({ pageParam }) => {
-      const { data: body } = await clientService.getPropertyVisits(Number(id), Number(addressId), {
-        ...(params ?? {}),
-        page: pageParam as number,
-      });
+      const { data: body } = await clientService.getPropertyVisits(
+        Number(id),
+        Number(addressId),
+        {
+          ...(params ?? {}),
+          page: pageParam as number,
+        },
+      );
       const { rows, meta } = parseMemberPaginatedList(body, "jobs");
       const summary = (body as { summary: Record<string, unknown> }).summary;
       return { data: rows, meta, summary };
@@ -589,8 +599,6 @@ export function useGetVisitsProperty(
     },
   });
 }
-
-
 
 export function useGetAllClients(params?: GetClientsParams) {
   return useQuery({
@@ -727,23 +735,13 @@ export function useDeleteClient(
   onError?: (error: any) => void,
 ) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (id: number) => clientService.deleteClient(id),
-    onSuccess: (_data, id) => {
+    onSuccess: () => {
       toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
       onSuccess?.();
-      // Skip invalidating the deleted client's view query — it would trigger a
-      // 404 refetch while the component is still mounted before navigation completes.
-      queryClient.invalidateQueries({
-        predicate: (query) => {
-          const key = query.queryKey as unknown[];
-          if (key[0] !== "clients") return false;
-          if (key[1] === "view" && key[2] === id) return false;
-          return true;
-        },
-      });
+      // queryClient.invalidateQueries({ queryKey: ["clients"] });
     },
     onError: (error: any) => onError?.(error),
   });

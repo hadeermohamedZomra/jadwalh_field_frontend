@@ -1,4 +1,4 @@
-import { useMemo, useRef, useEffect, useState } from "react";
+import { useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { FiMoreVertical } from "react-icons/fi";
 import { useSelector } from "react-redux";
@@ -8,6 +8,7 @@ import { ClientsStatsRow } from "./components/cardList/ClientsStatsRow";
 import type { Client, ClientsFilters } from "./types";
 import {
   useGetClientsInfinite,
+  useGetClientActivitiesCount,
   useDeleteClient,
   useArchiveClient,
   useUnarchiveClient,
@@ -19,6 +20,7 @@ import {
   ListPagePrimaryActionButton,
   DropdownMenu,
   DeleteConfirmationModal,
+  SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
 import type {
   FilterMultiselectOption,
@@ -27,7 +29,19 @@ import type {
 import { mapClientListItemToClient } from "./utils/clientListMapper";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ListSkeleton } from "./components/cardList/ListSkeleton";
+import { ClientDeleteModalSkeleton } from "./components/ClientDeleteModalSkeleton";
 import { useQueryClient } from "@tanstack/react-query";
+import { IoIosInformationCircle } from "react-icons/io";
+import { extractClientDeleteImpact } from "./utils/clientDeleteImpact";
+
+type ClientDeleteLineKey = "addresses" | "jobs" | "visits" | "requests";
+
+const initialDeleteLineAck: Record<ClientDeleteLineKey, boolean> = {
+  addresses: false,
+  jobs: false,
+  visits: false,
+  requests: false,
+};
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -58,6 +72,13 @@ export function ClientsPage() {
   const hasDestroy = useHasPermission("clients.destroy");
   const hasArchive = useHasPermission("clients.archive");
   const canViewClient = hasShow || hasViewClient;
+  const [deleteConfirmClientId, setDeleteConfirmClientId] = useState<
+    string | null
+  >(null);
+  const [deleteLineAck, setDeleteLineAck] = useState<
+    Record<ClientDeleteLineKey, boolean>
+  >({ ...initialDeleteLineAck });
+  const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
 
   const filters: ClientsFilters = useMemo(
     () => ({
@@ -224,8 +245,7 @@ export function ClientsPage() {
         : undefined;
     const tagStr = filters.tag?.trim() ?? "";
     const tagNum = tagStr ? Number(tagStr) : NaN;
-    const tag =
-      tagStr !== "" && !Number.isNaN(tagNum) ? [tagNum] : undefined;
+    const tag = tagStr !== "" && !Number.isNaN(tagNum) ? [tagNum] : undefined;
     return {
       search:
         (filters.search?.trim().length ?? 0) >= 3
@@ -254,6 +274,122 @@ export function ClientsPage() {
     );
   }, [data?.pages]);
 
+  const numericDeleteClientId =
+    deleteConfirmClientId != null ? Number(deleteConfirmClientId) : 0;
+  const {
+    data: clientActivitiesData,
+    isPending: isDeleteActivitiesPending,
+    isFetching: isDeleteActivitiesFetching,
+    isError: isDeleteActivitiesError,
+  } = useGetClientActivitiesCount(numericDeleteClientId, {
+    enabled: Boolean(
+      deleteConfirmClientId != null &&
+        Number.isFinite(numericDeleteClientId) &&
+        numericDeleteClientId > 0,
+    ),
+  });
+
+  const isDeleteImpactLoading = Boolean(
+    deleteConfirmClientId != null &&
+      !isDeleteActivitiesError &&
+      (isDeleteActivitiesPending ||
+        (isDeleteActivitiesFetching && clientActivitiesData == null)),
+  );
+
+  const clientDeleteImpact = useMemo(
+    () => extractClientDeleteImpact(clientActivitiesData),
+    [clientActivitiesData],
+  );
+
+  const clientDeleteLines = useMemo((): {
+    key: ClientDeleteLineKey;
+    label: string;
+  }[] => {
+    if (!clientDeleteImpact) return [];
+    const v = clientDeleteImpact;
+    const rows: { key: ClientDeleteLineKey; label: string }[] = [];
+    if (v.addresses != null && String(v.addresses).trim() !== "") {
+      rows.push({
+        key: "addresses",
+        label: ` ${intl.formatMessage(
+          { id: "jobs.addressCountMany" },
+          { count: String(v.addresses).trim() },
+        )}`,
+      });
+    }
+    if (v.jobs != null && String(v.jobs).trim() !== "") {
+      rows.push({
+        key: "jobs",
+        label: ` ${intl.formatMessage(
+          { id: "jobs.jobCountMany" },
+          { count: String(v.jobs).trim() },
+        )}`,
+      });
+    }
+    if (v.visits != null && String(v.visits).trim() !== "") {
+      rows.push({
+        key: "visits",
+        label: ` ${intl.formatMessage(
+          { id: "jobs.visitCountMany" },
+          { count: String(v.visits).trim() },
+        )}`,
+      });
+    }
+    if (v.requests != null && String(v.requests).trim() !== "") {
+      rows.push({
+        key: "requests",
+        label: ` ${intl.formatMessage(
+          { id: "requests.requestCountMany" },
+          { count: String(v.requests).trim() },
+        )}`,
+      });
+    }
+    return rows;
+  }, [clientDeleteImpact, intl]);
+
+  const allDeleteLinesChecked = useMemo(() => {
+    if (clientDeleteLines.length === 0) return true;
+    return clientDeleteLines.every((line) => deleteLineAck[line.key] === true);
+  }, [clientDeleteLines, deleteLineAck]);
+
+  const clientNameForDelete = useMemo(() => {
+    const fromImpact = clientDeleteImpact?.client_name?.trim();
+    if (fromImpact) return fromImpact;
+    return (
+      clients.find((c) => c.id === deleteConfirmClientId)?.name?.trim() ?? ""
+    );
+  }, [clientDeleteImpact, clients, deleteConfirmClientId]);
+
+  const deleteClientModalTitle = intl.formatMessage(
+    { id: "client.details.deleteClientNamedTitle" },
+    { name: clientNameForDelete },
+  );
+
+  const deleteClientMutation = useDeleteClient(() => {
+    setDeleteConfirmClientId(null);
+    setDeleteLineAck({ ...initialDeleteLineAck });
+    setShowDeleteAckWarning(false);
+  });
+
+  const handleClientDeleteConfirm = useCallback(() => {
+    if (isDeleteImpactLoading) return;
+    if (deleteClientMutation.isPending) return;
+    if (clientDeleteLines.length > 0) {
+      if (!allDeleteLinesChecked) {
+        setShowDeleteAckWarning(true);
+        return;
+      }
+    }
+    if (deleteConfirmClientId != null) {
+      deleteClientMutation.mutate(Number(deleteConfirmClientId));
+    }
+  }, [
+    allDeleteLinesChecked,
+    clientDeleteLines.length,
+    deleteClientMutation,
+    deleteConfirmClientId,
+    isDeleteImpactLoading,
+  ]);
 
   const stats = data?.pages?.[0]?.stats;
   const totalCount = data?.pages?.[0]?.meta?.total ?? clients.length;
@@ -280,22 +416,14 @@ export function ClientsPage() {
     navigate(`/clients/${client.id}`);
   };
 
-  const [deleteConfirmClientId, setDeleteConfirmClientId] = useState<
-    string | null
-  >(null);
   const [archiveConfirmClientId, setArchiveConfirmClientId] = useState<
     string | null
   >(null);
 
-  const deleteClientMutation = useDeleteClient(() =>
-    setDeleteConfirmClientId(null),
-  );
-  const archiveClientMutation = useArchiveClient(() =>
-    {
-      setArchiveConfirmClientId(null);
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
-    },
-  );
+  const archiveClientMutation = useArchiveClient(() => {
+    setArchiveConfirmClientId(null);
+    queryClient.invalidateQueries({ queryKey: ["clients"] });
+  });
 
   const unarchiveClientMutation = useUnarchiveClient();
 
@@ -309,11 +437,6 @@ export function ClientsPage() {
       "_blank",
       "noopener,noreferrer",
     );
-  };
-
-  const handleDeleteConfirm = () => {
-    if (deleteConfirmClientId == null) return;
-    deleteClientMutation.mutate(Number(deleteConfirmClientId));
   };
 
   const handleArchiveConfirm = () => {
@@ -453,6 +576,8 @@ export function ClientsPage() {
                                   className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
                                   onClick={() => {
                                     close();
+                                    setDeleteLineAck({ ...initialDeleteLineAck });
+                                    setShowDeleteAckWarning(false);
                                     setDeleteConfirmClientId(client.id);
                                   }}
                                 >
@@ -484,7 +609,9 @@ export function ClientsPage() {
                                     unarchiveClientMutation.mutate(
                                       Number(client.id),
                                     );
-                                    queryClient.invalidateQueries({ queryKey: ["clients"] });
+                                    queryClient.invalidateQueries({
+                                      queryKey: ["clients"],
+                                    });
                                   }}
                                 >
                                   {intl.formatMessage({
@@ -527,14 +654,72 @@ export function ClientsPage() {
 
       <DeleteConfirmationModal
         isOpen={deleteConfirmClientId !== null}
-        title={intl.formatMessage({ id: "client.list.deleteConfirmTitle" })}
-        message={intl.formatMessage({ id: "client.list.deleteConfirmMessage" })}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setDeleteConfirmClientId(null)}
+        title={deleteClientModalTitle}
+        message={
+          isDeleteImpactLoading
+            ? undefined
+            : clientDeleteLines.length === 0
+              ? intl.formatMessage({ id: "client.list.deleteConfirmMessage" })
+              : undefined
+        }
+        maxWidth={
+          isDeleteImpactLoading || clientDeleteLines.length > 0
+            ? "480px"
+            : "400px"
+        }
+        onConfirm={handleClientDeleteConfirm}
+        onClose={() => {
+          setDeleteConfirmClientId(null);
+          setDeleteLineAck({ ...initialDeleteLineAck });
+          setShowDeleteAckWarning(false);
+        }}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",
         })}
+        confirmDisabled={isDeleteImpactLoading}
+        children={
+          isDeleteImpactLoading ? (
+            <ClientDeleteModalSkeleton />
+          ) : clientDeleteLines.length > 0 ? (
+            <div className="flex flex-col gap-3">
+              {showDeleteAckWarning && (
+                <div className="flex items-center gap-1 text-sm text-[#B91C1C] bg-[#FEE2E2] p-2 rounded-md">
+                  <div
+                    className="box-border flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-white bg-[#B91C1C]"
+                    aria-hidden
+                  >
+                    <IoIosInformationCircle className="h-3.5 w-3.5 text-white" />
+                  </div>
+                  {intl.formatMessage({
+                    id: "jobs.detail.deleteJobInfoConfirm",
+                  })}
+                </div>
+              )}
+              <p className="m-0 text-sm text-[#374151]">
+                {intl.formatMessage({ id: "client.details.deleteAlsoDelete" })}
+              </p>
+              {clientDeleteLines.map((line) => (
+                <SyncfusionCheckbox
+                  key={line.key}
+                  checked={deleteLineAck[line.key]}
+                  label={line.label}
+                  change={(checked) => {
+                    setDeleteLineAck((prev) => {
+                      const next = { ...prev, [line.key]: checked };
+                      if (
+                        clientDeleteLines.every((l) => next[l.key] === true)
+                      ) {
+                        setShowDeleteAckWarning(false);
+                      }
+                      return next;
+                    });
+                  }}
+                />
+              ))}
+            </div>
+          ) : undefined
+        }
       />
       <DeleteConfirmationModal
         isOpen={archiveConfirmClientId !== null}

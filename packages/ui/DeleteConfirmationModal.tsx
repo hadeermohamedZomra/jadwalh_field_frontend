@@ -19,6 +19,8 @@ export interface DeleteConfirmationModalProps {
   /** Optional max width (default 400px) */
   maxWidth?: string
   children?: ReactNode
+  /** When true, the primary (confirm) button is disabled (e.g. while loading) */
+  confirmDisabled?: boolean
 }
 
 const DEFAULT_CONFIRM_LABEL = 'Yes'
@@ -39,6 +41,7 @@ export function DeleteConfirmationModal({
   confirmLabel = DEFAULT_CONFIRM_LABEL,
   maxWidth = '400px',
   children,
+  confirmDisabled = false,
 }: DeleteConfirmationModalProps) {
   if (!isOpen) return null
 
@@ -72,6 +75,7 @@ export function DeleteConfirmationModal({
               isPrimary: true,
               content: confirmLabel,
               cssClass: 'delete-confirmation-modal-confirm-btn',
+              disabled: confirmDisabled,
             },
           },
         ]}

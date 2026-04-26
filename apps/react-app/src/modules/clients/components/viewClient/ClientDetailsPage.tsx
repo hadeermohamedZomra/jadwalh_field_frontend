@@ -48,6 +48,7 @@ import { ContactsPanel } from "./ContactsPanel";
 import { NotesPanel } from "../../../requests/components/note/NotesPanel";
 import { AddContactModal } from "../addContact/AddContact";
 import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
+import { ClientDeleteModalSkeleton } from "../ClientDeleteModalSkeleton";
 import { ClientPanel } from "./ClientPanel";
 import { extractClientDeleteImpact } from "../../utils/clientDeleteImpact";
 
@@ -83,14 +84,47 @@ export function ClientDetailsPage() {
   const { data: clientData, isLoading } = useGetClientView(numericClientId);
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
-  const { data: clientActivitiesData, refetch: refetchClientActivities } =
-    useGetClientActivitiesCount(numericClientId ?? 0);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [deleteLineAck, setDeleteLineAck] =
     useState<Record<ClientDeleteLineKey, boolean>>(initialDeleteLineAck);
   const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
+
+  const deleteClientMutation = useDeleteClient(() => {
+    setShowDeleteConfirm(false);
+    setDeleteLineAck({ ...initialDeleteLineAck });
+    setShowDeleteAckWarning(false);
+    navigate("/clients");
+  });
+
+  // Reset when navigating to a different client only — the mutation result object
+  // from useMutation must not be a dep (it can change every render) or reset() would
+  // run repeatedly and clear a pending / successful delete before it completes.
+  useEffect(() => {
+    deleteClientMutation.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally only on client id
+  }, [numericClientId]);
+
+  const {
+    data: clientActivitiesData,
+    isPending: isDeleteActivitiesPending,
+    isFetching: isDeleteActivitiesFetching,
+    isError: isDeleteActivitiesError,
+  } = useGetClientActivitiesCount(numericClientId ?? 0, {
+    enabled: Boolean(
+      numericClientId &&
+        !deleteClientMutation.isPending &&
+        !deleteClientMutation.isSuccess,
+    ),
+  });
+
+  const isDeleteImpactLoading = Boolean(
+    showDeleteConfirm &&
+      !isDeleteActivitiesError &&
+      (isDeleteActivitiesPending ||
+        (isDeleteActivitiesFetching && clientActivitiesData == null)),
+  );
 
   /** Delete modal lines + title name — only from `GET .../clients/:id/activities`. */
   const clientDeleteImpact = useMemo(
@@ -149,12 +183,6 @@ export function ClientDetailsPage() {
     return clientDeleteLines.every((line) => deleteLineAck[line.key] === true);
   }, [clientDeleteLines, deleteLineAck]);
 
-  const deleteClientMutation = useDeleteClient(() => {
-    setShowDeleteConfirm(false);
-    setDeleteLineAck({ ...initialDeleteLineAck });
-    setShowDeleteAckWarning(false);
-    navigate("/clients");
-  });
   const archiveClientMutation = useArchiveClient(() => {
     setShowArchiveConfirm(false);
     queryClient.invalidateQueries({
@@ -168,6 +196,7 @@ export function ClientDetailsPage() {
   });
 
   const handleClientDeleteConfirm = useCallback(() => {
+    if (isDeleteImpactLoading) return;
     if (deleteClientMutation.isPending) return;
     if (clientDeleteLines.length > 0) {
       if (!allDeleteLinesChecked) {
@@ -183,6 +212,7 @@ export function ClientDetailsPage() {
     clientDeleteLines.length,
     deleteClientMutation,
     numericClientId,
+    isDeleteImpactLoading,
   ]);
 
   /** Use profile query permissions, not Redux — on a fresh tab Redux may be empty until Header syncs. */
@@ -272,12 +302,6 @@ export function ClientDetailsPage() {
     setHideSidebar(true);
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
-
-  useEffect(() => {
-    if (showDeleteConfirm && numericClientId) {
-      void refetchClientActivities();
-    }
-  }, [showDeleteConfirm, numericClientId, refetchClientActivities]);
 
   const clientDetailsMainVisible = !isLoading;
   const clientDetailsScrollRef = useBoundedScrollRootRef(
@@ -485,11 +509,17 @@ export function ClientDetailsPage() {
         isOpen={showDeleteConfirm}
         title={deleteClientModalTitle}
         message={
-          clientDeleteLines.length === 0
-            ? intl.formatMessage({ id: "client.list.deleteConfirmMessage" })
-            : undefined
+          isDeleteImpactLoading
+            ? undefined
+            : clientDeleteLines.length === 0
+              ? intl.formatMessage({ id: "client.list.deleteConfirmMessage" })
+              : undefined
         }
-        maxWidth={clientDeleteLines.length > 0 ? "480px" : "400px"}
+        maxWidth={
+          isDeleteImpactLoading || clientDeleteLines.length > 0
+            ? "480px"
+            : "400px"
+        }
         onConfirm={handleClientDeleteConfirm}
         onClose={() => {
           setShowDeleteConfirm(false);
@@ -500,8 +530,11 @@ export function ClientDetailsPage() {
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",
         })}
+        confirmDisabled={isDeleteImpactLoading}
         children={
-          clientDeleteLines.length > 0 ? (
+          isDeleteImpactLoading ? (
+            <ClientDeleteModalSkeleton />
+          ) : clientDeleteLines.length > 0 ? (
             <div className="flex flex-col gap-3">
               {showDeleteAckWarning && (
                 <div className="flex items-center gap-1 text-sm text-[#B91C1C] bg-[#FEE2E2] p-2 rounded-md">
