@@ -1,5 +1,5 @@
 /**
- * Pre-formatted delete-confirmation lines from the API (GET view or delete-info).
+ * Delete-confirmation impact from the API: counts may be numbers or pre-formatted strings.
  */
 export type ClientDeleteImpact = {
   client_name?: string;
@@ -22,8 +22,28 @@ function isNonEmptyString(v: unknown): v is string {
   return typeof v === "string" && v.trim() !== "";
 }
 
+/** String count/label, or a positive finite number. Zero / empty → no line. */
+function toImpactString(v: unknown): string | undefined {
+  if (v == null) return undefined;
+  if (typeof v === "number" && Number.isFinite(v)) {
+    if (v <= 0) return undefined;
+    return String(v);
+  }
+  if (isNonEmptyString(v)) return v.trim();
+  if (Array.isArray(v) && v.length > 0) return String(v.length);
+  return undefined;
+}
+
+function hasImpactValue(v: unknown): boolean {
+  if (v == null) return false;
+  if (typeof v === "number" && Number.isFinite(v)) return v > 0;
+  if (isNonEmptyString(v)) return true;
+  if (Array.isArray(v)) return v.length > 0;
+  return false;
+}
+
 /**
- * Picks an object that looks like delete-impact (string lines, not `addresses` as an array).
+ * Picks an object that looks like delete-impact (string lines or numeric counts; optional `addresses` as array).
  */
 function pickDeleteImpactObject(obj: Record<string, unknown>): ClientDeleteImpact | null {
   const client_name = obj.client_name;
@@ -32,14 +52,16 @@ function pickDeleteImpactObject(obj: Record<string, unknown>): ClientDeleteImpac
   const requests = obj.requests;
   const addresses = obj.addresses;
 
-  const addressesStr =
-    isNonEmptyString(addresses) ? addresses : undefined;
+  const addressesStr = toImpactString(addresses);
+  const jobsStr = toImpactString(jobs);
+  const visitsStr = toImpactString(visits);
+  const requestsStr = toImpactString(requests);
 
   const hasLine =
     addressesStr != null ||
-    isNonEmptyString(jobs) ||
-    isNonEmptyString(visits) ||
-    isNonEmptyString(requests);
+    hasImpactValue(jobs) ||
+    hasImpactValue(visits) ||
+    hasImpactValue(requests);
 
   const cname = isNonEmptyString(client_name) ? client_name.trim() : undefined;
 
@@ -48,11 +70,9 @@ function pickDeleteImpactObject(obj: Record<string, unknown>): ClientDeleteImpac
   return {
     client_name: cname,
     addresses: addressesStr,
-    jobs: isNonEmptyString(jobs)
-      ? String(jobs)
-      : undefined,
-    visits: isNonEmptyString(visits) ? String(visits) : undefined,
-    requests: isNonEmptyString(requests) ? String(requests) : undefined,
+    jobs: jobsStr,
+    visits: visitsStr,
+    requests: requestsStr,
   };
 }
 
