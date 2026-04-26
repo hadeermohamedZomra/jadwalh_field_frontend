@@ -51,11 +51,12 @@ import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
 import { ClientPanel } from "./ClientPanel";
 import { extractClientDeleteImpact } from "../../utils/clientDeleteImpact";
 
-type ClientDeleteLineKey = "addresses" | "jobs_and_visits" | "requests";
+type ClientDeleteLineKey = "addresses" | "jobs" | "visits" | "requests";
 
 const initialDeleteLineAck: Record<ClientDeleteLineKey, boolean> = {
   addresses: false,
-  jobs_and_visits: false,
+  jobs: false,
+  visits: false,
   requests: false,
 };
 
@@ -105,16 +106,43 @@ export function ClientDetailsPage() {
     const v = clientDeleteImpact;
     const rows: { key: ClientDeleteLineKey; label: string }[] = [];
     if (v.addresses != null && String(v.addresses).trim() !== "") {
-      rows.push({ key: "addresses", label: String(v.addresses) });
+      rows.push({
+        key: "addresses",
+        label: ` ${intl.formatMessage(
+          { id: "jobs.addressCountMany" },
+          { count: String(v.addresses).trim() },
+        )}`,
+      });
     }
-    if (v.jobs_and_visits != null && String(v.jobs_and_visits).trim() !== "") {
-      rows.push({ key: "jobs_and_visits", label: String(v.jobs_and_visits) });
+    if (v.jobs != null && String(v.jobs).trim() !== "") {
+      rows.push({
+        key: "jobs",
+        label: ` ${intl.formatMessage(
+          { id: "jobs.jobCountMany" },
+          { count: String(v.jobs).trim() },
+        )}`,
+      });
+    }
+    if (v.visits != null && String(v.visits).trim() !== "") {
+      rows.push({
+        key: "visits",
+        label: ` ${intl.formatMessage(
+          { id: "jobs.visitCountMany" },
+          { count: String(v.visits).trim() },
+        )}`,
+      });
     }
     if (v.requests != null && String(v.requests).trim() !== "") {
-      rows.push({ key: "requests", label: String(v.requests) });
+      rows.push({
+        key: "requests",
+        label: ` ${intl.formatMessage(
+          { id: "requests.requestCountMany" },
+          { count: String(v.requests).trim() },
+        )}`,
+      });
     }
     return rows;
-  }, [clientDeleteImpact]);
+  }, [clientDeleteImpact, intl]);
 
   const allDeleteLinesChecked = useMemo(() => {
     if (clientDeleteLines.length === 0) return true;
@@ -264,12 +292,6 @@ export function ClientDetailsPage() {
     { id: "client.details.deleteClientNamedTitle" },
     { name: clientNameForDelete },
   );
-  const deleteClientConfirmLabel =
-    clientDeleteLines.length > 0
-      ? allDeleteLinesChecked
-        ? intl.formatMessage({ id: "client.list.delete" })
-        : intl.formatMessage({ id: "jobs.detail.deleteJobInfoConfirm" })
-      : intl.formatMessage({ id: "client.details.deleteTag.yes" });
 
   return (
     <div

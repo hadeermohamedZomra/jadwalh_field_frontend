@@ -141,7 +141,6 @@
   "jobs.pricePending": "—",
   "jobs.currencySar": "ر.س",
   "jobs.addressCountOne": "عنوان واحد",
-  "jobs.addressCountMany": "{count} عناوين",
   "jobs.addressCountNone": "لا يوجد عنوان",
   "jobs.assigneeCount": "{count}",
   "jobs.detail.pageTitle": "تفاصيل أمر العمل",
@@ -1211,5 +1210,9 @@
   "jobs.visits.summaryInfoAria": "ملخص جدول الزيارات",
   "jobs.detail.deleteJobInfo": "هذا سيحذف أيضاً",
   "jobs.detail.deleteJobInfoVisits": "الزيارات والمعلومات المرتبطة.",
-  "jobs.detail.deleteJobInfoConfirm": "اختر العناصر لتأكيد الحذف"
+  "jobs.detail.deleteJobInfoConfirm": "اختر العناصر لتأكيد الحذف",
+  "jobs.addressCountMany": "{count} عنوان",
+  "jobs.jobCountMany": "{count} أمر عمل",
+  "jobs.visitCountMany": "{count} زيارة",
+  "requests.requestCountMany": "{count} طلب"
 }

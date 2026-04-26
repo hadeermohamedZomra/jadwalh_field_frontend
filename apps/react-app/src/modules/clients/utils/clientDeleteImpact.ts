@@ -4,7 +4,8 @@
 export type ClientDeleteImpact = {
   client_name?: string;
   addresses?: string;
-  jobs_and_visits?: string;
+  visits?: string;
+  jobs?: string;
   requests?: string;
 };
 
@@ -26,17 +27,18 @@ function isNonEmptyString(v: unknown): v is string {
  */
 function pickDeleteImpactObject(obj: Record<string, unknown>): ClientDeleteImpact | null {
   const client_name = obj.client_name;
-  const jobs_and_visits =
-    obj.jobs_and_visits ?? (obj as { jobsAndVisits?: unknown }).jobsAndVisits;
+  const jobs = obj.jobs;
+  const visits = obj.visits;
   const requests = obj.requests;
-  const rawAddresses = obj.addresses;
+  const addresses = obj.addresses;
 
   const addressesStr =
-    isNonEmptyString(rawAddresses) ? rawAddresses : undefined;
+    isNonEmptyString(addresses) ? addresses : undefined;
 
   const hasLine =
     addressesStr != null ||
-    isNonEmptyString(jobs_and_visits) ||
+    isNonEmptyString(jobs) ||
+    isNonEmptyString(visits) ||
     isNonEmptyString(requests);
 
   const cname = isNonEmptyString(client_name) ? client_name.trim() : undefined;
@@ -46,9 +48,10 @@ function pickDeleteImpactObject(obj: Record<string, unknown>): ClientDeleteImpac
   return {
     client_name: cname,
     addresses: addressesStr,
-    jobs_and_visits: isNonEmptyString(jobs_and_visits)
-      ? String(jobs_and_visits)
+    jobs: isNonEmptyString(jobs)
+      ? String(jobs)
       : undefined,
+    visits: isNonEmptyString(visits) ? String(visits) : undefined,
     requests: isNonEmptyString(requests) ? String(requests) : undefined,
   };
 }
@@ -65,7 +68,8 @@ function mergeImpact(
   return {
     client_name: a.client_name ?? b.client_name,
     addresses: a.addresses ?? b.addresses,
-    jobs_and_visits: a.jobs_and_visits ?? b.jobs_and_visits,
+    jobs: a.jobs ?? b.jobs,
+    visits: a.visits ?? b.visits,
     requests: a.requests ?? b.requests,
   };
 }

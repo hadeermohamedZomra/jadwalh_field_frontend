@@ -1201,5 +1201,8 @@
   "jobs.visits.summaryInfoAria": "Visit schedule summary",
   "jobs.detail.deleteJobInfo": "This will also delete",
   "jobs.detail.deleteJobInfoVisits": "visit and associated information.",
-  "jobs.detail.deleteJobInfoConfirm": "Select items to confirm deletion"
+  "jobs.detail.deleteJobInfoConfirm": "Select items to confirm deletion",
+  "jobs.jobCountMany": "{count} jobs",
+  "jobs.visitCountMany": "{count} visits",
+  "requests.requestCountMany": "{count} requests"
 }
