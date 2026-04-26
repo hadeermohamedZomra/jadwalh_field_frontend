@@ -155,9 +155,7 @@ export function ViewJobsList() {
           <ul className="flex flex-col gap-3 list-none p-0 m-0">
             {rows.map((job) => {
               const subtitle = formatPropertyLine(job);
-              const name =
-                job.title?.trim() ||
-                formatMessage({ id: "client.details.jobs.noTitle" });
+              const name = job.title?.trim() || "";
               const locale = intl.locale.toLowerCase();
               const titleDir = locale.startsWith("ar") ? "rtl" : "ltr";
               const titleLine = (

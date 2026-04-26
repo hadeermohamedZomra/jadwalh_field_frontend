@@ -27,6 +27,8 @@ import {
   Controller,
   FormProvider,
   useForm,
+  type FieldErrors,
+  type SubmitErrorHandler,
   type SubmitHandler,
 } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -34,9 +36,50 @@ import type { User } from "@/services/types";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { HiCheck } from "react-icons/hi2";
 import { TEAM_REMINDER_OPTIONS } from "@/modules/requests/components/addRequest/constants";
+import { parseTimeToMinutes } from "@/utils/date";
 
 /** `/users/list` rows are typed as `User` but often include `full_name` / Latin names like team roster payloads. */
 type TeamListMemberRow = User & { full_name?: string };
+
+const VISIT_FORM_ERROR_SCROLL_ORDER: (keyof VisitRecord)[] = [
+  "title",
+  "instructions",
+  "user_ids",
+  "reminder",
+  "start_date",
+  "end_date",
+  "start_time",
+  "end_time",
+];
+
+const VISIT_FORM_FIELD_ANCHOR_ID: Partial<Record<keyof VisitRecord, string>> = {
+  title: "title",
+  instructions: "visit-instructions-field",
+  user_ids: "assign-to-input",
+  reminder: "team-reminder",
+  start_date: "start-date",
+  end_date: "end-date",
+  start_time: "start-time",
+  end_time: "end-time",
+};
+
+function scrollVisitFormToFirstError(formErrors: FieldErrors<VisitRecord>) {
+  const tryKey = (key: keyof VisitRecord) => {
+    if (formErrors[key] == null) return false;
+    const id = VISIT_FORM_FIELD_ANCHOR_ID[key];
+    if (!id) return false;
+    const el = document.getElementById(id);
+    if (!el) return false;
+    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    return true;
+  };
+  for (const key of VISIT_FORM_ERROR_SCROLL_ORDER) {
+    if (tryKey(key)) return;
+  }
+  for (const key of Object.keys(formErrors) as (keyof VisitRecord)[]) {
+    if (tryKey(key)) return;
+  }
+}
 
 interface VisitModalProps {
   isOpen: boolean;
@@ -171,6 +214,7 @@ export function VisitModal({
     watch,
     trigger,
     clearErrors,
+    setFocus,
     formState: { errors },
   } = methods;
 
@@ -610,6 +654,23 @@ export function VisitModal({
     return undefined;
   };
 
+  const onInvalid: SubmitErrorHandler<VisitRecord> = useCallback(
+    (formErrors) => {
+      requestAnimationFrame(() => {
+        scrollVisitFormToFirstError(formErrors);
+        for (const key of VISIT_FORM_ERROR_SCROLL_ORDER) {
+          if (formErrors[key] != null) {
+            void setFocus(key, { shouldSelect: false });
+            return;
+          }
+        }
+        const k = Object.keys(formErrors)[0] as keyof VisitRecord | undefined;
+        if (k) void setFocus(k, { shouldSelect: false });
+      });
+    },
+    [setFocus],
+  );
+
   const submitVisit: SubmitHandler<VisitRecord> = () => {
     const live = readInstructionsFromDom();
     if (live !== undefined) {
@@ -668,7 +729,7 @@ export function VisitModal({
           },
           {
             click: () => {
-              handleSubmit(submitVisit)();
+              void handleSubmit(submitVisit, onInvalid)();
             },
             buttonModel: {
               isPrimary: true,
@@ -683,7 +744,7 @@ export function VisitModal({
         <div className="space-y-4">
           <FormProvider {...methods}>
             <form
-              onSubmit={handleSubmit(submitVisit)}
+              onSubmit={handleSubmit(submitVisit, onInvalid)}
               className="flex flex-col gap-4"
             >
               <div className="flex flex-col gap-4">
@@ -1051,6 +1112,7 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
+                              void trigger("end_time");
                             }}
                           />
                         )}
@@ -1100,9 +1162,6 @@ export function VisitModal({
                       <Controller
                         name="start_time"
                         control={control}
-                        disabled={
-                          is_schedule_later === true || is_any_time === true
-                        }
                         rules={{
                           validate: (value, allValues) => {
                             if (
@@ -1122,6 +1181,7 @@ export function VisitModal({
                         }}
                         render={({ field }) => (
                           <SyncfusionTimePicker
+                            id="start-time"
                             placeholder={formatMessage({
                               id: "jobs.visits.startTime",
                               defaultMessage: "Start time",
@@ -1133,6 +1193,7 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
+                              void trigger("end_time");
                             }}
                           />
                         )}
@@ -1154,41 +1215,34 @@ export function VisitModal({
                       <Controller
                         name="end_time"
                         control={control}
-                        disabled={
-                          is_schedule_later === true || is_any_time === true
-                        }
                         rules={{
-                          validate: (value, allValues) => {
+                          validate: (value) => {
                             if (
-                              allValues.is_schedule_later === true ||
-                              allValues.is_any_time === true
-                            ) {
+                              is_any_time === true ||
+                              is_schedule_later === true
+                            )
                               return true;
-                            }
                             const v = value == null ? "" : String(value).trim();
                             if (v === "") {
                               return formatMessage({
-                                id: "requiredField",
+                                id: "addRequest.validation.scheduleEndTimeRequired",
                               });
                             }
-                            const startT = String(
-                              allValues.start_time ?? "",
-                            ).trim();
-                            const sd = String(
-                              allValues.start_date ?? "",
-                            ).trim();
-                            const ed = String(allValues.end_date ?? "").trim();
+                            const all = getValues();
+                            const startT =
+                              all.start_time == null
+                                ? ""
+                                : String(all.start_time).trim();
+                            const startM = parseTimeToMinutes(startT);
+                            const endM = parseTimeToMinutes(v);
                             if (
-                              sd !== "" &&
-                              ed !== "" &&
-                              sd === ed &&
-                              startT !== "" &&
-                              v <= startT
+                              startT &&
+                              startM != null &&
+                              endM != null &&
+                              endM <= startM
                             ) {
                               return formatMessage({
-                                id: "jobs.visits.end_timeValidation",
-                                defaultMessage:
-                                  "End time must be later than start time.",
+                                id: "addRequest.validation.endTimeMustBeAfterStartTime",
                               });
                             }
                             return true;
@@ -1208,7 +1262,6 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
-                              clearErrors("end_time");
                               void trigger("end_time");
                             }}
                           />
