@@ -94,6 +94,8 @@ interface VisitModalProps {
   onSwitchToEdit?: () => void;
   isFetching: boolean;
   isSubmitting: boolean;
+  /** Matches parent `visitFormSession` so the instructions field remounts only on each new dialog open, not on every re-render. */
+  formInstanceKey: number;
 }
 
 function stripAssignSearchNoise(s: string): string {
@@ -193,6 +195,7 @@ export function VisitModal({
   onSubmit,
   isFetching,
   isSubmitting,
+  formInstanceKey,
 }: VisitModalProps): ReactNode {
   const { formatMessage } = useIntl();
 
@@ -201,12 +204,14 @@ export function VisitModal({
     mode: "onSubmit",
     reValidateMode: "onChange",
     shouldFocusError: true,
+    shouldUnregister: false,
   });
 
   const { data: teamMembersFromApi } = useGetAllTeamMembers();
 
   const {
     control,
+    register,
     handleSubmit,
     setValue,
     getValues,
@@ -217,6 +222,9 @@ export function VisitModal({
     setFocus,
     formState: { errors },
   } = methods;
+  /** RHF can give a new `reset` function identity when any field changes; do not use `reset` in useEffect deps or effects re-run every keystroke and can clobber `instructions`. */
+  const resetRef = useRef(reset);
+  resetRef.current = reset;
 
   const is_schedule_later = watch("is_schedule_later");
   const is_any_time = watch("is_any_time");
@@ -237,6 +245,16 @@ export function VisitModal({
   const instructionsTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   /** Last value from the textarea onChange; survives if the field unmounts before submit. */
   const instructionsDraftRef = useRef<string>("");
+  const readInstructionsFromDom = useCallback((): string | undefined => {
+    const n = instructionsTextareaRef.current;
+    if (n && n.isConnected) return n.value;
+    if (typeof document === "undefined") return undefined;
+    const byId = document.getElementById(
+      "visit-instructions-field",
+    ) as HTMLTextAreaElement | null;
+    if (byId?.isConnected) return byId.value;
+    return undefined;
+  }, []);
 
   const watchedAssignTo = watch("user_ids");
 
@@ -586,19 +604,22 @@ export function VisitModal({
     if (!isOpen) {
       lastVisitFormSyncKeyRef.current = null;
       lastServerVisitHydratedIdRef.current = null;
+      setAssignSearchText("");
+      setTeamDropdownOpen(false);
       instructionsDraftRef.current = "";
+      resetRef.current(createEmptyVisit());
       return;
     }
     if (lastVisitFormSyncKeyRef.current === visitFormSyncKey) {
       return;
     }
-    lastVisitFormSyncKeyRef.current = visitFormSyncKey;
 
     setAssignSearchText("");
     setTeamDropdownOpen(false);
     if (visitFormSyncKey === "") {
-      reset(createEmptyVisit());
-      instructionsDraftRef.current = "";
+      /* Parent `key` remounts this screen with fresh RHF; only align ref — do not `reset` here. */
+      lastVisitFormSyncKeyRef.current = visitFormSyncKey;
+      return;
     } else if (isEditingVisit) {
       const v = visitRef.current;
       const needClear =
@@ -606,17 +627,21 @@ export function VisitModal({
         String(v.id).trim() === "" ||
         String(v.id) !== String(visitFormSyncKey);
       if (needClear) {
-        reset(createEmptyVisit());
+        resetRef.current(createEmptyVisit());
         lastServerVisitHydratedIdRef.current = null;
         instructionsDraftRef.current = "";
       }
     }
-  }, [isOpen, visitFormSyncKey, isEditingVisit, reset]);
+    lastVisitFormSyncKeyRef.current = visitFormSyncKey;
+  }, [isOpen, visitFormSyncKey, isEditingVisit]);
 
   /** One-time `reset(visit)` when a server visit row arrives; ignore later parent ref churn (same `id`) so user edits are not cleared. */
   useEffect(() => {
     if (!isOpen) {
       lastServerVisitHydratedIdRef.current = null;
+      return;
+    }
+    if (!isEditingVisit) {
       return;
     }
     const v = visitRef.current;
@@ -635,24 +660,16 @@ export function VisitModal({
     setAssignSearchText("");
     setTeamDropdownOpen(false);
     const instr = String(v.instructions ?? "").trim();
-    reset({
-      ...createEmptyVisit(),
-      ...v,
-      instructions: instr,
-    });
+    resetRef.current(
+      {
+        ...createEmptyVisit(),
+        ...v,
+        instructions: instr,
+      },
+      { keepDirtyValues: true },
+    );
     instructionsDraftRef.current = instr;
-  }, [isOpen, visit, reset, isEditingVisit, editingVisitId]);
-
-  const readInstructionsFromDom = (): string | undefined => {
-    const n = instructionsTextareaRef.current;
-    if (n && n.isConnected) return n.value;
-    if (typeof document === "undefined") return undefined;
-    const byId = document.getElementById(
-      "visit-instructions-field",
-    ) as HTMLTextAreaElement | null;
-    if (byId?.isConnected) return byId.value;
-    return undefined;
-  };
+  }, [isOpen, visit, isEditingVisit, editingVisitId]);
 
   const onInvalid: SubmitErrorHandler<VisitRecord> = useCallback(
     (formErrors) => {
@@ -672,19 +689,15 @@ export function VisitModal({
   );
 
   const submitVisit: SubmitHandler<VisitRecord> = () => {
-    const live = readInstructionsFromDom();
-    if (live !== undefined) {
-      setValue("instructions", live, {
-        shouldValidate: true,
-        shouldDirty: true,
-      });
-    }
-    const data = getValues();
+    const fromDom = readInstructionsFromDom();
     const instructionsText = String(
-      live !== undefined
-        ? live
-        : (instructionsDraftRef.current ?? data.instructions ?? ""),
+      fromDom ?? getValues("instructions") ?? instructionsDraftRef.current ?? "",
     ).trim();
+    setValue("instructions", instructionsText, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+    const data = getValues();
     onSubmit({
       ...data,
       title: String(data.title ?? "").trim(),
@@ -694,6 +707,13 @@ export function VisitModal({
       ),
     } as VisitRecord);
   };
+
+  const {
+    onChange: registerInstructionsOnChange,
+    onBlur: registerInstructionsOnBlur,
+    name: registerInstructionsName,
+    ref: registerInstructionsRef,
+  } = register("instructions", { maxLength: 500 });
 
   if (!isOpen) return null;
 
@@ -776,35 +796,36 @@ export function VisitModal({
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <Controller
-                  name="instructions"
-                  control={control}
-                  render={({ field }) => (
-                    <div className="flex flex-col gap-1">
-                      <label className="text-sm font-medium text-[#374151]">
-                        {formatMessage({ id: "jobs.visits.instructions" })}
-                      </label>
-                      <textarea
-                        id="visit-instructions-field"
-                        name={field.name}
-                        ref={(node) => {
-                          field.ref(node);
-                          instructionsTextareaRef.current = node;
-                        }}
-                        value={String(field.value ?? "")}
-                        onBlur={field.onBlur}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          instructionsDraftRef.current = v;
-                          field.onChange(v);
-                        }}
-                        maxLength={500}
-                        rows={4}
-                        className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.instructions ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
-                      />
-                    </div>
-                  )}
-                />
+                <div className="flex flex-col gap-1">
+                  <label
+                    className="text-sm font-medium text-[#374151]"
+                    htmlFor="visit-instructions-field"
+                  >
+                    {formatMessage({ id: "jobs.visits.instructions" })}
+                  </label>
+                  {/*
+                    Controlled Controller + RHF re-sync was clearing the textarea when other
+                    fields changed. Uncontrolled register + per-open key keeps the DOM as source of
+                    display until submit reads getValues.
+                  */}
+                  <textarea
+                    key={`visit-instructions-${formInstanceKey}`}
+                    id="visit-instructions-field"
+                    name={registerInstructionsName}
+                    onBlur={registerInstructionsOnBlur}
+                    onChange={(e) => {
+                      instructionsDraftRef.current = e.target.value;
+                      registerInstructionsOnChange(e);
+                    }}
+                    ref={(el) => {
+                      registerInstructionsRef(el);
+                      instructionsTextareaRef.current = el;
+                    }}
+                    maxLength={500}
+                    rows={4}
+                    className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.instructions ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
+                  />
+                </div>
                 <ErrorMessage
                   errors={errors}
                   name="instructions"
@@ -1193,6 +1214,7 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
+                              clearErrors(["start_time"]);
                               void trigger("end_time");
                             }}
                           />

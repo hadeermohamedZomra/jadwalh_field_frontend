@@ -93,6 +93,8 @@ export function ViewVisitsList({
   const [activeVisit, setActiveVisit] = useState<VisitRecord | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
+  /** Bumped on every add/edit open so VisitModal remounts with a fresh react-hook-form instance. */
+  const [visitFormSession, setVisitFormSession] = useState(0);
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const createVisit = useCreateVisit(jobId);
@@ -188,11 +190,14 @@ export function ViewVisitsList({
   const openEditModal = useCallback((visit: VisitRow) => {
     const idStr = visit.id?.toString() || "";
     if (!idStr) return;
+    setVisitFormSession((n) => n + 1);
     setActiveVisit(null);
     setEditingVisitId(idStr);
   }, []);
 
   const openAddModal = useCallback(() => {
+    setVisitFormSession((n) => n + 1);
+    setEditingVisitId(null);
     setActiveVisit(createEmptyVisit());
   }, []);
 
@@ -411,6 +416,8 @@ export function ViewVisitsList({
       {content}
 
       <VisitModal
+        key={visitFormSession}
+        formInstanceKey={visitFormSession}
         isOpen={activeVisit != null || editingVisitId != null}
         visit={activeVisit}
         isEditingVisit={editingVisitId != null}

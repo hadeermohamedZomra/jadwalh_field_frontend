@@ -1,5 +1,6 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { Note } from "./components/note/types";
+import type { ClientStatus } from "../clients/types";
 
 export interface Request {
   id: string;
@@ -12,6 +13,9 @@ export interface Request {
   clientImageUrl?: string;
   /** Client ID for navigation to client profile */
   clientId?: string;
+  clientStatusKey: number;
+  clientStatusLabel: string;
+  clientStatus: ClientStatus;
   /** Company name if it exists */
   companyName?: string;
   /** Location of the request (e.g. address or area). Used when street/city/province not provided. */

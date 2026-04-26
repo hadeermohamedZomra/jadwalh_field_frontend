@@ -1,6 +1,7 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { Note } from "../requests/components/note/types";
 import type { RequestsFilters, ScheduleAssessment } from "../requests/types";
+import type { ClientStatus } from "../clients/types";
 
 /** Service request row as shown on the Jobs list (same API as requests, plus job-specific fields). */
 export interface Job {
@@ -22,6 +23,7 @@ export interface Job {
   statusLabel: string;
   clientName: string;
   clientTitle: string;
+  clientStatus: ClientStatus;
   companyName?: string;
   street: string;
   city: string;

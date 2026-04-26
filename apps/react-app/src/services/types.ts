@@ -37,6 +37,8 @@ export interface ServiceRequestClientApi {
   first_name?: string | null;
   last_name?: string | null;
   company_name?: string | null;
+  status_key?: number;
+  status_value?: string;
 }
 
 /** API item for GET {{url}}/:tenant/client/service-requests */
@@ -87,6 +89,8 @@ export interface ServiceRequestViewApi {
     first_name?: string | null;
     last_name?: string | null;
     image_url?: string | null;
+    status_key?: number;
+    status_value?: string;
   };
   address?: {
     id: number;
@@ -673,6 +677,7 @@ export interface ClientDetailApi {
   tags?: TagApi[];
   notes?: NoteApi[];
   status_key?: number;
+  status_value?: string;
   created_at?: string;
   updated_at?: string;
   title_value?: string;

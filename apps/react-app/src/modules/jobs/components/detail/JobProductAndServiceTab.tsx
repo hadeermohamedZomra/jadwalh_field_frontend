@@ -5,11 +5,11 @@ import { toast } from "react-toastify";
 import type { IntlShape } from "react-intl";
 import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
 import {
-  AddActionPlusIcon,
   DeleteConfirmationModal,
   DropdownMenu,
   SyncfusionButton,
 } from "@jadwalh-field/ui";
+import { FiPlus } from "react-icons/fi";
 import type { JobProductLineItem } from "@/modules/jobs/types";
 import {
   useCreateProductService,
@@ -632,8 +632,7 @@ export function JobProductAndServiceTab({
           }}
         >
           <span className="flex items-center gap-[8px]">
-            <AddActionPlusIcon className="text-white" />
-            <span className="whitespace-nowrap">
+          <FiPlus className="h-[18px] w-[18px] shrink-0 text-current" />            <span className="whitespace-nowrap">
               {intl.formatMessage({ id: "jobs.detail.addNew" })}
             </span>
           </span>

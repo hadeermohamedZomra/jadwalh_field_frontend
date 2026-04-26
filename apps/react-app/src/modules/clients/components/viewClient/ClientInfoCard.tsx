@@ -6,6 +6,7 @@ import { AddTagModal } from "./addTag/AddTag";
 import { useAttachClientTag, useRemoveClientTag } from "@/services/tag-service";
 import type { ClientDetail } from "../../types";
 import { useHasPermission } from "@/hooks/usePermission";
+import { StatusBadge } from "@jadwalh-field/ui";
 
 interface ClientInfoCardProps {
   client: ClientDetail;
@@ -96,10 +97,16 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
         </div>
 
         <div className="flex flex-col">
-          <h2 className="text-lg text-(--color-text-primary) font-semibold">
-            {client.title_key !== 0 ? `${client.title_value}` : ""}{" "}
-            {client.name}
-          </h2>
+          <div className="flex items-center gap-1">
+            <h2 className="text-lg text-(--color-text-primary) font-semibold">
+              {client.title_key !== 0 ? `${client.title_value}` : ""}{" "}
+              {client.name}
+            </h2>
+            <StatusBadge
+              status={client.status}
+              showCircleOnly={true}
+            />
+          </div>
           <p className="text-sm text-(--color-text-secondary)">
             {client.company}
           </p>

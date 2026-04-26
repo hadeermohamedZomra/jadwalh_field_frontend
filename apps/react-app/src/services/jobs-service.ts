@@ -47,6 +47,7 @@ import type {
 } from "@/modules/requests/components/types";
 import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
+import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
 
 /** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
 const USE_DUMMY_JOB_PRODUCTS = true;
@@ -591,6 +592,7 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     statusLabel: r.statusLabel,
     clientName: r.clientName,
     clientTitle: r.clientTitle,
+    clientStatus: clientBadgeStatus(r.clientStatusKey, r.clientStatusLabel),
     companyName: r.companyName,
     street: r.street ?? "",
     city: r.city ?? "",
@@ -679,6 +681,8 @@ export interface JobDetailApiResponse {
     first_name?: string | null;
     last_name?: string | null;
     company_name?: string | null;
+    status_key?: number | null;
+    status_value?: string | null;
   } | null;
   address?: {
     id?: number | null;
@@ -1213,6 +1217,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     clientName: buildJobDetailClientName(client),
     clientTitle:
       Number(client?.title_key) !== 0 ? (client?.title_value ?? "") : "",
+    clientStatus: clientBadgeStatus(client?.status_key, client?.status_value),
     companyName: client?.company_name?.trim() || undefined,
     street: address?.street?.trim() ?? "",
     city: address?.city?.trim() ?? "",

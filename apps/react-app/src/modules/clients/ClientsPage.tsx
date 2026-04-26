@@ -254,6 +254,7 @@ export function ClientsPage() {
     );
   }, [data?.pages]);
 
+
   const stats = data?.pages?.[0]?.stats;
   const totalCount = data?.pages?.[0]?.meta?.total ?? clients.length;
 

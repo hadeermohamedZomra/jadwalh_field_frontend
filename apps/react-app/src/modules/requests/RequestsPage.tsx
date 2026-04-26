@@ -312,6 +312,7 @@ export function RequestsPage() {
                           ? request.clientTitle + " " + request.clientName
                           : request.clientName
                       }
+                      clientStatus={request.clientStatus}
                       clientId={Number(request.clientId)}
                       companyName={request.companyName}
                       requestTitle={request.title}

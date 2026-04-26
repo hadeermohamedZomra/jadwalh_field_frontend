@@ -16,7 +16,10 @@ export type StatusBadgeStatus =
   | "upcoming";
 
 export interface StatusBadgeProps {
+  /** The status of the badge. */
   status: StatusBadgeStatus;
+  /** Whether to show only the circle without the label. */
+  showCircleOnly?: boolean;
   /** Optional override for displayed label */
   label?: string;
   className?: string;
@@ -131,10 +134,25 @@ export function StatusBadge({
   className = "",
   fontSize,
   lineHeight,
+  showCircleOnly = false,
 }: StatusBadgeProps) {
   const safeStatus = resolveBadgeStatus(status);
   const config = statusConfig[safeStatus];
   const text = label ?? defaultLabels[safeStatus];
+
+  if (showCircleOnly) {
+    return (
+      <span
+        className="rounded-full shrink-0"
+        style={{
+          width: 8,
+          height: 8,
+          backgroundColor: config.color,
+        }}
+        aria-label={text}
+      />
+    );
+  }
 
   return (
     <span

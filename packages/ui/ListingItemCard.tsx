@@ -3,6 +3,7 @@ import { FiCalendar, FiMapPin, FiMail } from "react-icons/fi";
 import { MdOutlineNumbers } from "react-icons/md";
 import { StatusBadge } from "./StatusBadge";
 import type { StatusBadgeStatus } from "./StatusBadge";
+import type { ClientStatus } from "@/modules/clients/types";
 
 /** Show API date/time strings as returned (no locale formatting). */
 function rawLastActiveOrDash(dateStr: string): string {
@@ -39,7 +40,12 @@ function RequestOrJobFooter({
       {codeStr ? (
         <span
           className="flex min-w-0 items-start gap-2 [direction: ltr]!"
-          style={{ color: "#6B7280", fontSize: 12, lineHeight: "18px", direction: "ltr" }}
+          style={{
+            color: "#6B7280",
+            fontSize: 12,
+            lineHeight: "18px",
+            direction: "ltr",
+          }}
         >
           <MdOutlineNumbers
             className="mb-[2px] shrink-0 text-gray-400"
@@ -64,6 +70,9 @@ interface ListingItemCardBase {
   className?: string;
   /** Request variant: client id for profile link. Omitted on client variant. */
   clientId?: number;
+  clientStatusKey?: number;
+  clientStatusLabel?: string;
+  clientStatus?: ClientStatus;
 }
 
 /** Client list item: name, optional subtitle, address label, optional actions menu */
@@ -82,6 +91,9 @@ export interface ListingItemCardRequestProps extends ListingItemCardBase {
   clientName: string;
   companyName?: string;
   requestTitle: string;
+  clientStatusKey?: number;
+  clientStatusLabel?: string;
+  clientStatus?: ClientStatus;
   /** Property address: street + city + Province */
   location?: string;
   /** Request code (e.g. #J53534) — shown in card footer with icon when set */
@@ -104,6 +116,9 @@ export interface ListingItemCardJobProps extends ListingItemCardBase {
   companyName?: string;
   /** Optional second line under client name (job type label, etc.) */
   title?: string;
+  clientStatusKey?: number;
+  clientStatusLabel?: string;
+  clientStatus?: ClientStatus;
   addressFooterLabel?: string;
   code?: string;
   relativeTime?: string;
@@ -128,6 +143,8 @@ export function ListingItemCard(props: ListingItemCardProps) {
     onClick,
     className = "",
     clientId,
+    clientStatus,
+    clientStatusLabel,
   } = props;
 
   const lastActiveDisplay = rawLastActiveOrDash(lastActiveAt);
@@ -239,22 +256,29 @@ export function ListingItemCard(props: ListingItemCardProps) {
       ) : variant === "job" ? (
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-            <h3
-              className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (clientId != null) {
-                  window.open(`/clients/${clientId}`, "_self");
-                }
-              }}
-              style={{
-                fontSize: 14,
-                lineHeight: "20px",
-                letterSpacing: 0,
-              }}
-            >
-              {(props as ListingItemCardJobProps).clientName}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3
+                className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clientId != null) {
+                    window.open(`/clients/${clientId}`, "_self");
+                  }
+                }}
+                style={{
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  letterSpacing: 0,
+                }}
+              >
+                {(props as ListingItemCardJobProps).clientName}
+              </h3>
+              <StatusBadge
+                status={clientStatus as StatusBadgeStatus}
+                label={clientStatusLabel}
+                showCircleOnly={true}
+              />
+            </div>
             {(props as ListingItemCardJobProps).title != null &&
               String((props as ListingItemCardJobProps).title).trim() !==
                 "" && (
@@ -278,23 +302,29 @@ export function ListingItemCard(props: ListingItemCardProps) {
       ) : (
         <>
           <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-            <h3
-              className="w-fit truncate cursor-pointer font-semibold text-[#111827] hover:underline"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (clientId != null) {
-                  window.open(`/clients/${clientId}`, "_self");
-                }
-              }}
-              style={{
-                fontSize: 14,
-                lineHeight: "20px",
-                letterSpacing: 0,
-                cursor: clientId != null ? "pointer" : "default",
-              }}
-            >
-              {(props as ListingItemCardRequestProps).clientName}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3
+                className="w-fit truncate cursor-pointer font-semibold text-[#111827] hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clientId != null) {
+                    window.open(`/clients/${clientId}`, "_self");
+                  }
+                }}
+                style={{
+                  fontSize: 14,
+                  lineHeight: "20px",
+                  letterSpacing: 0,
+                  cursor: clientId != null ? "pointer" : "default",
+                }}
+              >
+                {(props as ListingItemCardRequestProps).clientName}
+              </h3>
+              <StatusBadge
+                status={clientStatus as StatusBadgeStatus}
+                showCircleOnly={true}
+              />
+            </div>
             {(props as ListingItemCardRequestProps).requestTitle.trim() !==
               "" && (
               <p className="truncate text-[12px] leading-[18px] text-[#374151]">

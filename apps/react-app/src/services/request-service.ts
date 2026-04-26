@@ -30,6 +30,7 @@ import { resolveServiceRequestStatus } from "@/modules/requests/service-request-
 import type { Note } from "@/modules/requests/components/note/types";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import { useIntl } from "react-intl";
+import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
 
 const serviceRequestsUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/service-requests`;
@@ -227,6 +228,9 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
         : item.client?.first_name || item.client?.last_name || "",
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
+    clientStatusKey: item.client?.status_key ?? 0,
+    clientStatusLabel: item.client?.status_value ?? '',
+    clientStatus: clientBadgeStatus(item.client?.status_key, item.client?.status_value),
     companyName: item.client?.company_name ?? undefined,
     location: buildLocation(addr),
     street: addr?.street,
@@ -464,6 +468,9 @@ function mapApiToRequestDetail(
     clientImageUrl: item.client?.image_url ?? undefined,
     clientId: item.client?.id != null ? String(item.client.id) : undefined,
     clientEmail: item.client?.email,
+    clientStatusKey: item.client?.status_key ?? 0,
+    clientStatusLabel: item.client?.status_value ?? '',
+    clientStatus: clientBadgeStatus(item.client?.status_key, item.client?.status_value),
     companyName: item.client?.company_name ?? undefined,
     location,
     street: addr?.street,

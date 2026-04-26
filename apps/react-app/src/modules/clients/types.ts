@@ -125,6 +125,8 @@ export interface ClientDetail {
   tags: ClientTag[];
   created_at: string;
   statusKey: number;
+  statusLabel: string;
+  status: ClientStatus;
   phone_country_code: string;
   phone_national_number: string;
   email: string;

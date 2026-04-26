@@ -1,6 +1,8 @@
 import { useIntl } from "react-intl";
 import { HiOutlineEllipsisHorizontal } from "react-icons/hi2";
-import { DropdownMenu } from "@jadwalh-field/ui";
+import { DropdownMenu, type StatusBadgeStatus } from "@jadwalh-field/ui";
+import { StatusBadge } from "@jadwalh-field/ui";
+import type { ClientStatus } from "@/modules/clients/types";
 
 // Deterministic color from a string
 const AVATAR_COLORS = [
@@ -33,6 +35,7 @@ function initials(name: string | undefined): string {
 }
 
 type RequestClientCardModel = {
+  clientStatus?: ClientStatus;
   clientName?: string;
   clientTitle?: string;
   clientImageUrl?: string;
@@ -52,8 +55,7 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
   const bg = avatarColor(object.clientName);
   const abbr = initials(object.clientName);
   const clientImageUrl = object.clientImageUrl;
-  
-  
+
   return (
     <div className="w-full bg-white rounded-xl border border-[#3C3C434A] shadow-sm px-4 min-h-[80px] py-3 flex items-center gap-3">
       {/* Avatar */}
@@ -84,16 +86,24 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
 
       {/* Info */}
       <div className="flex-1 min-w-0">
-        <p
-          className=" font-semibold text-foreground truncate h-6 cursor-pointer hover:underline"
-          onClick={() => {
-            if (object.clientId) {
-              window.open(`/clients/${object.clientId}`, "_self");
-            }
-          }}
-        >
-          {object.clientTitle ? `${object.clientTitle} ${object.clientName?.trim()}` : object.clientName?.trim() || "—"}
-        </p>
+        <div className="flex items-center gap-2">
+          <p
+            className=" font-semibold text-foreground truncate h-6 cursor-pointer hover:underline"
+            onClick={() => {
+              if (object.clientId) {
+                window.open(`/clients/${object.clientId}`, "_self");
+              }
+            }}
+          >
+            {object.clientTitle
+              ? `${object.clientTitle} ${object.clientName?.trim()}`
+              : object.clientName?.trim() || "—"}
+          </p>
+          <StatusBadge
+            status={object.clientStatus as StatusBadgeStatus}
+            showCircleOnly
+          />
+        </div>
         {object.location && (
           <p className="text-sm font-medium text-[#111827] truncate mt-0.5">
             {object.location}
