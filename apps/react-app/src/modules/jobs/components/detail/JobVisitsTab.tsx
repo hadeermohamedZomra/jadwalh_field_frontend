@@ -10,7 +10,9 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
   // const hasIndex = useHasPermission("clients.jobs.visits.index");
 
-  const visitsParams = useMemo(() => ({}), []);
+  const visitsParams = useMemo(() => ({
+    limit: 10,
+  }), []);
 
   const {
     data,

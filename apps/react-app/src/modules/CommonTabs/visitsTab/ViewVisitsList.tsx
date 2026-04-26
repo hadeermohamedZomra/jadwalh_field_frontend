@@ -168,7 +168,8 @@ export function ViewVisitsList({
         { visitId, status: status },
         {
           onSuccess: () => {
-            if (status === 1) {
+            if (status === 5) {
+
               toast.success(
                 intl.formatMessage({ id: "jobs.visits.toastCompleted" }),
               );

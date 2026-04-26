@@ -236,6 +236,7 @@ export interface GetVisitsParams {
   search?: string;
   date?: string;
   status?: number[];
+  limit?: number;
 }
 /**
  * Multipart body for POST `.../member/jobs` or PUT `.../member/jobs/:id`.
