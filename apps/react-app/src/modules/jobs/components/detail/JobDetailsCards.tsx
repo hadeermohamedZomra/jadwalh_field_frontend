@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -12,10 +12,6 @@ import type { RequestDetail } from "@/modules/requests/types";
 import type { Job } from "@/modules/jobs/types";
 import type { JobDetailApiResponse } from "@/services/jobs-service";
 import { JobProductAndServiceTab } from "./JobProductAndServiceTab";
-import {
-  computeJobScheduleHeaderSummary,
-  formatYmdForScheduleSummary,
-} from "./jobScheduleSummaryFromApi";
 import { JobVisitsTab } from "./JobVisitsTab";
 
 const ACCENT_TAB = "#5B4CF5";
@@ -169,32 +165,15 @@ const JOB_TABS = [
 
 type JobTabId = (typeof JOB_TABS)[number];
 
-function ScheduleSummaryItem({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <span className="inline-flex items-baseline gap-1">
-      <span className="font-normal text-[var(--color-text-secondary)]">{label}</span>
-      <span className="font-normal text-[var(--color-text-primary)]">{value}</span>
-    </span>
-  );
-}
 
-const SCHEDULE_SUMMARY_SEP = "|";
 
 export function JobScheduleTabsCard({
   jobId,
-  jobDetailRaw,
 }: {
   jobId: string;
   jobDetailRaw: JobDetailApiResponse | undefined;
 }) {
   const intl = useIntl();
-  const locale = intl.locale;
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get("tab");
   const active: JobTabId =
@@ -212,65 +191,6 @@ export function JobScheduleTabsCard({
       { replace: true },
     );
   };
-
-  const scheduleSummaryContent = useMemo(() => {
-    if (!jobDetailRaw) return null;
-    const rec = jobDetailRaw as unknown as Record<string, unknown>;
-    const summary = computeJobScheduleHeaderSummary(rec);
-    if (!summary) return null;
-    if (summary.kind === "single") {
-      const d = formatYmdForScheduleSummary(summary.dateYmd, locale);
-      return (
-        <ScheduleSummaryItem
-          label={intl.formatMessage({ id: "jobs.detail.scheduleSummaryOnLabel" })}
-          value={d}
-        />
-      );
-    }
-    const start = formatYmdForScheduleSummary(summary.startYmd, locale);
-    const end = formatYmdForScheduleSummary(summary.endYmd, locale);
-    if (summary.totalVisits === 1) {
-      return (
-        <>
-          <ScheduleSummaryItem
-            label={intl.formatMessage({
-              id: "jobs.detail.scheduleSummaryVisitCountLabel",
-            })}
-            value={String(summary.totalVisits)}
-          />
-          <span className="font-normal text-[var(--color-text-secondary)]">{SCHEDULE_SUMMARY_SEP}</span>
-          <ScheduleSummaryItem
-            label={intl.formatMessage({ id: "jobs.detail.scheduleSummaryOnLabel" })}
-            value={start}
-          />
-        </>
-      );
-    }
-    return (
-      <>
-        <ScheduleSummaryItem
-          label={intl.formatMessage({
-            id: "jobs.detail.scheduleSummaryVisitCountLabel",
-          })}
-          value={String(summary.totalVisits)}
-        />
-        <span className="font-normal text-[var(--color-text-secondary)]">{SCHEDULE_SUMMARY_SEP}</span>
-        <ScheduleSummaryItem
-          label={intl.formatMessage({
-            id: "jobs.detail.scheduleSummaryStartsLabel",
-          })}
-          value={start}
-        />
-        <span className="font-normal text-[var(--color-text-secondary)]">{SCHEDULE_SUMMARY_SEP}</span>
-        <ScheduleSummaryItem
-          label={intl.formatMessage({
-            id: "jobs.detail.scheduleSummaryEndsLabel",
-          })}
-          value={end}
-        />
-      </>
-    );
-  }, [jobDetailRaw, intl, locale]);
 
   return (
     <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
@@ -294,14 +214,6 @@ export function JobScheduleTabsCard({
             </button>
           ))}
         </div>
-        {scheduleSummaryContent != null ? (
-          <div
-            className="flex shrink-0 max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 ps-1 pe-2.5 pt-0.5 pb-2.5 text-end text-[13px] leading-snug sm:pe-3 sm:pt-1 sm:text-sm"
-            id={`job-${jobId}-schedule-summary`}
-          >
-            {scheduleSummaryContent}
-          </div>
-        ) : null}
       </div>
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
