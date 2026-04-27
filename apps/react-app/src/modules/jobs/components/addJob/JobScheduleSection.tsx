@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -241,6 +241,33 @@ export function JobScheduleSection({
     });
   };
 
+  const setScheduleLaterChecked = useCallback(
+    (checked: boolean) => {
+      setValue("visit_is_schedule_later", checked, { shouldDirty: true });
+      clearErrors(["visit_start_date", "visit_end_date"]);
+
+      if (!checked) {
+        const today = new Date().toISOString().split("T")[0]!;
+        setValue("visit_start_date", today, { shouldDirty: true });
+      } else {
+        setValue("visit_is_any_time", true, { shouldDirty: true });
+        setValue("visit_start_date", "", { shouldDirty: true });
+        setValue("visit_end_date", "", { shouldDirty: true });
+        setValue("visit_start_time", "", { shouldDirty: true });
+        setValue("visit_end_time", "", { shouldDirty: true });
+        clearErrors([
+          "visit_start_date",
+          "visit_end_date",
+          "visit_start_time",
+          "visit_end_time",
+        ]);
+      }
+
+      revalidate("visit_start_date");
+    },
+    [clearErrors, revalidate, setValue],
+  );
+
   const repeatTypeDataSource = useMemo(() => {
     return JOB_REPEAT_TYPE_KEYS.filter(
       (key) => !(jobType === "2" && key === "does_not_repeat"),
@@ -363,6 +390,11 @@ export function JobScheduleSection({
     if (repeatType !== "does_not_repeat") return;
     setValue("visit_repeat_type", "daily", { shouldDirty: true });
   }, [jobType, repeatType, setValue]);
+
+  useEffect(() => {
+    if (jobType !== "2" || !scheduleLater) return;
+    setScheduleLaterChecked(false);
+  }, [jobType, scheduleLater, setScheduleLaterChecked]);
 
   const showEmailReminder =
     userIds.length > 0 ||
@@ -564,38 +596,20 @@ export function JobScheduleSection({
       <div className="flex flex-col gap-5 p-6">
         {/* Schedule later + dates */}
         <div className="flex w-full flex-col gap-4">
-          <Controller
-            name="visit_is_schedule_later"
-            control={control}
-            render={({ field }) => (
-              <SyncfusionCheckbox
-                id="job-visit-schedule-later"
-                checked={field.value}
-                change={(checked) => {
-                  field.onChange(checked);
-                  clearErrors(["visit_start_date", "visit_end_date"]);
-                  if (!checked) {
-                    const today = new Date().toISOString().split("T")[0]!;
-                    setValue("visit_start_date", today, { shouldDirty: true });
-                  } else {
-                    setValue("visit_is_any_time", true, { shouldDirty: true });
-                    setValue("visit_start_date", "", { shouldDirty: true });
-                    setValue("visit_end_date", "", { shouldDirty: true });
-                    setValue("visit_start_time", "", { shouldDirty: true });
-                    setValue("visit_end_time", "", { shouldDirty: true });
-                    clearErrors([
-                      "visit_start_date",
-                      "visit_end_date",
-                      "visit_start_time",
-                      "visit_end_time",
-                    ]);
-                  }
-                  revalidate("visit_start_date");
-                }}
-                label={formatMessage({ id: "addRequest.scheduleLater" })}
-              />
-            )}
-          />
+          {jobType !== "2" && (
+            <Controller
+              name="visit_is_schedule_later"
+              control={control}
+              render={({ field }) => (
+                <SyncfusionCheckbox
+                  id="job-visit-schedule-later"
+                  checked={field.value}
+                  change={setScheduleLaterChecked}
+                  label={formatMessage({ id: "addRequest.scheduleLater" })}
+                />
+              )}
+            />
+          )}
 
           <div className="flex w-full flex-col gap-4">
             <div className="flex min-w-0 w-full flex-col">

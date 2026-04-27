@@ -61,6 +61,8 @@ export function VisitDetailsNotesTab({
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const initialImageIdsRef = useRef<Set<string>>(new Set());
   const imagesRef = useRef<UploadedFile[]>([]);
+  const contentFieldRef = useRef<HTMLDivElement>(null);
+  const contentInputRef = useRef<HTMLTextAreaElement>(null);
 
   const noteQuery = useGetNoteData(editingNoteId ? Number(editingNoteId) : 0);
   const noteData = noteQuery.data;
@@ -189,11 +191,22 @@ export function VisitDetailsNotesTab({
     setImages(next);
   };
 
+  const scrollToContentError = () => {
+    contentFieldRef.current?.scrollIntoView({
+      block: "center",
+      behavior: "smooth",
+    });
+    contentInputRef.current?.focus();
+  };
+
   const handleSubmit = () => {
     setSubmitAttempted(true);
     setBackendError(null);
     const noteContent = content.trim();
-    if (!noteContent) return;
+    if (!noteContent) {
+      scrollToContentError();
+      return;
+    }
 
     const initialIds = initialImageIdsRef.current;
     const newImages = images
@@ -272,11 +285,12 @@ export function VisitDetailsNotesTab({
           ) : null}
         </div>
         <div className="flex flex-col gap-4 p-4">
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1" ref={contentFieldRef}>
             <label className="text-sm font-medium text-label">
               {intl.formatMessage({ id: "client.details.notes.leaveNote" })}
             </label>
             <textarea
+              ref={contentInputRef}
               value={content}
               maxLength={500}
               rows={3}

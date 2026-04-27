@@ -201,6 +201,99 @@ function VisitTeamAvatar({
   );
 }
 
+function SkeletonBlock({
+  className,
+  rounded = "rounded-md",
+}: {
+  className: string;
+  rounded?: string;
+}) {
+  return (
+    <div
+      aria-hidden
+      className={`animate-pulse bg-[#E8EBF0] ${rounded} ${className}`}
+    />
+  );
+}
+
+function VisitDetailsModalSkeleton() {
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4 pb-2">
+      <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-start md:justify-between">
+        <div className="min-w-0 flex-1 space-y-3">
+          <SkeletonBlock className="h-6 w-40 max-w-[70%]" />
+          <div className="space-y-2">
+            <SkeletonBlock className="h-3 w-20" rounded="rounded-full" />
+            <SkeletonBlock className="h-4 w-32 max-w-[75%]" />
+          </div>
+          <div className="space-y-2">
+            <SkeletonBlock className="h-3 w-16" rounded="rounded-full" />
+            <SkeletonBlock className="h-4 w-full max-w-[18rem]" />
+            <SkeletonBlock className="h-4 w-5/6 max-w-[22rem]" />
+          </div>
+        </div>
+        <div className="flex shrink-0 items-center gap-3 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-3">
+          <SkeletonBlock className="h-10 w-10 rounded-full" rounded="" />
+          <div className="space-y-2">
+            <SkeletonBlock className="h-3 w-24" rounded="rounded-full" />
+            <SkeletonBlock className="h-4 w-36" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-2 min-[361px]:flex-row">
+        <SkeletonBlock className="h-[38px] flex-1 rounded-lg" rounded="" />
+        <SkeletonBlock className="h-[38px] w-full rounded-lg min-[361px]:w-[150px] sm:w-[200px]" rounded="" />
+      </div>
+
+      <div className="shrink-0 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-1">
+        <div className="flex h-12 items-center gap-6 overflow-x-auto bg-[#F9FAFB]">
+          <SkeletonBlock className="h-4 w-16" rounded="rounded-full" />
+          <SkeletonBlock className="h-4 w-16" rounded="rounded-full" />
+          <SkeletonBlock className="h-4 w-20" rounded="rounded-full" />
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 space-y-4 overflow-hidden">
+        <section className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white overflow-hidden">
+          <div className="border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 py-3">
+            <SkeletonBlock className="h-4 w-28" />
+          </div>
+          <div className="space-y-2 px-4 py-3">
+            <SkeletonBlock className="h-4 w-full" />
+            <SkeletonBlock className="h-4 w-11/12" />
+            <SkeletonBlock className="h-4 w-3/4" />
+          </div>
+        </section>
+
+        <section className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white overflow-hidden">
+          <div className="grid gap-4 bg-[#F9FAFB] px-4 py-4 sm:grid-cols-2">
+            <div className="space-y-3">
+              <SkeletonBlock className="h-3 w-20" rounded="rounded-full" />
+              <SkeletonBlock className="h-4 w-32" />
+              <SkeletonBlock className="h-4 w-24" />
+            </div>
+            <div className="space-y-3">
+              <SkeletonBlock className="h-3 w-16" rounded="rounded-full" />
+              <div className="space-y-2">
+                {Array.from({ length: 2 }).map((_, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <SkeletonBlock
+                      className="h-7 w-7 rounded-full"
+                      rounded=""
+                    />
+                    <SkeletonBlock className="h-4 w-28" />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export interface VisitDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -384,14 +477,7 @@ export function VisitDetailsModal({
       contentClassName="flex h-[min(70vh,640px)] min-h-0 flex-col overflow-hidden px-1"
     >
       {visitQuery.isPending || visitQuery.isFetching ? (
-        <div className="flex flex-col gap-3 py-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-14 animate-pulse rounded-lg bg-[#F3F4F6]"
-            />
-          ))}
-        </div>
+        <VisitDetailsModalSkeleton />
       ) : visitQuery.isError ? (
         <p className="text-sm text-red-600 py-4">
           {intl.formatMessage({ id: "jobs.visits.loadVisitError" })}
