@@ -108,7 +108,7 @@ function extractJobsOverviewStats(
 /** Multipart field prefix for job lines: `products[0][product_id]`, etc. */
 export const JOB_PRODUCTS_FORM_KEY = "products";
 
-function mapJobTeamReminderToApi(value: string | number): number {
+export function mapJobTeamReminderToApi(value: string | number): number {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
   }
@@ -1439,6 +1439,15 @@ export function createVisit(jobId: string, data: unknown) {
   );
 }
 
+/** Bulk update schedule for all visits: `PUT .../member/jobs/:jobId/visits`. */
+export function updateJobVisits(jobId: string, data: unknown) {
+  return instance.put<unknown>(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits`,
+    data,
+    { headers: { Accept: "application/json" } },
+  );
+}
+
 export function getVisit(jobId: string, visitId: string) {
   return instance.get(
     `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/view/${encodeURIComponent(visitId)}`,
@@ -1580,6 +1589,25 @@ export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", jobId, variables.visitId],
       });
+      onSuccess?.();
+    },
+  });
+}
+
+export function useUpdateJobVisits(
+  jobId: string,
+  onSuccess?: () => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: unknown) => updateJobVisits(jobId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
+      queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
+      queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+      queryClient.invalidateQueries({ queryKey: ["jobs", "show", jobId] });
       onSuccess?.();
     },
   });

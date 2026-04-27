@@ -169,6 +169,7 @@ type JobTabId = (typeof JOB_TABS)[number];
 
 export function JobScheduleTabsCard({
   jobId,
+  jobDetailRaw,
 }: {
   jobId: string;
   jobDetailRaw: JobDetailApiResponse | undefined;
@@ -217,7 +218,9 @@ export function JobScheduleTabsCard({
       </div>
 
       <div className="min-h-0 flex-1 p-3 sm:p-4">
-        {active === "schedule" && <JobVisitsTab jobId={jobId} />}
+        {active === "schedule" && (
+          <JobVisitsTab jobId={jobId} jobDetailRaw={jobDetailRaw} />
+        )}
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />
         )}
