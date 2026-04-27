@@ -2,9 +2,10 @@ import { useEffect, useRef, useMemo } from "react";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
 import { useGetVisitsProperty } from "@/services/client-service";
-// import { useHasPermission } from "@/hooks/usePermission";
+import { useHasPermission } from "@/hooks/usePermission";
 import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
 import { ViewJobsListSkeleton } from "@/modules/CommonTabs/jobsTab/jobCardSkeleton";
+import { useIntl } from "react-intl";
 
 export function PropertyVisitsTab({
   id,
@@ -14,9 +15,10 @@ export function PropertyVisitsTab({
   addressId: string;
 }) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
-  // const hasIndex = useHasPermission("clients.jobs.visits.index");
+  const hasIndex = useHasPermission("clients.addresses.visits.list");
 
   const visitsParams = useMemo(() => ({}), []);
+  const { formatMessage } = useIntl();
 
   const {
     data,
@@ -27,7 +29,7 @@ export function PropertyVisitsTab({
     hasNextPage,
     isFetchingNextPage,
   } = useGetVisitsProperty(id, addressId, visitsParams, {
-    enabled: Boolean(id),
+    enabled: Boolean(id && hasIndex),
   });
 
   const rows = useMemo(
@@ -68,6 +70,14 @@ export function PropertyVisitsTab({
           {error instanceof Error ? error.message : "Something went wrong"}
         </p>
       </div>
+    );
+  }
+
+  if (!hasIndex) {
+    return (
+      <p className="text-sm text-[#6B7280] text-center py-4">
+        {formatMessage({ id: "client.details.addresses.noPermission" })}
+      </p>
     );
   }
 

@@ -1,6 +1,7 @@
 import { useIntl } from "react-intl";
 import { SettingsSidebar } from "./components/SettingsSidebar";
 import CompanyProfile from "./components/companyProfile";
+import BusinessProfile from "./components/businessProfile";
 import { CompanyDetailsSkeleton } from "./components/companyProfile/CompanyDetailsSkeleton";
 import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { TeamManagementListSkeleton } from "./components/manageTeam/TeamManagementListSkeleton";
@@ -20,6 +21,7 @@ import { getPermissions } from "@/store/profile.slice";
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
 };
+
 
 function SettingsShellSkeleton({
   activeTab,
@@ -133,7 +135,7 @@ export default function SettingsPage() {
         return <CompanyProfile />;
       case "business-profile":
         return isFeatureEnabled("business-profile") ? (
-          <div>business profile</div>
+          <BusinessProfile />
         ) : null;
       case "products-services":
         return hasProductsServicesIndex ? <ProductsServicesTab /> : null;

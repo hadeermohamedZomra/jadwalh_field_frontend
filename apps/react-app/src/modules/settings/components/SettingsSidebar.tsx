@@ -35,6 +35,9 @@ export function SettingsSidebar() {
     Array.isArray(profileData?.permissions) &&
     profileData.permissions.includes("products-and-services.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
+  const hasBusinessProfileIndex =
+    Array.isArray(profileData?.permissions) &&
+    profileData.permissions.includes("settings.business-profile.show");
   const getNavigationCategories = (): NavCategory[] => [
     {
       titleKey: "settings.sidebar.businessManagement",
@@ -49,7 +52,7 @@ export function SettingsSidebar() {
           id: "business-profile",
           labelKey: "settings.sidebar.businessProfile",
           icon: <HiOutlineDesktopComputer size={16} />,
-          visible: isFeatureEnabled("business-profile"),
+          visible: hasBusinessProfileIndex,
         },
         {
           id: "products-services",

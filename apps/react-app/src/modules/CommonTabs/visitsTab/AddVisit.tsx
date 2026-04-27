@@ -735,7 +735,6 @@ export function VisitModal({
         onClose={onClose}
         title={title}
         maxWidth="564px"
-        className="add-visit-modal"
         closeOnBackdropClick={false}
         buttons={[
           {

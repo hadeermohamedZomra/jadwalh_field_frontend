@@ -2,13 +2,15 @@ import { useEffect, useRef, useMemo } from "react";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
 import { useGetVisitsJob } from "@/services/jobs-service";
-// import { useHasPermission } from "@/hooks/usePermission";
+import { useHasPermission } from "@/hooks/usePermission";
 import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
 import { ViewJobsListSkeleton } from "@/modules/CommonTabs/jobsTab/jobCardSkeleton";
+import { useIntl } from "react-intl";
 
 export function JobVisitsTab({ jobId }: { jobId: string }) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
-  // const hasIndex = useHasPermission("clients.jobs.visits.index");
+  const hasIndex = useHasPermission("jobs.visits.index");
+  const { formatMessage } = useIntl();
 
   const visitsParams = useMemo(() => ({
     limit: 10,
@@ -23,7 +25,7 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     hasNextPage,
     isFetchingNextPage,
   } = useGetVisitsJob(jobId, visitsParams, {
-    enabled: Boolean(jobId),
+    enabled: Boolean(jobId && hasIndex),
   });
 
   const rows = useMemo(
@@ -71,6 +73,15 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
     return <ViewJobsListSkeleton />;
   }
 
+  
+  if (!hasIndex) {
+    return (
+      <p className="text-sm text-[#6B7280] text-center py-4">
+        {formatMessage({ id: "client.details.jobs.noPermission" })}
+      </p>
+    );
+  }
+  
   return (
     !isPending && (
       <>

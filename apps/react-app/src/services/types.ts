@@ -336,6 +336,54 @@ export interface CompanyFormData {
   };
 }
 
+/** PUT .../member/settings/business-profile/essential */
+export interface BusinessProfileEssentialPayload {
+  about: string;
+  policies: string;
+  services: string;
+}
+
+/** PUT .../member/settings/business-profile/brand (JSON or multipart when `logo` is set) */
+export interface BusinessProfileBrandPayload {
+  primary_color: string;
+  accent_color: string;
+  /** When set, the request is sent as multipart with field name `logo` */
+  logo?: File;
+  /** 1 when the user removed an existing server logo; 0 otherwise */
+  remove_logo: 0 | 1;
+}
+
+
+export interface BusinessProfileApiResponse {
+  essential_info: {
+    about: string;
+    privacy_policy: string;
+    terms_of_service: string;
+  };
+  brand_assets: {
+    primary_color: string;
+    accent_color: string;
+    logo: string;
+  };
+  social_networks: {
+    facebook_url: string;
+    instagram_url: string;
+    linkedin_url: string;
+    x_url: string;
+    google_url: string;
+    youtube_url: string;
+  };
+}
+/** PUT .../member/settings/business-profile/social */
+export interface BusinessProfileSocialPayload {
+  facebook: string;
+  instagram: string;
+  linkedin: string;
+  x: string;
+  google: string;
+  youtube: string;
+}
+
 export interface BusinessHours {
   sunday: { is_open: number; start: string | null; end: string | null };
   monday: { is_open: number; start: string | null; end: string | null };
