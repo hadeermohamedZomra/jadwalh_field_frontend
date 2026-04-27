@@ -376,12 +376,12 @@ export interface BusinessProfileApiResponse {
 }
 /** PUT .../member/settings/business-profile/social */
 export interface BusinessProfileSocialPayload {
-  facebook: string;
-  instagram: string;
-  linkedin: string;
-  x: string;
-  google: string;
-  youtube: string;
+  facebook_url: string;
+  instagram_url: string;
+  linkedin_url: string;
+  x_url: string;
+  google_url: string;
+  youtube_url: string;
 }
 
 export interface BusinessHours {
@@ -820,6 +820,7 @@ export interface ProfileDataApi {
   status_value: string;
   regional_settings: {
     date_format: string;
+    timezone: string;
   };
 }
 

@@ -10,6 +10,10 @@ const initialState: ProfileDataApi = {
   permissions: [],
   features_flags: {} as Record<string, boolean>,
   provisioning_status: 0 as number,
+  regional_settings: {
+    date_format: '',
+    timezone: '',
+  },
 };
 
 const profileSlice = createSlice({

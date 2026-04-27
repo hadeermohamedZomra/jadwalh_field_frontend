@@ -1261,5 +1261,6 @@
   "jobs.jobCountMany": "{count} jobs",
   "jobs.visitCountMany": "{count} visits",
   "jobs.deleteImpactJobsAndVisits": "{jobs} and {visits}",
-  "requests.requestCountMany": "{count} requests"
+  "requests.requestCountMany": "{count} requests",
+  "addRequest.timezone": "Timezone : ({timezone})"
 }

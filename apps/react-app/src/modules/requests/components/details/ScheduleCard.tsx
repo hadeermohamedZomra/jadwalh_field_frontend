@@ -8,6 +8,10 @@ import {
   useUpdateCompleteAssessment,
 } from "@/services/request-service";
 import { useNavigate, useParams } from "react-router-dom";
+import { getProfileData } from "@/store/profile.slice";
+import { useSelector } from "react-redux";
+import { IoInformationCircle } from "react-icons/io5";
+import { BlackTooltip } from "@jadwalh-field/ui";
 
 const AVATAR_COLORS = [
   "#5B4CF5",
@@ -153,12 +157,17 @@ interface ScheduleCardProps {
   isAssessmentCompleted: boolean;
 }
 
-export function ScheduleCard({ assessments, statusKey, isAssessmentCompleted }: ScheduleCardProps) {
+export function ScheduleCard({
+  assessments,
+  statusKey,
+  isAssessmentCompleted,
+}: ScheduleCardProps) {
   if (!assessments.length) return null;
   const navigate = useNavigate();
   const { requestId } = useParams();
 
   const firstAssessment = assessments[0];
+
   const handleEditVisit = () => {
     if (!requestId) return;
     navigate(`/requests/${requestId}/edit`);
@@ -199,11 +208,11 @@ function AssessmentBlock({
   isAssessmentCompleted: boolean;
 }) {
   const intl = useIntl();
+  const profile = useSelector(getProfileData);
   const [modalOpen, setModalOpen] = useState(false);
   const [isChecked, setIsChecked] = useState(false);
 
   useEffect(() => {
-    // debugger
     setIsChecked(isAssessmentCompleted);
   }, [isAssessmentCompleted]);
 
@@ -278,11 +287,21 @@ function AssessmentBlock({
             <div className="grid grid-cols-2 gap-4 px-4 py-4 bg-[#F9FAFB]">
               {/* Schedule column */}
               <div className="flex flex-col gap-2">
-                <p className="text-xs text-[#6B7280]">
-                  {intl.formatMessage({
-                    id: "requests.details.schedule.schedule",
-                  })}
-                </p>
+                <div className="flex items-center justify-start gap-2">
+                  <p className="text-xs text-[#6B7280]">
+                    {intl.formatMessage({
+                      id: "requests.details.schedule.schedule",
+                    })}
+                  </p>
+                  <BlackTooltip
+                    text={intl.formatMessage(
+                      { id: "addRequest.timezone" },
+                      { timezone: profile?.regional_settings?.timezone ?? "" },
+                    )}
+                  >
+                    <IoInformationCircle className="w-4 h-4 text-[#111827]" />
+                  </BlackTooltip>
+                </div>
                 <p className="text-sm font-medium text-foreground">
                   {assessment.scheduledAt && assessment.scheduledAt !== null
                     ? assessment.scheduledAt
@@ -369,7 +388,7 @@ function AssessmentBlock({
           setModalOpen(false);
         }}
         onLeaveAsCompleted={() => {
-          if(statusKey === 1) return;
+          if (statusKey === 1) return;
           handleUpdateRequestStatus(2, 0);
           setModalOpen(false);
         }}

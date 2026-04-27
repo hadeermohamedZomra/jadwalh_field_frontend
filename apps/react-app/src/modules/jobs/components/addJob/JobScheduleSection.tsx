@@ -11,7 +11,9 @@ import {
   SyncfusionInput,
   SyncfusionFieldRadio,
   FieldErrorMessage,
+  BlackTooltip,
 } from "@jadwalh-field/ui";
+import { IoInformationCircle } from "react-icons/io5";
 import type {
   Control,
   FieldErrors,
@@ -32,7 +34,12 @@ import {
   formatMonthlyOrdinalLabel,
   parseYmdToDate,
 } from "./jobScheduleHelpers";
-import type { JobEndAfterUnitKey, JobRepeatTypeKey } from "./jobScheduleHelpers";
+import type {
+  JobEndAfterUnitKey,
+  JobRepeatTypeKey,
+} from "./jobScheduleHelpers";
+import { getProfileData } from "@/store/profile.slice";
+import { useSelector } from "react-redux";
 
 const SCHEDULE_FIELD_PAIR_W = "w-full max-w-full";
 
@@ -73,7 +80,11 @@ function toYmd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function countStepOccurrences(start: Date, end: Date, stepDays: number): number {
+function countStepOccurrences(
+  start: Date,
+  end: Date,
+  stepDays: number,
+): number {
   if (end < start) return 0;
   let count = 0;
   const d = new Date(start.getTime());
@@ -158,8 +169,12 @@ function ScheduleSummaryItem({
 }) {
   return (
     <span className="inline-flex items-baseline gap-1">
-      <span className="font-normal text-[var(--color-text-secondary)]">{label}</span>
-      <span className="font-normal text-[var(--color-text-primary)]">{value}</span>
+      <span className="font-normal text-[var(--color-text-secondary)]">
+        {label}
+      </span>
+      <span className="font-normal text-[var(--color-text-primary)]">
+        {value}
+      </span>
     </span>
   );
 }
@@ -192,6 +207,7 @@ export function JobScheduleSection({
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
   const locTag = isRtl ? "ar-SA" : "en-US";
+  const profile = useSelector(getProfileData);
 
   const scheduleLater = watch("visit_is_schedule_later");
   const scheduleAnytime = watch("visit_is_any_time");
@@ -226,11 +242,11 @@ export function JobScheduleSection({
   };
 
   const repeatTypeDataSource = useMemo(() => {
-        return JOB_REPEAT_TYPE_KEYS.filter(
-          (key) => !(jobType === "2" && key === "does_not_repeat"),
-        ).map((key) => {
-          let text: string;
-          const d0 = parseYmdToDate(String(startDate ?? ""));
+    return JOB_REPEAT_TYPE_KEYS.filter(
+      (key) => !(jobType === "2" && key === "does_not_repeat"),
+    ).map((key) => {
+      let text: string;
+      const d0 = parseYmdToDate(String(startDate ?? ""));
       const weekdayLong = d0
         ? d0.toLocaleDateString(locTag, { weekday: "long" })
         : "";
@@ -385,7 +401,10 @@ export function JobScheduleSection({
     const end = parseYmdToDate(scheduleEndYmd);
     if (!start || !end) return null;
 
-    const totalVisits = Math.max(1, countOccurrencesBetween(start, end, repeatType));
+    const totalVisits = Math.max(
+      1,
+      countOccurrencesBetween(start, end, repeatType),
+    );
 
     const formattedEnd = new Intl.DateTimeFormat(locTag, {
       day: "numeric",
@@ -402,7 +421,9 @@ export function JobScheduleSection({
             })}
             value={String(totalVisits)}
           />
-          <span className="font-normal text-[var(--color-text-secondary)]">|</span>
+          <span className="font-normal text-[var(--color-text-secondary)]">
+            |
+          </span>
           <ScheduleSummaryItem
             label={formatMessage({ id: "jobs.detail.scheduleSummaryOnLabel" })}
             value={formattedStart}
@@ -419,12 +440,18 @@ export function JobScheduleSection({
           })}
           value={String(totalVisits)}
         />
-        <span className="font-normal text-[var(--color-text-secondary)]">|</span>
+        <span className="font-normal text-[var(--color-text-secondary)]">
+          |
+        </span>
         <ScheduleSummaryItem
-          label={formatMessage({ id: "jobs.detail.scheduleSummaryStartsLabel" })}
+          label={formatMessage({
+            id: "jobs.detail.scheduleSummaryStartsLabel",
+          })}
           value={formattedStart}
         />
-        <span className="font-normal text-[var(--color-text-secondary)]">|</span>
+        <span className="font-normal text-[var(--color-text-secondary)]">
+          |
+        </span>
         <ScheduleSummaryItem
           label={formatMessage({ id: "jobs.detail.scheduleSummaryEndsLabel" })}
           value={formattedEnd}
@@ -482,9 +509,19 @@ export function JobScheduleSection({
     >
       <div className="flex flex-col gap-0 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 py-3">
-          <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
-            {formatMessage({ id: "jobs.form.scheduleCardTitle" })}
-          </h2>
+          <div className="flex items-center justify-start gap-2">
+            <h2 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+              {formatMessage({ id: "jobs.form.scheduleCardTitle" })}
+            </h2>
+            <BlackTooltip
+              text={formatMessage(
+                { id: "addRequest.timezone" },
+                { timezone: profile?.regional_settings?.timezone ?? "" },
+              )}
+            >
+              <IoInformationCircle className="w-4 h-4 text-[#111827]" />
+            </BlackTooltip>
+          </div>
           {scheduleSummaryContent ? (
             <div className="flex max-w-full flex-wrap items-center justify-end gap-x-2 gap-y-1 text-[13px] leading-snug sm:text-sm">
               {scheduleSummaryContent}
@@ -757,7 +794,9 @@ export function JobScheduleSection({
               <SyncfusionSelect
                 id="job-visit-repeat-type"
                 label={formatMessage({ id: "jobs.form.repeatEvery" })}
-                placeholder={formatMessage({ id: "jobs.visits.selectDuration" })}
+                placeholder={formatMessage({
+                  id: "jobs.visits.selectDuration",
+                })}
                 value={field.value}
                 change={(e: { value?: string }) => {
                   const v = (e as { value?: string })?.value;
@@ -781,209 +820,142 @@ export function JobScheduleSection({
 
         {/* End conditions — always visible; sub-fields when repeat is set and an option is chosen */}
         <div className="flex min-w-0 flex-col gap-4">
-            <Controller
-              name="visit_end_condition"
-              control={control}
-              rules={{
-                validate: (value) => {
-                  if (getValues("visit_job_type") !== "2") return true;
-                  if (value === "after" || value === "at") return true;
-                  return formatMessage({
-                    id: "jobs.form.validation.endConditionRequired",
-                  });
-                },
-              }}
-              render={({ field }) => (
-                <div
-                  className="flex min-w-0 flex-col gap-3"
-                  role="radiogroup"
-                  aria-label={formatMessage({
-                    id: "jobs.form.endConditionGroupLabel",
-                  })}
-                >
-                  <SyncfusionFieldRadio
-                    id="job-visit-end-condition-after"
-                    name="visit_end_condition"
-                    value="after"
-                    label={formatMessage({ id: "jobs.form.endsAfter" })}
-                    checked={field.value === "after"}
-                    enableRtl={isRtl}
-                    change={() => {
-                      field.onChange("after");
-                      setValue("visit_end_date", "", { shouldDirty: true });
-                      clearErrors("visit_end_date");
-                      revalidate("visit_end_after");
-                      revalidate("visit_end_after_unit");
-                      revalidate("visit_end_date");
-                    }}
-                  />
-                  {endCondition === "after" && endInputsApply && (
-                    <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
-                      <div className="min-w-0 flex-1">
-                        <Controller
-                          name="visit_end_after"
-                          control={control}
-                          rules={{
-                            validate: (value) => {
-                              if (!endInputsApply) return true;
-                              if (getValues("visit_end_condition") !== "after") {
-                                return true;
-                              }
-                              const s = value == null ? "" : String(value).trim();
-                              const n = parseInt(s, 10);
-                              if (!/^\d+$/.test(s) || !Number.isFinite(n)) {
-                                return formatMessage({
-                                  id: "jobs.form.validation.endAfterNumber",
-                                });
-                              }
-                              if (n < 1 || n > 999) {
-                                return formatMessage({
-                                  id: "jobs.form.validation.endAfterRange",
-                                });
-                              }
-                              return true;
-                            },
-                          }}
-                          render={({ field: f2 }) => (
-                            <SyncfusionInput
-                              id="job-visit-end-after"
-                              type="number"
-                              min={1}
-                              max={999}
-                              value={f2.value ?? ""}
-                              change={(e: { value?: string }) =>
-                                f2.onChange(
-                                  (e as { value?: string })?.value ?? "",
-                                )
-                              }
-                              error={!!errors.visit_end_after}
-                            />
-                          )}
-                        />
-                        <ErrorMessage
-                          errors={errors}
-                          name="visit_end_after"
-                          render={({ message }) => (
-                            <FieldErrorMessage
-                              message={message}
-                              className="mt-1"
-                            />
-                          )}
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <Controller
-                          name="visit_end_after_unit"
-                          control={control}
-                          rules={{
-                            validate: (value) => {
-                              if (!endInputsApply) return true;
-                              if (getValues("visit_end_condition") !== "after") {
-                                return true;
-                              }
-                              const v = value == null ? "" : String(value).trim();
-                              if (v !== "") return true;
-                              return formatMessage({
-                                id: "jobs.form.validation.endAfterUnitRequired",
-                              });
-                            },
-                          }}
-                          render={({ field: f2 }) => (
-                            <SyncfusionSelect
-                              id="job-visit-end-after-unit"
-                              htmlAttributes={{
-                                "aria-label": formatMessage({
-                                  id: "jobs.form.timeScale",
-                                }),
-                              }}
-                              placeholder={formatMessage({
-                                id: "jobs.form.timeScale",
-                              })}
-                              value={f2.value}
-                              change={(e: { value?: string }) => {
-                                const u = (e as { value?: string })?.value;
-                                f2.onChange(u != null && String(u).trim() !== "" ? String(u) : "");
-                                revalidate("visit_end_after_unit");
-                              }}
-                              dataSource={endUnitDataSource}
-                              fields={{ value: "value", text: "text" }}
-                            />
-                          )}
-                        />
-                        <ErrorMessage
-                          errors={errors}
-                          name="visit_end_after_unit"
-                          render={({ message }) => (
-                            <FieldErrorMessage message={message} className="mt-1" />
-                          )}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <SyncfusionFieldRadio
-                    id="job-visit-end-condition-at"
-                    name="visit_end_condition"
-                    value="at"
-                    label={formatMessage({ id: "jobs.form.endsAt" })}
-                    checked={field.value === "at"}
-                    enableRtl={isRtl}
-                    change={() => {
-                      field.onChange("at");
-                      setValue("visit_end_after", "1", { shouldDirty: true });
-                      revalidate("visit_end_date");
-                      revalidate("visit_end_after");
-                    }}
-                  />
-                  <div
-                    className={
-                      endCondition === "at" && endInputsApply
-                        ? "flex w-full min-w-0 flex-col"
-                        : "hidden"
-                    }
-                  >
-                    <div className="min-w-0 w-full">
-                      <label
-                        htmlFor="job-visit-recurrence-end-date"
-                        className="mb-1 block text-sm text-[#374151]"
-                      >
-                        {formatMessage({ id: "addRequest.endDate" })}
-                      </label>
+          <Controller
+            name="visit_end_condition"
+            control={control}
+            rules={{
+              validate: (value) => {
+                if (getValues("visit_job_type") !== "2") return true;
+                if (value === "after" || value === "at") return true;
+                return formatMessage({
+                  id: "jobs.form.validation.endConditionRequired",
+                });
+              },
+            }}
+            render={({ field }) => (
+              <div
+                className="flex min-w-0 flex-col gap-3"
+                role="radiogroup"
+                aria-label={formatMessage({
+                  id: "jobs.form.endConditionGroupLabel",
+                })}
+              >
+                <SyncfusionFieldRadio
+                  id="job-visit-end-condition-after"
+                  name="visit_end_condition"
+                  value="after"
+                  label={formatMessage({ id: "jobs.form.endsAfter" })}
+                  checked={field.value === "after"}
+                  enableRtl={isRtl}
+                  change={() => {
+                    field.onChange("after");
+                    setValue("visit_end_date", "", { shouldDirty: true });
+                    clearErrors("visit_end_date");
+                    revalidate("visit_end_after");
+                    revalidate("visit_end_after_unit");
+                    revalidate("visit_end_date");
+                  }}
+                />
+                {endCondition === "after" && endInputsApply && (
+                  <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
+                    <div className="min-w-0 flex-1">
                       <Controller
-                        name="visit_end_date"
+                        name="visit_end_after"
                         control={control}
                         rules={{
                           validate: (value) => {
                             if (!endInputsApply) return true;
-                            if (getValues("visit_end_condition") !== "at") {
+                            if (getValues("visit_end_condition") !== "after") {
                               return true;
                             }
-                            const v = value == null ? "" : String(value).trim();
-                            if (v !== "") return true;
-                            return formatMessage({
-                              id: "jobs.form.validation.endsOnRequired",
-                            });
+                            const s = value == null ? "" : String(value).trim();
+                            const n = parseInt(s, 10);
+                            if (!/^\d+$/.test(s) || !Number.isFinite(n)) {
+                              return formatMessage({
+                                id: "jobs.form.validation.endAfterNumber",
+                              });
+                            }
+                            if (n < 1 || n > 999) {
+                              return formatMessage({
+                                id: "jobs.form.validation.endAfterRange",
+                              });
+                            }
+                            return true;
                           },
                         }}
                         render={({ field: f2 }) => (
-                          <SyncfusionDatePicker
-                            id="job-visit-recurrence-end-date"
-                            className={`${SCHEDULE_FIELD_PAIR_W} min-w-0`}
-                            placeholder={formatMessage({
-                              id: "jobs.form.selectRecurrenceEndDate",
-                            })}
-                            value={f2.value}
-                            change={(val) => {
-                              f2.onChange(val ?? "");
-                              revalidate("visit_end_date");
-                            }}
-                            error={!!errors.visit_end_date}
+                          <SyncfusionInput
+                            id="job-visit-end-after"
+                            type="number"
+                            min={1}
+                            max={999}
+                            value={f2.value ?? ""}
+                            change={(e: { value?: string }) =>
+                              f2.onChange(
+                                (e as { value?: string })?.value ?? "",
+                              )
+                            }
+                            error={!!errors.visit_end_after}
                           />
                         )}
                       />
                       <ErrorMessage
                         errors={errors}
-                        name="visit_end_date"
+                        name="visit_end_after"
+                        render={({ message }) => (
+                          <FieldErrorMessage
+                            message={message}
+                            className="mt-1"
+                          />
+                        )}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <Controller
+                        name="visit_end_after_unit"
+                        control={control}
+                        rules={{
+                          validate: (value) => {
+                            if (!endInputsApply) return true;
+                            if (getValues("visit_end_condition") !== "after") {
+                              return true;
+                            }
+                            const v = value == null ? "" : String(value).trim();
+                            if (v !== "") return true;
+                            return formatMessage({
+                              id: "jobs.form.validation.endAfterUnitRequired",
+                            });
+                          },
+                        }}
+                        render={({ field: f2 }) => (
+                          <SyncfusionSelect
+                            id="job-visit-end-after-unit"
+                            htmlAttributes={{
+                              "aria-label": formatMessage({
+                                id: "jobs.form.timeScale",
+                              }),
+                            }}
+                            placeholder={formatMessage({
+                              id: "jobs.form.timeScale",
+                            })}
+                            value={f2.value}
+                            change={(e: { value?: string }) => {
+                              const u = (e as { value?: string })?.value;
+                              f2.onChange(
+                                u != null && String(u).trim() !== ""
+                                  ? String(u)
+                                  : "",
+                              );
+                              revalidate("visit_end_after_unit");
+                            }}
+                            dataSource={endUnitDataSource}
+                            fields={{ value: "value", text: "text" }}
+                          />
+                        )}
+                      />
+                      <ErrorMessage
+                        errors={errors}
+                        name="visit_end_after_unit"
                         render={({ message }) => (
                           <FieldErrorMessage
                             message={message}
@@ -993,17 +965,88 @@ export function JobScheduleSection({
                       />
                     </div>
                   </div>
+                )}
+
+                <SyncfusionFieldRadio
+                  id="job-visit-end-condition-at"
+                  name="visit_end_condition"
+                  value="at"
+                  label={formatMessage({ id: "jobs.form.endsAt" })}
+                  checked={field.value === "at"}
+                  enableRtl={isRtl}
+                  change={() => {
+                    field.onChange("at");
+                    setValue("visit_end_after", "1", { shouldDirty: true });
+                    revalidate("visit_end_date");
+                    revalidate("visit_end_after");
+                  }}
+                />
+                <div
+                  className={
+                    endCondition === "at" && endInputsApply
+                      ? "flex w-full min-w-0 flex-col"
+                      : "hidden"
+                  }
+                >
+                  <div className="min-w-0 w-full">
+                    <label
+                      htmlFor="job-visit-recurrence-end-date"
+                      className="mb-1 block text-sm text-[#374151]"
+                    >
+                      {formatMessage({ id: "addRequest.endDate" })}
+                    </label>
+                    <Controller
+                      name="visit_end_date"
+                      control={control}
+                      rules={{
+                        validate: (value) => {
+                          if (!endInputsApply) return true;
+                          if (getValues("visit_end_condition") !== "at") {
+                            return true;
+                          }
+                          const v = value == null ? "" : String(value).trim();
+                          if (v !== "") return true;
+                          return formatMessage({
+                            id: "jobs.form.validation.endsOnRequired",
+                          });
+                        },
+                      }}
+                      render={({ field: f2 }) => (
+                        <SyncfusionDatePicker
+                          id="job-visit-recurrence-end-date"
+                          className={`${SCHEDULE_FIELD_PAIR_W} min-w-0`}
+                          placeholder={formatMessage({
+                            id: "jobs.form.selectRecurrenceEndDate",
+                          })}
+                          value={f2.value}
+                          change={(val) => {
+                            f2.onChange(val ?? "");
+                            revalidate("visit_end_date");
+                          }}
+                          error={!!errors.visit_end_date}
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="visit_end_date"
+                      render={({ message }) => (
+                        <FieldErrorMessage message={message} className="mt-1" />
+                      )}
+                    />
+                  </div>
                 </div>
-              )}
-            />
-            <ErrorMessage
-              errors={errors}
-              name="visit_end_condition"
-              render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
-              )}
-            />
-          </div>
+              </div>
+            )}
+          />
+          <ErrorMessage
+            errors={errors}
+            name="visit_end_condition"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-1" />
+            )}
+          />
+        </div>
 
         {/* Visit instructions */}
         <div>

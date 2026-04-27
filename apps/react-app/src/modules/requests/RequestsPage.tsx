@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ListPagePrimaryActionButton, ListingItemCard } from "@jadwalh-field/ui";
+import {
+  ListPagePrimaryActionButton,
+  ListingItemCard,
+} from "@jadwalh-field/ui";
 import { RequestsFilterToolbar } from "./components/cardList/RequestsFilterToolbar";
 import { RequestsStatsRow } from "./components/cardList/RequestsStatsRow";
 import type { Request, RequestsFilters } from "./types";
@@ -234,8 +237,6 @@ export function RequestsPage() {
       </div>
     );
   }
-
-  console.log("requests", requests);
 
   return (
     <div className="relative flex flex-col gap-3 min-h-0 isolate p-6">

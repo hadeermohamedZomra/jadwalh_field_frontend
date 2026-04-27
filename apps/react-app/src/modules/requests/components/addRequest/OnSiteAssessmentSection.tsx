@@ -1,7 +1,11 @@
 import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { FieldErrorMessage, SyncfusionSwitch } from "@jadwalh-field/ui";
+import {
+  BlackTooltip,
+  FieldErrorMessage,
+  SyncfusionSwitch,
+} from "@jadwalh-field/ui";
 import type {
   Control,
   FieldErrors,
@@ -13,6 +17,9 @@ import type {
 import type { AddRequestFormData } from "./constants";
 import { ScheduleFields } from "./ScheduleFields";
 import { TeamAssignField, type TeamMember } from "./TeamAssignField";
+import { IoInformationCircle } from "react-icons/io5";
+import { getProfileData } from "@/store/profile.slice";
+import { useSelector } from "react-redux";
 
 export interface OnSiteAssessmentSectionProps {
   containerWidth: string;
@@ -53,6 +60,7 @@ export function OnSiteAssessmentSection({
   setTeamDropdownOpen,
 }: OnSiteAssessmentSectionProps) {
   const { formatMessage } = useIntl();
+  const profile = useSelector(getProfileData);
 
   return (
     <div
@@ -82,7 +90,12 @@ export function OnSiteAssessmentSection({
                 setValue("assigned_team_member_ids", []);
                 setValue("email_team_when_assigned", false);
                 setValue("team_reminder", "none");
-                clearErrors(["start_date", "end_date", "start_time", "end_time"]);
+                clearErrors([
+                  "start_date",
+                  "end_date",
+                  "start_time",
+                  "end_time",
+                ]);
               }}
             />
           )}
@@ -127,9 +140,19 @@ export function OnSiteAssessmentSection({
           </div>
 
           <div className="flex flex-col gap-4">
-            <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
-              {formatMessage({ id: "addRequest.schedule" })}
-            </h3>
+            <div className="flex items-center justify-start gap-2">
+              <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+                {formatMessage({ id: "addRequest.schedule" })}
+              </h3>
+              <BlackTooltip
+                text={formatMessage(
+                  { id: "addRequest.timezone" },
+                  { timezone: profile?.regional_settings?.timezone ?? "" },
+                )}
+              >
+                <IoInformationCircle className="w-4 h-4 text-[#111827]" />
+              </BlackTooltip>
+            </div>
             <ScheduleFields
               setValue={setValue}
               control={control}

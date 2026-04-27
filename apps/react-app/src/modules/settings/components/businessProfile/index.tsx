@@ -748,12 +748,12 @@ export default function BusinessProfile() {
           ]);
           const v = getValues();
           void socialMutation.mutateAsync({
-            facebook: v.facebook_url,
-            instagram: v.instagram_url,
-            linkedin: v.linkedin_url,
-            x: v.x_url,
-            google: v.google_url,
-            youtube: v.youtube_url,
+            facebook_url: v.facebook_url,
+            instagram_url: v.instagram_url,
+            linkedin_url: v.linkedin_url,
+            x_url: v.x_url,
+            google_url: v.google_url,
+            youtube_url: v.youtube_url,
           });
         }}
       >
