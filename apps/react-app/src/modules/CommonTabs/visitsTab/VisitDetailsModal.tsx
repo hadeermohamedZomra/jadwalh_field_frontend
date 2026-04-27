@@ -529,7 +529,7 @@ export function VisitDetailsModal({
             </div>
           ) : null}
 
-          <div className="shrink-0 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6">
+          <div className="shrink-0 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)]">
             <div
               role="tablist"
               aria-label={intl.formatMessage({ id: "visits.details.title" })}

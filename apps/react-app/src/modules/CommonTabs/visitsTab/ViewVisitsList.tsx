@@ -507,7 +507,6 @@ export function ViewVisitsList({
         onClose={() => setDetailsOpen(null)}
         jobId={detailsOpen?.jobId ?? ""}
         visitId={detailsOpen?.visitId ?? null}
-        hideActions={hideActions}
         onRequestEdit={({ visitId, jobId: jId }) => {
           setDetailsOpen(null);
           beginEditVisit(visitId, jId);
