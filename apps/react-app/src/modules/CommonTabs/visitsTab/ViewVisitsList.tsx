@@ -6,9 +6,11 @@ import {
 } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { VisitModal } from "./AddVisit";
+import { VisitDetailsModal } from "./VisitDetailsModal";
 import { VisitListCard } from "./VisitListCard";
 import { createEmptyVisit, type VisitRecord, type VisitRow } from "./types";
 import { mapVisitShowApiToRecord } from "./visitListUtils";
+import { visitJobIdForApi } from "./visitJobId";
 import {
   useDeleteVisit,
   useCreateVisit,
@@ -33,6 +35,11 @@ function Skeleton() {
 
 export interface ViewVisitsListProps {
   jobId: string;
+  /**
+   * When `true` (default), `jobId` is the parent job and is used as fallback for visit API routes
+   * if a row has no `job` / `job_id`. Set `false` for client/property visit lists where `jobId` is not a job id.
+   */
+  listJobIdIsVisitParentJob?: boolean;
   visits?: VisitRow[];
   isLoading?: boolean;
   teamMemberOptions?: { value: string; text: string }[];
@@ -42,6 +49,7 @@ export interface ViewVisitsListProps {
 
 export function ViewVisitsList({
   jobId,
+  listJobIdIsVisitParentJob = true,
   visits = [],
   isLoading = false,
   teamMemberOptions = [],
@@ -91,20 +99,30 @@ export function ViewVisitsList({
   // ];
   const intl = useIntl();
   const [activeVisit, setActiveVisit] = useState<VisitRecord | null>(null);
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<{
+    visitId: string;
+    jobId: string;
+  } | null>(null);
   const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
+  const [editingVisitJobId, setEditingVisitJobId] = useState<string | null>(
+    null,
+  );
+  const [detailsOpen, setDetailsOpen] = useState<{
+    visitId: string;
+    jobId: string;
+  } | null>(null);
   /** Bumped on every add/edit open so VisitModal remounts with a fresh react-hook-form instance. */
   const [visitFormSession, setVisitFormSession] = useState(0);
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const createVisit = useCreateVisit(jobId);
-  const updateVisit = useUpdateVisit(jobId);
+  const updateVisit = useUpdateVisit(editingVisitJobId ?? jobId);
   const isCreateOrUpdateVisitLoading =
     createVisit.isPending || updateVisit.isPending ; 
   const deleteVisit = useDeleteVisit(jobId);
   const updateVisitStatus = useUpdateVisitStatus(jobId);
-  const getVisit = useGetVisit(jobId, editingVisitId ?? "", {
-    enabled: Boolean(jobId) && Boolean(editingVisitId),
+  const getVisit = useGetVisit(editingVisitJobId ?? "", editingVisitId ?? "", {
+    enabled: Boolean(editingVisitJobId) && Boolean(editingVisitId),
   });
 
   /** Once per (job, visit) edit; avoids resetting parent `visit` on every `getVisit.data` ref, which re-renders the modal. */
@@ -115,7 +133,7 @@ export function ViewVisitsList({
       return;
     }
     if (!getVisit.isSuccess || getVisit.data == null) return;
-    const k = `${jobId}:${editingVisitId}`;
+    const k = `${editingVisitJobId}:${editingVisitId}`;
     if (lastHydratedEditKeyRef.current === k) return;
     const data = getVisit.data as { id?: unknown };
     if (String(data?.id) !== String(editingVisitId)) {
@@ -124,7 +142,7 @@ export function ViewVisitsList({
     }
     lastHydratedEditKeyRef.current = k;
     setActiveVisit(mapVisitShowApiToRecord(getVisit.data));
-  }, [editingVisitId, jobId, getVisit.isSuccess, getVisit.data]);
+  }, [editingVisitId, editingVisitJobId, getVisit.isSuccess, getVisit.data]);
 
   useEffect(() => {
     if (!editingVisitId || !getVisit.isError) return;
@@ -135,6 +153,7 @@ export function ViewVisitsList({
       }),
     );
     setEditingVisitId(null);
+    setEditingVisitJobId(null);
     setActiveVisit(null);
   }, [editingVisitId, getVisit.isError, intl]);
 
@@ -157,6 +176,7 @@ export function ViewVisitsList({
           onSuccess: () => {
             setActiveVisit(null);
             setEditingVisitId(null);
+            setEditingVisitJobId(null);
           },
         },
       );
@@ -164,10 +184,21 @@ export function ViewVisitsList({
     [updateVisit],
   );
 
+  const resolveVisitJobId = useCallback(
+    (visit: VisitRow) =>
+      visitJobIdForApi(visit, jobId, listJobIdIsVisitParentJob),
+    [jobId, listJobIdIsVisitParentJob],
+  );
+
   const handleUpdateVisitStatus = useCallback(
-    (visitId: string, status: number | undefined) => {
+    (
+      visitId: string,
+      jobIdForApi: string,
+      status: number | undefined,
+      options?: { onSuccess?: () => void },
+    ) => {
       updateVisitStatus.mutate(
-        { visitId, status: status },
+        { visitId, jobId: jobIdForApi, status: status },
         {
           onSuccess: () => {
             if (status === 5) {
@@ -180,6 +211,7 @@ export function ViewVisitsList({
                 intl.formatMessage({ id: "jobs.visits.toastIncomplete" }),
               );
             }
+            options?.onSuccess?.();
           },
         },
       );
@@ -187,23 +219,43 @@ export function ViewVisitsList({
     [updateVisitStatus, intl],
   );
 
-  const openEditModal = useCallback((visit: VisitRow) => {
-    const idStr = visit.id?.toString() || "";
-    if (!idStr) return;
+  const beginEditVisit = useCallback((visitIdStr: string, jobIdForApi: string) => {
+    if (!visitIdStr || !jobIdForApi) return;
     setVisitFormSession((n) => n + 1);
     setActiveVisit(null);
-    setEditingVisitId(idStr);
+    setEditingVisitJobId(jobIdForApi);
+    setEditingVisitId(visitIdStr);
   }, []);
+
+  const openEditModal = useCallback(
+    (visit: VisitRow) => {
+      const jid = visitJobIdForApi(
+        visit,
+        jobId,
+        listJobIdIsVisitParentJob,
+      );
+      if (!jid) {
+        toast.error(
+          intl.formatMessage({ id: "visits.details.missingJobId" }),
+        );
+        return;
+      }
+      beginEditVisit(visit.id?.toString() || "", jid);
+    },
+    [jobId, listJobIdIsVisitParentJob, intl, beginEditVisit],
+  );
 
   const openAddModal = useCallback(() => {
     setVisitFormSession((n) => n + 1);
     setEditingVisitId(null);
+    setEditingVisitJobId(null);
     setActiveVisit(createEmptyVisit());
   }, []);
 
   const closeModal = useCallback(() => {
     setActiveVisit(null);
     setEditingVisitId(null);
+    setEditingVisitJobId(null);
   }, []);
 
   const saveVisit = useCallback(
@@ -217,24 +269,47 @@ export function ViewVisitsList({
     [editingVisitId, handleCreateVisit, handleUpdateVisit],
   );
 
-  const handleDelete = useCallback((id: string) => {
-    setPendingDeleteId(id);
-  }, []);
+  const handleDelete = useCallback(
+    (visit: VisitRow) => {
+      const jid = resolveVisitJobId(visit);
+      if (!jid) {
+        toast.error(
+          intl.formatMessage({ id: "visits.details.missingJobId" }),
+        );
+        return;
+      }
+      setPendingDelete({ visitId: visit.id?.toString() || "", jobId: jid });
+    },
+    [intl, resolveVisitJobId],
+  );
 
   const confirmDelete = useCallback(() => {
-    const id = pendingDeleteId;
-    if (!id) return;
-    setPendingDeleteId(null);
-    deleteVisit.mutate(id);
-  }, [deleteVisit, pendingDeleteId]);
+    const pending = pendingDelete;
+    if (!pending) return;
+    setPendingDelete(null);
+    deleteVisit.mutate({ visitId: pending.visitId, jobId: pending.jobId }, {
+      onSuccess: () => {
+        setDetailsOpen((cur) =>
+          cur?.visitId === pending.visitId ? null : cur,
+        );
+      },
+    });
+  }, [deleteVisit, pendingDelete]);
 
-  const cancelDelete = useCallback(() => setPendingDeleteId(null), []);
+  const cancelDelete = useCallback(() => setPendingDelete(null), []);
 
   const updateCompletion = useCallback(
-    (visitId: string, status: number | undefined) => {
-      handleUpdateVisitStatus(visitId, status);
+    (visit: VisitRow, status: number | undefined) => {
+      const jid = resolveVisitJobId(visit);
+      if (!jid) {
+        toast.error(
+          intl.formatMessage({ id: "visits.details.missingJobId" }),
+        );
+        return;
+      }
+      handleUpdateVisitStatus(visit.id?.toString() || "", jid, status);
     },
-    [handleUpdateVisitStatus],
+    [handleUpdateVisitStatus, intl, resolveVisitJobId],
   );
 
   const infoTooltipId = useId();
@@ -341,14 +416,26 @@ export function ViewVisitsList({
               intl={intl}
               locale={locale}
               hideActions={hideActions}
-              onOpen={() => {}}
+              onOpen={() => {
+                const jid = resolveVisitJobId(visit);
+                if (!jid) {
+                  toast.error(
+                    intl.formatMessage({ id: "visits.details.missingJobId" }),
+                  );
+                  return;
+                }
+                setDetailsOpen({
+                  visitId: visit.id?.toString() || "",
+                  jobId: jid,
+                });
+              }}
               onEdit={() => openEditModal(visit)}
-              onDelete={() => handleDelete(visit.id?.toString() || "")}
+              onDelete={() => handleDelete(visit)}
               onMarkComplete={() =>
-                updateCompletion(visit.id?.toString() || "", 5)
+                updateCompletion(visit, 5)
               }
               onMarkIncomplete={() =>
-                updateCompletion(visit.id?.toString() || "", undefined)
+                updateCompletion(visit, undefined)
               }
             />
           </li>
@@ -415,6 +502,18 @@ export function ViewVisitsList({
       )}
       {content}
 
+      <VisitDetailsModal
+        isOpen={detailsOpen != null}
+        onClose={() => setDetailsOpen(null)}
+        jobId={detailsOpen?.jobId ?? ""}
+        visitId={detailsOpen?.visitId ?? null}
+        hideActions={hideActions}
+        onRequestEdit={({ visitId, jobId: jId }) => {
+          setDetailsOpen(null);
+          beginEditVisit(visitId, jId);
+        }}
+      />
+
       <VisitModal
         key={visitFormSession}
         formInstanceKey={visitFormSession}
@@ -434,12 +533,12 @@ export function ViewVisitsList({
       />
 
       <DeleteConfirmationModal
-        isOpen={pendingDeleteId != null}
+        isOpen={pendingDelete != null}
         title={intl.formatMessage({ id: "jobs.visits.deleteTitle" })}
         message={intl.formatMessage({ id: "jobs.visits.deleteConfirm" })}
         onClose={cancelDelete}
         onConfirm={confirmDelete}
-        cancelLabel={intl.formatMessage({ id: "cancel" })}
+        cancelLabel={intl.formatMessage({ id: "settings.cancel" })}
         confirmLabel={intl.formatMessage({ id: "jobs.visits.deleteOk" })}
       />
     </div>

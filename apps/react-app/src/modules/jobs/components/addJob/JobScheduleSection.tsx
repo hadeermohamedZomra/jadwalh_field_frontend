@@ -1191,9 +1191,9 @@ export function JobScheduleSection({
                     id: "addRequest.teamReminder.none",
                   })}
                   value={field.value}
-                  change={(e: { value?: string }) =>
+                  change={(e: { value?: string | number }) =>
                     field.onChange(
-                      (e as { value?: string })?.value ?? "none",
+                      (e as { value?: string | number })?.value ?? "none",
                     )
                   }
                   dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({

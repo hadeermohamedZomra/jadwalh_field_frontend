@@ -84,6 +84,7 @@ export function ClientVisitsTab({ id }: { id: string }) {
       <>
         <ViewVisitsList
           jobId={id}
+          listJobIdIsVisitParentJob={false}
           visits={rows as VisitRow[]}
           summary={summary}
           isLoading={false}

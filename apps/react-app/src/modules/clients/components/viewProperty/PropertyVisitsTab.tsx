@@ -90,6 +90,7 @@ export function PropertyVisitsTab({
       <>
         <ViewVisitsList
           jobId={id}
+          listJobIdIsVisitParentJob={false}
           visits={rows as VisitRow[]}
           summary={summary}
           isLoading={false}

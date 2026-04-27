@@ -30,8 +30,8 @@ export interface AddJobFormData {
   visit_instructions: string;
   visit_user_ids: string[];
   visit_is_send_email_for_users: boolean;
-  /** Same string values as service request `team_reminder` */
-  visit_team_reminder: string;
+  /** Reminder id from `TEAM_REMINDER_OPTIONS` (`0..6`) or legacy string value. */
+  visit_team_reminder: string | number;
 }
 
 function jobFormTodayIso(): string {

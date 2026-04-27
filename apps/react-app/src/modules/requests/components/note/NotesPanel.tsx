@@ -17,7 +17,12 @@ interface NotesPanelProps {
   notes: Note[];
   onChange?: (notes: Note[]) => void;
   isInAddView?: boolean;
-  moduleInfo: { moduleId: number; module: "client" | "service_request" | "job" };
+  moduleInfo: {
+    moduleId: number;
+    module: "client" | "service_request" | "job" | "visit";
+    /** When `module` is `visit`, pass the parent job id for cache invalidation. */
+    jobId?: string;
+  };
   /** Ids to associate when the user checks quotes / jobs / invoices (e.g. current quote on a request). */
   availableRelatedIds?: NoteRelatedLinks;
 }
@@ -157,7 +162,12 @@ export function NotesPanel({
       const deleteImageIds = data.deleteImageIds ?? [];
       clientEditMutation.mutate({
         moduleId: moduleInfo.moduleId,
-        module: moduleInfo.module as "client" | "service_request" | "job",
+        module: moduleInfo.module as
+          | "client"
+          | "service_request"
+          | "job"
+          | "visit",
+        jobId: moduleInfo.jobId,
         noteId: Number(noteId),
         details: data.content,
         newImages: images,
@@ -191,7 +201,12 @@ export function NotesPanel({
       } else {
         clientAddMutation.mutate({
           moduleId: moduleInfo.moduleId,
-          module: moduleInfo.module as "client" | "service_request" | "job",
+          module: moduleInfo.module as
+            | "client"
+            | "service_request"
+            | "job"
+            | "visit",
+          jobId: moduleInfo.jobId,
           details: data.content,
           attachments: images,
           related_links: data.related_links,
@@ -204,8 +219,13 @@ export function NotesPanel({
   const handleDeleteConfirm = () => {
     if (!pendingDeleteId) return;
     clientDeleteMutation.mutate({
-      module: moduleInfo.module as "client" | "service_request" | "job",
+      module: moduleInfo.module as
+        | "client"
+        | "service_request"
+        | "job"
+        | "visit",
       moduleId: moduleInfo.moduleId,
+      jobId: moduleInfo.jobId,
       noteId: Number(pendingDeleteId),
     });
   };

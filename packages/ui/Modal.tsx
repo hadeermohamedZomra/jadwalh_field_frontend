@@ -112,6 +112,11 @@ export function Modal({
   contentClassName = "",
   closeButtonLabel,
 }: ModalProps) {
+  const dialogTarget =
+    typeof document !== "undefined" && document.getElementById("root")
+      ? "#root"
+      : "body";
+
   // Detect RTL from document direction (set by IntlProvider)
   const [isRTL, setIsRTL] = useState(() => {
     if (typeof document !== "undefined") {
@@ -564,6 +569,11 @@ export function Modal({
           overflow-y: visible !important;
           max-height: none !important;
         }
+        .e-dialog.custom-modal-dialog.visit-details-modal .e-dlg-content {
+          max-height: none !important;
+          overflow: hidden !important;
+          overflow-y: hidden !important;
+        }
         /*
          * Add / edit visit: tall form. Syncfusion dialog is inline-flex; without a bounded shell
          * the content grows and nothing scrolls. Lock the shell height and make .e-dlg-content the
@@ -655,7 +665,7 @@ export function Modal({
         created={handleCreated}
         open={handleOpen}
         cssClass={cssClass}
-        target="body"
+        target={dialogTarget}
         position={{ X: "center", Y: "center" }}
       >
         <div className={`${contentClassName}`}>

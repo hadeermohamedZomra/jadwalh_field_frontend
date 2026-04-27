@@ -26,6 +26,11 @@ export interface VisitRow {
   status_value: string;
   users: VisitAssignee[];
   completed_at?: string | null;
+  /** Parent job for job-scoped visit routes (`.../jobs/:jobId/visits/...`). */
+  job_id?: number | string;
+  jobId?: number | string;
+  parent_job_id?: number | string;
+  job?: { id?: number | string; job_id?: number | string; title?: string };
 }
 
 export interface VisitRecord {
