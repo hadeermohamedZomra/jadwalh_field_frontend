@@ -1,3 +1,4 @@
+import { useIntl } from "react-intl";
 import { BlackTooltip } from "./BlackTooltip";
 
 export type StatusBadgeStatus =
@@ -141,6 +142,8 @@ export function StatusBadge({
   const safeStatus = resolveBadgeStatus(status);
   const config = statusConfig[safeStatus];
   const text = label ?? defaultLabels[safeStatus];
+  const intl = useIntl();
+  const isRTL = intl.locale === "ar";
 
   if (showCircleOnly) {
     return (
@@ -187,6 +190,8 @@ export function StatusBadge({
           color: config.color,
           fontSize: fontSize ?? 12,
           lineHeight: lineHeight ?? "16px",
+          position: "relative",
+          top: isRTL ? "0" : "1px",
         }}
       >
         {text.charAt(0).toUpperCase() + text.slice(1)}
