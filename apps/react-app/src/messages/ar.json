@@ -1272,4 +1272,4 @@
   "jobs.deleteImpactJobsAndVisits": "{jobs} و {visits}",
   "requests.requestCountMany": "{count} طلب",
   "addRequest.timezone": "التوقيت : ({timezone})"
-})
+}
