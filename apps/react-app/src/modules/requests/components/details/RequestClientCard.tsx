@@ -36,6 +36,7 @@ function initials(name: string | undefined): string {
 
 type RequestClientCardModel = {
   clientStatus?: ClientStatus;
+  clientStatusLabel?: string;
   clientName?: string;
   clientTitle?: string;
   clientImageUrl?: string;
@@ -101,6 +102,7 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
           </p>
           <StatusBadge
             status={object.clientStatus as StatusBadgeStatus}
+            label={object.clientStatusLabel}
             showCircleOnly
           />
         </div>

@@ -104,6 +104,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
             </h2>
             <StatusBadge
               status={client.status}
+              label={client.statusLabel}
               showCircleOnly={true}
             />
           </div>
