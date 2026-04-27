@@ -325,7 +325,9 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
     });
   }
 
-  appendJobVisitToFormData(formData, data);
+  if (!isEdit) {
+    appendJobVisitToFormData(formData, data);
+  }
 
   return formData;
 }

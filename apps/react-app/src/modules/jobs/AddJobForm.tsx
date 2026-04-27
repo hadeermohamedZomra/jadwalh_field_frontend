@@ -1121,18 +1121,20 @@ export function AddJobForm() {
               showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
             />
 
-            <JobScheduleSection
-              containerWidth={containerWidth}
-              control={control}
-              errors={errors}
-              setValue={setValue}
-              getValues={getValues}
-              clearErrors={clearErrors}
-              trigger={trigger}
-              watch={watch}
-              scheduleFormSubmitted={scheduleFormSubmitted}
-              teamMembers={jobScheduleTeamMembers}
-            />
+            {!isEditMode ? (
+              <JobScheduleSection
+                containerWidth={containerWidth}
+                control={control}
+                errors={errors}
+                setValue={setValue}
+                getValues={getValues}
+                clearErrors={clearErrors}
+                trigger={trigger}
+                watch={watch}
+                scheduleFormSubmitted={scheduleFormSubmitted}
+                teamMembers={jobScheduleTeamMembers}
+              />
+            ) : null}
 
             <ProductServiceSection
               containerWidth={containerWidth}

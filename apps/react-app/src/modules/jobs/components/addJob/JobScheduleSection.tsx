@@ -520,8 +520,8 @@ export function JobScheduleSection({
             )}
           />
 
-          <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
-            <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex w-full flex-col gap-4">
+            <div className="flex min-w-0 w-full flex-col">
               <label
                 htmlFor="job-visit-start-date"
                 className="mb-1 block text-sm font-medium text-[#374151]"
@@ -549,6 +549,9 @@ export function JobScheduleSection({
                     value={field.value}
                     change={(val) => {
                       field.onChange(val ?? "");
+                      setValue("visit_end_date", val ?? "", {
+                        shouldDirty: true,
+                      });
                       if (
                         (val ?? "") !== "" &&
                         getValues("visit_is_schedule_later")
@@ -565,51 +568,6 @@ export function JobScheduleSection({
                 )}
               />
               <ScheduleFieldErrorSlot errors={errors} name="visit_start_date" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <label
-                htmlFor="job-visit-end-date"
-                className="mb-1 block text-sm font-medium text-[#374151]"
-              >
-                {formatMessage({ id: "addRequest.endDate" })}
-              </label>
-              <Controller
-                name="visit_end_date"
-                control={control}
-                rules={{
-                  validate: (value) => {
-                    if (getValues("visit_is_schedule_later")) return true;
-                    const v = value == null ? "" : String(value).trim();
-                    if (v !== "") return true;
-                    return formatMessage({
-                      id: "addRequest.validation.scheduleEndDateRequired",
-                    });
-                  },
-                }}
-                render={({ field }) => (
-                  <SyncfusionDatePicker
-                    id="job-visit-end-date"
-                    className={SCHEDULE_FIELD_PAIR_W}
-                    placeholder={formatMessage({ id: "addRequest.endDate" })}
-                    value={field.value}
-                    change={(val) => {
-                      field.onChange(val ?? "");
-                      if (
-                        (val ?? "") !== "" &&
-                        getValues("visit_is_schedule_later")
-                      ) {
-                        return;
-                      }
-                      clearErrors("visit_end_date");
-                      revalidate("visit_end_date");
-                      revalidate("visit_end_time");
-                    }}
-                    disabled={!!scheduleLater}
-                    error={!!errors.visit_end_date}
-                  />
-                )}
-              />
-              <ScheduleFieldErrorSlot errors={errors} name="visit_end_date" />
             </div>
           </div>
         </div>
@@ -1061,7 +1019,9 @@ export function JobScheduleSection({
               setTeamOpen(true);
               teamInputRef.current?.focus();
             }}
-            onKeyDown={() => setTeamOpen(true)}
+            onKeyDown={() => {
+              setTeamOpen(true);
+            }}
           >
             {selectedMembers.map((m) => (
               <span
@@ -1091,7 +1051,9 @@ export function JobScheduleSection({
               type="text"
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              onFocus={() => setTeamOpen(true)}
+              onFocus={() => {
+                setTeamOpen(true);
+              }}
               placeholder={
                 selectedMembers.length === 0
                   ? formatMessage({ id: "addRequest.assignToPlaceholder" })
