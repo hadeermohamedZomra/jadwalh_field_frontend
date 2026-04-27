@@ -235,6 +235,8 @@ export function RequestsPage() {
     );
   }
 
+  console.log("requests", requests);
+
   return (
     <div className="relative flex flex-col gap-3 min-h-0 isolate p-6">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
@@ -313,6 +315,8 @@ export function RequestsPage() {
                           : request.clientName
                       }
                       clientStatus={request.clientStatus}
+                      clientStatusKey={request.clientStatusKey}
+                      clientStatusLabel={request.clientStatusLabel}
                       clientId={Number(request.clientId)}
                       companyName={request.companyName}
                       requestTitle={request.title}

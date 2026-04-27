@@ -8,6 +8,7 @@ import {
 } from "react-icons/hi2";
 import { LiaUserSlashSolid } from "react-icons/lia";
 import {
+  BlackTooltip,
   DropdownMenu,
   StatusBadge,
   type StatusBadgeStatus,
@@ -117,21 +118,22 @@ export function VisitListCard({
             onKeyDown={(e) => e.stopPropagation()}
           >
             {!isCompleted ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onMarkComplete?.();
-                }}
-                aria-label={markCompleteLabel}
-                title={markCompleteLabel}
-                className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
-              >
-                <HiOutlineCheckCircle
-                  className=" h-5 w-5 text-[#0D2B46] cursor-pointer"
-                  aria-hidden
-                />
-              </button>
+              <BlackTooltip text={markCompleteLabel} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onMarkComplete?.();
+                  }}
+                  aria-label={markCompleteLabel}
+                  className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
+                >
+                  <HiOutlineCheckCircle
+                    className=" h-5 w-5 text-[#0D2B46] cursor-pointer"
+                    aria-hidden
+                  />
+                </button>
+              </BlackTooltip>
             ) : null}
 
             <DropdownMenu

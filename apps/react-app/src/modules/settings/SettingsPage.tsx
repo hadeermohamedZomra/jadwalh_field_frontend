@@ -134,7 +134,7 @@ export default function SettingsPage() {
       case "company-settings":
         return <CompanyProfile />;
       case "business-profile":
-        return isFeatureEnabled("business-profile") ? (
+        return isFeatureEnabled("business_profile") ? (
           <BusinessProfile />
         ) : null;
       case "products-services":

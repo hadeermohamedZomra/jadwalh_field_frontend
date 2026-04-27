@@ -1241,5 +1241,6 @@
   "jobs.addressCountMany": "{count} عنوان",
   "jobs.jobCountMany": "{count} أمر عمل",
   "jobs.visitCountMany": "{count} زيارة",
+  "jobs.deleteImpactJobsAndVisits": "{jobs} و {visits}",
   "requests.requestCountMany": "{count} طلب"
 }

@@ -16,7 +16,7 @@ import { LocationPanel } from "./components/viewProperty/LocationPanel";
 import { PropertyTabs } from "./components/viewProperty/PropertyTabs";
 import { AddContactModal } from "./components/addContact/AddContact";
 import { AddPropertyModal } from "./components/addProperty/AddProperty";
-import type { Contact, PropertyDetail } from "./types";
+import type { ClientStatus, Contact, PropertyDetail } from "./types";
 import {
   useGetPropertyAddress,
   useAddContactToAddress,
@@ -93,6 +93,7 @@ export function PropertyDetailsPage() {
   const property: PropertyDetail | null = addressData
     ? mapApiPropertyToUi(addressData)
     : null;
+
   const contacts: Contact[] =
     addressData?.contacts?.map(mapApiContactToUi) ?? [];
 
@@ -292,6 +293,7 @@ export function PropertyDetailsPage() {
                   clientName: property.client?.name,
                   clientTitle: property.client?.title_key ? property.client?.title_value : '',
                   clientId: property.client?.id,
+                  clientStatus: property.client?.status as ClientStatus,
                 }}
               />
 

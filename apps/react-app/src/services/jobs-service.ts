@@ -140,10 +140,7 @@ function visitAppendFormField(formData: FormData, key: string, val: string) {
   formData.append(`visit[${key}]`, val);
 }
 
-function appendJobVisitToFormData(
-  formData: FormData,
-  data: AddJobFormData,
-) {
+function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
   visitAppendFormField(
     formData,
     "start_date",
@@ -174,11 +171,7 @@ function appendJobVisitToFormData(
   );
   visitAppendFormField(formData, "job_type", data.visit_job_type);
   const rt = data.visit_repeat_type as JobRepeatTypeKey;
-  visitAppendFormField(
-    formData,
-    "repeat_type",
-    JOB_REPEAT_TYPE_API[rt] ?? "1",
-  );
+  visitAppendFormField(formData, "repeat_type", JOB_REPEAT_TYPE_API[rt] ?? "1");
   visitAppendFormField(
     formData,
     "instructions",
@@ -365,9 +358,12 @@ export async function updateJobStatus(
 }
 
 export async function getJobVisitsCount(id: string): Promise<unknown> {
-  const { data } = await instance.get<unknown>(`${jobsListUrl()}/${id}/visits/total`, {
-    headers: { Accept: "application/json" },
-  });
+  const { data } = await instance.get<unknown>(
+    `${jobsListUrl()}/${id}/visits/total`,
+    {
+      headers: { Accept: "application/json" },
+    },
+  );
   return (data as { data: unknown }).data;
 }
 
@@ -590,6 +586,8 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     clientName: r.clientName,
     clientTitle: r.clientTitle,
     clientStatus: clientBadgeStatus(r.clientStatusKey, r.clientStatusLabel),
+    clientStatusKey: r.clientStatusKey,
+    clientStatusLabel: r.clientStatusLabel,
     companyName: r.companyName,
     street: r.street ?? "",
     city: r.city ?? "",
@@ -940,10 +938,7 @@ function mapJobProductLineApiToServiceItem(
 
 function truthyVisitFlag(v: unknown): boolean {
   return (
-    v === true ||
-    v === 1 ||
-    v === "1" ||
-    String(v).toLowerCase() === "true"
+    v === true || v === 1 || v === "1" || String(v).toLowerCase() === "true"
   );
 }
 
@@ -985,13 +980,7 @@ function mapVisitRecordToFormPartial(
     pickString(src, ["end_time", "endTime"]) ||
     pickString(rec, ["end_time", "endTime"]);
 
-  if (
-    !visit &&
-    !startDate &&
-    !endDate &&
-    !startTime &&
-    !endTime
-  ) {
+  if (!visit && !startDate && !endDate && !startTime && !endTime) {
     return {};
   }
 
@@ -1003,18 +992,21 @@ function mapVisitRecordToFormPartial(
   );
 
   const jtNum =
-    pickNum(src["job_type"]) ?? pickNum(src["jobType"]) ?? pickNum(rec["job_type"]);
+    pickNum(src["job_type"]) ??
+    pickNum(src["jobType"]) ??
+    pickNum(rec["job_type"]);
   const visit_job_type: "1" | "2" = jtNum === 2 ? "2" : "1";
 
-  const repeatTypeRaw = src["repeat_type"] ?? src["repeatType"] ?? rec["repeat_type"];
+  const repeatTypeRaw =
+    src["repeat_type"] ?? src["repeatType"] ?? rec["repeat_type"];
   const visit_repeat_type = repeatKeyFromApiValue(repeatTypeRaw);
 
   const endsOnStr =
     pickString(src, ["ends_on", "ends_at", "end_on", "recurrence_end_date"]) ??
     pickString(rec, ["ends_on", "ends_at"]) ??
     (visit_repeat_type !== "does_not_repeat"
-      ? pickString(src, ["end_date", "endDate"]) ??
-        pickString(rec, ["end_date", "endDate"])
+      ? (pickString(src, ["end_date", "endDate"]) ??
+        pickString(rec, ["end_date", "endDate"]))
       : null);
   const hasEndsOn = endsOnStr != null && String(endsOnStr).trim() !== "";
   const endAfterStr =
@@ -1200,7 +1192,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const notes: Note[] = Array.isArray(notesRaw)
     ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
     : [];
-
+debugger;
   return {
     id: raw.id,
     jobId: formatJobDisplayId(
@@ -1217,6 +1209,8 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     clientTitle:
       Number(client?.title_key) !== 0 ? (client?.title_value ?? "") : "",
     clientStatus: clientBadgeStatus(client?.status_key, client?.status_value),
+    clientStatusKey: client?.status_key ?? 0,
+    clientStatusLabel: client?.status_value ?? "",
     companyName: client?.company_name?.trim() || undefined,
     street: address?.street?.trim() ?? "",
     city: address?.city?.trim() ?? "",
@@ -1446,9 +1440,7 @@ export function getVisit(jobId: string, visitId: string) {
 }
 
 /** Laravel-style `{ data: visit }` or a raw visit object from GET visit show. */
-function unwrapVisitShowBody(
-  body: { data: unknown } | unknown,
-): unknown {
+function unwrapVisitShowBody(body: { data: unknown } | unknown): unknown {
   if (body == null) return null;
   if (typeof body !== "object") return body;
   const o = body as { data?: unknown };
@@ -1527,12 +1519,16 @@ export function useCreateVisit(jobId: string, onSuccess?: () => void) {
   });
 }
 
-
 export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ visitId, status }: { visitId: string; status: number | undefined }) =>
-      updateVisitStatus(id, visitId, status),
+    mutationFn: ({
+      visitId,
+      status,
+    }: {
+      visitId: string;
+      status: number | undefined;
+    }) => updateVisitStatus(id, visitId, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["visits", "infinite", id] });
       onSuccess?.();
@@ -1551,8 +1547,7 @@ export function useGetVisit(
       const { data: body } = await getVisit(id, visitId);
       return unwrapVisitShowBody(body);
     },
-    enabled:
-      Boolean(id) && Boolean(visitId) && (options?.enabled ?? true),
+    enabled: Boolean(id) && Boolean(visitId) && (options?.enabled ?? true),
   });
 }
 

@@ -147,6 +147,10 @@ export function ListingItemCard(props: ListingItemCardProps) {
     clientStatusLabel,
   } = props;
 
+  console.log(clientId,"clientId");
+  console.log(clientStatus,"clientStatus");
+  console.log(clientStatusLabel,"clientStatusLabel");
+
   const lastActiveDisplay = rawLastActiveOrDash(lastActiveAt);
 
   return (
@@ -273,11 +277,13 @@ export function ListingItemCard(props: ListingItemCardProps) {
               >
                 {(props as ListingItemCardJobProps).clientName}
               </h3>
-              <StatusBadge
-                status={clientStatus as StatusBadgeStatus}
-                label={clientStatusLabel}
-                showCircleOnly={true}
-              />
+              {props.clientId && (
+                <StatusBadge
+                  status={clientStatus as StatusBadgeStatus}
+                  label={clientStatusLabel}
+                  showCircleOnly={true}
+                />
+              )}
             </div>
             {(props as ListingItemCardJobProps).title != null &&
               String((props as ListingItemCardJobProps).title).trim() !==
@@ -320,10 +326,13 @@ export function ListingItemCard(props: ListingItemCardProps) {
               >
                 {(props as ListingItemCardRequestProps).clientName}
               </h3>
-              <StatusBadge
-                status={clientStatus as StatusBadgeStatus}
-                showCircleOnly={true}
-              />
+              {!!props.clientId && (
+                <StatusBadge
+                  status={clientStatus as StatusBadgeStatus}
+                  label={clientStatusLabel}
+                  showCircleOnly={true}
+                />
+              )}
             </div>
             {(props as ListingItemCardRequestProps).requestTitle.trim() !==
               "" && (

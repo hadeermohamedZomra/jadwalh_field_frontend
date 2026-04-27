@@ -330,6 +330,8 @@ export function JobsListPage() {
     );
   }
 
+  console.log(jobs);
+
   return (
     <div className="relative flex flex-col gap-3 min-h-0 isolate p-6">
       <div className="relative flex flex-wrap items-center justify-between gap-4 shrink-0">
@@ -416,6 +418,9 @@ export function JobsListPage() {
                   className="h-[146px] min-h-[146px]"
                   status={job.status}
                   statusLabel={job.statusLabel}
+                  clientStatus={job.clientStatus}
+                  clientStatusKey={job.clientStatusKey}
+                  clientStatusLabel={job.clientStatusLabel}
                   lastActiveAt={""}
                   lastActiveLabel={""}
                   clientId={job.clientId}

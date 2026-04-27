@@ -1,3 +1,5 @@
+import { BlackTooltip } from "./BlackTooltip";
+
 export type StatusBadgeStatus =
   | "lead"
   | "client"
@@ -142,15 +144,17 @@ export function StatusBadge({
 
   if (showCircleOnly) {
     return (
-      <span
-        className="rounded-full shrink-0"
-        style={{
-          width: 8,
-          height: 8,
-          backgroundColor: config.color,
-        }}
-        aria-label={text}
-      />
+      <BlackTooltip text={text} className="shrink-0">
+        <span
+          className="rounded-full shrink-0"
+          style={{
+            width: 8,
+            height: 8,
+            backgroundColor: config.color,
+          }}
+          aria-label={text}
+        />
+      </BlackTooltip>
     );
   }
 

@@ -650,7 +650,7 @@ export function useGetClient(id: number | null) {
 
 export function useGetClientView(id: number | null) {
   return useQuery({
-    queryKey: ["clients", "view", id],
+    queryKey: ["view", id],
     queryFn: () => clientService.getClientView(id!),
     enabled: !!id && !!getAuthTenant(),
   });
@@ -741,7 +741,7 @@ export function useDeleteClient(
     onSuccess: () => {
       toast.success(formatMessage({ id: "client.list.deleteSuccess" }));
       onSuccess?.();
-      // queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
     },
     onError: (error: any) => onError?.(error),
   });
@@ -886,7 +886,7 @@ export function useAddContactInClient(
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
       queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.client_id],
+        queryKey: ["view", variables.client_id],
       });
       onSuccess?.(data);
     },
@@ -914,7 +914,7 @@ export function useEditContactInClient(
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
       queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.client_id],
+        queryKey: ["view", variables.client_id],
       });
       queryClient.invalidateQueries({
         queryKey: [
@@ -950,7 +950,7 @@ export function useDeleteContactInClient(
         formatMessage({ id: "deleteContact.contactDeletedSuccess" }),
       );
       queryClient.invalidateQueries({
-        queryKey: ["clients", "view", variables.client_id],
+        queryKey: ["view", variables.client_id],
       });
       onSuccess?.();
     },
@@ -1001,7 +1001,7 @@ export function useAddNote(
       toast.success(formatMessage({ id: "notes.addedSuccess" }));
       if (variables.module === "client") {
         queryClient.invalidateQueries({
-          queryKey: ["clients", "view", variables.moduleId],
+          queryKey: ["view", variables.moduleId],
         });
       } else if (variables.module === "service_request") {
         queryClient.invalidateQueries({
@@ -1062,7 +1062,7 @@ export function useEditNote(
       toast.success(formatMessage({ id: "notes.updatedSuccess" }));
       if (variables.module === "client") {
         queryClient.invalidateQueries({
-          queryKey: ["clients", "view", variables.moduleId],
+          queryKey: ["view", variables.moduleId],
         });
       } else if (variables.module === "service_request") {
         queryClient.invalidateQueries({
@@ -1093,7 +1093,7 @@ export function useDeleteNote(
     onSuccess: (_, variables) => {
       if (variables.module === "client") {
         queryClient.invalidateQueries({
-          queryKey: ["clients", "view", variables.moduleId],
+          queryKey: ["view", variables.moduleId],
         });
       } else if (variables.module === "service_request") {
         queryClient.invalidateQueries({

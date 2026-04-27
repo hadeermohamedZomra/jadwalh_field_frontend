@@ -34,12 +34,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { IoIosInformationCircle } from "react-icons/io";
 import { extractClientDeleteImpact } from "./utils/clientDeleteImpact";
 
-type ClientDeleteLineKey = "addresses" | "jobs" | "visits" | "requests";
+type ClientDeleteLineKey =
+  | "addresses"
+  | "jobs"
+  | "visits"
+  | "jobsVisits"
+  | "requests";
 
 const initialDeleteLineAck: Record<ClientDeleteLineKey, boolean> = {
   addresses: false,
   jobs: false,
   visits: false,
+  jobsVisits: false,
   requests: false,
 };
 
@@ -317,23 +323,43 @@ export function ClientsPage() {
         )}`,
       });
     }
-    if (v.jobs != null && String(v.jobs).trim() !== "") {
+    const hasJobs = v.jobs != null && String(v.jobs).trim() !== "";
+    const hasVisits = v.visits != null && String(v.visits).trim() !== "";
+    if (hasJobs && hasVisits) {
+      const jobsPart = intl.formatMessage(
+        { id: "jobs.jobCountMany" },
+        { count: String(v.jobs).trim() },
+      );
+      const visitsPart = intl.formatMessage(
+        { id: "jobs.visitCountMany" },
+        { count: String(v.visits).trim() },
+      );
       rows.push({
-        key: "jobs",
+        key: "jobsVisits",
         label: ` ${intl.formatMessage(
-          { id: "jobs.jobCountMany" },
-          { count: String(v.jobs).trim() },
+          { id: "jobs.deleteImpactJobsAndVisits" },
+          { jobs: jobsPart, visits: visitsPart },
         )}`,
       });
-    }
-    if (v.visits != null && String(v.visits).trim() !== "") {
-      rows.push({
-        key: "visits",
-        label: ` ${intl.formatMessage(
-          { id: "jobs.visitCountMany" },
-          { count: String(v.visits).trim() },
-        )}`,
-      });
+    } else {
+      if (hasJobs) {
+        rows.push({
+          key: "jobs",
+          label: ` ${intl.formatMessage(
+            { id: "jobs.jobCountMany" },
+            { count: String(v.jobs).trim() },
+          )}`,
+        });
+      }
+      if (hasVisits) {
+        rows.push({
+          key: "visits",
+          label: ` ${intl.formatMessage(
+            { id: "jobs.visitCountMany" },
+            { count: String(v.visits).trim() },
+          )}`,
+        });
+      }
     }
     if (v.requests != null && String(v.requests).trim() !== "") {
       rows.push({
