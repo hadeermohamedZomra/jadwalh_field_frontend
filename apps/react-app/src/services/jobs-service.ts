@@ -108,7 +108,14 @@ function extractJobsOverviewStats(
 /** Multipart field prefix for job lines: `products[0][product_id]`, etc. */
 export const JOB_PRODUCTS_FORM_KEY = "products";
 
-function mapJobTeamReminderToApi(value: string): number {
+function mapJobTeamReminderToApi(value: string | number): number {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+  const numericValue = Number(value);
+  if (Number.isFinite(numericValue) && String(value).trim() !== "") {
+    return numericValue;
+  }
   const m: Record<string, number> = {
     none: 0,
     at_start: 1,
@@ -1192,7 +1199,6 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const notes: Note[] = Array.isArray(notesRaw)
     ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
     : [];
-debugger;
   return {
     id: raw.id,
     jobId: formatJobDisplayId(
@@ -1435,7 +1441,7 @@ export function createVisit(jobId: string, data: unknown) {
 
 export function getVisit(jobId: string, visitId: string) {
   return instance.get(
-    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`,
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/view/${encodeURIComponent(visitId)}`,
   );
 }
 
@@ -1460,6 +1466,8 @@ export function deleteVisit(jobId: string, visitId: string) {
   );
 }
 
+export const VISIT_COMPLETED_STATUS_ID = 5;
+
 export function updateVisitStatus(
   jobId: string,
   visitId: string,
@@ -1468,6 +1476,7 @@ export function updateVisitStatus(
   return instance.put(
     `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}/status`,
     { status },
+    { headers: { Accept: "application/json" } },
   );
 }
 
@@ -1525,12 +1534,20 @@ export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
     mutationFn: ({
       visitId,
       status,
+      jobId,
     }: {
       visitId: string;
       status: number | undefined;
-    }) => updateVisitStatus(id, visitId, status),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["visits", "infinite", id] });
+      jobId?: string;
+    }) => updateVisitStatus(jobId ?? id, visitId, status),
+    onSuccess: (_data, variables) => {
+      const resolvedJobId = variables.jobId ?? id;
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", resolvedJobId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "view", resolvedJobId, variables.visitId],
+      });
       onSuccess?.();
     },
   });
@@ -1556,9 +1573,12 @@ export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
   return useMutation({
     mutationFn: ({ visitId, data }: { visitId: string; data: unknown }) =>
       updateVisit(jobId, visitId, data),
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", jobId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "view", jobId, variables.visitId],
       });
       onSuccess?.();
     },
@@ -1568,12 +1588,27 @@ export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
 export function useDeleteVisit(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (visitId: string) => deleteVisit(jobId, visitId),
-    onSuccess: () => {
+    mutationFn: (variables: string | { visitId: string; jobId?: string }) => {
+      const visitId =
+        typeof variables === "string" ? variables : variables.visitId;
+      const resolvedJobId =
+        typeof variables === "string" ? jobId : variables.jobId ?? jobId;
+      return deleteVisit(resolvedJobId, visitId);
+    },
+    onSuccess: (_data, variables) => {
+      const visitId =
+        typeof variables === "string" ? variables : variables.visitId;
+      const resolvedJobId =
+        typeof variables === "string" ? jobId : variables.jobId ?? jobId;
       queryClient.invalidateQueries({
-        queryKey: ["visits", "infinite", jobId],
+        queryKey: ["visits", "infinite", resolvedJobId],
       });
-      queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "view", resolvedJobId, visitId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["job-visits-count", resolvedJobId],
+      });
       onSuccess?.();
     },
   });

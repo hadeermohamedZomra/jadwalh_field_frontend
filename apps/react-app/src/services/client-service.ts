@@ -275,7 +275,7 @@ export const clientService = {
 
   async addNote(
     moduleId: number,
-    module: "client" | "service_request" | "job",
+    module: "client" | "service_request" | "job" | "visit",
     details: string,
     images: File[],
     onUploadProgress?: (percent: number) => void,
@@ -300,7 +300,7 @@ export const clientService = {
 
   async editNote(
     moduleId: number,
-    module: "client" | "service_request" | "job",
+    module: "client" | "service_request" | "job" | "visit",
     noteId: number,
     details: string,
     newImages: File[],
@@ -340,6 +340,8 @@ export const clientService = {
       return data;
     } else {
       const { data } = await instance.put(`${clientUrl()}/notes/${noteId}`, {
+        module_id: moduleId,
+        module,
         details,
         related_links: noteRelatedLinksToApiRecord(related_links) ?? {},
       });
@@ -977,13 +979,16 @@ export function useAddNote(
     mutationFn: ({
       moduleId,
       module,
+      jobId,
       details,
       attachments,
       onUploadProgress,
       related_links,
     }: {
       moduleId: number;
-      module: "client" | "service_request" | "job";
+      module: "client" | "service_request" | "job" | "visit";
+      /** Required when `module` is `visit` — used to invalidate visit detail query. */
+      jobId?: string;
       details: string;
       attachments: File[];
       onUploadProgress?: (p: number) => void;
@@ -1014,6 +1019,10 @@ export function useAddNote(
         queryClient.invalidateQueries({
           queryKey: ["jobs", "show", variables.moduleId],
         });
+      } else if (variables.module === "visit" && variables.jobId) {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", variables.jobId, String(variables.moduleId)],
+        });
       }
       onSuccess?.();
     },
@@ -1032,6 +1041,7 @@ export function useEditNote(
     mutationFn: ({
       moduleId,
       module,
+      jobId,
       noteId,
       details,
       newImages,
@@ -1040,7 +1050,8 @@ export function useEditNote(
       related_links,
     }: {
       moduleId: number;
-      module: "client" | "service_request" | "job";
+      module: "client" | "service_request" | "job" | "visit";
+      jobId?: string;
       noteId: number;
       details: string;
       newImages: File[];
@@ -1068,6 +1079,17 @@ export function useEditNote(
         queryClient.invalidateQueries({
           queryKey: ["service-request-details"],
         });
+      } else if (variables.module === "job") {
+        queryClient.invalidateQueries({
+          queryKey: ["jobs", "view", variables.moduleId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["jobs", "show", variables.moduleId],
+        });
+      } else if (variables.module === "visit" && variables.jobId) {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", variables.jobId, String(variables.moduleId)],
+        });
       }
       onSuccess?.();
     },
@@ -1086,8 +1108,9 @@ export function useDeleteNote(
     mutationFn: ({
       noteId,
     }: {
-      module: "client" | "service_request" | "job";
+      module: "client" | "service_request" | "job" | "visit";
       moduleId: number;
+      jobId?: string;
       noteId: number;
     }) => clientService.deleteNote(noteId),
     onSuccess: (_, variables) => {
@@ -1105,6 +1128,10 @@ export function useDeleteNote(
         });
         queryClient.invalidateQueries({
           queryKey: ["jobs", "show", variables.moduleId],
+        });
+      } else if (variables.module === "visit" && variables.jobId) {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", variables.jobId, String(variables.moduleId)],
         });
       }
       toast.success(formatMessage({ id: "notes.deletedSuccess" }));

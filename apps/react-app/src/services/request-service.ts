@@ -247,6 +247,16 @@ export function mapApiToRequest(item: ServiceRequestApi): Request {
 }
 
 export function mapNoteApiToNote(n: NoteApi): Note {
+  const attachmentsSource = n.attachments ?? n.images ?? [];
+  const attachments = attachmentsSource.map(
+    (img: NoteApi["attachments"][number] | NoteApi["images"][number]) => ({
+      id: String(img.id ?? ""),
+      url: img.url ?? "",
+      name: img.name ?? "",
+      size: img.size ?? undefined,
+    }),
+  );
+
   return {
     id: String(n.id),
     authorFirstName: n.created_by?.first_name ?? "",
@@ -255,12 +265,8 @@ export function mapNoteApiToNote(n: NoteApi): Note {
     createdAt: n.created_at,
     content: n.details,
     related_links: mapNoteApiRelatedLinks(n.related_links),
-    attachments: n.attachments?.map((img: NoteApi["attachments"][number]) => ({
-      id: String(img.id ?? ""),
-      url: img.url ?? "",
-      name: img.name ?? "",
-      size: img.size ?? undefined,
-    })),
+    attachments,
+    images: attachments,
   };
 }
 
