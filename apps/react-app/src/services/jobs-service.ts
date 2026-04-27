@@ -35,7 +35,6 @@ import {
 } from "@/modules/jobs/components/addJob/constants";
 import {
   JOB_REPEAT_TYPE_API,
-  endAfterUnitKeyFromApi,
   repeatKeyFromApiValue,
   type JobRepeatTypeKey,
 } from "@/modules/jobs/components/addJob/jobScheduleHelpers";
@@ -150,11 +149,13 @@ function appendJobVisitToFormData(
     "start_date",
     data.visit_start_date?.trim() ?? "",
   );
-  visitAppendFormField(
-    formData,
-    "end_date",
-    data.visit_end_date?.trim() ?? "",
-  );
+  if (data.visit_end_condition === "at") {
+    visitAppendFormField(
+      formData,
+      "end_date",
+      data.visit_end_date?.trim() ?? "",
+    );
+  }
   visitAppendFormField(
     formData,
     "start_time",
@@ -176,7 +177,7 @@ function appendJobVisitToFormData(
   visitAppendFormField(
     formData,
     "repeat_type",
-    JOB_REPEAT_TYPE_API[rt] ?? "0",
+    JOB_REPEAT_TYPE_API[rt] ?? "1",
   );
   visitAppendFormField(
     formData,
@@ -206,12 +207,6 @@ function appendJobVisitToFormData(
         formData,
         "end_after_unit",
         visitEndAfterUnitToApi(data.visit_end_after_unit),
-      );
-    } else if (data.visit_end_condition === "at") {
-      visitAppendFormField(
-        formData,
-        "ends_on",
-        data.visit_ends_on?.trim() ?? "",
       );
     }
   }
@@ -1016,7 +1011,11 @@ function mapVisitRecordToFormPartial(
 
   const endsOnStr =
     pickString(src, ["ends_on", "ends_at", "end_on", "recurrence_end_date"]) ??
-    pickString(rec, ["ends_on", "ends_at"]);
+    pickString(rec, ["ends_on", "ends_at"]) ??
+    (visit_repeat_type !== "does_not_repeat"
+      ? pickString(src, ["end_date", "endDate"]) ??
+        pickString(rec, ["end_date", "endDate"])
+      : null);
   const hasEndsOn = endsOnStr != null && String(endsOnStr).trim() !== "";
   const endAfterStr =
     pickString(src, ["end_after"]) ?? pickString(rec, ["end_after"]) ?? "";
@@ -1037,12 +1036,11 @@ function mapVisitRecordToFormPartial(
         ? String(endAfterNum)
         : "1";
 
-  const visit_ends_on =
-    hasEndsOn && endsOnStr != null ? String(endsOnStr).trim() : "";
-
-  const visit_end_after_unit = endAfterUnitKeyFromApi(
-    src["end_after_unit"] ?? rec["end_after_unit"],
-  );
+  const rawEndAfterUnit = src["end_after_unit"] ?? rec["end_after_unit"];
+  const visit_end_after_unit =
+    rawEndAfterUnit != null && String(rawEndAfterUnit).trim() !== ""
+      ? String(rawEndAfterUnit).trim()
+      : "";
 
   const visit_is_send_email_for_users = truthyVisitFlag(
     src["is_send_email_for_users"] ?? rec["is_send_email_for_users"],
@@ -1068,7 +1066,9 @@ function mapVisitRecordToFormPartial(
     ...(startDate != null && startDate !== ""
       ? { visit_start_date: startDate }
       : {}),
-    ...(endDate != null && endDate !== "" ? { visit_end_date: endDate } : {}),
+    ...(hasEndsOn && String(endsOnStr ?? "").trim() !== ""
+      ? { visit_end_date: String(endsOnStr).trim() }
+      : {}),
     ...(startTime != null && startTime !== ""
       ? { visit_start_time: startTime }
       : {}),
@@ -1080,9 +1080,6 @@ function mapVisitRecordToFormPartial(
     visit_end_condition,
     visit_end_after,
     visit_end_after_unit,
-    ...(hasEndsOn && visit_ends_on !== ""
-      ? { visit_ends_on }
-      : {}),
     visit_instructions: instructions,
     visit_user_ids: userIds,
     visit_is_send_email_for_users,

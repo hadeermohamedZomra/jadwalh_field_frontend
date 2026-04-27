@@ -14,21 +14,37 @@ export const JOB_REPEAT_TYPE_KEYS = [
 
 export type JobRepeatTypeKey = (typeof JOB_REPEAT_TYPE_KEYS)[number];
 
-/** API numeric value for `visit[repeat_type]` (1-based; 0 = none if backend expects it). */
+/**
+ * API numeric ids for `visit[repeat_type]` (member contract).
+ * Custom (7) is submitted but remains disabled in the UI.
+ */
 export const JOB_REPEAT_TYPE_API: Record<JobRepeatTypeKey, string> = {
-  does_not_repeat: "0",
-  daily: "1",
-  weekly: "2",
-  biweekly: "3",
-  monthly: "4",
-  as_needed: "5",
-  custom: "6",
+  does_not_repeat: "1",
+  daily: "2",
+  weekly: "3",
+  biweekly: "4",
+  monthly: "5",
+  as_needed: "6",
+  custom: "7",
+};
+
+/** Legacy `visit[repeat_type]` values (0–6) for older API responses. */
+const LEGACY_REPEAT_TYPE_VALUE_TO_KEY: Record<string, JobRepeatTypeKey> = {
+  "0": "does_not_repeat",
+  "1": "daily",
+  "2": "weekly",
+  "3": "biweekly",
+  "4": "monthly",
+  "5": "as_needed",
+  "6": "custom",
 };
 
 export function repeatKeyFromApiValue(raw: unknown): JobRepeatTypeKey {
   const s = String(raw ?? "").trim();
-  const entry = Object.entries(JOB_REPEAT_TYPE_API).find(([, v]) => v === s);
-  if (entry) return entry[0] as JobRepeatTypeKey;
+  const fromNew = Object.entries(JOB_REPEAT_TYPE_API).find(([, v]) => v === s);
+  if (fromNew) return fromNew[0] as JobRepeatTypeKey;
+  const legacy = LEGACY_REPEAT_TYPE_VALUE_TO_KEY[s];
+  if (legacy) return legacy;
   if (s === "7" || s === "8") return "custom";
   return "does_not_repeat";
 }

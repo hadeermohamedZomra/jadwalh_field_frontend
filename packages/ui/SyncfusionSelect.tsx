@@ -55,7 +55,7 @@ interface SyncfusionSelectProps extends Omit<DropDownListModel, 'value' | 'place
   floatLabelType?: 'Auto' | 'Always' | 'Never'
   dataSource?: SelectOption[] | string[] | number[]
   change?: (args: any) => void
-  fields?: { value?: string; text?: string }
+  fields?: { value?: string; text?: string; disabled?: string }
   /** Input id for accessibility. When label is set, used for FormLabel htmlFor; auto-generated if not provided. */
   id?: string
   /** Optional label rendered above the input (uses FormLabel). When set, id is used for label association. */

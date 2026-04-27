@@ -769,7 +769,6 @@ export function AddJobForm() {
           "visit.repeat_type": "visit_repeat_type",
           "visit.end_after": "visit_end_after",
           "visit.end_after_unit": "visit_end_after_unit",
-          "visit.ends_on": "visit_ends_on",
           "visit.instructions": "visit_instructions",
           "visit.is_send_email_for_users": "visit_is_send_email_for_users",
           "visit.reminder": "visit_team_reminder",

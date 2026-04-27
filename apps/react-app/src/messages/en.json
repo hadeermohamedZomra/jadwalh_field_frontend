@@ -233,6 +233,7 @@
   "jobs.form.validation.instructionsMax": "Instructions must be at most 500 characters",
   "jobs.form.validation.endAfterNumber": "Enter a valid number of occurrences",
   "jobs.form.validation.endAfterRange": "Enter a value between 1 and 999",
+  "jobs.form.validation.endAfterUnitRequired": "Select a time unit",
   "jobs.form.validation.endsOnRequired": "Select an end date",
   "jobs.form.validation.endConditionRequired": "Choose how the series ends, or set repeat to “Does not repeat”",
   "jobs.form.repeat.doesNotRepeat": "Does not repeat",
