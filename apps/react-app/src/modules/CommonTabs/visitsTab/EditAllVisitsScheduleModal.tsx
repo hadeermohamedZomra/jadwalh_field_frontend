@@ -32,6 +32,7 @@ import { useAppSelector } from "@/store/hooks";
 import {
   JOB_END_AFTER_UNIT_API,
   JOB_REPEAT_TYPE_API,
+  type JobRepeatTypeKey,
   JOB_REPEAT_TYPE_KEYS,
   formatMonthlyOrdinalLabel,
   parseYmdToDate,
@@ -45,12 +46,115 @@ const FALLBACK_END_UNIT_VALUES: string[] = [
   JOB_END_AFTER_UNIT_API.year,
 ];
 
+type EditAllVisitsFormData = AddJobFormData & {
+  visit_title: string;
+};
+
+type ScheduleSnapshot = {
+  visit_start_date: string;
+  visit_is_schedule_later: boolean;
+  visit_start_time: string;
+  visit_end_time: string;
+  visit_is_any_time: boolean;
+  visit_repeat_type: string;
+  visit_end_condition: string;
+  visit_end_after: string;
+  visit_end_after_unit: string;
+  visit_end_date: string;
+};
+
+function getLocalTodayYmd(): string {
+  const now = new Date();
+  const tzOffsetMs = now.getTimezoneOffset() * 60_000;
+  return new Date(now.getTime() - tzOffsetMs).toISOString().split("T")[0]!;
+}
+
+function toStr(v: unknown): string {
+  return v == null ? "" : String(v).trim();
+}
+
+function extractVisitTitle(
+  raw: JobDetailApiResponse | undefined,
+): EditAllVisitsFormData["visit_title"] {
+  if (!raw || typeof raw !== "object") return "";
+  const rec = raw as unknown as Record<string, unknown>;
+  const visitRecord = ["visit", "first_visit", "default_visit"]
+    .map((key) => rec[key])
+    .find((v) => v && typeof v === "object" && !Array.isArray(v)) as
+    | Record<string, unknown>
+    | undefined;
+  if (!visitRecord) return "";
+  return toStr(visitRecord.title ?? visitRecord.name ?? visitRecord.subject);
+}
+
+function createScheduleSnapshot(
+  formData: Pick<
+    EditAllVisitsFormData,
+    | "visit_start_date"
+    | "visit_is_schedule_later"
+    | "visit_start_time"
+    | "visit_end_time"
+    | "visit_is_any_time"
+    | "visit_repeat_type"
+    | "visit_end_condition"
+    | "visit_end_after"
+    | "visit_end_after_unit"
+    | "visit_end_date"
+  >,
+): ScheduleSnapshot {
+  const isScheduleLater = !!formData.visit_is_schedule_later;
+  const isAnyTime = !!formData.visit_is_any_time;
+  const repeatType = toStr(formData.visit_repeat_type);
+  const rawEndCondition = toStr(formData.visit_end_condition);
+  const endCondition =
+    isScheduleLater || repeatType === "" || repeatType === "does_not_repeat"
+      ? ""
+      : rawEndCondition;
+
+  const endAfter = endCondition === "after" ? toStr(formData.visit_end_after) : "";
+  const endAfterUnit =
+    endCondition === "after" ? toStr(formData.visit_end_after_unit) : "";
+  const endDate = endCondition === "at" ? toStr(formData.visit_end_date) : "";
+  const startTime =
+    isScheduleLater || isAnyTime ? "" : toStr(formData.visit_start_time);
+  const endTime =
+    isScheduleLater || isAnyTime ? "" : toStr(formData.visit_end_time);
+
+  return {
+    visit_start_date: toStr(formData.visit_start_date),
+    visit_is_schedule_later: isScheduleLater,
+    visit_start_time: startTime,
+    visit_end_time: endTime,
+    visit_is_any_time: isAnyTime,
+    visit_repeat_type: repeatType,
+    visit_end_condition: endCondition,
+    visit_end_after: endAfter,
+    visit_end_after_unit: endAfterUnit,
+    visit_end_date: endDate,
+  };
+}
+
+function areScheduleSnapshotsEqual(a: ScheduleSnapshot, b: ScheduleSnapshot) {
+  return (
+    a.visit_start_date === b.visit_start_date &&
+    a.visit_is_schedule_later === b.visit_is_schedule_later &&
+    a.visit_start_time === b.visit_start_time &&
+    a.visit_end_time === b.visit_end_time &&
+    a.visit_is_any_time === b.visit_is_any_time &&
+    a.visit_repeat_type === b.visit_repeat_type &&
+    a.visit_end_condition === b.visit_end_condition &&
+    a.visit_end_after === b.visit_end_after &&
+    a.visit_end_after_unit === b.visit_end_after_unit &&
+    a.visit_end_date === b.visit_end_date
+  );
+}
+
 function ScheduleFieldErrorSlot({
   errors,
   name,
 }: {
-  errors: FieldErrors<AddJobFormData>;
-  name: keyof FieldErrors<AddJobFormData>;
+  errors: FieldErrors<EditAllVisitsFormData>;
+  name: keyof FieldErrors<EditAllVisitsFormData>;
 }) {
   return (
     <div className="mt-1">
@@ -98,8 +202,11 @@ export function EditAllVisitsScheduleModal({
     trigger,
     watch,
     formState: { errors },
-  } = useForm<AddJobFormData>({
-    defaultValues: JOB_FORM_DEFAULT_VALUES,
+  } = useForm<EditAllVisitsFormData>({
+    defaultValues: {
+      ...JOB_FORM_DEFAULT_VALUES,
+      visit_title: "",
+    },
     shouldUnregister: false,
   });
 
@@ -109,13 +216,18 @@ export function EditAllVisitsScheduleModal({
   const visitJobType = watch("visit_job_type");
   const repeatType = watch("visit_repeat_type");
   const startDate = watch("visit_start_date");
+  const startTime = watch("visit_start_time");
+  const endTime = watch("visit_end_time");
   const endCondition = watch("visit_end_condition");
+  const endAfter = watch("visit_end_after");
+  const endAfterUnit = watch("visit_end_after_unit");
+  const endDate = watch("visit_end_date");
   const isRecurring = visitJobType === "2";
-  const showRecurrenceEndDate =
-    repeatType !== "does_not_repeat" && endCondition === "at";
+  const endConditionDisabled =
+    !!scheduleLater || repeatType === "does_not_repeat" || repeatType === "";
+  const showRecurrenceEndDate = endCondition === "at" && !endConditionDisabled;
   const endInputsApply =
-    repeatType !== "does_not_repeat" &&
-    (endCondition === "after" || endCondition === "at");
+    !endConditionDisabled && (endCondition === "after" || endCondition === "at");
 
   const enums = useAppSelector((state) => state.enumsData.enums);
   const visitEndAfterUnitEnum = useMemo(
@@ -135,6 +247,9 @@ export function EditAllVisitsScheduleModal({
   );
 
   const [scheduleFormSubmitted, setScheduleFormSubmitted] = useState(false);
+  const [rescheduleAcknowledged, setRescheduleAcknowledged] = useState(false);
+  const initialScheduleSnapshotRef = useRef<ScheduleSnapshot | null>(null);
+  const hadScheduleDiffRef = useRef(false);
   const lastResetKeyRef = useRef<string | null>(null);
 
   const updateVisits = useUpdateJobVisits(jobId, () => {
@@ -146,9 +261,15 @@ export function EditAllVisitsScheduleModal({
 
   const defaultForm = useMemo(() => {
     if (!jobDetailRaw) {
-      return { ...JOB_FORM_DEFAULT_VALUES } as AddJobFormData;
+      return {
+        ...JOB_FORM_DEFAULT_VALUES,
+        visit_title: "",
+      } as EditAllVisitsFormData;
     }
-    return mapJobDetailApiToEditFormState(jobDetailRaw).form;
+    return {
+      ...mapJobDetailApiToEditFormState(jobDetailRaw).form,
+      visit_title: extractVisitTitle(jobDetailRaw),
+    } as EditAllVisitsFormData;
   }, [jobDetailRaw]);
 
   const resetKey = jobDetailRaw
@@ -163,7 +284,10 @@ export function EditAllVisitsScheduleModal({
     if (lastResetKeyRef.current === resetKey) return;
     lastResetKeyRef.current = resetKey;
     setScheduleFormSubmitted(false);
+    setRescheduleAcknowledged(false);
+    hadScheduleDiffRef.current = false;
     reset(defaultForm);
+    initialScheduleSnapshotRef.current = createScheduleSnapshot(defaultForm);
   }, [isOpen, resetKey, defaultForm, reset]);
 
   const revalidate = useCallback(
@@ -182,7 +306,7 @@ export function EditAllVisitsScheduleModal({
       clearErrors(["visit_start_date", "visit_end_date"]);
 
       if (!checked) {
-        const today = new Date().toISOString().split("T")[0]!;
+        const today = getLocalTodayYmd();
         setValue("visit_start_date", today, { shouldDirty: true });
       } else {
         setValue("visit_is_any_time", true, { shouldDirty: true });
@@ -208,10 +332,12 @@ export function EditAllVisitsScheduleModal({
   }, [visitJobType, scheduleLater, setScheduleLaterChecked]);
 
   useEffect(() => {
-    if (repeatType !== "does_not_repeat") return;
+    if (!endConditionDisabled) return;
     if (getValues("visit_end_condition") !== "") {
       setValue("visit_end_condition", "", { shouldDirty: true });
     }
+    setValue("visit_end_after", "", { shouldDirty: true });
+    setValue("visit_end_after_unit", "", { shouldDirty: true });
     setValue("visit_end_date", "", { shouldDirty: true });
     clearErrors([
       "visit_end_condition",
@@ -219,7 +345,7 @@ export function EditAllVisitsScheduleModal({
       "visit_end_after_unit",
       "visit_end_date",
     ]);
-  }, [repeatType, setValue, clearErrors, getValues]);
+  }, [endConditionDisabled, setValue, clearErrors, getValues]);
 
   useEffect(() => {
     const current = getValues("visit_end_after_unit")?.trim() ?? "";
@@ -304,6 +430,56 @@ export function EditAllVisitsScheduleModal({
       };
     });
   }, [visitJobType, startDate, formatMessage, locTag, isRtl]);
+  const recurringRepeatOptions = useMemo(
+    () => JOB_REPEAT_TYPE_KEYS.filter((key) => key !== "does_not_repeat"),
+    [],
+  );
+
+  const currentScheduleSnapshot = useMemo(
+    () =>
+      createScheduleSnapshot({
+        visit_start_date: startDate ?? "",
+        visit_is_schedule_later: !!scheduleLater,
+        visit_start_time: startTime ?? "",
+        visit_end_time: endTime ?? "",
+        visit_is_any_time: !!scheduleAnytime,
+        visit_repeat_type: repeatType ?? "",
+        visit_end_condition: endCondition ?? "",
+        visit_end_after: endAfter ?? "",
+        visit_end_after_unit: endAfterUnit ?? "",
+        visit_end_date: endDate ?? "",
+      }),
+    [
+      endAfter,
+      endAfterUnit,
+      endCondition,
+      endDate,
+      endTime,
+      repeatType,
+      scheduleAnytime,
+      scheduleLater,
+      startDate,
+      startTime,
+    ],
+  );
+
+  const hasScheduleChanges = useMemo(() => {
+    const initial = initialScheduleSnapshotRef.current;
+    if (!initial) return false;
+    return !areScheduleSnapshotsEqual(initial, currentScheduleSnapshot);
+  }, [currentScheduleSnapshot]);
+
+  useEffect(() => {
+    if (!hasScheduleChanges) {
+      setRescheduleAcknowledged(false);
+      hadScheduleDiffRef.current = false;
+      return;
+    }
+    if (!hadScheduleDiffRef.current) {
+      setRescheduleAcknowledged(false);
+    }
+    hadScheduleDiffRef.current = true;
+  }, [hasScheduleChanges]);
 
   const endUnitDataSource = useMemo(() => {
     if (visitEndAfterUnitEnum.length > 0) {
@@ -325,14 +501,43 @@ export function EditAllVisitsScheduleModal({
     }));
   }, [visitEndAfterUnitEnum, formatMessage]);
 
+  useEffect(() => {
+    if (!endInputsApply || endCondition !== "after") return;
+    if (String(getValues("visit_end_after") ?? "").trim() === "") {
+      setValue("visit_end_after", "1", { shouldDirty: true });
+      clearErrors("visit_end_after");
+    }
+    if (String(getValues("visit_end_after_unit") ?? "").trim() === "") {
+      const firstUnit = endUnitDataSource[0]?.value;
+      if (firstUnit != null && String(firstUnit).trim() !== "") {
+        setValue("visit_end_after_unit", String(firstUnit).trim(), {
+          shouldDirty: true,
+        });
+        clearErrors("visit_end_after_unit");
+      }
+    }
+  }, [
+    clearErrors,
+    endCondition,
+    endInputsApply,
+    endUnitDataSource,
+    getValues,
+    setValue,
+  ]);
+
+  const submitBlockedByAcknowledge =
+    hasScheduleChanges && !rescheduleAcknowledged;
+
   const trySubmit = useCallback(() => {
+    if (submitBlockedByAcknowledge) return;
     setScheduleFormSubmitted(true);
-    void handleSubmit((data: AddJobFormData) => {
+    void handleSubmit((data: EditAllVisitsFormData) => {
       const showEnd =
         data.visit_repeat_type !== "does_not_repeat" &&
         data.visit_end_condition === "at";
       const user_ids = (data.visit_user_ids ?? []).map((id) => Number(id));
       const body: Record<string, unknown> = {
+        title: (data.visit_title ?? "").trim(),
         start_date: (data.visit_start_date ?? "").trim(),
         start_time: (data.visit_start_time ?? "").trim(),
         end_time: (data.visit_end_time ?? "").trim(),
@@ -369,7 +574,7 @@ export function EditAllVisitsScheduleModal({
         },
       });
     })();
-  }, [formatMessage, handleSubmit, updateVisits]);
+  }, [formatMessage, handleSubmit, submitBlockedByAcknowledge, updateVisits]);
 
   const showEmailReminder =
     userIds.length > 0 ||
@@ -399,8 +604,8 @@ export function EditAllVisitsScheduleModal({
             isPrimary: true,
             content: updateVisits.isPending
               ? formatMessage({ id: "loading" })
-              : formatMessage({ id: "settings.save" }),
-            disabled: updateVisits.isPending,
+              : formatMessage({ id: "jobs.visits.updateIncompleteVisits" }),
+            disabled: updateVisits.isPending || submitBlockedByAcknowledge,
           },
         },
       ]}
@@ -413,6 +618,43 @@ export function EditAllVisitsScheduleModal({
             trySubmit();
           }}
         >
+          <div>
+            <Controller
+              name="visit_title"
+              control={control}
+              rules={{
+                maxLength: {
+                  value: 50,
+                  message: formatMessage({
+                    id: "jobs.visits.editAllVisitsTitleMax",
+                  }),
+                },
+              }}
+              render={({ field }) => (
+                <SyncfusionInput
+                  id="edit-all-visit-title"
+                  maxLength={50}
+                  label={formatMessage({ id: "jobs.visits.title" })}
+                  placeholder={formatMessage({
+                    id: "jobs.visits.titlePlaceholder",
+                  })}
+                  value={field.value ?? ""}
+                  change={(e: { value?: string }) =>
+                    field.onChange((e?.value ?? "").slice(0, 50))
+                  }
+                  error={!!errors.visit_title}
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="visit_title"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+
           <div className="flex w-full flex-col gap-4">
           {!isRecurring && (
             <Controller
@@ -604,6 +846,22 @@ export function EditAllVisitsScheduleModal({
           <Controller
             name="visit_repeat_type"
             control={control}
+            rules={{
+              validate: (value) => {
+                const v = String(value ?? "").trim();
+                if (v === "") {
+                  return formatMessage({
+                    id: "jobs.form.validation.repeatRequired",
+                  });
+                }
+                if (recurringRepeatOptions.includes(v as JobRepeatTypeKey)) {
+                  return true;
+                }
+                return formatMessage({
+                  id: "jobs.form.validation.repeatRequired",
+                });
+              },
+            }}
             render={({ field }) => (
               <SyncfusionSelect
                 id="edit-all-visit-repeat-type"
@@ -614,8 +872,7 @@ export function EditAllVisitsScheduleModal({
                 value={field.value}
                 change={(e: { value?: string }) => {
                   const v = (e as { value?: string })?.value;
-                  if (!v) return;
-                  field.onChange(v);
+                  field.onChange(v ?? "");
                 }}
                 dataSource={repeatTypeDataSource}
                 fields={{ value: "value", text: "text", disabled: "disabled" }}
@@ -638,7 +895,7 @@ export function EditAllVisitsScheduleModal({
             control={control}
             rules={{
               validate: (value) => {
-                if (getValues("visit_job_type") !== "2") return true;
+                if (endConditionDisabled) return true;
                 if (value === "after" || value === "at") return true;
                 return formatMessage({
                   id: "jobs.form.validation.endConditionRequired",
@@ -659,10 +916,25 @@ export function EditAllVisitsScheduleModal({
                   value="after"
                   label={formatMessage({ id: "jobs.form.endsAfter" })}
                   checked={field.value === "after"}
+                  disabled={endConditionDisabled}
                   enableRtl={isRtl}
                   change={() => {
+                    if (endConditionDisabled) return;
                     field.onChange("after");
                     setValue("visit_end_date", "", { shouldDirty: true });
+                    if (String(getValues("visit_end_after") ?? "").trim() === "") {
+                      setValue("visit_end_after", "1", { shouldDirty: true });
+                    }
+                    if (
+                      String(getValues("visit_end_after_unit") ?? "").trim() === ""
+                    ) {
+                      const firstUnit = endUnitDataSource[0]?.value;
+                      if (firstUnit != null && String(firstUnit).trim() !== "") {
+                        setValue("visit_end_after_unit", String(firstUnit).trim(), {
+                          shouldDirty: true,
+                        });
+                      }
+                    }
                     clearErrors("visit_end_date");
                     revalidate("visit_end_after");
                     revalidate("visit_end_after_unit");
@@ -786,21 +1058,22 @@ export function EditAllVisitsScheduleModal({
                   value="at"
                   label={formatMessage({ id: "jobs.form.endsAt" })}
                   checked={field.value === "at"}
+                  disabled={endConditionDisabled}
                   enableRtl={isRtl}
                   change={() => {
+                    if (endConditionDisabled) return;
                     field.onChange("at");
                     setValue("visit_end_after", "1", { shouldDirty: true });
+                    if (String(getValues("visit_end_date") ?? "").trim() === "") {
+                      setValue("visit_end_date", getLocalTodayYmd(), {
+                        shouldDirty: true,
+                      });
+                    }
                     revalidate("visit_end_date");
                     revalidate("visit_end_after");
                   }}
                 />
-                <div
-                  className={
-                    showRecurrenceEndDate
-                      ? "flex w-full min-w-0 flex-col"
-                      : "hidden"
-                  }
-                >
+                <div className={showRecurrenceEndDate ? "flex w-full min-w-0 flex-col" : "hidden"}>
                   <div className="min-w-0 w-full">
                     <label
                       htmlFor="edit-all-visit-recurrence-end"
@@ -958,6 +1231,20 @@ export function EditAllVisitsScheduleModal({
                   fields={{ value: "value", text: "text" }}
                 />
               )}
+            />
+          </div>
+        )}
+
+        {hasScheduleChanges && (
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4">
+            <SyncfusionCheckbox
+              id="edit-all-visit-reschedule-ack"
+              className="edit-all-visit-reschedule-checkbox"
+              checked={rescheduleAcknowledged}
+              change={(checked) => setRescheduleAcknowledged(checked)}
+              label={formatMessage({
+                id: "jobs.visits.rescheduleAcknowledgeMessage",
+              })}
             />
           </div>
         )}

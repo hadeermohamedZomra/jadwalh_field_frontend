@@ -744,6 +744,18 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     margin-right: 0px !important;
   }
 
+  .edit-all-visit-reschedule-checkbox .e-checkbox-wrapper .e-label,
+  .edit-all-visit-reschedule-checkbox .e-css.e-checkbox-wrapper .e-label {
+    color: #92400e !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+  }
+
+  .edit-all-visit-reschedule-checkbox .e-checkbox-wrapper:hover .e-label,
+  .edit-all-visit-reschedule-checkbox .e-css.e-checkbox-wrapper:hover .e-label {
+    color: #92400e !important;
+  }
+
   /* Form-field radio: visible circle + label (SyncfusionFieldRadio) */
   .syncfusion-field-radio-wrapper .e-radio-wrapper {
     display: inline-flex !important;
