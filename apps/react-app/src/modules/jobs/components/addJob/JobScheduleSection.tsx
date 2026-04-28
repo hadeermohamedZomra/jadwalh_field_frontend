@@ -80,6 +80,10 @@ function toYmd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function getLocalTodayYmd(): string {
+  return toYmd(new Date());
+}
+
 function countStepOccurrences(
   start: Date,
   end: Date,
@@ -247,7 +251,7 @@ export function JobScheduleSection({
       clearErrors(["visit_start_date", "visit_end_date"]);
 
       if (!checked) {
-        const today = new Date().toISOString().split("T")[0]!;
+        const today = getLocalTodayYmd();
         setValue("visit_start_date", today, { shouldDirty: true });
       } else {
         setValue("visit_is_any_time", true, { shouldDirty: true });
@@ -355,15 +359,22 @@ export function JobScheduleSection({
     }));
   }, [visitEndAfterUnitEnum, formatMessage]);
 
+  const recurringRepeatOptions = useMemo(
+    () => JOB_REPEAT_TYPE_KEYS.filter((key) => key !== "does_not_repeat"),
+    [],
+  );
+  const endConditionDisabled =
+    !!scheduleLater || repeatType === "does_not_repeat" || repeatType === "";
   const endInputsApply =
-    repeatType !== "does_not_repeat" &&
-    (endCondition === "after" || endCondition === "at");
+    !endConditionDisabled && (endCondition === "after" || endCondition === "at");
 
   useEffect(() => {
-    if (repeatType !== "does_not_repeat") return;
+    if (!endConditionDisabled) return;
     if (getValues("visit_end_condition") !== "") {
       setValue("visit_end_condition", "", { shouldDirty: true });
     }
+    setValue("visit_end_after", "", { shouldDirty: true });
+    setValue("visit_end_after_unit", "", { shouldDirty: true });
     setValue("visit_end_date", "", { shouldDirty: true });
     clearErrors([
       "visit_end_condition",
@@ -371,7 +382,7 @@ export function JobScheduleSection({
       "visit_end_after_unit",
       "visit_end_date",
     ]);
-  }, [repeatType, setValue, clearErrors, getValues]);
+  }, [endConditionDisabled, setValue, clearErrors, getValues]);
 
   useEffect(() => {
     const current = getValues("visit_end_after_unit")?.trim() ?? "";
@@ -385,11 +396,28 @@ export function JobScheduleSection({
     }
   }, [getValues, setValue, visitEndAfterUnitEnum]);
 
+  const previousJobTypeRef = useRef<AddJobFormData["visit_job_type"] | null>(
+    null,
+  );
   useEffect(() => {
-    if (jobType !== "2") return;
-    if (repeatType !== "does_not_repeat") return;
-    setValue("visit_repeat_type", "daily", { shouldDirty: true });
-  }, [jobType, repeatType, setValue]);
+    const prev = previousJobTypeRef.current;
+    previousJobTypeRef.current = jobType;
+    if (prev == null || prev === jobType || jobType !== "2") return;
+
+    const currentRepeat = getValues("visit_repeat_type");
+    if (currentRepeat === "does_not_repeat") {
+      setValue("visit_repeat_type", "", { shouldDirty: true });
+      clearErrors("visit_repeat_type");
+      return;
+    }
+    if (currentRepeat === "") return;
+    if (
+      !recurringRepeatOptions.includes(currentRepeat as JobRepeatTypeKey)
+    ) {
+      setValue("visit_repeat_type", "", { shouldDirty: true });
+      clearErrors("visit_repeat_type");
+    }
+  }, [jobType, getValues, setValue, clearErrors, recurringRepeatOptions]);
 
   useEffect(() => {
     if (jobType !== "2" || !scheduleLater) return;
@@ -435,7 +463,11 @@ export function JobScheduleSection({
 
     const totalVisits = Math.max(
       1,
-      countOccurrencesBetween(start, end, repeatType),
+      countOccurrencesBetween(
+        start,
+        end,
+        repeatType === "" ? "does_not_repeat" : repeatType,
+      ),
     );
 
     const formattedEnd = new Intl.DateTimeFormat(locTag, {
@@ -804,6 +836,25 @@ export function JobScheduleSection({
           <Controller
             name="visit_repeat_type"
             control={control}
+            rules={{
+              validate: (value) => {
+                if (getValues("visit_job_type") !== "2") return true;
+                const v = String(value ?? "").trim();
+                if (v === "") {
+                  return formatMessage({
+                    id: "jobs.form.validation.repeatRequired",
+                  });
+                }
+                if (
+                  recurringRepeatOptions.includes(v as JobRepeatTypeKey)
+                ) {
+                  return true;
+                }
+                return formatMessage({
+                  id: "jobs.form.validation.repeatRequired",
+                });
+              },
+            }}
             render={({ field }) => (
               <SyncfusionSelect
                 id="job-visit-repeat-type"
@@ -814,8 +865,7 @@ export function JobScheduleSection({
                 value={field.value}
                 change={(e: { value?: string }) => {
                   const v = (e as { value?: string })?.value;
-                  if (!v) return;
-                  field.onChange(v);
+                  field.onChange(v ?? "");
                 }}
                 dataSource={repeatTypeDataSource}
                 fields={{ value: "value", text: "text", disabled: "disabled" }}
@@ -840,6 +890,7 @@ export function JobScheduleSection({
             rules={{
               validate: (value) => {
                 if (getValues("visit_job_type") !== "2") return true;
+                if (endConditionDisabled) return true;
                 if (value === "after" || value === "at") return true;
                 return formatMessage({
                   id: "jobs.form.validation.endConditionRequired",
@@ -860,8 +911,10 @@ export function JobScheduleSection({
                   value="after"
                   label={formatMessage({ id: "jobs.form.endsAfter" })}
                   checked={field.value === "after"}
+                  disabled={endConditionDisabled}
                   enableRtl={isRtl}
                   change={() => {
+                    if (endConditionDisabled) return;
                     field.onChange("after");
                     setValue("visit_end_date", "", { shouldDirty: true });
                     clearErrors("visit_end_date");
@@ -987,10 +1040,17 @@ export function JobScheduleSection({
                   value="at"
                   label={formatMessage({ id: "jobs.form.endsAt" })}
                   checked={field.value === "at"}
+                  disabled={endConditionDisabled}
                   enableRtl={isRtl}
                   change={() => {
+                    if (endConditionDisabled) return;
                     field.onChange("at");
                     setValue("visit_end_after", "1", { shouldDirty: true });
+                    if (String(getValues("visit_end_date") ?? "").trim() === "") {
+                      setValue("visit_end_date", getLocalTodayYmd(), {
+                        shouldDirty: true,
+                      });
+                    }
                     revalidate("visit_end_date");
                     revalidate("visit_end_after");
                   }}
