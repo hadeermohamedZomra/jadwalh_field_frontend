@@ -35,6 +35,7 @@ import {
 } from "@/modules/jobs/components/addJob/constants";
 import {
   JOB_REPEAT_TYPE_API,
+  JOB_REPEAT_TYPE_KEYS,
   repeatKeyFromApiValue,
   type JobRepeatTypeKey,
 } from "@/modules/jobs/components/addJob/jobScheduleHelpers";
@@ -177,8 +178,13 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
     data.visit_is_any_time ? "1" : "0",
   );
   visitAppendFormField(formData, "job_type", data.visit_job_type);
-  const rt = data.visit_repeat_type as JobRepeatTypeKey;
-  visitAppendFormField(formData, "repeat_type", JOB_REPEAT_TYPE_API[rt] ?? "1");
+  const rawRepeatType = data.visit_repeat_type;
+  const repeatType: JobRepeatTypeKey = JOB_REPEAT_TYPE_KEYS.includes(
+    rawRepeatType as JobRepeatTypeKey,
+  )
+    ? (rawRepeatType as JobRepeatTypeKey)
+    : "does_not_repeat";
+  visitAppendFormField(formData, "repeat_type", JOB_REPEAT_TYPE_API[repeatType]);
   visitAppendFormField(
     formData,
     "instructions",
@@ -195,7 +201,7 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
     String(mapJobTeamReminderToApi(data.visit_team_reminder ?? "none")),
   );
 
-  const notDoesNot = data.visit_repeat_type !== "does_not_repeat";
+  const notDoesNot = repeatType !== "does_not_repeat";
   if (notDoesNot) {
     if (data.visit_end_condition === "after") {
       visitAppendFormField(
@@ -1454,6 +1460,12 @@ export function getVisit(jobId: string, visitId: string) {
   );
 }
 
+export function getVisitShow(jobId: string, visitId: string) {
+  return instance.get(
+    `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits/${encodeURIComponent(visitId)}`,
+  );
+}
+
 /** Laravel-style `{ data: visit }` or a raw visit object from GET visit show. */
 function unwrapVisitShowBody(body: { data: unknown } | unknown): unknown {
   if (body == null) return null;
@@ -1557,6 +1569,9 @@ export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", resolvedJobId, variables.visitId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "show", resolvedJobId, variables.visitId],
+      });
       onSuccess?.();
     },
   });
@@ -1577,6 +1592,21 @@ export function useGetVisit(
   });
 }
 
+export function useGetVisitShow(
+  id: string,
+  visitId: string,
+  options?: { enabled?: boolean },
+) {
+  return useQuery({
+    queryKey: ["visits", "show", id, visitId],
+    queryFn: async () => {
+      const { data: body } = await getVisitShow(id, visitId);
+      return unwrapVisitShowBody(body);
+    },
+    enabled: Boolean(id) && Boolean(visitId) && (options?.enabled ?? true),
+  });
+}
+
 export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -1588,6 +1618,9 @@ export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
       });
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", jobId, variables.visitId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "show", jobId, variables.visitId],
       });
       onSuccess?.();
     },
@@ -1633,6 +1666,9 @@ export function useDeleteVisit(jobId: string, onSuccess?: () => void) {
       });
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", resolvedJobId, visitId],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "show", resolvedJobId, visitId],
       });
       queryClient.invalidateQueries({
         queryKey: ["job-visits-count", resolvedJobId],

@@ -71,7 +71,8 @@ export function JobDetailsSection({
   salespersonOptions,
   showClientPropertyLineSkeleton = false,
 }: JobDetailsSectionProps) {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
+  const isRtl = locale === "ar";
   const [searchParams] = useSearchParams();
 
   const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
@@ -304,14 +305,15 @@ export function JobDetailsSection({
                       {formatMessage({ id: "jobs.form.jobNumber" })}
                     </label>
                     <div
-                      dir="ltr"
-                      className={`relative flex h-[var(--input-height)] min-h-[var(--input-height)] w-full items-stretch rounded-sm border bg-[var(--color-bg-input)] ${
+                      className={`relative flex flex-row h-[var(--input-height)] min-h-[var(--input-height)] w-full items-stretch rounded-sm border bg-[var(--color-bg-input)] ${
                         errors.number
                           ? "border-red-500"
                           : "border-[var(--color-border-subtle)] focus-within:border-[var(--color-border-focus)]"
                       }`}
                     >
-                      <span className="flex shrink-0 items-center ps-3 text-sm font-medium text-[var(--color-text-primary)] select-none">
+                      <span
+                        className="flex shrink-0 items-center ps-3 text-sm font-medium text-[var(--color-text-primary)] select-none"
+                      >
                         #
                       </span>
                       <input
@@ -326,7 +328,11 @@ export function JobDetailsSection({
                         placeholder={formatMessage({
                           id: "jobs.form.jobNumberDigitsPlaceholder",
                         })}
-                        className="min-w-0 flex-1 border-0 bg-transparent py-0 pe-3 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[#9ca3af] focus:ring-0"
+                        className={`min-w-0 flex-1 border-0 bg-transparent py-0 text-sm text-[var(--color-text-primary)] outline-none placeholder:text-[#9ca3af] focus:ring-0 ${
+                          isRtl
+                            ? "text-right pe-3 ps-2"
+                            : "text-left ps-2 pe-3"
+                        }`}
                         aria-invalid={errors.number ? true : undefined}
                       />
                     </div>

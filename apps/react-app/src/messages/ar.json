@@ -241,6 +241,7 @@
   "jobs.form.validation.endAfterRange": "أدخل قيمة بين 1 و 999",
   "jobs.form.validation.endAfterUnitRequired": "اختر وحدة الزمن",
   "jobs.form.validation.endsOnRequired": "اختر تاريخ النهاية",
+  "jobs.form.validation.repeatRequired": "اختر خيار التكرار",
   "jobs.form.validation.endConditionRequired": "اختر نهاية التكرار، أو اضبط التكرار على «لا يتكرر»",
   "jobs.form.repeat.doesNotRepeat": "لا يتكرر",
   "jobs.form.repeat.daily": "يوميًا",

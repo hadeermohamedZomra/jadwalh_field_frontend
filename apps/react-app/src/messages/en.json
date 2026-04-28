@@ -235,6 +235,7 @@
   "jobs.form.validation.endAfterRange": "Enter a value between 1 and 999",
   "jobs.form.validation.endAfterUnitRequired": "Select a time unit",
   "jobs.form.validation.endsOnRequired": "Select an end date",
+  "jobs.form.validation.repeatRequired": "Select a repeat option",
   "jobs.form.validation.endConditionRequired": "Choose how the series ends, or set repeat to “Does not repeat”",
   "jobs.form.repeat.doesNotRepeat": "Does not repeat",
   "jobs.form.repeat.daily": "Daily",
