@@ -575,16 +575,13 @@ export function Modal({
           overflow-y: hidden !important;
         }
         /*
-         * Add / edit visit: tall form. Syncfusion dialog is inline-flex; without a bounded shell
-         * the content grows and nothing scrolls. Lock the shell height and make .e-dlg-content the
-         * sole scroll region (drop the global 70vh cap here so flex + min-height:0 can win).
+         * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms
+         * scroll inside .e-dlg-content. Flex + min-height:0 keeps the body as the scroll region.
          */
         .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-visit-modal,
         .e-dialog.custom-modal-dialog.add-visit-modal {
-          height: calc(100vh - 2rem) !important;
-          max-height: calc(100vh - 2rem) !important;
-          height: calc(100dvh - 2rem) !important;
-          max-height: calc(100dvh - 2rem) !important;
+          height: auto !important;
+          max-height: min(90dvh, 720px) !important;
           min-height: 0 !important;
           display: flex !important;
           flex-direction: column !important;
