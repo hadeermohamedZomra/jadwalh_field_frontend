@@ -257,6 +257,7 @@ function ProfileTextarea({
   name,
   placeholder,
   errorMessage,
+  clearErrors,
 }: {
   id: string;
   label: string;
@@ -265,6 +266,7 @@ function ProfileTextarea({
   onChange: (v: string) => void;
   onBlur: () => void;
   name: string;
+  clearErrors: () => void;
   placeholder: string;
   errorMessage?: string;
 }) {
@@ -287,7 +289,10 @@ function ProfileTextarea({
           id={id}
           name={name}
           value={value}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            clearErrors(name);
+          }}
           onBlur={onBlur}
           rows={5}
           style={{ resize: "none" }}
@@ -763,6 +768,7 @@ export default function BusinessProfile() {
                 placeholder=""
                 value={field.value}
                 onChange={field.onChange}
+                clearErrors={() => clearErrors("about")}
                 onBlur={field.onBlur}
                 name={field.name}
                 errorMessage={fieldState.error?.message}
@@ -792,6 +798,7 @@ export default function BusinessProfile() {
                 placeholder=""
                 value={field.value}
                 onChange={field.onChange}
+                clearErrors={() => clearErrors("policies")}
                 onBlur={field.onBlur}
                 name={field.name}
                 errorMessage={fieldState.error?.message}
@@ -812,6 +819,7 @@ export default function BusinessProfile() {
             render={({ field, fieldState }) => (
               <ProfileTextarea
                 id="business-profile-services"
+                clearErrors={() => clearErrors("services")}
                 label={formatMessage({
                   id: "settings.businessProfile.services",
                 })}
