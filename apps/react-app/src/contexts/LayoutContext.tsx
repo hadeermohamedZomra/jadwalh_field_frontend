@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
 interface LayoutContextValue {
@@ -12,9 +12,25 @@ const LayoutContext = createContext<LayoutContextValue>({
 })
 
 export function LayoutProvider({ children }: { children: ReactNode }) {
-  const [hideSidebar, setHideSidebar] = useState(false)
+  const [hideSidebarRequests, setHideSidebarRequests] = useState(0)
+
+  const setHideSidebar = useCallback((value: boolean) => {
+    setHideSidebarRequests((prev) => {
+      if (value) return prev + 1
+      return Math.max(0, prev - 1)
+    })
+  }, [])
+
+  const value = useMemo(
+    () => ({
+      hideSidebar: hideSidebarRequests > 0,
+      setHideSidebar,
+    }),
+    [hideSidebarRequests, setHideSidebar],
+  )
+
   return (
-    <LayoutContext.Provider value={{ hideSidebar, setHideSidebar }}>
+    <LayoutContext.Provider value={value}>
       {children}
     </LayoutContext.Provider>
   )
