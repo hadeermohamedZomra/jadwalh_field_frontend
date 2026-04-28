@@ -7,6 +7,7 @@ import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { TeamManagementListSkeleton } from "./components/manageTeam/TeamManagementListSkeleton";
 import ProductsServicesTab from "./components/productsServices";
 import { ProductsServicesListSkeleton } from "./components/productsServices/ProductsServicesListSkeleton";
+import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -140,9 +141,7 @@ export default function SettingsPage() {
       case "products-services":
         return hasProductsServicesIndex ? <ProductsServicesTab /> : null;
       case "custom-fields":
-        return isFeatureEnabled("custom-fields") ? (
-          <div>custom fields</div>
-        ) : null;
+        return isFeatureEnabled("custom-fields") ? <CustomFieldsTab /> : null;
       case "automations":
         return isFeatureEnabled("automations") ? <div>automations</div> : null;
       case "manage-team":
