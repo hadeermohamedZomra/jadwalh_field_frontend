@@ -196,18 +196,15 @@ export function useSetBusinessHours(
   });
 }
 
-const BUSINESS_PROFILE_QUERY_KEY = ["settings", "business-profile"] as const;
 
 export function useSetBusinessProfileEssential(
   onError?: (error: unknown) => void,
 ) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: BusinessProfileEssentialPayload) =>
       settingsService.setBusinessProfileEssential(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...BUSINESS_PROFILE_QUERY_KEY] });
       toast.success(
         formatMessage({ id: "settings.businessProfile.savedSuccessfully" }),
       );
@@ -225,13 +222,10 @@ export function useSetBusinessProfileEssential(
 
 export function useSetBusinessProfileBrand(onError?: (error: unknown) => void) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: BusinessProfileBrandPayload) =>
       settingsService.setBusinessProfileBrand(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...BUSINESS_PROFILE_QUERY_KEY] });
-      queryClient.invalidateQueries({ queryKey: ["profile-data"] });
       toast.success(
         formatMessage({ id: "settings.businessProfile.savedSuccessfully" }),
       );
@@ -251,12 +245,10 @@ export function useSetBusinessProfileSocial(
   onError?: (error: unknown) => void,
 ) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: BusinessProfileSocialPayload) =>
       settingsService.setBusinessProfileSocial(data),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...BUSINESS_PROFILE_QUERY_KEY] });
       toast.success(
         formatMessage({ id: "settings.businessProfile.savedSuccessfully" }),
       );

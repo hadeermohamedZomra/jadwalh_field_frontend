@@ -429,6 +429,11 @@ export default function BusinessProfile() {
   const logoFilesRef = useRef<UploadedFile[]>([]);
   const { data: businessProfileData } = useGetBusinessProfile();
 
+  /** Bumped after a section save updates `initial*Ref` so `useMemo` recomputes (refs are not reactive). */
+  const [essentialBaselineTick, setEssentialBaselineTick] = useState(0);
+  const [brandBaselineTick, setBrandBaselineTick] = useState(0);
+  const [socialBaselineTick, setSocialBaselineTick] = useState(0);
+
   useLayoutEffect(() => {
     logoFilesRef.current = logoFiles;
   }, [logoFiles]);
@@ -564,13 +569,17 @@ export default function BusinessProfile() {
     }
   }, [businessProfileData, setValue]);
 
+  // `*BaselineTick` is bumped after a successful save updates `initial*Ref`. Refs
+  // are not reactive — the tick is an intentional extra dep so this recomputes and
+  // the Update button disables (no full query refetch needed).
   const essentialSectionChanged = useMemo(() => {
     return (
       aboutValue !== initialEssentialRef.current.about ||
       policiesValue !== initialEssentialRef.current.policies ||
       servicesValue !== initialEssentialRef.current.services
     );
-  }, [aboutValue, policiesValue, servicesValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- essentialBaselineTick invalidates when baseline ref is updated
+  }, [aboutValue, policiesValue, servicesValue, essentialBaselineTick]);
 
   const brandSectionChanged = useMemo(() => {
     const currentSignature = logoSignatureFromFiles(logoFiles);
@@ -579,7 +588,8 @@ export default function BusinessProfile() {
       accentColorValue !== initialBrandRef.current.accent_color ||
       currentSignature !== initialBrandRef.current.logoSignature
     );
-  }, [accentColorValue, logoFiles, primaryColorValue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- brandBaselineTick invalidates when baseline ref is updated
+  }, [accentColorValue, logoFiles, primaryColorValue, brandBaselineTick]);
 
   const socialSectionChanged = useMemo(() => {
     return (
@@ -590,6 +600,7 @@ export default function BusinessProfile() {
       googleUrlValue !== initialSocialRef.current.google_url ||
       youtubeUrlValue !== initialSocialRef.current.youtube_url
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- socialBaselineTick invalidates when baseline ref is updated
   }, [
     facebookUrlValue,
     instagramUrlValue,
@@ -597,6 +608,7 @@ export default function BusinessProfile() {
     xUrlValue,
     googleUrlValue,
     youtubeUrlValue,
+    socialBaselineTick,
   ]);
 
   const scrollToFirstFieldError = useCallback(() => {
@@ -720,6 +732,7 @@ export default function BusinessProfile() {
               policies: v.policies,
               services: v.services,
             };
+            setEssentialBaselineTick((n) => n + 1);
           })();
         }}
       >
@@ -847,6 +860,7 @@ export default function BusinessProfile() {
                 accent_color: v.accent_color,
                 logoSignature: logoSignatureFromFiles(logoFilesRef.current),
               };
+              setBrandBaselineTick((n) => n + 1);
               if (removeLogo === 1) {
                 removeLogoOnSaveRef.current = 0;
               }
@@ -972,6 +986,7 @@ export default function BusinessProfile() {
               google_url: v.google_url,
               youtube_url: v.youtube_url,
             };
+            setSocialBaselineTick((n) => n + 1);
           });
         }}
       >
