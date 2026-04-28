@@ -193,7 +193,6 @@ export function VisitModal({
   teamMemberOptions = [],
   onClose,
   onSubmit,
-  isFetching,
   isSubmitting,
   formInstanceKey,
 }: VisitModalProps): ReactNode {
@@ -258,7 +257,10 @@ export function VisitModal({
 
   const watchedAssignTo = watch("user_ids");
 
-  /** End date cannot be before today or before start date (whichever is later). */
+  /**
+   * End date picker `min`: when start is set, use that calendar day (including past dates).
+   * When start is empty, use today so the user cannot pick an end without a start in the deep past.
+   */
   const endDateMin = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -267,7 +269,7 @@ export function VisitModal({
     const s = new Date(raw + "T00:00:00");
     if (Number.isNaN(s.getTime())) return today;
     s.setHours(0, 0, 0, 0);
-    return s.getTime() < today.getTime() ? today : s;
+    return s;
   }, [start_date_w]);
 
   const apiTeamMemberOptions = useMemo((): SearchableSelectOption[] => {
@@ -414,7 +416,10 @@ export function VisitModal({
         (Number.isFinite(Number(uid))
           ? apiMemberLabelById.get(String(Number(uid)))
           : undefined);
-      const storedLooksLikeIdOnly = !stored || stored === id;
+      const storedLooksLikeIdOnly =
+        !stored ||
+        stored === id ||
+        /^member\s+\d+$/i.test(stored);
       const label =
         (storedLooksLikeIdOnly ? "" : stored) ||
         fromPool ||
@@ -444,7 +449,10 @@ export function VisitModal({
     const next: VisitAssignee[] = current.map((a) => {
       const id = String(a.id);
       const rawName = String(a.name ?? "").trim();
-      const hasRealName = rawName.length > 0 && rawName !== id;
+      /** `normalizeAssignees` used `Member N` when the API omitted `name`/`full_name` — still merge from roster. */
+      const looksLikeMemberPlaceholder = /^member\s+\d+$/i.test(rawName);
+      const hasRealName =
+        rawName.length > 0 && rawName !== id && !looksLikeMemberPlaceholder;
       if (hasRealName) return a;
       const label = lookup(id);
       if (!label || label.trim() === id) return a;
@@ -735,6 +743,7 @@ export function VisitModal({
         onClose={onClose}
         title={title}
         maxWidth="564px"
+        className="add-visit-modal"
         closeOnBackdropClick={false}
         buttons={[
           {
@@ -755,7 +764,7 @@ export function VisitModal({
               content: isSubmitting
                 ? formatMessage({ id: "loading" })
                 : formatMessage({ id: "settings.save" }),
-              disabled: isFetching || isSubmitting,
+              disabled:isSubmitting,
             },
           },
         ]}
@@ -949,7 +958,7 @@ export function VisitModal({
                 </MultiSelectChipCombobox>
               </div>
 
-              {watchedAssignTo && watchedAssignTo.length > 0 && (
+              {watchedAssignTo && watchedAssignTo.length > 0 ? (
                 <>
                   <Controller
                     name="reminder"
@@ -988,7 +997,7 @@ export function VisitModal({
                     )}
                   />
                 </>
-              )}
+              ) : null}
 
               <div className="border-t border-[#E5E7EB]" />
 
@@ -1165,7 +1174,6 @@ export function VisitModal({
                           setValue("start_time", "");
                           setValue("end_time", "");
                           clearErrors(["start_time", "end_time"]);
-                          void trigger(["start_time", "end_time"]);
                         }}
                         label={formatMessage({
                           id: "jobs.visits.anytimeLabel",

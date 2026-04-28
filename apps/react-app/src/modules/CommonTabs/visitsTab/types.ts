@@ -71,7 +71,7 @@ export function createEmptyVisit(): VisitRecord {
     title: "",
     instructions: "",
     user_ids: [],
-    is_schedule_later: false,
+    is_schedule_later: true,
     start_date: "",
     end_date: "",
     is_any_time: true,

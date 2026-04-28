@@ -341,7 +341,6 @@ export function ViewVisitsList({
             : "_"}
         </p>
       </div>
-      {Boolean(summary?.repeats_every) && (
         <div className="flex items-start justify-start gap-1">
           <p className="text-sm font-medium text-[#111827]">
             {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
@@ -350,7 +349,7 @@ export function ViewVisitsList({
             {String(summary?.repeats_every ?? "")}
           </p>
         </div>
-      )}
+
     </div>
   );
 
@@ -464,7 +463,7 @@ export function ViewVisitsList({
           >
             <button
               type="button"
-              className="shrink-0 cursor-help rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
+              className="shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
               aria-label={intl.formatMessage({
                 id: "jobs.visits.summaryInfoAria",
               })}

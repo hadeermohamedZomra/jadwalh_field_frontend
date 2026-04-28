@@ -56,23 +56,36 @@ function parseAssessmentDate(raw: unknown): string {
   return typeof raw === "string" && raw.trim() ? raw.trim() : "";
 }
 
+function displayNameFromAssigneeRecord(
+  rec: Record<string, unknown>,
+  index: number,
+): string {
+  const direct = String(
+    rec.name ??
+      rec.full_name ??
+      rec.fullName ??
+      rec.display_name ??
+      rec.user_name ??
+      rec.username ??
+      "",
+  ).trim();
+  if (direct) return direct;
+  const first = String(rec.first_name ?? rec.firstName ?? "").trim();
+  const last = String(rec.last_name ?? rec.lastName ?? "").trim();
+  const fromParts = `${first} ${last}`.trim();
+  if (fromParts) return fromParts;
+  const email = String(rec.email ?? "").trim();
+  if (email) return email;
+  return `Member ${index + 1}`;
+}
+
 export function normalizeAssignees(raw: unknown): VisitAssignee[] {
   if (!Array.isArray(raw)) return [];
   return raw
     .map((member, index) => {
       if (member && typeof member === "object") {
         const rec = member as Record<string, unknown>;
-        const name =
-          String(
-            rec.name ??
-              rec.full_name ??
-              rec.fullName ??
-              rec.display_name ??
-              rec.user_name ??
-              rec.username ??
-              rec.email ??
-              "",
-          ).trim() || `Member ${index + 1}`;
+        const name = displayNameFromAssigneeRecord(rec, index);
         return {
           id: String(
             rec.id ?? rec.user_id ?? rec.userId ?? rec.member_id ?? index + 1,
