@@ -120,20 +120,28 @@ export function mapVisitShowApiToRecord(raw: unknown): VisitRecord {
   const userIds = normalizeAssignees(
     r.assigned_team_member_ids ?? r.team_members ?? r.users ?? r.user_ids,
   );
-  const start = r.start_date as string;
-  const end = r.end_date as string;
+  const id = String(r.id ?? "").trim();
+  const start = parseAssessmentDate(r.start_date);
+  const end = parseAssessmentDate(r.end_date);
+  const startTime = parseAssessmentDate(r.start_time);
+  const endTime = parseAssessmentDate(r.end_time);
+  const reminderRaw = r.reminder_key;
+  const reminderNum =
+    reminderRaw == null || String(reminderRaw).trim() === ""
+      ? null
+      : Number(reminderRaw);
   return {
-    id: r.id as string,
+    id: id || undefined,
     title: String(r.title ?? r.name ?? "").trim(),
     instructions: String(r.instructions ?? r.description ?? "").trim(),
     user_ids: userIds,
-    is_schedule_later:truthyFlag(r.is_schedule_later),
+    is_schedule_later: truthyFlag(r.is_schedule_later),
     start_date: start,
     end_date: end || start,
-    is_any_time:truthyFlag(r.is_any_time) ,
-    start_time: r.start_time as string,
-    end_time: r.end_time as string,
-    reminder: r.reminder_key as number | null,
+    is_any_time: truthyFlag(r.is_any_time),
+    start_time: startTime,
+    end_time: endTime,
+    reminder: Number.isFinite(reminderNum) ? reminderNum : null,
   };
 }
 

@@ -16,8 +16,8 @@ import {
   useCreateVisit,
   useUpdateVisit,
   useUpdateVisitStatus,
-  useGetVisit,
   type JobDetailApiResponse,
+  useGetVisitShow,
 } from "@/services/jobs-service";
 import { IoInformationCircle } from "react-icons/io5";
 import { EditAllVisitsScheduleModal } from "./EditAllVisitsScheduleModal";
@@ -135,9 +135,13 @@ export function ViewVisitsList({
     createVisit.isPending || updateVisit.isPending ; 
   const deleteVisit = useDeleteVisit(jobId);
   const updateVisitStatus = useUpdateVisitStatus(jobId);
-  const getVisit = useGetVisit(editingVisitJobId ?? "", editingVisitId ?? "", {
+  const editVisitQuery = useGetVisitShow(
+    editingVisitJobId ?? "",
+    editingVisitId ?? "",
+    {
     enabled: Boolean(editingVisitJobId) && Boolean(editingVisitId),
-  });
+    },
+  );
 
   /** Once per (job, visit) edit; avoids resetting parent `visit` on every `getVisit.data` ref, which re-renders the modal. */
   const lastHydratedEditKeyRef = useRef<string | null>(null);
@@ -146,20 +150,25 @@ export function ViewVisitsList({
       lastHydratedEditKeyRef.current = null;
       return;
     }
-    if (!getVisit.isSuccess || getVisit.data == null) return;
+    if (!editVisitQuery.isSuccess || editVisitQuery.data == null) return;
     const k = `${editingVisitJobId}:${editingVisitId}`;
     if (lastHydratedEditKeyRef.current === k) return;
-    const data = getVisit.data as { id?: unknown };
+    const data = editVisitQuery.data as { id?: unknown };
     if (String(data?.id) !== String(editingVisitId)) {
       // Avoid one frame of stale data from a previous view query while the key updates.
       return;
     }
     lastHydratedEditKeyRef.current = k;
-    setActiveVisit(mapVisitShowApiToRecord(getVisit.data));
-  }, [editingVisitId, editingVisitJobId, getVisit.isSuccess, getVisit.data]);
+    setActiveVisit(mapVisitShowApiToRecord(editVisitQuery.data));
+  }, [
+    editingVisitId,
+    editingVisitJobId,
+    editVisitQuery.isSuccess,
+    editVisitQuery.data,
+  ]);
 
   useEffect(() => {
-    if (!editingVisitId || !getVisit.isError) return;
+    if (!editingVisitId || !editVisitQuery.isError) return;
     toast.error(
       intl.formatMessage({
         id: "jobs.visits.loadVisitError",
@@ -169,7 +178,7 @@ export function ViewVisitsList({
     setEditingVisitId(null);
     setEditingVisitJobId(null);
     setActiveVisit(null);
-  }, [editingVisitId, getVisit.isError, intl]);
+  }, [editingVisitId, editVisitQuery.isError, intl]);
 
   const handleCreateVisit = useCallback(
     (visit: VisitRecord) => {
@@ -541,7 +550,7 @@ export function ViewVisitsList({
         isFetching={
           isLoading ||
           (editingVisitId != null &&
-            (getVisit.isPending || getVisit.isFetching))
+            (editVisitQuery.isPending || editVisitQuery.isFetching))
         }
         isSubmitting={isCreateOrUpdateVisitLoading}
       />

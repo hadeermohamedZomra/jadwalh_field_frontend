@@ -20,7 +20,11 @@ export interface AddJobFormData {
   /** `1` = one-off, `2` = recurring (maps to `visit[job_type]`) */
   visit_job_type: "1" | "2";
 
-  visit_repeat_type: JobRepeatTypeKey;
+  /**
+   * `""` is allowed only as a transient UI state when switching to recurring
+   * and forcing the user to re-pick a valid recurring repeat value.
+   */
+  visit_repeat_type: JobRepeatTypeKey | "";
   /** Recurrence end: `""` = none selected, `after` = count + unit, `at` = end date */
   visit_end_condition: "" | "after" | "at";
   visit_end_after: string;
