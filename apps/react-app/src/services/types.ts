@@ -363,7 +363,8 @@ export interface BusinessProfileApiResponse {
   brand_assets: {
     primary_color: string;
     accent_color: string;
-    logo: string;
+    /** URL string, or object shape returned by the API (see business profile). */
+    logo: string | { url: string; name?: string; size?: string | number } | null;
   };
   social_networks: {
     facebook_url: string;

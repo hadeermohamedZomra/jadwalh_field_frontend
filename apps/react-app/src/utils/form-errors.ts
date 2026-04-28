@@ -15,7 +15,34 @@ interface BackendErrorResponse {
 }
 
 /**
+ * When the API returns field errors at the root of `response.data` (not under `errors`),
+ * e.g. `{ "phone_national_number": ["..."] }`, extract them for setError mapping.
+ */
+function getTopLevelFieldErrorsFromData(data: object): BackendFieldErrors | undefined {
+  const out: BackendFieldErrors = {}
+  for (const [k, v] of Object.entries(data)) {
+    if (
+      k === 'message' ||
+      k === 'error' ||
+      k === 'data' ||
+      k === 'success' ||
+      k === 'status' ||
+      k === 'errors'
+    ) {
+      continue
+    }
+    if (typeof v === 'string' && v.length > 0) {
+      out[k] = v
+    } else if (Array.isArray(v) && v.length > 0 && typeof v[0] === 'string') {
+      out[k] = v
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
  * Reads Laravel-style `errors` from `response.data.errors` or nested `response.data.data.errors`.
+ * Also supports top-level `response.data` when it is a map of field → string | string[].
  */
 export function getBackendValidationErrors(error: unknown): BackendFieldErrors | undefined {
   const e = error as BackendErrorResponse
@@ -29,7 +56,7 @@ export function getBackendValidationErrors(error: unknown): BackendFieldErrors |
   if (inner != null && typeof inner === 'object' && !Array.isArray(inner)) {
     return inner as BackendFieldErrors
   }
-  return undefined
+  return getTopLevelFieldErrorsFromData(data)
 }
 
 interface SetFormErrorsFromBackendParams<TFieldValues extends FieldValues> {

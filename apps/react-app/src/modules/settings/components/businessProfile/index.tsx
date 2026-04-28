@@ -102,6 +102,59 @@ function getBrandLogoUrl(
   return findLogoUrlInUnknown(brand) || "";
 }
 
+/**
+ * Suggested filename for preview (FileUpload only shows an <img> when `name` looks
+ * like an image — not e.g. "logo" with no extension).
+ */
+function fileNameFromLogoUrl(url: string): string {
+  try {
+    const path = new URL(url).pathname;
+    const seg = path.split("/").pop() || "";
+    if (/\.(jpe?g|png|gif|webp|bmp|svg)/i.test(seg)) return seg;
+  } catch {
+    /* relative or invalid */
+  }
+  return "";
+}
+
+/**
+ * Build a FileUpload row for the server-stored logo (string URL or `{ url, name, size }`).
+ */
+function getServerLogoUploadItem(
+  brand: BusinessProfileApiResponse["brand_assets"] | undefined,
+): Pick<UploadedFile, "id" | "url" | "name" | "size"> | null {
+  if (!brand) return null;
+  const b = brand as Record<string, unknown>;
+  const raw = b.logo;
+
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const o = raw as Record<string, unknown>;
+    const url = typeof o.url === "string" ? o.url.trim() : "";
+    if (!url) return null;
+    const nameFromApi =
+      (typeof o.name === "string" && o.name.trim()) || fileNameFromLogoUrl(url);
+    const name = nameFromApi || "image.png";
+    const size =
+      typeof o.size === "string" || typeof o.size === "number" ? o.size : 0;
+    return { id: "server-logo", url, name, size };
+  }
+  if (typeof raw === "string") {
+    const t = raw.trim();
+    if (!t) return null;
+    const name = fileNameFromLogoUrl(t) || "image.png";
+    return { id: "server-logo", url: t, name, size: 0 };
+  }
+
+  const url = getBrandLogoUrl(brand);
+  if (!url) return null;
+  return {
+    id: "server-logo",
+    url,
+    name: fileNameFromLogoUrl(url) || "image.png",
+    size: 0,
+  };
+}
+
 type BusinessProfileFormValues = {
   about: string;
   policies: string;
@@ -437,7 +490,10 @@ export default function BusinessProfile() {
         "accent_color",
         businessProfileData.brand_assets?.accent_color || "",
       );
-      const logoUrl = getBrandLogoUrl(businessProfileData.brand_assets);
+      const serverLogoItem = getServerLogoUploadItem(
+        businessProfileData.brand_assets,
+      );
+      const logoUrl = serverLogoItem?.url ?? "";
       serverLogoUrlRef.current = logoUrl || null;
       if (!logoUrl) {
         userRemovedServerLogoRef.current = false;
@@ -456,15 +512,8 @@ export default function BusinessProfile() {
         if (userRemovedServerLogoRef.current && logoUrl) {
           return prev;
         }
-        if (logoUrl) {
-          return [
-            {
-              id: "server-logo",
-              url: logoUrl,
-              name: "logo",
-              size: 0,
-            },
-          ];
+        if (serverLogoItem) {
+          return [serverLogoItem];
         }
         return [];
       });

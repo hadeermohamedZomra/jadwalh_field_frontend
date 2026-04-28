@@ -139,24 +139,23 @@ export function PropertyDetailsPage() {
     setEditingContactId(null);
   };
 
-  const handleSaveContact = (dto: ContactDto) => {
+  const handleSaveContact = async (dto: ContactDto) => {
     if (!clientIdNum || !propertyIdNum) return;
     if (editingContactId != null) {
-      editContact.mutate(
-        {
-          clientId: clientIdNum,
-          addressId: propertyIdNum,
-          contactId: editingContactId,
-          dto,
-        },
-        { onSuccess: closeModal },
-      );
+      await editContact.mutateAsync({
+        clientId: clientIdNum,
+        addressId: propertyIdNum,
+        contactId: editingContactId,
+        dto,
+      });
     } else {
-      addContact.mutate(
-        { clientId: clientIdNum, addressId: propertyIdNum, dto },
-        { onSuccess: closeModal },
-      );
+      await addContact.mutateAsync({
+        clientId: clientIdNum,
+        addressId: propertyIdNum,
+        dto,
+      });
     }
+    closeModal();
   };
 
   const handleEditContact = (contact: Contact) => {

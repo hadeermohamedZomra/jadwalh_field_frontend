@@ -16,6 +16,11 @@ import { useCountries } from "@/services/auth-service";
 import { FORM_REGEX_VALIDATORS } from "@/constants/FormConstants";
 import { useGetEnums } from "@/services/global-service";
 import type { Contact } from "@/services/types";
+import {
+  getBackendErrorMessage,
+  setFormErrorsFromBackend,
+} from "@/utils/form-errors";
+import { toast } from "react-toastify";
 
 export interface AddContactModalProps {
   isOpen: boolean;
@@ -81,7 +86,7 @@ export function AddContactModal({
     setTimeout(() => {
       document
         .querySelector(
-          ".syncfusion-input-has-error, .syncfusion-select-has-error",
+          ".syncfusion-input-has-error, .syncfusion-select-has-error, [data-rhf-field-error='true']",
         )
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 100);
@@ -141,7 +146,35 @@ export function AddContactModal({
 
     setIsLocalSubmitting(true);
     try {
-      await onSave(data as Contact);
+      const maybePromise = onSave(data as Contact);
+      if (maybePromise != null && typeof (maybePromise as Promise<unknown>).then === "function") {
+        await (maybePromise as Promise<unknown>);
+      }
+    } catch (error: unknown) {
+      const applied = setFormErrorsFromBackend<Contact>({
+        error,
+        setError,
+        skipUnmappedFields: true,
+        fieldMap: {
+          title: "title",
+          first_name: "first_name",
+          last_name: "last_name",
+          role: "role",
+          email: "email",
+          phone_country_code: "phone_country_code",
+          phone_national_number: "phone_national_number",
+        },
+      });
+      if (applied) {
+        scrollToFirstError();
+      } else {
+        const msg = getBackendErrorMessage(error);
+        if (msg) {
+          toast.error(msg);
+        } else {
+          toast.error(formatMessage({ id: "auth.errorGeneric" }));
+        }
+      }
     } finally {
       if (!isSubmitting) {
         setIsLocalSubmitting(false);
@@ -370,7 +403,10 @@ export function AddContactModal({
               {formatMessage({ id: "clients.addContact.communication" })}
             </h3>
 
-            <div className="flex flex-col gap-1">
+            <div
+              className="flex flex-col gap-1"
+              data-rhf-field-error={errors.phone_national_number ? "true" : undefined}
+            >
               <Controller
                 name="phone_country_code"
                 control={control}

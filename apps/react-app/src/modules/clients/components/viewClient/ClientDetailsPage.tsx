@@ -300,15 +300,14 @@ export function ClientDetailsPage() {
     if (!numericClientId) return;
 
     if (editingContactId) {
-      editContactMutation.mutate({
+      return editContactMutation.mutateAsync({
         client_id: numericClientId,
         contact_id: editingContactId,
         dto: data,
       });
-      return;
     }
 
-    addContactMutation.mutate({
+    return addContactMutation.mutateAsync({
       client_id: numericClientId,
       dto: data,
     });
