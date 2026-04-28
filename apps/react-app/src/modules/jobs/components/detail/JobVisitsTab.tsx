@@ -1,13 +1,19 @@
 import { useEffect, useRef, useMemo } from "react";
+import { useIntl } from "react-intl";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
-import { useGetVisitsJob } from "@/services/jobs-service";
+import { useGetVisitsJob, type JobDetailApiResponse } from "@/services/jobs-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import type { VisitRow } from "../../../CommonTabs/visitsTab/types";
 import { ViewJobsListSkeleton } from "@/modules/CommonTabs/jobsTab/jobCardSkeleton";
-import { useIntl } from "react-intl";
 
-export function JobVisitsTab({ jobId }: { jobId: string }) {
+export function JobVisitsTab({
+  jobId,
+  jobDetailRaw,
+}: {
+  jobId: string;
+  jobDetailRaw: JobDetailApiResponse | undefined;
+}) {
   const { data: teamMembers = [] } = useGetAllTeamMembers();
   const hasIndex = useHasPermission("jobs.visits.index");
   const { formatMessage } = useIntl();
@@ -87,6 +93,7 @@ export function JobVisitsTab({ jobId }: { jobId: string }) {
       <>
         <ViewVisitsList
           jobId={jobId}
+          jobDetailRaw={jobDetailRaw}
           visits={rows as VisitRow[]}
           summary={summary}
           isLoading={false}

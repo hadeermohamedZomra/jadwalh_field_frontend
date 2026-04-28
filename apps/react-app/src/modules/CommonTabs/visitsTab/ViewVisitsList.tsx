@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   DeleteConfirmationModal,
@@ -17,8 +17,10 @@ import {
   useUpdateVisit,
   useUpdateVisitStatus,
   useGetVisit,
+  type JobDetailApiResponse,
 } from "@/services/jobs-service";
 import { IoInformationCircle } from "react-icons/io5";
+import { EditAllVisitsScheduleModal } from "./EditAllVisitsScheduleModal";
 
 function Skeleton() {
   return (
@@ -35,6 +37,8 @@ function Skeleton() {
 
 export interface ViewVisitsListProps {
   jobId: string;
+  /** Job view payload (schedule tab) — used to prefill bulk “Edit all visits”. */
+  jobDetailRaw?: JobDetailApiResponse;
   /**
    * When `true` (default), `jobId` is the parent job and is used as fallback for visit API routes
    * if a row has no `job` / `job_id`. Set `false` for client/property visit lists where `jobId` is not a job id.
@@ -49,6 +53,7 @@ export interface ViewVisitsListProps {
 
 export function ViewVisitsList({
   jobId,
+  jobDetailRaw,
   listJobIdIsVisitParentJob = true,
   visits = [],
   isLoading = false,
@@ -113,8 +118,17 @@ export function ViewVisitsList({
   } | null>(null);
   /** Bumped on every add/edit open so VisitModal remounts with a fresh react-hook-form instance. */
   const [visitFormSession, setVisitFormSession] = useState(0);
+  const [editAllVisitsOpen, setEditAllVisitsOpen] = useState(false);
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
+  const teamMembersForBulk = useMemo(
+    () =>
+      teamMemberOptions.map((o) => ({
+        id: String(o.value),
+        name: String(o.text ?? o.value),
+      })),
+    [teamMemberOptions],
+  );
   const createVisit = useCreateVisit(jobId);
   const updateVisit = useUpdateVisit(editingVisitJobId ?? jobId);
   const isCreateOrUpdateVisitLoading =
@@ -453,8 +467,9 @@ export function ViewVisitsList({
         />
         <ListPagePrimaryActionButton
           label={intl.formatMessage({ id: "jobs.visits.editAllVisits" })}
-          onClick={() => {}}
+          onClick={() => setEditAllVisitsOpen(true)}
           showIcon={false}
+          disabled={!jobDetailRaw}
         />
         {visits.length > 1 && (
           <div
@@ -529,6 +544,16 @@ export function ViewVisitsList({
         }
         isSubmitting={isCreateOrUpdateVisitLoading}
       />
+
+      {listJobIdIsVisitParentJob && (
+        <EditAllVisitsScheduleModal
+          isOpen={editAllVisitsOpen}
+          onClose={() => setEditAllVisitsOpen(false)}
+          jobId={jobId}
+          jobDetailRaw={jobDetailRaw}
+          teamMembers={teamMembersForBulk}
+        />
+      )}
 
       <DeleteConfirmationModal
         isOpen={pendingDelete != null}
