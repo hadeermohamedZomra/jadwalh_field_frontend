@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import {
@@ -14,6 +14,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useLayout } from "@/contexts/LayoutContext";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import NoteModal from "@/modules/requests/components/note/NoteModal";
 import type {
@@ -267,6 +268,12 @@ function mapRequestProductsToJobServiceItems(
 }
 
 export function AddJobForm() {
+  const { setHideSidebar } = useLayout();
+  useLayoutEffect(() => {
+    setHideSidebar(true);
+    return () => setHideSidebar(false);
+  }, [setHideSidebar]);
+
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
   const location = useLocation();

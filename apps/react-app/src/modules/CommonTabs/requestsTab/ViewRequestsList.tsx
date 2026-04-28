@@ -34,6 +34,7 @@ export function ViewRequestsList() {
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
   const canOpenRequest = hasShow || hasView;
+  const isRTL = useIntl().locale === "ar";
 
   const statusOptions = useMemo(() => {
     const fromEnums = getServiceRequestStatusFilterOptionsFromEnums(
@@ -154,7 +155,7 @@ export function ViewRequestsList() {
             onChange={(next: string[]) => setStatusFilter(next[0] ?? "")}
             placeholder={formatMessage({ id: "requests.status" })}
             className="h-[30px]"
-            dropdownMinWidth="114px"
+            dropdownMinWidth={isRTL ? "114px" : "200px"}
           />
         </div>
       </div>

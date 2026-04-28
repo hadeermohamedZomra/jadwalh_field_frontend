@@ -355,6 +355,7 @@ export function ViewVisitsList({
             : "_"}
         </p>
       </div>
+      {Boolean(summary?.repeats_every) && (
         <div className="flex items-start justify-start gap-1">
           <p className="text-sm font-medium text-[#111827]">
             {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
@@ -363,7 +364,7 @@ export function ViewVisitsList({
             {String(summary?.repeats_every ?? "")}
           </p>
         </div>
-
+      )}
     </div>
   );
 

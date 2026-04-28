@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +16,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import NoteModal from "./note/NoteModal";
@@ -305,6 +307,12 @@ function resolveAddRequestApiFieldPath(
 }
 
 export function AddRequestForm() {
+  const { setHideSidebar } = useLayout();
+  useLayoutEffect(() => {
+    setHideSidebar(true);
+    return () => setHideSidebar(false);
+  }, [setHideSidebar]);
+
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
   const { requestId } = useParams<{ requestId: string }>();
