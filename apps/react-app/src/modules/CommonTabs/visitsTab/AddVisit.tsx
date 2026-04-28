@@ -1222,7 +1222,6 @@ export function VisitModal({
                             change={(value: string) => {
                               field.onChange(value ?? "");
                               clearErrors(["start_time"]);
-                              void trigger("end_time");
                             }}
                           />
                         )}
