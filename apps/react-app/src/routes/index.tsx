@@ -65,36 +65,11 @@ export const router = createBrowserRouter([
               </RequirePermission>
             ),
           },
-          {
-            path: 'jobs/:jobId',
-            element: (
-              <RequirePermission
-                permission="clients.service_requests.show"
-                pendingFallback={<JobDetailsSkeleton />}
-              >
-                {routeConfig.jobDetail.component}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'jobs',
-            element: (
-              <RequirePermission
-                permission="clients.service_requests.index"
-                pendingFallback={<ListSkeleton />}
-              >
-                {routeConfig.jobs.component}
-              </RequirePermission>
-            ),
-          },
-          {
-            path: 'requests/:requestId',
-            element: (
-              <RequirePermission permission="clients.service_requests.show">
-                {routeConfig.requestDetails.component}
-              </RequirePermission>
-            ),
-          },
+          /*
+           * Static / multi-segment form routes must come before `jobs/:jobId` and
+           * `requests/:requestId`, otherwise `/jobs/new` and `/requests/new` match
+           * the detail routes and `HiddenSidebarLayout` never runs (sidebar stays visible).
+           */
           {
             element: <HiddenSidebarLayout />,
             children: [
@@ -143,6 +118,36 @@ export const router = createBrowserRouter([
                 ),
               },
             ],
+          },
+          {
+            path: 'jobs/:jobId',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.show"
+                pendingFallback={<JobDetailsSkeleton />}
+              >
+                {routeConfig.jobDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'jobs',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.jobs.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'requests/:requestId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.requestDetails.component}
+              </RequirePermission>
+            ),
           },
           {
             path: 'clients/new',
