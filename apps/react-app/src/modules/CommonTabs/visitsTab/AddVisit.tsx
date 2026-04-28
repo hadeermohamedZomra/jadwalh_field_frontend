@@ -1083,7 +1083,6 @@ export function VisitModal({
                               ) {
                                 setValue("end_date", value ?? "");
                               }
-                              void trigger("end_time");
                             }}
                           />
                         )}
@@ -1141,7 +1140,6 @@ export function VisitModal({
                             value={field.value}
                             change={(value: string) => {
                               field.onChange(value ?? "");
-                              void trigger("end_time");
                             }}
                           />
                         )}

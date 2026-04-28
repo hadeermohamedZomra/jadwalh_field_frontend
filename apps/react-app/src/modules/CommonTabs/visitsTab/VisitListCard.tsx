@@ -14,6 +14,7 @@ import {
   type StatusBadgeStatus,
 } from "@jadwalh-field/ui";
 import type { VisitRow } from "./types";
+import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
 
 export interface VisitListCardProps {
   visit: VisitRow;
@@ -73,7 +74,12 @@ export function VisitListCard({
             </div>
 
             <StatusBadge
-              status={visit.status_value as StatusBadgeStatus}
+              status={
+                clientBadgeStatus(
+                  visit.status_key,
+                  visit.status_value,
+                ) as StatusBadgeStatus
+              }
               label={visit.status_value}
               className="shrink-0 h-[18px]! min-h-[18px]!"
               fontSize={10}
