@@ -3,11 +3,12 @@ import {
   useEffect,
   useLayoutEffect,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { useIntl } from "react-intl";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { useMediaQuery } from "usehooks-ts";
 import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
@@ -131,6 +132,7 @@ const DEFAULTS: BusinessProfileFormValues = {
   youtube_url: "",
   logo: "",
 };
+const MAX_ESSENTIAL_TEXT_LENGTH = 1000;
 
 function parseHexColor(raw: string): string | null {
   const t = raw.trim();
@@ -144,17 +146,28 @@ function parseHexColor(raw: string): string | null {
   return null;
 }
 
+function logoSignatureFromFiles(files: UploadedFile[]): string {
+  const first = files[0];
+  if (!first) return "";
+  if (first.file) {
+    return `file:${first.file.name}:${first.file.size}:${first.file.lastModified}`;
+  }
+  return `url:${first.url ?? ""}`;
+}
+
 function SettingsPanelCard({
   title,
   children,
   onSave,
-  canSave,
+  canUpdate,
+  isDisabled,
   isSaving,
 }: {
   title: string;
   children: React.ReactNode;
   onSave: () => void;
-  canSave: boolean;
+  canUpdate: boolean;
+  isDisabled: boolean;
   isSaving: boolean;
 }) {
   const { formatMessage } = useIntl();
@@ -164,15 +177,15 @@ function SettingsPanelCard({
         <h2 className="min-w-0 flex-1 py-2.5 text-lg font-medium leading-snug text-[#111827] sm:py-3.5">
           {title}
         </h2>
-        {canSave ? (
+        {canUpdate ? (
           <SyncfusionButton
             type="button"
             variant="primary"
-            disabled={isSaving}
+            disabled={isSaving || isDisabled}
             onClick={onSave}
             className="client-form-header-primary-accent shrink-0"
           >
-            {formatMessage({ id: "settings.save" })}
+            {formatMessage({ id: "settings.update" })}
           </SyncfusionButton>
         ) : null}
       </div>
@@ -333,6 +346,24 @@ export default function BusinessProfile() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const permissions = useSelector(getPermissions);
   const [logoFiles, setLogoFiles] = useState<UploadedFile[]>([]);
+  const initialEssentialRef = useRef({
+    about: DEFAULTS.about,
+    policies: DEFAULTS.policies,
+    services: DEFAULTS.services,
+  });
+  const initialBrandRef = useRef({
+    primary_color: DEFAULTS.primary_color,
+    accent_color: DEFAULTS.accent_color,
+    logoSignature: "",
+  });
+  const initialSocialRef = useRef({
+    facebook_url: DEFAULTS.facebook_url,
+    instagram_url: DEFAULTS.instagram_url,
+    linkedin_url: DEFAULTS.linkedin_url,
+    x_url: DEFAULTS.x_url,
+    google_url: DEFAULTS.google_url,
+    youtube_url: DEFAULTS.youtube_url,
+  });
   /** Last known server logo URL (from API) */
   const serverLogoUrlRef = useRef<string | null>(null);
   /**
@@ -356,8 +387,35 @@ export default function BusinessProfile() {
     clearErrors,
     formState: { errors },
     setValue,
+    trigger,
   } = useForm<BusinessProfileFormValues>({
     defaultValues: DEFAULTS,
+  });
+  const [aboutValue = "", policiesValue = "", servicesValue = ""] = useWatch({
+    control,
+    name: ["about", "policies", "services"],
+  });
+  const [primaryColorValue = "", accentColorValue = ""] = useWatch({
+    control,
+    name: ["primary_color", "accent_color"],
+  });
+  const [
+    facebookUrlValue = "",
+    instagramUrlValue = "",
+    linkedinUrlValue = "",
+    xUrlValue = "",
+    googleUrlValue = "",
+    youtubeUrlValue = "",
+  ] = useWatch({
+    control,
+    name: [
+      "facebook_url",
+      "instagram_url",
+      "linkedin_url",
+      "x_url",
+      "google_url",
+      "youtube_url",
+    ],
   });
 
   useEffect(() => {
@@ -431,8 +489,66 @@ export default function BusinessProfile() {
         "youtube_url",
         businessProfileData.social_networks?.youtube_url || "",
       );
+      initialEssentialRef.current = {
+        about: businessProfileData.essential_info?.about || "",
+        policies: businessProfileData.essential_info?.privacy_policy || "",
+        services: businessProfileData.essential_info?.terms_of_service || "",
+      };
+      initialSocialRef.current = {
+        facebook_url: businessProfileData.social_networks?.facebook_url || "",
+        instagram_url: businessProfileData.social_networks?.instagram_url || "",
+        linkedin_url: businessProfileData.social_networks?.linkedin_url || "",
+        x_url: businessProfileData.social_networks?.x_url || "",
+        google_url: businessProfileData.social_networks?.google_url || "",
+        youtube_url: businessProfileData.social_networks?.youtube_url || "",
+      };
+      if (!logoFilesRef.current[0]?.file) {
+        initialBrandRef.current = {
+          primary_color:
+            businessProfileData.brand_assets?.primary_color ||
+            DEFAULTS.primary_color,
+          accent_color:
+            businessProfileData.brand_assets?.accent_color || DEFAULTS.accent_color,
+          logoSignature: logoUrl ? `url:${logoUrl}` : "",
+        };
+      }
     }
   }, [businessProfileData, setValue]);
+
+  const essentialSectionChanged = useMemo(() => {
+    return (
+      aboutValue !== initialEssentialRef.current.about ||
+      policiesValue !== initialEssentialRef.current.policies ||
+      servicesValue !== initialEssentialRef.current.services
+    );
+  }, [aboutValue, policiesValue, servicesValue]);
+
+  const brandSectionChanged = useMemo(() => {
+    const currentSignature = logoSignatureFromFiles(logoFiles);
+    return (
+      primaryColorValue !== initialBrandRef.current.primary_color ||
+      accentColorValue !== initialBrandRef.current.accent_color ||
+      currentSignature !== initialBrandRef.current.logoSignature
+    );
+  }, [accentColorValue, logoFiles, primaryColorValue]);
+
+  const socialSectionChanged = useMemo(() => {
+    return (
+      facebookUrlValue !== initialSocialRef.current.facebook_url ||
+      instagramUrlValue !== initialSocialRef.current.instagram_url ||
+      linkedinUrlValue !== initialSocialRef.current.linkedin_url ||
+      xUrlValue !== initialSocialRef.current.x_url ||
+      googleUrlValue !== initialSocialRef.current.google_url ||
+      youtubeUrlValue !== initialSocialRef.current.youtube_url
+    );
+  }, [
+    facebookUrlValue,
+    instagramUrlValue,
+    linkedinUrlValue,
+    xUrlValue,
+    googleUrlValue,
+    youtubeUrlValue,
+  ]);
 
   const scrollToFirstFieldError = useCallback(() => {
     setTimeout(() => {
@@ -533,16 +649,29 @@ export default function BusinessProfile() {
     >
       <SettingsPanelCard
         title={formatMessage({ id: "settings.businessProfile.essentialInfo" })}
-        canSave={canUpdate}
+        canUpdate={canUpdate}
+        isDisabled={!essentialSectionChanged}
         isSaving={essentialMutation.isPending}
         onSave={() => {
-          clearErrors(["about", "policies", "services"]);
-          const v = getValues();
-          void essentialMutation.mutateAsync({
-            about: v.about,
-            policies: v.policies,
-            services: v.services,
-          });
+          void (async () => {
+            clearErrors(["about", "policies", "services"]);
+            const isValid = await trigger(["about", "policies", "services"]);
+            if (!isValid) {
+              scrollToFirstFieldError();
+              return;
+            }
+            const v = getValues();
+            await essentialMutation.mutateAsync({
+              about: v.about,
+              policies: v.policies,
+              services: v.services,
+            });
+            initialEssentialRef.current = {
+              about: v.about,
+              policies: v.policies,
+              services: v.services,
+            };
+          })();
         }}
       >
         <div className="flex flex-col gap-5 p-4">
@@ -554,6 +683,14 @@ export default function BusinessProfile() {
           <Controller
             name="about"
             control={control}
+            rules={{
+              maxLength: {
+                value: MAX_ESSENTIAL_TEXT_LENGTH,
+                message: formatMessage(
+                  { id: "validation.maxLength1000" },
+                ),
+              },
+            }}
             render={({ field, fieldState }) => (
               <ProfileTextarea
                 id="business-profile-about"
@@ -573,6 +710,14 @@ export default function BusinessProfile() {
           <Controller
             name="policies"
             control={control}
+            rules={{
+              maxLength: {
+                value: MAX_ESSENTIAL_TEXT_LENGTH,
+                message: formatMessage(
+                  { id: "validation.maxLength1000" },
+                ),
+              },
+            }}
             render={({ field, fieldState }) => (
               <ProfileTextarea
                 id="business-profile-policies"
@@ -594,6 +739,14 @@ export default function BusinessProfile() {
           <Controller
             name="services"
             control={control}
+            rules={{
+              maxLength: {
+                value: MAX_ESSENTIAL_TEXT_LENGTH,
+                message: formatMessage(
+                  { id: "validation.maxLength1000" },
+                ),
+              },
+            }}
             render={({ field, fieldState }) => (
               <ProfileTextarea
                 id="business-profile-services"
@@ -617,7 +770,8 @@ export default function BusinessProfile() {
 
       <SettingsPanelCard
         title={formatMessage({ id: "settings.businessProfile.brandAssets" })}
-        canSave={canUpdate}
+        canUpdate={canUpdate}
+        isDisabled={!brandSectionChanged}
         isSaving={brandMutation.isPending}
         onSave={() => {
           clearErrors(["primary_color", "accent_color", "logo"]);
@@ -639,6 +793,11 @@ export default function BusinessProfile() {
               remove_logo: removeLogo,
             })
             .then(() => {
+              initialBrandRef.current = {
+                primary_color: v.primary_color,
+                accent_color: v.accent_color,
+                logoSignature: logoSignatureFromFiles(logoFilesRef.current),
+              };
               if (removeLogo === 1) {
                 removeLogoOnSaveRef.current = 0;
               }
@@ -735,7 +894,8 @@ export default function BusinessProfile() {
 
       <SettingsPanelCard
         title={formatMessage({ id: "settings.businessProfile.socialNetworks" })}
-        canSave={canUpdate}
+        canUpdate={canUpdate}
+        isDisabled={!socialSectionChanged}
         isSaving={socialMutation.isPending}
         onSave={() => {
           clearErrors([
@@ -754,6 +914,15 @@ export default function BusinessProfile() {
             x_url: v.x_url,
             google_url: v.google_url,
             youtube_url: v.youtube_url,
+          }).then(() => {
+            initialSocialRef.current = {
+              facebook_url: v.facebook_url,
+              instagram_url: v.instagram_url,
+              linkedin_url: v.linkedin_url,
+              x_url: v.x_url,
+              google_url: v.google_url,
+              youtube_url: v.youtube_url,
+            };
           });
         }}
       >

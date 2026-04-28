@@ -208,7 +208,9 @@ export function useSetBusinessProfileEssential(
       settingsService.setBusinessProfileEssential(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...BUSINESS_PROFILE_QUERY_KEY] });
-      toast.success(formatMessage({ id: "changedSuccessfully" }));
+      toast.success(
+        formatMessage({ id: "settings.businessProfile.savedSuccessfully" }),
+      );
     },
     onError: (err: unknown) => {
       if (onError) {
@@ -230,7 +232,9 @@ export function useSetBusinessProfileBrand(onError?: (error: unknown) => void) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...BUSINESS_PROFILE_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: ["profile-data"] });
-      toast.success(formatMessage({ id: "changedSuccessfully" }));
+      toast.success(
+        formatMessage({ id: "settings.businessProfile.savedSuccessfully" }),
+      );
     },
     onError: (err: unknown) => {
       if (onError) {
@@ -253,7 +257,9 @@ export function useSetBusinessProfileSocial(
       settingsService.setBusinessProfileSocial(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...BUSINESS_PROFILE_QUERY_KEY] });
-      toast.success(formatMessage({ id: "changedSuccessfully" }));
+      toast.success(
+        formatMessage({ id: "settings.businessProfile.savedSuccessfully" }),
+      );
     },
     onError: (err: unknown) => {
       if (onError) {
