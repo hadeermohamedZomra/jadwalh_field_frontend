@@ -1274,5 +1274,6 @@
   "jobs.deleteImpactJobsAndVisits": "{jobs} and {visits}",
   "requests.requestCountMany": "{count} requests",
   "addRequest.timezone": "Timezone : {timezone}",
-  "property.details.noLocation": "No location for this address."
+  "property.details.noLocation": "No location for this address.",
+  "settings.businessProfile.savedSuccessfully": "Saved successfully"
 }

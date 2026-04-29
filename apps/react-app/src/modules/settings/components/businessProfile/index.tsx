@@ -30,6 +30,7 @@ import {
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
 import type { BusinessProfileApiResponse } from "@/services/types";
+import { BusinessProfileSkeleton } from "./BusinessProfileSkeleton";
 
 const LOGO_PATH_LIKE =
   /^(https?:\/\/|\/\/|\/|data:image|\.\/)/i;
@@ -709,6 +710,10 @@ export default function BusinessProfile() {
   // ) {
   //   return null;
   // }
+
+  if (isBusinessProfileLoading) {
+    return <BusinessProfileSkeleton />;
+  }
 
   return (
     <div
