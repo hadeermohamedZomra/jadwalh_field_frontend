@@ -6,7 +6,7 @@ import type {
 
 const ALL_MODULES: CustomFieldModuleId[] = [
   "client",
-  "property",
+  "address",
   "quote",
   "job",
   "invoice",
@@ -24,7 +24,9 @@ export function partitionCustomFieldsByArchived(
   const unarchived: CustomField[] = [];
   const archived: CustomField[] = [];
   for (const f of items) {
-    if (f.archived === true) {
+    const isArchived =
+      f.archived === true || f.status_key === 2;
+    if (isArchived) {
       archived.push(f);
     } else {
       unarchived.push(f);
@@ -46,7 +48,11 @@ export function groupCustomFieldsByModuleAndArchive(
   }
   for (const f of flat) {
     const mod = byModule[f.owner_entity_type as CustomFieldModuleId];
-    if (f.archived === true) {
+    if (!mod) {
+      continue;
+    }
+    const isArchived = f.archived === true || f.status_key === 2;
+    if (isArchived) {
       mod.archived.push(f);
     } else {
       mod.unarchived.push(f);

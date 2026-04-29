@@ -1,11 +1,11 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
 import { FiMoreHorizontal, FiPlus } from "react-icons/fi";
 import { RxDragHandleDots2 } from "react-icons/rx";
 import { Sortable } from "@syncfusion/ej2-lists";
 import type { DropEventArgs } from "@syncfusion/ej2-lists";
-import { DropdownMenu } from "@jadwalh-field/ui";
+import { DeleteConfirmationModal, DropdownMenu } from "@jadwalh-field/ui";
 import type { CustomField } from "./types";
 import { getCustomFieldDefaultLabel } from "./getCustomFieldDefaultLabel";
 
@@ -29,7 +29,7 @@ function FieldListRow({
   formatMessage,
   isRTL,
   onRemoveField,
-  onArchiveField,
+  onRequestArchive,
   onUnarchiveField,
   onUpdateField,
 }: {
@@ -38,7 +38,7 @@ function FieldListRow({
   formatMessage: IntlShape["formatMessage"];
   isRTL: boolean;
   onRemoveField: (id: string) => void;
-  onArchiveField: (id: string) => void;
+  onRequestArchive: (id: string) => void;
   onUnarchiveField: (id: string) => void;
   onUpdateField: (id: string) => void;
 }) {
@@ -66,7 +66,7 @@ function FieldListRow({
       )}
       <div className="flex min-w-0 flex-1 items-center justify-start gap-3">
         <p
-          className="min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
+          className="cursor-pointer min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
           onClick={() => onUpdateField(f.id!)}
         >
           {f.title}
@@ -113,7 +113,7 @@ function FieldListRow({
                     <button
                       type="button"
                       onClick={() => {
-                        onArchiveField(f.id!);
+                        onRequestArchive(f.id!);
                         close();
                       }}
                       className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
@@ -165,6 +165,15 @@ export function ModuleCustomFieldsCard({
   const onFieldsReorderRef = useRef(onFieldsReorder);
   onFieldsReorderRef.current = onFieldsReorder;
   const canReorder = Boolean(onFieldsReorder);
+  const [archiveTarget, setArchiveTarget] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+
+  const openArchiveConfirm = (fieldId: string) => {
+    const f = unarchivedFields.find((x) => x.id === fieldId);
+    setArchiveTarget({ id: fieldId, title: f?.title ?? "" });
+  };
 
   useLayoutEffect(() => {
     const el = listRef.current;
@@ -190,6 +199,7 @@ export function ModuleCustomFieldsCard({
   }, [canReorder, unarchivedFields.length]);
 
   return (
+    <>
     <div className="flex flex-col overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
       <div className="border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3">
         <h3 className="text-lg font-medium leading-[28px] text-[#111827]">
@@ -220,7 +230,7 @@ export function ModuleCustomFieldsCard({
                     formatMessage={formatMessage}
                     isRTL={isRTL}
                     onRemoveField={onRemoveField}
-                    onArchiveField={onArchiveField}
+                    onRequestArchive={openArchiveConfirm}
                     onUnarchiveField={onUnarchiveField}
                     onUpdateField={onUpdateField}
                   />
@@ -249,7 +259,7 @@ export function ModuleCustomFieldsCard({
                       formatMessage={formatMessage}
                       isRTL={isRTL}
                       onRemoveField={onRemoveField}
-                      onArchiveField={onArchiveField}
+                      onRequestArchive={openArchiveConfirm}
                       onUnarchiveField={onUnarchiveField}
                       onUpdateField={onUpdateField}
                     />
@@ -278,5 +288,27 @@ export function ModuleCustomFieldsCard({
         </div>
       </div>
     </div>
+    <DeleteConfirmationModal
+      isOpen={archiveTarget != null}
+      title={formatMessage({ id: "settings.customFields.archiveConfirmTitle" })}
+      message={
+        archiveTarget
+          ? formatMessage(
+              { id: "settings.customFields.archiveConfirmMessage" },
+              { name: archiveTarget.title },
+            )
+          : undefined
+      }
+      cancelLabel={formatMessage({ id: "settings.cancel" })}
+      confirmLabel={formatMessage({ id: "client.list.archive" })}
+      onClose={() => setArchiveTarget(null)}
+      onConfirm={() => {
+        if (archiveTarget) {
+          onArchiveField(archiveTarget.id);
+        }
+        setArchiveTarget(null);
+      }}
+    />
+    </>
   );
 }

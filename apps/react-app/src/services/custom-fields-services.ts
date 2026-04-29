@@ -18,372 +18,9 @@ const customFieldsUrl = () =>
 
 export const customFieldsServices = {
   async getCustomFields(): Promise<CustomField[]> {
-    // const { data } = await instance.get<unknown>(customFieldsUrl());
-    const data = {
-      client: [
-        {
-          id: 1,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: false,
-          status_key: 2,
-          status_value: "مؤرشف",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: "Low",
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-          ],
-        },
-        {
-          id: 3,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: null,
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-          ],
-        },
-        {
-          id: 7,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: null,
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-          ],
-        },
-        {
-          id: 6,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: null,
-              is_default: false,
-            },
-          ],
-        },
-        {
-          id: 8,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [],
-        },
-        {
-          id: 10,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [],
-        },
-        {
-          id: 11,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: "No notes provided",
-          options: [],
-        },
-        {
-          id: 12,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [],
-        },
-        {
-          id: 13,
-          title: "Is VIP",
-          type: "boolean",
-          type_value: "صحيح/خطأ",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: 1,
-          options: [],
-        },
-        {
-          id: 16,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: null,
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-          ],
-        },
-      ],
-      address: [
-        {
-          id: 7,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: null,
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-          ],
-        },
-        {
-          id: 11,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: "No notes provided",
-          options: [],
-        },
-        {
-          id: 12,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [],
-        },
-        {
-          id: 13,
-          title: "Is VIP",
-          type: "boolean",
-          type_value: "صحيح/خطأ",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: 1,
-          options: [],
-        },
-      ],
-      job: [
-        {
-          id: 7,
-          title: "Priority",
-          type: "dropdown",
-          type_value: "قائمة",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [
-            {
-              id: "custom_field_option_id",
-              value: null,
-              is_default: false,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "Medium",
-              is_default: true,
-            },
-            {
-              id: "custom_field_option_id",
-              value: "High",
-              is_default: false,
-            },
-          ],
-        },
-        {
-          id: 9,
-          title: "Custom field for job",
-          type: "text",
-          type_value: "نص",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [],
-        },
-        {
-          id: 11,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: "No notes provided",
-          options: [],
-        },
-        {
-          id: 12,
-          title: "Customer Notes",
-          type: "text",
-          type_value: "نص",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: null,
-          options: [],
-        },
-        {
-          id: 13,
-          title: "Is VIP",
-          type: "boolean",
-          type_value: "صحيح/خطأ",
-          is_transferable: true,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: 1,
-          options: [],
-        },
-        {
-          id: 14,
-          title: "Weight",
-          type: "number",
-          type_value: "رقم",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: {
-            unit: "kg",
-            value: 10.5,
-          },
-          options: [],
-        },
-        {
-          id: 15,
-          title: "Room Size",
-          type: "area",
-          type_value: "مساحة (الطول * العرض)",
-          is_transferable: false,
-          status_key: 1,
-          status_value: "نشط",
-          default_value: {
-            unit: "m2",
-            width: 5,
-            length: 8,
-          },
-          options: [],
-        },
-      ],
-    };
-
+    const { data } = await instance.get<unknown>(customFieldsUrl());
     return parseCustomFieldsListResponse(data);
   },
-  /**
-   * Detail may return `{ data: { type_key, options: [{ id, value, is_default }], … } }`.
-   * Pass `moduleId` so `owner_entity_type` is set when the body omits it.
-   */
   async getCustomField(
     id: string,
     moduleId?: CustomFieldModuleId,
@@ -436,7 +73,7 @@ export const useCreateCustomField = () => {
       customFieldsServices.createCustomField(customField),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customFields"] });
-      toast.success(formatMessage({ id: "customFields.createdSuccessfully" }));
+      toast.success(formatMessage({ id: "savedSuccessfully" }));
     },
     onError: (error) => {
       const status = (error as { response?: { status?: number } })?.response
@@ -462,7 +99,7 @@ export const useUpdateCustomField = () => {
           queryKey: ["customField", variables.id],
         });
       }
-      toast.success(formatMessage({ id: "customFields.updatedSuccessfully" }));
+      toast.success(formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error) => {
       const status = (error as { response?: { status?: number } })?.response
@@ -482,7 +119,7 @@ export const useDeleteCustomField = () => {
     mutationFn: (id: string) => customFieldsServices.deleteCustomField(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customFields"] });
-      toast.success(formatMessage({ id: "customFields.deletedSuccessfully" }));
+      toast.success(formatMessage({ id: "deletedSuccessfully" }));
     },
     onError: (error) => {
       const status = (error as { response?: { status?: number } })?.response
@@ -504,9 +141,13 @@ export const useChangeCustomFieldStatus = () => {
     onSuccess: (_, variables: { id: string; status: number }) => {
       queryClient.invalidateQueries({ queryKey: ["customFields"] });
       if (variables.status === 1) {
-        toast.success(formatMessage({ id: "customFields.unarchivedSuccessfully" }));
+        toast.success(
+          formatMessage({ id: "settings.customFields.unarchivedSuccessfully" }),
+        );
       } else {
-        toast.success(formatMessage({ id: "customFields.archivedSuccessfully" }));
+        toast.success(
+          formatMessage({ id: "settings.customFields.archivedSuccessfully" }),
+        );
       }
     },
     onError: (error) => {

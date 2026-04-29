@@ -1,6 +1,6 @@
 export type CustomFieldModuleId =
   | "client"
-  | "property"
+  | "address"
   | "quote"
   | "job"
   | "invoice"
@@ -9,7 +9,7 @@ export type CustomFieldModuleId =
 /** Form / UI field type (`numeric` maps to API `number`). */
 export type CustomFieldType =
   | "text"
-  | "numeric"
+  | "number"
   | "dropdown"
   | "area"
   | "boolean";
@@ -51,6 +51,8 @@ export interface CustomField {
   status_key?: number;
   status_value?: string;
   type_value?: string;
+  /** Set when normalizing list/detail; `status_key === 2` is also treated as archived. */
+  archived?: boolean;
 }
 
 /** Per module: active vs archived (split from a flat API list). */

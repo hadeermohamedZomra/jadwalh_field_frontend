@@ -34,7 +34,7 @@ export function FieldTypeExample({ fieldType, formatMessage }: Props) {
           </span>
         </p>
       );
-    case "numeric":
+    case "number":
       return (
         <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed text-[#6B7280]">
           <span className="text-xs text-[#374151]">{lead}</span>

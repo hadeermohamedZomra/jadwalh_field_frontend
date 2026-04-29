@@ -8,7 +8,7 @@ import type {
 
 const APP_MODULE_IDS: CustomFieldModuleId[] = [
   "client",
-  "property",
+  "address",
   "quote",
   "job",
   "invoice",
@@ -17,11 +17,11 @@ const APP_MODULE_IDS: CustomFieldModuleId[] = [
 const isAppModuleId = (s: string): s is CustomFieldModuleId =>
   (APP_MODULE_IDS as string[]).includes(s);
 
-/** API uses `address` for the property/address module in this app. */
+/** API may use `address` or `property` for the same module; app id is `address`. */
 const BACKEND_MODULE_KEY_TO_APP: Record<string, CustomFieldModuleId> = {
   client: "client",
-  address: "property",
-  property: "property",
+  address: "address",
+  property: "address",
   quote: "quote",
   job: "job",
   invoice: "invoice",

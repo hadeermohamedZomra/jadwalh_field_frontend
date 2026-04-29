@@ -579,12 +579,14 @@
   "settings.customFields.pageTitle": "Custom fields",
   "settings.customFields.pageDescription": "Track additional information specific to your business with custom fields.",
   "settings.customFields.moduleTitle.client": "Client custom fields",
+  "settings.customFields.moduleTitle.address": "Property / address custom fields",
   "settings.customFields.moduleTitle.property": "Property custom fields",
   "settings.customFields.moduleTitle.quote": "Quote custom fields",
   "settings.customFields.moduleTitle.job": "Job custom fields",
   "settings.customFields.moduleTitle.invoice": "Invoice custom fields",
   "settings.customFields.moduleTitle.team": "Team custom fields",
   "settings.customFields.moduleLabel.client": "client",
+  "settings.customFields.moduleLabel.address": "property or address",
   "settings.customFields.moduleLabel.property": "property",
   "settings.customFields.moduleLabel.quote": "quote",
   "settings.customFields.moduleLabel.job": "job",
@@ -1351,5 +1353,10 @@
   "jobs.deleteImpactJobsAndVisits": "{jobs} and {visits}",
   "requests.requestCountMany": "{count} requests",
   "addRequest.timezone": "Timezone : {timezone}",
-  "property.details.noLocation": "No location for this address."
+  "property.details.noLocation": "No location for this address.",
+  "settings.customFields.archivedSuccessfully": "Custom field archived successfully",
+  "settings.customFields.unarchivedSuccessfully": "Custom field unarchived successfully",
+  "settings.customFields.updateModalTitle": "Edit custom field",
+  "settings.customFields.archiveConfirmTitle": "Archive custom field?",
+  "settings.customFields.archiveConfirmMessage": "Are you sure you want to archive \"{name}\"? You can unarchive it from the archived list later."
 }

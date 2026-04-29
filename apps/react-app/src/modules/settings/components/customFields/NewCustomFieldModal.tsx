@@ -26,7 +26,7 @@ import { FieldTypeExample } from "./FieldTypeExampleRows";
 
 const APPLIES_KEY_BY_MODULE: Record<CustomFieldModuleId, string> = {
   client: "allClients",
-  property: "allProperties",
+  address: "allProperties",
   quote: "allQuotes",
   job: "allJobs",
   invoice: "allInvoices",
@@ -321,7 +321,7 @@ export function NewCustomFieldModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={formatMessage({ id: "settings.customFields.modalTitle" })}
+      title={customField ? formatMessage({ id: "settings.customFields.updateModalTitle" }) : formatMessage({ id: "settings.customFields.modalTitle" })}
       maxWidth="520px"
       className="new-custom-field-modal"
       contentClassName="!p-0 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
@@ -347,11 +347,9 @@ export function NewCustomFieldModal({
       ]}
     >
       {isEditDataLoading ? (
-        <div className="flex min-h-[220px] w-full flex-1 items-center justify-center px-4 py-8">
-          <p className="text-sm text-[#6B7280]">
-            {formatMessage({ id: "loading" })}
-          </p>
-        </div>
+        <CustomFieldModalFormSkeleton
+          label={formatMessage({ id: "loading" })}
+        />
       ) : isEditDataError ? (
         <div className="flex min-h-[220px] w-full flex-1 items-center justify-center px-4 py-8">
           <p className="text-center text-sm text-red-600" role="alert">
@@ -504,10 +502,10 @@ export function NewCustomFieldModal({
                 </>
               )}
 
-              {type === "numeric" && (
+              {type === "number" && (
                 <>
                   <FieldTypeExample
-                    fieldType="numeric"
+                    fieldType="number"
                     formatMessage={formatMessage}
                   />
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -543,7 +541,7 @@ export function NewCustomFieldModal({
                       control={control}
                       rules={{
                         validate: (v) => {
-                          if (getValues("type") !== "numeric") {
+                          if (getValues("type") !== "number") {
                             return true;
                           }
                           return String(v ?? "").trim() !== ""
@@ -823,6 +821,37 @@ export function NewCustomFieldModal({
         </form>
       )}
     </Modal>
+  );
+}
+
+/** Shown while a field is being fetched for edit. Matches form density (label + 38px row). */
+function CustomFieldModalFormSkeleton({ label }: { label: string }) {
+  return (
+    <div
+      className="box-border flex min-h-[220px] w-full min-w-0 flex-1 flex-col overflow-hidden px-4 py-4"
+      role="status"
+      aria-busy={true}
+      aria-label={label}
+    >
+      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4">
+        {Array.from({ length: 4}, (_, i) => (
+          <div key={i} className="flex min-w-0 flex-col gap-1.5">
+            <div
+              className="h-3 w-28 max-w-full animate-pulse rounded bg-[#E5E7EB]"
+              aria-hidden
+            />
+            <div
+              className="h-[38px] w-full max-w-full animate-pulse rounded-lg border border-[#E5E7EB] bg-[#F3F4F6]"
+              aria-hidden
+            />
+          </div>
+        ))}
+        <div
+          className="h-9 w-2/3 max-w-xs shrink-0 animate-pulse rounded-md bg-[#E5E7EB]"
+          aria-hidden
+        />
+      </div>
+    </div>
   );
 }
 

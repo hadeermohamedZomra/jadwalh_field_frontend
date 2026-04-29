@@ -25,7 +25,7 @@ import {
 
 const MODULE_ORDER: CustomFieldModuleId[] = [
   "client",
-  "property",
+  "address",
   // "quote",
   "job",
   // "invoice",
@@ -35,7 +35,7 @@ const MODULE_ORDER: CustomFieldModuleId[] = [
 function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
   return {
     client: emptyCustomFieldsByArchive(),
-    property: emptyCustomFieldsByArchive(),
+    address: emptyCustomFieldsByArchive(),
     quote: emptyCustomFieldsByArchive(),
     job: emptyCustomFieldsByArchive(),
     invoice: emptyCustomFieldsByArchive(),
@@ -217,13 +217,15 @@ export default function CustomFieldsTab() {
         className={`${containerWidthClass} flex min-h-0 min-w-0 flex-col gap-6`}
       >
         <div className="flex flex-col gap-4">
-          {cardConfigs.map((cfg) => (
+          {cardConfigs.map((cfg) => {
+            const bucket = byModule[cfg.id] ?? emptyCustomFieldsByArchive();
+            return (
             <ModuleCustomFieldsCard
               key={cfg.id}
               title={cfg.title}
               descriptionLine={cfg.descriptionLine}
-              unarchivedFields={byModule[cfg.id].unarchived}
-              archivedFields={byModule[cfg.id].archived}
+              unarchivedFields={bucket.unarchived}
+              archivedFields={bucket.archived}
               onAddField={() => openCreateModal(cfg.id)}
               onArchiveField={(fieldId) => handleArchive(fieldId)}
               onUnarchiveField={(fieldId) => handleUnarchive(fieldId)}
@@ -231,7 +233,8 @@ export default function CustomFieldsTab() {
               onFieldsReorder={(from, to) => handleReorder(cfg.id, from, to)}
               onUpdateField={(fieldId) => openEditModal(cfg.id, fieldId)}
             />
-          ))}
+            );
+          })}
         </div>
       </div>
 
