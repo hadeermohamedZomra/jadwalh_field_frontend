@@ -432,7 +432,8 @@ export default function BusinessProfile() {
   /** Set to 1 when the user removes a server-backed image; read on Save, cleared after success or when API has no logo. */
   const removeLogoOnSaveRef = useRef<0 | 1>(0);
   const logoFilesRef = useRef<UploadedFile[]>([]);
-  const { data: businessProfileData } = useGetBusinessProfile();
+  const { data: businessProfileData, isPending: isBusinessProfileLoading } =
+    useGetBusinessProfile();
 
   /** Bumped after a section save updates `initial*Ref` so `useMemo` recomputes (refs are not reactive). */
   const [essentialBaselineTick, setEssentialBaselineTick] = useState(0);
@@ -716,7 +717,7 @@ export default function BusinessProfile() {
       <SettingsPanelCard
         title={formatMessage({ id: "settings.businessProfile.essentialInfo" })}
         canUpdate={canUpdate}
-        isDisabled={!essentialSectionChanged}
+        isDisabled={!essentialSectionChanged || isBusinessProfileLoading}
         isSaving={essentialMutation.isPending}
         onSave={() => {
           void (async () => {
@@ -841,7 +842,7 @@ export default function BusinessProfile() {
       <SettingsPanelCard
         title={formatMessage({ id: "settings.businessProfile.brandAssets" })}
         canUpdate={canUpdate}
-        isDisabled={!brandSectionChanged}
+        isDisabled={!brandSectionChanged || isBusinessProfileLoading}
         isSaving={brandMutation.isPending}
         onSave={() => {
           clearErrors(["primary_color", "accent_color", "logo"]);
@@ -966,7 +967,7 @@ export default function BusinessProfile() {
       <SettingsPanelCard
         title={formatMessage({ id: "settings.businessProfile.socialNetworks" })}
         canUpdate={canUpdate}
-        isDisabled={!socialSectionChanged}
+        isDisabled={!socialSectionChanged || isBusinessProfileLoading}
         isSaving={socialMutation.isPending}
         onSave={() => {
           clearErrors([

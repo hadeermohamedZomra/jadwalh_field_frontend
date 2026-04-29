@@ -185,6 +185,9 @@ export function ViewVisitsList({
       createVisit.mutate(visit, {
         onSuccess: () => {
           setActiveVisit(null);
+          toast.success(
+            intl.formatMessage({ id: "savedSuccessfully" }),
+          );
         },
       });
     },
@@ -200,6 +203,9 @@ export function ViewVisitsList({
             setActiveVisit(null);
             setEditingVisitId(null);
             setEditingVisitJobId(null);
+            toast.success(
+              intl.formatMessage({ id: "changedSuccessfully" }),
+            );
           },
         },
       );
@@ -314,6 +320,9 @@ export function ViewVisitsList({
       onSuccess: () => {
         setDetailsOpen((cur) =>
           cur?.visitId === pending.visitId ? null : cur,
+        );
+        toast.success(
+          intl.formatMessage({ id: "deletedSuccessfully" }),
         );
       },
     });

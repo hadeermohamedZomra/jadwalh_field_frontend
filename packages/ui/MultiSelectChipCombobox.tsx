@@ -61,6 +61,26 @@ const comboboxClassBase =
 
 const PORTAL_Z = 2147483000;
 
+function isScrollableElement(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  return /(auto|scroll|overlay)/.test(
+    `${style.overflow}${style.overflowY}${style.overflowX}`,
+  );
+}
+
+/** Walk up from the anchor so we can listen to every scrollable parent (scroll does not bubble to `window`). */
+function getScrollableAncestors(element: HTMLElement | null): HTMLElement[] {
+  const ancestors: HTMLElement[] = [];
+  let current = element?.parentElement ?? null;
+  while (current) {
+    if (isScrollableElement(current)) {
+      ancestors.push(current);
+    }
+    current = current.parentElement;
+  }
+  return ancestors;
+}
+
 /** After opening, ignore outside mousedown / focus churn so modal focus traps do not close the list immediately. */
 const OPEN_OUTSIDE_GUARD_MS = 200;
 
@@ -177,11 +197,11 @@ export function MultiSelectChipCombobox({
     const anchor = anchorRef.current;
     if (!anchor) return;
     const r = anchor.getBoundingClientRect();
-    const vw = typeof window !== "undefined" ? window.innerWidth : 0;
+    const innerW = typeof window !== "undefined" ? window.innerWidth : 0;
     let width = Math.max(r.width, 200);
     let left = r.left;
-    if (vw > 0 && left + width > vw - 8) {
-      left = Math.max(8, vw - width - 8);
+    if (innerW > 0 && left + width > innerW - 8) {
+      left = Math.max(8, innerW - width - 8);
     }
     if (left < 8) left = 8;
     setPortalPos({
@@ -201,25 +221,58 @@ export function MultiSelectChipCombobox({
       return;
     }
     syncPortalPosition();
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      syncPortalPosition();
+      raf2 = requestAnimationFrame(() => {
+        syncPortalPosition();
+      });
+    });
+    const t0 = window.setTimeout(() => syncPortalPosition(), 0);
+    const t50 = window.setTimeout(() => syncPortalPosition(), 100);
     // Intentionally omit `searchValue`: re-running layout sync on every keystroke
     // can interrupt the controlled filter input in heavy hosts (e.g. modal dialogs).
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(t0);
+      window.clearTimeout(t50);
+    };
   }, [open, chips.length, error, syncPortalPosition, usePortal]);
 
   useEffect(() => {
     if (!open || !usePortal) return;
-    window.addEventListener("resize", syncPortalPosition);
-    window.addEventListener("scroll", syncPortalPosition, true);
     const anchor = anchorRef.current;
-    const dialogContent =
-      anchor?.closest<HTMLElement>(".e-dlg-content") ?? null;
-    dialogContent?.addEventListener("scroll", syncPortalPosition, {
-      passive: true,
+    if (!anchor) return;
+    const scrollParents = getScrollableAncestors(anchor);
+    const onReposition = () => syncPortalPosition();
+    window.addEventListener("resize", onReposition);
+    // Capture on window does not see scrolls on non-bubbling scrollable divs; attach to each ancestor.
+    scrollParents.forEach((el) => {
+      el.addEventListener("scroll", onReposition, { passive: true });
     });
+    const vv = window.visualViewport;
+    vv?.addEventListener("scroll", onReposition);
+    vv?.addEventListener("resize", onReposition);
     return () => {
-      window.removeEventListener("resize", syncPortalPosition);
-      window.removeEventListener("scroll", syncPortalPosition, true);
-      dialogContent?.removeEventListener("scroll", syncPortalPosition);
+      window.removeEventListener("resize", onReposition);
+      scrollParents.forEach((el) => {
+        el.removeEventListener("scroll", onReposition);
+      });
+      vv?.removeEventListener("scroll", onReposition);
+      vv?.removeEventListener("resize", onReposition);
     };
+  }, [open, syncPortalPosition, usePortal]);
+
+  useEffect(() => {
+    if (!open || !usePortal) return;
+    const el = anchorRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      syncPortalPosition();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
   }, [open, syncPortalPosition, usePortal]);
 
   useEffect(() => {
@@ -449,7 +502,7 @@ export function MultiSelectChipCombobox({
           {chips.map((chip) => (
             <span
               key={chip.id}
-              className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+              className="inline-flex h-[34px] min-h-[34px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
             >
               {chip.label}
               <button

@@ -846,7 +846,7 @@ export function VisitModal({
                 <MultiSelectChipCombobox
                   comboboxId="assign-to-input"
                   listboxId="assign-to-listbox"
-                  dropdownPlacement="inline"
+                  dropdownPlacement="portal"
                   className="relative"
                   label={formatMessage({ id: "jobs.visits.assignTo" })}
                   onLabelClick={(e) => {
@@ -1169,9 +1169,14 @@ export function VisitModal({
                         checked={field.value}
                         change={(checked: boolean) => {
                           field.onChange(checked);
-                          setValue("start_time", "");
-                          setValue("end_time", "");
                           clearErrors(["start_time", "end_time"]);
+                          if (!checked) {
+                            setValue("start_time", "09:00");
+                            setValue("end_time", "10:00");
+                          } else {
+                            setValue("start_time", "");
+                            setValue("end_time", "");
+                          }
                         }}
                         label={formatMessage({
                           id: "jobs.visits.anytimeLabel",
