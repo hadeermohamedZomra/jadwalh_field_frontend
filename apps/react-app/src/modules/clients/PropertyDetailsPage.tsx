@@ -293,6 +293,7 @@ export function PropertyDetailsPage() {
                   clientTitle: property.client?.title_key ? property.client?.title_value : '',
                   clientId: property.client?.id,
                   clientStatus: property.client?.status as ClientStatus,
+                  clientStatusLabel: property.client?.statusLabel,
                 }}
               />
 
