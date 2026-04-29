@@ -1,14 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
-import {
-  HiOutlineDocumentText,
-  HiOutlineHome,
-  HiOutlineUser,
-  HiOutlineUserGroup,
-  HiOutlineWrenchScrewdriver,
-} from "react-icons/hi2";
-import { PiInvoice } from "react-icons/pi";
 import { ModuleCustomFieldsCard } from "./ModuleCustomFieldsCard";
 import { NewCustomFieldModal } from "./NewCustomFieldModal";
 import type { CustomField, CustomFieldModuleId } from "./types";
@@ -31,26 +23,6 @@ function initialByModule(): Record<CustomFieldModuleId, CustomField[]> {
     invoice: [],
     team: [],
   };
-}
-
-function moduleIcon(id: CustomFieldModuleId) {
-  const className = "h-7 w-7";
-  switch (id) {
-    case "client":
-      return <HiOutlineUser className={className} strokeWidth={1.5} />;
-    case "property":
-      return <HiOutlineHome className={className} strokeWidth={1.5} />;
-    case "quote":
-      return <HiOutlineDocumentText className={className} strokeWidth={1.5} />;
-    case "job":
-      return <HiOutlineWrenchScrewdriver className={className} strokeWidth={1.5} />;
-    case "invoice":
-      return <PiInvoice className={className} strokeWidth={4} />;
-    case "team":
-      return <HiOutlineUserGroup className={className} strokeWidth={1.5} />;
-    default:
-      return <HiOutlineDocumentText className={className} strokeWidth={1.5} />;
-  }
 }
 
 export default function CustomFieldsTab() {
@@ -100,7 +72,6 @@ export default function CustomFieldsTab() {
         id,
         title: formatMessage({ id: `settings.customFields.moduleTitle.${id}` }),
         descriptionLine: moduleDescription(id),
-        icon: moduleIcon(id),
       })),
     [formatMessage, moduleDescription],
   );
@@ -108,28 +79,14 @@ export default function CustomFieldsTab() {
   return (
     <>
       <div
-        className={`${containerWidthClass} min-h-[400px] overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] flex flex-col gap-4 p-4`}
+        className={`${containerWidthClass} flex min-h-0 min-w-0 flex-col gap-6`}
       >
-        <div className="rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
-          <div className="border-b-[0.5px] border-[#3C3C434A] bg-white px-4 py-3">
-            <h2 className="text-lg font-medium text-foreground">
-              {formatMessage({ id: "settings.customFields.pageTitle" })}
-            </h2>
-          </div>
-          <div className="bg-[#F9FAFB] px-4 py-3">
-            <p className="text-sm leading-relaxed text-[#000000]">
-              {formatMessage({ id: "settings.customFields.pageDescription" })}
-            </p>
-          </div>
-        </div>
-
         <div className="flex flex-col gap-4">
           {cardConfigs.map((cfg) => (
             <ModuleCustomFieldsCard
               key={cfg.id}
               title={cfg.title}
               descriptionLine={cfg.descriptionLine}
-              icon={cfg.icon}
               fields={byModule[cfg.id]}
               onAddField={() => openModal(cfg.id)}
               onRemoveField={(fieldId) => handleRemove(cfg.id, fieldId)}

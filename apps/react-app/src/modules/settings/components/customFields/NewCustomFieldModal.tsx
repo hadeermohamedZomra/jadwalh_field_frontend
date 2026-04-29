@@ -5,12 +5,12 @@ import { useIntl, FormattedMessage } from "react-intl";
 import { toast } from "react-toastify";
 import {
   Modal,
-  SyncfusionButton,
   SyncfusionInput,
   SyncfusionSelect,
   SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
 import type { CustomField, CustomFieldModuleId, CustomFieldType } from "./types";
+import { FieldTypeExample } from "./FieldTypeExampleRows";
 
 const APPLIES_KEY_BY_MODULE: Record<CustomFieldModuleId, string> = {
   client: "allClients",
@@ -115,9 +115,9 @@ export function NewCustomFieldModal({
         [
           "text",
           "numeric",
-          "dropdown",
-          "area",
           "boolean",
+          "area",
+          "dropdown",
         ] as const
       ).map((t) => ({
         value: t,
@@ -169,6 +169,7 @@ export function NewCustomFieldModal({
         );
         return;
       }
+      field.defaultText = values.defaultText?.trim() ?? "";
       field.dropdownOptions = dropdownOptions.map((s) => s.trim());
     } else if (values.fieldType === "boolean") {
       field.booleanDefault = values.booleanDefault;
@@ -181,18 +182,32 @@ export function NewCustomFieldModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={formatMessage({ id: "settings.customFields.newFieldTitle" })}
+      title={formatMessage({ id: "settings.customFields.modalTitle" })}
       maxWidth="520px"
       className="new-custom-field-modal"
       contentClassName="!p-0 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
-      footer={null}
+      buttons={[
+        {
+          buttonModel: {
+            content: formatMessage({ id: "settings.cancel" }),
+          },
+          click: onClose,
+        },
+        {
+          buttonModel: {
+            content: formatMessage({ id: "settings.save" }),
+            isPrimary: true,
+          },
+          click: () => handleSubmit(onSubmit)(),
+        },
+      ]}
     >
       <form
         onSubmit={handleSubmit(onSubmit)}
         className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
       >
-        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-1 py-1 [scrollbar-gutter:stable]">
+        <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden  [scrollbar-gutter:stable]">
           <div className="flex flex-col gap-4">
             <Controller
               name="appliesTo"
@@ -295,9 +310,7 @@ export function NewCustomFieldModal({
 
             {fieldType === "text" && (
               <>
-                <p className="text-xs text-[#6B7280]">
-                  {formatMessage({ id: "settings.customFields.exampleText" })}
-                </p>
+                <FieldTypeExample fieldType="text" formatMessage={formatMessage} />
                 <Controller
                   name="defaultText"
                   control={control}
@@ -312,9 +325,6 @@ export function NewCustomFieldModal({
                         value={f.value}
                         input={(e: { value?: string }) => f.onChange(e.value ?? "")}
                         className="w-full"
-                        // placeholder={formatMessage({
-                        //   id: "settings.customFields.defaultValue",
-                        // })}
                       />
                     </div>
                   )}
@@ -324,10 +334,8 @@ export function NewCustomFieldModal({
 
             {fieldType === "numeric" && (
               <>
-                <p className="text-xs text-[#6B7280]">
-                  {formatMessage({ id: "settings.customFields.exampleNumeric" })}
-                </p>
-                <div className="grid grid-cols-2 gap-2">
+                <FieldTypeExample fieldType="numeric" formatMessage={formatMessage} />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <Controller
                     name="defaultNumeric"
                     control={control}
@@ -343,7 +351,6 @@ export function NewCustomFieldModal({
                           input={(e: { value?: string }) =>
                             f.onChange(e.value ?? "")
                           }
-                          type="number"
                           className="w-full"
                         />
                       </div>
@@ -373,10 +380,8 @@ export function NewCustomFieldModal({
 
             {fieldType === "area" && (
               <>
-                <p className="text-xs text-[#6B7280]">
-                  {formatMessage({ id: "settings.customFields.exampleArea" })}
-                </p>
-                <p className="text-sm font-medium text-[#374151]">
+                <FieldTypeExample fieldType="area" formatMessage={formatMessage} />
+                <p className="text-xs font-medium text-[#374151]">
                   {formatMessage({ id: "settings.customFields.defaultValues" })}
                 </p>
                 <div className="flex flex-wrap items-end gap-2">
@@ -441,15 +446,36 @@ export function NewCustomFieldModal({
 
             {fieldType === "dropdown" && (
               <>
-                <p className="text-xs text-[#6B7280]">
-                  {formatMessage({ id: "settings.customFields.exampleDropdown" })}
-                </p>
-                <p className="text-sm font-medium text-[#374151]">
-                  {formatMessage({ id: "settings.customFields.dropdownOptions" })}
-                </p>
-                <ol className="ml-4 list-decimal space-y-2 pr-1">
+                <FieldTypeExample
+                  fieldType="dropdown"
+                  formatMessage={formatMessage}
+                />
+                <Controller
+                  name="defaultText"
+                  control={control}
+                  render={({ field: f }) => (
+                    <div className="flex flex-col gap-0.5">
+                      <FormInputLabel
+                        text={formatMessage({
+                          id: "settings.customFields.defaultValue",
+                        })}
+                      />
+                      <SyncfusionInput
+                        value={f.value}
+                        input={(e: { value?: string }) => f.onChange(e.value ?? "")}
+                        className="w-full"
+                      />
+                    </div>
+                  )}
+                />
+                <div className="flex flex-col gap-3 pr-0.5">
                   {dropdownOptions.map((opt, i) => (
-                    <li key={i} className="pl-0.5">
+                    <div key={i} className="flex flex-col gap-0.5">
+                      <FormInputLabel
+                        text={formatMessage({
+                          id: "settings.customFields.optionFieldLabel",
+                        })}
+                      />
                       <SyncfusionInput
                         value={opt}
                         input={(e: { value?: string }) => {
@@ -460,17 +486,17 @@ export function NewCustomFieldModal({
                           });
                         }}
                         className="w-full"
-                        // placeholder={
-                        //   i === 0
-                        //     ? formatMessage({
-                        //         id: "settings.customFields.defaultOption",
-                        //       })
-                        //     : formatMessage({ id: "settings.customFields.optionN" })
-                        // }
+                        placeholder={
+                          i === 0
+                            ? formatMessage({
+                                id: "settings.customFields.defaultOption",
+                              })
+                            : formatMessage({ id: "settings.customFields.optionN" })
+                        }
                       />
-                    </li>
+                    </div>
                   ))}
-                </ol>
+                </div>
                 <div className="flex flex-col gap-1.5">
                   <button
                     type="button"
@@ -496,23 +522,20 @@ export function NewCustomFieldModal({
 
             {fieldType === "boolean" && (
               <>
-                <p className="text-xs text-[#6B7280]">
-                  {formatMessage({ id: "settings.customFields.exampleBoolean" })}
-                </p>
-                <div className="flex items-center gap-2 rounded border border-dashed border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2">
-                  <div className="h-4 w-4 rounded border border-[#D1D5DB] bg-white" />
-                  <span className="text-sm text-[#111827]">
-                    {formatMessage({ id: "settings.customFields.booleanPreview" })}
-                  </span>
-                </div>
+                <FieldTypeExample
+                  fieldType="boolean"
+                  formatMessage={formatMessage}
+                />
                 <Controller
                   name="booleanDefault"
                   control={control}
                   render={({ field: f }) => (
                     <div className="flex flex-col gap-0.5">
-                      <span className="text-xs text-[#6B7280]">
-                        {formatMessage({ id: "settings.customFields.defaultValue" })}
-                      </span>
+                      <FormInputLabel
+                        text={formatMessage({
+                          id: "settings.customFields.defaultValue",
+                        })}
+                      />
                       <SyncfusionSelect
                         dataSource={booleanDefaultDataSource}
                         fields={{ text: "text", value: "value" }}
@@ -538,7 +561,7 @@ export function NewCustomFieldModal({
                   link: (chunks) => (
                     <Link
                       to="/settings/custom-fields"
-                      className="text-emerald-600 underline"
+                      className="font-medium text-blue-600 underline hover:text-blue-700"
                       onClick={onClose}
                     >
                       {chunks}
@@ -550,23 +573,23 @@ export function NewCustomFieldModal({
           </div>
         </div>
 
-        <div className="mt-0 flex flex-shrink-0 items-center justify-end gap-2 border-t border-[#E5E7EB] bg-white py-3">
+        {/* <div className="mt-0 flex flex-shrink-0 items-center justify-end gap-2 border-t border-[#E5E7EB] bg-white px-4 py-3">
           <SyncfusionButton
             type="button"
             variant="secondary"
             onClick={onClose}
-            className="min-w-[88px]"
+            className="min-w-[88px] !border-[#D1D5DB] !bg-white !text-[#111827] hover:!bg-[#F9FAFB]"
           >
             {formatMessage({ id: "settings.cancel" })}
           </SyncfusionButton>
           <SyncfusionButton
             type="submit"
             variant="primary"
-            className="client-form-header-primary-accent min-w-[120px]"
+            className="min-w-[100px] !border !border-[#111827] !bg-[#111827] !text-white hover:!bg-black hover:!border-black"
           >
-            {formatMessage({ id: "settings.customFields.createButton" })}
+            {formatMessage({ id: "settings.save" })}
           </SyncfusionButton>
-        </div>
+        </div> */}
       </form>
     </Modal>
   );

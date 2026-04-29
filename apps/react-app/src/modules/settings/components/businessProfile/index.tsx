@@ -266,7 +266,7 @@ function ProfileTextarea({
   onChange: (v: string) => void;
   onBlur: () => void;
   name: string;
-  clearErrors: () => void;
+  clearErrors: (names: string | string[]) => void;
   placeholder: string;
   errorMessage?: string;
 }) {
@@ -494,11 +494,11 @@ export default function BusinessProfile() {
       );
       setValue(
         "primary_color",
-        businessProfileData.brand_assets?.primary_color || "",
+        businessProfileData.brand_assets?.primary_color || "#FD323B",
       );
       setValue(
         "accent_color",
-        businessProfileData.brand_assets?.accent_color || "",
+        businessProfileData.brand_assets?.accent_color || "#15803D",
       );
       const serverLogoItem = getServerLogoUploadItem(
         businessProfileData.brand_assets,

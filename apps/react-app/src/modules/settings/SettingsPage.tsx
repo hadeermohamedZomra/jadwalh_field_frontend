@@ -141,7 +141,7 @@ export default function SettingsPage() {
       case "products-services":
         return hasProductsServicesIndex ? <ProductsServicesTab /> : null;
       case "custom-fields":
-        return isFeatureEnabled("custom-fields") ? <CustomFieldsTab /> : null;
+        return true ? <CustomFieldsTab /> : null;
       case "automations":
         return isFeatureEnabled("automations") ? <div>automations</div> : null;
       case "manage-team":
