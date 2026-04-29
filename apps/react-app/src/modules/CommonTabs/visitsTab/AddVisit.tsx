@@ -846,7 +846,7 @@ export function VisitModal({
                 <MultiSelectChipCombobox
                   comboboxId="assign-to-input"
                   listboxId="assign-to-listbox"
-                  dropdownPlacement="inline"
+                  dropdownPlacement="portal"
                   className="relative"
                   label={formatMessage({ id: "jobs.visits.assignTo" })}
                   onLabelClick={(e) => {
