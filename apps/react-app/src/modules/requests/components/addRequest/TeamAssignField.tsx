@@ -134,7 +134,7 @@ export function TeamAssignField({
       <div className="flex flex-col gap-1">
         <label
           htmlFor="assign-to-input"
-          className="block text-sm font-medium text-[var(--color-text-secondary)] cursor-pointer select-none"
+          className="block text-sm font-medium text-label cursor-pointer select-none"
           onClick={(e) => {
             closeDropdownIfOpen();
             if (teamDropdownOpen) e.preventDefault();
@@ -159,7 +159,7 @@ export function TeamAssignField({
           {selectedMembers.map((member) => (
             <span
               key={member.id}
-              className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+              className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-base text-label shadow-sm"
             >
               {member.name}
               <button

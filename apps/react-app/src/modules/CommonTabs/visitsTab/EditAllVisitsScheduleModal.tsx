@@ -942,7 +942,7 @@ export function EditAllVisitsScheduleModal({
                   }}
                 />
                 {endCondition === "after" && endInputsApply && (
-                  <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
+                  <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:gap-3">
                     <div className="min-w-0 flex-1">
                       <Controller
                         name="visit_end_after"
@@ -1178,7 +1178,7 @@ export function EditAllVisitsScheduleModal({
           </h3>
           <label
             htmlFor="edit-all-visit-assign"
-            className="block text-sm font-medium text-[var(--color-text-secondary)]"
+            className="block text-sm font-medium text-label"
           >
             {formatMessage({ id: "addRequest.assignTo" })}
           </label>
@@ -1343,7 +1343,7 @@ function TeamPicker({
         {selected.map((m) => (
           <span
             key={m.id}
-            className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+            className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-base text-label shadow-sm"
           >
             {m.name}
             <button

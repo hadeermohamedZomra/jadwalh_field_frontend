@@ -220,7 +220,7 @@ export function JobScheduleSection({
   const endCondition = watch("visit_end_condition");
   const endAfter = watch("visit_end_after");
   const endAfterUnit = watch("visit_end_after_unit");
-  /** Recurrence end date when "Ends at" is selected; maps to `visit[end_date]` on submit. */
+  /** Recurrence end date when "Ends on" is selected; maps to `visit[end_date]` on submit. */
   const recurrenceEndDate = watch("visit_end_date");
   const jobType = watch("visit_job_type");
   const userIds = watch("visit_user_ids") ?? [];
@@ -917,6 +917,9 @@ export function JobScheduleSection({
                     if (endConditionDisabled) return;
                     field.onChange("after");
                     setValue("visit_end_date", "", { shouldDirty: true });
+                    if (String(getValues("visit_end_after") ?? "").trim() === "") {
+                      setValue("visit_end_after", "1", { shouldDirty: true });
+                    }
                     clearErrors("visit_end_date");
                     revalidate("visit_end_after");
                     revalidate("visit_end_after_unit");
@@ -924,7 +927,7 @@ export function JobScheduleSection({
                   }}
                 />
                 {endCondition === "after" && endInputsApply && (
-                  <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:gap-3">
+                  <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:gap-3">
                     <div className="min-w-0 flex-1">
                       <Controller
                         name="visit_end_after"
@@ -1174,7 +1177,7 @@ export function JobScheduleSection({
           </h3>
           <label
             htmlFor="job-visit-assign-input"
-            className="block text-sm font-medium text-[var(--color-text-secondary)]"
+            className="block text-sm font-medium text-label"
           >
             {formatMessage({ id: "addRequest.assignTo" })}
           </label>
@@ -1197,7 +1200,7 @@ export function JobScheduleSection({
             {selectedMembers.map((m) => (
               <span
                 key={m.id}
-                className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-sm text-[var(--color-text-primary)] shadow-sm"
+                className="inline-flex h-[38px] min-h-[38px] items-center gap-1.5 rounded border border-[#E5E7EB] bg-white pl-2.5 pr-1 text-base text-label shadow-sm"
               >
                 {m.name}
                 <button

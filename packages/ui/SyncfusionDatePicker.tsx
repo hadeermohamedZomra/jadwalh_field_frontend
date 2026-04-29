@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useCallback, useId, useRef, type MouseEvent, type ReactNode } from "react";
 import { DatePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
@@ -48,6 +48,7 @@ export function SyncfusionDatePicker({
   maxDate,
 }: SyncfusionDatePickerProps) {
   const intl = useIntl();
+  const pickerRef = useRef<DatePickerComponent>(null);
   const culture = intlLocaleToSyncfusionCulture(intl.locale);
   const generatedId = useId();
   const id = idProp ?? (label != null ? generatedId : undefined);
@@ -77,12 +78,31 @@ export function SyncfusionDatePicker({
     change?.(iso);
   }
 
+  const handleWrapperMouseDownCapture = useCallback(
+    (e: MouseEvent<HTMLDivElement>) => {
+      const target = e.target as HTMLElement;
+      if (target.closest(".e-input-group-icon")) return;
+
+      const instance = pickerRef.current;
+      if (!instance || instance.enabled === false) return;
+
+      const container = instance.inputWrapper?.container;
+      if (!container || !container.contains(target)) return;
+
+      instance.focusIn();
+      instance.show();
+    },
+    [],
+  );
+
   return (
     <div
       className={`syncfusion-input-wrapper syncfusion-datepicker-wrapper flex flex-col ${error ? "syncfusion-input-has-error" : ""} ${className}`}
+      onMouseDownCapture={handleWrapperMouseDownCapture}
     >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
       <DatePickerComponent
+        ref={pickerRef}
         id={id}
         cssClass="e-outline"
         value={dateValue}
