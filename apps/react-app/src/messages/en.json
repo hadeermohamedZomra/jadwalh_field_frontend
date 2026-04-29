@@ -26,6 +26,8 @@
   "page.settings": "Settings",
   "events": "Events",
   "changedSuccessfully": "Changes saved successfully.",
+  "savedSuccessfully": "Saved successfully.",
+  "deletedSuccessfully": "Deleted successfully.",
   "sidebar.calendar": "Calendar",
   "sidebar.clients": "Clients",
   "sidebar.requests": "Requests",
