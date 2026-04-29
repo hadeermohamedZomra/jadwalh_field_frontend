@@ -6,6 +6,7 @@ export type CustomFieldModuleId =
   | "invoice"
   | "team";
 
+/** Form / UI field type (`numeric` maps to API `number`). */
 export type CustomFieldType =
   | "text"
   | "numeric"
@@ -13,19 +14,43 @@ export type CustomFieldType =
   | "area"
   | "boolean";
 
+/** Values sent to / received from the API `type` field. */
+export type CustomFieldApiType =
+  | "text"
+  | "number"
+  | "boolean"
+  | "area"
+  | "dropdown";
+
+export type DropdownOptionPayload = {
+  value: string | null;
+  is_default: boolean;
+};
+
+export type CustomFieldDefaultValue =
+  | string
+  | number
+  | boolean
+  | { unit: string; value: number }
+  | { unit: string; width: number; length: number };
+
+/**
+ * Custom field as stored by the API (create / update / get).
+ * `owner_entity_type` matches module id (e.g. `client`, `job`).
+ */
 export interface CustomField {
-  id: string;
-  moduleId: CustomFieldModuleId;
-  name: string;
-  appliesTo: string;
-  transferable: boolean;
-  fieldType: CustomFieldType;
-  defaultText?: string;
-  defaultNumeric?: string;
-  defaultUnit?: string;
-  areaLength?: string;
-  areaWidth?: string;
-  areaUnit?: string;
-  dropdownOptions?: string[];
-  booleanDefault?: "yes" | "no";
+  id?: string;
+  title: string;
+  type: CustomFieldApiType;
+  owner_entity_type: string;
+  is_transferable: boolean;
+  default_value?: CustomFieldDefaultValue;
+  options?: DropdownOptionPayload[];
+  archived?: boolean;
+}
+
+/** Per module: active vs archived (split from a flat API list). */
+export interface CustomFieldsByArchive {
+  unarchived: CustomField[];
+  archived: CustomField[];
 }

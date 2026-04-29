@@ -721,7 +721,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     margin-left: 0px !important;
     font-family: var(--font-inter) !important;
     color: #111827 !important;
-    font-size: 16px !important;
+    font-size: 14px !important;
   }
 
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper:hover .e-label,
