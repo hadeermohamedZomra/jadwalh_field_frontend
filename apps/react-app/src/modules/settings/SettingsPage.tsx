@@ -7,6 +7,8 @@ import TeamManagementList from "./components/manageTeam/TeamManagementList";
 import { TeamManagementListSkeleton } from "./components/manageTeam/TeamManagementListSkeleton";
 import ProductsServicesTab from "./components/productsServices";
 import { ProductsServicesListSkeleton } from "./components/productsServices/ProductsServicesListSkeleton";
+import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
+import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -16,12 +18,12 @@ import { useGetProfileData } from "@/services/client-service";
 import { useCallback, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { getPermissions } from "@/store/profile.slice";
+import { useGetCustomFields } from "@/services/custom-fields-services";
 
 /** Form `id` per tab — header Update triggers the same submit as the in-tab save (e.g. company profile). */
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
 };
-
 
 function SettingsShellSkeleton({
   activeTab,
@@ -38,6 +40,8 @@ function SettingsShellSkeleton({
         return <TeamManagementListSkeleton />;
       case "products-services":
         return <ProductsServicesListSkeleton />;
+      case "custom-fields":
+        return <CustomFieldsTabSkeleton />;
       default:
         return <CompanyDetailsSkeleton />;
     }
@@ -45,7 +49,7 @@ function SettingsShellSkeleton({
 
   return (
     <div
-      className={`w-full bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex min-h-full w-full flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
         <div
@@ -99,6 +103,12 @@ export default function SettingsPage() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const { data: profileData, isPending: isProfilePending } =
     useGetProfileData();
+  const { isPending: isCustomFieldsListPending } = useGetCustomFields({
+    enabled:
+      !isProfilePending &&
+      Boolean(profileData) &&
+      activeTab === "custom-fields",
+  });
   const permissions = useSelector(getPermissions);
 
   const featureFlags = profileData?.features_flags ?? {};
@@ -140,9 +150,10 @@ export default function SettingsPage() {
       case "products-services":
         return hasProductsServicesIndex ? <ProductsServicesTab /> : null;
       case "custom-fields":
-        return isFeatureEnabled("custom-fields") ? (
-          <div>custom fields</div>
-        ) : null;
+        if (isCustomFieldsListPending) {
+          return <CustomFieldsTabSkeleton />;
+        }
+        return isFeatureEnabled("custom_fields") ? <CustomFieldsTab /> : null;
       case "automations":
         return isFeatureEnabled("automations") ? <div>automations</div> : null;
       case "manage-team":
@@ -303,7 +314,7 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`w-full bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex min-h-full w-full flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
       <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
         <div

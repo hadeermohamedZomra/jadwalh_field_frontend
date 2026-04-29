@@ -606,6 +606,39 @@ export function Modal({
           width: 8px !important;
           height: 0 !important;
         }
+        /*
+         * New custom field: outer .e-dlg-content must not scroll as a block — keep header + action row
+         * visible; only the inner form region scrolls.
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.new-custom-field-modal,
+        .e-dialog.custom-modal-dialog.new-custom-field-modal {
+          max-height: min(90vh, 700px) !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          min-height: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.new-custom-field-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.new-custom-field-modal .e-dlg-header-content {
+          flex-shrink: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.new-custom-field-modal .e-dlg-content {
+          display: flex !important;
+          flex-direction: column !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow: hidden !important;
+          overflow-y: hidden !important;
+          -webkit-overflow-scrolling: auto !important;
+        }
+        .e-dialog.custom-modal-dialog.new-custom-field-modal .e-dlg-content > div {
+          display: flex !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
           .e-dialog .e-footer-content {
             text-align: ${!isRTL ? "right" : "left"} !important;
 }

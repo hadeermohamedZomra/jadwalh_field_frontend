@@ -38,6 +38,9 @@ export function SettingsSidebar() {
   const hasBusinessProfileIndex =
     Array.isArray(profileData?.permissions) &&
     profileData.permissions.includes("settings.business-profile.show");
+  const hasCustomFieldsIndex =
+    Array.isArray(profileData?.permissions) &&
+    profileData.permissions.includes("custom-fields.index");
   const getNavigationCategories = (): NavCategory[] => [
     {
       titleKey: "settings.sidebar.businessManagement",
@@ -64,7 +67,7 @@ export function SettingsSidebar() {
           id: "custom-fields",
           labelKey: "settings.sidebar.customFields",
           icon: <HiOutlineCommandLine size={16} />,
-          visible: isFeatureEnabled("custom-fields"),
+          visible: hasCustomFieldsIndex && isFeatureEnabled("custom_fields"),
         },
         {
           id: "automations",

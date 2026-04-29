@@ -1,0 +1,213 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useIntl } from "react-intl";
+import { useMediaQuery } from "usehooks-ts";
+import { ModuleCustomFieldsCard } from "./ModuleCustomFieldsCard";
+import { NewCustomFieldModal } from "./NewCustomFieldModal";
+import {
+  emptyCustomFieldsByArchive,
+  groupCustomFieldsByModuleAndArchive,
+} from "./partitionCustomFieldsByArchive";
+import type {
+  CustomField,
+  CustomFieldModuleId,
+  CustomFieldsByArchive,
+} from "./types";
+import {
+  useGetCustomField,
+  useGetCustomFields,
+  useCreateCustomField,
+  useDeleteCustomField,
+  useUpdateCustomField,
+  useChangeCustomFieldStatus,
+} from "@/services/custom-fields-services";
+
+const MODULE_ORDER: CustomFieldModuleId[] = [
+  "client",
+  "address",
+  // "quote",
+  "job",
+  // "invoice",
+  // "team",
+];
+
+function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
+  return {
+    client: emptyCustomFieldsByArchive(),
+    address: emptyCustomFieldsByArchive(),
+    quote: emptyCustomFieldsByArchive(),
+    job: emptyCustomFieldsByArchive(),
+    invoice: emptyCustomFieldsByArchive(),
+    team: emptyCustomFieldsByArchive(),
+  };
+}
+
+export default function CustomFieldsTab() {
+  const { formatMessage } = useIntl();
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const containerWidthClass = isMobile ? "w-full" : "w-[630px] max-w-[630px]";
+
+  const [byModule, setByModule] = useState<
+    Record<CustomFieldModuleId, CustomFieldsByArchive>
+  >(() => initialByModule());
+  const [modal, setModal] = useState<{
+    moduleId: CustomFieldModuleId;
+    editingFieldId: string | null;
+  } | null>(null);
+  const { data: allCustomFields } = useGetCustomFields();
+  const {
+    data: editingField,
+    isLoading: isEditFieldLoading,
+    isError: isEditFieldError,
+  } = useGetCustomField(modal?.editingFieldId ?? "", {
+    enabled: Boolean(modal?.editingFieldId),
+    moduleId: modal?.moduleId,
+  });
+  const createMutation = useCreateCustomField();
+  const deleteMutation = useDeleteCustomField();
+  const updateMutation = useUpdateCustomField();
+  const changeStatusMutation = useChangeCustomFieldStatus();
+
+  useEffect(() => {
+    if (!allCustomFields) return;
+    setByModule(groupCustomFieldsByModuleAndArchive(allCustomFields));
+  }, [allCustomFields]);
+
+  const openCreateModal = useCallback((moduleId: CustomFieldModuleId) => {
+    setModal({ moduleId, editingFieldId: null });
+  }, []);
+
+  const openEditModal = useCallback(
+    (moduleId: CustomFieldModuleId, fieldId: string) => {
+      setModal({ moduleId, editingFieldId: fieldId });
+    },
+    [],
+  );
+
+  const closeModal = useCallback(() => setModal(null), []);
+
+  const handleCreate = useCallback(
+    (field: CustomField) => {
+      const active: CustomField = { ...field };
+      return createMutation.mutateAsync(active);
+    },
+    [createMutation],
+  );
+
+  const handleRemove = useCallback(
+    (fieldId: string) => {
+      deleteMutation.mutate(fieldId);
+    },
+    [deleteMutation],
+  );
+
+  const handleReorder = useCallback(
+    (moduleId: CustomFieldModuleId, fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      setByModule((prev) => {
+        const m = prev[moduleId];
+        const list = [...m.unarchived];
+        const [removed] = list.splice(fromIndex, 1);
+        list.splice(toIndex, 0, removed);
+        return { ...prev, [moduleId]: { ...m, unarchived: list } };
+      });
+    },
+    [],
+  );
+
+  const handleUpdate = useCallback(
+    (fieldId: string, field: CustomField) => {
+      const payload: CustomField = { ...field, id: fieldId };
+      return updateMutation.mutateAsync(payload);
+    },
+    [updateMutation],
+  );
+
+  const handleArchive = useCallback(
+    (fieldId: string) => {
+      changeStatusMutation.mutate({ id: fieldId, status: 2 });
+    },
+    [changeStatusMutation],
+  );
+
+  const handleUnarchive = useCallback(
+    (fieldId: string) => {
+      changeStatusMutation.mutate({ id: fieldId, status: 1 });
+    },
+    [changeStatusMutation],
+  );
+
+  const moduleDescription = useCallback(
+    (id: CustomFieldModuleId) =>
+      formatMessage(
+        { id: "settings.customFields.emptyDescription" },
+        {
+          module: formatMessage({
+            id: `settings.customFields.moduleLabel.${id}`,
+          }),
+        },
+      ),
+    [formatMessage],
+  );
+
+  const cardConfigs = useMemo(
+    () =>
+      MODULE_ORDER.map((id) => {
+        return {
+          id,
+          title: formatMessage({
+            id: `settings.customFields.moduleTitle.${id}`,
+          }),
+          descriptionLine: moduleDescription(id),
+        };
+      }),
+    [formatMessage, moduleDescription],
+  );
+
+  return (
+    <>
+      <div
+        className={`${containerWidthClass} flex min-h-0 min-w-0 flex-col gap-6`}
+      >
+        <div className="flex flex-col gap-4">
+          {cardConfigs.map((cfg) => {
+            const bucket = byModule[cfg.id] ?? emptyCustomFieldsByArchive();
+            return (
+              <ModuleCustomFieldsCard
+                key={cfg.id}
+                title={cfg.title}
+                descriptionLine={cfg.descriptionLine}
+                unarchivedFields={bucket.unarchived}
+                archivedFields={bucket.archived}
+                onAddField={() => openCreateModal(cfg.id)}
+                onArchiveField={(fieldId) => handleArchive(fieldId)}
+                onUnarchiveField={(fieldId) => handleUnarchive(fieldId)}
+                onRemoveField={(fieldId) => handleRemove(fieldId)}
+                onFieldsReorder={(from, to) => handleReorder(cfg.id, from, to)}
+                onUpdateField={(fieldId) => openEditModal(cfg.id, fieldId)}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {modal && (
+        <NewCustomFieldModal
+          isOpen
+          onClose={closeModal}
+          moduleId={modal.moduleId}
+          editingFieldId={modal.editingFieldId}
+          isEditDataLoading={
+            Boolean(modal.editingFieldId) && isEditFieldLoading
+          }
+          isEditDataError={Boolean(modal.editingFieldId) && isEditFieldError}
+          isSaving={createMutation.isPending || updateMutation.isPending}
+          onCreate={handleCreate}
+          onUpdate={handleUpdate}
+          customField={
+            modal.editingFieldId && editingField ? editingField : undefined
+          }
+        />
+      )}
+    </>
+  );
+}

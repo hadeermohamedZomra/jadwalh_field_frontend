@@ -13,6 +13,7 @@ import '@syncfusion/ej2-navigations/styles/tailwind.css'
 import '@syncfusion/ej2-popups/styles/tailwind.css'
 import '@syncfusion/ej2-splitbuttons/styles/tailwind.css'
 import '@syncfusion/ej2-grids/styles/tailwind.css'
+import '@syncfusion/ej2-lists/styles/sortable/tailwind.css'
 import '@syncfusion/ej2-react-popups/styles/tailwind.css'
 
 L10n.load({

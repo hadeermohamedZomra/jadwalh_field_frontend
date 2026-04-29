@@ -45,7 +45,7 @@ function SettingsLayout() {
         </div>
         <div
           data-route-scroll-container
-          className="thin-scrollbar flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden"
+          className="thin-scrollbar flex min-h-0 min-w-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden bg-[#f5f5f5]"
         >
           <Outlet />
         </div>
