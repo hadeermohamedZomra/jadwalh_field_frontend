@@ -20,17 +20,16 @@ import {
   useCreateCustomField,
   useDeleteCustomField,
   useUpdateCustomField,
-  useArchiveCustomField,
-  useUnarchiveCustomField,
+  useChangeCustomFieldStatus,
 } from "@/services/custom-fields-services";
 
 const MODULE_ORDER: CustomFieldModuleId[] = [
   "client",
   "property",
-  "quote",
+  // "quote",
   "job",
-  "invoice",
-  "team",
+  // "invoice",
+  // "team",
 ];
 
 function initialByModule(): Record<CustomFieldModuleId, CustomFieldsByArchive> {
@@ -63,12 +62,12 @@ export default function CustomFieldsTab() {
     isError: isEditFieldError,
   } = useGetCustomField(modal?.editingFieldId ?? "", {
     enabled: Boolean(modal?.editingFieldId),
+    moduleId: modal?.moduleId,
   });
   const createMutation = useCreateCustomField();
   const deleteMutation = useDeleteCustomField();
   const updateMutation = useUpdateCustomField();
-  const archiveMutation = useArchiveCustomField();
-  const unarchiveMutation = useUnarchiveCustomField();
+  const changeStatusMutation = useChangeCustomFieldStatus();
 
   useEffect(() => {
     if (!allCustomFields) return;
@@ -90,7 +89,7 @@ export default function CustomFieldsTab() {
 
   const handleCreate = useCallback(
     (field: CustomField) => {
-      const active: CustomField = { ...field};
+      const active: CustomField = { ...field };
       const mod = active.owner_entity_type as CustomFieldModuleId;
       createMutation.mutate(active, {
         onSuccess: () => {
@@ -119,21 +118,8 @@ export default function CustomFieldsTab() {
   );
 
   const handleRemove = useCallback(
-    (moduleId: CustomFieldModuleId, fieldId: string) => {
-      deleteMutation.mutate(fieldId, {
-        onSuccess: () => {
-          setByModule((prev) => {
-            const m = prev[moduleId];
-            return {
-              ...prev,
-              [moduleId]: {
-                unarchived: m.unarchived.filter((f) => f.id !== fieldId),
-                archived: m.archived.filter((f) => f.id !== fieldId),
-              },
-            };
-          });
-        },
-      });
+    ( fieldId: string) => {
+      deleteMutation.mutate(fieldId);
     },
     [deleteMutation],
   );
@@ -185,56 +171,17 @@ export default function CustomFieldsTab() {
   );
 
   const handleArchive = useCallback(
-    (moduleId: CustomFieldModuleId, fieldId: string) => {
-      archiveMutation.mutate(fieldId, {
-        onSuccess: () => {
-          setByModule((prev) => {
-            const m = prev[moduleId];
-            const fromUnarchived = m.unarchived.find((f) => f.id === fieldId);
-            if (!fromUnarchived) return prev;
-            return {
-              ...prev,
-              [moduleId]: {
-                unarchived: m.unarchived.filter((f) => f.id !== fieldId),
-                archived: [
-                  ...m.archived,
-                  { ...fromUnarchived, archived: true },
-                ],
-              },
-            };
-          });
-        },
-      });
+    (fieldId: string) => {
+      changeStatusMutation.mutate({ id: fieldId, status: 2 });
     },
-    [archiveMutation],
+    [changeStatusMutation],
   );
 
   const handleUnarchive = useCallback(
-    (moduleId: CustomFieldModuleId, fieldId: string) => {
-      unarchiveMutation.mutate(fieldId, {
-        onSuccess: () => {
-          setByModule((prev) => {
-            const m = prev[moduleId];
-            return {
-              ...prev,
-              [moduleId]: {
-                ...m,
-                unarchived: m.unarchived.filter((f) => f.id !== fieldId),
-              },
-            };
-          });
-        },
-        onError: (error) => {
-          const status = (error as { response?: { status?: number } })?.response
-            ?.status;
-          if (status === 422 || status === 409) {
-            const msg = getBackendErrorMessage(error);
-            if (msg) toast.error(msg);
-          }
-        },
-      });
+    (fieldId: string) => {
+      changeStatusMutation.mutate({ id: fieldId, status: 1 });
     },
-    [unarchiveMutation],
+    [changeStatusMutation],
   );
 
   const moduleDescription = useCallback(
@@ -278,9 +225,9 @@ export default function CustomFieldsTab() {
               unarchivedFields={byModule[cfg.id].unarchived}
               archivedFields={byModule[cfg.id].archived}
               onAddField={() => openCreateModal(cfg.id)}
-              onArchiveField={(fieldId) => handleArchive(cfg.id, fieldId)}
-              onUnarchiveField={(fieldId) => handleUnarchive(cfg.id, fieldId)}
-              onRemoveField={(fieldId) => handleRemove(cfg.id, fieldId)}
+              onArchiveField={(fieldId) => handleArchive(fieldId)}
+              onUnarchiveField={(fieldId) => handleUnarchive(fieldId)}
+              onRemoveField={(fieldId) => handleRemove(fieldId)}
               onFieldsReorder={(from, to) => handleReorder(cfg.id, from, to)}
               onUpdateField={(fieldId) => openEditModal(cfg.id, fieldId)}
             />

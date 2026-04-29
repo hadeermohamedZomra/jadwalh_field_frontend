@@ -23,6 +23,8 @@ export type CustomFieldApiType =
   | "dropdown";
 
 export type DropdownOptionPayload = {
+  /** Option row id from the API, when present. */
+  id?: string;
   value: string | null;
   is_default: boolean;
 };
@@ -46,7 +48,9 @@ export interface CustomField {
   is_transferable: boolean;
   default_value?: CustomFieldDefaultValue;
   options?: DropdownOptionPayload[];
-  archived?: boolean;
+  status_key?: number;
+  status_value?: string;
+  type_value?: string;
 }
 
 /** Per module: active vs archived (split from a flat API list). */

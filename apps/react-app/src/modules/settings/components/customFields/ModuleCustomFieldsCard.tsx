@@ -52,10 +52,7 @@ function FieldListRow({
       }
     >
       {isArchived ? (
-        <span
-          className="inline-flex min-h-10 min-w-10 shrink-0"
-          aria-hidden
-        />
+        <span className="inline-flex min-h-10 min-w-10 shrink-0" aria-hidden />
       ) : (
         <span
           className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center text-[#9CA3AF]"
@@ -64,84 +61,85 @@ function FieldListRow({
             id: "settings.customFields.reorder",
           })}
         >
-          <RxDragHandleDots2
-            className="h-5 w-5 text-[#6B7280]"
-            aria-hidden
-          />
+          <RxDragHandleDots2 className="h-5 w-5 text-[#6B7280]" aria-hidden />
         </span>
       )}
-      <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+      <div className="flex min-w-0 flex-1 items-center justify-start gap-3">
         <p
-          className="min-w-0 shrink truncate text-xs font-medium text-[#111827]"
+          className="min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
           onClick={() => onUpdateField(f.id!)}
         >
           {f.title}
         </p>
-        <p className="shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[55%] sm:truncate">
-          {defaultLine}
-        </p>
-        <DropdownMenu
-          width={160}
-          isRTL={isRTL}
-          trigger={
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onMouseDown={(e) => e.stopPropagation()}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
-              aria-label={formatMessage({
-                id: "settings.customFields.rowActions",
-              })}
-            >
-              <FiMoreHorizontal className="h-4 w-4 text-[#0D2B46]" />
-            </button>
-          }
-        >
-          {(close) => (
-            <div>
-              <div className="py-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onRemoveField(f.id!);
-                    close();
-                  }}
-                  className="w-full cursor-pointer px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
-                >
-                  {formatMessage({ id: "settings.customFields.remove" })}
-                </button>
+        <div className="flex items-center justify-between gap-3 w-full">
+          <p className="shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[55%] sm:truncate">
+            {defaultLine}
+          </p>
+          <DropdownMenu
+            width={160}
+            isRTL={isRTL}
+            trigger={
+              <button
+                type="button"
+                onPointerDown={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
+                aria-label={formatMessage({
+                  id: "settings.customFields.rowActions",
+                })}
+              >
+                <FiMoreHorizontal className="h-4 w-4 text-[#0D2B46]" />
+              </button>
+            }
+          >
+            {(close) => (
+              <div>
+                <div className="py-1">
+                  {isArchived && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onRemoveField(f.id!);
+                        close();
+                      }}
+                      className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
+                    >
+                      {formatMessage({ id: "settings.customFields.remove" })}
+                    </button>
+                  )}
+                </div>
+                {!isArchived && (
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onArchiveField(f.id!);
+                        close();
+                      }}
+                      className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
+                    >
+                      {formatMessage({ id: "client.list.archive" })}
+                    </button>
+                  </div>
+                )}
+                {isArchived && (
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUnarchiveField(f.id!);
+                        close();
+                      }}
+                      className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
+                    >
+                      {formatMessage({ id: "client.list.unarchive" })}
+                    </button>
+                  </div>
+                )}
               </div>
-              {!isArchived && (
-                <div className="py-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onArchiveField(f.id!);
-                      close();
-                    }}
-                    className="w-full cursor-pointer px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
-                  >
-                    {formatMessage({ id: "archive" })}
-                  </button>
-                </div>
-              )}
-              {isArchived && (
-                <div className="py-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onUnarchiveField(f.id!);
-                      close();
-                    }}
-                    className="w-full cursor-pointer px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
-                  >
-                    {formatMessage({ id: "unarchive" })}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-        </DropdownMenu>
+            )}
+          </DropdownMenu>
+        </div>
       </div>
     </li>
   );
