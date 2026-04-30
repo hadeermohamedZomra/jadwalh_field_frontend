@@ -631,8 +631,43 @@ export function Modal({
           overflow: hidden !important;
           overflow-y: hidden !important;
           -webkit-overflow-scrolling: auto !important;
+          /* Scrollbar on inner region flush with dialog edge (no 16px content inset). */
+          padding: 0 !important;
         }
         .e-dialog.custom-modal-dialog.new-custom-field-modal .e-dlg-content > div {
+          display: flex !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        /*
+         * Add / edit product & service (settings): body scroll flush with dialog edge.
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-product-service-settings-modal,
+        .e-dialog.custom-modal-dialog.add-product-service-settings-modal {
+          max-height: min(90vh, 720px) !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          min-height: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-product-service-settings-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.add-product-service-settings-modal .e-dlg-header-content {
+          flex-shrink: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-product-service-settings-modal .e-dlg-content {
+          display: flex !important;
+          flex-direction: column !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow: hidden !important;
+          overflow-y: hidden !important;
+          -webkit-overflow-scrolling: auto !important;
+          padding: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-product-service-settings-modal .e-dlg-content > div {
           display: flex !important;
           flex: 1 1 auto !important;
           min-height: 0 !important;

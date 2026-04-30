@@ -20,6 +20,7 @@ import {
 } from "@jadwalh-field/ui";
 import type {
   CustomField,
+  CustomFieldEditPayload,
   CustomFieldModuleId,
   CustomFieldType,
 } from "./types";
@@ -29,6 +30,7 @@ import {
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
 import {
+  buildCustomFieldEditPayload,
   buildCustomFieldPayload,
   pickDropdownDefaultRowIndex,
   splitCustomFieldForForm,
@@ -81,7 +83,7 @@ export interface NewCustomFieldModalProps {
   isEditDataLoading?: boolean;
   isEditDataError?: boolean;
   onCreate: (field: CustomField) => Promise<void>;
-  onUpdate: (fieldId: string, field: CustomField) => Promise<void>;
+  onUpdate: (fieldId: string, body: CustomFieldEditPayload) => Promise<void>;
   customField?: CustomField;
   /** True while create/update request is in flight (disables save). */
   isSaving?: boolean;
@@ -103,6 +105,9 @@ export function NewCustomFieldModal({
   const nameId = useId();
   const [formServerError, setFormServerError] = useState<string | null>(null);
   const [dropdownOptions, setDropdownOptions] = useState<string[]>(["", ""]);
+  const [dropdownOptionIds, setDropdownOptionIds] = useState<
+    (string | undefined)[]
+  >([undefined, undefined]);
   const [dropdownOptionsError, setDropdownOptionsError] = useState<
     string | null
   >(null);
@@ -266,6 +271,7 @@ export function NewCustomFieldModal({
       if (i === dIdx) return;
       if (dropdownOptions.length <= 2) return;
       setDropdownOptions((rows) => rows.filter((_, j) => j !== i));
+      setDropdownOptionIds((ids) => ids.filter((_, j) => j !== i));
     },
     [dropdownOptions, getValues],
   );
@@ -276,6 +282,7 @@ export function NewCustomFieldModal({
       cancelCoarsePointerRef.current = false;
       reset(DEFAULT_FORM);
       setDropdownOptions(["", ""]);
+      setDropdownOptionIds([undefined, undefined]);
       setDropdownOptionsError(null);
       setFormServerError(null);
       return;
@@ -287,15 +294,15 @@ export function NewCustomFieldModal({
       return;
     }
     if (editingFieldId && customField?.id) {
-      const { values, dropdownOptions: opts } = splitCustomFieldForForm(
-        customField,
-        appliesMessageKey,
-      );
+      const { values, dropdownOptions: opts, dropdownOptionIds: optIds } =
+        splitCustomFieldForForm(customField, appliesMessageKey);
       reset(values);
       setDropdownOptions(opts);
+      setDropdownOptionIds(optIds);
     } else if (!editingFieldId) {
       reset({ ...DEFAULT_FORM, owner_entity_type: appliesMessageKey });
       setDropdownOptions(["", ""]);
+      setDropdownOptionIds([undefined, undefined]);
     }
   }, [
     isOpen,
@@ -311,25 +318,37 @@ export function NewCustomFieldModal({
     setFormServerError(null);
     setDropdownOptionsError(null);
     clearErrors();
-    const field = buildCustomFieldPayload(
-      {
-        title: values.title,
-        is_transferable: values.is_transferable,
-        type: values.type,
-        default_value: values.default_value,
-        length: values.length,
-        width: values.width,
-        unit: values.unit,
-        booleanDefault: values.booleanDefault,
-        option: String(getValues("option") ?? values.option ?? "").trim(),
-      },
-      moduleId,
-      dropdownOptions,
-    );
+    const optionStr = String(
+      getValues("option") ?? values.option ?? "",
+    ).trim();
+    const valuesForPayload = {
+      title: values.title,
+      is_transferable: values.is_transferable,
+      type: values.type,
+      default_value: values.default_value,
+      length: values.length,
+      width: values.width,
+      unit: values.unit,
+      booleanDefault: values.booleanDefault,
+      option: optionStr,
+    };
+
     try {
       if (customField?.id) {
-        await onUpdate(customField.id, field);
+        const patch = buildCustomFieldEditPayload(
+          customField,
+          valuesForPayload,
+          dropdownOptions,
+          dropdownOptionIds,
+          optionStr,
+        );
+        await onUpdate(customField.id, patch);
       } else {
+        const field = buildCustomFieldPayload(
+          valuesForPayload,
+          moduleId,
+          dropdownOptions,
+        );
         await onCreate(field);
       }
       onClose();
@@ -399,8 +418,8 @@ export function NewCustomFieldModal({
           onSubmit={handleSubmit(onSubmit)}
           className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
         >
-          <div className="custom-scrollbar min-h-0 w-full min-w-0 flex-1 self-stretch overflow-y-auto overflow-x-hidden p-0">
-            <div className="box-border flex w-full min-w-0 flex-col gap-4">
+          <div className="light-slim-scrollbar min-h-0 w-full min-w-0 flex-1 self-stretch overflow-y-auto overflow-x-hidden p-0">
+            <div className="box-border flex w-full min-w-0 flex-col gap-4 px-4 pb-4 pt-4">
               {formServerError ? (
                 <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2">
                   <p className="text-sm text-red-700">{formServerError}</p>
@@ -439,6 +458,7 @@ export function NewCustomFieldModal({
                 render={({ field: f }) => (
                   <SyncfusionCheckbox
                     checked={f.value}
+                    disabled={!!customField}
                     change={(c: boolean) => f.onChange(c)}
                     label={formatMessage({
                       id: "settings.customFields.transferable",
@@ -807,11 +827,6 @@ export function NewCustomFieldModal({
                       return (
                         <div key={i} className="flex min-w-0 items-end gap-2">
                           <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                            <FormInputLabel
-                              text={formatMessage({
-                                id: "settings.customFields.optionFieldLabel",
-                              })}
-                            />
                             <SyncfusionInput
                               value={opt}
                               change={onDropdownOptionRowChange(i)}
@@ -860,6 +875,7 @@ export function NewCustomFieldModal({
                       onClick={() => {
                         if (!allDropdownOptionsFilled) return;
                         setDropdownOptions((rows) => [...rows, ""]);
+                        setDropdownOptionIds((ids) => [...ids, undefined]);
                       }}
                       className="w-fit rounded-md border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
                     >

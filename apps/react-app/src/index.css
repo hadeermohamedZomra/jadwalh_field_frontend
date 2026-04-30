@@ -105,6 +105,26 @@
   scrollbar-color: #d1d5db transparent;
 }
 
+/* Settings modals: narrower track + very light thumb (vs .thin-scrollbar 6px / #d1d5db) */
+.light-slim-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.light-slim-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.light-slim-scrollbar::-webkit-scrollbar-thumb {
+  background: #ebecee;
+  border-radius: 2px;
+}
+.light-slim-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #dfe1e6;
+}
+.light-slim-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #ebecee transparent;
+}
+
 * {
   box-sizing: border-box;
 }

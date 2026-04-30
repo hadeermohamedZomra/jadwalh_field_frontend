@@ -6,6 +6,12 @@ export type CustomFieldModuleId =
   | "invoice"
   | "team";
 
+/** PUT `/member/custom-fields/reorder` body. */
+export type CustomFieldsReorderPayload = {
+  entity_type: CustomFieldModuleId;
+  custom_fields: number[];
+};
+
 /** Form / UI field type (`numeric` maps to API `number`). */
 export type CustomFieldType =
   | "text"
@@ -27,6 +33,23 @@ export type DropdownOptionPayload = {
   id?: string;
   value: string | null;
   is_default: boolean;
+};
+
+/** One row in `options` when updating a dropdown custom field. */
+export type CustomFieldDropdownOptionEditPayload = {
+  id?: number | string;
+  value: string | null;
+  is_default: boolean;
+};
+
+/**
+ * Partial JSON body for PUT update (edit modal). Shape depends on field type;
+ * dropdown omits `options` when the option list is unchanged.
+ */
+export type CustomFieldEditPayload = {
+  title: string;
+  default_value?: CustomFieldDefaultValue;
+  options?: CustomFieldDropdownOptionEditPayload[];
 };
 
 export type CustomFieldDefaultValue =

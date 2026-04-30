@@ -9,6 +9,7 @@ import {
 } from "./partitionCustomFieldsByArchive";
 import type {
   CustomField,
+  CustomFieldEditPayload,
   CustomFieldModuleId,
   CustomFieldsByArchive,
 } from "./types";
@@ -19,6 +20,7 @@ import {
   useDeleteCustomField,
   useUpdateCustomField,
   useChangeCustomFieldStatus,
+  useReorderCustomFields,
 } from "@/services/custom-fields-services";
 
 const MODULE_ORDER: CustomFieldModuleId[] = [
@@ -66,6 +68,7 @@ export default function CustomFieldsTab() {
   const deleteMutation = useDeleteCustomField();
   const updateMutation = useUpdateCustomField();
   const changeStatusMutation = useChangeCustomFieldStatus();
+  const reorderMutation = useReorderCustomFields();
 
   useEffect(() => {
     if (!allCustomFields) return;
@@ -101,23 +104,33 @@ export default function CustomFieldsTab() {
   );
 
   const handleReorder = useCallback(
-    (moduleId: CustomFieldModuleId, fromIndex: number, toIndex: number) => {
-      if (fromIndex === toIndex) return;
+    (moduleId: CustomFieldModuleId, orderedFieldIds: string[]) => {
+      const custom_fields: number[] = [];
+      for (const id of orderedFieldIds) {
+        const n = Number(id);
+        if (!Number.isFinite(n)) return;
+        custom_fields.push(n);
+      }
       setByModule((prev) => {
         const m = prev[moduleId];
-        const list = [...m.unarchived];
-        const [removed] = list.splice(fromIndex, 1);
-        list.splice(toIndex, 0, removed);
-        return { ...prev, [moduleId]: { ...m, unarchived: list } };
+        const byId = new Map(m.unarchived.map((f) => [f.id!, f]));
+        const next = orderedFieldIds
+          .map((id) => byId.get(id))
+          .filter((f): f is CustomField => f != null);
+        if (next.length !== orderedFieldIds.length) return prev;
+        return { ...prev, [moduleId]: { ...m, unarchived: next } };
+      });
+      reorderMutation.mutate({
+        entity_type: moduleId,
+        custom_fields,
       });
     },
-    [],
+    [reorderMutation],
   );
 
   const handleUpdate = useCallback(
-    (fieldId: string, field: CustomField) => {
-      const payload: CustomField = { ...field, id: fieldId };
-      return updateMutation.mutateAsync(payload);
+    (fieldId: string, body: CustomFieldEditPayload) => {
+      return updateMutation.mutateAsync({ id: fieldId, body });
     },
     [updateMutation],
   );
@@ -182,7 +195,13 @@ export default function CustomFieldsTab() {
                 onArchiveField={(fieldId) => handleArchive(fieldId)}
                 onUnarchiveField={(fieldId) => handleUnarchive(fieldId)}
                 onRemoveField={(fieldId) => handleRemove(fieldId)}
-                onFieldsReorder={(from, to) => handleReorder(cfg.id, from, to)}
+                onFieldsReorder={(orderedIds) =>
+                  handleReorder(cfg.id, orderedIds)
+                }
+                reorderDisabled={
+                  reorderMutation.isPending &&
+                  reorderMutation.variables?.entity_type === cfg.id
+                }
                 onUpdateField={(fieldId) => openEditModal(cfg.id, fieldId)}
               />
             );
@@ -200,7 +219,11 @@ export default function CustomFieldsTab() {
             Boolean(modal.editingFieldId) && isEditFieldLoading
           }
           isEditDataError={Boolean(modal.editingFieldId) && isEditFieldError}
-          isSaving={createMutation.isPending || updateMutation.isPending}
+          isSaving={
+            createMutation.isPending ||
+            updateMutation.isPending ||
+            reorderMutation.isPending
+          }
           onCreate={handleCreate}
           onUpdate={handleUpdate}
           customField={

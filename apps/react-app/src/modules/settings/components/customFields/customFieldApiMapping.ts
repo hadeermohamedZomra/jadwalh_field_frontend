@@ -2,8 +2,11 @@ import type {
   CustomField,
   CustomFieldApiType,
   CustomFieldDefaultValue,
+  CustomFieldDropdownOptionEditPayload,
+  CustomFieldEditPayload,
   CustomFieldModuleId,
   CustomFieldType,
+  DropdownOptionPayload,
 } from "./types";
 
 /**
@@ -29,21 +32,20 @@ export function pickDropdownDefaultRowIndex(
   return first >= 0 ? first : 0;
 }
 
-/** UI select uses "numeric"; API uses "number". */
+/** Form `type` matches API names (`number` is both). */
 export function formTypeToApiType(t: CustomFieldType): CustomFieldApiType {
-  return t === "numeric" ? "number" : t;
+  return t as CustomFieldApiType;
 }
 
 export function apiTypeToFormType(t: string): CustomFieldType {
-  if (t === "number") return "numeric";
   if (
     t === "text" ||
     t === "boolean" ||
     t === "area" ||
     t === "dropdown" ||
-    t === "numeric"
+    t === "number"
   ) {
-    return t;
+    return t as CustomFieldType;
   }
   return "text";
 }
@@ -107,7 +109,7 @@ export function buildCustomFieldPayload(
     return base;
   }
 
-  if (values.type === "numeric") {
+  if (values.type === "number") {
     const numStr = String(
       values.default_value == null ? "" : values.default_value,
     )
@@ -151,6 +153,161 @@ export function buildCustomFieldPayload(
   return base;
 }
 
+function normalizeOptionText(v: string | null | undefined): string {
+  if (v == null) return "";
+  return String(v).trim();
+}
+
+function optionIdString(id: string | undefined | null): string {
+  if (id == null || String(id).trim() === "") return "";
+  return String(id).trim();
+}
+
+/** Prefer numeric `id` in JSON when the id is a base-10 integer string. */
+export function apiOptionIdFromString(
+  id: string,
+): number | string {
+  return /^\d+$/.test(id) ? Number(id) : id;
+}
+
+type DropdownOptionRow = {
+  id?: string;
+  value: string | null;
+  is_default: boolean;
+};
+
+function buildDropdownRowsFromForm(
+  dropdownOptions: string[],
+  dropdownOptionIds: (string | undefined)[],
+  optionForm: string,
+): DropdownOptionRow[] {
+  const rows = dropdownOptions.map((raw) => String(raw).trim());
+  const defaultIdx = pickDropdownDefaultRowIndex(dropdownOptions, optionForm);
+  return rows.map((s, i) => {
+    const idRaw = dropdownOptionIds[i];
+    const row: DropdownOptionRow = {
+      value: s === "" ? null : s,
+      is_default: i === defaultIdx,
+    };
+    const idStr = optionIdString(idRaw ?? undefined);
+    if (idStr !== "") {
+      row.id = idStr;
+    }
+    return row;
+  });
+}
+
+function dropdownOptionsUnchanged(
+  original: DropdownOptionPayload[] | undefined,
+  next: DropdownOptionRow[],
+): boolean {
+  const o = original ?? [];
+  if (o.length !== next.length) return false;
+  for (let i = 0; i < o.length; i++) {
+    if (normalizeOptionText(o[i].value) !== normalizeOptionText(next[i].value)) {
+      return false;
+    }
+    if (!!o[i].is_default !== !!next[i].is_default) return false;
+    if (optionIdString(o[i].id) !== optionIdString(next[i].id)) return false;
+  }
+  return true;
+}
+
+function rowsToApiOptions(
+  rows: DropdownOptionRow[],
+): CustomFieldDropdownOptionEditPayload[] {
+  return rows.map((r) => {
+    const base: CustomFieldDropdownOptionEditPayload = {
+      value: r.value,
+      is_default: r.is_default,
+    };
+    if (r.id != null && r.id !== "") {
+      return { ...base, id: apiOptionIdFromString(r.id) };
+    }
+    return base;
+  });
+}
+
+/**
+ * Partial update body for PUT (edit). Dropdown sends `options` only when rows
+ * or defaults changed vs. `original`; otherwise only `title`.
+ */
+export function buildCustomFieldEditPayload(
+  original: CustomField,
+  values: {
+    title: string;
+    is_transferable: boolean;
+    type: CustomFieldType;
+    default_value: string;
+    length: string;
+    width: string;
+    unit: string;
+    booleanDefault: "yes" | "no";
+    option: string;
+  },
+  dropdownOptions: string[],
+  dropdownOptionIds: (string | undefined)[],
+  optionForm: string,
+): CustomFieldEditPayload {
+  const title = values.title.trim();
+  const t = original.type;
+
+  if (t === "text") {
+    const s = values.default_value?.trim() ?? "";
+    return { title, default_value: s };
+  }
+
+  if (t === "number") {
+    const numStr = String(
+      values.default_value == null ? "" : values.default_value,
+    )
+      .trim()
+      .replace(",", ".");
+    const n = numStr === "" ? NaN : parseFloat(numStr);
+    return {
+      title,
+      default_value: {
+        unit: values.unit.trim(),
+        value: Number.isFinite(n) ? n : 0,
+      },
+    };
+  }
+
+  if (t === "area") {
+    const w = parseFloat(String(values.width).replace(",", "."));
+    const l = parseFloat(String(values.length).replace(",", "."));
+    return {
+      title,
+      default_value: {
+        unit: values.unit.trim(),
+        width: Number.isFinite(w) ? w : 0,
+        length: Number.isFinite(l) ? l : 0,
+      },
+    };
+  }
+
+  if (t === "boolean") {
+    return {
+      title,
+      default_value: values.booleanDefault === "yes" ? 1 : 0,
+    };
+  }
+
+  if (t === "dropdown") {
+    const rows = buildDropdownRowsFromForm(
+      dropdownOptions,
+      dropdownOptionIds,
+      optionForm,
+    );
+    if (dropdownOptionsUnchanged(original.options, rows)) {
+      return { title };
+    }
+    return { title, options: rowsToApiOptions(rows) };
+  }
+
+  return { title };
+}
+
 /** Form + dropdown list when hydrating from GET / list item. */
 export function splitCustomFieldForForm(
   cf: CustomField,
@@ -169,6 +326,8 @@ export function splitCustomFieldForForm(
     option: string;
   };
   dropdownOptions: string[];
+  /** Parallel to `dropdownOptions`: API option id, or `undefined` for new rows. */
+  dropdownOptionIds: (string | undefined)[];
 } {
   const type = apiTypeToFormType(cf.type);
   const default_value = "";
@@ -190,10 +349,13 @@ export function splitCustomFieldForForm(
     option,
   };
 
+  const emptyDropdownIds: (string | undefined)[] = [undefined, undefined];
+
   if (cf.type === "text" && typeof cf.default_value === "string") {
     return {
       values: { ...base, default_value: cf.default_value },
       dropdownOptions: ["", ""],
+      dropdownOptionIds: emptyDropdownIds,
     };
   }
 
@@ -205,6 +367,7 @@ export function splitCustomFieldForForm(
         unit: cf.default_value.unit,
       },
       dropdownOptions: ["", ""],
+      dropdownOptionIds: emptyDropdownIds,
     };
   }
 
@@ -217,6 +380,7 @@ export function splitCustomFieldForForm(
         unit: cf.default_value.unit,
       },
       dropdownOptions: ["", ""],
+      dropdownOptionIds: emptyDropdownIds,
     };
   }
 
@@ -230,15 +394,28 @@ export function splitCustomFieldForForm(
         booleanDefault: yes ? "yes" : "no",
       },
       dropdownOptions: ["", ""],
+      dropdownOptionIds: emptyDropdownIds,
     };
   }
 
   if (cf.type === "dropdown" && cf.options?.length) {
     const opts = cf.options;
-    const strings = opts.map((o) =>
+    /** Put the default row first so the first input matches `defaultOption` / `isDefaultRow`. */
+    const defaultIdx = opts.findIndex((o) => o.is_default);
+    const ordered =
+      defaultIdx >= 0
+        ? [opts[defaultIdx], ...opts.filter((_, i) => i !== defaultIdx)]
+        : [...opts];
+    const strings = ordered.map((o) =>
       o.value == null ? "" : String(o.value),
     );
-    const defaultOpt = opts.find((o) => o.is_default);
+    const idsFromApi = ordered.map((o) => o.id);
+    const dropdownOptions =
+      strings.length >= 2 ? [...strings] : [...strings, "", ""];
+    const dropdownOptionIds: (string | undefined)[] = dropdownOptions.map(
+      (_, i) => idsFromApi[i],
+    );
+    const defaultOpt = ordered.find((o) => o.is_default);
     const defStr =
       defaultOpt && defaultOpt.value != null
         ? String(defaultOpt.value)
@@ -248,12 +425,14 @@ export function splitCustomFieldForForm(
         ...base,
         option: defStr,
       },
-      dropdownOptions: strings.length >= 2 ? strings : [...strings, "", ""],
+      dropdownOptions,
+      dropdownOptionIds,
     };
   }
 
   return {
     values: base,
     dropdownOptions: ["", ""],
+    dropdownOptionIds: emptyDropdownIds,
   };
 }

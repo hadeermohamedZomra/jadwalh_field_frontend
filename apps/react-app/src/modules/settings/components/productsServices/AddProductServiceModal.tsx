@@ -714,6 +714,7 @@ export function AddProductServiceModal({
       })}
       maxWidth="564px"
       className="add-product-service-settings-modal"
+      contentClassName="!p-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       closeButtonLabel={formatMessage({ id: "productsServices.close" })}
       footer={
         isLoadingEdit || isShowError ? (
@@ -757,16 +758,16 @@ export function AddProductServiceModal({
       }
     >
       {isLoadingEdit ? (
-        <div className="py-1" role="status" aria-busy="true">
+        <div className="px-4 py-1" role="status" aria-busy="true">
           <span className="sr-only">{formatMessage({ id: "loading" })}</span>
           <AddProductServiceModalSkeleton />
         </div>
       ) : isShowError ? (
-        <div className="flex items-center justify-center py-12 text-sm text-red-600">
+        <div className="flex items-center justify-center px-4 py-12 text-sm text-red-600">
           {formatMessage({ id: "productsServices.errorLoading" })}
         </div>
       ) : (
-        <div className="flex min-h-0 max-h-[min(70vh,calc(100dvh-10rem))] flex-col gap-4 overflow-y-auto overscroll-y-contain scrollbar-thin scrollbar-thumb-gray-200 scrollbar-track-transparent scroll-smooth px-[7px]">
+        <div className="light-slim-scrollbar flex min-h-0 w-full min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-y-contain scroll-smooth px-4 pb-4 pt-1 max-h-[min(70vh,calc(100dvh-10rem))]">
           {/* Item Type Dropdown */}
           <div>
             <Controller
@@ -854,11 +855,6 @@ export function AddProductServiceModal({
               )}
             />
           </div>
-
-          {/* Description — uncontrolled textarea to avoid Syncfusion Dialog
-              portal interference with React controlled-input reconciliation.
-              Value is synced to react-hook-form via a native input listener
-              (see useLayoutEffect above). */}
           <div>
             <FormLabel htmlFor={descriptionFieldId}>
               {formatMessage({

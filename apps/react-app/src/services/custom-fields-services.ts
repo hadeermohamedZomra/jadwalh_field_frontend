@@ -10,7 +10,9 @@ import {
 } from "@/modules/settings/components/customFields/parseCustomFieldsResponse";
 import type {
   CustomField,
+  CustomFieldEditPayload,
   CustomFieldModuleId,
+  CustomFieldsReorderPayload,
 } from "@/modules/settings/components/customFields/types";
 
 const customFieldsUrl = () =>
@@ -32,14 +34,19 @@ export const customFieldsServices = {
     await instance.post(customFieldsUrl(), customField);
   },
 
-  async updateCustomField(customField: CustomField): Promise<void> {
-    await instance.put(`${customFieldsUrl()}/${customField.id}`, customField);
+  async updateCustomField(
+    id: string,
+    body: CustomFieldEditPayload,
+  ): Promise<void> {
+    await instance.put(`${customFieldsUrl()}/${id}`, body);
   },
   async deleteCustomField(id: string): Promise<void> {
     await instance.delete(`${customFieldsUrl()}/${id}`);
   },
-  async reorderCustomFields(customFields: CustomField[]): Promise<void> {
-    await instance.put(`${customFieldsUrl()}/reorder`, customFields);
+  async reorderCustomFields(
+    payload: CustomFieldsReorderPayload,
+  ): Promise<void> {
+    await instance.patch(`${customFieldsUrl()}/reorder`, payload);
   },
 
   async changeCustomFieldStatus(id: string, status: number): Promise<void> {
@@ -83,8 +90,8 @@ export const useUpdateCustomField = () => {
   const queryClient = useQueryClient();
   const { formatMessage } = useIntl();
   return useMutation({
-    mutationFn: (customField: CustomField) =>
-      customFieldsServices.updateCustomField(customField),
+    mutationFn: ({ id, body }: { id: string; body: CustomFieldEditPayload }) =>
+      customFieldsServices.updateCustomField(id, body),
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["customFields"] });
       if (variables.id) {
@@ -93,6 +100,28 @@ export const useUpdateCustomField = () => {
         });
       }
       toast.success(formatMessage({ id: "changedSuccessfully" }));
+    },
+  });
+};
+
+export const useReorderCustomFields = () => {
+  const queryClient = useQueryClient();
+  const { formatMessage } = useIntl();
+  return useMutation({
+    mutationFn: (payload: CustomFieldsReorderPayload) =>
+      customFieldsServices.reorderCustomFields(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["customFields"] });
+      toast.success(formatMessage({ id: "savedSuccessfully" }));
+    },
+    onError: (error) => {
+      queryClient.invalidateQueries({ queryKey: ["customFields"] });
+      const status = (error as { response?: { status?: number } })?.response
+        ?.status;
+      if (status === 422 || status === 409) {
+        const msg = getBackendErrorMessage(error);
+        if (msg) toast.error(msg);
+      }
     },
   });
 };
