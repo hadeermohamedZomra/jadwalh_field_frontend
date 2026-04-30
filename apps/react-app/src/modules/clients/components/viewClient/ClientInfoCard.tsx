@@ -113,7 +113,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
               showCircleOnly={true}
             />
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-start md:items-center md:gap-4 gap-1 md:flex-row flex-col">
             <div className="flex items-center gap-2">
               {client.phone_national_number && (
                 <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                 </div>
               )}
             </div>
-            <span className="h-[18px] w-[1px] border-l border-[#E5E7EB]"></span>
+            <span className="h-[18px] w-[1px] border-l border-[#E5E7EB] hidden md:block"></span>
             <div className="flex items-center gap-2">
               {client.email && (
                 <div className="flex items-center gap-2">
