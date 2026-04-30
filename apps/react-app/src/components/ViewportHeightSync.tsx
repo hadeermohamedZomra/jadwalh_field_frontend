@@ -5,7 +5,6 @@ const BOTTOM_INSET_VAR = "--app-browser-bottom-inset";
 const KEYBOARD_THRESHOLD_PX = 160;
 const ROUTE_SCROLL_CONTAINER_SELECTOR =
   ".route-bounded-scroll-root, [data-route-scroll-container]";
-const FOCUS_MARGIN_PX = 24;
 
 function isIOSDevice() {
   if (typeof window === "undefined") return false;
@@ -43,7 +42,11 @@ function isKeyboardFocusableElement(element: Element | null) {
  *     innerHeight, treat the keyboard as open and apply position:fixed via
  *     the data-keyboard-open attribute.
  */
-function syncViewportHeight(isKeyboardOpenRef: React.RefObject<boolean>) {
+function syncViewportHeight(
+  isKeyboardOpenRef: React.RefObject<boolean>,
+  prevKeyboardOpenRef: React.MutableRefObject<boolean>,
+) {
+  const wasKeyboardOpen = prevKeyboardOpenRef.current;
   const viewport = window.visualViewport;
   const fallbackHeight = window.innerHeight;
   const rawHeight = Math.round(viewport?.height ?? fallbackHeight);
@@ -76,6 +79,7 @@ function syncViewportHeight(isKeyboardOpenRef: React.RefObject<boolean>) {
 
   (isKeyboardOpenRef as React.MutableRefObject<boolean>).current =
     isKeyboardOpen;
+  prevKeyboardOpenRef.current = isKeyboardOpen;
 
   document.documentElement.style.setProperty(
     VIEWPORT_HEIGHT_VAR,
@@ -99,6 +103,11 @@ function syncViewportHeight(isKeyboardOpenRef: React.RefObject<boolean>) {
     }, 80);
   } else {
     document.documentElement.removeAttribute("data-keyboard-open");
+    resetDocumentScroll();
+    clampRouteScrollContainers();
+    if (wasKeyboardOpen) {
+      deferClampRouteScrollUntilLayoutSettled();
+    }
   }
 }
 
@@ -107,6 +116,36 @@ function resetDocumentScroll() {
   if (document.documentElement.scrollTop !== 0)
     document.documentElement.scrollTop = 0;
   if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+}
+
+/**
+ * While `data-keyboard-open` is set, route scroll roots get large bottom padding
+ * (see index.css) so the last field can scroll above the keyboard. After the
+ * keyboard closes, scrollHeight shrinks immediately but Safari often keeps a
+ * stale scrollTop — leaving empty space where the keyboard was. Clamp to valid
+ * range after layout (rAF + timeout) so the gap disappears.
+ */
+function clampRouteScrollContainers() {
+  for (const el of document.querySelectorAll(ROUTE_SCROLL_CONTAINER_SELECTOR)) {
+    if (!(el instanceof HTMLElement)) continue;
+    const max = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (el.scrollTop > max) el.scrollTop = max;
+  }
+}
+
+function deferClampRouteScrollUntilLayoutSettled() {
+  window.requestAnimationFrame(() => {
+    resetDocumentScroll();
+    clampRouteScrollContainers();
+    window.requestAnimationFrame(() => {
+      resetDocumentScroll();
+      clampRouteScrollContainers();
+    });
+  });
+  window.setTimeout(() => {
+    resetDocumentScroll();
+    clampRouteScrollContainers();
+  }, 120);
 }
 
 function keepFocusedElementInView() {
@@ -146,11 +185,13 @@ function keepFocusedElementInView() {
 
 export function ViewportHeightSync() {
   const isKeyboardOpenRef = useRef(false);
+  const prevKeyboardOpenRef = useRef(false);
 
   useLayoutEffect(() => {
     if (!isIOSDevice()) return;
 
-    const sync = () => syncViewportHeight(isKeyboardOpenRef);
+    const sync = () =>
+      syncViewportHeight(isKeyboardOpenRef, prevKeyboardOpenRef);
     sync();
 
     const guardScroll = () => {
@@ -163,6 +204,7 @@ export function ViewportHeightSync() {
       sync();
       window.setTimeout(sync, 100);
       window.setTimeout(sync, 300);
+      window.setTimeout(sync, 500);
     };
 
     window.addEventListener("resize", sync);

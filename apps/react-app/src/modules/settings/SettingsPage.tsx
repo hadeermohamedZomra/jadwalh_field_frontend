@@ -203,7 +203,7 @@ export default function SettingsPage() {
       {
         id: "business-profile",
         label: intl.formatMessage({ id: "settings.sidebar.businessProfile" }),
-        visible: isFeatureEnabled("business-profile"),
+        visible: isFeatureEnabled("business_profile"),
       },
       {
         id: "products-services",

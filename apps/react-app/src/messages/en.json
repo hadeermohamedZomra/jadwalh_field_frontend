@@ -1359,5 +1359,6 @@
   "settings.customFields.unarchivedSuccessfully": "Custom field unarchived successfully",
   "settings.customFields.updateModalTitle": "Edit custom field",
   "settings.customFields.archiveConfirmTitle": "Archive custom field?",
-  "settings.customFields.archiveConfirmMessage": "Are you sure you want to archive \"{name}\"? You can unarchive it from the archived list later."
+  "settings.customFields.archiveConfirmMessage": "Are you sure you want to archive \"{name}\"? You can unarchive it from the archived list later.",
+  "selectPlaceholder": "Select an option"
 }

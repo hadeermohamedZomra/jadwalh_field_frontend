@@ -280,7 +280,7 @@ function ProfileTextarea({
       <h3 className="text-sm font-medium text-[#374151]">{label}</h3>
       <p className="text-xs leading-relaxed text-[#374151]">{description}</p>
       <div
-        className={`overflow-hidden rounded-lg bg-white shadow-sm focus-within:border-[#060606] ${
+        className={`h-[80px] overflow-hidden rounded-lg bg-white shadow-sm focus-within:border-[#060606] ${
           hasError
             ? "border border-red-400 focus-within:border-red-500"
             : "border border-[#D1D5DB] focus-within:border-[#060606]"
@@ -295,12 +295,12 @@ function ProfileTextarea({
             clearErrors(name);
           }}
           onBlur={onBlur}
-          rows={5}
+          rows={1}
           style={{ resize: "none" }}
           autoComplete="off"
           placeholder={placeholder}
           aria-invalid={hasError}
-          className="min-h-[100px] w-full resize-y border-0 bg-[#F9FAFB] px-3 py-2.5 text-sm text-[#111827] outline-none focus:ring-0"
+          className="box-border h-full min-h-0 w-full resize-none overflow-y-auto border-0 bg-[#F9FAFB] px-3 py-2.5 text-sm text-[#111827] outline-none focus:ring-0"
         />
       </div>
       {errorMessage ? (
@@ -390,7 +390,7 @@ function BrandColorField({
             }}
             className="w-full min-w-0 border-0 bg-transparent p-0 font-mono text-sm font-normal tracking-wide text-[#000000] shadow-none outline-none focus:ring-0"
           />
-          <p className="text-sm leading-tight text-[#374151]">{label}</p>
+          <p className="text-xs leading-tight text-[#374151]">{label}</p>
         </div>
       </div>
       {errorMessage ? (

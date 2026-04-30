@@ -1367,5 +1367,6 @@
   "jobs.deleteImpactJobsAndVisits": "{jobs} و {visits}",
   "requests.requestCountMany": "{count} طلب",
   "addRequest.timezone": "التوقيت : {timezone}",
-  "property.details.noLocation": "لا يوجد عنوان  ."
+  "property.details.noLocation": "لا يوجد عنوان  .",
+  "selectPlaceholder": "اختر خيار"
 }

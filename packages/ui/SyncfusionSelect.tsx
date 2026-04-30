@@ -1,7 +1,7 @@
 import { DropDownListComponent } from '@syncfusion/ej2-react-dropdowns'
 import type { DropDownListModel } from '@syncfusion/ej2-dropdowns'
 import { FormLabel } from './FormLabel'
-import { useSelectNoRecordsMessage } from './SelectNoRecordsContext'
+import { useSelectNoRecordsMessage, useSelectPlaceholder } from './SelectNoRecordsContext'
 import { useCallback, useRef, type CSSProperties, type ReactNode } from 'react'
 
 const VIEWPORT_MARGIN = 8
@@ -257,7 +257,7 @@ function applyPopupScrollContainment(popupEl: HTMLElement) {
 export function SyncfusionSelect({
   className = '',
   fullWidth = true,
-  placeholder = 'Select an option',
+  placeholder: placeholderProp,
   dataSource = [],
   fields = { value: 'value', text: 'text' },
   error = false,
@@ -276,6 +276,7 @@ export function SyncfusionSelect({
   ...props
 }: SyncfusionSelectProps) {
   const noRecordsMessage = useSelectNoRecordsMessage()
+  const placeholder = placeholderProp ?? useSelectPlaceholder()
   const ddlRef = useRef<DropDownListComponent>(null)
   const zIndexRef = useRef(zIndex)
   const cleanupPopupPositionRef = useRef<(() => void) | null>(null)
