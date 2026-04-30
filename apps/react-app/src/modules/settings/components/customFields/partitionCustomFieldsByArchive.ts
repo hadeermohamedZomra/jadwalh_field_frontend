@@ -47,7 +47,10 @@ export function groupCustomFieldsByModuleAndArchive(
     byModule[id] = emptyCustomFieldsByArchive();
   }
   for (const f of flat) {
-    const mod = byModule[f.owner_entity_type as CustomFieldModuleId];
+    const sectionKey =
+      f.list_section_module ??
+      (f.owner_entity_type as CustomFieldModuleId);
+    const mod = byModule[sectionKey];
     if (!mod) {
       continue;
     }

@@ -111,23 +111,49 @@ function archivedFromStatusKey(statusKey: number | undefined): boolean {
   return statusKey === 2;
 }
 
-function resolveModuleId(
+/** Map a single API `owner_entity_type` value to an app module id. */
+function mapRawOwnerEntityType(oet: unknown): CustomFieldModuleId | undefined {
+  if (oet == null) return undefined;
+  const s =
+    typeof oet === "string"
+      ? oet.trim()
+      : typeof oet === "number" && Number.isFinite(oet)
+        ? String(oet)
+        : "";
+  if (!s) return undefined;
+  const fromMap = BACKEND_MODULE_KEY_TO_APP[s];
+  if (fromMap) return fromMap;
+  if (isAppModuleId(s)) return s;
+  return undefined;
+}
+
+/**
+ * True when the field’s true owner (from API `owner_entity_type`, mapped) matches the
+ * settings card module (e.g. title click / edit allowed only when equal).
+ */
+export function ownerEntityTypeMatchesModule(
+  ownerEntityType: string,
+  moduleType: CustomFieldModuleId,
+): boolean {
+  return mapRawOwnerEntityType(ownerEntityType) === moduleType;
+}
+
+/** True owner module: body `owner_entity_type` first, then list key / detail fallback. */
+function resolveItemOwnerEntityModule(
   r: Record<string, unknown>,
   ownerKeyOverride?: string,
   moduleIdOverride?: CustomFieldModuleId,
 ): CustomFieldModuleId {
-  if (moduleIdOverride) {
-    return moduleIdOverride;
+  const fromBody = mapRawOwnerEntityType(r.owner_entity_type);
+  if (fromBody != null) {
+    return fromBody;
   }
   if (ownerKeyOverride) {
     const m = BACKEND_MODULE_KEY_TO_APP[ownerKeyOverride];
     if (m) return m;
   }
-  const oet = r.owner_entity_type;
-  if (typeof oet === "string" && oet) {
-    const fromMap = BACKEND_MODULE_KEY_TO_APP[oet];
-    if (fromMap) return fromMap;
-    if (isAppModuleId(oet)) return oet;
+  if (moduleIdOverride) {
+    return moduleIdOverride;
   }
   return "client";
 }
@@ -139,6 +165,8 @@ export function normalizeCustomFieldFromApi(
   raw: unknown,
   ownerKeyOverride?: string,
   moduleIdOverride?: CustomFieldModuleId,
+  /** Grouped list only: section key of the array this item came from (`client`, `job`, …). */
+  listSectionModule?: CustomFieldModuleId,
 ): CustomField {
   if (!isRecord(raw)) {
     return {
@@ -150,14 +178,17 @@ export function normalizeCustomFieldFromApi(
   }
   const r = raw as Record<string, unknown> & ApiCustomField;
   const statusKey = typeof r.status_key === "number" ? r.status_key : undefined;
-  const modId = resolveModuleId(raw, ownerKeyOverride, moduleIdOverride);
+  const trueOwner = resolveItemOwnerEntityModule(r, ownerKeyOverride, moduleIdOverride);
   const isArchived = archivedFromStatusKey(statusKey);
   const apiType = readApiFieldType(r);
   return {
     id: r.id != null ? String(r.id) : undefined,
     title: String(r.title ?? ""),
     type: apiType,
-    owner_entity_type: modId,
+    owner_entity_type: trueOwner,
+    ...(listSectionModule != null
+      ? { list_section_module: listSectionModule }
+      : {}),
     is_transferable: Boolean(r.is_transferable),
     default_value: r.default_value == null ? undefined : r.default_value,
     options: mapOptions(r.options as ApiDropdownOption[] | undefined),
@@ -215,7 +246,7 @@ export function parseCustomFieldsListResponse(axiosData: unknown): CustomField[]
       continue;
     }
     for (const item of list) {
-      out.push(normalizeCustomFieldFromApi(item, backendKey, modId));
+      out.push(normalizeCustomFieldFromApi(item, backendKey, modId, modId));
     }
   }
   return out;

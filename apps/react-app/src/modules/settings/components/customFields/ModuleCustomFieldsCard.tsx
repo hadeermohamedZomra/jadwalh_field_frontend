@@ -23,8 +23,9 @@ import { CSS } from "@dnd-kit/utilities";
 import { FiChevronDown, FiMoreHorizontal, FiPlus } from "react-icons/fi";
 import { RxDragHandleDots2 } from "react-icons/rx";
 import { DeleteConfirmationModal, DropdownMenu } from "@jadwalh-field/ui";
-import type { CustomField } from "./types";
+import type { CustomField, CustomFieldModuleId } from "./types";
 import { getCustomFieldDefaultLabel } from "./getCustomFieldDefaultLabel";
+import { ownerEntityTypeMatchesModule } from "./parseCustomFieldsResponse";
 
 /** Smoother reorder than dnd-kit defaults (200ms ease): longer ease-out for sibling shifts. */
 const SORTABLE_LAYOUT_TRANSITION = {
@@ -33,6 +34,7 @@ const SORTABLE_LAYOUT_TRANSITION = {
 } as const;
 
 export interface ModuleCustomFieldsCardProps {
+  moduleType: CustomFieldModuleId;
   title: string;
   descriptionLine: string;
   unarchivedFields: CustomField[];
@@ -50,6 +52,7 @@ export interface ModuleCustomFieldsCardProps {
 
 function FieldListRow({
   f,
+  moduleType,
   isArchived,
   formatMessage,
   isRTL,
@@ -67,6 +70,7 @@ function FieldListRow({
   onRequestArchive: (id: string) => void;
   onUnarchiveField: (id: string) => void;
   onUpdateField: (id: string) => void;
+  moduleType: CustomFieldModuleId;
   sortable?: {
     setNodeRef: (node: HTMLElement | null) => void;
     style: CSSProperties;
@@ -76,6 +80,11 @@ function FieldListRow({
   };
 }) {
   const defaultLine = getCustomFieldDefaultLabel(f, formatMessage);
+  const canEditField = ownerEntityTypeMatchesModule(
+    f.owner_entity_type,
+    moduleType,
+  );
+
   return (
     <li
       ref={sortable?.setNodeRef}
@@ -105,8 +114,16 @@ function FieldListRow({
       )}
       <div className="flex min-w-0 flex-1 items-center justify-start gap-3">
         <p
-          className="cursor-pointer min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
-          onClick={() => onUpdateField(f.id!)}
+          className={
+            canEditField
+              ? "cursor-pointer min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
+              : "min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px] cursor-default"
+          }
+          onClick={
+            canEditField && f.id != null
+              ? () => onUpdateField(f.id!)
+              : undefined
+          }
         >
           {f.title}
         </p>
@@ -188,6 +205,7 @@ function SortableUnarchivedFieldRow({
   f,
   formatMessage,
   isRTL,
+  moduleType,
   onRemoveField,
   onRequestArchive,
   onUnarchiveField,
@@ -200,6 +218,7 @@ function SortableUnarchivedFieldRow({
   onRequestArchive: (id: string) => void;
   onUnarchiveField: (id: string) => void;
   onUpdateField: (id: string) => void;
+  moduleType: CustomFieldModuleId;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
@@ -222,6 +241,7 @@ function SortableUnarchivedFieldRow({
       onRequestArchive={onRequestArchive}
       onUnarchiveField={onUnarchiveField}
       onUpdateField={onUpdateField}
+      moduleType={moduleType}
       sortable={{
         setNodeRef,
         style,
@@ -234,6 +254,7 @@ function SortableUnarchivedFieldRow({
 }
 
 export function ModuleCustomFieldsCard({
+  moduleType,
   title,
   descriptionLine,
   unarchivedFields,
@@ -255,6 +276,8 @@ export function ModuleCustomFieldsCard({
     () => unarchivedFields.map((x) => x.id!).filter(Boolean),
     [unarchivedFields],
   );
+
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, {
@@ -300,6 +323,7 @@ export function ModuleCustomFieldsCard({
             onRequestArchive={openArchiveConfirm}
             onUnarchiveField={onUnarchiveField}
             onUpdateField={onUpdateField}
+            moduleType={moduleType}
           />
         ) : (
           <FieldListRow
@@ -312,6 +336,7 @@ export function ModuleCustomFieldsCard({
             onRequestArchive={openArchiveConfirm}
             onUnarchiveField={onUnarchiveField}
             onUpdateField={onUpdateField}
+            moduleType={moduleType}
           />
         ),
       )}
@@ -400,6 +425,7 @@ export function ModuleCustomFieldsCard({
                       <FieldListRow
                         key={f.id}
                         f={f}
+                        moduleType={moduleType}
                         isArchived
                         formatMessage={formatMessage}
                         isRTL={isRTL}

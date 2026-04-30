@@ -61,13 +61,17 @@ export type CustomFieldDefaultValue =
 
 /**
  * Custom field as stored by the API (create / update / get).
- * `owner_entity_type` matches module id (e.g. `client`, `job`).
+ * `owner_entity_type` is the field’s true owner module from the API (mapped to app ids).
+ * When the grouped GET nests a row under another section, `list_section_module` is that
+ * section so the UI can show the row on the right card while still comparing owner vs card.
  */
 export interface CustomField {
   id?: string;
   title: string;
   type: CustomFieldApiType;
   owner_entity_type: string;
+  /** Set only for rows from grouped `GET /custom-fields` (section key of the array). */
+  list_section_module?: CustomFieldModuleId;
   is_transferable: boolean;
   default_value?: CustomFieldDefaultValue;
   options?: DropdownOptionPayload[];

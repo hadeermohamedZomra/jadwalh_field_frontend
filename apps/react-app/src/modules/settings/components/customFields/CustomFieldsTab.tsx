@@ -7,6 +7,7 @@ import {
   emptyCustomFieldsByArchive,
   groupCustomFieldsByModuleAndArchive,
 } from "./partitionCustomFieldsByArchive";
+import { ownerEntityTypeMatchesModule } from "./parseCustomFieldsResponse";
 import type {
   CustomField,
   CustomFieldEditPayload,
@@ -87,6 +88,28 @@ export default function CustomFieldsTab() {
   );
 
   const closeModal = useCallback(() => setModal(null), []);
+
+  /** Close edit if loaded field’s true owner does not match the module that opened the modal. */
+  useEffect(() => {
+    if (!modal?.editingFieldId || isEditFieldLoading || isEditFieldError) return;
+    if (!editingField?.id) return;
+    if (String(editingField.id) !== String(modal.editingFieldId)) return;
+    if (
+      !ownerEntityTypeMatchesModule(
+        editingField.owner_entity_type,
+        modal.moduleId,
+      )
+    ) {
+      closeModal();
+    }
+  }, [
+    modal?.editingFieldId,
+    modal?.moduleId,
+    editingField,
+    isEditFieldLoading,
+    isEditFieldError,
+    closeModal,
+  ]);
 
   const handleCreate = useCallback(
     (field: CustomField) => {
@@ -184,10 +207,12 @@ export default function CustomFieldsTab() {
         <div className="flex flex-col gap-4">
           {cardConfigs.map((cfg) => {
             const bucket = byModule[cfg.id] ?? emptyCustomFieldsByArchive();
+
             return (
               <ModuleCustomFieldsCard
                 key={cfg.id}
                 title={cfg.title}
+                moduleType={cfg.id}
                 descriptionLine={cfg.descriptionLine}
                 unarchivedFields={bucket.unarchived}
                 archivedFields={bucket.archived}
