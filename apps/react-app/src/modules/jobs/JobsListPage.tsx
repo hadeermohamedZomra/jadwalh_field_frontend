@@ -23,49 +23,6 @@ const SEARCH_PARAM_PAGE = "page";
 /** Min trimmed length before `search` is sent to `GET …/member/jobs` (1 = first letter). */
 const MIN_SEARCH_LENGTH = 1;
 
-function filterRequestsBase(requests: Job[], filters: JobsListFilters): Job[] {
-  let result = [...requests];
-
-  const statusStr = filters.status?.trim();
-  if (statusStr) {
-    const key = Number(statusStr);
-    if (!Number.isNaN(key)) {
-      result = result.filter((r) => r.statusKey === key);
-    }
-  }
-
-  if (filters.date) {
-    const filterDate = new Date(filters.date);
-    if (!Number.isNaN(filterDate.getTime())) {
-      result = result.filter((r) => {
-        const d = new Date(r.createdAt);
-        return (
-          !Number.isNaN(d.getTime()) &&
-          d.getFullYear() === filterDate.getFullYear() &&
-          d.getMonth() === filterDate.getMonth() &&
-          d.getDate() === filterDate.getDate()
-        );
-      });
-    } else {
-      result = result.filter((r) => r.createdAt === filters.date);
-    }
-  }
-
-  return result;
-}
-
-function filterJobsList(requests: Job[], filters: JobsListFilters): Job[] {
-  let result = filterRequestsBase(requests, filters);
-  const jt = filters.jobType?.trim();
-  // URL / toolbar values: "" = all, "1" = one-off, "2" = recurring (matches `jobTypeOptions`).
-  if (jt === "1") {
-    result = result.filter((r) => !r.isRecurring);
-  } else if (jt === "2") {
-    result = result.filter((r) => r.isRecurring === true);
-  }
-  return result;
-}
-
 /** Fallback cost when API omits `totalCost` (deterministic placeholder). */
 // function formatJobPriceSarPlaceholder(id: string, intl: IntlShape): string {
 //   let h = 0;
@@ -196,10 +153,8 @@ export function JobsListPage() {
 
   const firstPageMeta = data?.pages?.[0]?.meta;
 
-  const jobs: Job[] = useMemo(() => {
-    if (!allLoadedJobs.length) return [];
-    return filterJobsList(allLoadedJobs, filters);
-  }, [allLoadedJobs, filters]);
+  /** List rows come straight from `GET …/member/jobs`; filters are query params only. */
+  const jobs: Job[] = allLoadedJobs;
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 

@@ -581,11 +581,25 @@ function mapJobExtraFields(
       "first_incomplete_visit_date",
     ]) ?? null;
 
-  const isRecurring =
-    raw.is_recurring === true ||
-    raw.is_recurring === 1 ||
-    (typeof raw.recurrence_type === "string" &&
-      /recurr|repeat|subscription/i.test(raw.recurrence_type));
+  /** List/detail APIs use `type_key`: 1 = one-off, 2 = recurring (see `type_value`). */
+  const typeKeyRaw = raw.type_key ?? raw.job_type_key ?? raw.typeKey;
+  const typeKeyNum =
+    typeKeyRaw != null && String(typeKeyRaw).trim() !== ""
+      ? Number(typeKeyRaw)
+      : NaN;
+
+  let isRecurring: boolean;
+  if (typeKeyNum === 2) {
+    isRecurring = true;
+  } else if (typeKeyNum === 1) {
+    isRecurring = false;
+  } else {
+    isRecurring =
+      raw.is_recurring === true ||
+      raw.is_recurring === 1 ||
+      (typeof raw.recurrence_type === "string" &&
+        /recurr|repeat|subscription/i.test(raw.recurrence_type));
+  }
 
   const titleKeyRaw = raw.title_key;
   const title_key =
