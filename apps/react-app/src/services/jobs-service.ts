@@ -1061,12 +1061,18 @@ function mapVisitRecordToFormPartial(
 
   const jtNum =
     pickNum(src["job_type"]) ??
+    pickNum(src["job_type_key"]) ??
     pickNum(src["jobType"]) ??
-    pickNum(rec["job_type"]);
+    pickNum(rec["job_type"]) ??
+    pickNum(rec["job_type_key"]);
   const visit_job_type: "1" | "2" = jtNum === 2 ? "2" : "1";
 
   const repeatTypeRaw =
-    src["repeat_type"] ?? src["repeatType"] ?? rec["repeat_type"];
+    src["repeat_type"] ??
+    src["repeat_type_key"] ??
+    src["repeatType"] ??
+    rec["repeat_type"] ??
+    rec["repeat_type_key"];
   const visit_repeat_type = repeatKeyFromApiValue(repeatTypeRaw);
   const customSchedule = normalizeCustomSchedule(src["custom_schedule"], {
     ...JOB_FORM_DEFAULT_VALUES.visit_custom_schedule,
@@ -1103,7 +1109,11 @@ function mapVisitRecordToFormPartial(
         ? String(endAfterNum)
         : "1";
 
-  const rawEndAfterUnit = src["end_after_unit"] ?? rec["end_after_unit"];
+  const rawEndAfterUnit =
+    src["end_after_unit"] ??
+    src["end_after_unit_key"] ??
+    rec["end_after_unit"] ??
+    rec["end_after_unit_key"];
   const visit_end_after_unit =
     rawEndAfterUnit != null && String(rawEndAfterUnit).trim() !== ""
       ? String(rawEndAfterUnit).trim()
@@ -1124,8 +1134,10 @@ function mapVisitRecordToFormPartial(
 
   const reminderRaw =
     src["reminder"] ??
+    src["reminder_key"] ??
     src["team_reminder"] ??
     rec["visit_reminder"] ??
+    rec["visit_reminder_key"] ??
     rec["reminder"];
   const visit_team_reminder = mapApiTeamReminderToForm(reminderRaw);
 

@@ -19,10 +19,38 @@ function toTrimmedString(value: unknown): string {
   return value == null ? "" : String(value).trim();
 }
 
+function pickStringField(
+  record: Record<string, unknown>,
+  keys: string[],
+): string {
+  for (const key of keys) {
+    const value = toTrimmedString(record[key]);
+    if (value !== "") return value;
+  }
+  return "";
+}
+
+function toScheduleValue(value: unknown): string {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    const record = value as Record<string, unknown>;
+    const nested = pickStringField(record, [
+      "value",
+      "key",
+      "id",
+      "day",
+      "day_key",
+      "week",
+      "week_key",
+    ]);
+    if (nested !== "") return nested;
+  }
+  return toTrimmedString(value);
+}
+
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value
-    .map((entry) => toTrimmedString(entry))
+    .map((entry) => toScheduleValue(entry))
     .filter((entry) => entry !== "");
 }
 
@@ -32,8 +60,10 @@ function toWeeksDaysArray(value: unknown): VisitCustomScheduleWeekDaysEntry[] {
     .map((entry) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)) return null;
       const record = entry as Record<string, unknown>;
-      const week = toTrimmedString(record.week);
-      const days = toStringArray(record.days);
+      const week =
+        pickStringField(record, ["week", "week_key", "value", "key"]) ||
+        toScheduleValue(record.week);
+      const days = toStringArray(record.days ?? record.days_of_week);
       if (week === "" || days.length === 0) return null;
       return { week, days };
     })
@@ -57,10 +87,12 @@ export function normalizeCustomSchedule(
   }
   const rec = value as Record<string, unknown>;
   return {
-    interval: toTrimmedString(rec.interval) || base.interval,
-    unit: toTrimmedString(rec.unit) || base.unit,
+    interval:
+      pickStringField(rec, ["interval", "interval_key", "every"]) || base.interval,
+    unit: pickStringField(rec, ["unit", "unit_key"]) || base.unit,
     month_week_type:
-      toTrimmedString(rec.month_week_type) || base.month_week_type,
+      pickStringField(rec, ["month_week_type", "month_week_type_key"]) ||
+      base.month_week_type,
     days_of_week: toStringArray(rec.days_of_week),
     days_of_month: toStringArray(rec.days_of_month),
     weeks_days: toWeeksDaysArray(rec.weeks_days),
@@ -157,6 +189,105 @@ function normalizeDaySelection(days: string[]): number[] {
     seen.add(mapped);
   }
   return [...seen].sort((a, b) => a - b);
+}
+
+function isCustomScheduleOccurrenceOnDate(
+  normalized: VisitCustomSchedule,
+  anchorStartDate: Date,
+  candidateDate: Date,
+): boolean {
+  const interval = parsePositiveInterval(normalized.interval);
+  if (interval === 0) return false;
+
+  const start = startOfDay(anchorStartDate);
+  const candidate = startOfDay(candidateDate);
+  if (candidate < start) return false;
+
+  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.day) {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const dayIndex = Math.floor((candidate.getTime() - start.getTime()) / dayMs);
+    return dayIndex % interval === 0;
+  }
+
+  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.week) {
+    const selectedWeekdays = normalizeDaySelection(normalized.days_of_week);
+    if (selectedWeekdays.length === 0) return false;
+    if (!selectedWeekdays.includes(candidate.getDay())) return false;
+
+    const anchorWeekStart = startOfWeekSunday(start);
+    const candidateWeekStart = startOfWeekSunday(candidate);
+    const msWeek = 7 * 24 * 60 * 60 * 1000;
+    const weekIndex = Math.floor(
+      (candidateWeekStart.getTime() - anchorWeekStart.getTime()) / msWeek,
+    );
+    return weekIndex >= 0 && weekIndex % interval === 0;
+  }
+
+  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.month) {
+    const monthAnchor = new Date(start.getFullYear(), start.getMonth(), 1);
+    const candidateMonth = new Date(
+      candidate.getFullYear(),
+      candidate.getMonth(),
+      1,
+    );
+    const monthIndex = monthDiff(candidateMonth, monthAnchor);
+    if (monthIndex < 0 || monthIndex % interval !== 0) return false;
+
+    if (
+      normalized.month_week_type === CUSTOM_SCHEDULE_MONTH_WEEK_TYPE.day_of_week
+    ) {
+      for (const entry of normalized.weeks_days) {
+        const weekOrdinal = Number.parseInt(toTrimmedString(entry.week), 10);
+        if (!Number.isFinite(weekOrdinal) || weekOrdinal < 1) continue;
+        for (const day of entry.days) {
+          const weekday = DAY_VALUE_TO_JS_WEEKDAY[toTrimmedString(day)];
+          if (weekday == null) continue;
+          const expected = nthWeekdayInMonth(
+            candidate.getFullYear(),
+            candidate.getMonth(),
+            weekday,
+            weekOrdinal,
+          );
+          if (
+            expected &&
+            expected.getFullYear() === candidate.getFullYear() &&
+            expected.getMonth() === candidate.getMonth() &&
+            expected.getDate() === candidate.getDate()
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    const monthMaxDay = daysInMonth(candidate.getFullYear(), candidate.getMonth());
+    for (const day of normalized.days_of_month) {
+      const trimmed = toTrimmedString(day);
+      if (trimmed === "last" && candidate.getDate() === monthMaxDay) {
+        return true;
+      }
+      const numericDay = Number.parseInt(trimmed, 10);
+      if (!Number.isFinite(numericDay) || numericDay < 1 || numericDay > monthMaxDay) {
+        continue;
+      }
+      if (candidate.getDate() === numericDay) return true;
+    }
+    return false;
+  }
+
+  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.year) {
+    if (
+      candidate.getMonth() !== start.getMonth() ||
+      candidate.getDate() !== start.getDate()
+    ) {
+      return false;
+    }
+    const yearIndex = candidate.getFullYear() - start.getFullYear();
+    return yearIndex >= 0 && yearIndex % interval === 0;
+  }
+
+  return false;
 }
 
 function nthWeekdayInMonth(
@@ -271,116 +402,35 @@ export function countCustomScheduleOccurrences(
   const normalized = normalizeCustomSchedule(schedule);
   if (!hasConfiguredCustomSchedule(normalized)) return 0;
 
-  const interval = parsePositiveInterval(normalized.interval);
-  if (interval === 0) return 0;
-
   const start = startOfDay(startDate);
   const end = startOfDay(endDate);
   if (end < start) return 0;
-
-  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.day) {
-    let count = 0;
-    for (let cursor = new Date(start); cursor <= end; cursor = addDays(cursor, interval)) {
+  let count = 0;
+  for (let cursor = new Date(start); cursor <= end; cursor = addDays(cursor, 1)) {
+    if (isCustomScheduleOccurrenceOnDate(normalized, start, cursor)) {
       count += 1;
     }
-    return count;
   }
+  return count;
+}
 
-  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.week) {
-    const selectedWeekdays = normalizeDaySelection(normalized.days_of_week);
-    if (selectedWeekdays.length === 0) return 0;
+export function findFirstCustomScheduleOccurrence(
+  schedule: VisitCustomSchedule | undefined | null,
+  startDate: Date,
+  endDate?: Date,
+): Date | null {
+  const normalized = normalizeCustomSchedule(schedule);
+  if (!hasConfiguredCustomSchedule(normalized)) return null;
 
-    const anchorWeekStart = startOfWeekSunday(start);
-    const msWeek = 7 * 24 * 60 * 60 * 1000;
-    let count = 0;
+  const start = startOfDay(startDate);
+  const end = endDate ? startOfDay(endDate) : addDays(start, 3650);
+  if (end < start) return null;
 
-    for (let cursor = new Date(start); cursor <= end; cursor = addDays(cursor, 1)) {
-      if (!selectedWeekdays.includes(cursor.getDay())) continue;
-      const cursorWeekStart = startOfWeekSunday(cursor);
-      const weekIndex = Math.floor(
-        (cursorWeekStart.getTime() - anchorWeekStart.getTime()) / msWeek,
-      );
-      if (weekIndex >= 0 && weekIndex % interval === 0) {
-        count += 1;
-      }
+  for (let cursor = new Date(start); cursor <= end; cursor = addDays(cursor, 1)) {
+    if (isCustomScheduleOccurrenceOnDate(normalized, start, cursor)) {
+      return cursor;
     }
-    return count;
   }
 
-  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.month) {
-    const monthAnchor = new Date(start.getFullYear(), start.getMonth(), 1);
-    const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);
-    let count = 0;
-
-    for (
-      let monthCursor = new Date(monthAnchor);
-      monthCursor <= endMonth;
-      monthCursor = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1)
-    ) {
-      const monthIndex = monthDiff(monthCursor, monthAnchor);
-      if (monthIndex < 0 || monthIndex % interval !== 0) continue;
-
-      const year = monthCursor.getFullYear();
-      const month = monthCursor.getMonth();
-      const monthDates = new Set<number>();
-
-      if (
-        normalized.month_week_type === CUSTOM_SCHEDULE_MONTH_WEEK_TYPE.day_of_week
-      ) {
-        for (const entry of normalized.weeks_days) {
-          const weekOrdinal = Number.parseInt(toTrimmedString(entry.week), 10);
-          if (!Number.isFinite(weekOrdinal) || weekOrdinal < 1) continue;
-          for (const day of entry.days) {
-            const weekday = DAY_VALUE_TO_JS_WEEKDAY[toTrimmedString(day)];
-            if (weekday == null) continue;
-            const candidate = nthWeekdayInMonth(year, month, weekday, weekOrdinal);
-            if (!candidate) continue;
-            monthDates.add(candidate.getDate());
-          }
-        }
-      } else {
-        const monthMaxDay = daysInMonth(year, month);
-        for (const day of normalized.days_of_month) {
-          const trimmed = toTrimmedString(day);
-          if (trimmed === "last") {
-            monthDates.add(monthMaxDay);
-            continue;
-          }
-          const numericDay = Number.parseInt(trimmed, 10);
-          if (!Number.isFinite(numericDay) || numericDay < 1 || numericDay > monthMaxDay) {
-            continue;
-          }
-          monthDates.add(numericDay);
-        }
-      }
-
-      for (const dayNumber of monthDates) {
-        const candidate = new Date(year, month, dayNumber);
-        if (candidate < start || candidate > end) continue;
-        count += 1;
-      }
-    }
-
-    return count;
-  }
-
-  if (normalized.unit === CUSTOM_SCHEDULE_UNIT_API.year) {
-    let count = 0;
-    for (let year = start.getFullYear(); year <= end.getFullYear(); year += 1) {
-      const yearIndex = year - start.getFullYear();
-      if (yearIndex % interval !== 0) continue;
-      const candidate = new Date(year, start.getMonth(), start.getDate());
-      if (
-        candidate.getMonth() !== start.getMonth() ||
-        candidate.getDate() !== start.getDate()
-      ) {
-        continue;
-      }
-      if (candidate < start || candidate > end) continue;
-      count += 1;
-    }
-    return count;
-  }
-
-  return 0;
+  return null;
 }
