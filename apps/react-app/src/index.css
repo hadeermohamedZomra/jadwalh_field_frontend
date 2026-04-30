@@ -256,6 +256,14 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   z-index: 2147483000 !important;
 }
 
+.e-dialog.custom-modal-dialog.custom-repeat-schedule-modal .e-dlg-header-content {
+  padding: 24px 24px 0 !important;
+}
+
+.e-dialog.custom-modal-dialog.custom-repeat-schedule-modal .e-dlg-content {
+  padding: 24px !important;
+}
+
 /* Syncfusion UI overrides (Tailwind) – buttons and inputs from @jadwalh-field/ui */
 @layer components {
   .syncfusion-btn-wrapper .e-btn {
