@@ -332,6 +332,7 @@ export function VisitDetailsModal({
 
   const [tab, setTab] = useState<DetailTab>("info");
   const [pendingDelete, setPendingDelete] = useState(false);
+  const [suspendVisitQuery, setSuspendVisitQuery] = useState(false);
 
   useEffect(() => {
     if (visitId) setTab("info");
@@ -341,11 +342,21 @@ export function VisitDetailsModal({
     if (!isOpen) setPendingDelete(false);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      setSuspendVisitQuery(false);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    setSuspendVisitQuery(false);
+  }, [jobId, visitId]);
+
   const updateVisitStatus = useUpdateVisitStatus(jobId);
   const deleteVisit = useDeleteVisit(jobId);
 
   const visitQuery = useGetVisit(jobId, visitId ?? "", {
-    enabled: Boolean(isOpen && jobId && visitId),
+    enabled: Boolean(isOpen && jobId && visitId && !suspendVisitQuery),
   });
 
   const raw = visitQuery.data;
@@ -445,6 +456,7 @@ export function VisitDetailsModal({
   const statusKey = data != null ? Number(data.status_key) : NaN;
   const isCompleted = statusKey === VISIT_COMPLETED_STATUS_ID;
   const visitNumericId = data?.id != null ? Number(data.id) : NaN;
+  const markCompletePending = updateVisitStatus.isPending;
 
   const openClientTab = () => {
     if (!Number.isFinite(clientId)) return;
@@ -532,9 +544,7 @@ export function VisitDetailsModal({
                 fullWidth
                 className="min-w-0 flex-1"
                 style={{ minWidth: 0 }}
-                disabled={
-                  isCompleted || !jobId || updateVisitStatus.isPending
-                }
+                disabled={isCompleted || !jobId || markCompletePending}
                 onClick={() => {
                   if (!visitId || !jobId) return;
                   updateVisitStatus.mutate(
@@ -552,8 +562,18 @@ export function VisitDetailsModal({
                   );
                 }}
               >
-                <span className="block truncate">
-                  {intl.formatMessage({ id: "visits.details.markComplete" })}
+                <span className="inline-flex items-center justify-center gap-2">
+                  {markCompletePending ? (
+                    <span
+                      className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <span className="block truncate">
+                    {markCompletePending
+                      ? intl.formatMessage({ id: "loading" })
+                      : intl.formatMessage({ id: "visits.details.markComplete" })}
+                  </span>
                 </span>
               </SyncfusionButton>
               <div className="w-full shrink-0 min-[361px]:w-[150px] sm:w-[200px]">
@@ -840,28 +860,28 @@ export function VisitDetailsModal({
                       {otherContacts.map((c, idx) => (
                         <li
                           key={idx}
-                          className="flex items-start justify-between gap-4"
+                          className="flex flex-col gap-2 min-[361px]:flex-row min-[361px]:items-start min-[361px]:justify-between"
                         >
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-[#111827]">
                               {formatContactName(c)}
                             </p>
                             {pickString(c.role) ? (
-                              <p className="text-xs text-[#6B7280]">
+                              <p className="text-xs text-[#6B7280] [overflow-wrap:anywhere]">
                                 {pickString(c.role)}
                               </p>
                             ) : null}
                           </div>
-                          <div className="ml-auto shrink-0 text-end text-sm">
+                          <div className="min-w-0 text-sm min-[361px]:ml-auto min-[361px]:w-auto min-[361px]:shrink-0 min-[361px]:text-end">
                             {pickString(c.email) ? (
-                              <span className="block cursor-default text-[#111827]">
+                              <span className="block cursor-default text-[#111827] [overflow-wrap:anywhere]">
                                 {pickString(c.email)}
                               </span>
                             ) : null}
                             {formatContactPhone(c) ? (
                               <a
                                 href={`tel:${formatContactPhone(c)}`}
-                                className="block text-[#111827] hover:underline"
+                                className="block text-[#111827] [overflow-wrap:anywhere] hover:underline"
                               >
                                 {formatContactPhone(c)}
                               </a>
@@ -916,10 +936,18 @@ export function VisitDetailsModal({
       onClose={() => setPendingDelete(false)}
       onConfirm={() => {
         if (!visitId) return;
+        setPendingDelete(false);
+        setSuspendVisitQuery(true);
         deleteVisit.mutate(visitId, {
           onSuccess: () => {
+            toast.success(
+              intl.formatMessage({ id: "deletedSuccessfully" }),
+            );
             setPendingDelete(false);
             onClose();
+          },
+          onError: () => {
+            setSuspendVisitQuery(false);
           },
         });
       }}

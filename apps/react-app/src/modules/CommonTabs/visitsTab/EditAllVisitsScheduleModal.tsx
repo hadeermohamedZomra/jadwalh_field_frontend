@@ -685,10 +685,15 @@ export function EditAllVisitsScheduleModal({
         instructions: (data.visit_instructions ?? "").trim(),
         is_schedule_later: data.visit_is_schedule_later,
         is_any_time: data.visit_is_any_time,
-        job_type: data.visit_job_type,
+        job_type: Number.parseInt(String(data.visit_job_type ?? "1"), 10) || 1,
         repeat_type:
-          JOB_REPEAT_TYPE_API[data.visit_repeat_type] ??
-          JOB_REPEAT_TYPE_API.does_not_repeat,
+          Number.parseInt(
+            String(
+              JOB_REPEAT_TYPE_API[data.visit_repeat_type] ??
+                JOB_REPEAT_TYPE_API.does_not_repeat,
+            ),
+            10,
+          ) || 1,
         is_send_email_for_users: data.visit_is_send_email_for_users,
         reminder: mapJobTeamReminderToApi(data.visit_team_reminder ?? "none"),
         user_ids,
@@ -992,11 +997,15 @@ export function EditAllVisitsScheduleModal({
             control={control}
             rules={{
               validate: (value) => {
+                const isRecurringJob = getValues("visit_job_type") === "2";
                 const v = String(value ?? "").trim();
                 if (v === "") {
                   return formatMessage({
                     id: "jobs.form.validation.repeatRequired",
                   });
+                }
+                if (!isRecurringJob && v === "does_not_repeat") {
+                  return true;
                 }
                 if (recurringRepeatOptions.includes(v as JobRepeatTypeKey)) {
                   if (
