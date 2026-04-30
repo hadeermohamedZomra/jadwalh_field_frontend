@@ -1056,6 +1056,7 @@ export function EditAllVisitsScheduleModal({
                       "") as string,
                   ).trim();
                   if (selectedValue !== "custom") return;
+                  if (field.value === "custom") return;
                   previousRepeatBeforeCustomRef.current =
                     field.value === "custom" ? "daily" : (field.value ?? "");
                   field.onChange("custom");
@@ -1064,6 +1065,7 @@ export function EditAllVisitsScheduleModal({
                 change={(e: { value?: string }) => {
                   const v = (e as { value?: string })?.value;
                   if (v === "custom") {
+                    if (field.value === "custom") return;
                     previousRepeatBeforeCustomRef.current =
                       field.value === "custom" ? "daily" : (field.value ?? "");
                     field.onChange("custom");

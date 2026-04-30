@@ -30,23 +30,19 @@ import { useAppSelector } from "@/store/hooks";
 import {
   JOB_END_AFTER_UNIT_API,
   JOB_REPEAT_TYPE_KEYS,
-  endAfterUnitKeyFromApi,
   formatMonthlyOrdinalLabel,
   parseYmdToDate,
 } from "./jobScheduleHelpers";
 import {
-  countCustomScheduleOccurrences,
   formatCustomScheduleDescription,
   hasConfiguredCustomSchedule,
   normalizeCustomSchedule,
 } from "./customScheduleHelpers";
-import type {
-  JobEndAfterUnitKey,
-  JobRepeatTypeKey,
-} from "./jobScheduleHelpers";
+import type { JobRepeatTypeKey } from "./jobScheduleHelpers";
 import { CustomRepeatScheduleModal } from "./CustomRepeatScheduleModal";
 import { getProfileData } from "@/store/profile.slice";
 import { useSelector } from "react-redux";
+import { calculateVisitSchedule, VISIT_REPEAT_TYPE_API } from "@/lib/visit-scheduler";
 
 const SCHEDULE_FIELD_PAIR_W = "w-full max-w-full";
 
@@ -77,100 +73,12 @@ function ScheduleFieldErrorSlot({
   );
 }
 
-function addDays(d: Date, n: number): Date {
-  const x = new Date(d.getTime());
-  x.setDate(x.getDate() + n);
-  return x;
-}
-
 function toYmd(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function getLocalTodayYmd(): string {
   return toYmd(new Date());
-}
-
-function countStepOccurrences(
-  start: Date,
-  end: Date,
-  stepDays: number,
-): number {
-  if (end < start) return 0;
-  let count = 0;
-  const d = new Date(start.getTime());
-  while (d <= end) {
-    count += 1;
-    d.setDate(d.getDate() + stepDays);
-  }
-  return count;
-}
-
-function countOccurrencesBetween(
-  start: Date,
-  end: Date,
-  repeat: JobRepeatTypeKey,
-  customSchedule: AddJobFormData["visit_custom_schedule"],
-): number {
-  if (end < start) return 0;
-  const dayMs = 86400000;
-  const diffDays = Math.floor((end.getTime() - start.getTime()) / dayMs) + 1;
-  switch (repeat) {
-    case "does_not_repeat":
-    case "as_needed":
-      return 1;
-    case "daily":
-      return diffDays;
-    case "weekly":
-      return countStepOccurrences(start, end, 7);
-    case "biweekly":
-      return countStepOccurrences(start, end, 14);
-    case "monthly": {
-      let count = 0;
-      const d = new Date(start.getTime());
-      while (d <= end) {
-        count += 1;
-        d.setMonth(d.getMonth() + 1);
-      }
-      return count;
-    }
-    case "custom":
-      return countCustomScheduleOccurrences(customSchedule, start, end);
-    default:
-      return Math.max(1, diffDays);
-  }
-}
-
-function computeEndYmdFromDuration(
-  startYmd: string,
-  amount: number,
-  unitRaw: string,
-): string | null {
-  if (amount < 1) return null;
-  const start = parseYmdToDate(startYmd);
-  if (!start) return null;
-  const unit = endAfterUnitKeyFromApi(unitRaw) as JobEndAfterUnitKey;
-
-  switch (unit) {
-    case "day":
-      return toYmd(addDays(start, amount - 1));
-    case "week":
-      return toYmd(addDays(start, amount * 7 - 1));
-    case "month": {
-      const end = new Date(start.getTime());
-      end.setMonth(end.getMonth() + amount);
-      end.setDate(end.getDate() - 1);
-      return toYmd(end);
-    }
-    case "year": {
-      const end = new Date(start.getTime());
-      end.setFullYear(end.getFullYear() + amount);
-      end.setDate(end.getDate() - 1);
-      return toYmd(end);
-    }
-    default:
-      return startYmd;
-  }
 }
 
 function ScheduleSummaryItem({
@@ -475,48 +383,39 @@ export function JobScheduleSection({
   const scheduleSummaryContent = useMemo(() => {
     const startYmd = String(startDate ?? "").trim();
     if (scheduleLater || startYmd === "") return null;
+    if (repeatType === "as_needed") return null;
 
-    const formattedStart = new Intl.DateTimeFormat(locTag, {
+    const effectiveRepeatType: JobRepeatTypeKey =
+      repeatType === "" ? "does_not_repeat" : repeatType;
+    const schedule = calculateVisitSchedule({
+      start_date: startYmd,
+      end_date:
+        endCondition === "at" ? String(recurrenceEndDate ?? "").trim() || null : null,
+      end_after: endCondition === "after" ? String(endAfter ?? "").trim() : null,
+      end_after_unit:
+        endCondition === "after" ? String(endAfterUnit ?? "").trim() : null,
+      is_schedule_later: Boolean(scheduleLater),
+      repeat_type: VISIT_REPEAT_TYPE_API[effectiveRepeatType],
+      custom_schedule: normalizeCustomSchedule(customSchedule),
+    });
+    if (schedule.totalVisits < 1 || !schedule.firstDate) return null;
+
+    const totalVisits = schedule.totalVisits;
+
+    const formattedSummaryStart = new Intl.DateTimeFormat(locTag, {
       day: "numeric",
       month: "short",
       year: "numeric",
-    }).format(parseYmdToDate(startYmd) ?? new Date(`${startYmd}T12:00:00`));
+    }).format(schedule.firstDate.toDate());
 
-    let scheduleEndYmd: string | null = null;
-    if (endCondition === "at") {
-      scheduleEndYmd = String(recurrenceEndDate ?? "").trim() || null;
-    } else if (endCondition === "after") {
-      const amount = parseInt(String(endAfter ?? "").trim(), 10);
-      if (Number.isFinite(amount) && amount > 0) {
-        scheduleEndYmd = computeEndYmdFromDuration(
-          startYmd,
-          amount,
-          endAfterUnit ?? "",
-        );
-      }
-    }
-
-    if (!scheduleEndYmd) return null;
-
-    const start = parseYmdToDate(startYmd);
-    const end = parseYmdToDate(scheduleEndYmd);
-    if (!start || !end) return null;
-
-    const totalVisits = Math.max(
-      1,
-      countOccurrencesBetween(
-        start,
-        end,
-        repeatType === "" ? "does_not_repeat" : repeatType,
-        normalizeCustomSchedule(customSchedule),
-      ),
-    );
-
-    const formattedEnd = new Intl.DateTimeFormat(locTag, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(end);
+    const lastVisitDate = schedule.dates[schedule.dates.length - 1] ?? null;
+    const formattedEnd = lastVisitDate
+      ? new Intl.DateTimeFormat(locTag, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }).format(lastVisitDate.toDate())
+      : null;
 
     if (totalVisits === 1) {
       return (
@@ -532,7 +431,7 @@ export function JobScheduleSection({
           </span>
           <ScheduleSummaryItem
             label={formatMessage({ id: "jobs.detail.scheduleSummaryOnLabel" })}
-            value={formattedStart}
+            value={formattedSummaryStart}
           />
         </>
       );
@@ -553,15 +452,19 @@ export function JobScheduleSection({
           label={formatMessage({
             id: "jobs.detail.scheduleSummaryStartsLabel",
           })}
-          value={formattedStart}
+          value={formattedSummaryStart}
         />
-        <span className="font-normal text-[var(--color-text-secondary)]">
-          |
-        </span>
-        <ScheduleSummaryItem
-          label={formatMessage({ id: "jobs.detail.scheduleSummaryEndsLabel" })}
-          value={formattedEnd}
-        />
+        {formattedEnd ? (
+          <>
+            <span className="font-normal text-[var(--color-text-secondary)]">
+              |
+            </span>
+            <ScheduleSummaryItem
+              label={formatMessage({ id: "jobs.detail.scheduleSummaryEndsLabel" })}
+              value={formattedEnd}
+            />
+          </>
+        ) : null}
       </>
     );
   }, [
@@ -582,34 +485,13 @@ export function JobScheduleSection({
     const normalized = normalizeCustomSchedule(customSchedule);
     if (!hasConfiguredCustomSchedule(normalized)) return "";
 
-    const compactDayLabelByValue: Record<string, string> = locale === "ar"
-      ? {
-          "1": "أحد",
-          "2": "إثن",
-          "3": "ثلا",
-          "4": "أرب",
-          "5": "خمي",
-          "6": "جمع",
-          "7": "سبت",
-        }
-      : {
-          "1": "Sun",
-          "2": "Mon",
-          "3": "Tue",
-          "4": "Wed",
-          "5": "Thu",
-          "6": "Fri",
-          "7": "Sat",
-        };
-
     const dayLabels = (
       (enums?.day_of_week_enums as Array<{ label: string; value: string }> | undefined) ??
       []
     ).reduce<Record<string, string>>((acc, entry) => {
       const value = String(entry.value ?? "").trim();
       if (!value) return acc;
-      acc[value] =
-        compactDayLabelByValue[value] ?? String(entry.label ?? "").trim();
+      acc[value] = String(entry.label ?? "").trim();
       return acc;
     }, {});
 
@@ -1028,6 +910,7 @@ export function JobScheduleSection({
                       "") as string,
                   ).trim();
                   if (selectedValue !== "custom") return;
+                  if (field.value === "custom") return;
                   previousRepeatBeforeCustomRef.current =
                     field.value === "custom" ? "daily" : (field.value ?? "");
                   field.onChange("custom");
@@ -1036,6 +919,7 @@ export function JobScheduleSection({
                 change={(e: { value?: string }) => {
                   const v = (e as { value?: string })?.value;
                   if (v === "custom") {
+                    if (field.value === "custom") return;
                     previousRepeatBeforeCustomRef.current =
                       field.value === "custom" ? "daily" : (field.value ?? "");
                     field.onChange("custom");
