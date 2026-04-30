@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useForm, Controller, type Path } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { useIntl, FormattedMessage } from "react-intl";
@@ -98,6 +106,10 @@ export function NewCustomFieldModal({
   const [dropdownOptionsError, setDropdownOptionsError] = useState<
     string | null
   >(null);
+
+  /** Touch/pen: run save on pointerdown so the first tap works while an input still has focus; skip duplicate click. */
+  const saveCoarsePointerRef = useRef(false);
+  const cancelCoarsePointerRef = useRef(false);
 
   const {
     control,
@@ -260,6 +272,8 @@ export function NewCustomFieldModal({
 
   useEffect(() => {
     if (!isOpen) {
+      saveCoarsePointerRef.current = false;
+      cancelCoarsePointerRef.current = false;
       reset(DEFAULT_FORM);
       setDropdownOptions(["", ""]);
       setDropdownOptionsError(null);
@@ -297,16 +311,6 @@ export function NewCustomFieldModal({
     setFormServerError(null);
     setDropdownOptionsError(null);
     clearErrors();
-    if (values.type === "dropdown") {
-      if (!dropdownOptions.every((o) => String(o).trim() !== "")) {
-        setDropdownOptionsError(
-          formatMessage({
-            id: "settings.customFields.dropdownOptionsIncomplete",
-          }),
-        );
-        return;
-      }
-    }
     const field = buildCustomFieldPayload(
       {
         title: values.title,
@@ -367,6 +371,9 @@ export function NewCustomFieldModal({
     }
   };
 
+  const footerSaveDisabled =
+    isEditDataLoading || isEditDataError || isSaving;
+
   return (
     <Modal
       isOpen={isOpen}
@@ -376,25 +383,6 @@ export function NewCustomFieldModal({
       className="new-custom-field-modal"
       contentClassName="!p-0 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
-      buttons={[
-        {
-          buttonModel: {
-            content: formatMessage({ id: "settings.cancel" }),
-          },
-          click: onClose,
-        },
-        {
-          buttonModel: {
-            content: formatMessage({ id: "settings.save" }),
-            isPrimary: true,
-            disabled: isEditDataLoading || isEditDataError || isSaving,
-          },
-          click: () => {
-            if (isEditDataLoading || isEditDataError || isSaving) return;
-            void handleSubmit(onSubmit)();
-          },
-        },
-      ]}
     >
       {isEditDataLoading ? (
         <CustomFieldModalFormSkeleton
@@ -944,6 +932,54 @@ export function NewCustomFieldModal({
                 />
               </p>
             </div>
+          </div>
+          <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 border-t border-[#E5E7EB] bg-white px-4 py-4">
+            <button
+              type="button"
+              onPointerDown={(e: ReactPointerEvent<HTMLButtonElement>) => {
+                if (!e.isPrimary) return;
+                if (e.pointerType === "touch" || e.pointerType === "pen") {
+                  cancelCoarsePointerRef.current = true;
+                  onClose();
+                  return;
+                }
+                cancelCoarsePointerRef.current = false;
+              }}
+              onClick={() => {
+                if (cancelCoarsePointerRef.current) {
+                  cancelCoarsePointerRef.current = false;
+                  return;
+                }
+                onClose();
+              }}
+              className="touch-manipulation inline-flex h-[34px] min-w-[72px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
+            >
+              {formatMessage({ id: "settings.cancel" })}
+            </button>
+            <button
+              type="button"
+              disabled={footerSaveDisabled}
+              onPointerDown={(e: ReactPointerEvent<HTMLButtonElement>) => {
+                if (footerSaveDisabled || !e.isPrimary) return;
+                if (e.pointerType === "touch" || e.pointerType === "pen") {
+                  saveCoarsePointerRef.current = true;
+                  void handleSubmit(onSubmit)();
+                  return;
+                }
+                saveCoarsePointerRef.current = false;
+              }}
+              onClick={() => {
+                if (footerSaveDisabled) return;
+                if (saveCoarsePointerRef.current) {
+                  saveCoarsePointerRef.current = false;
+                  return;
+                }
+                void handleSubmit(onSubmit)();
+              }}
+              className="touch-manipulation inline-flex h-[34px] min-w-[72px] items-center justify-center rounded-lg border border-black bg-black px-3.5 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black"
+            >
+              {formatMessage({ id: "settings.save" })}
+            </button>
           </div>
         </form>
       )}

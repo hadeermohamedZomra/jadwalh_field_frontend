@@ -1,5 +1,6 @@
-import { useEffect, useRef, useMemo } from "react";
+import { useCallback, useEffect, useRef, useMemo } from "react";
 import { useIntl } from "react-intl";
+import { useSearchParams } from "react-router-dom";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { ViewVisitsList } from "../../../CommonTabs/visitsTab/ViewVisitsList";
 import { useGetVisitsJob, type JobDetailApiResponse } from "@/services/jobs-service";
@@ -17,10 +18,41 @@ export function JobVisitsTab({
   const { data: teamMembers = [] } = useGetAllTeamMembers();
   const hasIndex = useHasPermission("jobs.visits.index");
   const { formatMessage } = useIntl();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const visitsParams = useMemo(() => ({
-    limit: 10,
-  }), []);
+  const visitStatusParam = useMemo(() => {
+    const s = searchParams.get("visitStatus");
+    if (s == null || s === "") return "0";
+    if (/^[0-6]$/.test(s)) return s;
+    return "0";
+  }, [searchParams]);
+
+  const onVisitStatusFilterChange = useCallback(
+    (value: string) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (!value || value === "0") {
+            next.delete("visitStatus");
+          } else {
+            next.set("visitStatus", value);
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  const visitsParams = useMemo(() => {
+    const p: { limit: number; status?: number[] } = { limit: 10 };
+    const n = parseInt(visitStatusParam, 10);
+    if (Number.isFinite(n) && n > 0) {
+      p.status = [n];
+    }
+    return p;
+  }, [visitStatusParam]);
 
   const {
     data,
@@ -98,6 +130,8 @@ export function JobVisitsTab({
           summary={summary}
           isLoading={false}
           teamMemberOptions={teamMemberOptions}
+          statusFilter={visitStatusParam}
+          onStatusFilterChange={onVisitStatusFilterChange}
         />
         <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
       </>

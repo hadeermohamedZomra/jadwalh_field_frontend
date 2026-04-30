@@ -27,6 +27,7 @@ import {
   normalizeServiceRequestListRow,
 } from "./request-service";
 import { parseMemberPaginatedList } from "./member-list-parse";
+import { serializeVisitsListQueryParams } from "@/utils/visits-list-query";
 import { mapDummyRawToJobProductLineItems } from "./job-products-dummy";
 import {
   JOB_FORM_DEFAULT_VALUES,
@@ -1481,7 +1482,9 @@ export function getVisitsJob(
   return instance.get<unknown>(
     `${jobsListUrl()}/${encodeURIComponent(jobId)}/visits`,
     {
-      params,
+      params: params ?? {},
+      paramsSerializer: (p) =>
+        serializeVisitsListQueryParams(p as GetVisitsParams),
     },
   );
 }

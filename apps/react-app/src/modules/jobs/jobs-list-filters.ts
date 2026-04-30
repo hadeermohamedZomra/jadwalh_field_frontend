@@ -6,12 +6,21 @@ export const JobsStatusEnum = {
   Today: 2,
   Upcoming: 3,
   Unscheduled: 4,
-  'Requires Invoices': 5,
+  "Requires Invoices": 5,
   Active: 6,
-  'On Hold': 7,
+  "On Hold": 7,
   Archived: 8,
 } as const;
 
+export const VisitsStatusEnum = {
+  All: 0,
+  Overdue: 1,
+  Today: 2,
+  Upcoming: 3,
+  Completed: 4,
+  Incompleted: 5,
+  Unscheduled: 6,
+} as const;
 
 /** Curated status filters for the jobs list (maps to `service_request_status_enum`). */
 export function getJobsStatusFilterOptions(
@@ -39,7 +48,7 @@ export function getJobsStatusFilterOptions(
       label: intl.formatMessage({ id: "jobs.statusFilter.unscheduled" }),
     },
     {
-      value: String(JobsStatusEnum['Requires Invoices']),
+      value: String(JobsStatusEnum["Requires Invoices"]),
       label: intl.formatMessage({ id: "jobs.statusFilter.requiresInvoices" }),
     },
     {
@@ -47,12 +56,47 @@ export function getJobsStatusFilterOptions(
       label: intl.formatMessage({ id: "jobs.statusFilter.active" }),
     },
     {
-      value: String(JobsStatusEnum['On Hold']),
+      value: String(JobsStatusEnum["On Hold"]),
       label: intl.formatMessage({ id: "jobs.statusFilter.onHold" }),
     },
     {
       value: String(JobsStatusEnum.Archived),
       label: intl.formatMessage({ id: "jobs.statusFilter.archived" }),
+    },
+  ];
+}
+
+export function getVisitsStatusFilterOptions(
+  intl: IntlShape,
+): FilterSelectOption[] {
+  return [
+    {
+      value: String(VisitsStatusEnum.All),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.all" }),
+    },
+    {
+      value: String(VisitsStatusEnum.Overdue),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.overdue" }),
+    },
+    {
+      value: String(VisitsStatusEnum.Today),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.today" }),
+    },
+    {
+      value: String(VisitsStatusEnum.Upcoming),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.upcoming" }),
+    },
+    {
+      value: String(VisitsStatusEnum.Completed),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.completed" }),
+    },
+    {
+      value: String(VisitsStatusEnum.Incompleted),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.incompleted" }),
+    },
+    {
+      value: String(VisitsStatusEnum.Unscheduled),
+      label: intl.formatMessage({ id: "jobs.visits.statusFilter.unscheduled" }),
     },
   ];
 }

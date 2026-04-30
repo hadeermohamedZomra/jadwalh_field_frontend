@@ -3,6 +3,7 @@ import { useIntl } from "react-intl";
 import {
   DeleteConfirmationModal,
   ListPagePrimaryActionButton,
+  FilterSelect,
 } from "@jadwalh-field/ui";
 import { toast } from "react-toastify";
 import { VisitModal } from "./AddVisit";
@@ -21,6 +22,7 @@ import {
 } from "@/services/jobs-service";
 import { IoInformationCircle } from "react-icons/io5";
 import { EditAllVisitsScheduleModal } from "./EditAllVisitsScheduleModal";
+import { getVisitsStatusFilterOptions } from "@/modules/jobs/jobs-list-filters";
 
 function Skeleton() {
   return (
@@ -49,6 +51,12 @@ export interface ViewVisitsListProps {
   teamMemberOptions?: { value: string; text: string }[];
   summary?: Record<string, unknown>;
   hideActions?: boolean;
+  /**
+   * When `onStatusFilterChange` is set, status is controlled (e.g. parent syncs URL and refetches).
+   * Otherwise the list keeps an internal filter value (no URL / same data as parent).
+   */
+  statusFilter?: string;
+  onStatusFilterChange?: (value: string) => void;
 }
 
 export function ViewVisitsList({
@@ -60,49 +68,18 @@ export function ViewVisitsList({
   teamMemberOptions = [],
   summary = {},
   hideActions = false,
+  statusFilter: statusFilterProp,
+  onStatusFilterChange,
 }: ViewVisitsListProps) {
-  //   {
-  //     id: "1",
-  //     title: "Visit 1",
-  //     instructions: "Instructions 1",
-  //     assigned_team_member_ids: [
-  //       {
-  //         id: "1",
-  //         name: "John Doe",
-  //         email: "john.doe@example.com",
-  //       },
-  //       {
-  //         id: "2",
-  //         name: "Jane Doe",
-  //         email: "jane.doe@example.com",
-  //       },
-  //     ],
-  //     scheduleLater: false,
-  //     startDate: "2026-01-01",
-  //     endDate: "2026-01-01",
-  //     anytime: false,
-  //     startTime: "10:00",
-  //     endTime: "11:00",
-  //     repeated: false,
-  //     repeatEvery: "1",
-  //     repeatMode: "daily",
-  //     "ends-after": "1",
-  //     "ends-at": "2026-01-01",
-  //     isCompleted: false,
-  //     completedAt: null,
-  //   },
-  //   {
-  //     id: "2",
-  //     title: "Visit 2",
-  //     instructions: "Instructions 2",
-  //     assigned_team_member_ids: [],
-  //     scheduleLater: false,
-  //     startDate: "2026-01-01",
-  //     endDate: "2026-01-01",
-  //     anytime: false,
-  //   },
-  // ];
   const intl = useIntl();
+  const [localStatusFilter, setLocalStatusFilter] = useState("0");
+  const statusFilterControlled = onStatusFilterChange != null;
+  const statusFilter = statusFilterControlled
+    ? (statusFilterProp ?? "0")
+    : localStatusFilter;
+  const setStatusFilter = statusFilterControlled
+    ? onStatusFilterChange
+    : setLocalStatusFilter;
   const [activeVisit, setActiveVisit] = useState<VisitRecord | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{
     visitId: string;
@@ -119,6 +96,7 @@ export function ViewVisitsList({
   /** Bumped on every add/edit open so VisitModal remounts with a fresh react-hook-form instance. */
   const [visitFormSession, setVisitFormSession] = useState(0);
   const [editAllVisitsOpen, setEditAllVisitsOpen] = useState(false);
+  const statusOptions = useMemo(() => getVisitsStatusFilterOptions(intl), [intl]);
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const teamMembersForBulk = useMemo(
@@ -476,10 +454,23 @@ export function ViewVisitsList({
     </>
   );
 
+  const showStatusFilter = statusFilterControlled;
+  const showJobActions = !hideActions;
+
   return (
     <div className="flex flex-col gap-3">
-      {!hideActions && (
+      {(showStatusFilter || showJobActions) && (
       <div className="flex flex-wrap flex-unwrap items-center justify-start gap-2 pb-1">
+          <FilterSelect
+            options={statusOptions}
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v)}
+            placeholder={intl.formatMessage({ id: "jobs.status" })}
+            className="h-[30px]"
+            dropdownMinWidth="114px"
+          />
+        {showJobActions ? (
+        <>
         <ListPagePrimaryActionButton
           label={intl.formatMessage({ id: "jobs.visits.addNew" })}
           onClick={openAddModal}
@@ -531,6 +522,8 @@ export function ViewVisitsList({
             </div>
           </div>
         )}
+        </>
+        ) : null}
       </div>
       )}
       {content}

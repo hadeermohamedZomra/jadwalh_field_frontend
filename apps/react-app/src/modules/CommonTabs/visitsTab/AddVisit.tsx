@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import { useIntl } from "react-intl";
@@ -244,6 +245,9 @@ export function VisitModal({
   const instructionsTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   /** Last value from the textarea onChange; survives if the field unmounts before submit. */
   const instructionsDraftRef = useRef<string>("");
+  /** Touch/pen: run save/cancel on pointerdown so first tap works while a field still has focus; skip duplicate click. */
+  const saveCoarsePointerRef = useRef(false);
+  const cancelCoarsePointerRef = useRef(false);
   const readInstructionsFromDom = useCallback((): string | undefined => {
     const n = instructionsTextareaRef.current;
     if (n && n.isConnected) return n.value;
@@ -679,6 +683,13 @@ export function VisitModal({
     instructionsDraftRef.current = instr;
   }, [isOpen, visit, isEditingVisit, editingVisitId]);
 
+  useEffect(() => {
+    if (!isOpen) {
+      saveCoarsePointerRef.current = false;
+      cancelCoarsePointerRef.current = false;
+    }
+  }, [isOpen]);
+
   const onInvalid: SubmitErrorHandler<VisitRecord> = useCallback(
     (formErrors) => {
       requestAnimationFrame(() => {
@@ -745,29 +756,6 @@ export function VisitModal({
         maxWidth="564px"
         className="add-visit-modal"
         closeOnBackdropClick={false}
-        buttons={[
-          {
-            click: () => {
-              onClose();
-            },
-            buttonModel: {
-              content: formatMessage({ id: "settings.cancel" }),
-              disabled: isSubmitting || false,
-            },
-          },
-          {
-            click: () => {
-              void handleSubmit(submitVisit, onInvalid)();
-            },
-            buttonModel: {
-              isPrimary: true,
-              content: isSubmitting
-                ? formatMessage({ id: "loading" })
-                : formatMessage({ id: "settings.save" }),
-              disabled:isSubmitting,
-            },
-          },
-        ]}
       >
         <div className="space-y-4">
           <FormProvider {...methods}>
@@ -1439,6 +1427,58 @@ export function VisitModal({
                   </div>
                 )}
               </div> */}
+              <div className="flex w-full shrink-0 flex-wrap items-center justify-end gap-3 border-t border-[#E5E7EB] pt-4">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onPointerDown={(e: ReactPointerEvent<HTMLButtonElement>) => {
+                    if (isSubmitting || !e.isPrimary) return;
+                    if (e.pointerType === "touch" || e.pointerType === "pen") {
+                      cancelCoarsePointerRef.current = true;
+                      onClose();
+                      return;
+                    }
+                    cancelCoarsePointerRef.current = false;
+                  }}
+                  onClick={() => {
+                    if (isSubmitting) return;
+                    if (cancelCoarsePointerRef.current) {
+                      cancelCoarsePointerRef.current = false;
+                      return;
+                    }
+                    onClose();
+                  }}
+                  className="touch-manipulation inline-flex h-[34px] min-w-[72px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
+                >
+                  {formatMessage({ id: "settings.cancel" })}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onPointerDown={(e: ReactPointerEvent<HTMLButtonElement>) => {
+                    if (isSubmitting || !e.isPrimary) return;
+                    if (e.pointerType === "touch" || e.pointerType === "pen") {
+                      saveCoarsePointerRef.current = true;
+                      void handleSubmit(submitVisit, onInvalid)();
+                      return;
+                    }
+                    saveCoarsePointerRef.current = false;
+                  }}
+                  onClick={() => {
+                    if (isSubmitting) return;
+                    if (saveCoarsePointerRef.current) {
+                      saveCoarsePointerRef.current = false;
+                      return;
+                    }
+                    void handleSubmit(submitVisit, onInvalid)();
+                  }}
+                  className="touch-manipulation inline-flex h-[34px] min-w-[72px] items-center justify-center rounded-lg border border-black bg-black px-3.5 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black"
+                >
+                  {isSubmitting
+                    ? formatMessage({ id: "loading" })
+                    : formatMessage({ id: "settings.save" })}
+                </button>
+              </div>
             </form>
           </FormProvider>
         </div>

@@ -1117,7 +1117,8 @@
   "addClient.discard": "Discard",
   "addClient.validation.titleRequired": "Selection required",
   "addClient.validation.firstNameRequired": "First name is required",
-  "addClient.validation.firstOrLastNameRequired": "At least one of 'First Name' or 'Last Name'",
+  "addClient.validation.firstOrLastNameRequired": "At least one of 'First Name' or 'Last Name' must be provided.",
+  "addClient.validation.emailOrPhoneRequired": "At least one email or phone must be provided.",
   "addClient.validation.firstNameAlphaOnly": "First name must contain letters only",
   "addClient.validation.lastNameRequired": "Last name is required",
   "addClient.validation.lastNameAlphaOnly": "Last name must contain letters only",
@@ -1384,5 +1385,12 @@
   "settings.customFields.updateModalTitle": "Edit custom field",
   "settings.customFields.archiveConfirmTitle": "Archive custom field?",
   "settings.customFields.archiveConfirmMessage": "Are you sure you want to archive \"{name}\"? You can unarchive it from the archived list later.",
-  "selectPlaceholder": "Select an option"
+  "selectPlaceholder": "Select an option",
+  "jobs.visits.statusFilter.all": "All",
+  "jobs.visits.statusFilter.overdue": "Overdue",
+  "jobs.visits.statusFilter.today": "Today",
+  "jobs.visits.statusFilter.upcoming": "Upcoming",
+  "jobs.visits.statusFilter.unscheduled": "Unscheduled",
+  "jobs.visits.statusFilter.completed": "Completed",
+  "jobs.visits.statusFilter.incompleted": "Incompleted"
 }

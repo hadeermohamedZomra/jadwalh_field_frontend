@@ -26,6 +26,7 @@ import type {
   NoteApi,
 } from "./types";
 import type { PropertyAddress } from "@/modules/clients/types";
+import { serializeVisitsListQueryParams } from "@/utils/visits-list-query";
 import {
   appendNoteRelatedLinksToFormData,
   mapNoteApiRelatedLinks,
@@ -144,7 +145,8 @@ export const clientService = {
     return instance.get<unknown>(
       `${clientsUrl()}/${encodeURIComponent(id)}/visits`,
       {
-        params,
+        params: params ?? {},
+        paramsSerializer: (p) => serializeVisitsListQueryParams(p as GetVisitsParams),
       },
     );
   },
@@ -385,7 +387,8 @@ export const clientService = {
     return instance.get<unknown>(
       `${clientsUrl()}/${encodeURIComponent(id)}/addresses/${encodeURIComponent(addressId)}/visits`,
       {
-        params,
+        params: params ?? {},
+        paramsSerializer: (p) => serializeVisitsListQueryParams(p as GetVisitsParams),
       },
     );
   },
