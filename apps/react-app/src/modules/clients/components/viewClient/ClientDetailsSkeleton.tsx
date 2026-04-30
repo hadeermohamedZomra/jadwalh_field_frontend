@@ -15,7 +15,7 @@ function SidePanelSkeleton({ rows = 1 }: { rows?: number }) {
       className="bg-white rounded-lg border-[0.5px] border-[#3C3C434A]"
       aria-hidden
     >
-      <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#3C3C434A]">
+      <div className="flex items-center justify-between px-4 py-3 rounded-t-lg bg-[#F9FAFB] border-b-[0.5px] border-[#E5E7EB]">
         <SkeletonLine className="w-24 h-4" />
         <div className="h-7 w-16 bg-gray-200 rounded animate-pulse" />
       </div>
@@ -49,7 +49,7 @@ export function ClientDetailsSkeleton() {
     >
       <div className="w-full flex flex-col items-center">
         {/* Page header */}
-        <div className="w-full border-b-[0.5px] border-[#3C3C434A] mb-[15px]">
+        <div className="w-full border-b-[0.5px] border-[#E5E7EB] mb-[15px]">
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >

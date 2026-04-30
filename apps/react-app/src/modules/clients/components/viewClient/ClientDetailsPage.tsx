@@ -352,7 +352,7 @@ export function ClientDetailsPage() {
         className={`${boundedScrollRootClassName} bg-[#EEEEEE]`}
       >
         {/* Page header */}
-        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
+        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#E5E7EB] bg-[#EEEEEE]">
           <div
             className={`flex items-center justify-between py-[15px] ${containerWidth} mx-auto`}
           >

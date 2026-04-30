@@ -35,7 +35,7 @@ function SectionCardSkeleton({
       aria-hidden
     >
       {headerVariant === "big" ? (
-        <div className="rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-6 py-4">
+        <div className="rounded-t-lg border-b-[0.5px] border-[#E5E7EB] bg-[#F9FAFB] px-6 py-4">
           <div className="flex flex-col gap-1">
             <SkeletonLine className="h-5 w-48" />
             <SkeletonLine className="h-4 w-full max-w-xl" />
@@ -43,7 +43,7 @@ function SectionCardSkeleton({
           </div>
         </div>
       ) : (
-        <div className="flex items-center rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-4">
+        <div className="flex items-center rounded-t-lg border-b-[0.5px] border-[#E5E7EB] bg-[#F9FAFB] px-4">
           <SkeletonLine className="my-3 h-5 w-32" />
         </div>
       )}
@@ -72,7 +72,7 @@ function SectionWithButtonSkeleton({
       aria-hidden
     >
       {headerVariant === "big" ? (
-        <div className="rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-6 py-4">
+        <div className="rounded-t-lg border-b-[0.5px] border-[#E5E7EB] bg-[#F9FAFB] px-6 py-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <SkeletonLine className="h-5 w-40" />
             <SkeletonLine className="h-4 w-full max-w-xl" />
@@ -81,7 +81,7 @@ function SectionWithButtonSkeleton({
         </div>
       ) : (
         <>
-          <div className="flex items-center justify-between rounded-t-lg border-b-[0.5px] border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3">
+          <div className="flex items-center justify-between rounded-t-lg border-b-[0.5px] border-[#E5E7EB] bg-[#F9FAFB] px-4 py-3">
             <SkeletonLine className="h-5 w-36" />
             <div className="h-9 w-28 shrink-0 rounded bg-gray-200 animate-pulse" />
           </div>
@@ -184,7 +184,7 @@ export function ClientFormSkeleton() {
             </div>
 
             <div className="w-full overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-[#F9FAFB]">
-              <div className="flex items-center border-b-[0.5px] border-[#3C3C434A] px-4 py-3">
+              <div className="flex items-center border-b-[0.5px] border-[#E5E7EB] px-4 py-3">
                 <SkeletonLine className="h-4 w-36" />
               </div>
               <div className="flex flex-col gap-5 p-4">

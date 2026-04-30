@@ -151,7 +151,7 @@ export function RequestDetailsPage() {
         className={boundedScrollRootClassName}
       >
         {/* Page header */}
-        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#3C3C434A] bg-[#EEEEEE]">
+        <div className="sticky mb-4 top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#E5E7EB] bg-[#EEEEEE]">
           <div
             className={`flex flex-col md:flex-row  items-start md:items-center gap-4 md:gap-0 justify-between py-[15px] ${containerWidth} mx-auto`}
           >
