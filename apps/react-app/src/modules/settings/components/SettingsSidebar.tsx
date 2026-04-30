@@ -67,8 +67,7 @@ export function SettingsSidebar() {
           id: "custom-fields",
           labelKey: "settings.sidebar.customFields",
           icon: <HiOutlineCommandLine size={16} />,
-          // visible: hasCustomFieldsIndex && isFeatureEnabled("custom_fields"),
-          visible: true,
+          visible: hasCustomFieldsIndex && isFeatureEnabled("custom_fields"),
         },
         {
           id: "automations",

@@ -153,8 +153,7 @@ export default function SettingsPage() {
         if (isCustomFieldsListPending) {
           return <CustomFieldsTabSkeleton />;
         }
-        // return isFeatureEnabled("custom_fields") ? <CustomFieldsTab /> : null;
-        return <CustomFieldsTab />;
+        return isFeatureEnabled("custom_fields") ? <CustomFieldsTab /> : null;
       case "automations":
         return isFeatureEnabled("automations") ? <div>automations</div> : null;
       case "manage-team":
