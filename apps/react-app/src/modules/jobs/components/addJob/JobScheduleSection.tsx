@@ -34,10 +34,17 @@ import {
   formatMonthlyOrdinalLabel,
   parseYmdToDate,
 } from "./jobScheduleHelpers";
+import {
+  countCustomScheduleOccurrences,
+  formatCustomScheduleDescription,
+  hasConfiguredCustomSchedule,
+  normalizeCustomSchedule,
+} from "./customScheduleHelpers";
 import type {
   JobEndAfterUnitKey,
   JobRepeatTypeKey,
 } from "./jobScheduleHelpers";
+import { CustomRepeatScheduleModal } from "./CustomRepeatScheduleModal";
 import { getProfileData } from "@/store/profile.slice";
 import { useSelector } from "react-redux";
 
@@ -103,6 +110,7 @@ function countOccurrencesBetween(
   start: Date,
   end: Date,
   repeat: JobRepeatTypeKey,
+  customSchedule: AddJobFormData["visit_custom_schedule"],
 ): number {
   if (end < start) return 0;
   const dayMs = 86400000;
@@ -127,6 +135,7 @@ function countOccurrencesBetween(
       return count;
     }
     case "custom":
+      return countCustomScheduleOccurrences(customSchedule, start, end);
     default:
       return Math.max(1, diffDays);
   }
@@ -220,6 +229,7 @@ export function JobScheduleSection({
   const endCondition = watch("visit_end_condition");
   const endAfter = watch("visit_end_after");
   const endAfterUnit = watch("visit_end_after_unit");
+  const customSchedule = watch("visit_custom_schedule");
   /** Recurrence end date when "Ends on" is selected; maps to `visit[end_date]` on submit. */
   const recurrenceEndDate = watch("visit_end_date");
   const jobType = watch("visit_job_type");
@@ -334,7 +344,6 @@ export function JobScheduleSection({
       return {
         value: key,
         text,
-        disabled: key === "custom",
       };
     });
   }, [jobType, startDate, formatMessage, locTag, isRtl]);
@@ -363,10 +372,22 @@ export function JobScheduleSection({
     () => JOB_REPEAT_TYPE_KEYS.filter((key) => key !== "does_not_repeat"),
     [],
   );
+  const [isCustomScheduleModalOpen, setIsCustomScheduleModalOpen] =
+    useState(false);
+  const previousRepeatBeforeCustomRef = useRef<JobRepeatTypeKey | "">("");
+  const hasSavedCustomScheduleRef = useRef(
+    hasConfiguredCustomSchedule(customSchedule),
+  );
   const endConditionDisabled =
-    !!scheduleLater || repeatType === "does_not_repeat" || repeatType === "";
+    !!scheduleLater ||
+    repeatType === "does_not_repeat" ||
+    repeatType === "";
   const endInputsApply =
     !endConditionDisabled && (endCondition === "after" || endCondition === "at");
+
+  useEffect(() => {
+    hasSavedCustomScheduleRef.current = hasConfiguredCustomSchedule(customSchedule);
+  }, [customSchedule]);
 
   useEffect(() => {
     if (!endConditionDisabled) return;
@@ -383,6 +404,26 @@ export function JobScheduleSection({
       "visit_end_date",
     ]);
   }, [endConditionDisabled, setValue, clearErrors, getValues]);
+
+  useEffect(() => {
+    if (endConditionDisabled) return;
+    const currentEndCondition = getValues("visit_end_condition");
+    if (currentEndCondition === "after" || currentEndCondition === "at") return;
+
+    setValue("visit_end_condition", "after", { shouldDirty: true });
+    if (String(getValues("visit_end_after") ?? "").trim() === "") {
+      setValue("visit_end_after", "1", { shouldDirty: true });
+    }
+    if (String(getValues("visit_end_after_unit") ?? "").trim() === "") {
+      const firstUnit = endUnitDataSource[0]?.value;
+      if (firstUnit != null && String(firstUnit).trim() !== "") {
+        setValue("visit_end_after_unit", String(firstUnit).trim(), {
+          shouldDirty: true,
+        });
+      }
+    }
+    clearErrors(["visit_end_condition", "visit_end_after", "visit_end_after_unit"]);
+  }, [endConditionDisabled, getValues, setValue, clearErrors, endUnitDataSource]);
 
   useEffect(() => {
     const current = getValues("visit_end_after_unit")?.trim() ?? "";
@@ -467,6 +508,7 @@ export function JobScheduleSection({
         start,
         end,
         repeatType === "" ? "does_not_repeat" : repeatType,
+        normalizeCustomSchedule(customSchedule),
       ),
     );
 
@@ -532,7 +574,88 @@ export function JobScheduleSection({
     repeatType,
     scheduleLater,
     startDate,
+    customSchedule,
   ]);
+
+  const customScheduleDescription = useMemo(() => {
+    if (repeatType !== "custom") return "";
+    const normalized = normalizeCustomSchedule(customSchedule);
+    if (!hasConfiguredCustomSchedule(normalized)) return "";
+
+    const compactDayLabelByValue: Record<string, string> = locale === "ar"
+      ? {
+          "1": "أحد",
+          "2": "إثن",
+          "3": "ثلا",
+          "4": "أرب",
+          "5": "خمي",
+          "6": "جمع",
+          "7": "سبت",
+        }
+      : {
+          "1": "Sun",
+          "2": "Mon",
+          "3": "Tue",
+          "4": "Wed",
+          "5": "Thu",
+          "6": "Fri",
+          "7": "Sat",
+        };
+
+    const dayLabels = (
+      (enums?.day_of_week_enums as Array<{ label: string; value: string }> | undefined) ??
+      []
+    ).reduce<Record<string, string>>((acc, entry) => {
+      const value = String(entry.value ?? "").trim();
+      if (!value) return acc;
+      acc[value] =
+        compactDayLabelByValue[value] ?? String(entry.label ?? "").trim();
+      return acc;
+    }, {});
+
+    return formatCustomScheduleDescription(normalized, {
+      locale,
+      dayLabels,
+      getUnitLabel: (unit, interval) => {
+        if (unit === JOB_END_AFTER_UNIT_API.day) {
+          return formatMessage({
+            id:
+              interval === 1
+                ? "jobs.form.customSchedule.unit.day"
+                : "jobs.form.customSchedule.unit.days",
+          });
+        }
+        if (unit === JOB_END_AFTER_UNIT_API.week) {
+          return formatMessage({
+            id:
+              interval === 1
+                ? "jobs.form.customSchedule.unit.week"
+                : "jobs.form.customSchedule.unit.weeks",
+          });
+        }
+        if (unit === JOB_END_AFTER_UNIT_API.month) {
+          return formatMessage({
+            id:
+              interval === 1
+                ? "jobs.form.customSchedule.unit.month"
+                : "jobs.form.customSchedule.unit.months",
+          });
+        }
+        return formatMessage({
+          id:
+            interval === 1
+              ? "jobs.form.customSchedule.unit.year"
+              : "jobs.form.customSchedule.unit.years",
+        });
+      },
+      words: {
+        repeatsEvery: formatMessage({ id: "jobs.form.customSchedule.repeatsEvery" }),
+        on: formatMessage({ id: "jobs.form.customSchedule.on" }),
+        dayOfMonth: formatMessage({ id: "jobs.form.customSchedule.dayWord" }),
+        lastDay: formatMessage({ id: "jobs.form.customSchedule.lastDay" }),
+      },
+    });
+  }, [customSchedule, repeatType, enums?.day_of_week_enums, locale, formatMessage]);
 
   const [teamOpen, setTeamOpen] = useState(false);
   const teamRef = useRef<HTMLDivElement>(null);
@@ -848,6 +971,14 @@ export function JobScheduleSection({
                 if (
                   recurringRepeatOptions.includes(v as JobRepeatTypeKey)
                 ) {
+                  if (
+                    v === "custom" &&
+                    !hasConfiguredCustomSchedule(getValues("visit_custom_schedule"))
+                  ) {
+                    return formatMessage({
+                      id: "jobs.form.customSchedule.validation.required",
+                    });
+                  }
                   return true;
                 }
                 return formatMessage({
@@ -863,8 +994,54 @@ export function JobScheduleSection({
                   id: "jobs.visits.selectDuration",
                 })}
                 value={field.value}
+                open={() => {
+                  if (field.value !== "custom") return;
+                  window.setTimeout(() => {
+                    const popup = document.getElementById(
+                      "job-visit-repeat-type_popup",
+                    );
+                    const customItem = popup?.querySelector<HTMLElement>(
+                      '.e-list-item[data-value="custom"]',
+                    );
+                    if (!customItem) return;
+                    const reopenCustomModal = (event: Event) => {
+                      event.preventDefault();
+                      previousRepeatBeforeCustomRef.current =
+                        field.value === "custom" ? "daily" : (field.value ?? "");
+                      field.onChange("custom");
+                      setIsCustomScheduleModalOpen(true);
+                    };
+                    customItem.addEventListener("mousedown", reopenCustomModal, {
+                      once: true,
+                    });
+                    customItem.addEventListener("click", reopenCustomModal, {
+                      once: true,
+                    });
+                  }, 0);
+                }}
+                select={(e: {
+                  itemData?: { value?: string; [key: string]: unknown };
+                }) => {
+                  const selectedValue = String(
+                    (e?.itemData?.value ??
+                      (e?.itemData as { value?: string } | undefined)?.value ??
+                      "") as string,
+                  ).trim();
+                  if (selectedValue !== "custom") return;
+                  previousRepeatBeforeCustomRef.current =
+                    field.value === "custom" ? "daily" : (field.value ?? "");
+                  field.onChange("custom");
+                  setIsCustomScheduleModalOpen(true);
+                }}
                 change={(e: { value?: string }) => {
                   const v = (e as { value?: string })?.value;
+                  if (v === "custom") {
+                    previousRepeatBeforeCustomRef.current =
+                      field.value === "custom" ? "daily" : (field.value ?? "");
+                    field.onChange("custom");
+                    setIsCustomScheduleModalOpen(true);
+                    return;
+                  }
                   field.onChange(v ?? "");
                 }}
                 dataSource={repeatTypeDataSource}
@@ -880,7 +1057,40 @@ export function JobScheduleSection({
               <FieldErrorMessage message={message} className="mt-1" />
             )}
           />
+          {customScheduleDescription !== "" && (
+            <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
+              {customScheduleDescription}
+            </p>
+          )}
         </div>
+
+        <CustomRepeatScheduleModal
+          isOpen={isCustomScheduleModalOpen}
+          value={normalizeCustomSchedule(customSchedule)}
+          onClose={() => {
+            setIsCustomScheduleModalOpen(false);
+            if (
+              repeatType === "custom" &&
+              !hasSavedCustomScheduleRef.current &&
+              previousRepeatBeforeCustomRef.current !== ""
+            ) {
+              setValue("visit_repeat_type", previousRepeatBeforeCustomRef.current, {
+                shouldDirty: true,
+              });
+            }
+          }}
+          onSave={(nextCustomSchedule) => {
+            setValue(
+              "visit_custom_schedule",
+              normalizeCustomSchedule(nextCustomSchedule),
+              {
+                shouldDirty: true,
+              },
+            );
+            setValue("visit_repeat_type", "custom", { shouldDirty: true });
+            setIsCustomScheduleModalOpen(false);
+          }}
+        />
 
         {/* End conditions — always visible; sub-fields when repeat is set and an option is chosen */}
         <div className="flex min-w-0 flex-col gap-4">
@@ -889,7 +1099,6 @@ export function JobScheduleSection({
             control={control}
             rules={{
               validate: (value) => {
-                if (getValues("visit_job_type") !== "2") return true;
                 if (endConditionDisabled) return true;
                 if (value === "after" || value === "at") return true;
                 return formatMessage({

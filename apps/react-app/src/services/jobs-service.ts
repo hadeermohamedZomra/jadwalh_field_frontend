@@ -34,6 +34,11 @@ import {
   visitEndAfterUnitToApi,
 } from "@/modules/jobs/components/addJob/constants";
 import {
+  CUSTOM_SCHEDULE_MONTH_WEEK_TYPE,
+  CUSTOM_SCHEDULE_UNIT_API,
+  normalizeCustomSchedule,
+} from "@/modules/jobs/components/addJob/customScheduleHelpers";
+import {
   JOB_REPEAT_TYPE_API,
   JOB_REPEAT_TYPE_KEYS,
   repeatKeyFromApiValue,
@@ -203,6 +208,41 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
 
   const notDoesNot = repeatType !== "does_not_repeat";
   if (notDoesNot) {
+    if (repeatType === "custom") {
+      const custom = normalizeCustomSchedule(data.visit_custom_schedule);
+      formData.append("visit[custom_schedule][interval]", custom.interval);
+      formData.append("visit[custom_schedule][unit]", custom.unit);
+      if (custom.unit === CUSTOM_SCHEDULE_UNIT_API.week) {
+        custom.days_of_week.forEach((day, index) => {
+          formData.append(`visit[custom_schedule][days_of_week][${index}]`, day);
+        });
+      } else if (custom.unit === CUSTOM_SCHEDULE_UNIT_API.month) {
+        formData.append(
+          "visit[custom_schedule][month_week_type]",
+          custom.month_week_type,
+        );
+        if (
+          custom.month_week_type === CUSTOM_SCHEDULE_MONTH_WEEK_TYPE.day_of_week
+        ) {
+          custom.weeks_days.forEach((entry, index) => {
+            formData.append(
+              `visit[custom_schedule][weeks_days][${index}][week]`,
+              entry.week,
+            );
+            entry.days.forEach((day, dayIndex) => {
+              formData.append(
+                `visit[custom_schedule][weeks_days][${index}][days][${dayIndex}]`,
+                day,
+              );
+            });
+          });
+        } else {
+          custom.days_of_month.forEach((day, index) => {
+            formData.append(`visit[custom_schedule][days_of_month][${index}]`, day);
+          });
+        }
+      }
+    }
     if (data.visit_end_condition === "after") {
       visitAppendFormField(
         formData,
@@ -1013,6 +1053,13 @@ function mapVisitRecordToFormPartial(
   const repeatTypeRaw =
     src["repeat_type"] ?? src["repeatType"] ?? rec["repeat_type"];
   const visit_repeat_type = repeatKeyFromApiValue(repeatTypeRaw);
+  const customSchedule = normalizeCustomSchedule(src["custom_schedule"], {
+    ...JOB_FORM_DEFAULT_VALUES.visit_custom_schedule,
+    unit:
+      visit_repeat_type === "custom"
+        ? CUSTOM_SCHEDULE_UNIT_API.day
+        : JOB_FORM_DEFAULT_VALUES.visit_custom_schedule.unit,
+  });
 
   const endsOnStr =
     pickString(src, ["ends_on", "ends_at", "end_on", "recurrence_end_date"]) ??
@@ -1082,6 +1129,7 @@ function mapVisitRecordToFormPartial(
     visit_is_any_time: anyTime,
     visit_job_type,
     visit_repeat_type,
+    visit_custom_schedule: customSchedule,
     visit_end_condition,
     visit_end_after,
     visit_end_after_unit,

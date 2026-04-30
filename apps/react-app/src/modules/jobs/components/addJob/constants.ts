@@ -1,5 +1,19 @@
 import type { JobRepeatTypeKey } from "./jobScheduleHelpers";
 
+export interface VisitCustomScheduleWeekDaysEntry {
+  week: string;
+  days: string[];
+}
+
+export interface VisitCustomSchedule {
+  interval: string;
+  unit: string;
+  month_week_type: string;
+  days_of_week: string[];
+  days_of_month: string[];
+  weeks_days: VisitCustomScheduleWeekDaysEntry[];
+}
+
 export interface AddJobFormData {
   name: string;
   client_id: string;
@@ -25,6 +39,8 @@ export interface AddJobFormData {
    * and forcing the user to re-pick a valid recurring repeat value.
    */
   visit_repeat_type: JobRepeatTypeKey | "";
+  /** Nested `visit[custom_schedule]` payload for custom recurrence (`visit_repeat_type = custom`). */
+  visit_custom_schedule: VisitCustomSchedule;
   /** Recurrence end: `""` = none selected, `after` = count + unit, `at` = end date */
   visit_end_condition: "" | "after" | "at";
   visit_end_after: string;
@@ -58,6 +74,14 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
 
   visit_job_type: "1",
   visit_repeat_type: "does_not_repeat",
+  visit_custom_schedule: {
+    interval: "1",
+    unit: "",
+    month_week_type: "1",
+    days_of_week: [],
+    days_of_month: [],
+    weeks_days: [],
+  },
   visit_end_condition: "",
   visit_end_after: "1",
   visit_end_after_unit: "",
