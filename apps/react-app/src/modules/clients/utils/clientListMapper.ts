@@ -100,6 +100,7 @@ export function mapApiContactToUi(api: ClientContactApi): Contact {
     name: `${api.first_name} ${api.last_name}`,
     phone: `${api.phone_country_code}${api.phone_national_number}`,
     title: api.title_key !== 0 ? api.title_value : undefined,
+    email: api.email ?? '',
   };
 }
 
@@ -248,6 +249,7 @@ export function mapClientContactApiToContact(c: ClientContactApi): Contact {
     id: String(c.id),
     name: [c.first_name, c.last_name].filter(Boolean).join(" "),
     phone: `+${c.phone_country_code}${c.phone_national_number}`,
+    email: c.email ?? '',
   };
 }
 

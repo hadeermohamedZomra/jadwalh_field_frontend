@@ -49,7 +49,6 @@ import { NotesPanel } from "../../../requests/components/note/NotesPanel";
 import { AddContactModal } from "../addContact/AddContact";
 import { ClientDetailsSkeleton } from "./ClientDetailsSkeleton";
 import { ClientDeleteModalSkeleton } from "../ClientDeleteModalSkeleton";
-import { ClientPanel } from "./ClientPanel";
 import { extractClientDeleteImpact } from "../../utils/clientDeleteImpact";
 
 type ClientDeleteLineKey =
@@ -259,6 +258,7 @@ export function ClientDetailsPage() {
     name: [c.first_name, c.last_name].filter(Boolean).join(" "),
     phone: `${c.phone_country_code}${c.phone_national_number}`,
     title: c.title_key !== 0 ? c.title_value : undefined,
+    email: c.email ?? '',
   }));
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote);
 
@@ -463,7 +463,6 @@ export function ClientDetailsPage() {
             <div
               className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
             >
-              {client && <ClientPanel client={client} />}
               <ContactsPanel
                 contacts={contacts}
                 onAdd={

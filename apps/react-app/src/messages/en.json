@@ -1392,5 +1392,6 @@
   "jobs.visits.statusFilter.upcoming": "Upcoming",
   "jobs.visits.statusFilter.unscheduled": "Unscheduled",
   "jobs.visits.statusFilter.completed": "Completed",
-  "jobs.visits.statusFilter.incompleted": "Incompleted"
+  "jobs.visits.statusFilter.incompleted": "Incompleted",
+  "client.details.copiedToClipboard": "Copied to clipboard"
 }

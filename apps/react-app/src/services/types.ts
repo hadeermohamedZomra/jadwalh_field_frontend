@@ -673,6 +673,7 @@ export interface ClientViewContactApi {
   last_name: string;
   phone_country_code: string;
   phone_national_number: string;
+  email?: string;
 }
 
 /** Response shape from GET .../clients/view/:id */

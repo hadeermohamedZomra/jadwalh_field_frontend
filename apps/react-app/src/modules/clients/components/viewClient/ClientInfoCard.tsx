@@ -7,6 +7,9 @@ import { useAttachClientTag, useRemoveClientTag } from "@/services/tag-service";
 import type { ClientDetail } from "../../types";
 import { useHasPermission } from "@/hooks/usePermission";
 import { StatusBadge } from "@jadwalh-field/ui";
+import { IoCopyOutline } from "react-icons/io5";
+import { MdWhatsapp } from "react-icons/md";
+import { toast } from "react-toastify";
 
 interface ClientInfoCardProps {
   client: ClientDetail;
@@ -85,7 +88,9 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
       },
     );
   };
-
+  /** E.164-ish concat for display/links; `wa.me` requires digits only (no `+` or spaces). */
+  const phoneNumber = `${client.phone_country_code ?? ""}${client.phone_national_number ?? ""}`;
+  const whatsappDigits = phoneNumber.replace(/\D/g, "");
   return (
     <div className="w-full bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
       <div className="flex items-center gap-2  px-6 py-3 rounded-t-lg">
@@ -96,7 +101,7 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
           {abbr || "—"}
         </div>
 
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-1">
           <div className="flex items-center gap-1">
             <h2 className="text-lg text-(--color-text-primary) font-semibold">
               {client.title_key !== 0 ? `${client.title_value}` : ""}{" "}
@@ -108,9 +113,62 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
               showCircleOnly={true}
             />
           </div>
-          <p className="text-sm text-(--color-text-secondary)">
-            {client.company}
-          </p>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              {client.phone_national_number && (
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-medium text-[#6B7280] leading-[18px] ![direction:ltr]">
+                    {client.phone_national_number
+                      ? `${client.phone_country_code} ${client.phone_national_number}`
+                      : "-"}
+                  </p>
+                  <IoCopyOutline
+                    onClick={() => {
+                      navigator.clipboard.writeText(
+                        `${client.phone_country_code} ${client.phone_national_number ?? ""}`,
+                      );
+                      toast.success(
+                        intl.formatMessage({
+                          id: "client.details.copiedToClipboard",
+                        }),
+                      );
+                    }}
+                    className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer"
+                  />
+
+                  <MdWhatsapp
+                    onClick={() => {
+                      if (!whatsappDigits) return;
+                      window.open(`https://wa.me/${whatsappDigits}`, "_blank");
+                    }}
+                    className="h-[14px] w-[14px] cursor-pointer text-[#6B7280]"
+                  />
+                </div>
+              )}
+            </div>
+            <span className="h-[18px] w-[1px] border-l border-[#E5E7EB]"></span>
+            <div className="flex items-center gap-2">
+              {client.email && (
+                <div className="flex items-center gap-2">
+                  <p className="text-xs font-medium text-[#6B7280] leading-[18px] truncate ![direction:ltr]">
+                    {client.email}
+                  </p>
+                  <IoCopyOutline
+                    onClick={() => {
+                      navigator.clipboard.writeText(client.email ?? "");
+                      toast.success(
+                        intl.formatMessage({
+                          id: "client.details.copiedToClipboard",
+                        }),
+                      );
+                    }}
+                    className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="text-sm text-[#111827] capitalize">{client.company}</p>
         </div>
       </div>
       <div className="px-6 pb-4 flex items-center gap-2 flex-wrap">

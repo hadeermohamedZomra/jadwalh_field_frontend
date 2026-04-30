@@ -139,6 +139,7 @@ export interface Contact {
   title?: string;
   title_value?: string;
   title_key?: number;
+  email: string;
 }
 
 export type { Note, NoteImage } from "./components/viewClient/note/types";

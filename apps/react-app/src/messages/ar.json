@@ -1400,5 +1400,6 @@
   "jobs.visits.statusFilter.upcoming": "قادم",
   "jobs.visits.statusFilter.unscheduled": "غير مجدول",
   "jobs.visits.statusFilter.completed": "مكتمل",
-  "jobs.visits.statusFilter.incompleted": "غير مكتمل"
+  "jobs.visits.statusFilter.incompleted": "غير مكتمل",
+  "client.details.copiedToClipboard": "تم النسخ  "
 }
