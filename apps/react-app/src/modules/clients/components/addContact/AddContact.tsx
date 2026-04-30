@@ -64,6 +64,8 @@ export function AddContactModal({
     clearErrors,
     setError,
     reset,
+    getValues,
+    trigger,
     handleSubmit,
     formState: { errors },
   } = useForm<Contact>({
@@ -147,7 +149,10 @@ export function AddContactModal({
     setIsLocalSubmitting(true);
     try {
       const maybePromise = onSave(data as Contact);
-      if (maybePromise != null && typeof (maybePromise as Promise<unknown>).then === "function") {
+      if (
+        maybePromise != null &&
+        typeof (maybePromise as Promise<unknown>).then === "function"
+      ) {
         await (maybePromise as Promise<unknown>);
       }
     } catch (error: unknown) {
@@ -268,80 +273,101 @@ export function AddContactModal({
                 </div>
               )}
             />
-            <div className="flex min-w-0 w-full flex-1 flex-row gap-2">
-              <Controller
-                name="first_name"
-                control={control}
-                rules={{
-                  required: formatMessage({
-                    id: "validation.firstNameRequired",
-                  }),
-                  pattern: {
-                    value: FORM_REGEX_VALIDATORS.textOnly,
-                    message: formatMessage({ id: "validation.alphaOnly" }),
-                  },
-                }}
-                render={({ field }) => (
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <SyncfusionInput
-                      label={formatMessage({
-                        id: "clients.addContact.firstName",
-                      })}
-                      placeholder={formatMessage({
-                        id: "clients.addContact.firstName",
-                      })}
-                      value={field.value}
-                      change={(e: { value?: string }) =>
-                        field.onChange((e as { value?: string })?.value ?? "")
+            <div className="flex flex-col gap-1">
+              <div className="flex min-w-0 w-full flex-1 flex-row gap-2">
+                <Controller
+                  name="first_name"
+                  control={control}
+                  rules={{
+                    validate: (value) => {
+                      const fn = (value ?? "").trim();
+                      const ln = (getValues("last_name") ?? "").trim();
+                      if (!fn && !ln) {
+                        return formatMessage({
+                          id: "addClient.validation.firstOrLastNameRequired",
+                        });
                       }
-                      error={!!errors.first_name}
-                    />
-                    <ErrorMessage
-                      errors={errors}
-                      name="first_name"
-                      render={({ message }) => (
-                        <FieldErrorMessage message={message} className="mt-1" />
-                      )}
-                    />
-                  </div>
-                )}
-              />
+                      if (fn && !FORM_REGEX_VALIDATORS.textOnly.test(fn)) {
+                        return formatMessage({ id: "validation.alphaOnly" });
+                      }
+                      return true;
+                    },
+                  }}
+                  render={({ field }) => (
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <SyncfusionInput
+                        label={formatMessage({
+                          id: "clients.addContact.firstName",
+                        })}
+                        placeholder={formatMessage({
+                          id: "clients.addContact.firstName",
+                        })}
+                        value={field.value}
+                        change={(e: { value?: string }) => {
+                          field.onChange(
+                            (e as { value?: string })?.value ?? "",
+                          );
+                          void trigger("last_name");
+                        }}
+                        error={!!errors.first_name}
+                      />
+                    </div>
+                  )}
+                />
 
-              <Controller
-                name="last_name"
-                control={control}
-                rules={{
-                  required: formatMessage({
-                    id: "validation.lastNameRequired",
-                  }),
-                  pattern: {
-                    value: FORM_REGEX_VALIDATORS.textOnly,
-                    message: formatMessage({ id: "validation.alphaOnly" }),
-                  },
-                }}
-                render={({ field }) => (
-                  <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <SyncfusionInput
-                      label={formatMessage({
-                        id: "clients.addContact.lastName",
-                      })}
-                      placeholder={formatMessage({
-                        id: "clients.addContact.lastName",
-                      })}
-                      value={field.value}
-                      change={(e: { value?: string }) =>
-                        field.onChange((e as { value?: string })?.value ?? "")
+                <Controller
+                  name="last_name"
+                  control={control}
+                  rules={{
+                    validate: (value) => {
+                      const fn = (getValues("first_name") ?? "").trim();
+                      const ln = (value ?? "").trim();
+                      if (!fn && !ln) {
+                        return true;
                       }
-                      error={!!errors.last_name}
-                    />
-                    <ErrorMessage
-                      errors={errors}
-                      name="last_name"
-                      render={({ message }) => (
-                        <FieldErrorMessage message={message} className="mt-1" />
-                      )}
-                    />
-                  </div>
+                      if (ln && !FORM_REGEX_VALIDATORS.textOnly.test(ln)) {
+                        return formatMessage({ id: "validation.alphaOnly" });
+                      }
+                      return true;
+                    },
+                  }}
+                  render={({ field }) => (
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      <SyncfusionInput
+                        label={formatMessage({
+                          id: "clients.addContact.lastName",
+                        })}
+                        placeholder={formatMessage({
+                          id: "clients.addContact.lastName",
+                        })}
+                        value={field.value}
+                        change={(e: { value?: string }) => {
+                          field.onChange(
+                            (e as { value?: string })?.value ?? "",
+                          );
+                          void trigger("first_name");
+                        }}
+                        error={!!errors.last_name}
+                      />
+                      <ErrorMessage
+                        errors={errors}
+                        name="last_name"
+                        render={({ message }) => (
+                          <FieldErrorMessage
+                            message={message}
+                            className="mt-1"
+                          />
+                        )}
+                      />
+                    </div>
+                  )}
+                />
+              </div>
+              <ErrorMessage
+                errors={errors}
+                name="first_name"
+                render={({ message }) => (
+                  <FieldErrorMessage message={message} className="mt-1" />
                 )}
               />
             </div>
@@ -350,9 +376,6 @@ export function AddContactModal({
           <Controller
             name="role"
             control={control}
-            rules={{
-              required: formatMessage({ id: "validation.roleRequired" }),
-            }}
             render={({ field }) => (
               <div className="flex flex-col gap-1">
                 <SyncfusionInput
@@ -405,7 +428,9 @@ export function AddContactModal({
 
             <div
               className="flex flex-col gap-1"
-              data-rhf-field-error={errors.phone_national_number ? "true" : undefined}
+              data-rhf-field-error={
+                errors.phone_national_number ? "true" : undefined
+              }
             >
               <Controller
                 name="phone_country_code"
@@ -415,29 +440,37 @@ export function AddContactModal({
                     name="phone_national_number"
                     control={control}
                     rules={{
-                      required: formatMessage({
-                        id: "addClient.validation.phoneRequired",
-                      }),
-                      pattern: {
-                        value: FORM_REGEX_VALIDATORS.numbersOnly,
-                        message: formatMessage({
-                          id: "addClient.validation.phoneDigitsOnly",
-                        }),
+                      validate: (value) => {
+                        const p = (value ?? "").trim();
+                        if (p.length === 0) {
+                          return true;
+                        }
+                        if (!FORM_REGEX_VALIDATORS.numbersOnly.test(p)) {
+                          return formatMessage({
+                            id: "addClient.validation.phoneDigitsOnly",
+                          });
+                        }
+                        if (p.length < 7 || p.length > 15) {
+                          return formatMessage({
+                            id: "addClient.validation.phoneLength",
+                          });
+                        }
+                        return true;
                       },
-                      validate: (value) =>
-                        (value?.length ?? 0) >= 7 && (value?.length ?? 0) <= 15
-                          ? true
-                          : formatMessage({
-                              id: "addClient.validation.phoneLength",
-                            }),
                     }}
                     render={({ field: numberField }) => (
                       <PhoneInput
                         label={formatMessage({ id: "auth.mobileNumber" })}
                         countryCode={codeField.value ?? getBrowserDialCode()}
-                        onCountryCodeChange={codeField.onChange}
+                        onCountryCodeChange={(v) => {
+                          codeField.onChange(v);
+                          void trigger("email");
+                        }}
                         phoneNumber={numberField.value ?? ""}
-                        onPhoneNumberChange={numberField.onChange}
+                        onPhoneNumberChange={(v) => {
+                          numberField.onChange(v);
+                          void trigger("email");
+                        }}
                         countryOptions={phoneCountryOptions}
                         numberPlaceholder={formatMessage({
                           id: "auth.mobileNumber",
@@ -464,14 +497,23 @@ export function AddContactModal({
               name="email"
               control={control}
               rules={{
-                required: formatMessage({
-                  id: "validation.emailRequired",
-                }),
-                pattern: {
-                  value: FORM_REGEX_VALIDATORS.validEmail,
-                  message: formatMessage({
-                    id: "validation.emailInvalidFormat",
-                  }),
+                validate: (value) => {
+                  const e = (value ?? "").trim();
+                  if (e.length > 0) {
+                    if (!FORM_REGEX_VALIDATORS.validEmail.test(e)) {
+                      return formatMessage({
+                        id: "validation.emailInvalidFormat",
+                      });
+                    }
+                    return true;
+                  }
+                  const p = (getValues("phone_national_number") ?? "").trim();
+                  if (p.length > 0) {
+                    return true;
+                  }
+                  return formatMessage({
+                    id: "addClient.validation.emailOrPhoneRequired",
+                  });
                 },
               }}
               render={({ field }) => (
@@ -484,9 +526,10 @@ export function AddContactModal({
                       id: "clients.addContact.email",
                     })}
                     value={field.value}
-                    change={(e: { value?: string }) =>
-                      field.onChange((e as { value?: string })?.value ?? "")
-                    }
+                    change={(e: { value?: string }) => {
+                      field.onChange((e as { value?: string })?.value ?? "");
+                      void trigger("phone_national_number");
+                    }}
                     error={!!errors.email}
                   />
                   <ErrorMessage

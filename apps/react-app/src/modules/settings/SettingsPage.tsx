@@ -153,7 +153,8 @@ export default function SettingsPage() {
         if (isCustomFieldsListPending) {
           return <CustomFieldsTabSkeleton />;
         }
-        return isFeatureEnabled("custom_fields") ? <CustomFieldsTab /> : null;
+        // return isFeatureEnabled("custom_fields") ? <CustomFieldsTab /> : null;
+        return <CustomFieldsTab />;
       case "automations":
         return isFeatureEnabled("automations") ? <div>automations</div> : null;
       case "manage-team":
@@ -203,7 +204,8 @@ export default function SettingsPage() {
       {
         id: "business-profile",
         label: intl.formatMessage({ id: "settings.sidebar.businessProfile" }),
-        visible: isFeatureEnabled("business_profile"),
+        // visible: isFeatureEnabled("business_profile"),
+        visible: true,
       },
       {
         id: "products-services",
