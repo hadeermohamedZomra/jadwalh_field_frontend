@@ -37,6 +37,13 @@ interface DayOption {
 
 const MONTH_WEEK_ROWS = ["1", "2", "3", "4"];
 
+function getInputChangeValue(args: unknown): string {
+  if (args && typeof args === "object" && "value" in args) {
+    return String((args as { value?: string | number | null }).value ?? "");
+  }
+  return String(args ?? "");
+}
+
 function getDayShortLabel(_value: string, label: string, locale: string): string {
   if (locale === "ar") {
     return label;
@@ -322,9 +329,12 @@ export function CustomRepeatScheduleModal({
             value={localValue.interval}
             type="number"
             min={1}
-            change={(val) => {
+            change={(event) => {
               setErrorMessage("");
-              setLocalValue((prev) => ({ ...prev, interval: String(val ?? "") }));
+              setLocalValue((prev) => ({
+                ...prev,
+                interval: getInputChangeValue(event),
+              }));
             }}
           />
           <div className="relative flex w-full flex-col" ref={unitDropdownRef}>
