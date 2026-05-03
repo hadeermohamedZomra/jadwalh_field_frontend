@@ -4,7 +4,9 @@ import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
 import {
   DndContext,
+  DragOverlay,
   type DragEndEvent,
+  type DragStartEvent,
   KeyboardSensor,
   PointerSensor,
   closestCorners,
@@ -27,9 +29,9 @@ import type { CustomField, CustomFieldModuleId } from "./types";
 import { getCustomFieldDefaultLabel } from "./getCustomFieldDefaultLabel";
 import { ownerEntityTypeMatchesModule } from "./parseCustomFieldsResponse";
 
-/** Smoother reorder than dnd-kit defaults (200ms ease): longer ease-out for sibling shifts. */
+/** Snappy sibling shifts while dragging; long ease-outs feel like input lag. */
 const SORTABLE_LAYOUT_TRANSITION = {
-  duration: 280,
+  duration: 180,
   easing: "cubic-bezier(0.25, 0.82, 0.35, 1)",
 } as const;
 
@@ -56,7 +58,7 @@ function FieldListRow({
   isArchived,
   formatMessage,
   isRTL,
-  onRemoveField,
+  onRequestRemove,
   onRequestArchive,
   onUnarchiveField,
   onUpdateField,
@@ -66,7 +68,7 @@ function FieldListRow({
   isArchived: boolean;
   formatMessage: IntlShape["formatMessage"];
   isRTL: boolean;
-  onRemoveField: (id: string) => void;
+  onRequestRemove: (id: string) => void;
   onRequestArchive: (id: string) => void;
   onUnarchiveField: (id: string) => void;
   onUpdateField: (id: string) => void;
@@ -90,11 +92,14 @@ function FieldListRow({
       ref={sortable?.setNodeRef}
       style={sortable?.style}
       {...(sortable?.attributes ?? {})}
+      {...(sortable?.listeners ?? {})}
       className={
         isArchived
           ? "mt-2 flex min-h-[40px] min-w-0 list-none items-center gap-2 rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0"
-          : `mt-2 flex min-h-[40px] min-w-0 list-none cursor-grab select-none items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0 active:cursor-grabbing${
-              sortable ? " shadow-sm" : " [touch-action:none]"
+          : `mt-2 flex min-h-[40px] min-w-0 list-none items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0${
+              sortable
+                ? " cursor-grab select-none touch-none shadow-sm active:cursor-grabbing"
+                : " cursor-grab select-none [touch-action:none] active:cursor-grabbing"
             }${sortable?.isDragging ? " z-10 opacity-95 ring-2 ring-[#0D2B46]/20" : ""}`
       }
     >
@@ -102,12 +107,11 @@ function FieldListRow({
         <span className="inline-flex min-h-10 min-w-10 shrink-0" aria-hidden />
       ) : (
         <span
-          className="inline-flex min-h-10 min-w-10 shrink-0 cursor-grab items-center justify-center text-[#9CA3AF] touch-none active:cursor-grabbing"
+          className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center text-[#9CA3AF]"
           aria-hidden
           title={formatMessage({
             id: "settings.customFields.reorder",
           })}
-          {...(sortable?.listeners ?? {})}
         >
           <RxDragHandleDots2 className="h-5 w-5 text-[#6B7280]" aria-hidden />
         </span>
@@ -119,6 +123,9 @@ function FieldListRow({
               ? "cursor-pointer min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
               : "min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px] cursor-default"
           }
+          onPointerDown={sortable ? (e) => e.stopPropagation() : undefined}
+          onMouseDown={sortable ? (e) => e.stopPropagation() : undefined}
+          onTouchStart={sortable ? (e) => e.stopPropagation() : undefined}
           onClick={
             canEditField && f.id != null
               ? () => onUpdateField(f.id!)
@@ -155,7 +162,7 @@ function FieldListRow({
                     <button
                       type="button"
                       onClick={() => {
-                        onRemoveField(f.id!);
+                        onRequestRemove(f.id!);
                         close();
                       }}
                       className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
@@ -206,7 +213,7 @@ function SortableUnarchivedFieldRow({
   formatMessage,
   isRTL,
   moduleType,
-  onRemoveField,
+  onRequestRemove,
   onRequestArchive,
   onUnarchiveField,
   onUpdateField,
@@ -214,7 +221,7 @@ function SortableUnarchivedFieldRow({
   f: CustomField;
   formatMessage: IntlShape["formatMessage"];
   isRTL: boolean;
-  onRemoveField: (id: string) => void;
+  onRequestRemove: (id: string) => void;
   onRequestArchive: (id: string) => void;
   onUnarchiveField: (id: string) => void;
   onUpdateField: (id: string) => void;
@@ -230,6 +237,8 @@ function SortableUnarchivedFieldRow({
     transition,
     position: "relative",
     willChange: isDragging ? "transform" : undefined,
+    // Source row stays as layout placeholder; overlay follows the pointer.
+    opacity: isDragging ? 0 : undefined,
   };
   return (
     <FieldListRow
@@ -237,7 +246,7 @@ function SortableUnarchivedFieldRow({
       isArchived={false}
       formatMessage={formatMessage}
       isRTL={isRTL}
-      onRemoveField={onRemoveField}
+      onRequestRemove={onRequestRemove}
       onRequestArchive={onRequestArchive}
       onUnarchiveField={onUnarchiveField}
       onUpdateField={onUpdateField}
@@ -279,12 +288,21 @@ export function ModuleCustomFieldsCard({
 
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    // Drag starts only from the handle; title stays single-click edit.
+    useSensor(PointerSensor, { activationConstraint: { distance: 0 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
+  const [activeDragField, setActiveDragField] = useState<CustomField | null>(
+    null,
+  );
+  const [dragOverlayWidth, setDragOverlayWidth] = useState<number | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<{
     id: string;
     title: string;
   } | null>(null);
@@ -296,13 +314,38 @@ export function ModuleCustomFieldsCard({
     setArchiveTarget({ id: fieldId, title: f?.title ?? "" });
   };
 
+  const openRemoveConfirm = (fieldId: string) => {
+    const f = archivedFields.find((x) => x.id === fieldId);
+    setRemoveTarget({ id: fieldId, title: f?.title ?? "" });
+  };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const id = String(event.active.id);
+    setActiveDragField(unarchivedFields.find((x) => x.id === id) ?? null);
+    const applyWidth = () => {
+      const r =
+        event.active.rect.current.initial ??
+        event.active.rect.current.translated;
+      if (r?.width) setDragOverlayWidth(r.width);
+    };
+    applyWidth();
+    requestAnimationFrame(applyWidth);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    setDragOverlayWidth(null);
+    setActiveDragField(null);
     const { active, over } = event;
     if (!over || active.id === over.id || !onFieldsReorder) return;
     const oldIndex = sortableIds.indexOf(String(active.id));
     const newIndex = sortableIds.indexOf(String(over.id));
     if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
     onFieldsReorder(arrayMove(sortableIds, oldIndex, newIndex));
+  };
+
+  const handleDragCancel = () => {
+    setDragOverlayWidth(null);
+    setActiveDragField(null);
   };
 
   const unarchivedList = (
@@ -319,7 +362,7 @@ export function ModuleCustomFieldsCard({
             f={f}
             formatMessage={formatMessage}
             isRTL={isRTL}
-            onRemoveField={onRemoveField}
+            onRequestRemove={openRemoveConfirm}
             onRequestArchive={openArchiveConfirm}
             onUnarchiveField={onUnarchiveField}
             onUpdateField={onUpdateField}
@@ -332,7 +375,7 @@ export function ModuleCustomFieldsCard({
             isArchived={false}
             formatMessage={formatMessage}
             isRTL={isRTL}
-            onRemoveField={onRemoveField}
+            onRequestRemove={openRemoveConfirm}
             onRequestArchive={openArchiveConfirm}
             onUnarchiveField={onUnarchiveField}
             onUpdateField={onUpdateField}
@@ -370,7 +413,9 @@ export function ModuleCustomFieldsCard({
                     threshold: { x: 0.12, y: 0.12 },
                     layoutShiftCompensation: true,
                   }}
+                  onDragStart={handleDragStart}
                   onDragEnd={handleDragEnd}
+                  onDragCancel={handleDragCancel}
                 >
                   <SortableContext
                     items={sortableIds}
@@ -379,6 +424,31 @@ export function ModuleCustomFieldsCard({
                   >
                     {unarchivedList}
                   </SortableContext>
+                  <DragOverlay dropAnimation={null}>
+                    {activeDragField ? (
+                      <div
+                        className="pointer-events-none box-border cursor-grabbing shadow-lg"
+                        style={{
+                          width:
+                            dragOverlayWidth != null
+                              ? dragOverlayWidth
+                              : undefined,
+                        }}
+                      >
+                        <FieldListRow
+                          f={activeDragField}
+                          isArchived={false}
+                          formatMessage={formatMessage}
+                          isRTL={isRTL}
+                          onRequestRemove={openRemoveConfirm}
+                          onRequestArchive={openArchiveConfirm}
+                          onUnarchiveField={onUnarchiveField}
+                          onUpdateField={onUpdateField}
+                          moduleType={moduleType}
+                        />
+                      </div>
+                    ) : null}
+                  </DragOverlay>
                 </DndContext>
               ) : (
                 unarchivedList
@@ -429,7 +499,7 @@ export function ModuleCustomFieldsCard({
                         isArchived
                         formatMessage={formatMessage}
                         isRTL={isRTL}
-                        onRemoveField={onRemoveField}
+                        onRequestRemove={openRemoveConfirm}
                         onRequestArchive={openArchiveConfirm}
                         onUnarchiveField={onUnarchiveField}
                         onUpdateField={onUpdateField}
@@ -479,6 +549,29 @@ export function ModuleCustomFieldsCard({
           onArchiveField(archiveTarget.id);
         }
         setArchiveTarget(null);
+      }}
+    />
+    <DeleteConfirmationModal
+      isOpen={removeTarget != null}
+      title={formatMessage({
+        id: "settings.customFields.removeConfirmTitle",
+      })}
+      message={
+        removeTarget
+          ? formatMessage(
+              { id: "settings.customFields.removeConfirmMessage" },
+              { name: removeTarget.title },
+            )
+          : undefined
+      }
+      cancelLabel={formatMessage({ id: "settings.cancel" })}
+      confirmLabel={formatMessage({ id: "settings.customFields.remove" })}
+      onClose={() => setRemoveTarget(null)}
+      onConfirm={() => {
+        if (removeTarget) {
+          onRemoveField(removeTarget.id);
+        }
+        setRemoveTarget(null);
       }}
     />
     </>

@@ -140,7 +140,6 @@ export function buildCustomFieldPayload(
   }
 
   if (values.type === "dropdown") {
-    // Always `String(…)` so Syncfusion may pass numbers and `"0"` still matches row 0.
     const optionStr = String(values.option ?? "").trim();
     const rows = dropdownOptions.map((raw) => String(raw).trim());
     const defaultIdx = pickDropdownDefaultRowIndex(dropdownOptions, optionStr);

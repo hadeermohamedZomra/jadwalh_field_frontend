@@ -611,6 +611,8 @@
   "settings.customFields.updateModalTitle": "تعديل حقل مخصص",
   "settings.customFields.archiveConfirmTitle": "أرشفة الحقل المخصص؟",
   "settings.customFields.archiveConfirmMessage": "هل أنت متأكد أنك تريد أرشفة \"{name}\"؟ يمكنك إلغاء الأرشفة لاحقاً من القائمة المؤرشفة.",
+  "settings.customFields.removeConfirmTitle": "حذف الحقل المخصص؟",
+  "settings.customFields.removeConfirmMessage": "هل أنت متأكد أنك تريد حذف الحقل المخصص؟",
   "settings.customFields.pageDescription": "تتبع معلومات إضافية خاصة بعملك عبر الحقول المخصصة.",
   "settings.customFields.moduleTitle.client": "حقول مخصصة للعملاء",
   "settings.customFields.moduleTitle.address": "حقول مخصصة للعناوين",
