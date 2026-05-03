@@ -147,10 +147,6 @@ export function ListingItemCard(props: ListingItemCardProps) {
     clientStatusLabel,
   } = props;
 
-  console.log(clientId,"clientId");
-  console.log(clientStatus,"clientStatus");
-  console.log(clientStatusLabel,"clientStatusLabel");
-
   const lastActiveDisplay = rawLastActiveOrDash(lastActiveAt);
 
   return (

@@ -1,3 +1,4 @@
+import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import { dayjs, formatDateWithRegionalPattern } from "@/utils/date";
 import {
   createEmptyVisit,
@@ -225,6 +226,35 @@ export function sortVisits(a: VisitRecord, b: VisitRecord): number {
     return dateA.valueOf() - dateB.valueOf();
   }
   return a.title.localeCompare(b.title);
+}
+
+/**
+ * Maps visit list API `status_key` (`VisitsStatusEnum`) to `StatusBadge` variants.
+ * Not the same as client list `status_key` (0/1/2 lead/active/blocked).
+ */
+export function visitBadgeStatus(statusKey: unknown): StatusBadgeStatus {
+  const n =
+    typeof statusKey === "number" && Number.isFinite(statusKey)
+      ? Math.trunc(statusKey)
+      : typeof statusKey === "string" && /^-?\d+$/.test(String(statusKey).trim())
+        ? parseInt(String(statusKey).trim(), 10)
+        : NaN;
+  switch (n) {
+    case 0:
+      return "pending"; // incomplete — warm tint, not client “active” green
+    case 1:
+      return "overdue";
+    case 2:
+      return "today";
+    case 3:
+      return "unscheduled";
+    case 4:
+      return "upcoming";
+    case 5:
+      return "converted"; // completed — success green
+    default:
+      return "unscheduled";
+  }
 }
 
 /** Badge styles aligned with visits list design (overdue red, today/upcoming orange, completed green). */

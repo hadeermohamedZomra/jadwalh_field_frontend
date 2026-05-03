@@ -11,10 +11,9 @@ import {
   BlackTooltip,
   DropdownMenu,
   StatusBadge,
-  type StatusBadgeStatus,
 } from "@jadwalh-field/ui";
 import type { VisitRow } from "./types";
-import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
+import { visitBadgeStatus } from "./visitListUtils";
 
 export interface VisitListCardProps {
   visit: VisitRow;
@@ -74,12 +73,7 @@ export function VisitListCard({
             </div>
 
             <StatusBadge
-              status={
-                clientBadgeStatus(
-                  visit.status_key,
-                  visit.status_value,
-                ) as StatusBadgeStatus
-              }
+              status={visitBadgeStatus(visit.status_key)}
               label={visit.status_value}
               className="shrink-0 h-[18px]! min-h-[18px]!"
               fontSize={10}
