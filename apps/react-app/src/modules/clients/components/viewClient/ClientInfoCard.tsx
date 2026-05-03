@@ -114,8 +114,8 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
             />
           </div>
           <div className="flex items-start md:items-center md:gap-4 gap-1 md:flex-row flex-col">
-            <div className="flex items-center gap-2">
-              {client.phone_national_number && (
+            {client.phone_national_number && (
+              <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2">
                   <p className="text-xs font-medium text-[#6B7280] leading-[18px] ![direction:ltr]">
                     {client.phone_national_number
@@ -144,11 +144,13 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                     className="h-[14px] w-[14px] cursor-pointer text-[#6B7280]"
                   />
                 </div>
-              )}
-            </div>
-            <span className="h-[18px] w-[1px] border-l border-[#E5E7EB] hidden md:block"></span>
-            <div className="flex items-center gap-2">
-              {client.email && (
+              </div>
+            )}
+            {client.phone_national_number && client.email && (
+              <span className="h-[18px] w-[1px] border-l border-[#E5E7EB] hidden md:block"></span>
+            )}
+            {client.email && (
+              <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2">
                   <p className="text-xs font-medium text-[#6B7280] leading-[18px] truncate ![direction:ltr]">
                     {client.email}
@@ -165,8 +167,8 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                     className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer"
                   />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
           <p className="text-sm text-[#111827] capitalize">{client.company}</p>
         </div>
