@@ -321,7 +321,7 @@ export default function SettingsPage() {
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
-          <div className="flex gap-2 items-center">
+          <div className="flex gap-2 items-center h-[38px]">
             {isRTL ? (
               <HiMiniArrowRight
                 className="h-5 w-5 shrink-0 cursor-pointer text-[#25314C]"
