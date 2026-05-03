@@ -138,70 +138,72 @@ function FieldListRow({
           <p className="shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[55%] sm:truncate">
             {defaultLine}
           </p>
-          <DropdownMenu
-            width={160}
-            isRTL={isRTL}
-            trigger={
-              <button
-                type="button"
-                onPointerDown={(e) => e.stopPropagation()}
-                onMouseDown={(e) => e.stopPropagation()}
-                className="cursor-pointer inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
-                aria-label={formatMessage({
-                  id: "settings.customFields.rowActions",
-                })}
-              >
-                <FiMoreHorizontal className="h-4 w-4 text-[#0D2B46]" />
-              </button>
-            }
-          >
-            {(close) => (
-              <div>
-                <div className="py-1">
+          {canEditField && (
+            <DropdownMenu
+              width={160}
+              isRTL={isRTL}
+              trigger={
+                <button
+                  type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="cursor-pointer inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
+                  aria-label={formatMessage({
+                    id: "settings.customFields.rowActions",
+                  })}
+                >
+                  <FiMoreHorizontal className="h-4 w-4 text-[#0D2B46]" />
+                </button>
+              }
+            >
+              {(close) => (
+                <div>
+                  <div className="py-1">
+                    {isArchived && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRequestRemove(f.id!);
+                          close();
+                        }}
+                        className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
+                      >
+                        {formatMessage({ id: "settings.customFields.remove" })}
+                      </button>
+                    )}
+                  </div>
+                  {!isArchived && (
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onRequestArchive(f.id!);
+                          close();
+                        }}
+                        className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
+                      >
+                        {formatMessage({ id: "client.list.archive" })}
+                      </button>
+                    </div>
+                  )}
                   {isArchived && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onRequestRemove(f.id!);
-                        close();
-                      }}
-                      className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
-                    >
-                      {formatMessage({ id: "settings.customFields.remove" })}
-                    </button>
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onUnarchiveField(f.id!);
+                          close();
+                        }}
+                        className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
+                      >
+                        {formatMessage({ id: "client.list.unarchive" })}
+                      </button>
+                    </div>
                   )}
                 </div>
-                {!isArchived && (
-                  <div className="py-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onRequestArchive(f.id!);
-                        close();
-                      }}
-                      className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
-                    >
-                      {formatMessage({ id: "client.list.archive" })}
-                    </button>
-                  </div>
-                )}
-                {isArchived && (
-                  <div className="py-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onUnarchiveField(f.id!);
-                        close();
-                      }}
-                      className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151]"
-                    >
-                      {formatMessage({ id: "client.list.unarchive" })}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-          </DropdownMenu>
+              )}
+            </DropdownMenu>
+          )}
         </div>
       </div>
     </li>
@@ -227,11 +229,17 @@ function SortableUnarchivedFieldRow({
   onUpdateField: (id: string) => void;
   moduleType: CustomFieldModuleId;
 }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({
-      id: f.id!,
-      transition: SORTABLE_LAYOUT_TRANSITION,
-    });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: f.id!,
+    transition: SORTABLE_LAYOUT_TRANSITION,
+  });
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -286,7 +294,6 @@ export function ModuleCustomFieldsCard({
     [unarchivedFields],
   );
 
-
   const sensors = useSensors(
     // Drag starts only from the handle; title stays single-click edit.
     useSensor(PointerSensor, { activationConstraint: { distance: 0 } }),
@@ -306,7 +313,7 @@ export function ModuleCustomFieldsCard({
     id: string;
     title: string;
   } | null>(null);
-  const [archivedSectionOpen, setArchivedSectionOpen] = useState(true);
+  const [archivedSectionOpen, setArchivedSectionOpen] = useState(false);
   const archivedListDomId = useId();
 
   const openArchiveConfirm = (fieldId: string) => {
@@ -388,192 +395,194 @@ export function ModuleCustomFieldsCard({
 
   return (
     <>
-    <div className="flex flex-col overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
-      <div className="border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3">
-        <h3 className="text-lg font-medium leading-[28px] text-[#111827]">
-          {title}
-        </h3>
-      </div>
+      <div className="flex flex-col overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white">
+        <div className="border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3">
+          <h3 className="text-lg font-medium leading-[28px] text-[#111827]">
+            {title}
+          </h3>
+        </div>
 
-      <div className="flex flex-1 flex-col gap-2 bg-white p-4">
-        {isCompletelyEmpty ? (
-          <p className="text-xs leading-[18px] text-[#374151]">
-            {descriptionLine}
-          </p>
-        ) : (
-          <div className="flex min-w-0 flex-col gap-3">
-            {unarchivedFields.length > 0 &&
-              (canReorder ? (
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCorners}
-                  modifiers={[restrictToVerticalAxis]}
-                  autoScroll={{
-                    acceleration: 14,
-                    threshold: { x: 0.12, y: 0.12 },
-                    layoutShiftCompensation: true,
-                  }}
-                  onDragStart={handleDragStart}
-                  onDragEnd={handleDragEnd}
-                  onDragCancel={handleDragCancel}
-                >
-                  <SortableContext
-                    items={sortableIds}
-                    strategy={verticalListSortingStrategy}
-                    disabled={reorderDisabled}
+        <div className="flex flex-1 flex-col gap-2 bg-white p-4">
+          {isCompletelyEmpty ? (
+            <p className="text-xs leading-[18px] text-[#374151]">
+              {descriptionLine}
+            </p>
+          ) : (
+            <div className="flex min-w-0 flex-col gap-3">
+              {unarchivedFields.length > 0 &&
+                (canReorder ? (
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCorners}
+                    modifiers={[restrictToVerticalAxis]}
+                    autoScroll={{
+                      acceleration: 14,
+                      threshold: { x: 0.12, y: 0.12 },
+                      layoutShiftCompensation: true,
+                    }}
+                    onDragStart={handleDragStart}
+                    onDragEnd={handleDragEnd}
+                    onDragCancel={handleDragCancel}
                   >
-                    {unarchivedList}
-                  </SortableContext>
-                  <DragOverlay dropAnimation={null}>
-                    {activeDragField ? (
-                      <div
-                        className="pointer-events-none box-border cursor-grabbing shadow-lg"
-                        style={{
-                          width:
-                            dragOverlayWidth != null
-                              ? dragOverlayWidth
-                              : undefined,
-                        }}
-                      >
+                    <SortableContext
+                      items={sortableIds}
+                      strategy={verticalListSortingStrategy}
+                      disabled={reorderDisabled}
+                    >
+                      {unarchivedList}
+                    </SortableContext>
+                    <DragOverlay dropAnimation={null}>
+                      {activeDragField ? (
+                        <div
+                          className="pointer-events-none box-border cursor-grabbing shadow-lg"
+                          style={{
+                            width:
+                              dragOverlayWidth != null
+                                ? dragOverlayWidth
+                                : undefined,
+                          }}
+                        >
+                          <FieldListRow
+                            f={activeDragField}
+                            isArchived={false}
+                            formatMessage={formatMessage}
+                            isRTL={isRTL}
+                            onRequestRemove={openRemoveConfirm}
+                            onRequestArchive={openArchiveConfirm}
+                            onUnarchiveField={onUnarchiveField}
+                            onUpdateField={onUpdateField}
+                            moduleType={moduleType}
+                          />
+                        </div>
+                      ) : null}
+                    </DragOverlay>
+                  </DndContext>
+                ) : (
+                  unarchivedList
+                ))}
+
+              {archivedFields.length > 0 && (
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <button
+                    type="button"
+                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 text-start text-xs font-semibold text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#374151]"
+                    onClick={() => setArchivedSectionOpen((o) => !o)}
+                    aria-expanded={archivedSectionOpen}
+                    aria-controls={archivedListDomId}
+                  >
+                    <FiChevronDown
+                      className={`h-4 w-4 shrink-0 text-[#6B7280] transition-transform ${archivedSectionOpen ? "" : isRTL ? "rotate-90" : "-rotate-90"}`}
+                      aria-hidden
+                    />
+                    <span className="min-w-0">
+                      {formatMessage(
+                        { id: "settings.customFields.archivedSectionCount" },
+                        { count: archivedFields.length },
+                      )}
+                    </span>
+                    <span className="sr-only">
+                      {archivedSectionOpen
+                        ? formatMessage({
+                            id: "settings.customFields.collapseArchivedSection",
+                          })
+                        : formatMessage({
+                            id: "settings.customFields.expandArchivedSection",
+                          })}
+                    </span>
+                  </button>
+                  {archivedSectionOpen && (
+                    <ul
+                      id={archivedListDomId}
+                      className="m-0 flex list-none flex-col p-0"
+                      aria-label={formatMessage({
+                        id: "settings.customFields.archivedList",
+                      })}
+                    >
+                      {archivedFields.map((f) => (
                         <FieldListRow
-                          f={activeDragField}
-                          isArchived={false}
+                          key={f.id}
+                          f={f}
+                          moduleType={moduleType}
+                          isArchived
                           formatMessage={formatMessage}
                           isRTL={isRTL}
                           onRequestRemove={openRemoveConfirm}
                           onRequestArchive={openArchiveConfirm}
                           onUnarchiveField={onUnarchiveField}
                           onUpdateField={onUpdateField}
-                          moduleType={moduleType}
                         />
-                      </div>
-                    ) : null}
-                  </DragOverlay>
-                </DndContext>
-              ) : (
-                unarchivedList
-              ))}
-
-            {archivedFields.length > 0 && (
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <button
-                  type="button"
-                  className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 text-start text-xs font-semibold text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#374151]"
-                  onClick={() => setArchivedSectionOpen((o) => !o)}
-                  aria-expanded={archivedSectionOpen}
-                  aria-controls={archivedListDomId}
-                >
-                  <FiChevronDown
-                    className={`h-4 w-4 shrink-0 text-[#6B7280] transition-transform ${archivedSectionOpen ? "" : isRTL ? "rotate-90" : "-rotate-90"}`}
-                    aria-hidden
-                  />
-                  <span className="min-w-0">
-                    {formatMessage(
-                      { id: "settings.customFields.archivedSectionCount" },
-                      { count: archivedFields.length },
-                    )}
-                  </span>
-                  <span className="sr-only">
-                    {archivedSectionOpen
-                      ? formatMessage({
-                          id: "settings.customFields.collapseArchivedSection",
-                        })
-                      : formatMessage({
-                          id: "settings.customFields.expandArchivedSection",
-                        })}
-                  </span>
-                </button>
-                {archivedSectionOpen && (
-                  <ul
-                    id={archivedListDomId}
-                    className="m-0 flex list-none flex-col p-0"
-                    aria-label={formatMessage({
-                      id: "settings.customFields.archivedList",
-                    })}
-                  >
-                    {archivedFields.map((f) => (
-                      <FieldListRow
-                        key={f.id}
-                        f={f}
-                        moduleType={moduleType}
-                        isArchived
-                        formatMessage={formatMessage}
-                        isRTL={isRTL}
-                        onRequestRemove={openRemoveConfirm}
-                        onRequestArchive={openArchiveConfirm}
-                        onUnarchiveField={onUnarchiveField}
-                        onUpdateField={onUpdateField}
-                      />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="bg-white">
-          <button
-            type="button"
-            onClick={onAddField}
-            className="inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D1D5DB] bg-white px-3 py-[6px] text-sm font-medium text-[#374151] transition hover:border-[#9CA3AF] hover:bg-[#F9FAFB] sm:inline-flex sm:w-auto"
-          >
-            <div className="flex items-center gap-2">
-              <FiPlus className="h-4 w-4 text-[#0D2B46]" />
-              <span className="text-sm font-medium text-[#374151]">
-                {formatMessage({
-                  id: "settings.customFields.addFieldWithPlus",
-                })}
-              </span>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
-          </button>
+          )}
+
+          <div className="bg-white">
+            <button
+              type="button"
+              onClick={onAddField}
+              className="inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D1D5DB] bg-white px-3 py-[6px] text-sm font-medium text-[#374151] transition hover:border-[#9CA3AF] hover:bg-[#F9FAFB] sm:inline-flex sm:w-auto"
+            >
+              <div className="flex items-center gap-2">
+                <FiPlus className="h-4 w-4 text-[#0D2B46]" />
+                <span className="text-sm font-medium text-[#374151]">
+                  {formatMessage({
+                    id: "settings.customFields.addFieldWithPlus",
+                  })}
+                </span>
+              </div>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-    <DeleteConfirmationModal
-      isOpen={archiveTarget != null}
-      title={formatMessage({ id: "settings.customFields.archiveConfirmTitle" })}
-      message={
-        archiveTarget
-          ? formatMessage(
-              { id: "settings.customFields.archiveConfirmMessage" },
-              { name: archiveTarget.title },
-            )
-          : undefined
-      }
-      cancelLabel={formatMessage({ id: "settings.cancel" })}
-      confirmLabel={formatMessage({ id: "client.list.archive" })}
-      onClose={() => setArchiveTarget(null)}
-      onConfirm={() => {
-        if (archiveTarget) {
-          onArchiveField(archiveTarget.id);
+      <DeleteConfirmationModal
+        isOpen={archiveTarget != null}
+        title={formatMessage({
+          id: "settings.customFields.archiveConfirmTitle",
+        })}
+        message={
+          archiveTarget
+            ? formatMessage(
+                { id: "settings.customFields.archiveConfirmMessage" },
+                { name: archiveTarget.title },
+              )
+            : undefined
         }
-        setArchiveTarget(null);
-      }}
-    />
-    <DeleteConfirmationModal
-      isOpen={removeTarget != null}
-      title={formatMessage({
-        id: "settings.customFields.removeConfirmTitle",
-      })}
-      message={
-        removeTarget
-          ? formatMessage(
-              { id: "settings.customFields.removeConfirmMessage" },
-              { name: removeTarget.title },
-            )
-          : undefined
-      }
-      cancelLabel={formatMessage({ id: "settings.cancel" })}
-      confirmLabel={formatMessage({ id: "settings.customFields.remove" })}
-      onClose={() => setRemoveTarget(null)}
-      onConfirm={() => {
-        if (removeTarget) {
-          onRemoveField(removeTarget.id);
+        cancelLabel={formatMessage({ id: "settings.cancel" })}
+        confirmLabel={formatMessage({ id: "client.list.archive" })}
+        onClose={() => setArchiveTarget(null)}
+        onConfirm={() => {
+          if (archiveTarget) {
+            onArchiveField(archiveTarget.id);
+          }
+          setArchiveTarget(null);
+        }}
+      />
+      <DeleteConfirmationModal
+        isOpen={removeTarget != null}
+        title={formatMessage({
+          id: "settings.customFields.removeConfirmTitle",
+        })}
+        message={
+          removeTarget
+            ? formatMessage(
+                { id: "settings.customFields.removeConfirmMessage" },
+                { name: removeTarget.title },
+              )
+            : undefined
         }
-        setRemoveTarget(null);
-      }}
-    />
+        cancelLabel={formatMessage({ id: "settings.cancel" })}
+        confirmLabel={formatMessage({ id: "settings.customFields.remove" })}
+        onClose={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (removeTarget) {
+            onRemoveField(removeTarget.id);
+          }
+          setRemoveTarget(null);
+        }}
+      />
     </>
   );
 }
