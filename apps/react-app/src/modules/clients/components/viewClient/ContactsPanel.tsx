@@ -31,8 +31,8 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
     <div className="flex items-center gap-3 px-4 py-3 bg-[#F9FAFB] rounded-lg border-[0.5px] border-[#3C3C434A]">
       <div className="flex-1 flex flex-col gap-1 min-w-0">
         <div className="flex items-center gap-2">
-          <HiOutlineUser className="w-4 h-4 text-[#6B7280]" />
-          <p className="text-sm text-[#6B7280]">
+          <HiOutlineUser className="w-4 h-4 text-[#6B7280] shrink-0" />
+          <p className="text-sm text-[#6B7280] min-w-0 truncate">
             {[contact.title, contact.name].filter(Boolean).join(" ")}
           </p>
         </div>
@@ -46,7 +46,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
               navigator.clipboard.writeText(displayPhone ?? "")
               toast.success(intl.formatMessage({ id: "client.details.copiedToClipboard" }));
             }}
-            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer"
+            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
           />
           <MdWhatsapp
             onClick={() =>
@@ -55,19 +55,19 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
                 "_blank",
               )
             }
-            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer"
+            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
           />
         </div>
         <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-[#111827]">
-            {contact.email}
+          <p className="text-sm font-medium text-[#111827] min-w-0 truncate">
+            {contact.email} hgjhgjhgjhgjhgjhgjhg
           </p>
           <IoCopyOutline
             onClick={() => {
               navigator.clipboard.writeText(contact.email ?? "")
               toast.success(intl.formatMessage({ id: "client.details.copiedToClipboard" }));
             }}
-            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer"
+            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
           />
         </div>
       </div>
