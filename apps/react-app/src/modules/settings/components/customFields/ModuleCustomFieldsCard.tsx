@@ -86,6 +86,14 @@ function FieldListRow({
     f.owner_entity_type,
     moduleType,
   );
+  const titleOpensEditModal =
+    Boolean(sortable && canEditField && f.id != null && !isArchived);
+  const titleCursorClass =
+    titleOpensEditModal || (canEditField && !isArchived && !sortable)
+      ? "cursor-pointer"
+      : sortable && !isArchived
+        ? "cursor-grab"
+        : "cursor-default";
 
   return (
     <li
@@ -116,26 +124,38 @@ function FieldListRow({
           <RxDragHandleDots2 className="h-5 w-5 text-[#6B7280]" aria-hidden />
         </span>
       )}
-      <div className="flex min-w-0 flex-1 items-center justify-start gap-3">
+      <div
+        className={`flex min-w-0 flex-1 items-center justify-start gap-3${
+          sortable && !isArchived ? " cursor-grab" : ""
+        }`}
+      >
         <p
-          className={
-            canEditField && !isArchived
-              ? "cursor-pointer min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
-              : "min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px] cursor-default"
+          className={`min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px] ${titleCursorClass}`}
+          onPointerDown={
+            titleOpensEditModal ? (e) => e.stopPropagation() : undefined
           }
-          onPointerDown={sortable ? (e) => e.stopPropagation() : undefined}
-          onMouseDown={sortable ? (e) => e.stopPropagation() : undefined}
-          onTouchStart={sortable ? (e) => e.stopPropagation() : undefined}
+          onMouseDown={
+            titleOpensEditModal ? (e) => e.stopPropagation() : undefined
+          }
+          onTouchStart={
+            titleOpensEditModal ? (e) => e.stopPropagation() : undefined
+          }
           onClick={
-            canEditField && f.id != null && !isArchived
-              ? () => onUpdateField(f.id!)
-              : undefined
+            titleOpensEditModal ? () => onUpdateField(f.id!) : undefined
           }
         >
           {f.title}
         </p>
-        <div className="flex items-center justify-between gap-3 w-full">
-          <p className="shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[55%] sm:truncate">
+        <div
+          className={`flex w-full items-center justify-between gap-3${
+            sortable && !isArchived ? " cursor-grab" : ""
+          }`}
+        >
+          <p
+            className={`shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[55%] sm:truncate${
+              sortable && !isArchived ? " cursor-grab" : ""
+            }`}
+          >
             {defaultLine}
           </p>
           {canEditField && (
