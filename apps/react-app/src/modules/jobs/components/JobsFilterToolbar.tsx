@@ -37,6 +37,7 @@ export function JobsFilterToolbar({
 }: JobsFilterToolbarProps) {
   const intl = useIntl();
   const resolvedStatusOptions = statusOptions ?? [];
+  const isRTL = localStorage.getItem("lang") === "ar";
 
   return (
     <div
@@ -70,7 +71,7 @@ export function JobsFilterToolbar({
           value={statusValue}
           onChange={(v) => onStatusChange?.(v)}
           placeholder={intl.formatMessage({ id: "jobs.status" })}
-          dropdownMinWidth="115px"
+          dropdownMinWidth={isRTL ? "115px" : "180px"}
           className="min-w-[115px]!"
         />
         <FilterSearchInput

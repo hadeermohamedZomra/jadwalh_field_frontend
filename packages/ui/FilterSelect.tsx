@@ -28,6 +28,11 @@ export interface FilterSelectProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /**
+   * When false, hides the trailing clear (X) control.
+   * Use for filters where empty string is a real choice (e.g. “All”) rather than “no selection”.
+   */
+  clearable?: boolean;
   className?: string;
   /** Min width of the dropdown list (e.g. "200px"). Lets the trigger be narrower than the list. */
   dropdownMinWidth?: string;
@@ -59,6 +64,7 @@ export function FilterSelect({
   value,
   onChange,
   placeholder = "Select",
+  clearable = true,
   className = "",
   dropdownMinWidth,
   searchable = false,
@@ -81,7 +87,8 @@ export function FilterSelect({
   const selected = options.find((o) => o.value === value);
   const displayText =
     selected != null ? (selected.triggerLabel ?? selected.label) : placeholder;
-  const hasValue = value !== "";
+  const normalizedValue = value == null ? "" : String(value);
+  const hasValue = clearable && normalizedValue !== "";
   const isPlaceholderDisplay = !selected;
 
   const clearSelection = (e: ReactMouseEvent) => {

@@ -48,7 +48,7 @@ export function VisitListCard({
 
   return (
     <article
-      className="rounded-xl border border-[#E5E7EB] bg-white p-3 cursor-pointer min-h-[70px]! md:h-[70px]! min-w-[300px]! hover:bg-gray-50 transition-colors"
+      className="min-h-[70px] w-full min-w-0 max-w-full cursor-pointer rounded-xl border border-[#E5E7EB] bg-white p-2 transition-colors hover:bg-gray-50 sm:p-3 md:h-[70px]"
       role="button"
       tabIndex={0}
       onClick={onOpen}
@@ -59,11 +59,11 @@ export function VisitListCard({
         }
       }}
     >
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-2 sm:gap-3">
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium leading-[20px] text-[#111827]">
+              <p className="min-w-0 truncate text-sm font-medium leading-[20px] text-[#111827]">
                 {visit.start_date
                   ? `${visit.start_date} ${visit.start_time ? `, ${visit.start_time}` : ""}`
                   : intl.formatMessage({
@@ -113,7 +113,7 @@ export function VisitListCard({
         </div>
         {!hideActions && (
           <div
-            className="flex shrink-0 flex-unwrap items-start gap-2"
+            className="flex shrink-0 flex-nowrap items-start gap-1.5 sm:gap-2"
             onClick={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.stopPropagation()}
           >

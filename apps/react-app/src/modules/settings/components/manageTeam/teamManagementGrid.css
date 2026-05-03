@@ -18,7 +18,7 @@
 .team-management-grid .e-gridheader .e-headercelldiv {
     height: 38px !important;
     line-height: 38px !important;
-    padding: 0 16px !important;
+    padding: 0 12px !important;
     overflow: visible !important;
     text-overflow: unset !important;
 }
@@ -44,7 +44,7 @@
 
 .team-management-grid .e-row td {
     height: 52px !important;
-    padding: 0 16px !important;
+    padding: 0 12px !important;
     vertical-align: middle !important;
     border-color: transparent !important;
 }

@@ -331,7 +331,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     border-radius: 8px !important;
     font-size: 14px !important;
     text-transform: capitalize !important;
-    padding: 0 16px !important;
+    padding: 0 12px !important;
   }
 
   .e-dialog.custom-modal-dialog .e-footer-content .e-btn.e-primary {
@@ -1357,7 +1357,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     background-color: #000 !important;
     color: #fff !important;
     border-radius: 8px !important;
-    padding: 0 16px !important;
+    padding: 0 12px !important;
     height: 36px !important;
     font-size: 14px !important;
     font-family: var(--font-inter) !important;
