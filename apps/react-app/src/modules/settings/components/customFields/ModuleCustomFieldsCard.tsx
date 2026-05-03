@@ -147,12 +147,12 @@ function FieldListRow({
           {f.title}
         </p>
         <div
-          className={`flex w-full items-center justify-between gap-3${
+          className={`flex w-full max-w-[60%] items-center justify-between gap-3${
             sortable && !isArchived ? " cursor-grab" : ""
           }`}
         >
           <p
-            className={`shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[55%] sm:truncate${
+            className={`shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[70%] sm:truncate${
               sortable && !isArchived ? " cursor-grab" : ""
             }`}
           >
