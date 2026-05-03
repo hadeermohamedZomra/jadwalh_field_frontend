@@ -1389,7 +1389,7 @@
   "settings.customFields.archiveConfirmTitle": "Archive custom field?",
   "settings.customFields.archiveConfirmMessage": "Are you sure you want to archive \"{name}\"? You can unarchive it from the archived list later.",
   "settings.customFields.removeConfirmTitle": "Remove custom field?",
-  "settings.customFields.removeConfirmMessage": "Are you sure you want to permanently remove \"{name}\"? This action cannot be undone.",
+  "settings.customFields.removeConfirmMessage": "Are you sure you want to remove this custom field?",
   "selectPlaceholder": "Select an option",
   "jobs.visits.statusFilter.all": "All",
   "jobs.visits.statusFilter.overdue": "Overdue",

@@ -29,9 +29,9 @@ import type { CustomField, CustomFieldModuleId } from "./types";
 import { getCustomFieldDefaultLabel } from "./getCustomFieldDefaultLabel";
 import { ownerEntityTypeMatchesModule } from "./parseCustomFieldsResponse";
 
-/** Snappy sibling shifts while dragging; long ease-outs feel like input lag. */
+/** Tight duration so other rows don’t feel “heavy” while reordering. */
 const SORTABLE_LAYOUT_TRANSITION = {
-  duration: 180,
+  duration: 120,
   easing: "cubic-bezier(0.25, 0.82, 0.35, 1)",
 } as const;
 
@@ -89,11 +89,13 @@ function FieldListRow({
   const titleOpensEditModal =
     Boolean(sortable && canEditField && f.id != null && !isArchived);
   const titleCursorClass =
-    titleOpensEditModal || (canEditField && !isArchived && !sortable)
-      ? "cursor-pointer"
-      : sortable && !isArchived
-        ? "cursor-grab"
-        : "cursor-default";
+    titleOpensEditModal
+      ? "cursor-grab hover:cursor-pointer active:cursor-grabbing"
+      : canEditField && !isArchived && !sortable
+        ? "cursor-pointer"
+        : sortable && !isArchived
+          ? "cursor-grab"
+          : "cursor-default";
 
   return (
     <li
@@ -131,15 +133,6 @@ function FieldListRow({
       >
         <p
           className={`min-w-0 max-w-[42%] shrink-0 truncate text-xs font-medium text-[#111827] sm:max-w-[220px] sm:w-[220px] ${titleCursorClass}`}
-          onPointerDown={
-            titleOpensEditModal ? (e) => e.stopPropagation() : undefined
-          }
-          onMouseDown={
-            titleOpensEditModal ? (e) => e.stopPropagation() : undefined
-          }
-          onTouchStart={
-            titleOpensEditModal ? (e) => e.stopPropagation() : undefined
-          }
           onClick={
             titleOpensEditModal ? () => onUpdateField(f.id!) : undefined
           }
@@ -152,7 +145,7 @@ function FieldListRow({
           }`}
         >
           <p
-            className={`min-w-0 flex-1 truncate text-end text-11 leading-snug text-[#374151] sm:text-xs sm:leading-normal${
+            className={`min-w-0 flex-1 truncate text-end text-[11px] leading-snug text-[#374151] sm:text-xs sm:leading-normal${
               sortable && !isArchived ? " cursor-grab" : ""
             }`}
           >
@@ -315,8 +308,10 @@ export function ModuleCustomFieldsCard({
   );
 
   const sensors = useSensors(
-    // Drag starts only from the handle; title stays single-click edit.
-    useSensor(PointerSensor, { activationConstraint: { distance: 0 } }),
+    useSensor(PointerSensor, {
+      // Small threshold: tap title still opens edit; drag starts quickly (8px felt laggy).
+      activationConstraint: { distance: 4 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
