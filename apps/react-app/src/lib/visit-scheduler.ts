@@ -6,8 +6,6 @@ import {
 } from "@/modules/jobs/components/addJob/customScheduleHelpers";
 import type { VisitCustomSchedule } from "@/modules/jobs/components/addJob/constants";
 
-export const DEFAULT_MAX_OCCURRENCES = 52;
-
 export const VISIT_REPEAT_TYPE_API = {
   does_not_repeat: "1",
   daily: "2",
@@ -138,10 +136,7 @@ function generateBuiltInVisits(
 function generateCustomDaily(start: Dayjs, endDate: Dayjs, interval: number): Dayjs[] {
   const output: Dayjs[] = [];
   let cursor = start;
-  while (
-    (cursor.isBefore(endDate, "day") || cursor.isSame(endDate, "day")) &&
-    output.length < DEFAULT_MAX_OCCURRENCES
-  ) {
+  while (cursor.isBefore(endDate, "day") || cursor.isSame(endDate, "day")) {
     output.push(cursor);
     cursor = cursor.add(interval, "day").startOf("day");
   }
@@ -162,16 +157,12 @@ function generateCustomWeekly(
   if (mapped.length === 0) return output;
 
   let weekStart = start.startOf("week");
-  while (
-    (weekStart.isBefore(endDate, "day") || weekStart.isSame(endDate, "day")) &&
-    output.length < DEFAULT_MAX_OCCURRENCES
-  ) {
+  while (weekStart.isBefore(endDate, "day") || weekStart.isSame(endDate, "day")) {
     for (const dayOfWeek of mapped) {
       const candidate = weekStart.add(dayOfWeek, "day").startOf("day");
       if (candidate.isBefore(start, "day")) continue;
       if (candidate.isAfter(endDate, "day")) continue;
       output.push(candidate);
-      if (output.length >= DEFAULT_MAX_OCCURRENCES) break;
     }
     weekStart = weekStart.add(interval, "week");
   }
@@ -188,10 +179,7 @@ function generateCustomMonthlyDayOfMonth(
   const output: Dayjs[] = [];
   let monthCursor = start.startOf("month");
 
-  while (
-    (monthCursor.isBefore(endDate, "day") || monthCursor.isSame(endDate, "day")) &&
-    output.length < DEFAULT_MAX_OCCURRENCES
-  ) {
+  while (monthCursor.isBefore(endDate, "day") || monthCursor.isSame(endDate, "day")) {
     const dim = monthCursor.daysInMonth();
     const candidates: Dayjs[] = [];
 
@@ -213,7 +201,6 @@ function generateCustomMonthlyDayOfMonth(
       if (candidate.isBefore(start, "day")) continue;
       if (candidate.isAfter(endDate, "day")) continue;
       output.push(candidate);
-      if (output.length >= DEFAULT_MAX_OCCURRENCES) break;
     }
 
     monthCursor = monthCursor.add(interval, "month");
@@ -231,10 +218,7 @@ function generateCustomMonthlyDayOfWeek(
   const output: Dayjs[] = [];
   let monthCursor = start.startOf("month");
 
-  while (
-    (monthCursor.isBefore(endDate, "day") || monthCursor.isSame(endDate, "day")) &&
-    output.length < DEFAULT_MAX_OCCURRENCES
-  ) {
+  while (monthCursor.isBefore(endDate, "day") || monthCursor.isSame(endDate, "day")) {
     for (const row of weeksDays) {
       const nth = asInt(row.week, 0);
       if (nth <= 0) continue;
@@ -253,10 +237,7 @@ function generateCustomMonthlyDayOfWeek(
         if (candidate.isBefore(start, "day")) continue;
         if (candidate.isAfter(endDate, "day")) continue;
         output.push(candidate.startOf("day"));
-        if (output.length >= DEFAULT_MAX_OCCURRENCES) break;
       }
-
-      if (output.length >= DEFAULT_MAX_OCCURRENCES) break;
     }
 
     monthCursor = monthCursor.add(interval, "month");
@@ -268,10 +249,7 @@ function generateCustomMonthlyDayOfWeek(
 function generateCustomYearly(start: Dayjs, endDate: Dayjs, interval: number): Dayjs[] {
   const output: Dayjs[] = [];
   let cursor = start;
-  while (
-    (cursor.isBefore(endDate, "day") || cursor.isSame(endDate, "day")) &&
-    output.length < DEFAULT_MAX_OCCURRENCES
-  ) {
+  while (cursor.isBefore(endDate, "day") || cursor.isSame(endDate, "day")) {
     output.push(cursor);
     cursor = cursor.add(interval, "year").startOf("day");
   }

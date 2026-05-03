@@ -188,6 +188,8 @@ html[data-keyboard-open] body {
 .route-bounded-scroll-root {
   -webkit-overflow-scrolling: touch;
   overflow-anchor: none;
+  padding-bottom: max(var(--app-browser-bottom-inset), env(safe-area-inset-bottom));
+  scroll-padding-bottom: max(var(--app-browser-bottom-inset), env(safe-area-inset-bottom));
 }
 
 /* When the keyboard is open, add extra bottom padding so the focused input
@@ -195,6 +197,7 @@ html[data-keyboard-open] body {
    near the end of the content — this prevents the gray gap below content. */
 html[data-keyboard-open] [data-route-scroll-container] {
   padding-bottom: 60vh;
+  scroll-padding-bottom: 60vh;
 }
 
 html[data-keyboard-open] [data-route-scroll-container]:has(.route-bounded-scroll-root) {
@@ -203,6 +206,21 @@ html[data-keyboard-open] [data-route-scroll-container]:has(.route-bounded-scroll
 
 html[data-keyboard-open] .route-bounded-scroll-root {
   padding-bottom: 60vh;
+  scroll-padding-bottom: 60vh;
+}
+
+/*
+ * Prevent third-party scrollIntoView calls (Safari's auto-scroll on input,
+ * Syncfusion internals, etc.) from pinning the focused input to the very top
+ * of the scroll container. The scroll-margin reserves vertical space around
+ * the input so the browser leaves room above and below it on auto-scroll.
+ */
+input:focus,
+textarea:focus,
+[contenteditable="true"]:focus,
+.syncfusion-input-wrapper input:focus {
+  scroll-margin-top: 30vh;
+  scroll-margin-bottom: 30vh;
 }
 
 /* Dashed border (dash and gap), color #E5E7EB */

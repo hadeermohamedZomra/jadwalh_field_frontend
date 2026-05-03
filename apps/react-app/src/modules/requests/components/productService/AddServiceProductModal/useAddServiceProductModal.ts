@@ -32,6 +32,7 @@ import {
 import {
   hasPresentSharedPricingValues,
   initialDataHydrationKey,
+  isUnitPriceOnlyPricing,
   markupFromCostAndUnitPrice,
   resolveDescriptionForSave,
   resolveDerivedPricingField,
@@ -352,9 +353,16 @@ export function useAddServiceProductModal({
         item.hasExplicitMarkup && Number.isFinite(apiMarkup)
           ? apiMarkup
           : DEFAULT_MARKUP_PERCENT;
-      const resolvedUnitCost =
-        item.hasExplicitCost && apiCost > 0
+      const resolvedUnitCost = item.hasExplicitCost
+        ? Number.isFinite(apiCost)
           ? apiCost
+          : 0
+        : isUnitPriceOnlyPricing({
+              cost: item.hasExplicitCost ? apiCost : 0,
+              markup: item.hasExplicitMarkup ? resolvedMarkup : 0,
+              unitPrice: price,
+            })
+          ? 0
           : price > 0
             ? unitCostFromPriceAndMarkup(price, resolvedMarkup)
             : Number.isFinite(apiCost)
@@ -363,6 +371,15 @@ export function useAddServiceProductModal({
       if (item.hasExplicitCost && apiCost > 0) {
         setValue("unitCost", apiCost);
         setValue("markupPercent", resolvedMarkup);
+      } else if (
+        isUnitPriceOnlyPricing({
+          cost: item.hasExplicitCost ? apiCost : 0,
+          markup: item.hasExplicitMarkup ? resolvedMarkup : 0,
+          unitPrice: price,
+        })
+      ) {
+        setValue("unitCost", 0);
+        setValue("markupPercent", 0);
       } else if (price > 0) {
         setValue("markupPercent", resolvedMarkup);
         setValue(
@@ -559,6 +576,15 @@ export function useAddServiceProductModal({
       const hasExplicitMarkup =
         initialData.markupPercent != null &&
         Number.isFinite(initialData.markupPercent);
+      const initialMarkup = hasExplicitMarkup
+        ? Number(initialData.markupPercent)
+        : DEFAULT_MARKUP_PERCENT;
+      const initialCost = hasExplicitCost ? Number(initialData.unitCost) : 0;
+      const keepUnitPriceOnly = isUnitPriceOnlyPricing({
+        cost: initialCost,
+        markup: hasExplicitMarkup ? initialMarkup : 0,
+        unitPrice: price,
+      });
       const descInit = initialData.description ?? "";
       descriptionMirrorRef.current = descInit;
       descriptionDefaultValueRef.current = descInit;
@@ -569,17 +595,12 @@ export function useAddServiceProductModal({
         unitPrice: price,
         unitCost: hasExplicitCost
           ? Number(initialData.unitCost)
-          : price > 0
-            ? unitCostFromPriceAndMarkup(
-                price,
-                hasExplicitMarkup
-                  ? Number(initialData.markupPercent)
-                  : DEFAULT_MARKUP_PERCENT,
-              )
-            : 0,
-        markupPercent: hasExplicitMarkup
-          ? Number(initialData.markupPercent)
-          : DEFAULT_MARKUP_PERCENT,
+          : keepUnitPriceOnly
+            ? 0
+            : price > 0
+              ? unitCostFromPriceAndMarkup(price, initialMarkup)
+              : 0,
+        markupPercent: hasExplicitMarkup ? initialMarkup : DEFAULT_MARKUP_PERCENT,
         lineTotal:
           Math.round((initialData.qty || 0) * (price || 0) * 100) / 100,
         attachments: "",
@@ -587,17 +608,12 @@ export function useAddServiceProductModal({
       pricingUsesExistingRulesRef.current = hasPresentSharedPricingValues({
         cost: hasExplicitCost
           ? Number(initialData.unitCost)
-          : price > 0
-            ? unitCostFromPriceAndMarkup(
-                price,
-                hasExplicitMarkup
-                  ? Number(initialData.markupPercent)
-                  : DEFAULT_MARKUP_PERCENT,
-              )
-            : 0,
-        markup: hasExplicitMarkup
-          ? Number(initialData.markupPercent)
-          : DEFAULT_MARKUP_PERCENT,
+          : keepUnitPriceOnly
+            ? 0
+            : price > 0
+              ? unitCostFromPriceAndMarkup(price, initialMarkup)
+              : 0,
+        markup: hasExplicitMarkup ? initialMarkup : DEFAULT_MARKUP_PERCENT,
         unitPrice: price,
       });
       lastEditedPricingFieldRef.current = null;

@@ -34,13 +34,13 @@ function toScheduleValue(value: unknown): string {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const record = value as Record<string, unknown>;
     const nested = pickStringField(record, [
-      "value",
       "key",
       "id",
-      "day",
       "day_key",
-      "week",
       "week_key",
+      "day",
+      "week",
+      "value",
     ]);
     if (nested !== "") return nested;
   }

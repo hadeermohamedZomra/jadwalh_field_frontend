@@ -36,6 +36,7 @@ import {
 } from "./serviceDurationOptions";
 import {
   hasPresentSharedPricingValues,
+  isUnitPriceOnlyPricing,
   markupFromCostAndUnitPrice,
   resolveDerivedPricingField,
   toSharedPricingNumber,
@@ -621,7 +622,21 @@ export function AddProductServiceModal({
         },
       );
 
-      if (activeFieldId === "ps-unit-price") {
+      if (
+        isUnitPriceOnlyPricing({
+          cost: nextCost,
+          markup: normalizedMarkupPct,
+          unitPrice: nextUnitPrice,
+        })
+      ) {
+        setMarkupPercentValue(0);
+        setValue("cost", 0, { shouldDirty: true, shouldValidate: false });
+        setValue("markup", 0, { shouldDirty: true, shouldValidate: false });
+        setValue("unit_price", nextUnitPrice, {
+          shouldDirty: true,
+          shouldValidate: false,
+        });
+      } else if (activeFieldId === "ps-unit-price") {
         setValue("cost", nextCost, { shouldDirty: true, shouldValidate: false });
         applyPricingFromUnitPrice(nextUnitPrice, nextCost);
       } else if (activeFieldId === "ps-markup") {

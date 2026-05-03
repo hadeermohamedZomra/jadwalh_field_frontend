@@ -5,6 +5,24 @@ const BOTTOM_INSET_VAR = "--app-browser-bottom-inset";
 const KEYBOARD_THRESHOLD_PX = 160;
 const ROUTE_SCROLL_CONTAINER_SELECTOR =
   ".route-bounded-scroll-root, [data-route-scroll-container]";
+const NON_TEXT_INPUT_TYPES = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "hidden",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+]);
+
+type RouteScrollSnapshot = Array<{
+  element: HTMLElement;
+  scrollTop: number;
+  scrollLeft: number;
+}>;
 
 function isIOSDevice() {
   if (typeof window === "undefined") return false;
@@ -17,12 +35,12 @@ function isIOSDevice() {
 function isKeyboardFocusableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
   const tagName = element.tagName.toLowerCase();
-  return (
-    element.isContentEditable ||
-    tagName === "input" ||
-    tagName === "textarea" ||
-    tagName === "select"
-  );
+  if (element.isContentEditable) return true;
+  if (tagName === "textarea" || tagName === "select") return true;
+  if (tagName !== "input") return false;
+
+  const inputType = (element.getAttribute("type") || "text").toLowerCase();
+  return !NON_TEXT_INPUT_TYPES.has(inputType);
 }
 
 /**
@@ -45,11 +63,16 @@ function isKeyboardFocusableElement(element: Element | null) {
 function syncViewportHeight(
   isKeyboardOpenRef: React.RefObject<boolean>,
   prevKeyboardOpenRef: React.MutableRefObject<boolean>,
+  routeScrollSnapshotRef: React.MutableRefObject<RouteScrollSnapshot>,
+  options: { adjustFocusedElement: boolean } = { adjustFocusedElement: false },
 ) {
   const wasKeyboardOpen = prevKeyboardOpenRef.current;
   const viewport = window.visualViewport;
   const fallbackHeight = window.innerHeight;
   const rawHeight = Math.round(viewport?.height ?? fallbackHeight);
+  const activeFocusableElement = isKeyboardFocusableElement(
+    document.activeElement,
+  );
 
   // Detect keyboard via the gap between innerHeight and visualViewport
   const rawBottomInset = viewport
@@ -63,15 +86,14 @@ function syncViewportHeight(
 
   // Primary detection: visualViewport reports a significant gap
   let isKeyboardOpen =
-    rawBottomInset > KEYBOARD_THRESHOLD_PX &&
-    isKeyboardFocusableElement(document.activeElement);
+    activeFocusableElement && rawBottomInset > KEYBOARD_THRESHOLD_PX;
 
   // Fallback detection for newer iOS where innerHeight may resize with the
   // keyboard: if a focusable element is active and the viewport shrank
   // significantly compared to screen height, treat as keyboard open.
   if (
     !isKeyboardOpen &&
-    isKeyboardFocusableElement(document.activeElement) &&
+    activeFocusableElement &&
     window.screen.height - rawHeight > KEYBOARD_THRESHOLD_PX
   ) {
     isKeyboardOpen = true;
@@ -91,23 +113,29 @@ function syncViewportHeight(
   );
 
   if (isKeyboardOpen) {
+    if (!wasKeyboardOpen) {
+      routeScrollSnapshotRef.current = captureRouteScrollContainers();
+    }
     document.documentElement.setAttribute("data-keyboard-open", "");
     resetDocumentScroll();
     window.requestAnimationFrame(() => {
       resetDocumentScroll();
-      keepFocusedElementInView();
+      if (options.adjustFocusedElement) keepFocusedElementInView();
     });
-    window.setTimeout(() => {
-      resetDocumentScroll();
-      keepFocusedElementInView();
-    }, 80);
+    if (options.adjustFocusedElement) {
+      window.setTimeout(() => {
+        resetDocumentScroll();
+        keepFocusedElementInView();
+      }, 80);
+    }
   } else {
     document.documentElement.removeAttribute("data-keyboard-open");
     resetDocumentScroll();
-    clampRouteScrollContainers();
+    restoreRouteScrollContainers(routeScrollSnapshotRef.current);
     if (wasKeyboardOpen) {
-      deferClampRouteScrollUntilLayoutSettled();
+      deferRestoreRouteScrollUntilLayoutSettled(routeScrollSnapshotRef.current);
     }
+    routeScrollSnapshotRef.current = [];
   }
 }
 
@@ -116,6 +144,38 @@ function resetDocumentScroll() {
   if (document.documentElement.scrollTop !== 0)
     document.documentElement.scrollTop = 0;
   if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+}
+
+function captureRouteScrollContainers(): RouteScrollSnapshot {
+  const seen = new Set<HTMLElement>();
+  const snapshot: RouteScrollSnapshot = [];
+
+  for (const el of document.querySelectorAll(ROUTE_SCROLL_CONTAINER_SELECTOR)) {
+    if (!(el instanceof HTMLElement) || seen.has(el)) continue;
+    seen.add(el);
+    snapshot.push({
+      element: el,
+      scrollTop: el.scrollTop,
+      scrollLeft: el.scrollLeft,
+    });
+  }
+
+  return snapshot;
+}
+
+function restoreRouteScrollContainers(snapshot: RouteScrollSnapshot) {
+  if (snapshot.length === 0) {
+    clampRouteScrollContainers();
+    return;
+  }
+
+  for (const { element, scrollTop, scrollLeft } of snapshot) {
+    if (!element.isConnected) continue;
+    const maxTop = Math.max(0, element.scrollHeight - element.clientHeight);
+    const maxLeft = Math.max(0, element.scrollWidth - element.clientWidth);
+    element.scrollTop = Math.min(maxTop, Math.max(0, scrollTop));
+    element.scrollLeft = Math.min(maxLeft, Math.max(0, scrollLeft));
+  }
 }
 
 /**
@@ -133,18 +193,20 @@ function clampRouteScrollContainers() {
   }
 }
 
-function deferClampRouteScrollUntilLayoutSettled() {
+function deferRestoreRouteScrollUntilLayoutSettled(
+  snapshot: RouteScrollSnapshot,
+) {
   window.requestAnimationFrame(() => {
     resetDocumentScroll();
-    clampRouteScrollContainers();
+    restoreRouteScrollContainers(snapshot);
     window.requestAnimationFrame(() => {
       resetDocumentScroll();
-      clampRouteScrollContainers();
+      restoreRouteScrollContainers(snapshot);
     });
   });
   window.setTimeout(() => {
     resetDocumentScroll();
-    clampRouteScrollContainers();
+    restoreRouteScrollContainers(snapshot);
   }, 120);
 }
 
@@ -162,12 +224,17 @@ function keepFocusedElementInView() {
   const containerRect = scrollContainer.getBoundingClientRect();
   const activeRect = activeElement.getBoundingClientRect();
 
-  // Position the focused element about 1/3 from the top of the visible area.
-  // This pushes content below the input into view, eliminating the gray gap
-  // between the last visible card and the keyboard.
-  const desiredTopInContainer =
-    containerRect.top + Math.round(viewportHeight * 0.3);
-  const delta = activeRect.top - desiredTopInContainer;
+  const safeTop = containerRect.top + 16;
+  const safeBottom = Math.min(containerRect.bottom, viewportHeight) - 96;
+  let delta = 0;
+
+  if (activeRect.bottom > safeBottom) {
+    delta = activeRect.bottom - safeBottom;
+  } else if (activeRect.top < safeTop) {
+    delta = activeRect.top - safeTop;
+  }
+
+  if (Math.abs(delta) <= 2) return;
 
   const maxScrollTop = Math.max(
     0,
@@ -186,12 +253,30 @@ function keepFocusedElementInView() {
 export function ViewportHeightSync() {
   const isKeyboardOpenRef = useRef(false);
   const prevKeyboardOpenRef = useRef(false);
+  const routeScrollSnapshotRef = useRef<RouteScrollSnapshot>([]);
 
   useLayoutEffect(() => {
     if (!isIOSDevice()) return;
 
     const sync = () =>
-      syncViewportHeight(isKeyboardOpenRef, prevKeyboardOpenRef);
+      syncViewportHeight(
+        isKeyboardOpenRef,
+        prevKeyboardOpenRef,
+        routeScrollSnapshotRef,
+      );
+    /**
+     * Use this only when the focused element actually changed. Adjusting on
+     * every visualViewport event makes the focused input jump while the user
+     * is typing, because Safari constantly fires viewport scroll/resize events
+     * to reflect the cursor position.
+     */
+    const syncWithFocusAdjust = () =>
+      syncViewportHeight(
+        isKeyboardOpenRef,
+        prevKeyboardOpenRef,
+        routeScrollSnapshotRef,
+        { adjustFocusedElement: true },
+      );
     sync();
 
     const guardScroll = () => {
@@ -201,10 +286,11 @@ export function ViewportHeightSync() {
     // Sync on focus changes — Safari's visualViewport resize can lag behind
     // focus events, so we re-sync after a short delay to catch the final state.
     const onFocusChange = () => {
-      sync();
-      window.setTimeout(sync, 100);
-      window.setTimeout(sync, 300);
-      window.setTimeout(sync, 500);
+      syncWithFocusAdjust();
+      window.setTimeout(syncWithFocusAdjust, 100);
+      window.setTimeout(syncWithFocusAdjust, 200);
+      window.setTimeout(syncWithFocusAdjust, 300);
+      window.setTimeout(syncWithFocusAdjust, 500);
     };
 
     window.addEventListener("resize", sync);

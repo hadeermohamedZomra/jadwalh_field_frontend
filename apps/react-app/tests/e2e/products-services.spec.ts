@@ -154,6 +154,7 @@ function filterProductsBySearch(
 function addProductsServicesMocks(
   page: import('@playwright/test').Page,
   getList: () => typeof MOCK_LIST = () => MOCK_LIST,
+  onCreate?: (payload: Record<string, unknown>) => void,
 ) {
   page.route((url) => url.pathname.endsWith('/member/products-and-services'), (route) => {
     if (route.request().method() === 'GET') {
@@ -164,6 +165,10 @@ function addProductsServicesMocks(
       })
     }
     if (route.request().method() === 'POST') {
+      if (onCreate) {
+        const payload = (route.request().postDataJSON?.() ?? {}) as Record<string, unknown>
+        onCreate(payload)
+      }
       return route.fulfill({
         status: 200,
         body: JSON.stringify({ data: { id: 99, name: 'Created' } }),
@@ -500,6 +505,30 @@ test.describe('Products & Services – Add modal numeric defaults and unit price
 
     await expect(costInput).toHaveValue('100', { timeout: 5_000 })
     await expect(markupInput).toHaveValue('50', { timeout: 5_000 })
+  })
+
+  test('submitting unit-price-only preserves zero cost and markup', async ({
+    authenticatedPage: page,
+  }) => {
+    let createPayload: Record<string, unknown> | null = null
+    addProductsServicesMocks(page, () => MOCK_LIST, (payload) => {
+      createPayload = payload
+    })
+    await page.goto(PRODUCTS_SERVICES_URL)
+    await page.getByRole('button', { name: /Add new/i }).click()
+    await expect(page.getByText('Add Service / Product')).toBeVisible()
+
+    const dialog = page.getByRole('dialog')
+    await selectDropdownOption(page, 'ps-item-type', 'Product')
+    await dialog.locator('#ps-name').fill('Unit price only')
+    await dialog.locator('#ps-unit-price').fill('123.45')
+    await page.getByRole('button', { name: /Create/i }).click()
+    await expect(page.getByText('Add Service / Product')).not.toBeVisible({ timeout: 10_000 })
+
+    expect(createPayload).not.toBeNull()
+    expect(createPayload?.cost).toBe(0)
+    expect(createPayload?.markup).toBe(0)
+    expect(createPayload?.unit_price).toBe(123.45)
   })
 })
 

@@ -215,4 +215,38 @@ test.describe('Custom repeat schedule summary', () => {
     await expect(page.getByText(expectedStartText)).toBeVisible()
     await expect(page.getByText(targetArabicDay)).toBeVisible()
   })
+
+  test('shows more than 52 visits for custom daily schedules', async ({
+    authenticatedPage: page,
+  }) => {
+    addJobScheduleMocks(page)
+    await page.goto('/jobs/new')
+
+    await page.locator('[role="tab"]').nth(1).click()
+
+    await setSyncfusionSelectValue(page, 'job-visit-repeat-type', 'custom')
+    const customScheduleModal = page.getByRole('dialog', {
+      name: /set up recurring/i,
+    })
+    await expect(customScheduleModal).toBeVisible({
+      timeout: 10_000,
+    })
+
+    await customScheduleModal.locator('#custom-schedule-unit').click()
+    await page.locator('[role="option"]').filter({ hasText: 'Day' }).click()
+    await customScheduleModal
+      .locator('button')
+      .filter({ hasText: /^save$/i })
+      .click()
+
+    await page.locator('#job-visit-end-after').fill('60')
+    await setSyncfusionSelectValue(page, 'job-visit-end-after-unit', '1')
+
+    const totalVisitsSummary = page
+      .locator('span.inline-flex.items-baseline.gap-1')
+      .filter({ hasText: 'Total visits' })
+
+    await expect(totalVisitsSummary).toBeVisible({ timeout: 10_000 })
+    await expect(totalVisitsSummary).toContainText(/Total visits\s*60/)
+  })
 })
