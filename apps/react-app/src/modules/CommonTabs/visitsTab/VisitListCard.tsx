@@ -98,7 +98,7 @@ export function VisitListCard({
                   {first.first_name} {first.last_name}
                 </span>
                 {extra > 0 ? (
-                  <span className="shrink-0 text-xs font-normal text-[#9CA3AF]">
+                  <span className="shrink-0 text-xs font-normal text-[#9CA3AF] border border-[#6B7280] rounded-[4px] px-0.5 pt-[3px] leading-[11px] relative top-[-2px]">
                     {" "}
                     +{extra}
                   </span>

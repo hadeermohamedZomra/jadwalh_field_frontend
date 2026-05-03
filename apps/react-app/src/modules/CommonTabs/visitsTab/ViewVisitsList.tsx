@@ -72,10 +72,10 @@ export function ViewVisitsList({
   onStatusFilterChange,
 }: ViewVisitsListProps) {
   const intl = useIntl();
-  const [localStatusFilter, setLocalStatusFilter] = useState("0");
+  const [localStatusFilter, setLocalStatusFilter] = useState("");
   const statusFilterControlled = onStatusFilterChange != null;
   const statusFilter = statusFilterControlled
-    ? (statusFilterProp ?? "0")
+    ? (statusFilterProp ?? "")
     : localStatusFilter;
   const setStatusFilter = statusFilterControlled
     ? onStatusFilterChange

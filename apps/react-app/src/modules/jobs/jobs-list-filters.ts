@@ -13,13 +13,13 @@ export const JobsStatusEnum = {
 } as const;
 
 export const VisitsStatusEnum = {
-  All: 0,
+  All: "",
   Overdue: 1,
   Today: 2,
-  Upcoming: 3,
-  Completed: 4,
-  Incompleted: 5,
-  Unscheduled: 6,
+  Upcoming: 4,
+  Completed: 5,
+  Incompleted: 0,
+  Unscheduled: 3,
 } as const;
 
 /** Curated status filters for the jobs list (maps to `service_request_status_enum`). */

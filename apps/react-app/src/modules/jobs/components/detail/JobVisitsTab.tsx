@@ -22,9 +22,9 @@ export function JobVisitsTab({
 
   const visitStatusParam = useMemo(() => {
     const s = searchParams.get("visitStatus");
-    if (s == null || s === "") return "0";
+    if (s == null || s === "") return "";
     if (/^[0-6]$/.test(s)) return s;
-    return "0";
+    return "";
   }, [searchParams]);
 
   const onVisitStatusFilterChange = useCallback(
@@ -32,7 +32,7 @@ export function JobVisitsTab({
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          if (!value || value === "0") {
+          if (value === "") {
             next.delete("visitStatus");
           } else {
             next.set("visitStatus", value);
@@ -47,9 +47,11 @@ export function JobVisitsTab({
 
   const visitsParams = useMemo(() => {
     const p: { limit: number; status?: number[] } = { limit: 10 };
-    const n = parseInt(visitStatusParam, 10);
-    if (Number.isFinite(n) && n > 0) {
-      p.status = [n];
+    if (visitStatusParam !== "") {
+      const n = parseInt(visitStatusParam, 10);
+      if (Number.isFinite(n)) {
+        p.status = [n];
+      }
     }
     return p;
   }, [visitStatusParam]);
