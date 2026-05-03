@@ -523,7 +523,7 @@ export function ModuleCustomFieldsCard({
             <button
               type="button"
               onClick={onAddField}
-              className="inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D1D5DB] bg-white px-3 py-[6px] text-sm font-medium text-[#374151] transition hover:border-[#9CA3AF] hover:bg-[#F9FAFB] sm:inline-flex sm:w-auto"
+              className="h-[36px] inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D1D5DB] bg-white px-3 py-[6px] text-sm font-medium text-[#374151] transition hover:border-[#9CA3AF] hover:bg-[#F9FAFB] sm:inline-flex sm:w-auto"
             >
               <div className="flex items-center gap-2">
                 <FiPlus className="h-4 w-4 text-[#0D2B46]" />

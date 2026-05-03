@@ -625,7 +625,7 @@
   "settings.customFields.moduleLabel.address": "العنوان",
   "settings.customFields.moduleLabel.property": "العنوان",
   "settings.customFields.moduleLabel.quote": "العرض",
-  "settings.customFields.moduleLabel.job": "الوظيفة",
+  "settings.customFields.moduleLabel.job": "أمر العمل",
   "settings.customFields.moduleLabel.invoice": "الفاتورة",
   "settings.customFields.moduleLabel.team": "الفريق",
   "settings.customFields.emptyTitle": "لا توجد حقول مخصصة",
