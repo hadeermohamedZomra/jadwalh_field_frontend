@@ -264,9 +264,12 @@ export function useUpdateUserSchedule(onSuccess?: () => void) {
   });
 }
 
-export function useGetAllTeamMembers() {
+export function useGetAllTeamMembers(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["team-members", "all"],
     queryFn: () => teamService.getAllTeamMembers(),
+    enabled: options?.enabled !== false,
+    /** Roster changes rarely; avoids refetch when a nested observer remounts (e.g. visits filter → list remount). */
+    staleTime: 2 * 60 * 1000,
   });
 }

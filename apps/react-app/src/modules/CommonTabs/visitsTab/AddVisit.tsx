@@ -207,7 +207,7 @@ export function VisitModal({
     shouldUnregister: false,
   });
 
-  const { data: teamMembersFromApi } = useGetAllTeamMembers();
+  const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: isOpen });
 
   const {
     control,

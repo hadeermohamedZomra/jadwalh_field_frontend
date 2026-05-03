@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import {
   DeleteConfirmationModal,
@@ -324,39 +334,73 @@ export function ViewVisitsList({
 
   const infoTooltipId = useId();
   const [infoTooltipOpen, setInfoTooltipOpen] = useState(false);
+  const [infoTooltipStyle, setInfoTooltipStyle] = useState<CSSProperties | null>(
+    null,
+  );
   const infoTooltipWrapRef = useRef<HTMLDivElement | null>(null);
+  const infoTooltipButtonRef = useRef<HTMLButtonElement | null>(null);
+  const infoTooltipPanelRef = useRef<HTMLDivElement | null>(null);
   const infoTooltipLeaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
 
+  const updateInfoTooltipPosition = useCallback(() => {
+    const btn = infoTooltipButtonRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const pad = 12;
+    const minW = 220;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const maxW = Math.min(vw - pad * 2, 22 * 16);
+    const maxH = Math.min(vh * 0.45, 288);
+    /** Slight overlap with the icon so pointer can reach the panel without crossing “dead” space. */
+    const top = rect.top + 6;
+    const left = Math.max(pad, Math.min(rect.left, vw - pad - minW));
+    setInfoTooltipStyle({
+      position: "fixed",
+      top,
+      left,
+      transform: "translateY(-100%)",
+      maxWidth: maxW,
+      maxHeight: maxH,
+      minWidth: minW,
+      zIndex: 10000,
+      overflowY: "auto",
+      overflowX: "hidden",
+      boxSizing: "border-box",
+      padding: 12,
+    });
+  }, []);
+
   const infoTooltip = (
     <div className="flex flex-col items-start justify-start gap-1 text-start">
-      <div className="flex items-start justify-start gap-1">
-        <p className="text-sm font-medium text-[#111827]">
+      <div className="flex min-w-0 max-w-full flex-wrap items-start justify-start gap-1">
+        <p className="shrink-0 text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.visits.firstVisitDate" })} :
         </p>
-        <p className="text-sm text-[#6B7280]">
+        <p className="min-w-0 break-words text-sm text-[#6B7280]">
           {summary?.first_visit_date
             ? (summary?.first_visit_date as string)
             : "_"}
         </p>
       </div>
-      <div className="flex items-start justify-start gap-1">
-        <p className="text-sm font-medium text-[#111827]">
+      <div className="flex min-w-0 max-w-full flex-wrap items-start justify-start gap-1">
+        <p className="shrink-0 text-sm font-medium text-[#111827]">
           {intl.formatMessage({ id: "jobs.visits.lastVisitDate" })} :
         </p>
-        <p className="text-sm text-[#6B7280]">
+        <p className="min-w-0 break-words text-sm text-[#6B7280]">
           {summary?.last_visit_date
             ? (summary?.last_visit_date as string)
             : "_"}
         </p>
       </div>
       {Boolean(summary?.repeats_every) && (
-        <div className="flex items-start justify-start gap-1">
-          <p className="text-sm font-medium text-[#111827]">
+        <div className="flex min-w-0 max-w-full flex-wrap items-start justify-start gap-1">
+          <p className="shrink-0 text-sm font-medium text-[#111827]">
             {intl.formatMessage({ id: "jobs.visits.repeatedEvery" })} :
           </p>
-          <p className="text-sm text-[#6B7280]">
+          <p className="min-w-0 break-words text-sm text-[#6B7280]">
             {String(summary?.repeats_every ?? "")}
           </p>
         </div>
@@ -391,10 +435,33 @@ export function ViewVisitsList({
     [],
   );
 
+  useLayoutEffect(() => {
+    if (!infoTooltipOpen) {
+      setInfoTooltipStyle(null);
+      return;
+    }
+    updateInfoTooltipPosition();
+    const onReposition = () => {
+      updateInfoTooltipPosition();
+    };
+    window.addEventListener("scroll", onReposition, true);
+    window.addEventListener("resize", onReposition);
+    return () => {
+      window.removeEventListener("scroll", onReposition, true);
+      window.removeEventListener("resize", onReposition);
+    };
+  }, [infoTooltipOpen, updateInfoTooltipPosition, summary]);
+
   useEffect(() => {
     if (!infoTooltipOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
-      if (infoTooltipWrapRef.current?.contains(event.target as Node)) return;
+      const t = event.target as Node;
+      if (
+        infoTooltipWrapRef.current?.contains(t) ||
+        infoTooltipPanelRef.current?.contains(t)
+      ) {
+        return;
+      }
       setInfoTooltipOpen(false);
     };
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -460,7 +527,7 @@ export function ViewVisitsList({
   return (
     <div className="flex flex-col gap-3">
       {(showStatusFilter || showJobActions) && (
-      <div className="flex flex-wrap flex-unwrap items-center justify-start gap-2 pb-1">
+      <div className="flex flex-wrap flex-unwrap items-center justify-start gap-2 overflow-visible pb-1">
           <FilterSelect
             options={statusOptions}
             value={statusFilter}
@@ -484,9 +551,10 @@ export function ViewVisitsList({
         {visits.length > 1 && (
           <div
             ref={infoTooltipWrapRef}
-            className="relative inline-flex shrink-0"
+            className="relative z-30 inline-flex shrink-0 overflow-visible"
           >
             <button
+              ref={infoTooltipButtonRef}
               type="button"
               className="shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
               aria-label={intl.formatMessage({
@@ -507,19 +575,6 @@ export function ViewVisitsList({
             >
               <IoInformationCircle size={20} aria-hidden color="#111827" />
             </button>
-            <div
-              id={infoTooltipId}
-              role="tooltip"
-              onPointerEnter={showInfoTooltip}
-              onPointerLeave={scheduleHideInfoTooltip}
-              className={`absolute start-0 top-full z-20 -mt-2.5 w-max min-w-[220px] max-w-[min(100vw-2rem,20rem)] rounded-lg border border-[#E5E7EB] bg-white pt-2.5 text-start shadow-lg transition-[opacity,visibility] ${
-                infoTooltipOpen
-                  ? "visible pointer-events-auto opacity-100"
-                  : "invisible pointer-events-none opacity-0"
-              }`}
-            >
-              <div className="p-3 pt-0">{infoTooltip}</div>
-            </div>
           </div>
         )}
         </>
@@ -576,6 +631,25 @@ export function ViewVisitsList({
         cancelLabel={intl.formatMessage({ id: "settings.cancel" })}
         confirmLabel={intl.formatMessage({ id: "jobs.visits.deleteOk" })}
       />
+
+      {infoTooltipOpen &&
+        infoTooltipStyle &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={infoTooltipPanelRef}
+            id={infoTooltipId}
+            role="tooltip"
+            dir={locale === "ar" ? "rtl" : "ltr"}
+            style={infoTooltipStyle}
+            onPointerEnter={showInfoTooltip}
+            onPointerLeave={scheduleHideInfoTooltip}
+            className="overscroll-contain rounded-lg border border-[#E5E7EB] bg-white text-start shadow-lg transition-opacity"
+          >
+            {infoTooltip}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
