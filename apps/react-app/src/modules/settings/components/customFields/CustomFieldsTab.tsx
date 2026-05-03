@@ -215,7 +215,9 @@ export default function CustomFieldsTab() {
                 moduleType={cfg.id}
                 descriptionLine={cfg.descriptionLine}
                 unarchivedFields={bucket.unarchived}
-                archivedFields={bucket.archived}
+                archivedFields={bucket.archived.filter((f) =>
+                  ownerEntityTypeMatchesModule(f.owner_entity_type, cfg.id),
+                )}
                 onAddField={() => openCreateModal(cfg.id)}
                 onArchiveField={(fieldId) => handleArchive(fieldId)}
                 onUnarchiveField={(fieldId) => handleUnarchive(fieldId)}
