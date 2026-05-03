@@ -112,6 +112,19 @@ export function hasPresentSharedPricingValues(
   return Object.values(values).some((value) => value != null);
 }
 
+function isZeroLike(value: number | null | undefined): boolean {
+  if (value == null) return true;
+  return Math.abs(value) < 0.000001;
+}
+
+export function isUnitPriceOnlyPricing(values: SharedPricingValues): boolean {
+  const unitPrice = values.unitPrice;
+  if (unitPrice == null || !Number.isFinite(unitPrice) || unitPrice <= 0) {
+    return false;
+  }
+  return isZeroLike(values.cost) && isZeroLike(values.markup);
+}
+
 export function unitPriceFromCostAndMarkup(
   cost: number,
   markupPercent: number,

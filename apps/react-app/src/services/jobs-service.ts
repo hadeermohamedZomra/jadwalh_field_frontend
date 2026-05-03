@@ -1096,10 +1096,10 @@ function mapVisitRecordToFormPartial(
   const hasEndAfterValue =
     (endAfterStr && endAfterStr !== "") ||
     (endAfterNum != null && endAfterNum > 0);
-  const visit_end_condition: "" | "after" | "at" = hasEndsOn
-    ? "at"
-    : hasEndAfterValue
-      ? "after"
+  const visit_end_condition: "" | "after" | "at" = hasEndAfterValue
+    ? "after"
+    : hasEndsOn
+      ? "at"
       : "";
 
   const visit_end_after =

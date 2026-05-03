@@ -35,7 +35,10 @@ async function selectItemTypeInNestedProductModal(
   }, value)
 }
 
-function addRequestFormMocks(page: import('@playwright/test').Page) {
+function addRequestFormMocks(
+  page: import('@playwright/test').Page,
+  onCatalogCreate?: (payload: Record<string, unknown>) => void,
+) {
   page.route((url) => url.pathname.endsWith('/member/profile'), (route) => {
     route.fulfill({
       status: 200,
@@ -130,6 +133,8 @@ function addRequestFormMocks(page: import('@playwright/test').Page) {
 
   page.route((url) => url.pathname.endsWith('/member/products-and-services'), (route) => {
     if (route.request().method() === 'POST') {
+      const payload = (route.request().postDataJSON?.() ?? {}) as Record<string, unknown>
+      onCatalogCreate?.(payload)
       return route.fulfill({
         status: 200,
         body: JSON.stringify({
@@ -138,9 +143,9 @@ function addRequestFormMocks(page: import('@playwright/test').Page) {
             item_type: 1,
             name: 'Created from nested modal',
             description: '',
-            cost: 5,
-            markup: 10,
-            unit_price: 5.5,
+            cost: Number(payload.cost) || 0,
+            markup: Number(payload.markup) || 0,
+            unit_price: Number(payload.unit_price) || 0,
           },
         }),
       })
@@ -294,5 +299,42 @@ test.describe('Request product/service modal regression', () => {
     await expect(page.locator('.e-popup.e-ddl.add-service-catalog-combo')).toBeVisible({
       timeout: 10_000,
     })
+  })
+
+  test('nested create preserves unit-price-only payload', async ({
+    authenticatedPage: page,
+  }) => {
+    let nestedCreatePayload: Record<string, unknown> | null = null
+    addRequestFormMocks(page, (payload) => {
+      nestedCreatePayload = payload
+    })
+    await page.goto('/requests/new')
+
+    await page.getByRole('button', { name: /add new service/i }).click()
+    const outerDialog = page.locator('.e-dialog.add-service-product-modal')
+    const innerDialog = page.locator('.e-dialog.add-product-service-settings-modal')
+    await expect(outerDialog).toBeVisible({ timeout: 10_000 })
+
+    const nameInput = page.locator('#add-service-name')
+    await nameInput.click()
+    await nameInput.press('ControlOrMeta+A')
+    await nameInput.press('Backspace')
+    await nameInput.type('PriceOnlyCatalogItem')
+
+    const comboPopup = page.locator('.e-popup.e-ddl.add-service-catalog-combo')
+    await expect(comboPopup.getByText('Create new product')).toBeVisible({ timeout: 10_000 })
+    await comboPopup.getByText('Create new product').click()
+    await expect(innerDialog).toBeVisible({ timeout: 10_000 })
+
+    await selectItemTypeInNestedProductModal(page, 'Product')
+    await innerDialog.locator('#ps-name').fill('PriceOnlyCatalogItem')
+    await innerDialog.locator('#ps-unit-price').fill('88')
+    await innerDialog.getByRole('button', { name: /^create$/i }).click()
+    await expect(innerDialog).toBeHidden({ timeout: 10_000 })
+
+    expect(nestedCreatePayload).not.toBeNull()
+    expect(nestedCreatePayload?.cost).toBe(0)
+    expect(nestedCreatePayload?.markup).toBe(0)
+    expect(nestedCreatePayload?.unit_price).toBe(88)
   })
 })
