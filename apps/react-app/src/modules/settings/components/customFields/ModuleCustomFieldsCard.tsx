@@ -119,7 +119,7 @@ function FieldListRow({
       <div className="flex min-w-0 flex-1 items-center justify-start gap-3">
         <p
           className={
-            canEditField
+            canEditField && !isArchived
               ? "cursor-pointer min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px]"
               : "min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px] cursor-default"
           }
@@ -127,7 +127,7 @@ function FieldListRow({
           onMouseDown={sortable ? (e) => e.stopPropagation() : undefined}
           onTouchStart={sortable ? (e) => e.stopPropagation() : undefined}
           onClick={
-            canEditField && f.id != null
+            canEditField && f.id != null && !isArchived
               ? () => onUpdateField(f.id!)
               : undefined
           }
