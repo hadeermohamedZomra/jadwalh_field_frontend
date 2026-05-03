@@ -125,12 +125,12 @@ function FieldListRow({
         </span>
       )}
       <div
-        className={`flex min-w-0 flex-1 items-center justify-start gap-3${
+        className={`flex min-w-0 flex-1 items-center justify-start gap-2 sm:gap-3${
           sortable && !isArchived ? " cursor-grab" : ""
         }`}
       >
         <p
-          className={`min-w-0 shrink truncate text-xs font-medium text-[#111827] w-[220px] ${titleCursorClass}`}
+          className={`min-w-0 max-w-[42%] shrink-0 truncate text-xs font-medium text-[#111827] sm:max-w-[220px] sm:w-[220px] ${titleCursorClass}`}
           onPointerDown={
             titleOpensEditModal ? (e) => e.stopPropagation() : undefined
           }
@@ -147,12 +147,12 @@ function FieldListRow({
           {f.title}
         </p>
         <div
-          className={`flex w-full max-w-[60%] items-center justify-between gap-3${
+          className={`flex min-w-0 flex-1 items-center justify-between gap-2 sm:gap-3${
             sortable && !isArchived ? " cursor-grab" : ""
           }`}
         >
           <p
-            className={`shrink-0 min-w-0 break-words text-end text-xs text-[#374151] sm:max-w-[70%] sm:truncate${
+            className={`min-w-0 flex-1 truncate text-end text-11 leading-snug text-[#374151] sm:text-xs sm:leading-normal${
               sortable && !isArchived ? " cursor-grab" : ""
             }`}
           >
