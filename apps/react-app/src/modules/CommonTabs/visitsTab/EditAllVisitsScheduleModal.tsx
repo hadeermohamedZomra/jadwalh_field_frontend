@@ -147,6 +147,28 @@ function createScheduleSnapshot(
   };
 }
 
+function normalizeDisabledScheduleFields(
+  formData: EditAllVisitsFormData,
+): EditAllVisitsFormData {
+  const normalized: EditAllVisitsFormData = {
+    ...formData,
+  };
+
+  if (normalized.visit_is_schedule_later) {
+    normalized.visit_start_date = "";
+    normalized.visit_start_time = "";
+    normalized.visit_end_time = "";
+    return normalized;
+  }
+
+  if (normalized.visit_is_any_time) {
+    normalized.visit_start_time = "";
+    normalized.visit_end_time = "";
+  }
+
+  return normalized;
+}
+
 function areScheduleSnapshotsEqual(a: ScheduleSnapshot, b: ScheduleSnapshot) {
   return (
     a.visit_start_date === b.visit_start_date &&
@@ -288,15 +310,15 @@ export function EditAllVisitsScheduleModal({
 
   const defaultForm = useMemo(() => {
     if (!jobDetailRaw) {
-      return {
+      return normalizeDisabledScheduleFields({
         ...JOB_FORM_DEFAULT_VALUES,
         visit_title: "",
-      } as EditAllVisitsFormData;
+      } as EditAllVisitsFormData);
     }
-    return {
+    return normalizeDisabledScheduleFields({
       ...mapJobDetailApiToEditFormState(jobDetailRaw).form,
       visit_title: extractVisitTitle(jobDetailRaw),
-    } as EditAllVisitsFormData;
+    } as EditAllVisitsFormData);
   }, [jobDetailRaw]);
 
   const resetKey = jobDetailRaw
@@ -783,7 +805,7 @@ export function EditAllVisitsScheduleModal({
                 <SyncfusionInput
                   id="edit-all-visit-title"
                   maxLength={50}
-                  label={formatMessage({ id: "jobs.visits.title" })}
+                  label={formatMessage({ id: "jobs.visits.titlePlaceholder" })}
                   placeholder={formatMessage({
                     id: "jobs.visits.titlePlaceholder",
                   })}
@@ -1213,9 +1235,11 @@ export function EditAllVisitsScheduleModal({
                         render={({ field: f2 }) => (
                           <SyncfusionInput
                             id="edit-all-visit-end-after"
-                            type="number"
-                            min={1}
-                            max={999}
+                            type="text"
+                            htmlAttributes={{
+                              inputmode: "numeric",
+                              pattern: "[0-9]*",
+                            }}
                             value={f2.value ?? ""}
                             change={(e: { value?: string }) =>
                               f2.onChange(
