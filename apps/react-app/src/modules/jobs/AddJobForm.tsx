@@ -832,22 +832,20 @@ export function AddJobForm() {
 
   const createJobMutation = useMutation({
     mutationFn: (formData: FormData) => createJob(formData),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+    onSuccess: (response: any) => {
+      const jobId = response.job_id;
       toast.success(formatMessage({ id: "jobs.form.saveSuccess" }));
-      navigate("/jobs");
+      navigate(`/jobs/${jobId}`);
     },
   });
 
   const updateJobMutation = useMutation({
     mutationFn: ({ id, formData }: { id: string; formData: FormData }) =>
       updateJob(id, formData),
-    onSuccess: (_, { id }) => {
-      queryClient.invalidateQueries({ queryKey: ["jobs"] });
-      queryClient.invalidateQueries({ queryKey: ["jobs", "view", id] });
-      queryClient.invalidateQueries({ queryKey: ["jobs", "show", id] });
+    onSuccess: (response: any) => {
+      const jobId = response.job_id;
       toast.success(formatMessage({ id: "jobs.form.updateSuccess" }));
-      navigate(`/jobs`);
+      navigate(`/jobs/${jobId}`);
     },
   });
 

@@ -982,7 +982,6 @@ export function useAddNote(
     mutationFn: ({
       moduleId,
       module,
-      jobId,
       details,
       attachments,
       onUploadProgress,
@@ -1044,7 +1043,6 @@ export function useEditNote(
     mutationFn: ({
       moduleId,
       module,
-      jobId,
       noteId,
       details,
       newImages,

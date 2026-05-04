@@ -179,7 +179,7 @@ export function ViewVisitsList({
         },
       });
     },
-    [createVisit],
+    [createVisit, intl],
   );
 
   const handleUpdateVisit = useCallback(
@@ -198,7 +198,7 @@ export function ViewVisitsList({
         },
       );
     },
-    [updateVisit],
+    [updateVisit, intl],
   );
 
   const resolveVisitJobId = useCallback(
@@ -314,7 +314,7 @@ export function ViewVisitsList({
         );
       },
     });
-  }, [deleteVisit, pendingDelete]);
+  }, [deleteVisit, pendingDelete, intl]);
 
   const cancelDelete = useCallback(() => setPendingDelete(null), []);
 

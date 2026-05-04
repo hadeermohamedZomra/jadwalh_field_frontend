@@ -15,6 +15,33 @@ import {
 import type { VisitRow } from "./types";
 import { visitBadgeStatus } from "./visitListUtils";
 
+function VisitMarkCompleteButton({
+  markCompleteLabel,
+  onMarkComplete,
+}: {
+  markCompleteLabel: string;
+  onMarkComplete?: () => void;
+}) {
+  return (
+    <BlackTooltip text={markCompleteLabel} side="auto" className="shrink-0">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onMarkComplete?.();
+        }}
+        aria-label={markCompleteLabel}
+        className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
+      >
+        <HiOutlineCheckCircle
+          className=" h-5 w-5 text-[#0D2B46] cursor-pointer"
+          aria-hidden
+        />
+      </button>
+    </BlackTooltip>
+  );
+}
+
 export interface VisitListCardProps {
   visit: VisitRow;
   intl: IntlShape;
@@ -118,22 +145,10 @@ export function VisitListCard({
             onKeyDown={(e) => e.stopPropagation()}
           >
             {!isCompleted ? (
-              <BlackTooltip text={markCompleteLabel} className="shrink-0">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMarkComplete?.();
-                  }}
-                  aria-label={markCompleteLabel}
-                  className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
-                >
-                  <HiOutlineCheckCircle
-                    className=" h-5 w-5 text-[#0D2B46] cursor-pointer"
-                    aria-hidden
-                  />
-                </button>
-              </BlackTooltip>
+              <VisitMarkCompleteButton
+                markCompleteLabel={markCompleteLabel}
+                onMarkComplete={onMarkComplete}
+              />
             ) : null}
 
             <DropdownMenu
