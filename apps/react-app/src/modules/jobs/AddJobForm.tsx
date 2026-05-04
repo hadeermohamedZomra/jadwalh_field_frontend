@@ -331,13 +331,21 @@ export function AddJobForm() {
     isEditMode && jobBundle?.raw != null
       ? (jobBundle.raw as Record<string, unknown>).custom_fields
       : undefined;
+  const shouldShowJobCustomFieldsSection =
+    !isEditMode ||
+    !Array.isArray(editCustomFieldsRaw) ||
+    editCustomFieldsRaw.length > 0;
+  const visibleJobCustomFieldDefinitions = useMemo(
+    () => (shouldShowJobCustomFieldsSection ? jobCustomFieldDefinitions : []),
+    [jobCustomFieldDefinitions, shouldShowJobCustomFieldsSection],
+  );
   const initialJobCustomFields = useMemo(
     () =>
       buildInitialCustomFieldFormValues(
-        jobCustomFieldDefinitions,
+        visibleJobCustomFieldDefinitions,
         editCustomFieldsRaw,
       ),
-    [jobCustomFieldDefinitions, editCustomFieldsRaw],
+    [visibleJobCustomFieldDefinitions, editCustomFieldsRaw],
   );
 
   const catalogById = useMemo(
@@ -478,12 +486,14 @@ export function AddJobForm() {
     defaultValues: JOB_FORM_DEFAULT_VALUES,
   });
   const customFieldsHydrationKey = useMemo(() => {
-    const ids = jobCustomFieldDefinitions.map((field) => field.id).join(",");
+    const ids = visibleJobCustomFieldDefinitions
+      .map((field) => field.id)
+      .join(",");
     if (!isEditMode || !jobId) {
       return `create:${ids}`;
     }
     return `edit:${jobId}:${ids}:${JSON.stringify(editCustomFieldsRaw ?? [])}`;
-  }, [isEditMode, jobId, jobCustomFieldDefinitions, editCustomFieldsRaw]);
+  }, [isEditMode, jobId, visibleJobCustomFieldDefinitions, editCustomFieldsRaw]);
 
   const hydrateCustomFieldValues = (
     values: typeof initialJobCustomFields,
@@ -493,7 +503,7 @@ export function AddJobForm() {
       shouldDirty: options?.shouldDirty ?? false,
       shouldTouch: options?.shouldTouch ?? false,
     });
-    jobCustomFieldDefinitions.forEach((field) => {
+    visibleJobCustomFieldDefinitions.forEach((field) => {
       const key = customFieldFormKey(field.id);
       setValue(`custom_fields.${key}` as keyof AddJobFormData, values[key], {
         shouldDirty: options?.shouldDirty ?? false,
@@ -506,7 +516,7 @@ export function AddJobForm() {
     if (isEditMode && jobId && !editHydratedRef.current) {
       return;
     }
-    if (jobCustomFieldDefinitions.length === 0) {
+    if (visibleJobCustomFieldDefinitions.length === 0) {
       setValue("custom_fields", {});
       customFieldsHydrationKeyRef.current = "empty";
       return;
@@ -521,8 +531,8 @@ export function AddJobForm() {
     initialJobCustomFields,
     isEditMode,
     jobId,
-    jobCustomFieldDefinitions,
-    jobCustomFieldDefinitions.length,
+    visibleJobCustomFieldDefinitions,
+    visibleJobCustomFieldDefinitions.length,
     setValue,
   ]);
 
@@ -951,7 +961,7 @@ export function AddJobForm() {
       data,
       notes,
       serviceItems,
-      customFieldDefinitions: jobCustomFieldDefinitions,
+      customFieldDefinitions: visibleJobCustomFieldDefinitions,
       customFieldValues: data.custom_fields,
       ...(serviceRequestIdForPayload != null
         ? { serviceRequestId: serviceRequestIdForPayload }
@@ -1215,7 +1225,7 @@ export function AddJobForm() {
             <ExtraFieldsSection
               containerWidth={containerWidth}
               control={control}
-              fields={jobCustomFieldDefinitions}
+              fields={visibleJobCustomFieldDefinitions}
             />
 
             {!isEditMode ? (
