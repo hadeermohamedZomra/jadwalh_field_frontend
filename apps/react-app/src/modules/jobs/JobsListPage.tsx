@@ -248,6 +248,8 @@ export function JobsListPage() {
         labelKey: "jobs.overviewActionRequired",
         count: s?.action_required ?? 0,
         dotColor: "#8B5CF6",
+        onClick: () =>
+          updateFilter("status", String(JobsStatusEnum["Action Required"])),
       },
       {
         labelKey: "jobs.overviewUnscheduled",
