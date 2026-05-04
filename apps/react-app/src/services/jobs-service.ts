@@ -135,19 +135,22 @@ export function mapJobTeamReminderToApi(value: string | number): number {
   return m[value] ?? 0;
 }
 
-function mapApiTeamReminderToForm(raw: unknown): string {
-  const n = Number(raw);
-  if (!Number.isFinite(n)) return "none";
-  const rev: Record<number, string> = {
-    0: "none",
-    1: "at_start",
-    2: "30_min",
-    3: "1_hr",
-    4: "2_hr",
-    5: "5_hr",
-    6: "24_hr",
+function mapApiTeamReminderToForm(raw: unknown): number {
+  const legacy: Record<string, number> = {
+    none: 0,
+    at_start: 1,
+    "30_min": 2,
+    "1_hr": 3,
+    "2_hr": 4,
+    "5_hr": 5,
+    "24_hr": 6,
   };
-  return rev[n] ?? "none";
+  const rawString = raw == null ? "" : String(raw).trim();
+  if (rawString in legacy) return legacy[rawString]!;
+
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 0;
+  return n >= 0 && n <= 6 ? n : 0;
 }
 
 function visitAppendFormField(formData: FormData, key: string, val: string) {
@@ -1141,6 +1144,8 @@ function mapVisitRecordToFormPartial(
     src["reminder"] ??
     src["reminder_key"] ??
     src["team_reminder"] ??
+    rec["reminder_key"] ??
+    rec["team_reminder"] ??
     rec["visit_reminder"] ??
     rec["visit_reminder_key"] ??
     rec["reminder"];
