@@ -7,6 +7,7 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 import {
   parseCustomFieldDetailResponse,
   parseCustomFieldsListResponse,
+  parseCustomFieldsModuleListResponse,
 } from "@/modules/settings/components/customFields/parseCustomFieldsResponse";
 import type {
   CustomField,
@@ -22,6 +23,14 @@ export const customFieldsServices = {
   async getCustomFields(): Promise<CustomField[]> {
     const { data } = await instance.get<unknown>(customFieldsUrl());
     return parseCustomFieldsListResponse(data);
+  },
+  async getCustomFieldsByModule(
+    moduleId: CustomFieldModuleId,
+  ): Promise<CustomField[]> {
+    const { data } = await instance.get<unknown>(
+      `${customFieldsUrl()}/module/${moduleId}`,
+    );
+    return parseCustomFieldsModuleListResponse(data, moduleId);
   },
   async getCustomField(
     id: string,
@@ -70,6 +79,17 @@ export const useGetCustomFields = (options?: { enabled?: boolean }) => {
     queryKey: ["customFields"],
     queryFn: () => customFieldsServices.getCustomFields(),
     ...options,
+  });
+};
+
+export const useGetCustomFieldsByModule = (
+  moduleId: CustomFieldModuleId,
+  options?: { enabled?: boolean },
+) => {
+  return useQuery({
+    queryKey: ["customFields", "module", moduleId],
+    queryFn: () => customFieldsServices.getCustomFieldsByModule(moduleId),
+    enabled: Boolean(moduleId) && (options?.enabled ?? true),
   });
 };
 

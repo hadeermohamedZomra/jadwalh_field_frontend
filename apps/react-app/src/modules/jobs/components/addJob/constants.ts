@@ -1,4 +1,5 @@
 import type { JobRepeatTypeKey } from "./jobScheduleHelpers";
+import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFieldFormValues";
 
 export interface VisitCustomScheduleWeekDaysEntry {
   week: string;
@@ -52,6 +53,7 @@ export interface AddJobFormData {
   visit_is_send_email_for_users: boolean;
   /** Reminder id from `TEAM_REMINDER_OPTIONS` (`0..6`) or legacy string value. */
   visit_team_reminder: string | number;
+  custom_fields: CustomFieldsFormMap;
 }
 
 function jobFormTodayIso(): string {
@@ -90,6 +92,7 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   visit_user_ids: [],
   visit_is_send_email_for_users: false,
   visit_team_reminder: "none",
+  custom_fields: {},
 };
 
 /** For payload: `visit[end_after_unit]` — pass through enum value from `visit_end_after_unit_enum`. */

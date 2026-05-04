@@ -54,6 +54,11 @@ import type {
 import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
+import {
+  appendCustomFieldsToFormData,
+  type CustomFieldRenderDefinition,
+  type CustomFieldsFormMap,
+} from "@/modules/customFields/form/customFieldFormValues";
 
 /** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
 const USE_DUMMY_JOB_PRODUCTS = true;
@@ -269,6 +274,8 @@ export interface BuildJobFormDataInput {
   data: AddJobFormData;
   notes: RequestNote[];
   serviceItems: ProductServiceItem[];
+  customFieldDefinitions?: CustomFieldRenderDefinition[];
+  customFieldValues?: CustomFieldsFormMap;
   /** Service request id when creating a job from request prefill. */
   serviceRequestId?: string;
   /** When set, includes update-only fields (note ids, product line ids, delete_attachments, etc.). */
@@ -293,6 +300,8 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
     data,
     notes,
     serviceItems,
+    customFieldDefinitions,
+    customFieldValues,
     serviceRequestId,
     editJobId,
     deletedProductLineIds,
@@ -373,6 +382,12 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   if (!isEdit) {
     appendJobVisitToFormData(formData, data);
   }
+
+  appendCustomFieldsToFormData(
+    formData,
+    customFieldDefinitions ?? [],
+    customFieldValues ?? data.custom_fields,
+  );
 
   return formData;
 }

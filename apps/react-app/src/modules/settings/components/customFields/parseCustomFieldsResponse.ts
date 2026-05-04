@@ -253,6 +253,23 @@ export function parseCustomFieldsListResponse(axiosData: unknown): CustomField[]
 }
 
 /**
+ * Flattens module-scoped GET `/custom-fields/module/:module` into `CustomField[]`.
+ * Expected shape is usually `{ data: [{ id, type_key, ... }] }`.
+ */
+export function parseCustomFieldsModuleListResponse(
+  axiosData: unknown,
+  moduleId: CustomFieldModuleId,
+): CustomField[] {
+  const payload = unwrapDataPayload(axiosData);
+  if (!Array.isArray(payload)) {
+    return [];
+  }
+  return payload.map((item) =>
+    normalizeCustomFieldFromApi(item, moduleId, moduleId, moduleId),
+  );
+}
+
+/**
  * GET `/custom-fields/:id` may return the field, `{ data: { type_key, … } }`, or
  * with `type` / `type_key` and optional `owner_entity_type` from the server.
  * Pass `moduleIdOverride` when the detail has no `owner_entity_type` (edit modal
