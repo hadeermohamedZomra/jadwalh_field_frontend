@@ -20,7 +20,7 @@ import type {
   JobProductLineItem,
 } from "@/modules/jobs/types";
 import type { Note } from "@/modules/requests/components/note/types";
-import { resolveServiceRequestStatus } from "@/modules/requests/service-request-status";
+import { resolveJobStatus } from "@/modules/requests/service-request-status";
 import {
   mapApiToRequest,
   mapNoteApiToNote,
@@ -619,6 +619,11 @@ function mapJobExtraFields(
 export function mapApiToJob(item: ServiceRequestApi): Job {
   const normalized = normalizeServiceRequestListRow(item);
   const r = mapApiToRequest(normalized);
+  const jobStatus = resolveJobStatus({
+    status_key: normalized.status_key,
+    status_value: normalized.status_value,
+    status: normalized.status,
+  });
   const extra = mapJobExtraFields(normalized);
   const raw = normalized as unknown as Record<string, unknown>;
 
@@ -648,9 +653,9 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     createdAt: r.createdAt,
     updatedAt,
     description,
-    status: r.status,
-    statusKey: r.statusKey,
-    statusLabel: r.statusLabel,
+    status: jobStatus.status,
+    statusKey: jobStatus.statusKey,
+    statusLabel: jobStatus.statusLabel,
     clientName: r.clientName,
     clientTitle: r.clientTitle,
     clientStatus: clientBadgeStatus(r.clientStatusKey, r.clientStatusLabel),
@@ -1258,7 +1263,7 @@ export interface JobDetailsBundle {
 export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const client = raw.client ?? undefined;
   const address = raw.address ?? undefined;
-  const resolved = resolveServiceRequestStatus({
+  const resolved = resolveJobStatus({
     status_key: raw.status_key ?? undefined,
     status_value: raw.status_value ?? undefined,
   });
@@ -1458,6 +1463,7 @@ export function useUpdateJobStatus() {
       updateJobStatus(jobId, status),
     onSuccess: (_, { jobId }) => {
       queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+      // toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
   });
 }

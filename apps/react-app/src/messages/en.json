@@ -124,6 +124,7 @@
   "jobs.statusFilter.active": "Active",
   "jobs.statusFilter.onHold": "On hold",
   "jobs.statusFilter.archived": "Archived",
+  "jobs.statusFilter.actionRequired": "Action required",
   "jobs.firstVisitPending": "No first visit scheduled",
   "jobs.cardFirstVisitAria": "First visit (not completed)",
   "jobs.jobType.maintenance": "Maintenance",

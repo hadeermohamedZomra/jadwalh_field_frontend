@@ -39,6 +39,7 @@ import {
   JobsStatusEnum,
 } from "@/modules/jobs/jobs-list-filters";
 import { FinalVisitCompletedModal } from "./FinalVisitCompletedModal";
+import { queryClient } from "@/lib/query-client";
 
 function Skeleton() {
   return (
@@ -115,7 +116,10 @@ export function ViewVisitsList({
   const [editAllVisitsOpen, setEditAllVisitsOpen] = useState(false);
   /** After completing the last incomplete visit on a job, prompt for job status / next step. */
   const [finalVisitJobId, setFinalVisitJobId] = useState<string | null>(null);
-  const statusOptions = useMemo(() => getVisitsStatusFilterOptions(intl), [intl]);
+  const statusOptions = useMemo(
+    () => getVisitsStatusFilterOptions(intl),
+    [intl],
+  );
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const teamMembersForBulk = useMemo(
@@ -137,7 +141,7 @@ export function ViewVisitsList({
     editingVisitJobId ?? "",
     editingVisitId ?? "",
     {
-    enabled: Boolean(editingVisitJobId) && Boolean(editingVisitId),
+      enabled: Boolean(editingVisitJobId) && Boolean(editingVisitId),
     },
   );
 
@@ -183,9 +187,8 @@ export function ViewVisitsList({
       createVisit.mutate(visit, {
         onSuccess: () => {
           setActiveVisit(null);
-          toast.success(
-            intl.formatMessage({ id: "savedSuccessfully" }),
-          );
+          toast.success(intl.formatMessage({ id: "savedSuccessfully" }));
+          queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
         },
       });
     },
@@ -201,9 +204,9 @@ export function ViewVisitsList({
             setActiveVisit(null);
             setEditingVisitId(null);
             setEditingVisitJobId(null);
-            toast.success(
-              intl.formatMessage({ id: "changedSuccessfully" }),
-            );
+            toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+            queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+
           },
         },
       );
@@ -229,7 +232,6 @@ export function ViewVisitsList({
         {
           onSuccess: () => {
             if (status === 5) {
-
               toast.success(
                 intl.formatMessage({ id: "jobs.visits.toastCompleted" }),
               );
@@ -246,25 +248,22 @@ export function ViewVisitsList({
     [updateVisitStatus, intl],
   );
 
-  const beginEditVisit = useCallback((visitIdStr: string, jobIdForApi: string) => {
-    if (!visitIdStr || !jobIdForApi) return;
-    setVisitFormSession((n) => n + 1);
-    setActiveVisit(null);
-    setEditingVisitJobId(jobIdForApi);
-    setEditingVisitId(visitIdStr);
-  }, []);
+  const beginEditVisit = useCallback(
+    (visitIdStr: string, jobIdForApi: string) => {
+      if (!visitIdStr || !jobIdForApi) return;
+      setVisitFormSession((n) => n + 1);
+      setActiveVisit(null);
+      setEditingVisitJobId(jobIdForApi);
+      setEditingVisitId(visitIdStr);
+    },
+    [],
+  );
 
   const openEditModal = useCallback(
     (visit: VisitRow) => {
-      const jid = visitJobIdForApi(
-        visit,
-        jobId,
-        listJobIdIsVisitParentJob,
-      );
+      const jid = visitJobIdForApi(visit, jobId, listJobIdIsVisitParentJob);
       if (!jid) {
-        toast.error(
-          intl.formatMessage({ id: "visits.details.missingJobId" }),
-        );
+        toast.error(intl.formatMessage({ id: "visits.details.missingJobId" }));
         return;
       }
       beginEditVisit(visit.id?.toString() || "", jid);
@@ -300,9 +299,7 @@ export function ViewVisitsList({
     (visit: VisitRow) => {
       const jid = resolveVisitJobId(visit);
       if (!jid) {
-        toast.error(
-          intl.formatMessage({ id: "visits.details.missingJobId" }),
-        );
+        toast.error(intl.formatMessage({ id: "visits.details.missingJobId" }));
         return;
       }
       setPendingDelete({ visitId: visit.id?.toString() || "", jobId: jid });
@@ -314,16 +311,18 @@ export function ViewVisitsList({
     const pending = pendingDelete;
     if (!pending) return;
     setPendingDelete(null);
-    deleteVisit.mutate({ visitId: pending.visitId, jobId: pending.jobId }, {
-      onSuccess: () => {
-        setDetailsOpen((cur) =>
-          cur?.visitId === pending.visitId ? null : cur,
-        );
-        toast.success(
-          intl.formatMessage({ id: "deletedSuccessfully" }),
-        );
+    deleteVisit.mutate(
+      { visitId: pending.visitId, jobId: pending.jobId },
+      {
+        onSuccess: () => {
+          setDetailsOpen((cur) =>
+            cur?.visitId === pending.visitId ? null : cur,
+          );
+          toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
+          queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+        },
       },
-    });
+    );
   }, [deleteVisit, pendingDelete, intl]);
 
   const cancelDelete = useCallback(() => setPendingDelete(null), []);
@@ -332,9 +331,7 @@ export function ViewVisitsList({
     (visit: VisitRow, status: number | undefined) => {
       const jid = resolveVisitJobId(visit);
       if (!jid) {
-        toast.error(
-          intl.formatMessage({ id: "visits.details.missingJobId" }),
-        );
+        toast.error(intl.formatMessage({ id: "visits.details.missingJobId" }));
         return;
       }
       handleUpdateVisitStatus(visit.id?.toString() || "", jid, status);
@@ -370,9 +367,7 @@ export function ViewVisitsList({
       }
       const jid = resolveVisitJobId(visit);
       if (!jid) {
-        toast.error(
-          intl.formatMessage({ id: "visits.details.missingJobId" }),
-        );
+        toast.error(intl.formatMessage({ id: "visits.details.missingJobId" }));
         return;
       }
       handleUpdateVisitStatus(
@@ -397,18 +392,23 @@ export function ViewVisitsList({
   );
 
   const handleFinalVisitChoice = useCallback(
-    (choice: "close" | "schedule" | "leave") => {
+    (choice: "close" | "schedule" | "actionRequired") => {
       if (!finalVisitJobId) return;
       const jid = finalVisitJobId;
-      const status =
+      const status = (
         choice === "close"
           ? JobsStatusEnum["Requires Invoices"]
-          : JobsStatusEnum.Active;
+          : choice === "actionRequired" || choice === "schedule"
+            ? JobsStatusEnum["Action Required"]
+            : JobsStatusEnum.Active
+      ) as number;
+
       updateJobStatusMutation.mutate(
-        { jobId: jid, status },
+        { jobId: jid, status: status as number },
         {
           onSuccess: () => {
             setFinalVisitJobId(null);
+            toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
             if (choice === "schedule") {
               openAddModal();
             }
@@ -428,9 +428,8 @@ export function ViewVisitsList({
   );
 
   const [infoTooltipOpen, setInfoTooltipOpen] = useState(false);
-  const [infoTooltipStyle, setInfoTooltipStyle] = useState<CSSProperties | null>(
-    null,
-  );
+  const [infoTooltipStyle, setInfoTooltipStyle] =
+    useState<CSSProperties | null>(null);
   const infoTooltipWrapRef = useRef<HTMLDivElement | null>(null);
   const infoTooltipButtonRef = useRef<HTMLButtonElement | null>(null);
   const infoTooltipPanelRef = useRef<HTMLDivElement | null>(null);
@@ -603,9 +602,7 @@ export function ViewVisitsList({
               onEdit={() => openEditModal(visit)}
               onDelete={() => handleDelete(visit)}
               onMarkComplete={() => handleMarkCompleteClick(visit)}
-              onMarkIncomplete={() =>
-                updateCompletion(visit, undefined)
-              }
+              onMarkIncomplete={() => updateCompletion(visit, undefined)}
             />
           </li>
         ))}
@@ -619,7 +616,7 @@ export function ViewVisitsList({
   return (
     <div className="flex flex-col gap-3">
       {(showStatusFilter || showJobActions) && (
-      <div className="flex flex-wrap flex-unwrap items-center justify-start gap-2 overflow-visible pb-1">
+        <div className="flex flex-wrap flex-unwrap items-center justify-start gap-2 overflow-visible pb-1">
           <FilterSelect
             options={statusOptions}
             value={statusFilter}
@@ -628,50 +625,56 @@ export function ViewVisitsList({
             className="h-[30px]"
             dropdownMinWidth="114px"
           />
-        {showJobActions ? (
-        <>
-        <ListPagePrimaryActionButton
-          label={intl.formatMessage({ id: "jobs.visits.addNew" })}
-          onClick={openAddModal}
-        />
-        <ListPagePrimaryActionButton
-          label={intl.formatMessage({ id: "jobs.visits.editAllVisits" })}
-          onClick={() => setEditAllVisitsOpen(true)}
-          showIcon={false}
-          disabled={!jobDetailRaw}
-        />
-        {visits.length > 1 && (
-          <div
-            ref={infoTooltipWrapRef}
-            className="relative z-30 inline-flex shrink-0 overflow-visible"
-          >
-            <button
-              ref={infoTooltipButtonRef}
-              type="button"
-              className="shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
-              aria-label={intl.formatMessage({
-                id: "jobs.visits.summaryInfoAria",
-              })}
-              aria-expanded={infoTooltipOpen}
-              aria-describedby={infoTooltipOpen ? infoTooltipId : undefined}
-              onPointerEnter={showInfoTooltip}
-              onPointerLeave={scheduleHideInfoTooltip}
-              onClick={() => {
-                if (
-                  typeof matchMedia === "function" &&
-                  matchMedia("(hover: none)").matches
-                ) {
-                  setInfoTooltipOpen((o) => !o);
-                }
-              }}
-            >
-              <IoInformationCircle size={20} aria-hidden color="#111827" />
-            </button>
-          </div>
-        )}
-        </>
-        ) : null}
-      </div>
+          {showJobActions ? (
+            <>
+              <ListPagePrimaryActionButton
+                label={intl.formatMessage({ id: "jobs.visits.addNew" })}
+                onClick={openAddModal}
+              />
+              <ListPagePrimaryActionButton
+                label={intl.formatMessage({ id: "jobs.visits.editAllVisits" })}
+                onClick={() => setEditAllVisitsOpen(true)}
+                showIcon={false}
+                disabled={!jobDetailRaw}
+              />
+              {visits.length > 1 && (
+                <div
+                  ref={infoTooltipWrapRef}
+                  className="relative z-30 inline-flex shrink-0 overflow-visible"
+                >
+                  <button
+                    ref={infoTooltipButtonRef}
+                    type="button"
+                    className="shrink-0 cursor-pointer rounded-lg border-0 bg-transparent p-0.5 text-gray-400 hover:bg-gray-50 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-text-primary)] focus-visible:ring-offset-2"
+                    aria-label={intl.formatMessage({
+                      id: "jobs.visits.summaryInfoAria",
+                    })}
+                    aria-expanded={infoTooltipOpen}
+                    aria-describedby={
+                      infoTooltipOpen ? infoTooltipId : undefined
+                    }
+                    onPointerEnter={showInfoTooltip}
+                    onPointerLeave={scheduleHideInfoTooltip}
+                    onClick={() => {
+                      if (
+                        typeof matchMedia === "function" &&
+                        matchMedia("(hover: none)").matches
+                      ) {
+                        setInfoTooltipOpen((o) => !o);
+                      }
+                    }}
+                  >
+                    <IoInformationCircle
+                      size={20}
+                      aria-hidden
+                      color="#111827"
+                    />
+                  </button>
+                </div>
+              )}
+            </>
+          ) : null}
+        </div>
       )}
       {content}
 
@@ -719,10 +722,10 @@ export function ViewVisitsList({
           isOpen={finalVisitJobId != null}
           intl={intl}
           isBusy={updateJobStatusMutation.isPending}
-          onClose={() => handleFinalVisitChoice("leave")}
+          onClose={() => setFinalVisitJobId(null)}
           onCloseJob={() => handleFinalVisitChoice("close")}
           onScheduleNewVisit={() => handleFinalVisitChoice("schedule")}
-          onLeaveActionRequired={() => handleFinalVisitChoice("leave")}
+          onLeaveActionRequired={() => handleFinalVisitChoice("actionRequired")}
         />
       )}
 

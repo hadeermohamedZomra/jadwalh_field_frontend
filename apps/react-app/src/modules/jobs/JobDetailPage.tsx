@@ -162,6 +162,8 @@ export function JobDetailPage() {
     );
   }
 
+
+
   return (
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}

@@ -10,6 +10,7 @@ export const JobsStatusEnum = {
   Active: 6,
   "On Hold": 7,
   Archived: 8,
+  "Action Required": 9,
 } as const;
 
 export const VisitsStatusEnum = {
@@ -63,6 +64,10 @@ export function getJobsStatusFilterOptions(
       value: String(JobsStatusEnum.Archived),
       label: intl.formatMessage({ id: "jobs.statusFilter.archived" }),
     },
+    {
+      value: String(JobsStatusEnum["Action Required"]),
+      label: intl.formatMessage({ id: "jobs.statusFilter.actionRequired" }),
+    },  
   ];
 }
 

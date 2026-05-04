@@ -130,6 +130,7 @@
   "jobs.statusFilter.active": "نشط",
   "jobs.statusFilter.onHold": "معلّق",
   "jobs.statusFilter.archived": "مؤرشف",
+  "jobs.statusFilter.actionRequired": "يتطلب إجراء",
   "jobs.firstVisitPending": "لا يوجد موعد أول زيارة",
   "jobs.cardFirstVisitAria": "أول زيارة (غير مكتملة)",
   "jobs.jobType.maintenance": "صيانة",

@@ -144,6 +144,7 @@ export function StatusBadge({
   const text = label ?? defaultLabels[safeStatus];
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
+  console.log("safeStatus", safeStatus, status);
 
   if (showCircleOnly) {
     return (
