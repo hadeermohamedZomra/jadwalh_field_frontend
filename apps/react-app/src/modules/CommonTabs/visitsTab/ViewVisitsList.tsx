@@ -27,12 +27,18 @@ import {
   useCreateVisit,
   useUpdateVisit,
   useUpdateVisitStatus,
+  useUpdateJobStatus,
+  VISIT_COMPLETED_STATUS_ID,
   type JobDetailApiResponse,
   useGetVisitShow,
 } from "@/services/jobs-service";
 import { IoInformationCircle } from "react-icons/io5";
 import { EditAllVisitsScheduleModal } from "./EditAllVisitsScheduleModal";
-import { getVisitsStatusFilterOptions } from "@/modules/jobs/jobs-list-filters";
+import {
+  getVisitsStatusFilterOptions,
+  JobsStatusEnum,
+} from "@/modules/jobs/jobs-list-filters";
+import { FinalVisitCompletedModal } from "./FinalVisitCompletedModal";
 
 function Skeleton() {
   return (
@@ -82,6 +88,7 @@ export function ViewVisitsList({
   onStatusFilterChange,
 }: ViewVisitsListProps) {
   const intl = useIntl();
+  const infoTooltipId = useId();
   const [localStatusFilter, setLocalStatusFilter] = useState("");
   const statusFilterControlled = onStatusFilterChange != null;
   const statusFilter = statusFilterControlled
@@ -106,6 +113,8 @@ export function ViewVisitsList({
   /** Bumped on every add/edit open so VisitModal remounts with a fresh react-hook-form instance. */
   const [visitFormSession, setVisitFormSession] = useState(0);
   const [editAllVisitsOpen, setEditAllVisitsOpen] = useState(false);
+  /** After completing the last incomplete visit on a job, prompt for job status / next step. */
+  const [finalVisitJobId, setFinalVisitJobId] = useState<string | null>(null);
   const statusOptions = useMemo(() => getVisitsStatusFilterOptions(intl), [intl]);
 
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
@@ -120,9 +129,10 @@ export function ViewVisitsList({
   const createVisit = useCreateVisit(jobId);
   const updateVisit = useUpdateVisit(editingVisitJobId ?? jobId);
   const isCreateOrUpdateVisitLoading =
-    createVisit.isPending || updateVisit.isPending ; 
+    createVisit.isPending || updateVisit.isPending;
   const deleteVisit = useDeleteVisit(jobId);
   const updateVisitStatus = useUpdateVisitStatus(jobId);
+  const updateJobStatusMutation = useUpdateJobStatus();
   const editVisitQuery = useGetVisitShow(
     editingVisitJobId ?? "",
     editingVisitId ?? "",
@@ -332,7 +342,91 @@ export function ViewVisitsList({
     [handleUpdateVisitStatus, intl, resolveVisitJobId],
   );
 
-  const infoTooltipId = useId();
+  const isVisitIncomplete = useCallback((v: VisitRow) => {
+    const k = Number(v.status_key);
+    return !Number.isFinite(k) || k !== VISIT_COMPLETED_STATUS_ID;
+  }, []);
+
+  const isLastIncompleteVisit = useCallback(
+    (visit: VisitRow) => {
+      const incomplete = visits.filter(isVisitIncomplete);
+      return (
+        incomplete.length === 1 &&
+        String(incomplete[0]?.id) === String(visit.id)
+      );
+    },
+    [visits, isVisitIncomplete],
+  );
+
+  const handleMarkCompleteClick = useCallback(
+    (visit: VisitRow) => {
+      if (!listJobIdIsVisitParentJob) {
+        updateCompletion(visit, VISIT_COMPLETED_STATUS_ID);
+        return;
+      }
+      if (!isLastIncompleteVisit(visit)) {
+        updateCompletion(visit, VISIT_COMPLETED_STATUS_ID);
+        return;
+      }
+      const jid = resolveVisitJobId(visit);
+      if (!jid) {
+        toast.error(
+          intl.formatMessage({ id: "visits.details.missingJobId" }),
+        );
+        return;
+      }
+      handleUpdateVisitStatus(
+        visit.id?.toString() || "",
+        jid,
+        VISIT_COMPLETED_STATUS_ID,
+        {
+          onSuccess: () => {
+            setFinalVisitJobId(jid);
+          },
+        },
+      );
+    },
+    [
+      listJobIdIsVisitParentJob,
+      isLastIncompleteVisit,
+      updateCompletion,
+      resolveVisitJobId,
+      intl,
+      handleUpdateVisitStatus,
+    ],
+  );
+
+  const handleFinalVisitChoice = useCallback(
+    (choice: "close" | "schedule" | "leave") => {
+      if (!finalVisitJobId) return;
+      const jid = finalVisitJobId;
+      const status =
+        choice === "close"
+          ? JobsStatusEnum["Requires Invoices"]
+          : JobsStatusEnum.Active;
+      updateJobStatusMutation.mutate(
+        { jobId: jid, status },
+        {
+          onSuccess: () => {
+            setFinalVisitJobId(null);
+            if (choice === "schedule") {
+              openAddModal();
+            }
+          },
+          onError: () => {
+            toast.error(
+              intl.formatMessage({
+                id: "jobs.visits.finalVisitModal.jobStatusError",
+                defaultMessage: "Could not update job status. Try again.",
+              }),
+            );
+          },
+        },
+      );
+    },
+    [finalVisitJobId, updateJobStatusMutation, intl, openAddModal],
+  );
+
   const [infoTooltipOpen, setInfoTooltipOpen] = useState(false);
   const [infoTooltipStyle, setInfoTooltipStyle] = useState<CSSProperties | null>(
     null,
@@ -508,9 +602,7 @@ export function ViewVisitsList({
               }}
               onEdit={() => openEditModal(visit)}
               onDelete={() => handleDelete(visit)}
-              onMarkComplete={() =>
-                updateCompletion(visit, 5)
-              }
+              onMarkComplete={() => handleMarkCompleteClick(visit)}
               onMarkIncomplete={() =>
                 updateCompletion(visit, undefined)
               }
@@ -619,6 +711,18 @@ export function ViewVisitsList({
           jobId={jobId}
           jobDetailRaw={jobDetailRaw}
           teamMembers={teamMembersForBulk}
+        />
+      )}
+
+      {listJobIdIsVisitParentJob && (
+        <FinalVisitCompletedModal
+          isOpen={finalVisitJobId != null}
+          intl={intl}
+          isBusy={updateJobStatusMutation.isPending}
+          onClose={() => handleFinalVisitChoice("leave")}
+          onCloseJob={() => handleFinalVisitChoice("close")}
+          onScheduleNewVisit={() => handleFinalVisitChoice("schedule")}
+          onLeaveActionRequired={() => handleFinalVisitChoice("leave")}
         />
       )}
 
