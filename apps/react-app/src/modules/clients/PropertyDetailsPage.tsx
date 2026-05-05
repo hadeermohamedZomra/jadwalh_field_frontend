@@ -23,7 +23,7 @@ import type {
   PropertyDetail,
 } from "./types";
 import {
-  useGetPropertyAddress,
+  useGetPropertyAddressView,
   useAddContactToAddress,
   useEditContactInAddress,
   useDeleteContactFromAddress,
@@ -85,7 +85,7 @@ export function PropertyDetailsPage() {
   const clientIdNum = Number(clientId) || null;
   const propertyIdNum = Number(propertyId) || null;
 
-  const { data: addressData, isLoading } = useGetPropertyAddress(
+  const { data: addressData, isLoading } = useGetPropertyAddressView(
     clientIdNum,
     propertyIdNum,
   );

@@ -587,7 +587,7 @@ export interface PropertyAddressApi {
   street: string;
   city: string;
   province: string;
-  client: ClientDetailApi;
+  client?: ClientDetailApi;
 }
 
 export interface PropertyAddressesListResponse {
@@ -602,8 +602,25 @@ export interface AllPropertyAddressesListResponse {
   meta: ClientsListMeta;
 }
 
-export interface PropertyAddressDetailApi extends PropertyAddressApi {
-  contacts: ClientContactApi[];
+export interface PropertyAddressShowApi extends PropertyAddressApi {
+  contacts?: ClientContactApi[];
+  created_at?: string;
+  custom_fields?: unknown[];
+}
+
+export interface PropertyAddressViewClientApi {
+  id: number;
+  title_key?: number;
+  title_value?: string;
+  status_key?: number;
+  status_value?: string;
+  first_name?: string;
+  last_name?: string;
+}
+
+export interface PropertyAddressViewApi extends Omit<PropertyAddressApi, "client"> {
+  client?: PropertyAddressViewClientApi;
+  contacts?: ClientContactApi[];
   created_at?: string;
   custom_fields?: unknown[];
 }
