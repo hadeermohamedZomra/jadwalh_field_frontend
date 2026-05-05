@@ -605,6 +605,7 @@ export interface AllPropertyAddressesListResponse {
 export interface PropertyAddressDetailApi extends PropertyAddressApi {
   contacts: ClientContactApi[];
   created_at?: string;
+  custom_fields?: unknown[];
 }
 
 export interface TagApi {
@@ -726,11 +727,24 @@ export interface ClientDetailApi {
   addresses: PropertyAddressApi[];
   tags?: TagApi[];
   notes?: NoteApi[];
+  custom_fields?: unknown[];
   status_key?: number;
   status_value?: string;
   created_at?: string;
   updated_at?: string;
   title_value?: string;
+}
+
+export type CustomFieldJsonValue =
+  | string
+  | number
+  | boolean
+  | string[]
+  | Record<string, unknown>;
+
+export interface CustomFieldJsonDtoRow {
+  id: number | string;
+  value: CustomFieldJsonValue;
 }
 
 export interface ClientCommunicationSettingsDto {
@@ -762,6 +776,7 @@ export interface PropertyAddressDto {
   street: string;
   city: string;
   province: string;
+  custom_fields?: CustomFieldJsonDtoRow[];
 }
 
 export interface AddClientDto {
@@ -781,6 +796,7 @@ export interface AddClientDto {
   overdue_invoice_follow_ups: boolean;
   contacts: ClientContactDto[];
   addresses: PropertyAddressDto[];
+  custom_fields?: CustomFieldJsonDtoRow[];
 }
 
 export interface EditClientDto extends AddClientDto {

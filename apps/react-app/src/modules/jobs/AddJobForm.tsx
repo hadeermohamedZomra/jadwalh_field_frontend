@@ -72,11 +72,17 @@ import {
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import { MODULE, scopedModuleParams } from "@/services/moduleType";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
+import { ExtraFieldsSection } from "./components/addJob/ExtraFieldsSection";
 import { JobScheduleSection } from "./components/addJob/JobScheduleSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
   type AddJobFormData,
 } from "./components/addJob/constants";
+import {
+  buildCustomFieldRenderDefinitions,
+  buildInitialCustomFieldFormValues,
+  customFieldFormKey,
+} from "@/modules/customFields/form/customFieldFormValues";
 import {
   buildJobFormData,
   createJob,
@@ -91,6 +97,7 @@ import {
   useServiceRequestShow,
 } from "@/services/request-service";
 import type { ServiceRequestViewApi } from "@/services/types";
+import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 
 const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
   ["property-addresses", "all", clientId, search] as const;
@@ -315,6 +322,31 @@ export function AddJobForm() {
   } = useGetJobDetailsForEdit(isEditMode && jobId ? jobId : "");
   const { data: requestPrefillData, isLoading: isRequestPrefillLoading } =
     useServiceRequestShow(requestPrefillId);
+  const { data: jobCustomFieldsResponse = [] } = useGetCustomFieldsByModule("job");
+  const jobCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(jobCustomFieldsResponse),
+    [jobCustomFieldsResponse],
+  );
+  const editCustomFieldsRaw =
+    isEditMode && jobBundle?.raw != null
+      ? (jobBundle.raw as Record<string, unknown>).custom_fields
+      : undefined;
+  const shouldShowJobCustomFieldsSection =
+    !isEditMode ||
+    !Array.isArray(editCustomFieldsRaw) ||
+    editCustomFieldsRaw.length > 0;
+  const visibleJobCustomFieldDefinitions = useMemo(
+    () => (shouldShowJobCustomFieldsSection ? jobCustomFieldDefinitions : []),
+    [jobCustomFieldDefinitions, shouldShowJobCustomFieldsSection],
+  );
+  const initialJobCustomFields = useMemo(
+    () =>
+      buildInitialCustomFieldFormValues(
+        visibleJobCustomFieldDefinitions,
+        editCustomFieldsRaw,
+      ),
+    [visibleJobCustomFieldDefinitions, editCustomFieldsRaw],
+  );
 
   const catalogById = useMemo(
     () => new Map(productCatalog.map((p) => [p.id, p])),
@@ -395,6 +427,7 @@ export function AddJobForm() {
   const queryClient = useQueryClient();
   const editHydratedRef = useRef(false);
   const requestPrefillHydratedRef = useRef<string | null>(null);
+  const customFieldsHydrationKeyRef = useRef<string | null>(null);
   const nextJobNumberRequestedRef = useRef(false);
   const nextJobNumberInFlightRef = useRef(false);
   const createCatalogProductMutation = useCreateSettingsProductService(
@@ -452,6 +485,56 @@ export function AddJobForm() {
     reValidateMode: "onChange",
     defaultValues: JOB_FORM_DEFAULT_VALUES,
   });
+  const customFieldsHydrationKey = useMemo(() => {
+    const ids = visibleJobCustomFieldDefinitions
+      .map((field) => field.id)
+      .join(",");
+    if (!isEditMode || !jobId) {
+      return `create:${ids}`;
+    }
+    return `edit:${jobId}:${ids}:${JSON.stringify(editCustomFieldsRaw ?? [])}`;
+  }, [isEditMode, jobId, visibleJobCustomFieldDefinitions, editCustomFieldsRaw]);
+
+  const hydrateCustomFieldValues = (
+    values: typeof initialJobCustomFields,
+    options?: { shouldDirty?: boolean; shouldTouch?: boolean },
+  ) => {
+    setValue("custom_fields", values, {
+      shouldDirty: options?.shouldDirty ?? false,
+      shouldTouch: options?.shouldTouch ?? false,
+    });
+    visibleJobCustomFieldDefinitions.forEach((field) => {
+      const key = customFieldFormKey(field.id);
+      setValue(`custom_fields.${key}` as keyof AddJobFormData, values[key], {
+        shouldDirty: options?.shouldDirty ?? false,
+        shouldTouch: options?.shouldTouch ?? false,
+      });
+    });
+  };
+
+  useEffect(() => {
+    if (isEditMode && jobId && !editHydratedRef.current) {
+      return;
+    }
+    if (visibleJobCustomFieldDefinitions.length === 0) {
+      setValue("custom_fields", {});
+      customFieldsHydrationKeyRef.current = "empty";
+      return;
+    }
+    if (customFieldsHydrationKeyRef.current === customFieldsHydrationKey) {
+      return;
+    }
+    hydrateCustomFieldValues(initialJobCustomFields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
+  }, [
+    customFieldsHydrationKey,
+    initialJobCustomFields,
+    isEditMode,
+    jobId,
+    visibleJobCustomFieldDefinitions,
+    visibleJobCustomFieldDefinitions.length,
+    setValue,
+  ]);
 
   const clientId = watch("client_id");
   const addressId = watch("address_id");
@@ -500,6 +583,7 @@ export function AddJobForm() {
 
   useEffect(() => {
     editHydratedRef.current = false;
+    customFieldsHydrationKeyRef.current = null;
     setDeletedJobProductLineIds([]);
   }, [jobId]);
 
@@ -512,14 +596,26 @@ export function AddJobForm() {
       return;
     }
     const state = mapJobDetailApiToEditFormState(jobBundle.raw);
-    reset(state.form);
+    reset({
+      ...state.form,
+      custom_fields: initialJobCustomFields,
+    });
+    hydrateCustomFieldValues(initialJobCustomFields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
     setNotes(state.notes);
     setServiceItems(state.serviceItems);
     setDeletedJobProductLineIds([]);
     setSelectedClientName(state.selectedClientName);
     setSelectedPropertyText(state.selectedPropertyText);
     editHydratedRef.current = true;
-  }, [isEditMode, jobId, jobBundle?.raw, reset]);
+  }, [
+    customFieldsHydrationKey,
+    initialJobCustomFields,
+    isEditMode,
+    jobId,
+    jobBundle?.raw,
+    reset,
+  ]);
 
   useEffect(() => {
     if (isEditMode) {
@@ -865,6 +961,8 @@ export function AddJobForm() {
       data,
       notes,
       serviceItems,
+      customFieldDefinitions: visibleJobCustomFieldDefinitions,
+      customFieldValues: data.custom_fields,
       ...(serviceRequestIdForPayload != null
         ? { serviceRequestId: serviceRequestIdForPayload }
         : {}),
@@ -1124,6 +1222,11 @@ export function AddJobForm() {
               salespersonOptions={salespersonOptions}
               showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
             />
+            <ExtraFieldsSection
+              containerWidth={containerWidth}
+              control={control}
+              fields={visibleJobCustomFieldDefinitions}
+            />
 
             {!isEditMode ? (
               <JobScheduleSection
@@ -1199,6 +1302,7 @@ export function AddJobForm() {
       {selectedClientIdNum != null && (
         <AddPropertyModal
           isOpen={isAddPropertyModalOpen}
+          clientId={selectedClientIdNum}
           onClose={() => {
             if (addPropertyMutation.isPending) return;
             setIsAddPropertyModalOpen(false);

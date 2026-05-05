@@ -6,8 +6,16 @@ import {
 import { useIntl } from "react-intl";
 import { Controller, useForm } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { PropertyAddress } from "../..";
+import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
+import {
+  buildCustomFieldsJsonPayload,
+  buildCustomFieldRenderDefinitions,
+  buildInitialCustomFieldFormValues,
+} from "@/modules/customFields/form/customFieldFormValues";
+import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
+import { useGetPropertyAddress } from "@/services/client-service";
 
 /** Grouped `shipping` tokens so one saved address can fill the whole form (title uses `shipping name`, same group as the rest). */
 const AC = {
@@ -41,6 +49,7 @@ export interface AddPropertyModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (data: PropertyAddress) => void | Promise<unknown>;
+  clientId?: number | null;
   isEditMode?: boolean;
   initialValues?: Partial<PropertyAddress>;
   /** When true, data is added to client form state only (add/edit client). When false, parent typically submits via API (e.g. PropertiesTabContent). */
@@ -55,6 +64,7 @@ export function AddPropertyModal({
   isOpen,
   onClose,
   onSave,
+  clientId,
   isEditMode = false,
   initialValues,
   onValidateShortAddress,
@@ -68,6 +78,53 @@ export function AddPropertyModal({
   const formRef = useRef<HTMLFormElement>(null);
   const savingRef = useRef(false);
   const isSavePending = isSaving || isSubmitting;
+  const editAddressId =
+    initialValues?.id != null ? Number(initialValues.id) : null;
+  const shouldFetchEditAddressDetails =
+    isEditMode &&
+    clientId != null &&
+    editAddressId != null &&
+    initialValues?.custom_fields === undefined;
+  const {
+    data: editAddressDetails,
+    isPending: isEditAddressDetailsPending,
+  } = useGetPropertyAddress(
+    shouldFetchEditAddressDetails ? clientId : null,
+    shouldFetchEditAddressDetails ? editAddressId : null,
+  );
+  const { data: addressCustomFieldsData } = useGetCustomFieldsByModule("address");
+  const addressCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(addressCustomFieldsData),
+    [addressCustomFieldsData],
+  );
+  const editCustomFieldsRaw =
+    initialValues?.custom_fields ?? editAddressDetails?.custom_fields;
+  const isWaitingForEditCustomFields =
+    isEditMode &&
+    shouldFetchEditAddressDetails &&
+    isEditAddressDetailsPending &&
+    initialValues?.custom_fields === undefined;
+  const isEditWithExplicitEmptyCustomFields =
+    isEditMode &&
+    Array.isArray(editCustomFieldsRaw) &&
+    editCustomFieldsRaw.length === 0;
+  const visibleAddressCustomFieldDefinitions = useMemo(() => {
+    if (isWaitingForEditCustomFields) return [];
+    if (isEditWithExplicitEmptyCustomFields) return [];
+    return addressCustomFieldDefinitions;
+  }, [
+    isWaitingForEditCustomFields,
+    isEditWithExplicitEmptyCustomFields,
+    addressCustomFieldDefinitions,
+  ]);
+  const initialAddressCustomFields = useMemo(
+    () =>
+      buildInitialCustomFieldFormValues(
+        visibleAddressCustomFieldDefinitions,
+        editCustomFieldsRaw,
+      ),
+    [visibleAddressCustomFieldDefinitions, editCustomFieldsRaw],
+  );
   const {
     control,
     handleSubmit,
@@ -81,6 +138,7 @@ export function AddPropertyModal({
     defaultValues: {
       ...EMPTY_PROPERTY_FORM,
       ...initialValues,
+      custom_fields: initialAddressCustomFields,
     },
   });
 
@@ -125,7 +183,14 @@ export function AddPropertyModal({
     setIsSaving(true);
     clearErrors();
     try {
-      await onSave(data as PropertyAddress);
+      const payload: PropertyAddress = {
+        ...data,
+        custom_fields: buildCustomFieldsJsonPayload(
+          visibleAddressCustomFieldDefinitions,
+          data.custom_fields,
+        ),
+      };
+      await onSave(payload);
     } finally {
       savingRef.current = false;
       setIsSaving(false);
@@ -139,12 +204,27 @@ export function AddPropertyModal({
       savingRef.current = false;
       setIsSaving(false);
       if (initialValues) {
-        reset(initialValues);
+        reset({
+          ...initialValues,
+          custom_fields: initialAddressCustomFields,
+        });
       } else {
-        reset(EMPTY_PROPERTY_FORM);
+        reset({
+          ...EMPTY_PROPERTY_FORM,
+          custom_fields: initialAddressCustomFields,
+        });
       }
     }
-  }, [isOpen, initialValues, reset]);
+  }, [isOpen, initialValues, reset, initialAddressCustomFields]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setValue("custom_fields", initialAddressCustomFields, {
+      shouldDirty: false,
+      shouldTouch: false,
+      shouldValidate: false,
+    });
+  }, [isOpen, setValue, initialAddressCustomFields]);
 
   useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
@@ -154,9 +234,10 @@ export function AddPropertyModal({
         street: initialValues?.street ?? "",
         city: initialValues?.city ?? "",
         province: initialValues?.province ?? "",
+        custom_fields: initialAddressCustomFields,
       });
     }
-  }, [isOpen, initialValues, reset]);
+  }, [isOpen, initialValues, reset, initialAddressCustomFields]);
 
   useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
@@ -472,6 +553,18 @@ export function AddPropertyModal({
             )}
           />
         </div>
+
+        {visibleAddressCustomFieldDefinitions.length > 0 && (
+          <div className="flex flex-col gap-4">
+            <h3 className="text-base font-semibold text-[#111827]">
+              {formatMessage({ id: "jobs.form.customFields.sectionTitle" })}
+            </h3>
+            <CustomFieldsRenderer
+              control={control}
+              fields={visibleAddressCustomFieldDefinitions}
+            />
+          </div>
+        )}
       </form>
     </Modal>
   );

@@ -7,6 +7,11 @@ import type {
   PropertyAddress,
 } from '../../../types'
 import type {
+  CustomFieldRenderDefinition,
+  CustomFieldsFormMap,
+} from "@/modules/customFields/form/customFieldFormValues";
+import { buildCustomFieldsJsonPayload } from "@/modules/customFields/form/customFieldFormValues";
+import type {
   AddClientDto,
   ClientCommunicationSettingsDto,
   ClientContactDto,
@@ -14,6 +19,7 @@ import type {
   EditClientDto,
   LeadSourceApi,
   PropertyAddressDto,
+  type CustomFieldJsonDtoRow,
 } from '@/services/types'
 
 export const MAX_NAME_LENGTH = 100
@@ -136,7 +142,23 @@ function mapContactToDto(contact: ClientContact): ClientContactDto {
   return mapContactToContactApi(contact) as ClientContactDto
 }
 
-function mapAddressesToDto(addresses: PropertyAddress[]): PropertyAddressDto[] {
+function mapAddressesToDto(
+  addresses: PropertyAddress[],
+  addressCustomFieldDefinitions: CustomFieldRenderDefinition[],
+): PropertyAddressDto[] {
+  const isAlreadySerializedCustomFields = (
+    value: PropertyAddress["custom_fields"],
+  ): value is CustomFieldJsonDtoRow[] => {
+    if (!Array.isArray(value)) return false
+    return value.every(
+      (row) =>
+        row != null &&
+        typeof row === "object" &&
+        "id" in row &&
+        "value" in row,
+    )
+  }
+
   return addresses.map((address) => ({
     id: address.id,
     title: address.title,
@@ -144,6 +166,12 @@ function mapAddressesToDto(addresses: PropertyAddress[]): PropertyAddressDto[] {
     street: address.street,
     city: address.city,
     province: address.province,
+    custom_fields: isAlreadySerializedCustomFields(address.custom_fields)
+      ? address.custom_fields
+      : buildCustomFieldsJsonPayload(
+          addressCustomFieldDefinitions,
+          address.custom_fields,
+        ),
   }))
 }
 
@@ -151,7 +179,16 @@ export function buildAddDto(
   formData: ClientFormData,
   contacts: ClientContact[],
   addresses: PropertyAddress[],
+  options?: {
+    clientCustomFieldDefinitions?: CustomFieldRenderDefinition[];
+    addressCustomFieldDefinitions?: CustomFieldRenderDefinition[];
+    clientCustomFieldValues?: CustomFieldsFormMap;
+  },
 ): AddClientDto {
+  const clientCustomFieldDefinitions = options?.clientCustomFieldDefinitions ?? [];
+  const addressCustomFieldDefinitions =
+    options?.addressCustomFieldDefinitions ?? [];
+
   const comm = formData.communication_settings ?? {
     outstanding_quote_follow_ups: true,
     overdue_invoice_follow_ups: true,
@@ -173,7 +210,11 @@ export function buildAddDto(
     outstanding_quote_follow_ups: comm.outstanding_quote_follow_ups,
     overdue_invoice_follow_ups: comm.overdue_invoice_follow_ups,
     contacts: mapContactsToDto(contacts),
-    addresses: mapAddressesToDto(addresses),
+    addresses: mapAddressesToDto(addresses, addressCustomFieldDefinitions),
+    custom_fields: buildCustomFieldsJsonPayload(
+      clientCustomFieldDefinitions,
+      options?.clientCustomFieldValues ?? formData.custom_fields,
+    ),
   }
 }
 
@@ -181,9 +222,14 @@ export function buildEditDto(
   formData: ClientFormData,
   contacts: ClientContact[],
   addresses: PropertyAddress[],
+  options?: {
+    clientCustomFieldDefinitions?: CustomFieldRenderDefinition[];
+    addressCustomFieldDefinitions?: CustomFieldRenderDefinition[];
+    clientCustomFieldValues?: CustomFieldsFormMap;
+  },
 ): EditClientDto {
   return {
-    ...buildAddDto(formData, contacts, addresses),
+    ...buildAddDto(formData, contacts, addresses, options),
     _method: 'PUT',
   }
 }
