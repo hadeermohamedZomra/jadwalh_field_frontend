@@ -678,7 +678,7 @@
   "settings.customFields.dropdownOptions": "Options for dropdown",
   "settings.customFields.defaultOption": "Default option",
   "settings.customFields.optionN": "Option",
-  "settings.customFields.addOption": "Add another option",
+  "settings.customFields.addOption": "Add Another Option",
   "settings.customFields.fillAllOptionsBeforeAdd": "Fill in every option before adding another.",
   "settings.customFields.dropdownOptionsIncomplete": "Please fill in all dropdown options.",
   "settings.customFields.removeOption": "Remove option",

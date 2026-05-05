@@ -61,9 +61,11 @@ export function DropdownMenu({
             }
         }
 
-        document.addEventListener("mousedown", handleClickOutside)
+        // Capture phase so nested triggers that call `stopPropagation()` on
+        // mousedown (e.g. DnD row handles) still close other open menus.
+        document.addEventListener("mousedown", handleClickOutside, true)
         return () =>
-            document.removeEventListener("mousedown", handleClickOutside)
+            document.removeEventListener("mousedown", handleClickOutside, true)
     }, [isOpen])
 
     // Runs after the menu renders but before browser paint — no visible flash.

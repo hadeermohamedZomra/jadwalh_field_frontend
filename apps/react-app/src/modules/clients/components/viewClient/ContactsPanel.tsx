@@ -60,7 +60,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
         </div>
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-[#111827] min-w-0 truncate">
-            {contact.email} hgjhgjhgjhgjhgjhgjhg
+            {contact.email}
           </p>
           <IoCopyOutline
             onClick={() => {

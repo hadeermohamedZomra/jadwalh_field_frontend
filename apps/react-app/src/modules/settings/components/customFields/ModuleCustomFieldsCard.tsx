@@ -86,16 +86,16 @@ function FieldListRow({
     f.owner_entity_type,
     moduleType,
   );
-  const titleOpensEditModal =
-    Boolean(sortable && canEditField && f.id != null && !isArchived);
-  const titleCursorClass =
-    titleOpensEditModal
-      ? "cursor-grab hover:cursor-pointer active:cursor-grabbing"
-      : canEditField && !isArchived && !sortable
-        ? "cursor-pointer"
-        : sortable && !isArchived
-          ? "cursor-grab"
-          : "cursor-default";
+  const titleOpensEditModal = Boolean(
+    sortable && canEditField && f.id != null && !isArchived,
+  );
+  const titleCursorClass = titleOpensEditModal
+    ? "cursor-grab hover:cursor-pointer active:cursor-grabbing"
+    : canEditField && !isArchived && !sortable
+      ? "cursor-pointer"
+      : sortable && !isArchived
+        ? "cursor-grab"
+        : "cursor-default";
 
   return (
     <li
@@ -105,8 +105,8 @@ function FieldListRow({
       {...(sortable?.listeners ?? {})}
       className={
         isArchived
-          ? "mt-2 flex min-h-[40px] min-w-0 list-none items-center gap-2 rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0"
-          : `mt-2 flex min-h-[40px] min-w-0 list-none items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0${
+          ? "mt-2 max-h-[40px] flex min-h-[40px] min-w-0 list-none items-center gap-2 rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0"
+          : `mt-2 max-h-[40px] flex min-h-[40px] min-w-0 list-none items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] py-1 pl-1 pr-2 sm:gap-3 sm:pl-2 sm:pr-4 first:mt-0${
               sortable
                 ? " cursor-grab select-none touch-none shadow-sm active:cursor-grabbing"
                 : " cursor-grab select-none [touch-action:none] active:cursor-grabbing"
@@ -123,7 +123,7 @@ function FieldListRow({
             id: "settings.customFields.reorder",
           })}
         >
-          <RxDragHandleDots2 className="h-5 w-5 text-[#6B7280]" aria-hidden />
+          <RxDragHandleDots2 className="h-4 w-4 text-[#6B7280]" aria-hidden />
         </span>
       )}
       <div
@@ -133,9 +133,7 @@ function FieldListRow({
       >
         <p
           className={`min-w-0 max-w-[42%] shrink-0 truncate text-xs font-medium text-[#111827] sm:max-w-[220px] sm:w-[220px] ${titleCursorClass}`}
-          onClick={
-            titleOpensEditModal ? () => onUpdateField(f.id!) : undefined
-          }
+          onClick={titleOpensEditModal ? () => onUpdateField(f.id!) : undefined}
         >
           {f.title}
         </p>
@@ -424,8 +422,8 @@ export function ModuleCustomFieldsCard({
             </p>
           ) : (
             <div className="flex min-w-0 flex-col gap-3">
-              {unarchivedFields.length > 0 &&
-                (canReorder ? (
+              {unarchivedFields.length > 0 ? (
+                canReorder ? (
                   <DndContext
                     sensors={sensors}
                     collisionDetection={closestCorners}
@@ -474,13 +472,18 @@ export function ModuleCustomFieldsCard({
                   </DndContext>
                 ) : (
                   unarchivedList
-                ))}
+                )
+              ) : (
+                <p className="text-xs leading-[18px] text-[#374151]">
+                  {descriptionLine}
+                </p>
+              )}
 
               {archivedFields.length > 0 && (
                 <div className="flex min-w-0 flex-col gap-1.5">
                   <button
                     type="button"
-                    className="flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 text-start text-xs font-semibold text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#374151]"
+                    className="h-[38px] flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md py-1 text-start text-xs font-semibold text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#374151]"
                     onClick={() => setArchivedSectionOpen((o) => !o)}
                     aria-expanded={archivedSectionOpen}
                     aria-controls={archivedListDomId}
@@ -538,7 +541,7 @@ export function ModuleCustomFieldsCard({
             <button
               type="button"
               onClick={onAddField}
-              className="h-[36px] inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D1D5DB] bg-white px-3 py-[6px] text-sm font-medium text-[#374151] transition hover:border-[#9CA3AF] hover:bg-[#F9FAFB] sm:inline-flex sm:w-auto"
+              className="h-[38px] inline-flex w-full min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-[#D1D5DB] bg-white px-3 py-[6px] text-sm font-medium text-[#374151] transition hover:border-[#9CA3AF] hover:bg-[#F9FAFB] sm:inline-flex sm:w-auto"
             >
               <div className="flex items-center gap-2">
                 <FiPlus className="h-4 w-4 text-[#0D2B46]" />

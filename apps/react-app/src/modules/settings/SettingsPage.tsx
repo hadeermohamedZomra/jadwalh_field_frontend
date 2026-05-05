@@ -214,7 +214,7 @@ export default function SettingsPage() {
       {
         id: "custom-fields",
         label: intl.formatMessage({ id: "settings.sidebar.customFields" }),
-        visible: isFeatureEnabled("custom-fields"),
+        visible: isFeatureEnabled("custom_fields"),
       },
       {
         id: "automations",

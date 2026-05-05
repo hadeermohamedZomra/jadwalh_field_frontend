@@ -6,9 +6,9 @@ import type { CustomFieldType } from "./types";
 import { IoMdClose } from "react-icons/io";
 
 const miniBox =
-  "inline-flex min-w-[40px] min-h-[18px] items-center justify-center pt-0.5 rounded-sm border border-[#D6D6D6] bg-[#E5E7EB] px-1.5  text-center text-xs font-normal leading-[14px] text-[#374151]";
+  "inline-flex min-w-[40px] min-h-[18px] items-center justify-center pt-0.5 rounded-sm border border-[#D6D6D6] bg-[#E5E7EB] px-1.5  text-center text-[10px] font-normal leading-[14px] text-[#374151]";
 const pill =
-  "inline-flex max-w-full items-center rounded-sm border-[#D6D6D6] pt-0.5 text-[#374151] bg-[#E5E7EB] px-2  text-xs font-normal text-[#111827]";
+  "inline-flex max-w-full items-center rounded-sm border-[#D6D6D6] pt-0.5 text-[#374151] bg-[#E5E7EB] px-2  text-[10px] font-normal text-[#111827]";
 
 type Props = {
   fieldType: CustomFieldType;

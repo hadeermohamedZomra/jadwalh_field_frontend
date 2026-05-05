@@ -74,6 +74,35 @@ const DEFAULT_FORM: FormValues = {
   option: "",
 };
 
+/** Non-negative only (no `-` / negatives); clears incomplete `-` and normalizes `-0` → `0`. */
+function sanitizeNonNegativeNumberFieldDefaultValue(raw: unknown): string {
+  if (raw == null || raw === "") return "";
+  const s = String(raw).trim();
+  if (s === "") return "";
+  if (s.startsWith("-")) {
+    const n = Number(s);
+    if (s === "-" || Number.isNaN(n)) return "";
+    if (n < 0) return "";
+    if (n === 0) return "0";
+  }
+  return s;
+}
+
+/** Syncfusion `change` often runs on blur; `input` runs every keystroke. */
+function syncNonNegativeNumberInputToForm(
+  args: { value?: string; event?: Event },
+  onChange: (v: string) => void,
+): void {
+  const raw = String(args.value ?? "");
+  const sanitized = sanitizeNonNegativeNumberFieldDefaultValue(raw);
+  if (sanitized === raw) return;
+  const t = args.event?.target;
+  if (t instanceof HTMLInputElement) {
+    t.value = sanitized;
+  }
+  onChange(sanitized);
+}
+
 export interface NewCustomFieldModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -398,7 +427,7 @@ export function NewCustomFieldModal({
       isOpen={isOpen}
       onClose={onClose}
       title={customField ? formatMessage({ id: "settings.customFields.updateModalTitle" }) : formatMessage({ id: "settings.customFields.modalTitle" })}
-      maxWidth="520px"
+      maxWidth="564px"
       className="new-custom-field-modal"
       contentClassName="!p-0 flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
       closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
@@ -419,7 +448,7 @@ export function NewCustomFieldModal({
           className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden"
         >
           <div className="light-slim-scrollbar min-h-0 w-full min-w-0 flex-1 self-stretch overflow-y-auto overflow-x-hidden p-0">
-            <div className="box-border flex w-full min-w-0 flex-col gap-4 px-4 pb-4 pt-4">
+            <div className="box-border flex w-full min-w-0 flex-col gap-4 px-6 pb-6 pt-6">
               {formServerError ? (
                 <div role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2">
                   <p className="text-sm text-red-700">{formServerError}</p>
@@ -430,7 +459,7 @@ export function NewCustomFieldModal({
                 control={control}
                 render={({ field: f }) => (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-[#6B7280]">
+                    <span className="text-xs text-[#374151]">
                       {formatMessage({
                         id: "settings.customFields.appliesToLabel",
                       })}
@@ -490,6 +519,7 @@ export function NewCustomFieldModal({
                         f.onChange((e as { value?: string })?.value ?? "")
                       }
                       className="w-full"
+                      maxLength={100}
                     />
                     <ErrorMessage
                       errors={errors}
@@ -511,7 +541,7 @@ export function NewCustomFieldModal({
                 control={control}
                 render={({ field: f }) => (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-[#6B7280]">
+                    <span className="text-xs leading-[20px] text-[#374151]">
                       {formatMessage({
                         id: "settings.customFields.fieldTypeLabel",
                       })}
@@ -571,6 +601,7 @@ export function NewCustomFieldModal({
                             f.onChange((e as { value?: string })?.value ?? "")
                           }
                           className="w-full"
+                          maxLength={100}
                         />
                         <ErrorMessage
                           errors={errors}
@@ -610,14 +641,19 @@ export function NewCustomFieldModal({
                             type="number"
                             value={f.value}
                             error={!!errors.default_value}
+                            input={(e: { value?: string; event?: Event }) =>
+                              syncNonNegativeNumberInputToForm(e, f.onChange)
+                            }
                             change={(e: { value?: string | number | null }) => {
-                              const raw = e?.value;
                               f.onChange(
-                                raw == null || raw === "" ? "" : String(raw),
+                                sanitizeNonNegativeNumberFieldDefaultValue(
+                                  e?.value,
+                                ),
                               );
                             }}
                             htmlAttributes={{
                               step: "any",
+                              min: "0",
                             }}
                             className="w-full"
                           />
@@ -663,6 +699,7 @@ export function NewCustomFieldModal({
                               f.onChange(raw == null ? "" : String(raw));
                             }}
                             className="w-full"
+                            maxLength={100}
                           />
                           <ErrorMessage
                             errors={errors}
@@ -706,10 +743,22 @@ export function NewCustomFieldModal({
                           />
                           <SyncfusionInput
                             value={f.value}
+                            type="number"
                             error={!!errors.length}
-                            change={(e: { value?: string }) =>
-                              f.onChange((e as { value?: string })?.value ?? "")
+                            input={(e: { value?: string; event?: Event }) =>
+                              syncNonNegativeNumberInputToForm(e, f.onChange)
                             }
+                            change={(e: { value?: string | number | null }) => {
+                              f.onChange(
+                                sanitizeNonNegativeNumberFieldDefaultValue(
+                                  e?.value,
+                                ),
+                              );
+                            }}
+                            htmlAttributes={{
+                              step: "any",
+                              min: "0",
+                            }}
                             className="w-full"
                           />
                           <ErrorMessage
@@ -741,11 +790,19 @@ export function NewCustomFieldModal({
                             })}
                           />
                           <SyncfusionInput
+                          type="number"
                             value={f.value}
                             error={!!errors.width}
-                            change={(e: { value?: string }) =>
-                              f.onChange((e as { value?: string })?.value ?? "")
+                            input={(e: { value?: string; event?: Event }) =>
+                              syncNonNegativeNumberInputToForm(e, f.onChange)
                             }
+                            change={(e: { value?: string | number | null }) => {
+                              f.onChange(
+                                sanitizeNonNegativeNumberFieldDefaultValue(
+                                  e?.value,
+                                ),
+                              );
+                            }}
                             className="w-full"
                           />
                           <ErrorMessage
@@ -789,6 +846,7 @@ export function NewCustomFieldModal({
                               f.onChange((e as { value?: string })?.value ?? "")
                             }
                             className="w-full"
+                            maxLength={100}
                           />
                           <ErrorMessage
                             errors={errors}
@@ -831,6 +889,7 @@ export function NewCustomFieldModal({
                               value={opt}
                               change={onDropdownOptionRowChange(i)}
                               className="w-full"
+                              maxLength={100}
                               placeholder={
                                 i === 0
                                   ? formatMessage({
@@ -877,7 +936,7 @@ export function NewCustomFieldModal({
                         setDropdownOptions((rows) => [...rows, ""]);
                         setDropdownOptionIds((ids) => [...ids, undefined]);
                       }}
-                      className="w-fit rounded-md border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
+                      className="h-[38px] w-fit rounded-md border border-[#D1D5DB] bg-white px-3 py-1.5 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white"
                     >
                       {formatMessage({ id: "settings.customFields.addOption" })}
                     </button>
@@ -931,14 +990,14 @@ export function NewCustomFieldModal({
                 </>
               )}
 
-              <p className="text-xs leading-relaxed text-[#6B7280]">
+              <p className="text-xs leading-relaxed text-[#374151]">
                 <FormattedMessage
                   id="settings.customFields.footerNote"
                   values={{
                     link: (chunks) => (
                       <Link
                         to="/settings/custom-fields"
-                        className="font-medium text-blue-600 underline hover:text-blue-700"
+                        className="font-medium text-[#4F46E5] underline"
                         onClick={onClose}
                       >
                         {chunks}
@@ -968,7 +1027,7 @@ export function NewCustomFieldModal({
                 }
                 onClose();
               }}
-              className="touch-manipulation inline-flex h-[34px] min-w-[72px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-3.5 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB]"
+              className="touch-manipulation inline-flex h-[38px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
             >
               {formatMessage({ id: "settings.cancel" })}
             </button>
@@ -992,7 +1051,7 @@ export function NewCustomFieldModal({
                 }
                 void handleSubmit(onSubmit)();
               }}
-              className="touch-manipulation inline-flex h-[34px] min-w-[72px] items-center justify-center rounded-lg border border-black bg-black px-3.5 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black"
+              className="border-[#4F46E5] touch-manipulation inline-flex h-[38px] items-center justify-center rounded-lg border bg-black px-3 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black"
             >
               {formatMessage({ id: "settings.save" })}
             </button>
@@ -1036,7 +1095,7 @@ function CustomFieldModalFormSkeleton({ label }: { label: string }) {
 
 function FormInputLabel({ id, text }: { id?: string; text: string }) {
   return (
-    <span id={id} className="text-xs text-[#6B7280]">
+    <span id={id} className="text-xs leading-[20px] text-[#374151]">
       {text}
     </span>
   );

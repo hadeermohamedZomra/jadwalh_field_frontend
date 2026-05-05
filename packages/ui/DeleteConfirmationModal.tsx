@@ -81,7 +81,7 @@ export function DeleteConfirmationModal({
         ]}
       >
 
-        {message ? <p className="text-sm text-label">{message}</p> : children}
+        {message ? <p className="text-sm text-label break-words">{message}</p> : children}
       </Modal>
     </>
   )

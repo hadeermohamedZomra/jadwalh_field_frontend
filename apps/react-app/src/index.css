@@ -90,16 +90,20 @@
   width: 6px;
   height: 6px;
 }
+
 .thin-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .thin-scrollbar::-webkit-scrollbar-thumb {
   background: #d1d5db;
   border-radius: 3px;
 }
+
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
 }
+
 .thin-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #d1d5db transparent;
@@ -110,16 +114,20 @@
   width: 4px;
   height: 4px;
 }
+
 .light-slim-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .light-slim-scrollbar::-webkit-scrollbar-thumb {
   background: #ebecee;
   border-radius: 2px;
 }
+
 .light-slim-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #dfe1e6;
 }
+
 .light-slim-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: #ebecee transparent;
@@ -236,7 +244,8 @@ textarea:focus,
   background-size: var(--dash-period) 2px, var(--dash-period) 2px, 2px var(--dash-period), 2px var(--dash-period);
   background-position: 0 0, 0 100%, 0 0, 100% 0;
   background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
-  padding: 2px; /* reserve space so gradient doesn't overlap content */
+  padding: 2px;
+  /* reserve space so gradient doesn't overlap content */
 }
 
 /* Ensure all elements inherit direction */
@@ -276,6 +285,13 @@ textarea:focus,
   font-size: var(--font-size-modal-title) !important;
   line-height: var(--line-height-modal-title) !important;
   font-weight: 600 !important;
+}
+
+.e-ddl.e-input-group.e-control-wrapper .e-ddl-icon::before {
+  content: "\e729";
+  font-family: "e-icons";
+  width: 16px;
+  height: 16px;
 }
 
 /* DDL list is portaled to body; root + base ensure list text matches closed field (same as --app-font-family) */
@@ -346,9 +362,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     padding: 0 6px !important;
   }
 
-  .e-dialog.custom-modal-dialog.add-product-service-settings-modal
-    .e-footer-content
-    .e-btn.e-primary {
+  .e-dialog.custom-modal-dialog.add-product-service-settings-modal .e-footer-content .e-btn.e-primary {
     width: 69px !important;
     min-width: 69px !important;
     max-width: 69px !important;
@@ -390,6 +404,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   .e-dialog.custom-modal-dialog.edit-custom-lead-sources-modal .e-dlg-content {
     pointer-events: auto !important;
   }
+
   .e-dialog.custom-modal-dialog.edit-custom-lead-sources-modal .edit-custom-lead-sources-modal-body {
     pointer-events: auto !important;
     position: relative;
@@ -542,23 +557,28 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     height: var(--input-height) !important;
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input {
     min-height: 0 !important;
     height: 100% !important;
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group .e-input-value {
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group.e-input-focus,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group.e-input-focus {
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input,
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input-in-wrap,
@@ -575,6 +595,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     height: 38px !important;
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group .e-input,
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-input-wrapper .e-input-group .e-input,
@@ -583,22 +604,26 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     height: 100% !important;
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input-in-wrap,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-input-wrapper .e-input-group .e-input-in-wrap,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-select-wrapper .e-input-group .e-input-in-wrap {
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group .e-input-value,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-select-wrapper .e-input-group .e-input-value {
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group.e-input-focus,
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group.e-input-focus,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-input-wrapper .e-input-group.e-input-focus,
   .custom-modal-dialog .add-contact-modal-form .syncfusion-select-wrapper .e-input-group.e-input-focus {
     background: #f9fafb !important;
   }
+
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input,
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input-in-wrap,
@@ -635,17 +660,20 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     height: var(--input-height) !important;
     background: #f9fafb !important;
   }
+
   .add-service-product-modal .add-service-pricing-grid .syncfusion-input-wrapper .e-input-group .e-input {
     min-height: 0 !important;
     height: 100% !important;
     line-height: 22px !important;
     background: #f9fafb !important;
   }
+
   .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-outer-spin-button,
   .add-service-product-modal .add-service-pricing-grid input[type="number"]::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
   }
+
   .add-service-product-modal .add-service-pricing-grid input[type="number"] {
     appearance: textfield;
     -moz-appearance: textfield;
@@ -808,24 +836,24 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     align-items: center !important;
   }
 
-  .syncfusion-field-radio-wrapper .e-radio + label .e-label {
+  .syncfusion-field-radio-wrapper .e-radio+label .e-label {
     font-family: var(--font-inter) !important;
     font-size: 16px !important;
     font-weight: 400 !important;
     color: var(--color-text-primary) !important;
   }
 
-  [dir="ltr"] .syncfusion-field-radio-wrapper .e-radio + label .e-label {
+  [dir="ltr"] .syncfusion-field-radio-wrapper .e-radio+label .e-label {
     margin-left: 8px !important;
     margin-right: 0 !important;
   }
 
-  [dir="rtl"] .syncfusion-field-radio-wrapper .e-radio + label .e-label {
+  [dir="rtl"] .syncfusion-field-radio-wrapper .e-radio+label .e-label {
     margin-right: 8px !important;
     margin-left: 0 !important;
   }
 
-  .syncfusion-field-radio-wrapper .e-radio:focus-visible + label {
+  .syncfusion-field-radio-wrapper .e-radio:focus-visible+label {
     outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
     border-radius: 2px;
@@ -834,10 +862,10 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   /* SyncfusionCheckbox: design spec 20×20, 4px radius (default theme is 16×16) */
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-frame,
   .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-frame {
-    width: 20px !important;
-    min-width: 20px !important;
-    height: 20px !important;
-    min-height: 20px !important;
+    width: 16px !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    min-height: 16px !important;
     border-radius: 4px !important;
     line-height: 18px !important;
   }
@@ -850,10 +878,10 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
 
   .syncfusion-checkbox-wrapper .e-checkbox-wrapper:hover .e-frame:not(.e-check):not(.e-stop),
   .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper:hover .e-frame:not(.e-check):not(.e-stop),
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus + .e-frame:not(.e-check):not(.e-stop),
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus + .e-frame:not(.e-check):not(.e-stop),
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:active + .e-frame:not(.e-check):not(.e-stop),
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:active + .e-frame:not(.e-check):not(.e-stop) {
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus+.e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus+.e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:active+.e-frame:not(.e-check):not(.e-stop),
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:active+.e-frame:not(.e-check):not(.e-stop) {
     border-color: #d1d5db !important;
   }
 
@@ -882,14 +910,22 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     outline: none !important;
   }
 
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame {
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible+.e-frame,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible+.e-frame {
     outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
-  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame.e-check,
-  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible + .e-frame.e-check {
+  .e-checkbox-wrapper .e-check::before,
+  .e-css.e-checkbox-wrapper .e-check::before {
+    content: "\e727";
+    font-size: 10px;
+    position: relative;
+    top: -2px;
+  }
+
+  .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-checkbox:focus-visible+.e-frame.e-check,
+  .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-checkbox:focus-visible+.e-frame.e-check {
     outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
@@ -1000,18 +1036,11 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     border-radius: 4px !important;
   }
 
-  .phone-code-dropdown-wrapper
-    .syncfusion-select-wrapper
-    .e-input-group
-    .e-input-group-icon {
+  .phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
     border-radius: 0 4px 4px 0 !important;
   }
 
-  [dir="rtl"]
-    .phone-code-dropdown-wrapper
-    .syncfusion-select-wrapper
-    .e-input-group
-    .e-input-group-icon {
+  [dir="rtl"] .phone-code-dropdown-wrapper .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
     border-radius: 4px 0 0 4px !important;
   }
 
@@ -1083,22 +1112,26 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     scrollbar-color: #d1d5db transparent;
     -webkit-overflow-scrolling: touch;
   }
+
   .phone-code-select.e-popup .e-content::-webkit-scrollbar,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar {
     width: 8px;
   }
+
   .phone-code-select.e-popup .e-content::-webkit-scrollbar-track,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar-track,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar-track {
     background: transparent;
   }
+
   .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb {
     background: #d1d5db;
     border-radius: 4px;
   }
+
   .phone-code-select.e-popup .e-content::-webkit-scrollbar-thumb:hover,
   .e-popup.phone-code-select .e-content::-webkit-scrollbar-thumb:hover,
   .phone-code-dropdown-popup .e-content::-webkit-scrollbar-thumb:hover {
@@ -1169,12 +1202,12 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     color: white !important;
   }
 
-  .syncfusion-chip-radio-option .e-radio:focus-visible + label {
+  .syncfusion-chip-radio-option .e-radio:focus-visible+label {
     outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
-  .syncfusion-chip-radio-option .e-radio:focus-visible:checked + label {
+  .syncfusion-chip-radio-option .e-radio:focus-visible:checked+label {
     outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
@@ -1233,12 +1266,12 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     color: white !important;
   }
 
-  .syncfusion-pill-radio-option .e-radio:focus-visible + label {
+  .syncfusion-pill-radio-option .e-radio:focus-visible+label {
     outline: 2px solid var(--color-focus-ring) !important;
     outline-offset: 2px !important;
   }
 
-  .syncfusion-pill-radio-option .e-radio:focus-visible:checked + label {
+  .syncfusion-pill-radio-option .e-radio:focus-visible:checked+label {
     outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
@@ -1346,12 +1379,13 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     outline-color: var(--color-focus-ring-on-primary) !important;
   }
 
-  
-.syncfusion-btn-wrapper .e-btn.e-outline,
-.syncfusion-btn-wrapper .e-css.e-btn.e-outline {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-}
+
+  .syncfusion-btn-wrapper .e-btn.e-outline,
+  .syncfusion-btn-wrapper .e-css.e-btn.e-outline {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+  }
+
   /* Modal save button (AddContact, etc.) */
   .contact-save-button {
     background-color: #000 !important;
@@ -1365,28 +1399,33 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   }
 
   /* Unit price <details> dropdown - hide default marker */
-  .unit-price-details > summary {
+  .unit-price-details>summary {
     list-style: none;
   }
-  .unit-price-details > summary::-webkit-details-marker {
+
+  .unit-price-details>summary::-webkit-details-marker {
     display: none;
   }
+
   .unit-price-details {
     position: relative;
     z-index: 1;
   }
+
   .unit-price-details[open] {
     z-index: 60;
   }
-  .unit-price-details[open] > div {
+
+  .unit-price-details[open]>div {
     z-index: 70;
   }
 
   /* Name (product/service) <details> dropdown - hide default marker */
-  .name-select-details > summary {
+  .name-select-details>summary {
     list-style: none;
   }
-  .name-select-details > summary::-webkit-details-marker {
+
+  .name-select-details>summary::-webkit-details-marker {
     display: none;
   }
 
@@ -1395,6 +1434,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content {
     overflow: visible !important;
   }
+
   .e-dialog.custom-modal-dialog.add-service-product-modal .e-dlg-content:has(.unit-price-details[open]) {
     z-index: 40 !important;
   }
@@ -1406,6 +1446,7 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
    */
   @supports (-webkit-touch-callout: none) {
     @media (hover: none) and (pointer: coarse) {
+
       .syncfusion-input-wrapper .e-input-group .e-input,
       .syncfusion-select-wrapper .e-input-group .e-input,
       .syncfusion-select-wrapper .e-input-group .e-input-value,
@@ -1433,8 +1474,13 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
        * stable so our JS-based viewport-height sync can take over instead.
        */
       @keyframes ios-keyboard-fix {
-        from { opacity: 0.999; }
-        to   { opacity: 1; }
+        from {
+          opacity: 0.999;
+        }
+
+        to {
+          opacity: 1;
+        }
       }
 
       input:focus,
