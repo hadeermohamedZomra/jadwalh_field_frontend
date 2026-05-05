@@ -124,6 +124,19 @@ function buildAddressLines(
   };
 }
 
+function buildVisitDisplayTitle(
+  data: Record<string, unknown> | null,
+  job: Record<string, unknown> | null,
+): string {
+  if (!data) return "";
+  const explicitVisitTitle = pickString(data.visit_title ?? data.visitTitle);
+  if (explicitVisitTitle) return explicitVisitTitle;
+
+  const title = pickString(data.title);
+  const jobTitle = pickString(job?.title);
+  return title && title !== jobTitle ? title : "";
+}
+
 function formatContactName(c: Record<string, unknown>): string {
   const tv = pickString(c.title_value);
   const first = pickString(c.first_name);
@@ -372,7 +385,7 @@ export function VisitDetailsModal({
     [address],
   );
 
-  const visitTitle = data ? pickString(data.title) : "";
+  const visitTitle = buildVisitDisplayTitle(data, job);
   const clientId = client?.id != null ? Number(client.id) : NaN;
   const jobNumericId = job?.id != null ? Number(job.id) : NaN;
 
@@ -503,7 +516,7 @@ export function VisitDetailsModal({
           <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0 flex-1 space-y-2">
               <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
-                {visitTitle || "—"}
+                {visitTitle}
               </h3>
               <div>
                 <p className="text-xs font-medium text-[#6B7280]">
