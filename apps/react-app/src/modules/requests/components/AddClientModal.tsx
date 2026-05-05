@@ -23,11 +23,17 @@ import {
   buildAddDto,
   getCustomLeadSources,
 } from "@/modules/clients/components/clientForm/utils/form";
+import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
+import {
+  buildCustomFieldRenderDefinitions,
+  buildInitialCustomFieldFormValues,
+} from "@/modules/customFields/form/customFieldFormValues";
 import { ClientValidationPopup } from "@/modules/clients/components/clientForm/popups/ClientValidationPopup";
 import { CreateLeadSourcePopup } from "@/modules/clients/components/clientForm/popups/CreateLeadSourcePopup";
 import { EditCustomLeadSourcesModal } from "@/modules/clients/components/clientForm/popups/EditCustomLeadSourcesModal";
 import { PrimaryContactSection } from "@/modules/clients/components/clientForm/sections/PrimaryContactSection";
 import { CommunicationSection } from "@/modules/clients/components/clientForm/sections/CommunicationSection";
+import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 export type AddClientModalFormData = ClientFormData;
 
 /** Stable fallback so `useQuery` `data ?? []` does not create a new `[]` every render. */
@@ -44,6 +50,7 @@ const DEFAULT_CLIENT_VALUES: ClientFormData = {
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+  custom_fields: {},
 };
 
 export interface AddClientModalProps {
@@ -74,6 +81,7 @@ export function AddClientModal({
     hasLeadSourceUpdate || hasLeadSourceDestroy;
 
   const { data: leadSourcesData } = useGetLeadSources();
+  const { data: clientCustomFieldsData } = useGetCustomFieldsByModule("client");
   const addClientMutation = useAddClient();
   const validateClientMutation = useValidateClient();
 
@@ -102,6 +110,15 @@ export function AddClientModal({
   const customLeadSources = useMemo(
     () => getCustomLeadSources(leadSources),
     [leadSources],
+  );
+  const clientCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(clientCustomFieldsData),
+    [clientCustomFieldsData],
+  );
+  const initialClientCustomFields = useMemo(
+    () =>
+      buildInitialCustomFieldFormValues(clientCustomFieldDefinitions, undefined),
+    [clientCustomFieldDefinitions],
   );
 
   const scrollToFirstError = () => {
@@ -143,11 +160,12 @@ export function AddClientModal({
       reset({
         ...DEFAULT_CLIENT_VALUES,
         phone_country_code: getBrowserDialCode(),
+        custom_fields: initialClientCustomFields,
       });
       setIsClientValidationPopupOpen(false);
       setDuplicateClients([]);
     }
-  }, [isOpen, reset]);
+  }, [isOpen, reset, initialClientCustomFields]);
 
   const runAddClient = (data: AddClientModalFormData) => {
     const clientFormData: ClientFormData = {
@@ -161,8 +179,11 @@ export function AddClientModal({
       email: data.email,
       lead_source_id: data.lead_source_id,
       communication_settings: data.communication_settings,
+      custom_fields: data.custom_fields,
     };
-    const dto = buildAddDto(clientFormData, [], []);
+    const dto = buildAddDto(clientFormData, [], [], {
+      clientCustomFieldDefinitions,
+    });
     addClientMutation.mutate(
       { dto, successMessageId: "addClient.clientAddedSuccess" },
       {
@@ -297,6 +318,17 @@ export function AddClientModal({
                   : undefined
               }
             />
+            {clientCustomFieldDefinitions.length > 0 && (
+              <div className="flex flex-col gap-4">
+                <h3 className="text-base font-semibold text-[#111827]">
+                  {formatMessage({ id: "jobs.form.customFields.sectionTitle" })}
+                </h3>
+                <CustomFieldsRenderer
+                  control={methods.control}
+                  fields={clientCustomFieldDefinitions}
+                />
+              </div>
+            )}
           </form>
         </FormProvider>
       </Modal>

@@ -1,4 +1,6 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFieldFormValues";
+import type { CustomFieldJsonDtoRow } from "@/services/types";
 
 // ─── Client list types ────────────────────────────────────────────────────────
 
@@ -39,6 +41,7 @@ export interface PropertyAddress {
   street: string;
   city: string;
   province: string;
+  custom_fields?: CustomFieldsFormMap | CustomFieldJsonDtoRow[];
 }
 
 export interface ClientFormData {
@@ -52,6 +55,7 @@ export interface ClientFormData {
   email: string;
   lead_source_id: string;
   communication_settings: CommunicationSettings;
+  custom_fields: CustomFieldsFormMap;
 }
 
 export interface ContactFormData {

@@ -16,7 +16,12 @@ import { LocationPanel } from "./components/viewProperty/LocationPanel";
 import { PropertyTabs } from "./components/viewProperty/PropertyTabs";
 import { AddContactModal } from "./components/addContact/AddContact";
 import { AddPropertyModal } from "./components/addProperty/AddProperty";
-import type { ClientStatus, Contact, PropertyDetail } from "./types";
+import type {
+  ClientStatus,
+  Contact,
+  PropertyAddress,
+  PropertyDetail,
+} from "./types";
 import {
   useGetPropertyAddress,
   useAddContactToAddress,
@@ -176,13 +181,7 @@ export function PropertyDetailsPage() {
     });
   };
 
-  const handleSaveProperty = (dto: {
-    title: string;
-    short_address: string;
-    street: string;
-    city: string;
-    province: string;
-  }) => {
+  const handleSaveProperty = (dto: PropertyAddress) => {
     if (!clientIdNum || !propertyIdNum) return;
     editPropertyAddress.mutate(
       { clientId: clientIdNum, addressId: propertyIdNum, dto },
@@ -344,6 +343,7 @@ export function PropertyDetailsPage() {
 
       <AddPropertyModal
         isOpen={isEditPropertyModalOpen}
+        clientId={clientIdNum}
         onClose={() => {
           if (editPropertyAddress.isPending) return;
           setIsEditPropertyModalOpen(false);

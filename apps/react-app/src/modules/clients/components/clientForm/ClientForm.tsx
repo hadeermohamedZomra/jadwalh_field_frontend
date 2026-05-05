@@ -39,12 +39,20 @@ import { PrimaryContactSection } from "./sections/PrimaryContactSection";
 import { CommunicationSection } from "./sections/CommunicationSection";
 import { AdditionalContactsSection } from "./sections/AdditionalContactsSection";
 import { PropertyAddressesSection } from "./sections/PropertyAddressesSection";
+import { ClientFormSectionHeader } from "./sections/ClientFormSectionHeader";
 import { CommunicationSettingsPopup } from "./popups/CommunicationSettingsPopup";
 import { CreateLeadSourcePopup } from "./popups/CreateLeadSourcePopup";
 import { EditCustomLeadSourcesModal } from "./popups/EditCustomLeadSourcesModal";
 import { buildAddDto, buildEditDto, getCustomLeadSources } from "./utils/form";
 import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
+import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
+import {
+  buildCustomFieldRenderDefinitions,
+  buildInitialCustomFieldFormValues,
+  type CustomFieldRenderDefinition,
+} from "@/modules/customFields/form/customFieldFormValues";
+import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import "./clientForm.css";
 import { ClientValidationPopup } from "./popups/ClientValidationPopup";
 
@@ -67,6 +75,7 @@ const DEFAULT_VALUES: ClientFormData = {
   email: "",
   lead_source_id: "",
   communication_settings: DEFAULT_COMMUNICATION_SETTINGS,
+  custom_fields: {},
 };
 
 function mapTitle(value?: string | number | null): ClientTitle {
@@ -124,6 +133,7 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     communication_settings: toCommunicationSettings(
       data.communication_settings ?? data,
     ),
+    custom_fields: {},
   };
 }
 
@@ -165,7 +175,10 @@ function mapContactResponse(contact: any): ClientContact {
   };
 }
 
-function mapAddressResponse(address: any): PropertyAddress {
+function mapAddressResponse(
+  address: any,
+  addressCustomFieldDefinitions: CustomFieldRenderDefinition[],
+): PropertyAddress {
   return {
     _localId: crypto.randomUUID(),
     id: address.id,
@@ -174,6 +187,10 @@ function mapAddressResponse(address: any): PropertyAddress {
     street: address.street ?? address.street_1 ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
+    custom_fields: buildInitialCustomFieldFormValues(
+      addressCustomFieldDefinitions,
+      address.custom_fields,
+    ),
   };
 }
 
@@ -236,6 +253,14 @@ export function ClientForm() {
   const { data: clientData, isLoading: isClientLoading } = useGetClient(
     isEditMode ? parsedClientId : null,
   );
+  const {
+    data: clientCustomFieldsData,
+    isPending: isClientCustomFieldsPending,
+  } = useGetCustomFieldsByModule("client");
+  const {
+    data: addressCustomFieldsData,
+    isPending: isAddressCustomFieldsPending,
+  } = useGetCustomFieldsByModule("address");
   const { data: leadSourcesData } = useGetLeadSources();
   const leadSources = useMemo(
     () =>
@@ -301,22 +326,78 @@ export function ClientForm() {
     () => getCustomLeadSources(leadSources),
     [leadSources],
   );
+  const clientCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(clientCustomFieldsData),
+    [clientCustomFieldsData],
+  );
+  const addressCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(addressCustomFieldsData),
+    [addressCustomFieldsData],
+  );
+  const isClientEditWithExplicitEmptyCustomFields =
+    isEditMode &&
+    Array.isArray(clientData?.custom_fields) &&
+    clientData.custom_fields.length === 0;
+  const visibleClientCustomFieldDefinitions = useMemo(
+    () =>
+      isClientEditWithExplicitEmptyCustomFields
+        ? []
+        : clientCustomFieldDefinitions,
+    [clientCustomFieldDefinitions, isClientEditWithExplicitEmptyCustomFields],
+  );
+  const initialClientCustomFields = useMemo(
+    () =>
+      buildInitialCustomFieldFormValues(
+        visibleClientCustomFieldDefinitions,
+        isEditMode ? clientData?.custom_fields : undefined,
+      ),
+    [visibleClientCustomFieldDefinitions, isEditMode, clientData?.custom_fields],
+  );
+  const clientCustomFieldsHydrationKey = useMemo(
+    () =>
+      JSON.stringify({
+        fields: visibleClientCustomFieldDefinitions.map((field) => field.id),
+        values: initialClientCustomFields,
+      }),
+    [visibleClientCustomFieldDefinitions, initialClientCustomFields],
+  );
 
   useEffect(() => {
     if (!clientData || isFormHydrated) return;
+    if (isClientCustomFieldsPending || isAddressCustomFieldsPending) return;
 
     const mappedContacts = (clientData.contacts ?? []).map(mapContactResponse);
     const mappedAddresses = (clientData.addresses ?? []).map(
-      mapAddressResponse,
+      (address) => mapAddressResponse(address, addressCustomFieldDefinitions),
     );
 
-    reset(mapClientResponseToForm(clientData));
+    reset({
+      ...mapClientResponseToForm(clientData),
+      custom_fields: initialClientCustomFields,
+    });
     setContacts(mappedContacts);
     setAddresses(mappedAddresses);
     initialContactsRef.current = serializeContacts(mappedContacts);
     initialAddressesRef.current = serializeAddresses(mappedAddresses);
     setIsFormHydrated(true);
-  }, [clientData, isFormHydrated, reset]);
+  }, [
+    clientData,
+    isFormHydrated,
+    reset,
+    isClientCustomFieldsPending,
+    isAddressCustomFieldsPending,
+    addressCustomFieldDefinitions,
+    initialClientCustomFields,
+  ]);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    setValue("custom_fields", initialClientCustomFields, {
+      shouldDirty: false,
+      shouldTouch: false,
+      shouldValidate: false,
+    });
+  }, [isEditMode, setValue, clientCustomFieldsHydrationKey, initialClientCustomFields]);
 
   const contactsDirty = useMemo(
     () => serializeContacts(contacts) !== initialContactsRef.current,
@@ -401,7 +482,13 @@ export function ClientForm() {
     const runAddOrEdit = () => {
       if (isEditMode && parsedClientId) {
         editClientMutation.mutate(
-          { id: parsedClientId, dto: buildEditDto(data, contacts, addresses) },
+          {
+            id: parsedClientId,
+            dto: buildEditDto(data, contacts, addresses, {
+              clientCustomFieldDefinitions: visibleClientCustomFieldDefinitions,
+              addressCustomFieldDefinitions,
+            }),
+          },
           {
             onSuccess: () => {
               setContactErrors(new Map());
@@ -412,14 +499,20 @@ export function ClientForm() {
           },
         );
       } else {
-        addClientMutation.mutate(buildAddDto(data, contacts, addresses), {
+        addClientMutation.mutate(
+          buildAddDto(data, contacts, addresses, {
+            clientCustomFieldDefinitions: visibleClientCustomFieldDefinitions,
+            addressCustomFieldDefinitions,
+          }),
+          {
           onSuccess: () => {
             setContactErrors(new Map());
             setAddressErrors(new Map());
             navigate("/clients");
           },
           onError: handleApiFieldErrors,
-        });
+          },
+        );
       }
     };
 
@@ -464,7 +557,10 @@ export function ClientForm() {
     const runAdd = () => {
       addClientMutation.mutate(
         {
-          dto: buildAddDto(data, contacts, addresses),
+          dto: buildAddDto(data, contacts, addresses, {
+            clientCustomFieldDefinitions: visibleClientCustomFieldDefinitions,
+            addressCustomFieldDefinitions,
+          }),
           successMessageId: "addClient.clientAddedSuccess",
         },
         {
@@ -475,6 +571,7 @@ export function ClientForm() {
               ...DEFAULT_VALUES,
               phone_country_code: getBrowserDialCode(),
               lead_source_id: "",
+              custom_fields: initialClientCustomFields,
             });
             setContacts([]);
             setAddresses([]);
@@ -615,6 +712,24 @@ export function ClientForm() {
                     )}
                   </PrimaryContactSection>
                 </div>
+
+                {visibleClientCustomFieldDefinitions.length > 0 && (
+                  <div
+                    className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
+                  >
+                    <ClientFormSectionHeader
+                      title={formatMessage({
+                        id: "jobs.form.customFields.sectionTitle",
+                      })}
+                    />
+                    <div className="flex flex-col gap-[8px] p-6">
+                      <CustomFieldsRenderer
+                        control={methods.control}
+                        fields={visibleClientCustomFieldDefinitions}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {(hasAddressesStore ||
                   hasAddressesUpdate ||
@@ -820,6 +935,7 @@ export function ClientForm() {
       {/* Add/Edit property: form-only, no API — isSaveInFront so data is passed to form state and submitted with client (add or edit). */}
       <AddPropertyModal
         isOpen={isAddAddressModalOpen}
+        clientId={parsedClientId}
         onClose={() => {
           setIsAddAddressModalOpen(false);
           setEditingAddress(null);
@@ -844,6 +960,7 @@ export function ClientForm() {
             street: data.street ?? "",
             city: data.city ?? "",
             province: data.province ?? "",
+            custom_fields: data.custom_fields ?? {},
           };
           if (editingAddress) {
             setAddresses((prev) =>

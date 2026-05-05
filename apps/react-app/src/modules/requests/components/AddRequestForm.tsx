@@ -1802,6 +1802,7 @@ export function AddRequestForm() {
       {selectedClientIdNum != null && (
         <AddPropertyModal
           isOpen={isAddPropertyModalOpen}
+          clientId={selectedClientIdNum}
           onClose={() => {
             if (addPropertyMutation.isPending) return;
             setIsAddPropertyModalOpen(false);

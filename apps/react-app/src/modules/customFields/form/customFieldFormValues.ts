@@ -23,6 +23,10 @@ export type CustomFieldFormValue =
   | string[];
 
 export type CustomFieldsFormMap = Record<string, CustomFieldFormValue>;
+export type CustomFieldJsonRow = {
+  id: number | string;
+  value: string | number | boolean | string[] | Record<string, unknown>;
+};
 
 export function customFieldFormKey(fieldId: string): string {
   return `field_${fieldId}`;
@@ -261,5 +265,33 @@ export function appendCustomFieldsToFormData(
       return;
     }
     appendDropdownValue(formData, `${rowPrefix}[value]`, value);
+  });
+}
+
+function customFieldIdToApi(id: string): number | string {
+  return /^\d+$/.test(id) ? Number(id) : id;
+}
+
+function toJsonRowValue(
+  type: CustomFieldFormType,
+  value: CustomFieldFormValue,
+): CustomFieldJsonRow["value"] {
+  if (type === "text") return normalizeText(value);
+  if (type === "boolean") return toBoolean(value) ? 1 : 0;
+  if (type === "number") return toNumberFieldValue(value);
+  if (type === "area") return toAreaFieldValue(value);
+  return toDropdownFieldValue(value);
+}
+
+export function buildCustomFieldsJsonPayload(
+  definitions: CustomFieldRenderDefinition[],
+  valuesById: CustomFieldsFormMap | undefined,
+): CustomFieldJsonRow[] {
+  return definitions.map((field) => {
+    const value = valuesById?.[customFieldFormKey(field.id)] ?? field.defaultValue;
+    return {
+      id: customFieldIdToApi(field.id),
+      value: toJsonRowValue(field.type, value),
+    };
   });
 }

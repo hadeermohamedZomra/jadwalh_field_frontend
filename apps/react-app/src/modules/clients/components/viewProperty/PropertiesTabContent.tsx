@@ -301,6 +301,7 @@ export function PropertiesTabContent() {
       {/* Add property modal */}
       <AddPropertyModal
         isOpen={isAddOpen}
+        clientId={clientIdNum}
         onClose={() => {
           if (addAddressMutation.isPending) return;
           setIsAddOpen(false);
@@ -348,6 +349,7 @@ export function PropertiesTabContent() {
       {editProperty && (
         <AddPropertyModal
           isOpen={!!editProperty}
+          clientId={clientIdNum}
           onClose={() => {
             if (editAddressMutation.isPending) return;
             setEditProperty(null);
