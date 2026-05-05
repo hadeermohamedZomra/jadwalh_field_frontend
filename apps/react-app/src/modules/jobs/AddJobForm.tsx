@@ -331,13 +331,9 @@ export function AddJobForm() {
     isEditMode && jobBundle?.raw != null
       ? (jobBundle.raw as Record<string, unknown>).custom_fields
       : undefined;
-  const shouldShowJobCustomFieldsSection =
-    !isEditMode ||
-    !Array.isArray(editCustomFieldsRaw) ||
-    editCustomFieldsRaw.length > 0;
   const visibleJobCustomFieldDefinitions = useMemo(
-    () => (shouldShowJobCustomFieldsSection ? jobCustomFieldDefinitions : []),
-    [jobCustomFieldDefinitions, shouldShowJobCustomFieldsSection],
+    () => jobCustomFieldDefinitions,
+    [jobCustomFieldDefinitions],
   );
   const initialJobCustomFields = useMemo(
     () =>

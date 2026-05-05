@@ -104,19 +104,10 @@ export function AddPropertyModal({
     shouldFetchEditAddressDetails &&
     isEditAddressDetailsPending &&
     initialValues?.custom_fields === undefined;
-  const isEditWithExplicitEmptyCustomFields =
-    isEditMode &&
-    Array.isArray(editCustomFieldsRaw) &&
-    editCustomFieldsRaw.length === 0;
   const visibleAddressCustomFieldDefinitions = useMemo(() => {
     if (isWaitingForEditCustomFields) return [];
-    if (isEditWithExplicitEmptyCustomFields) return [];
     return addressCustomFieldDefinitions;
-  }, [
-    isWaitingForEditCustomFields,
-    isEditWithExplicitEmptyCustomFields,
-    addressCustomFieldDefinitions,
-  ]);
+  }, [isWaitingForEditCustomFields, addressCustomFieldDefinitions]);
   const initialAddressCustomFields = useMemo(
     () =>
       buildInitialCustomFieldFormValues(

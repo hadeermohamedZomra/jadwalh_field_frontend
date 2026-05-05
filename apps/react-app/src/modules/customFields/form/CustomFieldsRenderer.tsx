@@ -2,7 +2,6 @@ import { Controller, type Control, type FieldValues, type Path } from "react-hoo
 import { useIntl } from "react-intl";
 import {
   FieldErrorMessage,
-  SyncfusionCheckbox,
   SyncfusionInput,
   SyncfusionSelect,
 } from "@jadwalh-field/ui";
@@ -79,15 +78,6 @@ function valueAsAreaObject(
 function valueAsDropdownIds(value: CustomFieldFormValue): string[] {
   if (!Array.isArray(value)) return [];
   return value.map((v) => String(v).trim()).filter((v) => v !== "");
-}
-
-function normalizeQuestionLabel(title: string): string {
-  return String(title ?? "").trim().replace(/\s+([?!؟,.;:])/g, "$1");
-}
-
-function textDirectionForLabel(title: string): "ltr" | "rtl" {
-  const text = normalizeQuestionLabel(title);
-  return /[\u0600-\u06FF]/.test(text) ? "rtl" : "ltr";
 }
 
 function UnitAdornedNumberInput({
@@ -247,27 +237,27 @@ export function CustomFieldsRenderer<TFormValues extends FieldValues>({
             }
 
             if (customField.type === "boolean") {
-              const checkboxId = `custom-field-${customField.id}`;
-              const labelText = normalizeQuestionLabel(customField.title);
               return (
-                <div
-                  dir={isRtl ? "rtl" : "ltr"}
-                  className="flex w-full items-center justify-start gap-2"
-                >
-                  <SyncfusionCheckbox
-                    id={checkboxId}
-                    checked={valueAsBoolean(currentValue)}
-                    change={(checked) => field.onChange(Boolean(checked))}
-                    label=""
-                    enableRtl={isRtl}
+                <div className="w-full">
+                  <SyncfusionSelect
+                    id={`custom-field-${customField.id}`}
+                    label={customField.title}
+                    value={valueAsBoolean(currentValue) ? "yes" : "no"}
+                    dataSource={[
+                      {
+                        value: "yes",
+                        text: formatMessage({ id: "settings.customFields.yes" }),
+                      },
+                      {
+                        value: "no",
+                        text: formatMessage({ id: "settings.customFields.no" }),
+                      },
+                    ]}
+                    fields={{ value: "value", text: "text" }}
+                    change={(event: { value?: string | number | null }) => {
+                      field.onChange(String(event.value ?? "no") === "yes");
+                    }}
                   />
-                  <label
-                    htmlFor={checkboxId}
-                    dir={textDirectionForLabel(labelText)}
-                    className="cursor-pointer text-sm font-medium text-[#374151] [unicode-bidi:plaintext]"
-                  >
-                    {labelText}
-                  </label>
                 </div>
               );
             }

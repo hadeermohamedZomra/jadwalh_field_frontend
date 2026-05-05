@@ -334,32 +334,21 @@ export function ClientForm() {
     () => buildCustomFieldRenderDefinitions(addressCustomFieldsData),
     [addressCustomFieldsData],
   );
-  const isClientEditWithExplicitEmptyCustomFields =
-    isEditMode &&
-    Array.isArray(clientData?.custom_fields) &&
-    clientData.custom_fields.length === 0;
-  const visibleClientCustomFieldDefinitions = useMemo(
-    () =>
-      isClientEditWithExplicitEmptyCustomFields
-        ? []
-        : clientCustomFieldDefinitions,
-    [clientCustomFieldDefinitions, isClientEditWithExplicitEmptyCustomFields],
-  );
   const initialClientCustomFields = useMemo(
     () =>
       buildInitialCustomFieldFormValues(
-        visibleClientCustomFieldDefinitions,
+        clientCustomFieldDefinitions,
         isEditMode ? clientData?.custom_fields : undefined,
       ),
-    [visibleClientCustomFieldDefinitions, isEditMode, clientData?.custom_fields],
+    [clientCustomFieldDefinitions, isEditMode, clientData?.custom_fields],
   );
   const clientCustomFieldsHydrationKey = useMemo(
     () =>
       JSON.stringify({
-        fields: visibleClientCustomFieldDefinitions.map((field) => field.id),
+        fields: clientCustomFieldDefinitions.map((field) => field.id),
         values: initialClientCustomFields,
       }),
-    [visibleClientCustomFieldDefinitions, initialClientCustomFields],
+    [clientCustomFieldDefinitions, initialClientCustomFields],
   );
 
   useEffect(() => {
@@ -485,7 +474,7 @@ export function ClientForm() {
           {
             id: parsedClientId,
             dto: buildEditDto(data, contacts, addresses, {
-              clientCustomFieldDefinitions: visibleClientCustomFieldDefinitions,
+              clientCustomFieldDefinitions: clientCustomFieldDefinitions,
               addressCustomFieldDefinitions,
             }),
           },
@@ -501,7 +490,7 @@ export function ClientForm() {
       } else {
         addClientMutation.mutate(
           buildAddDto(data, contacts, addresses, {
-            clientCustomFieldDefinitions: visibleClientCustomFieldDefinitions,
+            clientCustomFieldDefinitions: clientCustomFieldDefinitions,
             addressCustomFieldDefinitions,
           }),
           {
@@ -558,7 +547,7 @@ export function ClientForm() {
       addClientMutation.mutate(
         {
           dto: buildAddDto(data, contacts, addresses, {
-            clientCustomFieldDefinitions: visibleClientCustomFieldDefinitions,
+            clientCustomFieldDefinitions: clientCustomFieldDefinitions,
             addressCustomFieldDefinitions,
           }),
           successMessageId: "addClient.clientAddedSuccess",
@@ -713,7 +702,7 @@ export function ClientForm() {
                   </PrimaryContactSection>
                 </div>
 
-                {visibleClientCustomFieldDefinitions.length > 0 && (
+                {clientCustomFieldDefinitions.length > 0 && (
                   <div
                     className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
                   >
@@ -725,7 +714,7 @@ export function ClientForm() {
                     <div className="flex flex-col gap-[8px] p-6">
                       <CustomFieldsRenderer
                         control={methods.control}
-                        fields={visibleClientCustomFieldDefinitions}
+                        fields={clientCustomFieldDefinitions}
                       />
                     </div>
                   </div>
