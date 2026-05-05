@@ -74,8 +74,14 @@ const DEFAULT_FORM: FormValues = {
   option: "",
 };
 
-/** Non-negative only (no `-` / negatives); clears incomplete `-` and normalizes `-0` → `0`. */
-function sanitizeNonNegativeNumberFieldDefaultValue(raw: unknown): string {
+/** Max default value for number-type custom fields (matches `max` on the input). */
+const NUMBER_CUSTOM_FIELD_DEFAULT_MAX = 100000;
+
+/** Non-negative only (no `-` / negatives); clears incomplete `-` and normalizes `-0` → `0`. Optional `max` caps finite values. */
+function sanitizeNonNegativeNumberFieldValue(
+  raw: unknown,
+  max?: number,
+): string {
   if (raw == null || raw === "") return "";
   const s = String(raw).trim();
   if (s === "") return "";
@@ -85,6 +91,14 @@ function sanitizeNonNegativeNumberFieldDefaultValue(raw: unknown): string {
     if (n < 0) return "";
     if (n === 0) return "0";
   }
+  const n = Number(s);
+  if (
+    max != null &&
+    Number.isFinite(n) &&
+    n > max
+  ) {
+    return String(max);
+  }
   return s;
 }
 
@@ -92,9 +106,10 @@ function sanitizeNonNegativeNumberFieldDefaultValue(raw: unknown): string {
 function syncNonNegativeNumberInputToForm(
   args: { value?: string; event?: Event },
   onChange: (v: string) => void,
+  max?: number,
 ): void {
   const raw = String(args.value ?? "");
-  const sanitized = sanitizeNonNegativeNumberFieldDefaultValue(raw);
+  const sanitized = sanitizeNonNegativeNumberFieldValue(raw, max);
   if (sanitized === raw) return;
   const t = args.event?.target;
   if (t instanceof HTMLInputElement) {
@@ -642,18 +657,24 @@ export function NewCustomFieldModal({
                             value={f.value}
                             error={!!errors.default_value}
                             input={(e: { value?: string; event?: Event }) =>
-                              syncNonNegativeNumberInputToForm(e, f.onChange)
+                              syncNonNegativeNumberInputToForm(
+                                e,
+                                f.onChange,
+                                NUMBER_CUSTOM_FIELD_DEFAULT_MAX,
+                              )
                             }
                             change={(e: { value?: string | number | null }) => {
                               f.onChange(
-                                sanitizeNonNegativeNumberFieldDefaultValue(
+                                sanitizeNonNegativeNumberFieldValue(
                                   e?.value,
+                                  NUMBER_CUSTOM_FIELD_DEFAULT_MAX,
                                 ),
                               );
                             }}
                             htmlAttributes={{
                               step: "any",
                               min: "0",
+                              max: String(NUMBER_CUSTOM_FIELD_DEFAULT_MAX),
                             }}
                             className="w-full"
                           />
@@ -750,9 +771,7 @@ export function NewCustomFieldModal({
                             }
                             change={(e: { value?: string | number | null }) => {
                               f.onChange(
-                                sanitizeNonNegativeNumberFieldDefaultValue(
-                                  e?.value,
-                                ),
+                                sanitizeNonNegativeNumberFieldValue(e?.value),
                               );
                             }}
                             htmlAttributes={{
@@ -798,9 +817,7 @@ export function NewCustomFieldModal({
                             }
                             change={(e: { value?: string | number | null }) => {
                               f.onChange(
-                                sanitizeNonNegativeNumberFieldDefaultValue(
-                                  e?.value,
-                                ),
+                                sanitizeNonNegativeNumberFieldValue(e?.value),
                               );
                             }}
                             className="w-full"
