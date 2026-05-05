@@ -518,6 +518,7 @@ export function NewCustomFieldModal({
                       change={(e: { value?: string }) =>
                         f.onChange((e as { value?: string })?.value ?? "")
                       }
+                      htmlAttributes={{ dir: "auto" }}
                       className="w-full"
                       maxLength={100}
                     />
@@ -600,6 +601,7 @@ export function NewCustomFieldModal({
                           change={(e: { value?: string }) =>
                             f.onChange((e as { value?: string })?.value ?? "")
                           }
+                          htmlAttributes={{ dir: "auto" }}
                           className="w-full"
                           maxLength={100}
                         />
@@ -698,6 +700,7 @@ export function NewCustomFieldModal({
                               const raw = e?.value;
                               f.onChange(raw == null ? "" : String(raw));
                             }}
+                            htmlAttributes={{ dir: "auto" }}
                             className="w-full"
                             maxLength={100}
                           />
@@ -845,6 +848,7 @@ export function NewCustomFieldModal({
                             change={(e: { value?: string }) =>
                               f.onChange((e as { value?: string })?.value ?? "")
                             }
+                            htmlAttributes={{ dir: "auto" }}
                             className="w-full"
                             maxLength={100}
                           />
@@ -888,6 +892,7 @@ export function NewCustomFieldModal({
                             <SyncfusionInput
                               value={opt}
                               change={onDropdownOptionRowChange(i)}
+                              htmlAttributes={{ dir: "auto" }}
                               className="w-full"
                               maxLength={100}
                               placeholder={
