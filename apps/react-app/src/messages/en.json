@@ -15,6 +15,7 @@
   "app.title": "React App",
   "app.welcome": "Welcome",
   "save": "Save",
+  "ok":"OK",
   "saveChanges": "Save changes",
   "noResults": "No results",
   "nav.home": "Home",
@@ -1413,5 +1414,7 @@
   "jobs.visits.statusFilter.unscheduled": "Unscheduled",
   "jobs.visits.statusFilter.completed": "Completed",
   "jobs.visits.statusFilter.incompleted": "Incompleted",
-  "client.details.copiedToClipboard": "Copied to clipboard"
+  "client.details.copiedToClipboard": "Copied to clipboard",
+  "client.list.archiveWarningMessage": "Before archiving this client, you will need to:",
+  "client.list.archiveWarningMessageJob": "Close all open jobs"
 }

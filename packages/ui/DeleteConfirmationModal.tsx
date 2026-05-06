@@ -63,13 +63,13 @@ export function DeleteConfirmationModal({
         title={title}
         maxWidth={maxWidth}
         buttons={[
-          {
+          ...(cancelLabel ? [{
             click: onClose,
             buttonModel: {
               content: cancelLabel,
             },
-          },
-          {
+          }] : []),
+          ...(confirmLabel ? [{
             click: onConfirm,
             buttonModel: {
               isPrimary: true,
@@ -77,7 +77,7 @@ export function DeleteConfirmationModal({
               cssClass: 'delete-confirmation-modal-confirm-btn',
               disabled: confirmDisabled,
             },
-          },
+          }] : []),
         ]}
       >
 

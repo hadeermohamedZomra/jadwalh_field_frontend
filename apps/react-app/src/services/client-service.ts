@@ -202,6 +202,11 @@ export const clientService = {
     return data;
   },
 
+  async canArchiveClient(id: number) {
+    const { data } = await instance.get(`${clientsUrl()}/${id}/can-archive`);
+    return data;
+  },
+
   async unarchiveClient(id: number) {
     const { data } = await instance.post(`${clientsUrl()}/${id}/unarchive`);
     return data;
@@ -768,14 +773,24 @@ export function useArchiveClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.archiveClient(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["view", id] });
       onSuccess?.();
     },
     onError: (error: any) => {
       toast.error(error.response.data.message);
       onError?.(error);
     },
+  });
+}
+
+export function useCanArchiveClient(id: number) {
+  return useQuery({
+    queryKey: ["clients", id, "can-archive"],
+    queryFn: () => clientService.canArchiveClient(id),
+    enabled: !!id && !!getAuthTenant(),
   });
 }
 
@@ -787,9 +802,10 @@ export function useUnarchiveClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.unarchiveClient(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(formatMessage({ id: "client.list.unarchiveSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["view", id] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),

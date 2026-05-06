@@ -25,6 +25,7 @@ import {
   useGetContact,
   useDeleteClient,
   useArchiveClient,
+  useCanArchiveClient,
   useUnarchiveClient,
   useGetProfileData,
   useGetClientActivitiesCount,
@@ -92,6 +93,7 @@ export function ClientDetailsPage() {
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const [showClientJobsConfirm, setShowClientJobsConfirm] = useState(false);
   const [deleteLineAck, setDeleteLineAck] =
     useState<Record<ClientDeleteLineKey, boolean>>(initialDeleteLineAck);
   const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
@@ -119,16 +121,16 @@ export function ClientDetailsPage() {
   } = useGetClientActivitiesCount(numericClientId ?? 0, {
     enabled: Boolean(
       numericClientId &&
-        !deleteClientMutation.isPending &&
-        !deleteClientMutation.isSuccess,
+      !deleteClientMutation.isPending &&
+      !deleteClientMutation.isSuccess,
     ),
   });
 
   const isDeleteImpactLoading = Boolean(
     showDeleteConfirm &&
-      !isDeleteActivitiesError &&
-      (isDeleteActivitiesPending ||
-        (isDeleteActivitiesFetching && clientActivitiesData == null)),
+    !isDeleteActivitiesError &&
+    (isDeleteActivitiesPending ||
+      (isDeleteActivitiesFetching && clientActivitiesData == null)),
   );
 
   /** Delete modal lines + title name — only from `GET .../clients/:id/activities`. */
@@ -214,6 +216,11 @@ export function ClientDetailsPage() {
       queryKey: ["clients", "view", numericClientId],
     });
   });
+
+  const { data: canArchiveClientData } = useCanArchiveClient(
+    numericClientId ?? 0,
+  );
+
   const unarchiveClientMutation = useUnarchiveClient(() => {
     queryClient.invalidateQueries({
       queryKey: ["clients", "view", numericClientId],
@@ -258,7 +265,7 @@ export function ClientDetailsPage() {
     name: [c.first_name, c.last_name].filter(Boolean).join(" "),
     phone: `${c.phone_country_code}${c.phone_national_number}`,
     title: c.title_key !== 0 ? c.title_value : undefined,
-    email: c.email ?? '',
+    email: c.email ?? "",
   }));
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote);
 
@@ -405,8 +412,16 @@ export function ClientDetailsPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setShowArchiveConfirm(true);
-                          close();
+                          if (
+                            numericClientId &&
+                            !canArchiveClientData?.can_archive
+                          ) {
+                            setShowClientJobsConfirm(true);
+                            close();
+                          } else {
+                            setShowArchiveConfirm(true);
+                            close();
+                          }
                         }}
                         className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
                       >
@@ -419,6 +434,7 @@ export function ClientDetailsPage() {
                         onClick={() => {
                           if (numericClientId) {
                             unarchiveClientMutation.mutate(numericClientId);
+                            close();
                           }
                         }}
                       >
@@ -611,6 +627,31 @@ export function ClientDetailsPage() {
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",
+        })}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={showClientJobsConfirm}
+        title={intl.formatMessage({ id: "client.list.archiveConfirmTitle" })}
+        children={
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-[#374151]">
+              {intl.formatMessage({ id: "client.list.archiveWarningMessage" })}
+            </p>
+            <ul className="list-disc list-inside">
+              <li className="text-sm text-[#374151] px-3 ">
+                {intl.formatMessage({
+                  id: "client.list.archiveWarningMessageJob",
+                })}
+              </li>
+            </ul>
+          </div>
+        }
+        onConfirm={() => setShowClientJobsConfirm(false)}
+        onClose={() => setShowClientJobsConfirm(false)}
+        cancelLabel={""}
+        confirmLabel={intl.formatMessage({
+          id: "ok",
         })}
       />
     </div>

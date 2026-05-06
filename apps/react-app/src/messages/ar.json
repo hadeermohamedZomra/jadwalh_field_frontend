@@ -17,6 +17,7 @@
   "deletedSuccessfully": "تم الحذف بنجاح.",
   "edit": "تعديل",
   "save": "حفظ",
+  "ok":"حسناً",
   "noResults": "لا توجد نتائج",
   "saveChanges": "حفظ التغييرات",
   "cancel": "إلغاء",
@@ -1422,5 +1423,7 @@
   "jobs.visits.statusFilter.completed": "مكتمل",
   "jobs.visits.statusFilter.incompleted": "غير مكتمل",
   "client.details.copiedToClipboard": "تم النسخ  ",
-  "addClient.editContact": "تعديل جهة الاتصال"
+  "addClient.editContact": "تعديل جهة الاتصال",
+  "client.list.archiveWarningMessage": "قبل أرشفة هذا العميل , أنت في حاجه الي : ",
+  "client.list.archiveWarningMessageJob": "اغلاق كل اوامر العمل التي لم تغلق بعد"
 }
