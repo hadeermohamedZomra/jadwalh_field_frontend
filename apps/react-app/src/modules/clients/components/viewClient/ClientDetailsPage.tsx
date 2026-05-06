@@ -213,7 +213,8 @@ export function ClientDetailsPage() {
     queryClient.invalidateQueries({
       queryKey: ["clients", "view", numericClientId],
     });
-  });
+  }, 
+);
   const unarchiveClientMutation = useUnarchiveClient(() => {
     queryClient.invalidateQueries({
       queryKey: ["clients", "view", numericClientId],

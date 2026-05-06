@@ -1540,3 +1540,18 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* Work Settings: purple accent toggles (reference design) */
+.work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-inner.e-switch-active,
+.work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-inner.e-switch-active {
+  background-color: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+}
+.work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-on,
+.work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-on {
+  background-color: #4f46e5 !important;
+}
+.work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-handle.e-switch-active,
+.work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-handle.e-switch-active {
+  background-color: #ffffff !important;
+}

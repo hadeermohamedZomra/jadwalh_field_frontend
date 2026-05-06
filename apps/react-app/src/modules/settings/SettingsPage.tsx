@@ -9,6 +9,7 @@ import ProductsServicesTab from "./components/productsServices";
 import { ProductsServicesListSkeleton } from "./components/productsServices/ProductsServicesListSkeleton";
 import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
+import WorkSettings from "./components/workSettings";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -159,9 +160,8 @@ export default function SettingsPage() {
       case "manage-team":
         return <TeamManagementList />;
       case "work-settings":
-        return isFeatureEnabled("work-settings") ? (
-          <div>work settings</div>
-        ) : null;
+        // return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
+        return <WorkSettings />;
       case "schedule":
         return isFeatureEnabled("schedule") ? <div>work settings</div> : null;
       case "location-services":
@@ -229,7 +229,8 @@ export default function SettingsPage() {
       {
         id: "work-settings",
         label: intl.formatMessage({ id: "settings.sidebar.workSettings" }),
-        visible: isFeatureEnabled("work-settings"),
+        // visible: isFeatureEnabled("work_settings"),
+        visible: true,
       },
       {
         id: "schedule",
