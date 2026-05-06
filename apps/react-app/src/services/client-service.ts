@@ -772,7 +772,10 @@ export function useArchiveClient(
       toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
       onSuccess?.();
     },
-    onError: (error: any) => onError?.(error),
+    onError: (error: any) => {
+      toast.error(error.response.data.message);
+      onError?.(error);
+    },
   });
 }
 
