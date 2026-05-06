@@ -137,11 +137,14 @@ function ArrivalWindowRadioGroup({
               aria-hidden
             >
               {selected ? (
-               <span className="h-2 w-2 bg-white  rounded-full" />
+                <span className="h-2 w-2 bg-white  rounded-full" />
               ) : null}
             </span>
             <span className="min-w-0 flex flex-col gap-1">
-              <HiOutlineCheckCircle className="h-[15px] w-[15px] shrink-0 text-[#0D2B46]" aria-hidden />
+              <HiOutlineCheckCircle
+                className="h-[15px] w-[15px] shrink-0 text-[#0D2B46]"
+                aria-hidden
+              />
               <span className="block text-sm font-normal text-[#111827]">
                 {opt.title}
               </span>
@@ -478,20 +481,27 @@ export default function WorkSettings() {
 
       {/* 5 — Chemical tracking */}
       <WorkSettingsCard>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col p-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-[#111827]">
               {formatMessage({
                 id: "settings.workSettings.chemicalTrackingTitle",
               })}
             </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
-              {formatMessage({
-                id: "settings.workSettings.chemicalTrackingDescription",
-              })}
+            <p className="text-xs leading-relaxed text-[#374151]">
+              <span className="text-[#374151] text-xs font-normal">
+                {formatMessage({
+                  id: "settings.workSettings.chemicalTrackingDescription",
+                })}
+              </span>{" "}
+              <span className="text-[#4F46E5] text-xs font-medium">
+                {formatMessage({
+                  id: "settings.workSettings.chemicalTrackingDescriptionLink",
+                })}
+              </span>
             </p>
           </div>
-          <div className="shrink-0 pt-0.5 sm:ml-4">
+          <div className="shrink-0">
             <SyncfusionSwitch
               cssClass="work-settings-purple-switch"
               checked={chemicalTrackingEnabled}
