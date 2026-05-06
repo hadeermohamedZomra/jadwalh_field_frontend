@@ -37,6 +37,7 @@ const MOBILE_KEYBOARD_BOTTOM_GAP_PX = 12;
 const MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX = 20;
 const MOBILE_MIN_DIALOG_HEIGHT_PX = 240;
 const MOBILE_MIN_CONTENT_HEIGHT_PX = 140;
+const MOBILE_DIALOG_SIDE_GAP_PX = 12;
 const FOCUS_TOP_MARGIN_PX = 20;
 const FOCUS_BOTTOM_MARGIN_PX = 20;
 
@@ -161,6 +162,33 @@ export function Modal({
 
   const dialogRef = useRef<DialogComponent>(null);
   const isKeyboardAdjustedRef = useRef(false);
+  /**
+   * Last keyboard-aware geometry we wrote to the dialog. Re-asserting the same
+   * `!important` top/left/max-height on every focus change made iOS WebKit
+   * recompute caret position against stale layout — the caret would land near
+   * the previously-focused input. We skip the write when geometry is unchanged.
+   */
+  const lastKeyboardGeometryRef = useRef<{
+    dialogTop: number;
+    dialogLeft: number;
+    availableDialogHeight: number;
+    contentMaxHeight: number;
+  } | null>(null);
+  /**
+   * Pending teardown timer used while moving focus between two inputs in the
+   * same modal. `focusout` fires with `document.activeElement === body` for a
+   * tick, which would otherwise tear down the keyboard layout and force iOS
+   * to rebuild it on the next `focusin` — that round-trip is what put the
+   * caret on the previously-focused input. We delay the teardown so the next
+   * `focusin` can cancel it.
+   */
+  const pendingResetTimerRef = useRef<number | null>(null);
+  const cancelPendingReset = () => {
+    if (pendingResetTimerRef.current != null) {
+      window.clearTimeout(pendingResetTimerRef.current);
+      pendingResetTimerRef.current = null;
+    }
+  };
 
   /**
    * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
@@ -211,11 +239,13 @@ export function Modal({
     }
 
     isKeyboardAdjustedRef.current = false;
+    lastKeyboardGeometryRef.current = null;
   };
 
   const syncKeyboardAwareModalLayout = () => {
     if (!isOpen || !isLikelyMobileBrowser()) {
       if (isKeyboardAdjustedRef.current) {
+        cancelPendingReset();
         resetKeyboardAdjustedLayout();
       }
       return;
@@ -228,6 +258,7 @@ export function Modal({
 
     if (!viewport || !dialogElement || !contentElement) {
       if (isKeyboardAdjustedRef.current) {
+        cancelPendingReset();
         resetKeyboardAdjustedLayout();
       }
       return;
@@ -246,17 +277,37 @@ export function Modal({
     const keyboardFromInset = keyboardInset > KEYBOARD_THRESHOLD_PX;
     const keyboardFromScreen =
       window.screen.height - viewportHeight > KEYBOARD_THRESHOLD_PX;
-    const isKeyboardOpen =
-      isActiveInDialog && (keyboardFromInset || keyboardFromScreen);
+    const keyboardLikelyVisible = keyboardFromInset || keyboardFromScreen;
+    const isKeyboardOpen = isActiveInDialog && keyboardLikelyVisible;
 
     if (!isKeyboardOpen) {
       if (isKeyboardAdjustedRef.current) {
+        // Defer teardown: when moving focus between two inputs in the same
+        // modal, `document.activeElement` is briefly `body`. Tearing down here
+        // and rebuilding on the next `focusin` is what mis-positions the iOS
+        // caret. The next `syncLayout` (from `focusin`) cancels this timer.
+        if (keyboardLikelyVisible && pendingResetTimerRef.current == null) {
+          pendingResetTimerRef.current = window.setTimeout(() => {
+            pendingResetTimerRef.current = null;
+            const stillFocused =
+              document.activeElement instanceof HTMLElement &&
+              dialogElement.contains(document.activeElement) &&
+              isEditableElement(document.activeElement);
+            if (!stillFocused) {
+              resetKeyboardAdjustedLayout();
+              window.setTimeout(centerDialog, 0);
+            }
+          }, 120);
+          return;
+        }
+        cancelPendingReset();
         resetKeyboardAdjustedLayout();
         window.setTimeout(centerDialog, 0);
       }
       return;
     }
 
+    cancelPendingReset();
     isKeyboardAdjustedRef.current = true;
 
     const dialogHeader = dialogElement.querySelector<HTMLElement>(
@@ -269,6 +320,13 @@ export function Modal({
       MOBILE_KEYBOARD_TOP_GAP_PX,
       Math.round(viewport.offsetTop + MOBILE_KEYBOARD_TOP_GAP_PX),
     );
+    const dialogLeft = Math.max(
+      MOBILE_DIALOG_SIDE_GAP_PX,
+      Math.round(
+        viewport.offsetLeft +
+          (viewport.width - dialogElement.getBoundingClientRect().width) / 2,
+      ),
+    );
     const availableDialogHeight = Math.max(
       MOBILE_MIN_DIALOG_HEIGHT_PX,
       viewportHeight - MOBILE_KEYBOARD_TOP_GAP_PX - MOBILE_KEYBOARD_BOTTOM_GAP_PX,
@@ -280,30 +338,54 @@ export function Modal({
         (dialogFooter?.offsetHeight ?? 0),
     );
 
-    dialogElement.style.setProperty("top", `${dialogTop}px`, "important");
-    dialogElement.style.setProperty("left", "50%", "important");
-    dialogElement.style.setProperty("transform", "translateX(-50%)", "important");
-    dialogElement.style.setProperty("margin", "0", "important");
-    dialogElement.style.setProperty("margin-top", "0", "important");
-    dialogElement.style.setProperty("margin-left", "0", "important");
-    dialogElement.style.setProperty("position", "fixed", "important");
-    dialogElement.style.setProperty(
-      "max-height",
-      `${availableDialogHeight}px`,
-      "important",
-    );
+    const last = lastKeyboardGeometryRef.current;
+    const geometryUnchanged =
+      last !== null &&
+      last.dialogTop === dialogTop &&
+      last.dialogLeft === dialogLeft &&
+      last.availableDialogHeight === availableDialogHeight &&
+      last.contentMaxHeight === contentMaxHeight;
 
-    contentElement.style.setProperty(
-      "max-height",
-      `${contentMaxHeight}px`,
-      "important",
-    );
-    contentElement.style.setProperty("overflow-y", "auto", "important");
-    contentElement.style.setProperty(
-      "padding-bottom",
-      `${MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX}px`,
-      "important",
-    );
+    /**
+     * Skip the style writes when nothing changed — re-asserting the same
+     * `!important` values on every focusin shifts iOS WebKit's cached caret
+     * position to the previously-focused input.
+     */
+    if (!geometryUnchanged) {
+      dialogElement.style.setProperty("top", `${dialogTop}px`, "important");
+      dialogElement.style.setProperty("left", `${dialogLeft}px`, "important");
+      // iOS/WebKit can draw the native caret at stale coordinates when a focused
+      // input lives under a transformed fixed dialog.
+      dialogElement.style.setProperty("transform", "none", "important");
+      dialogElement.style.setProperty("margin", "0", "important");
+      dialogElement.style.setProperty("margin-top", "0", "important");
+      dialogElement.style.setProperty("margin-left", "0", "important");
+      dialogElement.style.setProperty("position", "fixed", "important");
+      dialogElement.style.setProperty(
+        "max-height",
+        `${availableDialogHeight}px`,
+        "important",
+      );
+
+      contentElement.style.setProperty(
+        "max-height",
+        `${contentMaxHeight}px`,
+        "important",
+      );
+      contentElement.style.setProperty("overflow-y", "auto", "important");
+      contentElement.style.setProperty(
+        "padding-bottom",
+        `${MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX}px`,
+        "important",
+      );
+
+      lastKeyboardGeometryRef.current = {
+        dialogTop,
+        dialogLeft,
+        availableDialogHeight,
+        contentMaxHeight,
+      };
+    }
 
     if (activeElement instanceof HTMLElement && isActiveInDialog) {
       window.requestAnimationFrame(() =>
@@ -351,6 +433,7 @@ export function Modal({
 
   useEffect(() => {
     if (!isOpen) {
+      cancelPendingReset();
       resetKeyboardAdjustedLayout();
       return;
     }
@@ -372,6 +455,7 @@ export function Modal({
       window.removeEventListener("orientationchange", syncLayout);
       document.removeEventListener("focusin", syncLayout);
       document.removeEventListener("focusout", syncLayout);
+      cancelPendingReset();
       resetKeyboardAdjustedLayout();
     };
   }, [isOpen]);

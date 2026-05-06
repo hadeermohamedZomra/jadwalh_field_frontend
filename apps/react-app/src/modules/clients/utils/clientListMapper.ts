@@ -1,4 +1,13 @@
-import type { ClientContactApi, ClientDetailApi, ClientViewApi, ClientListItemApi, Contact as ContactPayload, NoteApi, PropertyAddressApi } from "@/services/types";
+import type {
+  ClientContactApi,
+  ClientDetailApi,
+  ClientViewApi,
+  ClientListItemApi,
+  Contact as ContactPayload,
+  NoteApi,
+  PropertyAddressApi,
+  PropertyAddressViewApi,
+} from "@/services/types";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import type {
   Client,
@@ -104,7 +113,45 @@ export function mapApiContactToUi(api: ClientContactApi): Contact {
   };
 }
 
-export function mapApiPropertyToUi(api: PropertyAddressApi): PropertyDetail {
+export function mapApiPropertyToUi(
+  api: PropertyAddressApi | PropertyAddressViewApi,
+): PropertyDetail {
+  const apiClient = (api as PropertyAddressViewApi).client ?? api.client;
+  const client = apiClient
+    ? {
+        id: String(apiClient.id),
+        name: [apiClient.first_name, apiClient.last_name].filter(Boolean).join(" "),
+        company:
+          "company_name" in apiClient && typeof apiClient.company_name === "string"
+            ? apiClient.company_name
+            : "",
+        tags: [],
+        created_at:
+          "created_at" in apiClient && typeof apiClient.created_at === "string"
+            ? apiClient.created_at
+            : "",
+        statusKey: apiClient.status_key ?? 0,
+        statusLabel: apiClient.status_value?.trim() || "—",
+        status: clientBadgeStatus(apiClient.status_key, apiClient.status_value),
+        phone_country_code:
+          "phone_country_code" in apiClient &&
+          typeof apiClient.phone_country_code === "string"
+            ? apiClient.phone_country_code
+            : "",
+        phone_national_number:
+          "phone_national_number" in apiClient &&
+          typeof apiClient.phone_national_number === "string"
+            ? apiClient.phone_national_number
+            : "",
+        email:
+          "email" in apiClient && typeof apiClient.email === "string"
+            ? apiClient.email
+            : "",
+        title_value: apiClient.title_value ?? "",
+        title_key: apiClient.title_key ?? 0,
+      }
+    : undefined;
+
   return {
     id: String(api.id),
     title: api.title,
@@ -114,7 +161,7 @@ export function mapApiPropertyToUi(api: PropertyAddressApi): PropertyDetail {
     province: api.province,
     tags: [],
     createdAt: (api as any).created_at ?? '',
-    client:api.client ? mapClientDetailApiToClientDetail(api.client) : undefined,
+    client,
   };
 }
 
