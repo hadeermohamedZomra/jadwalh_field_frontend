@@ -75,9 +75,9 @@ function QuotesReminderPills({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option)}
-            className={`inline-flex bg-white text-[#374151] min-h-[32px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
               selected
-                ? "border-0.5 border-[#4F46E5]  shadow-sm"
+                ? "border-[2px] border-[#4F46E5]  shadow-sm"
                 : "border border-[#D1D5DB]  hover:bg-[#FAFAFA]"
             }`}
           >
@@ -115,7 +115,7 @@ function ArrivalWindowRadioGroup({
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="mt-3 flex flex-col gap-4"
+      className="flex flex-col gap-2"
     >
       {options.map((opt) => {
         const selected = value === opt.id;
@@ -126,10 +126,10 @@ function ArrivalWindowRadioGroup({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(opt.id)}
-            className="flex w-full cursor-pointer items-start gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2"
+            className="flex w-full cursor-pointer items-start gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2"
           >
             <span
-              className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                 selected
                   ? "border-[#4F46E5] bg-[#4F46E5]"
                   : "border-[#D1D5DB] bg-white"
@@ -137,14 +137,15 @@ function ArrivalWindowRadioGroup({
               aria-hidden
             >
               {selected ? (
-                <HiCheck className="h-3 w-3 text-white" strokeWidth={3} />
+               <span className="h-2 w-2 bg-white  rounded-full" />
               ) : null}
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex flex-col gap-1">
+              <HiOutlineCheckCircle className="h-[15px] w-[15px] shrink-0 text-[#0D2B46]" aria-hidden />
               <span className="block text-sm font-normal text-[#111827]">
                 {opt.title}
               </span>
-              <span className="mt-0.5 block text-xs leading-snug text-[#6B7280]">
+              <span className=" block text-xs leading-snug text-[#6B7280]">
                 {opt.example}
               </span>
             </span>
@@ -258,8 +259,8 @@ export default function WorkSettings() {
             </div>
           </section>
 
-          <section className="p-4 border-b border-[#3C3C434A]">
-            <h3 className="text-sm font-medium text-[#111827]">
+          <section className="p-4 pt-0 border-b border-[#3C3C434A]">
+            <h3 className="text-sm font-medium text-[#111827] mb-2">
               {formatMessage({
                 id: "settings.workSettings.arrivalWindowStyle",
               })}
@@ -293,51 +294,48 @@ export default function WorkSettings() {
             />
           </section>
 
-          <section className="p-4 border-b border-[#3C3C434A]">
-            <h3 className="text-sm font-semibold text-[#111827]">
+          <section className="p-4 pt-0 border-b border-[#3C3C434A]">
+            <h3 className="text-sm font-medium text-[#111827] mb-2">
               {formatMessage({ id: "settings.workSettings.visitTitles" })}
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
+            <p className="text-xs font-medium leading-relaxed text-[#374151]">
               {formatMessage({
                 id: "settings.workSettings.visitTitlesDescription",
               })}
             </p>
-            <div className="mt-3 w-full">
+            <div className="w-full mt-1">
               <SyncfusionInput
-                value={visitTitle}
+                placeholder={visitTitle}
                 change={(e: { value?: string }) => setVisitTitle(e.value ?? "")}
+                disabled={true}
               />
             </div>
           </section>
 
-          <section>
-            <h3 className="text-sm font-semibold text-[#111827]">
+          <section className="p-4 pt-0 border-b border-[#3C3C434A]">
+            <h3 className="text-sm font-medium text-[#111827] mb-2">
               {formatMessage({
                 id: "settings.workSettings.customVisitTitleVariables",
               })}
             </h3>
-            <div className="mt-3 overflow-hidden rounded-lg border border-[#E5E7EB]">
-              <div className="grid grid-cols-2 gap-0 bg-[#FAFBFC]">
-                <div className="border-b border-r border-[#E5E7EB] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
+            <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
+              <div className="grid grid-cols-2 gap-0 bg-[#F9FAFB]">
+                <div className=" px-4 py-2.5 text-xs font-medium uppercase tracking-wide leading-[18px] text-[#6B7280]">
                   {formatMessage({ id: "settings.workSettings.variable" })}
                 </div>
-                <div className="border-b border-[#E5E7EB] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
+                <div className=" px-4 py-2.5 text-xs font-medium uppercase tracking-wide leading-[18px] text-[#6B7280]">
                   {formatMessage({ id: "settings.workSettings.output" })}
                 </div>
               </div>
-              {VISIT_TITLE_VARIABLE_KEYS.map((row, index) => (
+              {VISIT_TITLE_VARIABLE_KEYS.map((row) => (
                 <div
                   key={row.variable}
-                  className={`grid grid-cols-2 text-sm text-[#111827] ${
-                    index < VISIT_TITLE_VARIABLE_KEYS.length - 1
-                      ? "border-b border-[#E5E7EB]"
-                      : ""
-                  }`}
+                  className={`grid grid-cols-2 text-sm text-[#374151] h-[34px]`}
                 >
-                  <div className="border-r border-[#E5E7EB] px-3 py-2.5 font-mono text-[13px]">
+                  <div className="px-4 py-2 font-mono text-sm text-[#374151] leading-[20px]">
                     {row.variable}
                   </div>
-                  <div className="px-3 py-2.5">
+                  <div className="px-4 py-2 text-sm text-[#374151] leading-[20px]">
                     {formatMessage({ id: row.outputId })}
                   </div>
                 </div>
