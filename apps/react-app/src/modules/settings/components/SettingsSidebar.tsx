@@ -93,10 +93,10 @@ export function SettingsSidebar() {
           visible: isFeatureEnabled("work-settings"),
         },
         {
-          id: "schedule",
-          labelKey: "settings.sidebar.schedule",
+          id: "calendar",
+          labelKey: "settings.sidebar.calendar",
           icon: <HiOutlineCalendar size={16} />,
-          visible: isFeatureEnabled("schedule"),
+          visible: true,
         },
         {
           id: "location-services",
