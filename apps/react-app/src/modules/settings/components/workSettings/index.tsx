@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useIntl } from "react-intl";
-import { HiCheck, HiOutlineCheckCircle } from "react-icons/hi2";
+import { HiOutlineCheckCircle } from "react-icons/hi2";
 import {
   SyncfusionCheckbox,
   SyncfusionInput,
@@ -433,18 +433,18 @@ export default function WorkSettings() {
 
       {/* 4 — Statements */}
       <WorkSettingsCard>
-        <h2 className="text-lg font-bold leading-tight text-[#111827]">
+        <h2 className="text-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.statements" })}
         </h2>
 
-        <div className="mt-6 space-y-8">
+        <div className="p-4 space-y-4">
           <section>
-            <h3 className="text-sm font-semibold text-[#111827]">
+            <h3 className="text-sm font-medium text-[#374151]">
               {formatMessage({
                 id: "settings.workSettings.sortOrderBillingHistory",
               })}
             </h3>
-            <div className="mt-3 w-full">
+            <div className="mt-1 w-full">
               <SyncfusionSelect
                 dataSource={newestFirstDataSource}
                 fields={{ text: "text", value: "value" }}
@@ -458,12 +458,12 @@ export default function WorkSettings() {
           </section>
 
           <section>
-            <h3 className="text-sm font-semibold text-[#111827]">
+            <h3 className="text-sm font-medium text-[#374151]">
               {formatMessage({
                 id: "settings.workSettings.contractDisclaimer",
               })}
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
+            <p className="my-1 text-xs leading-relaxed text-[#374151]">
               {formatMessage({
                 id: "settings.workSettings.contractDisclaimerHint",
               })}
@@ -472,7 +472,7 @@ export default function WorkSettings() {
               value={contractDisclaimer}
               onChange={(e) => setContractDisclaimer(e.target.value)}
               rows={6}
-              className="mt-3 box-border min-h-[132px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white p-3 text-sm leading-relaxed text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#9CA3AF]"
+              className="box-border min-h-[132px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white p-3 text-sm leading-relaxed text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#9CA3AF]"
               placeholder=""
             />
           </section>
