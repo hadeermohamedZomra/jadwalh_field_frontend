@@ -1421,5 +1421,6 @@
   "jobs.visits.statusFilter.unscheduled": "غير مجدول",
   "jobs.visits.statusFilter.completed": "مكتمل",
   "jobs.visits.statusFilter.incompleted": "غير مكتمل",
-  "client.details.copiedToClipboard": "تم النسخ  "
+  "client.details.copiedToClipboard": "تم النسخ  ",
+  "addClient.editContact": "تعديل جهة الاتصال"
 }

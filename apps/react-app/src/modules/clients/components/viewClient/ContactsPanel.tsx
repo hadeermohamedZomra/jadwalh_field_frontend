@@ -37,6 +37,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
           </p>
         </div>
 
+        {contact.phone && contact.phone !== "" && !contact.phone.includes("null") && (
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-[#111827]">
             {displayPhone}
@@ -58,6 +59,8 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
             className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
           />
         </div>
+        )}
+        {contact.email && (
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-[#111827] min-w-0 truncate">
             {contact.email}
@@ -70,6 +73,7 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
             className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
           />
         </div>
+        )}
       </div>
       {showActions && (
         <DropdownMenu
