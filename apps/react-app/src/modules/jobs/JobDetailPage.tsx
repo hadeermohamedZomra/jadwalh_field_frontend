@@ -63,7 +63,11 @@ export function JobDetailPage() {
   const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
   const { mutate: deleteJob } = useDeleteJob();
   const { mutate: openCloseJob, isPending: openClosePending } = useOpenCloseJob();
-  const { data: visitsCount } = useGetJobVisitsCount(jobId ?? "");
+  const {
+    data: visitsCount,
+    refetch: refetchVisitsCount,
+    isFetching: isVisitsCountFetching,
+  } = useGetJobVisitsCount(jobId ?? "", { enabled: false });
   const totalVisits = Number(visitsCount?.total ?? 0);
   const pastVisits = Number(visitsCount?.past ?? 0);
   const futureVisits = Number(visitsCount?.future ?? 0);
@@ -110,6 +114,20 @@ export function JobDetailPage() {
     setShowDeleteAckWarning(false);
   }, [deleteJob, deleteJobAcknowledged, jobId, navigate, totalVisits]);
 
+  const handleOpenDeleteConfirm = useCallback(async () => {
+    if (!jobId) return;
+    setDeleteJobAcknowledged(false);
+    setShowDeleteAckWarning(false);
+    const result = await refetchVisitsCount();
+    if (result.isError) {
+      toast.error(
+        intl.formatMessage({ id: "jobs.detail.visitsCountRequestFailed" }),
+      );
+      return;
+    }
+    setShowDeleteConfirm(true);
+  }, [intl, jobId, refetchVisitsCount]);
+
   const handleReopenJob = useCallback(() => {
     openCloseJob(
       {
@@ -128,6 +146,19 @@ export function JobDetailPage() {
       },
     );
   }, [intl, jobId, openCloseJob]);
+
+  const handleOpenCloseJobModal = useCallback(async () => {
+    if (!jobId) return;
+    setCloseJobAction(null);
+    const result = await refetchVisitsCount();
+    if (result.isError) {
+      toast.error(
+        intl.formatMessage({ id: "jobs.detail.visitsCountRequestFailed" }),
+      );
+      return;
+    }
+    setShowCloseJobModal(true);
+  }, [intl, jobId, refetchVisitsCount]);
 
   const handleCloseJobConfirm = useCallback(() => {
     const resolvedCloseAction =
@@ -349,20 +380,19 @@ export function JobDetailPage() {
                           handleReopenJob();
                           return;
                         }
-                        setCloseJobAction(null);
-                        setShowCloseJobModal(true);
+                        void handleOpenCloseJobModal();
                       }}
+                      disabled={isVisitsCountFetching}
                     />
                     <MenuRow
                       label={intl.formatMessage({
                         id: "requests.details.delete",
                       })}
                       onClick={() => {
-                        setDeleteJobAcknowledged(false);
-                        setShowDeleteAckWarning(false);
-                        setShowDeleteConfirm(true);
                         close();
+                        void handleOpenDeleteConfirm();
                       }}
+                      disabled={isVisitsCountFetching}
                     />
                     {/* <MenuRow
                       icon={<HiOutlineXMark className="w-4 h-4" />}
@@ -546,16 +576,19 @@ function MenuRow({
   icon,
   label,
   onClick,
+  disabled = false,
 }: {
   icon?: ReactNode;
   label: string;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
+      onClick={disabled ? undefined : onClick}
+      disabled={disabled}
+      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon && <span className="text-gray-500 shrink-0">{icon}</span>}
       {label}

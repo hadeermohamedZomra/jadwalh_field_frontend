@@ -163,6 +163,7 @@
   "jobs.detail.closeJobOptionRemoveIncomplete": "حذف {total} زيارات غير مكتملة",
   "jobs.detail.closeJobNoVisits": "لا توجد زيارات غير مكتملة للتحديث في أمر العمل هذا.",
   "jobs.detail.closeJobRequestFailed": "تعذر تحديث حالة أمر العمل. حاول مرة أخرى.",
+  "jobs.detail.visitsCountRequestFailed": "تعذر تحميل عدد الزيارات. حاول مرة أخرى.",
   "jobs.detail.actionCreateSimilar": "إنشاء أمر عمل مشابه",
   "jobs.detail.actionCreateInvoice": "إنشاء فاتورة",
   "jobs.detail.actionCollectSignature": "جمع التوقيع",

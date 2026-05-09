@@ -488,11 +488,14 @@ export async function deleteJob(jobId: string): Promise<unknown> {
   return data;
 }
 
-export function useGetJobVisitsCount(id: string) {
+export function useGetJobVisitsCount(
+  id: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ["job-visits-count", id],
     queryFn: () => getJobVisitsCount(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && (options?.enabled ?? true),
   });
 }
 

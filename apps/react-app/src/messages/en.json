@@ -158,6 +158,7 @@
   "jobs.detail.closeJobOptionRemoveIncomplete": "Remove {total} incomplete visits",
   "jobs.detail.closeJobNoVisits": "This job has no incomplete visits to update.",
   "jobs.detail.closeJobRequestFailed": "Could not update job status. Try again.",
+  "jobs.detail.visitsCountRequestFailed": "Could not load visit counts. Try again.",
   "jobs.detail.actionCreateSimilar": "Create Similar Job",
   "jobs.detail.actionCreateInvoice": "Create Invoice",
   "jobs.detail.actionCollectSignature": "Collect Signature",
