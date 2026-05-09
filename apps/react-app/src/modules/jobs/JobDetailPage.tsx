@@ -224,11 +224,6 @@ export function JobDetailPage() {
   );
   const closeJobInfo = (
     <div className="flex flex-col gap-3">
-      {!hasNoIncompleteVisits && (
-        <p className="text-sm text-[#374151]">
-          {intl.formatMessage({ id: "jobs.detail.closeJobModalPrompt" })}
-        </p>
-      )}
       {pastVisits > 0 && (
         <SyncfusionFieldRadio
           name="close-job-action"
@@ -547,7 +542,11 @@ export function JobDetailPage() {
           setShowCloseJobModal(false);
           setCloseJobAction(null);
         }}
-        title={intl.formatMessage({ id: "jobs.detail.closeJobModalTitle" })}
+        title={intl.formatMessage({
+          id: hasNoIncompleteVisits
+            ? "jobs.detail.closeJobModalTitle"
+            : "jobs.detail.closeJobModalTitleWithIncompleteVisits",
+        })}
         maxWidth="400px"
         children={closeJobInfo}
         onConfirm={handleCloseJobConfirm}

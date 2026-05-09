@@ -153,7 +153,7 @@
   "jobs.detail.actionCloseJob": "Close Job",
   "jobs.detail.reopenJob": "Reopen Job",
   "jobs.detail.closeJobModalTitle": "Close job",
-  "jobs.detail.closeJobModalPrompt": "This will also",
+  "jobs.detail.closeJobModalTitleWithIncompleteVisits": "Close job with incomplete visits?",
   "jobs.detail.closeJobOptionCompleteAndRemove": "Complete {past} past visits, remove {future} future visits",
   "jobs.detail.closeJobOptionRemoveIncomplete": "Remove {total} incomplete visits",
   "jobs.detail.closeJobNoVisits": "This job has no incomplete visits to update.",

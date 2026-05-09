@@ -158,7 +158,7 @@
   "jobs.detail.actionCloseJob": "إغلاق أمر العمل",
   "jobs.detail.reopenJob": "إعادة فتح أمر العمل",
   "jobs.detail.closeJobModalTitle": "إغلاق أمر العمل",
-  "jobs.detail.closeJobModalPrompt": "هذا سيؤدي أيضاً إلى",
+  "jobs.detail.closeJobModalTitleWithIncompleteVisits": "إغلاق أمر العمل مع زيارات غير مكتملة؟",
   "jobs.detail.closeJobOptionCompleteAndRemove": "إكمال {past} زيارات سابقة، وحذف {future} زيارات قادمة",
   "jobs.detail.closeJobOptionRemoveIncomplete": "حذف {total} زيارات غير مكتملة",
   "jobs.detail.closeJobNoVisits": "لا توجد زيارات غير مكتملة للتحديث في أمر العمل هذا.",

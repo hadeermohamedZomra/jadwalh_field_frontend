@@ -513,6 +513,9 @@ export function useOpenCloseJob() {
       queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
       queryClient.invalidateQueries({ queryKey: ["jobs", "infinite"] });
       queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
     },
   });
 }
