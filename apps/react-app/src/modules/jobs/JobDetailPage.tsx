@@ -235,6 +235,7 @@ export function JobDetailPage() {
           )}
           change={(value) => setCloseJobAction(value === "1" ? 1 : 2)}
           disabled={openClosePending}
+          className="close-job-action-radio"
           enableRtl={isRTL}
         />
       )}
@@ -249,6 +250,7 @@ export function JobDetailPage() {
           )}
           change={(value) => setCloseJobAction(value === "1" ? 1 : 2)}
           disabled={openClosePending}
+          className="close-job-action-radio"
           enableRtl={isRTL}
         />
       )}
@@ -287,6 +289,17 @@ export function JobDetailPage() {
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
     >
+      <style>{`
+        .e-dialog.custom-modal-dialog.close-job-confirmation-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.close-job-confirmation-modal .e-dlg-header-content {
+          font-size: 16px !important;
+          line-height: 24px !important;
+        }
+        .close-job-confirmation-modal .close-job-action-radio .e-label {
+          font-size: 12px !important;
+          line-height: 18px !important;
+        }
+      `}</style>
       <div
         ref={jobDetailScrollRef}
         tabIndex={-1}
@@ -547,6 +560,7 @@ export function JobDetailPage() {
             ? "jobs.detail.closeJobModalTitle"
             : "jobs.detail.closeJobModalTitleWithIncompleteVisits",
         })}
+        className="close-job-confirmation-modal"
         maxWidth="400px"
         children={closeJobInfo}
         onConfirm={handleCloseJobConfirm}
@@ -565,7 +579,7 @@ function isClosedJob(
   statusKey: number | undefined,
   statusLabel: string | undefined,
 ): boolean {
-  if (statusKey === 10) return true;
+  if (statusKey === 5) return true;
   const normalized = (statusLabel ?? "").trim().toLowerCase();
   if (!normalized) return false;
   return normalized.includes("closed") || normalized.includes("مغلق");
