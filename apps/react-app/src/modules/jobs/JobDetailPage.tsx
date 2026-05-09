@@ -13,7 +13,9 @@ import {
   DropdownMenu,
   DeleteConfirmationModal,
   SyncfusionCheckbox,
+  SyncfusionFieldRadio,
 } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
@@ -24,6 +26,7 @@ import {
   useUpdateJobStatus,
   useDeleteJob,
   useGetJobVisitsCount,
+  useOpenCloseJob,
 } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 
@@ -52,15 +55,20 @@ export function JobDetailPage() {
   const job = jobBundle?.job;
   const { mutate: updateJob } = useUpdateJobStatus();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showCloseJobModal, setShowCloseJobModal] = useState(false);
+  const [closeJobAction, setCloseJobAction] = useState<1 | 2 | null>(null);
   /** User must check this to allow delete (visits / consequences acknowledged). */
   const [deleteJobAcknowledged, setDeleteJobAcknowledged] = useState(false);
   /** Red strip only after user clicks Delete / Yes without checking the box first. */
   const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
   const { mutate: deleteJob } = useDeleteJob();
+  const { mutate: openCloseJob, isPending: openClosePending } = useOpenCloseJob();
   const { data: visitsCount } = useGetJobVisitsCount(jobId ?? "");
-  const totalVisits = Number(
-    (visitsCount as { total_visits?: number } | undefined)?.total_visits ?? 0,
-  );
+  const totalVisits = Number(visitsCount?.total ?? 0);
+  const pastVisits = Number(visitsCount?.past ?? 0);
+  const futureVisits = Number(visitsCount?.future ?? 0);
+  const hasNoIncompleteVisits = pastVisits <= 0 && totalVisits <= 0;
+  const isJobClosed = isClosedJob(job?.statusKey, job?.statusLabel);
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -102,6 +110,49 @@ export function JobDetailPage() {
     setShowDeleteAckWarning(false);
   }, [deleteJob, deleteJobAcknowledged, jobId, navigate, totalVisits]);
 
+  const handleReopenJob = useCallback(() => {
+    openCloseJob(
+      {
+        jobId: jobId ?? "",
+        payload: { action: 0 },
+      },
+      {
+        onSuccess: () => {
+          toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+        },
+        onError: () => {
+          toast.error(
+            intl.formatMessage({ id: "jobs.detail.closeJobRequestFailed" }),
+          );
+        },
+      },
+    );
+  }, [intl, jobId, openCloseJob]);
+
+  const handleCloseJobConfirm = useCallback(() => {
+    const resolvedCloseAction =
+      closeJobAction ?? (hasNoIncompleteVisits ? 2 : null);
+    if (resolvedCloseAction == null) return;
+    openCloseJob(
+      {
+        jobId: jobId ?? "",
+        payload: { action: 1, close_action: resolvedCloseAction },
+      },
+      {
+        onSuccess: () => {
+          setShowCloseJobModal(false);
+          setCloseJobAction(null);
+          toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+        },
+        onError: () => {
+          toast.error(
+            intl.formatMessage({ id: "jobs.detail.closeJobRequestFailed" }),
+          );
+        },
+      },
+    );
+  }, [closeJobAction, hasNoIncompleteVisits, intl, jobId, openCloseJob]);
+
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
@@ -137,6 +188,48 @@ export function JobDetailPage() {
             if (checked) setShowDeleteAckWarning(false);
           }}
         />
+      )}
+    </div>
+  );
+  const closeJobInfo = (
+    <div className="flex flex-col gap-3">
+      {!hasNoIncompleteVisits && (
+        <p className="text-sm text-[#374151]">
+          {intl.formatMessage({ id: "jobs.detail.closeJobModalPrompt" })}
+        </p>
+      )}
+      {pastVisits > 0 && (
+        <SyncfusionFieldRadio
+          name="close-job-action"
+          value="1"
+          checked={closeJobAction === 1}
+          label={intl.formatMessage(
+            { id: "jobs.detail.closeJobOptionCompleteAndRemove" },
+            { past: pastVisits, future: futureVisits },
+          )}
+          change={(value) => setCloseJobAction(value === "1" ? 1 : 2)}
+          disabled={openClosePending}
+          enableRtl={isRTL}
+        />
+      )}
+      {totalVisits > 0 && (
+        <SyncfusionFieldRadio
+          name="close-job-action"
+          value="2"
+          checked={closeJobAction === 2}
+          label={intl.formatMessage(
+            { id: "jobs.detail.closeJobOptionRemoveIncomplete" },
+            { total: totalVisits },
+          )}
+          change={(value) => setCloseJobAction(value === "1" ? 1 : 2)}
+          disabled={openClosePending}
+          enableRtl={isRTL}
+        />
+      )}
+      {pastVisits <= 0 && totalVisits <= 0 && (
+        <p className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "jobs.detail.closeJobNoVisits" })}
+        </p>
       )}
     </div>
   );
@@ -242,6 +335,22 @@ export function JobDetailPage() {
                         } else {
                           updateJobStatus();
                         }
+                      }}
+                    />
+                    <MenuRow
+                      label={
+                        isJobClosed
+                          ? intl.formatMessage({ id: "jobs.detail.reopenJob" })
+                          : intl.formatMessage({ id: "jobs.detail.actionCloseJob" })
+                      }
+                      onClick={() => {
+                        close();
+                        if (isJobClosed) {
+                          handleReopenJob();
+                          return;
+                        }
+                        setCloseJobAction(null);
+                        setShowCloseJobModal(true);
                       }}
                     />
                     <MenuRow
@@ -401,8 +510,36 @@ export function JobDetailPage() {
           id: "client.details.deleteTag.yes",
         })}
       />
+      <DeleteConfirmationModal
+        isOpen={showCloseJobModal}
+        onClose={() => {
+          if (openClosePending) return;
+          setShowCloseJobModal(false);
+          setCloseJobAction(null);
+        }}
+        title={intl.formatMessage({ id: "jobs.detail.closeJobModalTitle" })}
+        maxWidth="400px"
+        children={closeJobInfo}
+        onConfirm={handleCloseJobConfirm}
+        cancelLabel={intl.formatMessage({ id: "cancel" })}
+        confirmLabel={intl.formatMessage({ id: "jobs.detail.actionCloseJob" })}
+        confirmDisabled={
+          openClosePending ||
+          (!hasNoIncompleteVisits && closeJobAction == null)
+        }
+      />
     </div>
   );
+}
+
+function isClosedJob(
+  statusKey: number | undefined,
+  statusLabel: string | undefined,
+): boolean {
+  if (statusKey === 10) return true;
+  const normalized = (statusLabel ?? "").trim().toLowerCase();
+  if (!normalized) return false;
+  return normalized.includes("closed") || normalized.includes("مغلق");
 }
 
 function MenuRow({
