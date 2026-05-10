@@ -78,6 +78,16 @@ export interface JobsListOverviewStats {
   unscheduled: number;
 }
 
+export interface JobVisitsCount {
+  total: number;
+  past: number;
+  future: number;
+}
+
+export type OpenCloseJobPayload =
+  | { action: 0; close_action?: never }
+  | { action: 1; close_action: 1 | 2 };
+
 function numStat(v: unknown): number {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string" && v.trim() !== "") {
@@ -429,14 +439,46 @@ export async function updateJobStatus(
   return data;
 }
 
-export async function getJobVisitsCount(id: string): Promise<unknown> {
+function normalizeJobVisitsCount(body: unknown): JobVisitsCount {
+  const source =
+    body != null &&
+    typeof body === "object" &&
+    "data" in (body as Record<string, unknown>) &&
+    (body as { data?: unknown }).data != null
+      ? (body as { data: unknown }).data
+      : body;
+  const record = source as Record<string, unknown> | null;
+  const toNum = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  return {
+    total: toNum(record?.total),
+    past: toNum(record?.past),
+    future: toNum(record?.future),
+  };
+}
+
+export async function getJobVisitsCount(id: string): Promise<JobVisitsCount> {
   const { data } = await instance.get<unknown>(
-    `${jobsListUrl()}/${id}/visits/total`,
+    `${jobsListUrl()}/${id}/visits/count`,
     {
       headers: { Accept: "application/json" },
     },
   );
-  return (data as { data: unknown }).data;
+  return normalizeJobVisitsCount(data);
+}
+
+export async function openCloseJob(
+  jobId: string,
+  payload: OpenCloseJobPayload,
+): Promise<unknown> {
+  const { data } = await instance.put<unknown>(
+    `${jobsListUrl()}/${jobId}/open-close`,
+    payload,
+    { headers: { Accept: "application/json" } },
+  );
+  return data;
 }
 
 export async function deleteJob(jobId: string): Promise<unknown> {
@@ -446,11 +488,35 @@ export async function deleteJob(jobId: string): Promise<unknown> {
   return data;
 }
 
-export function useGetJobVisitsCount(id: string) {
+export function useGetJobVisitsCount(
+  id: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ["job-visits-count", id],
     queryFn: () => getJobVisitsCount(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && (options?.enabled ?? true),
+  });
+}
+
+export function useOpenCloseJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      payload,
+    }: {
+      jobId: string;
+      payload: OpenCloseJobPayload;
+    }) => openCloseJob(jobId, payload),
+    onSuccess: (_, { jobId }) => {
+      queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+      queryClient.invalidateQueries({ queryKey: ["jobs", "infinite"] });
+      queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
+    },
   });
 }
 
