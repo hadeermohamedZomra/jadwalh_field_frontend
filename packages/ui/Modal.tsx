@@ -40,6 +40,7 @@ const MOBILE_MIN_CONTENT_HEIGHT_PX = 140;
 const MOBILE_DIALOG_SIDE_GAP_PX = 12;
 const FOCUS_TOP_MARGIN_PX = 20;
 const FOCUS_BOTTOM_MARGIN_PX = 20;
+const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260];
 
 function isEditableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
@@ -77,6 +78,29 @@ function scrollFocusedElementIntoView(
   if (focusedRect.top < topBound) {
     scrollContainer.scrollTop += focusedRect.top - topBound;
   }
+}
+
+function isScrollableContainer(element: HTMLElement) {
+  const style = window.getComputedStyle(element);
+  const overflowY = style.overflowY;
+  const canScroll =
+    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+  return canScroll && element.scrollHeight - element.clientHeight > 2;
+}
+
+function getFocusableScrollContainer(
+  dialogElement: HTMLElement,
+  focusedElement: HTMLElement,
+  fallback: HTMLElement,
+) {
+  let current: HTMLElement | null = focusedElement;
+  while (current && current !== dialogElement) {
+    if (isScrollableContainer(current)) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return fallback;
 }
 
 /**
@@ -228,8 +252,11 @@ export function Modal({
       dialogElement.style.removeProperty("margin");
       dialogElement.style.removeProperty("margin-top");
       dialogElement.style.removeProperty("margin-left");
+      dialogElement.style.removeProperty("right");
+      dialogElement.style.removeProperty("bottom");
       dialogElement.style.removeProperty("position");
       dialogElement.style.removeProperty("max-height");
+      dialogElement.style.removeProperty("max-width");
     }
 
     if (contentElement) {
@@ -255,6 +282,9 @@ export function Modal({
     const dialogElement = getDialogElement();
     const contentElement = getDialogContentElement();
     const activeElement = document.activeElement;
+    const dialogInstance = dialogRef.current as unknown as
+      | { refreshPosition?: () => void }
+      | null;
 
     if (!viewport || !dialogElement || !contentElement) {
       if (isKeyboardAdjustedRef.current) {
@@ -263,6 +293,8 @@ export function Modal({
       }
       return;
     }
+
+    dialogInstance?.refreshPosition?.();
 
     const isActiveInDialog =
       activeElement instanceof HTMLElement &&
@@ -316,16 +348,29 @@ export function Modal({
     const dialogFooter = dialogElement.querySelector<HTMLElement>(
       ".e-dlg-footer-content, .e-footer-content",
     );
+    const dialogRect = dialogElement.getBoundingClientRect();
+    const layoutViewportWidth = Math.round(window.innerWidth);
+    const maxDialogWidth = Math.max(
+      0,
+      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX * 2,
+    );
+    const dialogWidth =
+      maxDialogWidth > 0
+        ? Math.min(dialogRect.width, maxDialogWidth)
+        : dialogRect.width;
+    const centeredLeft = Math.round((layoutViewportWidth - dialogWidth) / 2);
+    const maxLeft = Math.max(
+      MOBILE_DIALOG_SIDE_GAP_PX,
+      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX - dialogWidth,
+    );
+
     const dialogTop = Math.max(
       MOBILE_KEYBOARD_TOP_GAP_PX,
       Math.round(viewport.offsetTop + MOBILE_KEYBOARD_TOP_GAP_PX),
     );
-    const dialogLeft = Math.max(
-      MOBILE_DIALOG_SIDE_GAP_PX,
-      Math.round(
-        viewport.offsetLeft +
-          (viewport.width - dialogElement.getBoundingClientRect().width) / 2,
-      ),
+    const dialogLeft = Math.min(
+      maxLeft,
+      Math.max(MOBILE_DIALOG_SIDE_GAP_PX, centeredLeft),
     );
     const availableDialogHeight = Math.max(
       MOBILE_MIN_DIALOG_HEIGHT_PX,
@@ -360,7 +405,14 @@ export function Modal({
       dialogElement.style.setProperty("margin", "0", "important");
       dialogElement.style.setProperty("margin-top", "0", "important");
       dialogElement.style.setProperty("margin-left", "0", "important");
+      dialogElement.style.setProperty("right", "auto", "important");
+      dialogElement.style.setProperty("bottom", "auto", "important");
       dialogElement.style.setProperty("position", "fixed", "important");
+      dialogElement.style.setProperty(
+        "max-width",
+        `calc(100vw - ${MOBILE_DIALOG_SIDE_GAP_PX * 2}px)`,
+        "important",
+      );
       dialogElement.style.setProperty(
         "max-height",
         `${availableDialogHeight}px`,
@@ -388,12 +440,21 @@ export function Modal({
     }
 
     if (activeElement instanceof HTMLElement && isActiveInDialog) {
-      window.requestAnimationFrame(() =>
-        scrollFocusedElementIntoView(contentElement, activeElement),
+      const scrollContainer = getFocusableScrollContainer(
+        dialogElement,
+        activeElement,
+        contentElement,
       );
-      window.setTimeout(() => {
-        scrollFocusedElementIntoView(contentElement, activeElement);
-      }, 80);
+      FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
+        window.setTimeout(() => {
+          if (
+            document.activeElement instanceof HTMLElement &&
+            document.activeElement === activeElement
+          ) {
+            scrollFocusedElementIntoView(scrollContainer, activeElement);
+          }
+        }, delayMs);
+      });
     }
   };
 
@@ -411,6 +472,8 @@ export function Modal({
     dialogElement.style.setProperty("margin", "0", "important");
     dialogElement.style.setProperty("margin-top", "0", "important");
     dialogElement.style.setProperty("margin-left", "0", "important");
+    dialogElement.style.setProperty("right", "auto", "important");
+    dialogElement.style.setProperty("bottom", "auto", "important");
     dialogElement.style.setProperty("position", "fixed", "important");
   };
 
