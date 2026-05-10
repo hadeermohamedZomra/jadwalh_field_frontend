@@ -5,11 +5,7 @@ import { ErrorMessage } from "@hookform/error-message";
 import { HiXMark, HiCheck } from "react-icons/hi2";
 import {
   SyncfusionCheckbox,
-  SyncfusionDatePicker,
-  SyncfusionTimePicker,
   SyncfusionSelect,
-  SyncfusionInput,
-  SyncfusionFieldRadio,
   FieldErrorMessage,
   Modal,
 } from "@jadwalh-field/ui";
@@ -19,7 +15,6 @@ import {
   JOB_FORM_DEFAULT_VALUES,
   visitEndAfterUnitToApi,
 } from "@/modules/jobs/components/addJob/constants";
-import { parseTimeToMinutes } from "@/utils/date";
 import {
   mapJobDetailApiToEditFormState,
   mapJobTeamReminderToApi,
@@ -30,29 +25,24 @@ import { TEAM_REMINDER_OPTIONS } from "@/modules/requests/components/addRequest/
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { useAppSelector } from "@/store/hooks";
 import {
-  JOB_END_AFTER_UNIT_API,
   JOB_REPEAT_TYPE_API,
   type JobRepeatTypeKey,
-  JOB_REPEAT_TYPE_KEYS,
-  formatMonthlyOrdinalLabel,
-  parseYmdToDate,
 } from "@/modules/jobs/components/addJob/jobScheduleHelpers";
 import {
-  formatCustomScheduleDescription,
   hasConfiguredCustomSchedule,
   normalizeCustomSchedule,
   serializeCustomSchedule,
 } from "@/modules/jobs/components/addJob/customScheduleHelpers";
 import { CustomRepeatScheduleModal } from "@/modules/jobs/components/addJob/CustomRepeatScheduleModal";
+import { getLocalTodayYmd } from "@/modules/jobs/components/addJob/schedule/date";
+import { useScheduleOptions } from "@/modules/jobs/components/addJob/schedule/useScheduleOptions";
+import { useCustomScheduleDescription } from "@/modules/jobs/components/addJob/schedule/useCustomScheduleDescription";
+import { useScheduleFieldEffects } from "@/modules/jobs/components/addJob/schedule/useScheduleFieldEffects";
+import { RepeatTypeSelect } from "@/modules/jobs/components/addJob/schedule/RepeatTypeSelect";
+import { DateTimeScheduleFields } from "@/modules/jobs/components/addJob/schedule/DateTimeScheduleFields";
+import { RecurrenceEndFields } from "@/modules/jobs/components/addJob/schedule/RecurrenceEndFields";
 
 const PAIR_W = "w-full max-w-full";
-const FALLBACK_END_UNIT_VALUES: string[] = [
-  JOB_END_AFTER_UNIT_API.day,
-  JOB_END_AFTER_UNIT_API.week,
-  JOB_END_AFTER_UNIT_API.month,
-  JOB_END_AFTER_UNIT_API.year,
-];
-
 type EditAllVisitsFormData = AddJobFormData & {
   visit_title: string;
 };
@@ -70,12 +60,6 @@ type ScheduleSnapshot = {
   visit_end_date: string;
   visit_custom_schedule: string;
 };
-
-function getLocalTodayYmd(): string {
-  const now = new Date();
-  const tzOffsetMs = now.getTimezoneOffset() * 60_000;
-  return new Date(now.getTime() - tzOffsetMs).toISOString().split("T")[0]!;
-}
 
 function toStr(v: unknown): string {
   return v == null ? "" : String(v).trim();
@@ -185,26 +169,6 @@ function areScheduleSnapshotsEqual(a: ScheduleSnapshot, b: ScheduleSnapshot) {
   );
 }
 
-function ScheduleFieldErrorSlot({
-  errors,
-  name,
-}: {
-  errors: FieldErrors<EditAllVisitsFormData>;
-  name: keyof FieldErrors<EditAllVisitsFormData>;
-}) {
-  return (
-    <div className="mt-1">
-      <ErrorMessage
-        errors={errors}
-        name={name}
-        render={({ message }) => (
-          <FieldErrorMessage message={message} className="mt-0" />
-        )}
-      />
-    </div>
-  );
-}
-
 export interface EditAllVisitsScheduleModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -264,7 +228,6 @@ export function EditAllVisitsScheduleModal({
     !!scheduleLater ||
     repeatType === "does_not_repeat" ||
     repeatType === "";
-  const showRecurrenceEndDate = endCondition === "at" && !endConditionDisabled;
   const endInputsApply =
     !endConditionDisabled && (endCondition === "after" || endCondition === "at");
 
@@ -289,6 +252,7 @@ export function EditAllVisitsScheduleModal({
   const [rescheduleAcknowledged, setRescheduleAcknowledged] = useState(false);
   const [isCustomScheduleModalOpen, setIsCustomScheduleModalOpen] =
     useState(false);
+  const [repeatSelectRenderKey, setRepeatSelectRenderKey] = useState(0);
   const previousRepeatBeforeCustomRef = useRef<JobRepeatTypeKey | "">("");
   const hasSavedCustomScheduleRef = useRef(
     hasConfiguredCustomSchedule(customSchedule),
@@ -380,60 +344,30 @@ export function EditAllVisitsScheduleModal({
     setScheduleLaterChecked(false);
   }, [visitJobType, scheduleLater, setScheduleLaterChecked]);
 
-  useEffect(() => {
-    if (!endConditionDisabled) return;
-    if (getValues("visit_end_condition") !== "") {
-      setValue("visit_end_condition", "", { shouldDirty: true });
-    }
-    setValue("visit_end_after", "", { shouldDirty: true });
-    setValue("visit_end_after_unit", "", { shouldDirty: true });
-    setValue("visit_end_date", "", { shouldDirty: true });
-    clearErrors([
-      "visit_end_condition",
-      "visit_end_after",
-      "visit_end_after_unit",
-      "visit_end_date",
-    ]);
-  }, [endConditionDisabled, setValue, clearErrors, getValues]);
-
-  useEffect(() => {
-    if (endConditionDisabled) return;
-    const currentEndCondition = getValues("visit_end_condition");
-    if (currentEndCondition === "after" || currentEndCondition === "at") return;
-
-    setValue("visit_end_condition", "after", { shouldDirty: true });
-    if (String(getValues("visit_end_after") ?? "").trim() === "") {
-      setValue("visit_end_after", "1", { shouldDirty: true });
-    }
-    if (String(getValues("visit_end_after_unit") ?? "").trim() === "") {
-      const firstUnit =
-        visitEndAfterUnitEnum[0]?.value ?? FALLBACK_END_UNIT_VALUES[0];
-      if (firstUnit != null && String(firstUnit).trim() !== "") {
-        setValue("visit_end_after_unit", String(firstUnit).trim(), {
-          shouldDirty: true,
-        });
-      }
-    }
-    clearErrors(["visit_end_condition", "visit_end_after", "visit_end_after_unit"]);
-  }, [
-    endConditionDisabled,
-    getValues,
-    setValue,
-    clearErrors,
+  const {
+    repeatTypeDataSource,
+    recurringRepeatOptions,
+    endUnitDataSource,
+    fallbackEndUnitValues,
+  } = useScheduleOptions({
+    excludeDoesNotRepeat: isRecurring,
+    startDate: String(startDate ?? ""),
+    isRtl,
+    locTag,
+    formatMessage,
     visitEndAfterUnitEnum,
-  ]);
+  });
 
-  useEffect(() => {
-    const current = getValues("visit_end_after_unit")?.trim() ?? "";
-    if (current !== "") return;
-    const first =
-      visitEndAfterUnitEnum[0]?.value ?? FALLBACK_END_UNIT_VALUES[0];
-    if (first != null && String(first).trim() !== "") {
-      setValue("visit_end_after_unit", String(first).trim(), {
-        shouldDirty: false,
-      });
-    }
-  }, [getValues, setValue, visitEndAfterUnitEnum]);
+  useScheduleFieldEffects({
+    endConditionDisabled,
+    getValues: (name) => getValues(name as keyof EditAllVisitsFormData),
+    setValue: (name, value, options) =>
+      setValue(name as keyof EditAllVisitsFormData, value as never, options),
+    clearErrors: (name) => clearErrors(name as never),
+    endUnitDataSource,
+    visitEndAfterUnitEnum,
+    fallbackEndUnitValues,
+  });
 
   useEffect(() => {
     if (visitJobType !== "2") return;
@@ -441,160 +375,16 @@ export function EditAllVisitsScheduleModal({
     setValue("visit_repeat_type", "daily", { shouldDirty: true });
   }, [visitJobType, repeatType, setValue]);
 
-  const repeatTypeDataSource = useMemo(() => {
-    return JOB_REPEAT_TYPE_KEYS.filter(
-      (key) => !(isRecurring && key === "does_not_repeat"),
-    ).map((key) => {
-      let text: string;
-      const d0 = parseYmdToDate(String(startDate ?? ""));
-      const weekdayLong = d0
-        ? d0.toLocaleDateString(locTag, { weekday: "long" })
-        : "";
-
-      switch (key) {
-        case "does_not_repeat":
-          text = formatMessage({ id: "jobs.form.repeat.doesNotRepeat" });
-          break;
-        case "daily":
-          text = formatMessage({ id: "jobs.form.repeat.daily" });
-          break;
-        case "weekly":
-          text = weekdayLong
-            ? formatMessage(
-                { id: "jobs.form.repeat.weeklyOnDay" },
-                { day: weekdayLong },
-              )
-            : formatMessage({ id: "jobs.form.repeat.weekly" });
-          break;
-        case "biweekly":
-          text = weekdayLong
-            ? formatMessage(
-                { id: "jobs.form.repeat.biweeklyOnDay" },
-                { day: weekdayLong },
-              )
-            : formatMessage({ id: "jobs.form.repeat.biweekly" });
-          break;
-        case "monthly": {
-          if (d0) {
-            const dom = d0.getDate();
-            const dayLabel = isRtl
-              ? String(dom)
-              : formatMonthlyOrdinalLabel(dom, "en");
-            text = formatMessage(
-              { id: "jobs.form.repeat.monthlyOnDay" },
-              { day: dayLabel },
-            );
-          } else {
-            text = formatMessage({ id: "jobs.form.repeat.monthly" });
-          }
-          break;
-        }
-        case "as_needed":
-          text = formatMessage({ id: "jobs.form.repeat.asNeeded" });
-          break;
-        case "custom":
-          text = formatMessage({ id: "jobs.form.repeat.custom" });
-          break;
-        default:
-          text = key;
-      }
-
-      return {
-        value: key,
-        text,
-      };
-    });
-  }, [visitJobType, startDate, formatMessage, locTag, isRtl]);
-  const recurringRepeatOptions = useMemo(
-    () => JOB_REPEAT_TYPE_KEYS.filter((key) => key !== "does_not_repeat"),
-    [],
-  );
-
-  const customScheduleDescription = useMemo(() => {
-    if (repeatType !== "custom") return "";
-    const normalized = normalizeCustomSchedule(customSchedule);
-    if (!hasConfiguredCustomSchedule(normalized)) return "";
-
-    const compactDayLabelByValue: Record<string, string> = locale === "ar"
-      ? {
-          "1": "أحد",
-          "2": "إثن",
-          "3": "ثلا",
-          "4": "أرب",
-          "5": "خمي",
-          "6": "جمع",
-          "7": "سبت",
-        }
-      : {
-          "1": "Sun",
-          "2": "Mon",
-          "3": "Tue",
-          "4": "Wed",
-          "5": "Thu",
-          "6": "Fri",
-          "7": "Sat",
-        };
-
-    const dayLabels = (
-      (enums?.day_of_week_enums as Array<{ label: string; value: string }> | undefined) ??
-      []
-    ).reduce<Record<string, string>>((acc, entry) => {
-      const value = String(entry.value ?? "").trim();
-      if (!value) return acc;
-      acc[value] =
-        compactDayLabelByValue[value] ?? String(entry.label ?? "").trim();
-      return acc;
-    }, {});
-
-    return formatCustomScheduleDescription(normalized, {
-      locale,
-      dayLabels,
-      getUnitLabel: (unit, interval) => {
-        if (unit === JOB_END_AFTER_UNIT_API.day) {
-          return formatMessage({
-            id:
-              interval === 1
-                ? "jobs.form.customSchedule.unit.day"
-                : "jobs.form.customSchedule.unit.days",
-          });
-        }
-        if (unit === JOB_END_AFTER_UNIT_API.week) {
-          return formatMessage({
-            id:
-              interval === 1
-                ? "jobs.form.customSchedule.unit.week"
-                : "jobs.form.customSchedule.unit.weeks",
-          });
-        }
-        if (unit === JOB_END_AFTER_UNIT_API.month) {
-          return formatMessage({
-            id:
-              interval === 1
-                ? "jobs.form.customSchedule.unit.month"
-                : "jobs.form.customSchedule.unit.months",
-          });
-        }
-        return formatMessage({
-          id:
-            interval === 1
-              ? "jobs.form.customSchedule.unit.year"
-              : "jobs.form.customSchedule.unit.years",
-        });
-      },
-      words: {
-        repeatsEvery: formatMessage({ id: "jobs.form.customSchedule.repeatsEvery" }),
-        on: formatMessage({ id: "jobs.form.customSchedule.on" }),
-        dayOfMonth: formatMessage({ id: "jobs.form.customSchedule.dayWord" }),
-        lastDay: formatMessage({ id: "jobs.form.customSchedule.lastDay" }),
-      },
-    });
-  }, [
+  const customScheduleDescription = useCustomScheduleDescription({
+    repeatType: String(repeatType ?? ""),
     customSchedule,
-    repeatType,
-    enums?.day_of_week_enums,
+    dayOfWeekEnums:
+      (enums?.day_of_week_enums as Array<{ label: string; value: string }> | undefined) ??
+      [],
     locale,
     formatMessage,
-  ]);
+    labelMode: "compact",
+  });
 
   const currentScheduleSnapshot = useMemo(
     () =>
@@ -643,26 +433,6 @@ export function EditAllVisitsScheduleModal({
     }
     hadScheduleDiffRef.current = true;
   }, [hasScheduleChanges]);
-
-  const endUnitDataSource = useMemo(() => {
-    if (visitEndAfterUnitEnum.length > 0) {
-      return visitEndAfterUnitEnum.map((e) => ({
-        value: String(e.value).trim(),
-        text: (e.label ?? String(e.value)).trim(),
-      }));
-    }
-    return FALLBACK_END_UNIT_VALUES.map((v) => ({
-      value: v,
-      text:
-        v === JOB_END_AFTER_UNIT_API.day
-          ? formatMessage({ id: "jobs.form.endAfterUnit.day" })
-          : v === JOB_END_AFTER_UNIT_API.week
-            ? formatMessage({ id: "jobs.form.endAfterUnit.week" })
-            : v === JOB_END_AFTER_UNIT_API.month
-              ? formatMessage({ id: "jobs.form.endAfterUnit.month" })
-              : formatMessage({ id: "jobs.form.endAfterUnit.year" }),
-    }));
-  }, [visitEndAfterUnitEnum, formatMessage]);
 
   useEffect(() => {
     if (!endInputsApply || endCondition !== "after") return;
@@ -826,192 +596,26 @@ export function EditAllVisitsScheduleModal({
             />
           </div>
 
-          <div className="flex w-full flex-col gap-4">
-          {!isRecurring && (
-            <Controller
-              name="visit_is_schedule_later"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionCheckbox
-                  id="edit-all-visit-schedule-later"
-                  checked={field.value}
-                  change={setScheduleLaterChecked}
-                  label={formatMessage({ id: "addRequest.scheduleLater" })}
-                />
-              )}
-            />
-          )}
-
-          <div className="flex w-full min-w-0 flex-col">
-            <label
-              htmlFor="edit-all-visit-start-date"
-              className="mb-1 block text-sm font-medium text-[#374151]"
-            >
-              {formatMessage({ id: "addRequest.startDate" })}
-            </label>
-            <Controller
-              name="visit_start_date"
-              control={control}
-              rules={{
-                validate: (value) => {
-                  if (getValues("visit_is_schedule_later")) return true;
-                  const v = value == null ? "" : String(value).trim();
-                  if (v !== "") return true;
-                  return formatMessage({
-                    id: "addRequest.validation.scheduleStartDateRequired",
-                  });
-                },
-              }}
-              render={({ field }) => (
-                <SyncfusionDatePicker
-                  id="edit-all-visit-start-date"
-                  className={PAIR_W}
-                  placeholder={formatMessage({ id: "addRequest.startDate" })}
-                  value={field.value}
-                  change={(val) => {
-                    field.onChange(val ?? "");
-                    if ((val ?? "") !== "" && getValues("visit_is_schedule_later")) {
-                      return;
-                    }
-                    clearErrors("visit_start_date");
-                    revalidate("visit_start_date");
-                    revalidate("visit_end_time");
-                  }}
-                  disabled={!!scheduleLater}
-                  error={!!errors.visit_start_date}
-                />
-              )}
-            />
-            <ScheduleFieldErrorSlot errors={errors} name="visit_start_date" />
-          </div>
-        </div>
-
-        <div className="flex w-full flex-col gap-4">
-          <Controller
-            name="visit_is_any_time"
+          <DateTimeScheduleFields
             control={control}
-            render={({ field }) => (
-              <SyncfusionCheckbox
-                id="edit-all-visit-anytime"
-                disabled={!!scheduleLater}
-                checked={field.value}
-                change={(checked) => {
-                  field.onChange(checked);
-                  if (!checked) {
-                    setValue("visit_start_time", "09:00", {
-                      shouldDirty: true,
-                    });
-                    setValue("visit_end_time", "10:00", { shouldDirty: true });
-                  } else {
-                    setValue("visit_start_time", "", { shouldDirty: true });
-                    setValue("visit_end_time", "", { shouldDirty: true });
-                  }
-                }}
-                label={formatMessage({ id: "addRequest.anytime" })}
-              />
-            )}
+            errors={errors}
+            jobType={visitJobType}
+            scheduleLater={!!scheduleLater}
+            scheduleAnytime={!!scheduleAnytime}
+            pairWidthClassName={PAIR_W}
+            idPrefix="edit-all-visit"
+            formatMessage={formatMessage}
+            getValues={() => getValues()}
+            getValueByName={(name) => getValues(name)}
+            setValue={(name, value) =>
+              setValue(name, value as never, { shouldDirty: true })
+            }
+            clearErrors={(name) => clearErrors(name as never)}
+            revalidate={(names) => {
+              void trigger(names as never);
+            }}
+            setScheduleLaterChecked={setScheduleLaterChecked}
           />
-
-          <div className="flex w-full flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
-            <div className="flex min-w-0 flex-1 flex-col">
-              <label
-                htmlFor="edit-all-visit-start-time"
-                className="mb-1 block text-sm font-medium text-[#374151]"
-              >
-                {formatMessage({ id: "addRequest.startTime" })}
-              </label>
-              <Controller
-                name="visit_start_time"
-                control={control}
-                rules={{
-                  validate: (value) => {
-                    if (scheduleAnytime || scheduleLater) return true;
-                    const v = value == null ? "" : String(value).trim();
-                    if (v !== "") return true;
-                    return formatMessage({
-                      id: "addRequest.validation.scheduleStartTimeRequired",
-                    });
-                  },
-                }}
-                render={({ field }) => (
-                  <SyncfusionTimePicker
-                    id="edit-all-visit-start-time"
-                    className={PAIR_W}
-                    placeholder={formatMessage({ id: "addRequest.startTime" })}
-                    value={field.value}
-                    change={(val) => {
-                      field.onChange(val ?? "");
-                      if ((val ?? "") !== "" && (scheduleAnytime || scheduleLater)) {
-                        return;
-                      }
-                      clearErrors("visit_start_time");
-                      revalidate("visit_start_time");
-                      revalidate("visit_end_time");
-                    }}
-                    disabled={scheduleAnytime || !!scheduleLater}
-                    error={!!errors.visit_start_time}
-                  />
-                )}
-              />
-              <ScheduleFieldErrorSlot errors={errors} name="visit_start_time" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <label
-                htmlFor="edit-all-visit-end-time"
-                className="mb-1 block text-sm font-medium text-[#374151]"
-              >
-                {formatMessage({ id: "addRequest.endTime" })}
-              </label>
-              <Controller
-                name="visit_end_time"
-                control={control}
-                rules={{
-                  validate: (value) => {
-                    if (scheduleAnytime || scheduleLater) return true;
-                    const v = value == null ? "" : String(value).trim();
-                    if (v === "") {
-                      return formatMessage({
-                        id: "addRequest.validation.scheduleEndTimeRequired",
-                      });
-                    }
-                    const all = getValues();
-                    const startT =
-                      all.visit_start_time == null
-                        ? ""
-                        : String(all.visit_start_time).trim();
-                    const startM = parseTimeToMinutes(startT);
-                    const endM = parseTimeToMinutes(v);
-                    if (startT && startM != null && endM != null && endM <= startM) {
-                      return formatMessage({
-                        id: "addRequest.validation.endTimeMustBeAfterStartTime",
-                      });
-                    }
-                    return true;
-                  },
-                }}
-                render={({ field }) => (
-                  <SyncfusionTimePicker
-                    id="edit-all-visit-end-time"
-                    className={PAIR_W}
-                    placeholder={formatMessage({ id: "addRequest.endTime" })}
-                    value={field.value}
-                    change={(val) => {
-                      field.onChange(val ?? "");
-                      if ((val ?? "") !== "" && (scheduleAnytime || scheduleLater)) {
-                        return;
-                      }
-                      clearErrors("visit_end_time");
-                      revalidate("visit_end_time");
-                    }}
-                    disabled={scheduleAnytime || !!scheduleLater}
-                    error={!!errors.visit_end_time}
-                  />
-                )}
-              />
-              <ScheduleFieldErrorSlot errors={errors} name="visit_end_time" />
-            </div>
-          </div>
-        </div>
 
         <div className="w-full">
           <Controller
@@ -1046,68 +650,23 @@ export function EditAllVisitsScheduleModal({
               },
             }}
             render={({ field }) => (
-              <SyncfusionSelect
+              <RepeatTypeSelect
                 id="edit-all-visit-repeat-type"
+                renderKey={repeatSelectRenderKey}
                 label={formatMessage({ id: "jobs.form.repeatEvery" })}
-                placeholder={formatMessage({
-                  id: "jobs.visits.selectDuration",
-                })}
+                placeholder={formatMessage({ id: "jobs.visits.selectDuration" })}
                 value={field.value}
-                open={() => {
-                  if (field.value !== "custom") return;
-                  window.setTimeout(() => {
-                    const popup = document.getElementById(
-                      "edit-all-visit-repeat-type_popup",
-                    );
-                    const customItem = popup?.querySelector<HTMLElement>(
-                      '.e-list-item[data-value="custom"]',
-                    );
-                    if (!customItem) return;
-                    const reopenCustomModal = (event: Event) => {
-                      event.preventDefault();
-                      previousRepeatBeforeCustomRef.current =
-                        field.value === "custom" ? "daily" : (field.value ?? "");
-                      field.onChange("custom");
-                      setIsCustomScheduleModalOpen(true);
-                    };
-                    customItem.addEventListener("mousedown", reopenCustomModal, {
-                      once: true,
-                    });
-                    customItem.addEventListener("click", reopenCustomModal, {
-                      once: true,
-                    });
-                  }, 0);
-                }}
-                select={(e: {
-                  itemData?: { value?: string; [key: string]: unknown };
-                }) => {
-                  const selectedValue = String(
-                    (e?.itemData?.value ??
-                      (e?.itemData as { value?: string } | undefined)?.value ??
-                      "") as string,
-                  ).trim();
-                  if (selectedValue !== "custom") return;
-                  if (field.value === "custom") return;
-                  previousRepeatBeforeCustomRef.current =
-                    field.value === "custom" ? "daily" : (field.value ?? "");
-                  field.onChange("custom");
-                  setIsCustomScheduleModalOpen(true);
-                }}
-                change={(e: { value?: string }) => {
-                  const v = (e as { value?: string })?.value;
-                  if (v === "custom") {
-                    if (field.value === "custom") return;
-                    previousRepeatBeforeCustomRef.current =
-                      field.value === "custom" ? "daily" : (field.value ?? "");
-                    field.onChange("custom");
-                    setIsCustomScheduleModalOpen(true);
-                    return;
-                  }
-                  field.onChange(v ?? "");
-                }}
                 dataSource={repeatTypeDataSource}
-                fields={{ value: "value", text: "text", disabled: "disabled" }}
                 error={!!errors.visit_repeat_type}
+                getCurrentRepeatType={() =>
+                  getValues("visit_repeat_type") as JobRepeatTypeKey | ""
+                }
+                setRepeatType={(nextValue) => field.onChange(nextValue)}
+                clearRepeatTypeError={() => clearErrors("visit_repeat_type")}
+                setPreviousRepeatBeforeCustom={(previousValue) => {
+                  previousRepeatBeforeCustomRef.current = previousValue;
+                }}
+                openCustomModal={() => setIsCustomScheduleModalOpen(true)}
               />
             )}
           />
@@ -1130,14 +689,10 @@ export function EditAllVisitsScheduleModal({
           value={normalizeCustomSchedule(customSchedule)}
           onClose={() => {
             setIsCustomScheduleModalOpen(false);
-            if (
-              repeatType === "custom" &&
-              !hasSavedCustomScheduleRef.current &&
-              previousRepeatBeforeCustomRef.current !== ""
-            ) {
-              setValue("visit_repeat_type", previousRepeatBeforeCustomRef.current, {
-                shouldDirty: true,
-              });
+            if (repeatType === "custom") {
+              setValue("visit_repeat_type", "", { shouldDirty: true });
+              clearErrors("visit_repeat_type");
+              setRepeatSelectRenderKey((key) => key + 1);
             }
           }}
           onSave={(nextCustomSchedule) => {
@@ -1150,249 +705,33 @@ export function EditAllVisitsScheduleModal({
             );
             setValue("visit_repeat_type", "custom", { shouldDirty: true });
             setIsCustomScheduleModalOpen(false);
+            setRepeatSelectRenderKey((key) => key + 1);
           }}
         />
 
-        <div className="flex min-w-0 flex-col gap-4">
-          <Controller
-            name="visit_end_condition"
-            control={control}
-            rules={{
-              validate: (value) => {
-                if (endConditionDisabled) return true;
-                if (value === "after" || value === "at") return true;
-                return formatMessage({
-                  id: "jobs.form.validation.endConditionRequired",
-                });
-              },
-            }}
-            render={({ field }) => (
-              <div
-                className="flex min-w-0 flex-col gap-3"
-                role="radiogroup"
-                aria-label={formatMessage({
-                  id: "jobs.form.endConditionGroupLabel",
-                })}
-              >
-                <SyncfusionFieldRadio
-                  id="edit-all-visit-end-condition-after"
-                  name="visit_end_condition"
-                  value="after"
-                  label={formatMessage({ id: "jobs.form.endsAfter" })}
-                  checked={field.value === "after"}
-                  disabled={endConditionDisabled}
-                  enableRtl={isRtl}
-                  change={() => {
-                    if (endConditionDisabled) return;
-                    field.onChange("after");
-                    setValue("visit_end_date", "", { shouldDirty: true });
-                    if (String(getValues("visit_end_after") ?? "").trim() === "") {
-                      setValue("visit_end_after", "1", { shouldDirty: true });
-                    }
-                    if (
-                      String(getValues("visit_end_after_unit") ?? "").trim() === ""
-                    ) {
-                      const firstUnit = endUnitDataSource[0]?.value;
-                      if (firstUnit != null && String(firstUnit).trim() !== "") {
-                        setValue("visit_end_after_unit", String(firstUnit).trim(), {
-                          shouldDirty: true,
-                        });
-                      }
-                    }
-                    clearErrors("visit_end_date");
-                    revalidate("visit_end_after");
-                    revalidate("visit_end_after_unit");
-                    revalidate("visit_end_date");
-                  }}
-                />
-                {endCondition === "after" && endInputsApply && (
-                  <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:gap-3">
-                    <div className="min-w-0 flex-1">
-                      <Controller
-                        name="visit_end_after"
-                        control={control}
-                        rules={{
-                          validate: (value) => {
-                            if (!endInputsApply) return true;
-                            if (getValues("visit_end_condition") !== "after") {
-                              return true;
-                            }
-                            const s = value == null ? "" : String(value).trim();
-                            const n = parseInt(s, 10);
-                            if (!/^\d+$/.test(s) || !Number.isFinite(n)) {
-                              return formatMessage({
-                                id: "jobs.form.validation.endAfterNumber",
-                              });
-                            }
-                            if (n < 1 || n > 999) {
-                              return formatMessage({
-                                id: "jobs.form.validation.endAfterRange",
-                              });
-                            }
-                            return true;
-                          },
-                        }}
-                        render={({ field: f2 }) => (
-                          <SyncfusionInput
-                            id="edit-all-visit-end-after"
-                            type="text"
-                            htmlAttributes={{
-                              inputmode: "numeric",
-                              pattern: "[0-9]*",
-                            }}
-                            value={f2.value ?? ""}
-                            change={(e: { value?: string }) =>
-                              f2.onChange(
-                                (e as { value?: string })?.value ?? "",
-                              )
-                            }
-                            error={!!errors.visit_end_after}
-                          />
-                        )}
-                      />
-                      <ErrorMessage
-                        errors={errors}
-                        name="visit_end_after"
-                        render={({ message }) => (
-                          <FieldErrorMessage
-                            message={message}
-                            className="mt-1"
-                          />
-                        )}
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <Controller
-                        name="visit_end_after_unit"
-                        control={control}
-                        rules={{
-                          validate: (value) => {
-                            if (!endInputsApply) return true;
-                            if (getValues("visit_end_condition") !== "after") {
-                              return true;
-                            }
-                            const v = value == null ? "" : String(value).trim();
-                            if (v !== "") return true;
-                            return formatMessage({
-                              id: "jobs.form.validation.endAfterUnitRequired",
-                            });
-                          },
-                        }}
-                        render={({ field: f2 }) => (
-                          <SyncfusionSelect
-                            id="edit-all-visit-end-after-unit"
-                            htmlAttributes={{
-                              "aria-label": formatMessage({
-                                id: "jobs.form.timeScale",
-                              }),
-                            }}
-                            placeholder={formatMessage({
-                              id: "jobs.form.timeScale",
-                            })}
-                            value={f2.value}
-                            change={(e: { value?: string }) => {
-                              const u = (e as { value?: string })?.value;
-                              f2.onChange(
-                                u != null && String(u).trim() !== ""
-                                  ? String(u)
-                                  : "",
-                              );
-                              revalidate("visit_end_after_unit");
-                            }}
-                            dataSource={endUnitDataSource}
-                            fields={{ value: "value", text: "text" }}
-                          />
-                        )}
-                      />
-                      <ErrorMessage
-                        errors={errors}
-                        name="visit_end_after_unit"
-                        render={({ message }) => (
-                          <FieldErrorMessage
-                            message={message}
-                            className="mt-1"
-                          />
-                        )}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <SyncfusionFieldRadio
-                  id="edit-all-visit-end-condition-at"
-                  name="visit_end_condition"
-                  value="at"
-                  label={formatMessage({ id: "jobs.form.endsAt" })}
-                  checked={field.value === "at"}
-                  disabled={endConditionDisabled}
-                  enableRtl={isRtl}
-                  change={() => {
-                    if (endConditionDisabled) return;
-                    field.onChange("at");
-                    setValue("visit_end_after", "1", { shouldDirty: true });
-                    if (String(getValues("visit_end_date") ?? "").trim() === "") {
-                      setValue("visit_end_date", getLocalTodayYmd(), {
-                        shouldDirty: true,
-                      });
-                    }
-                    revalidate("visit_end_date");
-                    revalidate("visit_end_after");
-                  }}
-                />
-                <div className={showRecurrenceEndDate ? "flex w-full min-w-0 flex-col" : "hidden"}>
-                  <div className="min-w-0 w-full">
-                    <label
-                      htmlFor="edit-all-visit-recurrence-end"
-                      className="mb-1 block text-sm text-[#374151]"
-                    >
-                      {formatMessage({ id: "addRequest.endDate" })}
-                    </label>
-                    <Controller
-                      name="visit_end_date"
-                      control={control}
-                      rules={{
-                        validate: (value) => {
-                          if (!showRecurrenceEndDate) return true;
-                          const v = value == null ? "" : String(value).trim();
-                          if (v !== "") return true;
-                          return formatMessage({
-                            id: "jobs.form.validation.endsOnRequired",
-                          });
-                        },
-                      }}
-                      render={({ field: f2 }) => (
-                        <SyncfusionDatePicker
-                          id="edit-all-visit-recurrence-end"
-                          className={`${PAIR_W} min-w-0`}
-                          placeholder={formatMessage({
-                            id: "jobs.form.selectRecurrenceEndDate",
-                          })}
-                          value={f2.value}
-                          change={(val) => {
-                            f2.onChange(val ?? "");
-                            revalidate("visit_end_date");
-                          }}
-                          error={!!errors.visit_end_date}
-                        />
-                      )}
-                    />
-                    <ScheduleFieldErrorSlot
-                      errors={errors}
-                      name="visit_end_date"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-          />
-          <ErrorMessage
-            errors={errors}
-            name="visit_end_condition"
-            render={({ message }) => (
-              <FieldErrorMessage message={message} className="mt-1" />
-            )}
-          />
-        </div>
+        <RecurrenceEndFields
+          control={control}
+          errors={errors}
+          endCondition={String(endCondition ?? "")}
+          endInputsApply={endInputsApply}
+          endConditionDisabled={endConditionDisabled}
+          isRtl={isRtl}
+          idPrefix="edit-all-visit"
+          pairWidthClassName={PAIR_W}
+          formatMessage={formatMessage}
+          getValueByName={(name) => {
+            const value = getValues(name);
+            return value == null ? "" : String(value);
+          }}
+          setValue={(name, value) =>
+            setValue(name, value as never, { shouldDirty: true })
+          }
+          clearErrors={(name) => clearErrors(name as never)}
+          revalidate={(names) => {
+            void trigger(names as never);
+          }}
+          endUnitDataSource={endUnitDataSource}
+        />
 
         <div>
           <label
