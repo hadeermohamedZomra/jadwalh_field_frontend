@@ -311,24 +311,24 @@ export default function CalendarTab() {
     setAssignModalOpen(true);
   }, []);
 
-  // if (isCalendarError) {
-  //   return (
-  //     <div className="flex min-w-0 flex-col gap-4">
-  //       <h2 className="text-xl font-semibold leading-snug tracking-tight text-[#111827]">
-  //         {intl.formatMessage({ id: "settings.sidebar.calendar" })}
-  //       </h2>
-  //       <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-  //         {calendarLoadError instanceof Error
-  //           ? calendarLoadError.message
-  //           : intl.formatMessage({ id: "settings.calendar.pageSaveFailed" })}
-  //       </p>
-  //     </div>
-  //   );
-  // }
+  if (isCalendarError) {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <h2 className="text-xl font-semibold leading-snug tracking-tight text-[#111827]">
+          {intl.formatMessage({ id: "settings.sidebar.calendar" })}
+        </h2>
+        <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {calendarLoadError instanceof Error
+            ? calendarLoadError.message
+            : intl.formatMessage({ id: "settings.calendar.pageSaveFailed" })}
+        </p>
+      </div>
+    );
+  }
 
-  // if (!hydrated && isCalendarLoading) {
-  //   return <CalendarTabSkeleton />;
-  // }
+  if (!hydrated && isCalendarLoading) {
+    return <CalendarTabSkeleton />;
+  }
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
