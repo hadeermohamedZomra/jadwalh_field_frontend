@@ -134,6 +134,7 @@ export function JobVisitsTab({
           teamMemberOptions={teamMemberOptions}
           statusFilter={visitStatusParam}
           onStatusFilterChange={onVisitStatusFilterChange}
+          moduleName="job"
         />
         <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
       </>

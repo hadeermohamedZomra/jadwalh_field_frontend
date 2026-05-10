@@ -17,7 +17,7 @@
   "deletedSuccessfully": "تم الحذف بنجاح.",
   "edit": "تعديل",
   "save": "حفظ",
-  "ok":"حسناً",
+  "ok": "حسناً",
   "noResults": "لا توجد نتائج",
   "saveChanges": "حفظ التغييرات",
   "cancel": "إلغاء",
@@ -1032,6 +1032,7 @@
   "client.list.unarchiveSuccess": "تم إلغاء الأرشفة العميل بنجاح",
   "client.card.jobsCount": "{count, plural, one {# أمر عمل} other {# أوامر عمل}}",
   "client.details.title": "تفاصيل العميل",
+  "client.details.customFieldsTitle": "الحقول المخصصة",
   "client.details.back": "العودة إلى العملاء",
   "client.details.placeholder": "صفحة تفاصيل العميل: {id}",
   "client.details.edit": "تعديل",
@@ -1118,6 +1119,7 @@
   "client.details.jobs.scheduledFor": "مجدولة في {when}",
   "client.details.jobs.schedulePending": "لا يوجد موعد زيارة بعد",
   "property.details.title": "تفاصيل العنوان",
+  "property.details.extraDataSection": "بيانات اضافية",
   "property.details.showOnMap": "عرض على الخريطة",
   "property.details.location": "الموقع",
   "property.details.location.street": "الشارع",
@@ -1433,5 +1435,6 @@
   "client.details.copiedToClipboard": "تم النسخ  ",
   "addClient.editContact": "تعديل جهة الاتصال",
   "client.list.archiveWarningMessage": "قبل أرشفة هذا العميل , أنت في حاجه الي : ",
-  "client.list.archiveWarningMessageJob": "اغلاق كل اوامر العمل التي لم تغلق بعد"
+  "client.list.archiveWarningMessageJob": "اغلاق كل اوامر العمل التي لم تغلق بعد",
+  "jobs.visits.jobClosedError": " يرجى إعادة فتح امر العمل لتعديل الزيارة   "
 }

@@ -161,7 +161,7 @@ export function ContactsPanel({
         showPlusIcon={true}
       >
         {contacts.length === 0 ? (
-          <p className="text-sm text-[#6B7280] text-center py-2">
+          <p className="text-sm text-[#374151] text-center py-2">
             {intl.formatMessage({ id: "property.details.noContacts" })}
           </p>
         ) : (
