@@ -82,17 +82,17 @@ function SortableRuleRow({
       >
         <RxDragHandleDots2 className="h-5 w-5" />
       </span>
-      <span
-        className="h-7 w-7 shrink-0 rounded border border-[#D1D5DB] shadow-inner"
-        style={{ backgroundColor: rule.color }}
-        aria-hidden
-      />
       <button
         type="button"
-        className="min-w-0 flex-1 truncate text-start text-sm font-normal leading-snug text-[#111827] hover:underline"
+        className="flex min-w-0 flex-1 items-center gap-3 truncate text-start text-sm font-normal leading-snug text-[#111827] hover:underline"
         onClick={() => onRowClick(rule)}
       >
-        {summaryLine}
+        <span
+          className="h-7 w-7 shrink-0 rounded border border-[#D1D5DB] shadow-inner"
+          style={{ backgroundColor: rule.color }}
+          aria-hidden
+        />
+        <span className="min-w-0 flex-1 truncate">{summaryLine}</span>
       </button>
       <DropdownMenu
         isRTL={isRTL}

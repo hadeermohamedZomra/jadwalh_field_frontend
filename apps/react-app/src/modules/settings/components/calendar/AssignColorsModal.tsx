@@ -27,7 +27,10 @@ export interface AssignColorsModalProps {
   onClose: () => void;
   teamMembers: TeamMemberOption[];
   editingRule: ColorRule | null;
-  onSave: (rule: Omit<ColorRule, "id"> & { id?: string }) => void;
+  onSave: (rule: Omit<ColorRule, "id"> & { id?: string }) => void | Promise<void>;
+  /** When editing an existing rule: opens parent delete confirmation (modal closes first). */
+  onRequestDelete?: () => void;
+  isSubmitting?: boolean;
 }
 
 const ROWS = ASSIGN_COLOR_MODAL_COLUMNS[0]?.length ?? 6;
@@ -90,6 +93,8 @@ export function AssignColorsModal({
   teamMembers,
   editingRule,
   onSave,
+  onRequestDelete,
+  isSubmitting = false,
 }: AssignColorsModalProps) {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
@@ -137,7 +142,8 @@ export function AssignColorsModal({
     [intl],
   );
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
+    if (isSubmitting) return;
     setUserError(false);
     setTitleError(false);
     if (applyMode === "assignedTo") {
@@ -153,40 +159,84 @@ export function AssignColorsModal({
       }
     }
 
-    onSave({
-      ...(editingRule ? { id: editingRule.id } : {}),
-      color: normalizePickerColor(color),
-      applyMode,
-      userId: applyMode === "assignedTo" ? userId : "",
-      titleContains:
-        applyMode === "titleContains"
-          ? titleContains.trim().slice(0, 100)
-          : "",
-    });
-    onClose();
-  }, [applyMode, color, editingRule, onClose, onSave, titleContains, userId]);
+    try {
+      await Promise.resolve(
+        onSave({
+          ...(editingRule ? { id: editingRule.id } : {}),
+          color: normalizePickerColor(color),
+          applyMode,
+          userId: applyMode === "assignedTo" ? userId : "",
+          titleContains:
+            applyMode === "titleContains"
+              ? titleContains.trim().slice(0, 100)
+              : "",
+        }),
+      );
+      onClose();
+    } catch {
+      // Parent persistence failed — keep modal open so the user can retry.
+    }
+  }, [
+    applyMode,
+    color,
+    editingRule,
+    isSubmitting,
+    onClose,
+    onSave,
+    titleContains,
+    userId,
+  ]);
+
+  const showDelete = Boolean(editingRule) && Boolean(onRequestDelete);
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={intl.formatMessage({ id: "settings.calendar.assignColorTitle" })}
+      title={intl.formatMessage({
+        id: editingRule
+          ? "settings.calendar.editColorRuleTitle"
+          : "settings.calendar.assignColorTitle",
+      })}
       maxWidth="560px"
       closeButtonLabel={intl.formatMessage({
         id: "settings.calendar.modalClose",
       })}
       footer={
-        <div className="flex w-full flex-wrap justify-end gap-3 border-t border-[#E5E7EB] pt-4">
-          <SyncfusionButton type="button" variant="outline" onClick={onClose}>
-            {intl.formatMessage({ id: "settings.calendar.cancel" })}
-          </SyncfusionButton>
-          <SyncfusionButton
-            type="button"
-            variant="primary"
-            onClick={handleSave}
-          >
-            {intl.formatMessage({ id: "settings.calendar.save" })}
-          </SyncfusionButton>
+        <div
+          className={`flex w-full flex-wrap items-center gap-3 border-t border-[#E5E7EB] pt-4 ${
+            showDelete ? "justify-between" : "justify-end"
+          }`}
+        >
+          {showDelete ? (
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              className="border-red-200 text-red-600 hover:bg-red-50"
+              disabled={isSubmitting}
+              onClick={() => onRequestDelete?.()}
+            >
+              {intl.formatMessage({ id: "settings.calendar.deleteRule" })}
+            </SyncfusionButton>
+          ) : null}
+          <div className="flex flex-wrap gap-3">
+            <SyncfusionButton
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={onClose}
+            >
+              {intl.formatMessage({ id: "settings.calendar.cancel" })}
+            </SyncfusionButton>
+            <SyncfusionButton
+              type="button"
+              variant="primary"
+              disabled={isSubmitting}
+              onClick={() => void handleSave()}
+            >
+              {intl.formatMessage({ id: "settings.calendar.save" })}
+            </SyncfusionButton>
+          </div>
         </div>
       }
     >

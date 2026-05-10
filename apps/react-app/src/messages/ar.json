@@ -1497,6 +1497,7 @@
   "settings.calendar.copyFailed": "تعذر النسخ. حاول تحديد النص يدوياً.",
   "settings.calendar.modalClose": "إغلاق",
   "settings.calendar.assignColorTitle": "تعيين لون",
+  "settings.calendar.editColorRuleTitle": "تعديل قاعدة اللون",
   "settings.calendar.chooseColorDescription": "اختر لوناً ثم حدد متى يُطبَّق.",
   "settings.calendar.colorPalette": "لوحة الألوان",
   "settings.calendar.applyColorSection": "تطبيق اللون",

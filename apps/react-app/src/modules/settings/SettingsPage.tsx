@@ -10,6 +10,7 @@ import { ProductsServicesListSkeleton } from "./components/productsServices/Prod
 import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
 import CalendarTab from "./components/calendar/CalendarTab";
+import { CalendarTabSkeleton } from "./components/calendar/CalendarTabSkeleton";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -42,13 +43,7 @@ function SettingsShellSkeleton({
       case "products-services":
         return <ProductsServicesListSkeleton />;
       case "calendar":
-        return (
-          <div className="flex flex-col gap-4 rounded-lg border border-[#E5E7EB] bg-white p-4">
-            <div className="h-6 w-48 animate-pulse rounded bg-gray-200" />
-            <div className="h-24 w-full animate-pulse rounded bg-gray-200" />
-            <div className="h-24 w-full animate-pulse rounded bg-gray-200" />
-          </div>
-        );
+        return <CalendarTabSkeleton />;
       case "custom-fields":
         return <CustomFieldsTabSkeleton />;
       default:

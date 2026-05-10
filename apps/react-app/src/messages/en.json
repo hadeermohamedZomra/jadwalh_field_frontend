@@ -1489,6 +1489,7 @@
   "settings.calendar.copyFailed": "Could not copy. Try selecting the text manually.",
   "settings.calendar.modalClose": "Close",
   "settings.calendar.assignColorTitle": "Assign a color",
+  "settings.calendar.editColorRuleTitle": "Edit color rule",
   "settings.calendar.chooseColorDescription": "Pick a color, then choose when it applies.",
   "settings.calendar.colorPalette": "Color palette",
   "settings.calendar.applyColorSection": "Apply color",
