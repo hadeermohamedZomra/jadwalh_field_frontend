@@ -19,6 +19,10 @@ const QUOTES_REMINDER_OPTIONS = [
   "4h",
 ] as const;
 
+interface User {
+  id: number;
+  name: string;
+}
 type QuoteReminderOption = (typeof QUOTES_REMINDER_OPTIONS)[number];
 
 const VISIT_TITLE_VARIABLE_KEYS = [
@@ -37,6 +41,17 @@ const VISIT_TITLE_VARIABLE_KEYS = [
   {
     variable: "{{JOB_TITLE}}",
     outputId: "settings.workSettings.variableOutput.jobTitle",
+  },
+] as const;
+
+const users = [
+  {
+    id: 1,
+    name: "Mohamed Ali",
+  },
+  {
+    id: 2,
+    name: "Omar Mahmoud",
   },
 ] as const;
 
@@ -171,13 +186,14 @@ export default function WorkSettings() {
   const [arrivalWindowStyle, setArrivalWindowStyle] = useState<
     "add" | "center"
   >("add");
+  const [assignedUsers, setAssignedUsers] = useState<Record<number, boolean>>(
+    {},
+  );
   const [quoteInvoiceSort, setQuoteInvoiceSort] = useState("newest-first");
   const [billingHistorySort, setBillingHistorySort] = useState("newest-first");
   const [quoteAsJobTitle, setQuoteAsJobTitle] = useState(false);
   const [reassignInvoiceReminders, setReassignInvoiceReminders] =
     useState(true);
-  const [assignMohamed, setAssignMohamed] = useState(true);
-  const [assignOmar, setAssignOmar] = useState(true);
   const [chemicalTrackingEnabled, setChemicalTrackingEnabled] = useState(true);
   const [visitTitle, setVisitTitle] = useState(
     "{{CLIENT_NAME}} - {{JOB_TITLE}}",
@@ -242,7 +258,7 @@ export default function WorkSettings() {
         </h2>
 
         <div className="flex flex-col gap-4">
-          <section className="p-4 border-b border-[#3C3C434A]">
+          <section className="p-4 border-b border-[#E5E7EB]">
             <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({ id: "settings.workSettings.quotesReminder" })}
             </h3>
@@ -262,7 +278,7 @@ export default function WorkSettings() {
             </div>
           </section>
 
-          <section className="p-4 pt-0 border-b border-[#3C3C434A]">
+          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
             <h3 className="text-sm font-medium text-[#111827] mb-2">
               {formatMessage({
                 id: "settings.workSettings.arrivalWindowStyle",
@@ -297,7 +313,7 @@ export default function WorkSettings() {
             />
           </section>
 
-          <section className="p-4 pt-0 border-b border-[#3C3C434A]">
+          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
             <h3 className="text-sm font-medium text-[#111827] mb-2">
               {formatMessage({ id: "settings.workSettings.visitTitles" })}
             </h3>
@@ -315,7 +331,7 @@ export default function WorkSettings() {
             </div>
           </section>
 
-          <section className="p-4 pt-0 border-b border-[#3C3C434A]">
+          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
             <h3 className="text-sm font-medium text-[#111827] mb-2">
               {formatMessage({
                 id: "settings.workSettings.customVisitTitleVariables",
@@ -350,20 +366,23 @@ export default function WorkSettings() {
 
       {/* 3 — Invoices */}
       <WorkSettingsCard>
-        <h2 className="text-lg font-bold leading-tight text-[#111827]">
+        <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.invoices" })}
         </h2>
 
-        <div className="mt-6 space-y-8">
-          <section>
-            <h3 className="text-sm font-semibold text-[#111827]">
+        <div className="flex flex-col gap-4">
+          <section className="p-4 border-b border-[#E5E7EB] flex flex-col gap-2">
+            <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({
-                id: "settings.workSettings.forServicesRendered",
+                id: "settings.workSettings.quoteReminder",
               })}
             </h3>
-            <div className="mt-3 w-full">
+            <div className="w-full">
               <SyncfusionSelect
                 dataSource={newestFirstDataSource}
+                label={formatMessage({
+                  id: "settings.workSettings.forServicesRendered",
+                })}
                 fields={{ text: "text", value: "value" }}
                 value={quoteInvoiceSort}
                 change={(e: { value?: string }) =>
@@ -372,7 +391,7 @@ export default function WorkSettings() {
                 floatLabelType="Never"
               />
             </div>
-            <div className="mt-4">
+            <div className="">
               <SyncfusionCheckbox
                 checked={quoteAsJobTitle}
                 change={(checked) => setQuoteAsJobTitle(checked)}
@@ -384,16 +403,21 @@ export default function WorkSettings() {
             </div>
           </section>
 
-          <section>
-            <h3 className="text-sm font-semibold text-[#111827]">
+          <section className="p-4 pt-0 border-b border-[#E5E7EB] flex flex-col gap-2">
+            <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({ id: "settings.workSettings.invoiceReminders" })}
             </h3>
-            <p className="mt-1 text-xs leading-relaxed text-[#6B7280]">
+            <p className="text-xs leading-relaxed text-[#374151]">
               {formatMessage({
                 id: "settings.workSettings.invoiceRemindersDescription",
-              })}
+              })}{" "}
+              <span className="text-[#4F46E5] text-xs font-medium cursor-pointer">
+                {formatMessage({
+                  id: "settings.workSettings.invoiceRemindersDescriptionLink",
+                })}
+              </span>
             </p>
-            <div className="mt-3">
+            <div className="">
               <SyncfusionCheckbox
                 checked={reassignInvoiceReminders}
                 change={(checked) => setReassignInvoiceReminders(checked)}
@@ -405,27 +429,25 @@ export default function WorkSettings() {
             </div>
           </section>
 
-          <section>
-            <h3 className="text-sm font-semibold text-[#111827]">
+          <section className="p-4 pt-0">
+            <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({ id: "settings.workSettings.assignedTo" })}
             </h3>
-            <div className="mt-3 space-y-3">
-              <SyncfusionCheckbox
-                checked={assignMohamed}
-                change={(checked) => setAssignMohamed(checked)}
-                label={formatMessage({
-                  id: "settings.workSettings.assigned.mohamedAli",
-                })}
-                enableRtl={isRTL}
-              />
-              <SyncfusionCheckbox
-                checked={assignOmar}
-                change={(checked) => setAssignOmar(checked)}
-                label={formatMessage({
-                  id: "settings.workSettings.assigned.omarMahmoud",
-                })}
-                enableRtl={isRTL}
-              />
+            <div className="mt-2 flex flex-col gap-2">
+              {users.map((user: User) => (
+                <SyncfusionCheckbox
+                  key={user.id}
+                  checked={assignedUsers[user.id]}
+                  change={(checked) =>
+                    setAssignedUsers((prev) => ({
+                      ...prev,
+                      [user.id]: checked,
+                    }))
+                  }
+                  label={user.name}
+                  enableRtl={isRTL}
+                />
+              ))}
             </div>
           </section>
         </div>
