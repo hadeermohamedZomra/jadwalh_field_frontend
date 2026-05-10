@@ -59,12 +59,19 @@ function formatAreaAnswer(value: CustomFieldJsonValue): string {
   }
   const hasDims = !isBlankString(width) && !isBlankString(length);
   if (hasDims) {
-    return unit !== "" ? `${length} × ${width} ${unit}` : `${length} × ${width}`;
+    return unit !== ""
+      ? `${length} × ${width} ${unit}`
+      : `${length} × ${width}`;
   }
-  return [length, width, unit].filter((p) => !isBlankString(p)).join(" ") || EM_DASH;
+  return (
+    [length, width, unit].filter((p) => !isBlankString(p)).join(" ") || EM_DASH
+  );
 }
 
-function formatBooleanAnswer(value: CustomFieldJsonValue, intl: IntlShape): string {
+function formatBooleanAnswer(
+  value: CustomFieldJsonValue,
+  intl: IntlShape,
+): string {
   if (value === null || value === undefined) return EM_DASH;
   const truthy =
     value === true ||
@@ -106,7 +113,11 @@ function formatCustomFieldAnswer(
       return formatTextAnswer(v);
     default:
       if (v === null || v === undefined) return EM_DASH;
-      if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      if (
+        typeof v === "string" ||
+        typeof v === "number" ||
+        typeof v === "boolean"
+      ) {
         return String(v);
       }
       if (Array.isArray(v)) return v.map(String).join(", ") || EM_DASH;
@@ -133,19 +144,21 @@ export function ViewCustomFields({
 
   return (
     <div className="w-full rounded-lg border-[0.5px] border-[#3C3C434A] bg-[#F9FAFB]">
-      <div className="rounded-t-lg border-b border-[#E5E7EB] px-6 py-3">
+      <div className="rounded-t-lg border-b border-[#3C3C434A] px-4 py-3 min-h-[48px]">
         <h3 className="m-0 text-sm font-semibold text-[#111827]">
           {intl.formatMessage({ id: sectionTitleId })}
         </h3>
       </div>
-      <dl className="m-0 divide-y divide-[#E5E7EB] px-6 py-0">
+      <dl className="m-0 px-4 py-0 overflow-y-auto max-h-[400px]">
         {fields.map((field) => (
           <div
             key={String(field.id)}
             className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start sm:gap-4"
           >
-            <dt className="text-xs font-medium text-[#6B7280] truncate">{field.title}</dt>
-            <dd className="m-0 break-words text-sm text-[#111827] sm:text-end truncate">
+            <dt className="text-xs font-medium text-[#111827] truncate">
+              {field.title}
+            </dt>
+            <dd className="m-0 break-words text-sm text-[#374151] sm:text-end truncate">
               {formatCustomFieldAnswer(field, intl)}
             </dd>
           </div>
