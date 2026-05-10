@@ -724,6 +724,7 @@ export interface ClientViewApi {
   addresses?: string;
   jobs_and_visits?: string;
   requests?: string;
+  custom_fields?: ClientCustomFieldViewRow[] | unknown;
 }
 
 export interface ClientDetailApi {
@@ -758,6 +759,23 @@ export type CustomFieldJsonValue =
   | boolean
   | string[]
   | Record<string, unknown>;
+
+/** Option row inside a client custom field (view API). */
+export interface ClientCustomFieldViewOption {
+  id: number;
+  value: string | null;
+  is_default?: boolean;
+}
+
+/** Full custom field row returned by GET .../clients/view/:id (and similar). */
+export interface ClientCustomFieldViewRow {
+  id: number;
+  title: string;
+  type_key: string;
+  default_value?: CustomFieldJsonValue | null;
+  options: ClientCustomFieldViewOption[];
+  value: CustomFieldJsonValue;
+}
 
 export interface CustomFieldJsonDtoRow {
   id: number | string;

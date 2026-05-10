@@ -552,7 +552,7 @@ export function useGetClientVisits(
 ) {
   const enabled = options?.enabled !== false;
   return useInfiniteQuery({
-    queryKey: ["visits", "infinite", id, params],
+    queryKey: ["visits", "infinite", "client", id, params],
 
     queryFn: async ({ pageParam }) => {
       const { data: body } = await clientService.getClientVisits(Number(id), {

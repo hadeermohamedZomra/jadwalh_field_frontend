@@ -927,6 +927,7 @@
   "client.list.unarchiveSuccess": "Client unarchived successfully",
   "client.card.jobsCount": "{count, plural, one {# job} other {# jobs}}",
   "client.details.title": "Client details",
+  "client.details.customFieldsTitle": "Custom fields",
   "client.details.back": "Back to clients",
   "client.details.placeholder": "Client details page for ID: {id}",
   "client.details.edit": "Edit",
@@ -1008,6 +1009,7 @@
   "client.details.jobs.scheduledFor": "Scheduled for {when}",
   "client.details.jobs.schedulePending": "No visit scheduled yet",
   "property.details.title": "Property details",
+  "property.details.extraDataSection": "Extra data",
   "property.details.showOnMap": "Show on map",
   "property.details.location": "Location",
   "property.details.location.street": "Street",
@@ -1424,5 +1426,6 @@
   "jobs.visits.statusFilter.incompleted": "Incompleted",
   "client.details.copiedToClipboard": "Copied to clipboard",
   "client.list.archiveWarningMessage": "Before archiving this client, you will need to:",
-  "client.list.archiveWarningMessageJob": "Close all open jobs"
+  "client.list.archiveWarningMessageJob": "Close all open jobs",
+  "jobs.visits.jobClosedError": "Please reopen the job to modify the visit "
 }

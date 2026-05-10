@@ -128,6 +128,7 @@ export function ClientVisitsTab({ id }: { id: string }) {
           hideActions={true}
           statusFilter={visitStatusParam}
           onStatusFilterChange={onVisitStatusFilterChange}
+          moduleName="client"
         />
         <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
       </>
