@@ -87,7 +87,7 @@ export function FieldTypeExample({ fieldType, formatMessage }: Props) {
           <span className="text-xs text-[#374151]">
             {formatMessage({ id: "settings.customFields.ex.dropdownContext" })}
           </span>
-          <span className="inline-flex w-[112px] h-[18px] items-center justify-between rounded-sm border border-[#D6D6D6] text-[#374151] bg-[#E5E7EB] px-1.5 py-0.5 text-xs font-normal leading-[14px]">
+          <span className="inline-flex w-[112px] h-[18px] items-center justify-between rounded-sm border border-[#D6D6D6] text-[#374151] bg-[#E5E7EB] px-1.5 py-0.5 text-[10px] font-normal leading-[14px]">
             {formatMessage({ id: "settings.customFields.ex.dropdownValue" })}
             <HiChevronDown className="h-3 w-3 shrink-0 text-xs text-[#6B7280]" aria-hidden />
           </span> 

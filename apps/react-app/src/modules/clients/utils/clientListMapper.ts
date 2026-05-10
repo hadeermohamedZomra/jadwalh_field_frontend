@@ -1,4 +1,16 @@
-import type { ClientContactApi, ClientDetailApi, ClientViewApi, ClientListItemApi, Contact as ContactPayload, NoteApi, PropertyAddressApi } from "@/services/types";
+import type {
+  ClientContactApi,
+  ClientCustomFieldViewOption,
+  ClientCustomFieldViewRow,
+  ClientDetailApi,
+  ClientViewApi,
+  ClientListItemApi,
+  Contact as ContactPayload,
+  CustomFieldJsonValue,
+  NoteApi,
+  PropertyAddressApi,
+  PropertyAddressViewApi,
+} from "@/services/types";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import type {
   Client,
@@ -104,7 +116,45 @@ export function mapApiContactToUi(api: ClientContactApi): Contact {
   };
 }
 
-export function mapApiPropertyToUi(api: PropertyAddressApi): PropertyDetail {
+export function mapApiPropertyToUi(
+  api: PropertyAddressApi | PropertyAddressViewApi,
+): PropertyDetail {
+  const apiClient = (api as PropertyAddressViewApi).client ?? api.client;
+  const client = apiClient
+    ? {
+        id: String(apiClient.id),
+        name: [apiClient.first_name, apiClient.last_name].filter(Boolean).join(" "),
+        company:
+          "company_name" in apiClient && typeof apiClient.company_name === "string"
+            ? apiClient.company_name
+            : "",
+        tags: [],
+        created_at:
+          "created_at" in apiClient && typeof apiClient.created_at === "string"
+            ? apiClient.created_at
+            : "",
+        statusKey: apiClient.status_key ?? 0,
+        statusLabel: apiClient.status_value?.trim() || "—",
+        status: clientBadgeStatus(apiClient.status_key, apiClient.status_value),
+        phone_country_code:
+          "phone_country_code" in apiClient &&
+          typeof apiClient.phone_country_code === "string"
+            ? apiClient.phone_country_code
+            : "",
+        phone_national_number:
+          "phone_national_number" in apiClient &&
+          typeof apiClient.phone_national_number === "string"
+            ? apiClient.phone_national_number
+            : "",
+        email:
+          "email" in apiClient && typeof apiClient.email === "string"
+            ? apiClient.email
+            : "",
+        title_value: apiClient.title_value ?? "",
+        title_key: apiClient.title_key ?? 0,
+      }
+    : undefined;
+
   return {
     id: String(api.id),
     title: api.title,
@@ -114,7 +164,7 @@ export function mapApiPropertyToUi(api: PropertyAddressApi): PropertyDetail {
     province: api.province,
     tags: [],
     createdAt: (api as any).created_at ?? '',
-    client:api.client ? mapClientDetailApiToClientDetail(api.client) : undefined,
+    client,
   };
 }
 
@@ -208,6 +258,48 @@ export function mapApiTagsToClientTags(tags: unknown): ClientTag[] {
   });
 }
 
+export function parseClientCustomFieldViewRows(
+  raw: unknown,
+): ClientCustomFieldViewRow[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ClientCustomFieldViewRow[] = [];
+  for (const item of raw) {
+    if (item == null || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    if (typeof r.title !== "string" || typeof r.type_key !== "string") continue;
+    const idNum = typeof r.id === "number" ? r.id : Number(r.id);
+    if (!Number.isFinite(idNum)) continue;
+    const options: ClientCustomFieldViewOption[] = [];
+    if (Array.isArray(r.options)) {
+      for (const op of r.options) {
+        if (op == null || typeof op !== "object") continue;
+        const o = op as Record<string, unknown>;
+        const oid = typeof o.id === "number" ? o.id : Number(o.id);
+        if (!Number.isFinite(oid)) continue;
+        const val = o.value;
+        options.push({
+          id: oid,
+          value: val == null ? null : String(val),
+          is_default: Boolean(o.is_default),
+        });
+      }
+    }
+    const value = (r.value ?? null) as CustomFieldJsonValue;
+    out.push({
+      id: idNum,
+      title: r.title,
+      type_key: r.type_key,
+      default_value:
+        r.default_value === undefined
+          ? undefined
+          : (r.default_value as CustomFieldJsonValue | null),
+      options,
+      value,
+    });
+  }
+  return out;
+}
+
 export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDetail {
   return {
     id: String(api.id),
@@ -223,6 +315,7 @@ export function mapClientDetailApiToClientDetail(api: ClientDetailApi): ClientDe
     email: api.email ?? '',
     title_value: api.title_value ?? '',
     title_key: api.title_key ?? 0,
+    custom_fields: parseClientCustomFieldViewRows(api.custom_fields),
   };
 }
 
@@ -241,6 +334,7 @@ export function mapClientViewApiToClientDetail(api: ClientViewApi): ClientDetail
     phone_country_code: api.phone_country_code,
     phone_national_number: api.phone_national_number,
     email: api.email ?? '',
+    custom_fields: parseClientCustomFieldViewRows(api.custom_fields),
   };
 }
 

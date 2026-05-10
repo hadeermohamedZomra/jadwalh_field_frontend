@@ -179,6 +179,7 @@ function mapAddressResponse(
   address: any,
   addressCustomFieldDefinitions: CustomFieldRenderDefinition[],
 ): PropertyAddress {
+  const hasCustomFields = address?.custom_fields !== undefined;
   return {
     _localId: crypto.randomUUID(),
     id: address.id,
@@ -187,10 +188,14 @@ function mapAddressResponse(
     street: address.street ?? address.street_1 ?? "",
     city: address.city ?? "",
     province: address.province ?? "",
-    custom_fields: buildInitialCustomFieldFormValues(
-      addressCustomFieldDefinitions,
-      address.custom_fields,
-    ),
+    ...(hasCustomFields
+      ? {
+          custom_fields: buildInitialCustomFieldFormValues(
+            addressCustomFieldDefinitions,
+            address.custom_fields,
+          ),
+        }
+      : {}),
   };
 }
 

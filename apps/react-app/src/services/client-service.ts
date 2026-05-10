@@ -20,7 +20,8 @@ import type {
   UpdateLeadSourceDto,
   Contact,
   ProfileDataApi,
-  PropertyAddressDetailApi,
+  PropertyAddressShowApi,
+  PropertyAddressViewApi,
   PropertyAddressesListResponse,
   AllPropertyAddressesListResponse,
   NoteApi,
@@ -198,6 +199,11 @@ export const clientService = {
    */
   async archiveClient(id: number) {
     const { data } = await instance.post(`${clientsUrl()}/${id}/archive`);
+    return data;
+  },
+
+  async canArchiveClient(id: number) {
+    const { data } = await instance.get(`${clientsUrl()}/${id}/can-archive`);
     return data;
   },
 
@@ -414,10 +420,17 @@ export const clientService = {
   },
 
   async getPropertyAddress(clientId: number, addressId: number) {
-    const { data } = await instance.get(
+    const { data } = await instance.get<{ data: PropertyAddressShowApi }>(
       `${clientsUrl()}/${clientId}/addresses/${addressId}`,
     );
-    return (data as any)?.data ?? data ?? ({} as PropertyAddressDetailApi);
+    return (data as any)?.data ?? data ?? ({} as PropertyAddressShowApi);
+  },
+
+  async getPropertyAddressView(clientId: number, addressId: number) {
+    const { data } = await instance.get<{ data: PropertyAddressViewApi }>(
+      `${clientsUrl()}/${clientId}/addresses/view/${addressId}`,
+    );
+    return (data as any)?.data ?? data ?? ({} as PropertyAddressViewApi);
   },
 
   async addContactToAddress(clientId: number, addressId: number, dto: Contact) {
@@ -539,7 +552,7 @@ export function useGetClientVisits(
 ) {
   const enabled = options?.enabled !== false;
   return useInfiniteQuery({
-    queryKey: ["visits", "infinite", id, params],
+    queryKey: ["visits", "infinite", "client", id, params],
 
     queryFn: async ({ pageParam }) => {
       const { data: body } = await clientService.getClientVisits(Number(id), {
@@ -760,11 +773,24 @@ export function useArchiveClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.archiveClient(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(formatMessage({ id: "client.list.archiveSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["view", id] });
       onSuccess?.();
     },
-    onError: (error: any) => onError?.(error),
+    onError: (error: any) => {
+      toast.error(error.response.data.message);
+      onError?.(error);
+    },
+  });
+}
+
+export function useCanArchiveClient(id: number) {
+  return useQuery({
+    queryKey: ["clients", id, "can-archive"],
+    queryFn: () => clientService.canArchiveClient(id),
+    enabled: !!id && !!getAuthTenant(),
   });
 }
 
@@ -776,9 +802,10 @@ export function useUnarchiveClient(
 
   return useMutation({
     mutationFn: (id: number) => clientService.unarchiveClient(id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
       toast.success(formatMessage({ id: "client.list.unarchiveSuccess" }));
       queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["view", id] });
       onSuccess?.();
     },
     onError: (error: any) => onError?.(error),
@@ -1214,7 +1241,20 @@ export function useEditPropertyAddress(
         queryKey: ["property-addresses"],
       });
       queryClient.invalidateQueries({
-        queryKey: ["property-address", variables.clientId, variables.addressId],
+        queryKey: [
+          "property-address",
+          "show",
+          variables.clientId,
+          variables.addressId,
+        ],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          "property-address",
+          "view",
+          variables.clientId,
+          variables.addressId,
+        ],
       });
       queryClient.invalidateQueries({
         queryKey: ["clients", variables.clientId],
@@ -1253,8 +1293,19 @@ export function useGetPropertyAddress(
   addressId: number | null,
 ) {
   return useQuery({
-    queryKey: ["property-address", clientId, addressId],
+    queryKey: ["property-address", "show", clientId, addressId],
     queryFn: () => clientService.getPropertyAddress(clientId!, addressId!),
+    enabled: !!clientId && !!addressId && !!getAuthTenant(),
+  });
+}
+
+export function useGetPropertyAddressView(
+  clientId: number | null,
+  addressId: number | null,
+) {
+  return useQuery({
+    queryKey: ["property-address", "view", clientId, addressId],
+    queryFn: () => clientService.getPropertyAddressView(clientId!, addressId!),
     enabled: !!clientId && !!addressId && !!getAuthTenant(),
   });
 }
@@ -1290,7 +1341,20 @@ export function useAddContactToAddress(
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "addContact.contactAddedSuccess" }));
       queryClient.invalidateQueries({
-        queryKey: ["property-address", variables.clientId, variables.addressId],
+        queryKey: [
+          "property-address",
+          "show",
+          variables.clientId,
+          variables.addressId,
+        ],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          "property-address",
+          "view",
+          variables.clientId,
+          variables.addressId,
+        ],
       });
       onSuccess?.(data);
     },
@@ -1321,7 +1385,20 @@ export function useEditContactInAddress(
     onSuccess: (data, variables) => {
       toast.success(formatMessage({ id: "editContact.contactUpdatedSuccess" }));
       queryClient.invalidateQueries({
-        queryKey: ["property-address", variables.clientId, variables.addressId],
+        queryKey: [
+          "property-address",
+          "show",
+          variables.clientId,
+          variables.addressId,
+        ],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          "property-address",
+          "view",
+          variables.clientId,
+          variables.addressId,
+        ],
       });
       onSuccess?.(data);
     },
@@ -1376,7 +1453,20 @@ export function useDeleteContactFromAddress(
         formatMessage({ id: "deleteContact.contactDeletedSuccess" }),
       );
       queryClient.invalidateQueries({
-        queryKey: ["property-address", variables.clientId, variables.addressId],
+        queryKey: [
+          "property-address",
+          "show",
+          variables.clientId,
+          variables.addressId,
+        ],
+      });
+      queryClient.invalidateQueries({
+        queryKey: [
+          "property-address",
+          "view",
+          variables.clientId,
+          variables.addressId,
+        ],
       });
       onSuccess?.();
     },

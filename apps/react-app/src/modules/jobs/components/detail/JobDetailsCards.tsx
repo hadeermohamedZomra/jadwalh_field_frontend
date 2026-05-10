@@ -165,8 +165,6 @@ const JOB_TABS = [
 
 type JobTabId = (typeof JOB_TABS)[number];
 
-
-
 export function JobScheduleTabsCard({
   jobId,
   jobDetailRaw,

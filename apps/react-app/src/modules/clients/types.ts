@@ -1,6 +1,9 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFieldFormValues";
-import type { CustomFieldJsonDtoRow } from "@/services/types";
+import type {
+  ClientCustomFieldViewRow,
+  CustomFieldJsonDtoRow,
+} from "@/services/types";
 
 // ─── Client list types ────────────────────────────────────────────────────────
 
@@ -134,6 +137,8 @@ export interface ClientDetail {
   phone_country_code: string;
   phone_national_number: string;
   email: string;
+  /** Serialized custom fields from the view API (question + value rows). */
+  custom_fields?: ClientCustomFieldViewRow[];
 }
 
 export interface Contact {

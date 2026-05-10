@@ -37,8 +37,10 @@ const MOBILE_KEYBOARD_BOTTOM_GAP_PX = 12;
 const MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX = 20;
 const MOBILE_MIN_DIALOG_HEIGHT_PX = 240;
 const MOBILE_MIN_CONTENT_HEIGHT_PX = 140;
+const MOBILE_DIALOG_SIDE_GAP_PX = 12;
 const FOCUS_TOP_MARGIN_PX = 20;
 const FOCUS_BOTTOM_MARGIN_PX = 20;
+const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260];
 
 function isEditableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
@@ -76,6 +78,29 @@ function scrollFocusedElementIntoView(
   if (focusedRect.top < topBound) {
     scrollContainer.scrollTop += focusedRect.top - topBound;
   }
+}
+
+function isScrollableContainer(element: HTMLElement) {
+  const style = window.getComputedStyle(element);
+  const overflowY = style.overflowY;
+  const canScroll =
+    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+  return canScroll && element.scrollHeight - element.clientHeight > 2;
+}
+
+function getFocusableScrollContainer(
+  dialogElement: HTMLElement,
+  focusedElement: HTMLElement,
+  fallback: HTMLElement,
+) {
+  let current: HTMLElement | null = focusedElement;
+  while (current && current !== dialogElement) {
+    if (isScrollableContainer(current)) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return fallback;
 }
 
 /**
@@ -161,6 +186,33 @@ export function Modal({
 
   const dialogRef = useRef<DialogComponent>(null);
   const isKeyboardAdjustedRef = useRef(false);
+  /**
+   * Last keyboard-aware geometry we wrote to the dialog. Re-asserting the same
+   * `!important` top/left/max-height on every focus change made iOS WebKit
+   * recompute caret position against stale layout — the caret would land near
+   * the previously-focused input. We skip the write when geometry is unchanged.
+   */
+  const lastKeyboardGeometryRef = useRef<{
+    dialogTop: number;
+    dialogLeft: number;
+    availableDialogHeight: number;
+    contentMaxHeight: number;
+  } | null>(null);
+  /**
+   * Pending teardown timer used while moving focus between two inputs in the
+   * same modal. `focusout` fires with `document.activeElement === body` for a
+   * tick, which would otherwise tear down the keyboard layout and force iOS
+   * to rebuild it on the next `focusin` — that round-trip is what put the
+   * caret on the previously-focused input. We delay the teardown so the next
+   * `focusin` can cancel it.
+   */
+  const pendingResetTimerRef = useRef<number | null>(null);
+  const cancelPendingReset = () => {
+    if (pendingResetTimerRef.current != null) {
+      window.clearTimeout(pendingResetTimerRef.current);
+      pendingResetTimerRef.current = null;
+    }
+  };
 
   /**
    * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
@@ -200,8 +252,11 @@ export function Modal({
       dialogElement.style.removeProperty("margin");
       dialogElement.style.removeProperty("margin-top");
       dialogElement.style.removeProperty("margin-left");
+      dialogElement.style.removeProperty("right");
+      dialogElement.style.removeProperty("bottom");
       dialogElement.style.removeProperty("position");
       dialogElement.style.removeProperty("max-height");
+      dialogElement.style.removeProperty("max-width");
     }
 
     if (contentElement) {
@@ -211,11 +266,13 @@ export function Modal({
     }
 
     isKeyboardAdjustedRef.current = false;
+    lastKeyboardGeometryRef.current = null;
   };
 
   const syncKeyboardAwareModalLayout = () => {
     if (!isOpen || !isLikelyMobileBrowser()) {
       if (isKeyboardAdjustedRef.current) {
+        cancelPendingReset();
         resetKeyboardAdjustedLayout();
       }
       return;
@@ -225,13 +282,19 @@ export function Modal({
     const dialogElement = getDialogElement();
     const contentElement = getDialogContentElement();
     const activeElement = document.activeElement;
+    const dialogInstance = dialogRef.current as unknown as
+      | { refreshPosition?: () => void }
+      | null;
 
     if (!viewport || !dialogElement || !contentElement) {
       if (isKeyboardAdjustedRef.current) {
+        cancelPendingReset();
         resetKeyboardAdjustedLayout();
       }
       return;
     }
+
+    dialogInstance?.refreshPosition?.();
 
     const isActiveInDialog =
       activeElement instanceof HTMLElement &&
@@ -246,17 +309,37 @@ export function Modal({
     const keyboardFromInset = keyboardInset > KEYBOARD_THRESHOLD_PX;
     const keyboardFromScreen =
       window.screen.height - viewportHeight > KEYBOARD_THRESHOLD_PX;
-    const isKeyboardOpen =
-      isActiveInDialog && (keyboardFromInset || keyboardFromScreen);
+    const keyboardLikelyVisible = keyboardFromInset || keyboardFromScreen;
+    const isKeyboardOpen = isActiveInDialog && keyboardLikelyVisible;
 
     if (!isKeyboardOpen) {
       if (isKeyboardAdjustedRef.current) {
+        // Defer teardown: when moving focus between two inputs in the same
+        // modal, `document.activeElement` is briefly `body`. Tearing down here
+        // and rebuilding on the next `focusin` is what mis-positions the iOS
+        // caret. The next `syncLayout` (from `focusin`) cancels this timer.
+        if (keyboardLikelyVisible && pendingResetTimerRef.current == null) {
+          pendingResetTimerRef.current = window.setTimeout(() => {
+            pendingResetTimerRef.current = null;
+            const stillFocused =
+              document.activeElement instanceof HTMLElement &&
+              dialogElement.contains(document.activeElement) &&
+              isEditableElement(document.activeElement);
+            if (!stillFocused) {
+              resetKeyboardAdjustedLayout();
+              window.setTimeout(centerDialog, 0);
+            }
+          }, 120);
+          return;
+        }
+        cancelPendingReset();
         resetKeyboardAdjustedLayout();
         window.setTimeout(centerDialog, 0);
       }
       return;
     }
 
+    cancelPendingReset();
     isKeyboardAdjustedRef.current = true;
 
     const dialogHeader = dialogElement.querySelector<HTMLElement>(
@@ -265,9 +348,29 @@ export function Modal({
     const dialogFooter = dialogElement.querySelector<HTMLElement>(
       ".e-dlg-footer-content, .e-footer-content",
     );
+    const dialogRect = dialogElement.getBoundingClientRect();
+    const layoutViewportWidth = Math.round(window.innerWidth);
+    const maxDialogWidth = Math.max(
+      0,
+      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX * 2,
+    );
+    const dialogWidth =
+      maxDialogWidth > 0
+        ? Math.min(dialogRect.width, maxDialogWidth)
+        : dialogRect.width;
+    const centeredLeft = Math.round((layoutViewportWidth - dialogWidth) / 2);
+    const maxLeft = Math.max(
+      MOBILE_DIALOG_SIDE_GAP_PX,
+      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX - dialogWidth,
+    );
+
     const dialogTop = Math.max(
       MOBILE_KEYBOARD_TOP_GAP_PX,
       Math.round(viewport.offsetTop + MOBILE_KEYBOARD_TOP_GAP_PX),
+    );
+    const dialogLeft = Math.min(
+      maxLeft,
+      Math.max(MOBILE_DIALOG_SIDE_GAP_PX, centeredLeft),
     );
     const availableDialogHeight = Math.max(
       MOBILE_MIN_DIALOG_HEIGHT_PX,
@@ -280,38 +383,78 @@ export function Modal({
         (dialogFooter?.offsetHeight ?? 0),
     );
 
-    dialogElement.style.setProperty("top", `${dialogTop}px`, "important");
-    dialogElement.style.setProperty("left", "50%", "important");
-    dialogElement.style.setProperty("transform", "translateX(-50%)", "important");
-    dialogElement.style.setProperty("margin", "0", "important");
-    dialogElement.style.setProperty("margin-top", "0", "important");
-    dialogElement.style.setProperty("margin-left", "0", "important");
-    dialogElement.style.setProperty("position", "fixed", "important");
-    dialogElement.style.setProperty(
-      "max-height",
-      `${availableDialogHeight}px`,
-      "important",
-    );
+    const last = lastKeyboardGeometryRef.current;
+    const geometryUnchanged =
+      last !== null &&
+      last.dialogTop === dialogTop &&
+      last.dialogLeft === dialogLeft &&
+      last.availableDialogHeight === availableDialogHeight &&
+      last.contentMaxHeight === contentMaxHeight;
 
-    contentElement.style.setProperty(
-      "max-height",
-      `${contentMaxHeight}px`,
-      "important",
-    );
-    contentElement.style.setProperty("overflow-y", "auto", "important");
-    contentElement.style.setProperty(
-      "padding-bottom",
-      `${MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX}px`,
-      "important",
-    );
+    /**
+     * Skip the style writes when nothing changed — re-asserting the same
+     * `!important` values on every focusin shifts iOS WebKit's cached caret
+     * position to the previously-focused input.
+     */
+    if (!geometryUnchanged) {
+      dialogElement.style.setProperty("top", `${dialogTop}px`, "important");
+      dialogElement.style.setProperty("left", `${dialogLeft}px`, "important");
+      // iOS/WebKit can draw the native caret at stale coordinates when a focused
+      // input lives under a transformed fixed dialog.
+      dialogElement.style.setProperty("transform", "none", "important");
+      dialogElement.style.setProperty("margin", "0", "important");
+      dialogElement.style.setProperty("margin-top", "0", "important");
+      dialogElement.style.setProperty("margin-left", "0", "important");
+      dialogElement.style.setProperty("right", "auto", "important");
+      dialogElement.style.setProperty("bottom", "auto", "important");
+      dialogElement.style.setProperty("position", "fixed", "important");
+      dialogElement.style.setProperty(
+        "max-width",
+        `calc(100vw - ${MOBILE_DIALOG_SIDE_GAP_PX * 2}px)`,
+        "important",
+      );
+      dialogElement.style.setProperty(
+        "max-height",
+        `${availableDialogHeight}px`,
+        "important",
+      );
+
+      contentElement.style.setProperty(
+        "max-height",
+        `${contentMaxHeight}px`,
+        "important",
+      );
+      contentElement.style.setProperty("overflow-y", "auto", "important");
+      contentElement.style.setProperty(
+        "padding-bottom",
+        `${MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX}px`,
+        "important",
+      );
+
+      lastKeyboardGeometryRef.current = {
+        dialogTop,
+        dialogLeft,
+        availableDialogHeight,
+        contentMaxHeight,
+      };
+    }
 
     if (activeElement instanceof HTMLElement && isActiveInDialog) {
-      window.requestAnimationFrame(() =>
-        scrollFocusedElementIntoView(contentElement, activeElement),
+      const scrollContainer = getFocusableScrollContainer(
+        dialogElement,
+        activeElement,
+        contentElement,
       );
-      window.setTimeout(() => {
-        scrollFocusedElementIntoView(contentElement, activeElement);
-      }, 80);
+      FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
+        window.setTimeout(() => {
+          if (
+            document.activeElement instanceof HTMLElement &&
+            document.activeElement === activeElement
+          ) {
+            scrollFocusedElementIntoView(scrollContainer, activeElement);
+          }
+        }, delayMs);
+      });
     }
   };
 
@@ -329,6 +472,8 @@ export function Modal({
     dialogElement.style.setProperty("margin", "0", "important");
     dialogElement.style.setProperty("margin-top", "0", "important");
     dialogElement.style.setProperty("margin-left", "0", "important");
+    dialogElement.style.setProperty("right", "auto", "important");
+    dialogElement.style.setProperty("bottom", "auto", "important");
     dialogElement.style.setProperty("position", "fixed", "important");
   };
 
@@ -351,6 +496,7 @@ export function Modal({
 
   useEffect(() => {
     if (!isOpen) {
+      cancelPendingReset();
       resetKeyboardAdjustedLayout();
       return;
     }
@@ -372,6 +518,7 @@ export function Modal({
       window.removeEventListener("orientationchange", syncLayout);
       document.removeEventListener("focusin", syncLayout);
       document.removeEventListener("focusout", syncLayout);
+      cancelPendingReset();
       resetKeyboardAdjustedLayout();
     };
   }, [isOpen]);

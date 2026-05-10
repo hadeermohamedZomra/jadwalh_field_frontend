@@ -124,6 +124,19 @@ function buildAddressLines(
   };
 }
 
+function buildVisitDisplayTitle(
+  data: Record<string, unknown> | null,
+  job: Record<string, unknown> | null,
+): string {
+  if (!data) return "";
+  const explicitVisitTitle = pickString(data.visit_title ?? data.visitTitle);
+  if (explicitVisitTitle) return explicitVisitTitle;
+
+  const title = pickString(data.title);
+  const jobTitle = pickString(job?.title);
+  return title && title !== jobTitle ? title : "";
+}
+
 function formatContactName(c: Record<string, unknown>): string {
   const tv = pickString(c.title_value);
   const first = pickString(c.first_name);
@@ -302,6 +315,11 @@ export interface VisitDetailsModalProps {
   /** Hide Mark complete / more actions (read-only visits). */
   hideActions?: boolean;
   onRequestEdit: (payload: { visitId: string; jobId: string }) => void;
+  /**
+   * When the modal is used from client/property visit tabs, pass the list owner so status
+   * updates invalidate `useGetClientVisits` / `useGetVisitsProperty` caches.
+   */
+  visitsListInvalidate?: { clientId: string; kind: "client" | "property" };
 }
 
 type DetailTab = "info" | "client" | "notes";
@@ -322,6 +340,7 @@ export function VisitDetailsModal({
   visitId,
   hideActions = false,
   onRequestEdit,
+  visitsListInvalidate,
 }: VisitDetailsModalProps) {
   const intl = useIntl();
   const profile = useSelector(getProfileData);
@@ -352,8 +371,24 @@ export function VisitDetailsModal({
     setSuspendVisitQuery(false);
   }, [jobId, visitId]);
 
-  const updateVisitStatus = useUpdateVisitStatus(jobId);
-  const deleteVisit = useDeleteVisit(jobId);
+  const visitsListScopeOptions = useMemo(() => {
+    if (!visitsListInvalidate) return {};
+    return {
+      visitsListClientId: visitsListInvalidate.clientId,
+      visitsListKind: visitsListInvalidate.kind,
+      deleteModuleName:
+        visitsListInvalidate.kind === "property" ? "property" : "client",
+    } as const;
+  }, [visitsListInvalidate]);
+
+  const updateVisitStatus = useUpdateVisitStatus(jobId, {
+    visitsListClientId: visitsListScopeOptions.visitsListClientId,
+    visitsListKind: visitsListScopeOptions.visitsListKind,
+  });
+  const deleteVisit = useDeleteVisit(jobId, {
+    visitsListClientId: visitsListScopeOptions.visitsListClientId,
+    moduleName: visitsListScopeOptions.deleteModuleName,
+  });
 
   const visitQuery = useGetVisit(jobId, visitId ?? "", {
     enabled: Boolean(isOpen && jobId && visitId && !suspendVisitQuery),
@@ -372,7 +407,7 @@ export function VisitDetailsModal({
     [address],
   );
 
-  const visitTitle = data ? pickString(data.title) : "";
+  const visitTitle = buildVisitDisplayTitle(data, job);
   const clientId = client?.id != null ? Number(client.id) : NaN;
   const jobNumericId = job?.id != null ? Number(job.id) : NaN;
 
@@ -503,7 +538,7 @@ export function VisitDetailsModal({
           <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-start md:justify-between">
             <div className="min-w-0 flex-1 space-y-2">
               <h3 className="text-base font-semibold text-[var(--color-text-primary)]">
-                {visitTitle || "—"}
+                {visitTitle}
               </h3>
               <div>
                 <p className="text-xs font-medium text-[#6B7280]">
@@ -548,7 +583,11 @@ export function VisitDetailsModal({
                 onClick={() => {
                   if (!visitId || !jobId) return;
                   updateVisitStatus.mutate(
-                    { visitId, status: VISIT_COMPLETED_STATUS_ID },
+                    {
+                      visitId,
+                      jobId,
+                      status: VISIT_COMPLETED_STATUS_ID,
+                    },
                     {
                       onSuccess: () => {
                         toast.success(

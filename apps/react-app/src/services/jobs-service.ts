@@ -78,6 +78,16 @@ export interface JobsListOverviewStats {
   unscheduled: number;
 }
 
+export interface JobVisitsCount {
+  total: number;
+  past: number;
+  future: number;
+}
+
+export type OpenCloseJobPayload =
+  | { action: 0; close_action?: never }
+  | { action: 1; close_action: 1 | 2 };
+
 function numStat(v: unknown): number {
   if (typeof v === "number" && Number.isFinite(v)) return v;
   if (typeof v === "string" && v.trim() !== "") {
@@ -429,14 +439,46 @@ export async function updateJobStatus(
   return data;
 }
 
-export async function getJobVisitsCount(id: string): Promise<unknown> {
+function normalizeJobVisitsCount(body: unknown): JobVisitsCount {
+  const source =
+    body != null &&
+    typeof body === "object" &&
+    "data" in (body as Record<string, unknown>) &&
+    (body as { data?: unknown }).data != null
+      ? (body as { data: unknown }).data
+      : body;
+  const record = source as Record<string, unknown> | null;
+  const toNum = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  return {
+    total: toNum(record?.total),
+    past: toNum(record?.past),
+    future: toNum(record?.future),
+  };
+}
+
+export async function getJobVisitsCount(id: string): Promise<JobVisitsCount> {
   const { data } = await instance.get<unknown>(
-    `${jobsListUrl()}/${id}/visits/total`,
+    `${jobsListUrl()}/${id}/visits/count`,
     {
       headers: { Accept: "application/json" },
     },
   );
-  return (data as { data: unknown }).data;
+  return normalizeJobVisitsCount(data);
+}
+
+export async function openCloseJob(
+  jobId: string,
+  payload: OpenCloseJobPayload,
+): Promise<unknown> {
+  const { data } = await instance.put<unknown>(
+    `${jobsListUrl()}/${jobId}/open-close`,
+    payload,
+    { headers: { Accept: "application/json" } },
+  );
+  return data;
 }
 
 export async function deleteJob(jobId: string): Promise<unknown> {
@@ -446,11 +488,35 @@ export async function deleteJob(jobId: string): Promise<unknown> {
   return data;
 }
 
-export function useGetJobVisitsCount(id: string) {
+export function useGetJobVisitsCount(
+  id: string,
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: ["job-visits-count", id],
     queryFn: () => getJobVisitsCount(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && (options?.enabled ?? true),
+  });
+}
+
+export function useOpenCloseJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      jobId,
+      payload,
+    }: {
+      jobId: string;
+      payload: OpenCloseJobPayload;
+    }) => openCloseJob(jobId, payload),
+    onSuccess: (_, { jobId }) => {
+      queryClient.invalidateQueries({ queryKey: ["jobs", "view", jobId] });
+      queryClient.invalidateQueries({ queryKey: ["jobs", "infinite"] });
+      queryClient.invalidateQueries({ queryKey: ["job-visits-count", jobId] });
+      queryClient.invalidateQueries({
+        queryKey: ["visits", "infinite", jobId],
+      });
+    },
   });
 }
 
@@ -1652,8 +1718,27 @@ export function useCreateVisit(jobId: string, onSuccess?: () => void) {
   });
 }
 
-export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
+export type UseUpdateVisitStatusOptions = {
+  onSuccess?: () => void;
+  /** Client id used in `useGetClientVisits` query keys (client tab). */
+  visitsListClientId?: string;
+  visitsListKind?: "client" | "property";
+};
+
+function normalizeUpdateVisitStatusOptions(
+  options?: UseUpdateVisitStatusOptions | (() => void),
+): UseUpdateVisitStatusOptions {
+  if (typeof options === "function") return { onSuccess: options };
+  return options ?? {};
+}
+
+export function useUpdateVisitStatus(
+  defaultJobId: string,
+  options?: UseUpdateVisitStatusOptions | (() => void),
+) {
   const queryClient = useQueryClient();
+  const { onSuccess, visitsListClientId, visitsListKind } =
+    normalizeUpdateVisitStatusOptions(options);
   return useMutation({
     mutationFn: ({
       visitId,
@@ -1663,12 +1748,21 @@ export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
       visitId: string;
       status: number | undefined;
       jobId?: string;
-    }) => updateVisitStatus(jobId ?? id, visitId, status),
+    }) => updateVisitStatus(jobId ?? defaultJobId, visitId, status),
     onSuccess: (_data, variables) => {
-      const resolvedJobId = variables.jobId ?? id;
+      const resolvedJobId = variables.jobId ?? defaultJobId;
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", resolvedJobId],
       });
+      if (visitsListClientId && visitsListKind === "client") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", "client", visitsListClientId],
+        });
+      } else if (visitsListClientId && visitsListKind === "property") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", visitsListClientId],
+        });
+      }
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", resolvedJobId, variables.visitId],
       });
@@ -1710,22 +1804,61 @@ export function useGetVisitShow(
   });
 }
 
-export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
+export type UseUpdateVisitOptions = {
+  onSuccess?: () => void;
+  /**
+   * For client/property visit lists, the **client id** used in infinite-query keys
+   * (`useGetClientVisits` / `useGetVisitsProperty`). The visit API still uses the visit's job id
+   * (`jobIdForVisitApi`); this id is only for invalidating the list after save.
+   */
+  visitsListClientId?: string;
+};
+
+export function useUpdateVisit(
+  jobIdForVisitApi: string,
+  moduleName: string,
+  options?: UseUpdateVisitOptions,
+) {
   const queryClient = useQueryClient();
+  const { onSuccess: onSuccessCb, visitsListClientId } = options ?? {};
   return useMutation({
     mutationFn: ({ visitId, data }: { visitId: string; data: unknown }) =>
-      updateVisit(jobId, visitId, data),
+      updateVisit(jobIdForVisitApi, visitId, data),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["visits", "infinite", jobId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["visits", "view", jobId, variables.visitId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["visits", "show", jobId, variables.visitId],
-      });
-      onSuccess?.();
+      if (moduleName === "job") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", jobIdForVisitApi],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", jobIdForVisitApi, variables.visitId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "show", jobIdForVisitApi, variables.visitId],
+        });
+      } else if (moduleName === "client") {
+        const listId = visitsListClientId ?? jobIdForVisitApi;
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", "client", listId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", jobIdForVisitApi, variables.visitId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "show", jobIdForVisitApi, variables.visitId],
+        });
+      } else if (moduleName === "property") {
+        const listId = visitsListClientId ?? jobIdForVisitApi;
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", listId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", jobIdForVisitApi, variables.visitId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "show", jobIdForVisitApi, variables.visitId],
+        });
+      }
+      onSuccessCb?.();
     },
   });
 }
@@ -1749,24 +1882,56 @@ export function useUpdateJobVisits(
   });
 }
 
-export function useDeleteVisit(jobId: string, onSuccess?: () => void) {
+export type UseDeleteVisitOptions = {
+  onSuccess?: () => void;
+  /** Same as `useUpdateVisit` — client id for client/property visit infinite lists. */
+  visitsListClientId?: string;
+  moduleName?: string;
+};
+
+function normalizeDeleteVisitOptions(
+  options?: UseDeleteVisitOptions | (() => void),
+): UseDeleteVisitOptions {
+  if (typeof options === "function") return { onSuccess: options };
+  return options ?? {};
+}
+
+export function useDeleteVisit(
+  defaultJobId: string,
+  options?: UseDeleteVisitOptions | (() => void),
+) {
   const queryClient = useQueryClient();
+  const { onSuccess, visitsListClientId, moduleName } =
+    normalizeDeleteVisitOptions(options);
   return useMutation({
     mutationFn: (variables: string | { visitId: string; jobId?: string }) => {
       const visitId =
         typeof variables === "string" ? variables : variables.visitId;
       const resolvedJobId =
-        typeof variables === "string" ? jobId : variables.jobId ?? jobId;
+        typeof variables === "string"
+          ? defaultJobId
+          : variables.jobId ?? defaultJobId;
       return deleteVisit(resolvedJobId, visitId);
     },
     onSuccess: (_data, variables) => {
       const visitId =
         typeof variables === "string" ? variables : variables.visitId;
       const resolvedJobId =
-        typeof variables === "string" ? jobId : variables.jobId ?? jobId;
+        typeof variables === "string"
+          ? defaultJobId
+          : variables.jobId ?? defaultJobId;
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", resolvedJobId],
       });
+      if (visitsListClientId && moduleName === "client") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", "client", visitsListClientId],
+        });
+      } else if (visitsListClientId && moduleName === "property") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", visitsListClientId],
+        });
+      }
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", resolvedJobId, visitId],
       });

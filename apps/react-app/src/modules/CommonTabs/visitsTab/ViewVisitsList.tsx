@@ -74,6 +74,7 @@ export interface ViewVisitsListProps {
    */
   statusFilter?: string;
   onStatusFilterChange?: (value: string) => void;
+  moduleName: string;
 }
 
 export function ViewVisitsList({
@@ -87,6 +88,7 @@ export function ViewVisitsList({
   hideActions = false,
   statusFilter: statusFilterProp,
   onStatusFilterChange,
+  moduleName,
 }: ViewVisitsListProps) {
   const intl = useIntl();
   const infoTooltipId = useId();
@@ -131,11 +133,25 @@ export function ViewVisitsList({
     [teamMemberOptions],
   );
   const createVisit = useCreateVisit(jobId);
-  const updateVisit = useUpdateVisit(editingVisitJobId ?? jobId);
+  const visitsListClientId = listJobIdIsVisitParentJob ? undefined : jobId;
+  const updateVisit = useUpdateVisit(editingVisitJobId ?? jobId, moduleName, {
+    visitsListClientId,
+  });
   const isCreateOrUpdateVisitLoading =
     createVisit.isPending || updateVisit.isPending;
-  const deleteVisit = useDeleteVisit(jobId);
-  const updateVisitStatus = useUpdateVisitStatus(jobId);
+  const deleteVisit = useDeleteVisit(jobId, {
+    moduleName,
+    visitsListClientId,
+  });
+  const updateVisitStatus = useUpdateVisitStatus(jobId, {
+    visitsListClientId,
+    visitsListKind:
+      visitsListClientId == null
+        ? undefined
+        : ((moduleName === "property" ? "property" : "client") as
+            | "client"
+            | "property"),
+  });
   const updateJobStatusMutation = useUpdateJobStatus();
   const editVisitQuery = useGetVisitShow(
     editingVisitJobId ?? "",
@@ -143,6 +159,21 @@ export function ViewVisitsList({
     {
       enabled: Boolean(editingVisitJobId) && Boolean(editingVisitId),
     },
+  );
+
+  function isClosedJob(
+    statusKey: number | undefined,
+    statusLabel: string | undefined,
+  ): boolean {
+    if (statusKey === 5) return true;
+    const normalized = (statusLabel ?? "").trim().toLowerCase();
+    if (!normalized) return false;
+    return normalized.includes("closed") || normalized.includes("مغلق");
+  }
+
+  const isJobClosed = isClosedJob(
+    jobDetailRaw?.status_key ?? undefined,
+    jobDetailRaw?.status_value ?? undefined,
   );
 
   /** Once per (job, visit) edit; avoids resetting parent `visit` on every `getVisit.data` ref, which re-renders the modal. */
@@ -586,6 +617,7 @@ export function ViewVisitsList({
               intl={intl}
               locale={locale}
               hideActions={hideActions}
+              isJobClosed={isJobClosed}
               onOpen={() => {
                 const jid = resolveVisitJobId(visit);
                 if (!jid) {
@@ -625,7 +657,7 @@ export function ViewVisitsList({
             className="h-[30px]"
             dropdownMinWidth="114px"
           />
-          {showJobActions ? (
+          {showJobActions && !isJobClosed ? (
             <>
               <ListPagePrimaryActionButton
                 label={intl.formatMessage({ id: "jobs.visits.addNew" })}
@@ -683,6 +715,16 @@ export function ViewVisitsList({
         onClose={() => setDetailsOpen(null)}
         jobId={detailsOpen?.jobId ?? ""}
         visitId={detailsOpen?.visitId ?? null}
+        visitsListInvalidate={
+          visitsListClientId == null
+            ? undefined
+            : {
+                clientId: visitsListClientId,
+                kind: (moduleName === "property" ? "property" : "client") as
+                  | "client"
+                  | "property",
+              }
+        }
         onRequestEdit={({ visitId, jobId: jId }) => {
           setDetailsOpen(null);
           beginEditVisit(visitId, jId);

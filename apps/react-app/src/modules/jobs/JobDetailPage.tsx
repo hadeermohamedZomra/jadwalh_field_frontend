@@ -13,7 +13,9 @@ import {
   DropdownMenu,
   DeleteConfirmationModal,
   SyncfusionCheckbox,
+  SyncfusionFieldRadio,
 } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
@@ -24,6 +26,7 @@ import {
   useUpdateJobStatus,
   useDeleteJob,
   useGetJobVisitsCount,
+  useOpenCloseJob,
 } from "@/services/jobs-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 
@@ -52,15 +55,24 @@ export function JobDetailPage() {
   const job = jobBundle?.job;
   const { mutate: updateJob } = useUpdateJobStatus();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showCloseJobModal, setShowCloseJobModal] = useState(false);
+  const [closeJobAction, setCloseJobAction] = useState<1 | 2 | null>(null);
   /** User must check this to allow delete (visits / consequences acknowledged). */
   const [deleteJobAcknowledged, setDeleteJobAcknowledged] = useState(false);
   /** Red strip only after user clicks Delete / Yes without checking the box first. */
   const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
   const { mutate: deleteJob } = useDeleteJob();
-  const { data: visitsCount } = useGetJobVisitsCount(jobId ?? "");
-  const totalVisits = Number(
-    (visitsCount as { total_visits?: number } | undefined)?.total_visits ?? 0,
-  );
+  const { mutate: openCloseJob, isPending: openClosePending } = useOpenCloseJob();
+  const {
+    data: visitsCount,
+    refetch: refetchVisitsCount,
+    isFetching: isVisitsCountFetching,
+  } = useGetJobVisitsCount(jobId ?? "", { enabled: false });
+  const totalVisits = Number(visitsCount?.total ?? 0);
+  const pastVisits = Number(visitsCount?.past ?? 0);
+  const futureVisits = Number(visitsCount?.future ?? 0);
+  const hasNoIncompleteVisits = pastVisits <= 0 && totalVisits <= 0;
+  const isJobClosed = isClosedJob(job?.statusKey, job?.statusLabel);
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -102,6 +114,76 @@ export function JobDetailPage() {
     setShowDeleteAckWarning(false);
   }, [deleteJob, deleteJobAcknowledged, jobId, navigate, totalVisits]);
 
+  const handleOpenDeleteConfirm = useCallback(async () => {
+    if (!jobId) return;
+    setDeleteJobAcknowledged(false);
+    setShowDeleteAckWarning(false);
+    const result = await refetchVisitsCount();
+    if (result.isError) {
+      toast.error(
+        intl.formatMessage({ id: "jobs.detail.visitsCountRequestFailed" }),
+      );
+      return;
+    }
+    setShowDeleteConfirm(true);
+  }, [intl, jobId, refetchVisitsCount]);
+
+  const handleReopenJob = useCallback(() => {
+    openCloseJob(
+      {
+        jobId: jobId ?? "",
+        payload: { action: 0 },
+      },
+      {
+        onSuccess: () => {
+          toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+        },
+        onError: () => {
+          toast.error(
+            intl.formatMessage({ id: "jobs.detail.closeJobRequestFailed" }),
+          );
+        },
+      },
+    );
+  }, [intl, jobId, openCloseJob]);
+
+  const handleOpenCloseJobModal = useCallback(async () => {
+    if (!jobId) return;
+    setCloseJobAction(null);
+    const result = await refetchVisitsCount();
+    if (result.isError) {
+      toast.error(
+        intl.formatMessage({ id: "jobs.detail.visitsCountRequestFailed" }),
+      );
+      return;
+    }
+    setShowCloseJobModal(true);
+  }, [intl, jobId, refetchVisitsCount]);
+
+  const handleCloseJobConfirm = useCallback(() => {
+    const resolvedCloseAction =
+      closeJobAction ?? (hasNoIncompleteVisits ? 2 : null);
+    if (resolvedCloseAction == null) return;
+    openCloseJob(
+      {
+        jobId: jobId ?? "",
+        payload: { action: 1, close_action: resolvedCloseAction },
+      },
+      {
+        onSuccess: () => {
+          setShowCloseJobModal(false);
+          setCloseJobAction(null);
+          toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+        },
+        onError: () => {
+          toast.error(
+            intl.formatMessage({ id: "jobs.detail.closeJobRequestFailed" }),
+          );
+        },
+      },
+    );
+  }, [closeJobAction, hasNoIncompleteVisits, intl, jobId, openCloseJob]);
+
   useEffect(() => {
     setHideSidebar(true);
     return () => setHideSidebar(false);
@@ -140,6 +222,45 @@ export function JobDetailPage() {
       )}
     </div>
   );
+  const closeJobInfo = (
+    <div className="flex flex-col gap-3">
+      {pastVisits > 0 && (
+        <SyncfusionFieldRadio
+          name="close-job-action"
+          value="1"
+          checked={closeJobAction === 1}
+          label={intl.formatMessage(
+            { id: "jobs.detail.closeJobOptionCompleteAndRemove" },
+            { past: pastVisits, future: futureVisits },
+          )}
+          change={(value) => setCloseJobAction(value === "1" ? 1 : 2)}
+          disabled={openClosePending}
+          className="close-job-action-radio"
+          enableRtl={isRTL}
+        />
+      )}
+      {totalVisits > 0 && (
+        <SyncfusionFieldRadio
+          name="close-job-action"
+          value="2"
+          checked={closeJobAction === 2}
+          label={intl.formatMessage(
+            { id: "jobs.detail.closeJobOptionRemoveIncomplete" },
+            { total: totalVisits },
+          )}
+          change={(value) => setCloseJobAction(value === "1" ? 1 : 2)}
+          disabled={openClosePending}
+          className="close-job-action-radio"
+          enableRtl={isRTL}
+        />
+      )}
+      {pastVisits <= 0 && totalVisits <= 0 && (
+        <p className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "jobs.detail.closeJobNoVisits" })}
+        </p>
+      )}
+    </div>
+  );
   const jobDetailMainVisible =
     Boolean(jobId) && !isLoading && !isError && !!job;
   const jobDetailScrollRef = useBoundedScrollRootRef(jobDetailMainVisible);
@@ -168,6 +289,17 @@ export function JobDetailPage() {
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
     >
+      <style>{`
+        .e-dialog.custom-modal-dialog.close-job-confirmation-modal .e-dlg-header,
+        .e-dialog.custom-modal-dialog.close-job-confirmation-modal .e-dlg-header-content {
+          font-size: 16px !important;
+          line-height: 24px !important;
+        }
+        .close-job-confirmation-modal .close-job-action-radio .e-label {
+          font-size: 12px !important;
+          line-height: 18px !important;
+        }
+      `}</style>
       <div
         ref={jobDetailScrollRef}
         tabIndex={-1}
@@ -245,15 +377,30 @@ export function JobDetailPage() {
                       }}
                     />
                     <MenuRow
+                      label={
+                        isJobClosed
+                          ? intl.formatMessage({ id: "jobs.detail.reopenJob" })
+                          : intl.formatMessage({ id: "jobs.detail.actionCloseJob" })
+                      }
+                      onClick={() => {
+                        close();
+                        if (isJobClosed) {
+                          handleReopenJob();
+                          return;
+                        }
+                        void handleOpenCloseJobModal();
+                      }}
+                      disabled={isVisitsCountFetching}
+                    />
+                    <MenuRow
                       label={intl.formatMessage({
                         id: "requests.details.delete",
                       })}
                       onClick={() => {
-                        setDeleteJobAcknowledged(false);
-                        setShowDeleteAckWarning(false);
-                        setShowDeleteConfirm(true);
                         close();
+                        void handleOpenDeleteConfirm();
                       }}
+                      disabled={isVisitsCountFetching}
                     />
                     {/* <MenuRow
                       icon={<HiOutlineXMark className="w-4 h-4" />}
@@ -401,24 +548,60 @@ export function JobDetailPage() {
           id: "client.details.deleteTag.yes",
         })}
       />
+      <DeleteConfirmationModal
+        isOpen={showCloseJobModal}
+        onClose={() => {
+          if (openClosePending) return;
+          setShowCloseJobModal(false);
+          setCloseJobAction(null);
+        }}
+        title={intl.formatMessage({
+          id: hasNoIncompleteVisits
+            ? "jobs.detail.closeJobModalTitle"
+            : "jobs.detail.closeJobModalTitleWithIncompleteVisits",
+        })}
+        className="close-job-confirmation-modal"
+        maxWidth="400px"
+        children={closeJobInfo}
+        onConfirm={handleCloseJobConfirm}
+        cancelLabel={intl.formatMessage({ id: "cancel" })}
+        confirmLabel={intl.formatMessage({ id: "jobs.detail.actionCloseJob" })}
+        confirmDisabled={
+          openClosePending ||
+          (!hasNoIncompleteVisits && closeJobAction == null)
+        }
+      />
     </div>
   );
+}
+
+function isClosedJob(
+  statusKey: number | undefined,
+  statusLabel: string | undefined,
+): boolean {
+  if (statusKey === 5) return true;
+  const normalized = (statusLabel ?? "").trim().toLowerCase();
+  if (!normalized) return false;
+  return normalized.includes("closed") || normalized.includes("مغلق");
 }
 
 function MenuRow({
   icon,
   label,
   onClick,
+  disabled = false,
 }: {
   icon?: ReactNode;
   label: string;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer"
+      onClick={disabled ? undefined : onClick}
+      disabled={disabled}
+      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-label hover:bg-gray-50 text-start border-none bg-transparent cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
     >
       {icon && <span className="text-gray-500 shrink-0">{icon}</span>}
       {label}

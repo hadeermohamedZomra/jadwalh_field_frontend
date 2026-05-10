@@ -474,7 +474,7 @@ export function NewCustomFieldModal({
                 control={control}
                 render={({ field: f }) => (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs text-[#374151]">
+                    <span className="text-sm text-[#374151]">
                       {formatMessage({
                         id: "settings.customFields.appliesToLabel",
                       })}
@@ -533,6 +533,7 @@ export function NewCustomFieldModal({
                       change={(e: { value?: string }) =>
                         f.onChange((e as { value?: string })?.value ?? "")
                       }
+                      htmlAttributes={{ dir: "auto" }}
                       className="w-full"
                       maxLength={100}
                     />
@@ -556,7 +557,7 @@ export function NewCustomFieldModal({
                 control={control}
                 render={({ field: f }) => (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-xs leading-[20px] text-[#374151]">
+                    <span className="text-sm leading-[20px] text-[#374151]">
                       {formatMessage({
                         id: "settings.customFields.fieldTypeLabel",
                       })}
@@ -615,6 +616,7 @@ export function NewCustomFieldModal({
                           change={(e: { value?: string }) =>
                             f.onChange((e as { value?: string })?.value ?? "")
                           }
+                          htmlAttributes={{ dir: "auto" }}
                           className="w-full"
                           maxLength={100}
                         />
@@ -719,6 +721,7 @@ export function NewCustomFieldModal({
                               const raw = e?.value;
                               f.onChange(raw == null ? "" : String(raw));
                             }}
+                            htmlAttributes={{ dir: "auto" }}
                             className="w-full"
                             maxLength={100}
                           />
@@ -862,6 +865,7 @@ export function NewCustomFieldModal({
                             change={(e: { value?: string }) =>
                               f.onChange((e as { value?: string })?.value ?? "")
                             }
+                            htmlAttributes={{ dir: "auto" }}
                             className="w-full"
                             maxLength={100}
                           />
@@ -905,6 +909,7 @@ export function NewCustomFieldModal({
                             <SyncfusionInput
                               value={opt}
                               change={onDropdownOptionRowChange(i)}
+                              htmlAttributes={{ dir: "auto" }}
                               className="w-full"
                               maxLength={100}
                               placeholder={
@@ -1014,7 +1019,7 @@ export function NewCustomFieldModal({
                     link: (chunks) => (
                       <Link
                         to="/settings/custom-fields"
-                        className="font-medium text-[#4F46E5] underline"
+                        className="font-semibold text-[#4F46E5] underline"
                         onClick={onClose}
                       >
                         {chunks}
@@ -1112,7 +1117,7 @@ function CustomFieldModalFormSkeleton({ label }: { label: string }) {
 
 function FormInputLabel({ id, text }: { id?: string; text: string }) {
   return (
-    <span id={id} className="text-xs leading-[20px] text-[#374151]">
+    <span id={id} className="text-sm leading-[20px] text-[#374151]">
       {text}
     </span>
   );

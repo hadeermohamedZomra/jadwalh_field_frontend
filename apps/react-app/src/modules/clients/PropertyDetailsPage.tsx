@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, Navigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -23,7 +23,7 @@ import type {
   PropertyDetail,
 } from "./types";
 import {
-  useGetPropertyAddress,
+  useGetPropertyAddressView,
   useAddContactToAddress,
   useEditContactInAddress,
   useDeleteContactFromAddress,
@@ -35,7 +35,9 @@ import {
   mapApiContactToUi,
   mapApiPropertyToUi,
   mapAddressContactToFormValues,
+  parseClientCustomFieldViewRows,
 } from "./utils/clientListMapper";
+import { ViewCustomFields } from "@/modules/customFields/ViewCustomFields";
 import { useHasPermission } from "@/hooks/usePermission";
 import {
   boundedScrollRootClassName,
@@ -85,7 +87,7 @@ export function PropertyDetailsPage() {
   const clientIdNum = Number(clientId) || null;
   const propertyIdNum = Number(propertyId) || null;
 
-  const { data: addressData, isLoading } = useGetPropertyAddress(
+  const { data: addressData, isLoading } = useGetPropertyAddressView(
     clientIdNum,
     propertyIdNum,
   );
@@ -98,6 +100,11 @@ export function PropertyDetailsPage() {
   const property: PropertyDetail | null = addressData
     ? mapApiPropertyToUi(addressData)
     : null;
+
+  const propertyCustomFields = useMemo(
+    () => parseClientCustomFieldViewRows(addressData?.custom_fields),
+    [addressData],
+  );
 
   const contacts: Contact[] =
     addressData?.contacts?.map(mapApiContactToUi) ?? [];
@@ -222,7 +229,6 @@ export function PropertyDetailsPage() {
     return <Navigate to={`/clients/${clientId}`} replace />;
   }
 
-
   return (
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
@@ -289,7 +295,9 @@ export function PropertyDetailsPage() {
               <RequestClientCard
                 object={{
                   clientName: property.client?.name,
-                  clientTitle: property.client?.title_key ? property.client?.title_value : '',
+                  clientTitle: property.client?.title_key
+                    ? property.client?.title_value
+                    : "",
                   clientId: property.client?.id,
                   clientStatus: property.client?.status as ClientStatus,
                   clientStatusLabel: property.client?.statusLabel,
@@ -321,6 +329,13 @@ export function PropertyDetailsPage() {
                 }
               />
               <LocationPanel property={property} />
+
+              {propertyCustomFields.length > 0 ? (
+                <ViewCustomFields
+                  fields={propertyCustomFields}
+                  sectionTitleId="property.details.extraDataSection"
+                />
+              ) : null}
             </div>
           </div>
         </div>

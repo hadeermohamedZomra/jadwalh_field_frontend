@@ -11,6 +11,7 @@ import {
   useGetClientActivitiesCount,
   useDeleteClient,
   useArchiveClient,
+  useCanArchiveClient,
   useUnarchiveClient,
 } from "@/services/client-service";
 import { useTagsFilterOptionsQuery } from "@/services/tag-service";
@@ -78,6 +79,8 @@ export function ClientsPage() {
   const hasDestroy = useHasPermission("clients.destroy");
   const hasArchive = useHasPermission("clients.archive");
   const canViewClient = hasShow || hasViewClient;
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const [showClientJobsConfirm, setShowClientJobsConfirm] = useState(false);
   const [deleteConfirmClientId, setDeleteConfirmClientId] = useState<
     string | null
   >(null);
@@ -290,16 +293,16 @@ export function ClientsPage() {
   } = useGetClientActivitiesCount(numericDeleteClientId, {
     enabled: Boolean(
       deleteConfirmClientId != null &&
-        Number.isFinite(numericDeleteClientId) &&
-        numericDeleteClientId > 0,
+      Number.isFinite(numericDeleteClientId) &&
+      numericDeleteClientId > 0,
     ),
   });
 
   const isDeleteImpactLoading = Boolean(
     deleteConfirmClientId != null &&
-      !isDeleteActivitiesError &&
-      (isDeleteActivitiesPending ||
-        (isDeleteActivitiesFetching && clientActivitiesData == null)),
+    !isDeleteActivitiesError &&
+    (isDeleteActivitiesPending ||
+      (isDeleteActivitiesFetching && clientActivitiesData == null)),
   );
 
   const clientDeleteImpact = useMemo(
@@ -448,8 +451,13 @@ export function ClientsPage() {
 
   const archiveClientMutation = useArchiveClient(() => {
     setArchiveConfirmClientId(null);
+    setShowArchiveConfirm(false);
     queryClient.invalidateQueries({ queryKey: ["clients"] });
   });
+
+  const { data: canArchiveClientData } = useCanArchiveClient(
+    Number(archiveConfirmClientId),
+  );
 
   const unarchiveClientMutation = useUnarchiveClient();
 
@@ -469,6 +477,19 @@ export function ClientsPage() {
     if (archiveConfirmClientId == null) return;
     archiveClientMutation.mutate(Number(archiveConfirmClientId));
   };
+
+  useEffect(() => {
+    if (archiveConfirmClientId != null && canArchiveClientData?.can_archive) {
+      setShowArchiveConfirm(true);
+      setShowClientJobsConfirm(false);
+    } else if (
+      archiveConfirmClientId != null &&
+      canArchiveClientData?.can_archive == false
+    ) {
+      setShowClientJobsConfirm(true);
+      setShowArchiveConfirm(false);
+    }
+  }, [canArchiveClientData?.can_archive, archiveConfirmClientId]);
 
   return (
     <div className="relative flex flex-col gap-3 min-h-0 isolate p-6">
@@ -602,7 +623,9 @@ export function ClientsPage() {
                                   className="w-full cursor-pointer px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
                                   onClick={() => {
                                     close();
-                                    setDeleteLineAck({ ...initialDeleteLineAck });
+                                    setDeleteLineAck({
+                                      ...initialDeleteLineAck,
+                                    });
                                     setShowDeleteAckWarning(false);
                                     setDeleteConfirmClientId(client.id);
                                   }}
@@ -748,16 +771,47 @@ export function ClientsPage() {
         }
       />
       <DeleteConfirmationModal
-        isOpen={archiveConfirmClientId !== null}
+        isOpen={showArchiveConfirm}
         title={intl.formatMessage({ id: "client.list.archiveConfirmTitle" })}
         message={intl.formatMessage({
           id: "client.list.archiveConfirmMessage",
         })}
         onConfirm={handleArchiveConfirm}
-        onClose={() => setArchiveConfirmClientId(null)}
+        onClose={() => setShowArchiveConfirm(false)}
         cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
         confirmLabel={intl.formatMessage({
           id: "client.details.deleteTag.yes",
+        })}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={showClientJobsConfirm}
+        title={intl.formatMessage({ id: "client.list.archiveConfirmTitle" })}
+        children={
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-[#374151]">
+              {intl.formatMessage({ id: "client.list.archiveWarningMessage" })}
+            </p>
+            <ul className="list-disc list-inside">
+              <li className="text-sm text-[#374151] px-3 ">
+                {intl.formatMessage({
+                  id: "client.list.archiveWarningMessageJob",
+                })}
+              </li>
+            </ul>
+          </div>
+        }
+        onConfirm={() => {
+          setShowClientJobsConfirm(false);
+          setArchiveConfirmClientId(null);
+        }}
+        onClose={() => {
+          setShowClientJobsConfirm(false);
+          setArchiveConfirmClientId(null);
+        }}
+        cancelLabel={""}
+        confirmLabel={intl.formatMessage({
+          id: "ok",
         })}
       />
     </div>
