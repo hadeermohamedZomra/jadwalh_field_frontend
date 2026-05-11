@@ -313,7 +313,7 @@ export default function CompanyProfile() {
                 shortAddressValid={shortAddressValid}
                 onShortAddressValidChange={setShortAddressValid}
               />
-              <TaxSettingsSection />
+              {/* <TaxSettingsSection /> */}
               <RegionalDetails formErrors={errors} />
             </div>
             <BusinessHoursTab />
