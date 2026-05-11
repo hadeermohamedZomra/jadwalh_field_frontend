@@ -26,7 +26,7 @@ import {
 import { NotesPanel } from "./components/note/NotesPanel";
 import { OverviewPanel } from "./components/details/OverviewPanel";
 import { RequestClientCard } from "./components/details/RequestClientCard";
-import { ScheduleCard } from "./components/details/ScheduleCard";
+import { RequestAssessmentProductsTabs } from "./components/details/RequestAssessmentProductsTabs";
 import { RequestDetailsSkeleton } from "./components/details/RequestDetailsSkeleton";
 import { toast } from "react-toastify";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -273,14 +273,14 @@ export function RequestDetailsPage() {
             {/* Left column */}
             <div className="flex-1 min-w-0 flex flex-col gap-4">
               <RequestClientCard object={request} />
-              {request?.scheduleAssessments &&
-                request?.scheduleAssessments.length > 0 && (
-                  <ScheduleCard
-                    assessments={request?.scheduleAssessments ?? []}
-                    statusKey={request.statusKey}
-                    isAssessmentCompleted={request.isAssessmentCompleted}
-                  />
-                )}
+              {requestId ? (
+                <RequestAssessmentProductsTabs
+                  requestId={requestId}
+                  scheduleAssessments={request.scheduleAssessments ?? []}
+                  statusKey={request.statusKey}
+                  isAssessmentCompleted={request.isAssessmentCompleted}
+                />
+              ) : null}
             </div>
 
             {/* Right column */}
