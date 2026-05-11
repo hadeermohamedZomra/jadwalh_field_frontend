@@ -859,6 +859,14 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     color: var(--color-text-primary) !important;
   }
 
+  .syncfusion-field-radio-wrapper.custom-month-week-type-radio
+    .e-radio
+    + label
+    .e-label {
+    font-size: 14px !important;
+    color: #374151 !important;
+  }
+
   [dir="ltr"] .syncfusion-field-radio-wrapper .e-radio+label .e-label {
     margin-left: 8px !important;
     margin-right: 0 !important;
