@@ -8,6 +8,7 @@ import {
   SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
+import { useGetAllTeamMembers } from "@/services/team-service";
 
 const QUOTES_REMINDER_OPTIONS = [
   "none",
@@ -215,6 +216,8 @@ export default function WorkSettings() {
       text: formatMessage({ id: "settings.workSettings.placeholder" }),
     },
   ];
+
+  const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
 
   return (
     <div
@@ -434,7 +437,7 @@ export default function WorkSettings() {
               {formatMessage({ id: "settings.workSettings.assignedTo" })}
             </h3>
             <div className="mt-2 flex flex-col gap-2">
-              {users.map((user: User) => (
+              {teamMembersFromApi?.map((user: User) => (
                 <SyncfusionCheckbox
                   key={user.id}
                   checked={assignedUsers[user.id]}
