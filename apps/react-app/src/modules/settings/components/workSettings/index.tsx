@@ -471,15 +471,13 @@ export default function WorkSettings() {
               })}
             </h3>
             <div className="w-full">
-              <SyncfusionSelect
-                dataSource={newestFirstDataSource}
+              <SyncfusionInput
                 label={formatMessage({
                   id: "settings.workSettings.forServicesRendered",
                 })}
-                fields={{ text: "text", value: "value" }}
                 value={quoteInvoiceSort}
                 change={(e: { value?: string }) =>
-                  setQuoteInvoiceSort(e.value ?? "newest-first")
+                  setQuoteInvoiceSort(e.value ?? "")
                 }
                 floatLabelType="Never"
               />
