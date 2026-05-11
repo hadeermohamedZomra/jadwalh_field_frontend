@@ -715,6 +715,17 @@ export function ViewVisitsList({
         onClose={() => setDetailsOpen(null)}
         jobId={detailsOpen?.jobId ?? ""}
         visitId={detailsOpen?.visitId ?? null}
+        isJobClosed={isJobClosed}
+        listJobIdIsVisitParentJob={listJobIdIsVisitParentJob}
+        jobVisitsForCompletionCheck={visits}
+        onLastIncompleteVisitCompleted={
+          listJobIdIsVisitParentJob
+            ? (jid) => {
+                setFinalVisitJobId(jid);
+                setDetailsOpen(null);
+              }
+            : undefined
+        }
         visitsListInvalidate={
           visitsListClientId == null
             ? undefined

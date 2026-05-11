@@ -1378,6 +1378,7 @@
   "visits.details.visitDate": "Visit date",
   "visits.details.directions": "Directions",
   "visits.details.markComplete": "Mark complete",
+  "visits.details.markIncomplete": "Mark incomplete",
   "visits.details.moreActions": "More actions",
   "visits.details.tab.info": "Info",
   "visits.details.tab.client": "Client",

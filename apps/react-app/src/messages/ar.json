@@ -1393,6 +1393,7 @@
   "visits.details.visitDate": "تاريخ الزيارة",
   "visits.details.directions": "الاتجاهات",
   "visits.details.markComplete": "تحديد كمكتمل",
+  "visits.details.markIncomplete": "تحديد كغير مكتمل",
   "visits.details.moreActions": "إجراءات إضافية",
   "visits.details.tab.info": "معلومات عن الزيارة",
   "visits.details.tab.client": "تفاصيل العميل",
