@@ -104,24 +104,31 @@ export function JobScheduleSection({
   const userIds = watch("visit_user_ids") ?? [];
 
   const enums = useAppSelector((state) => state.enumsData.enums);
-  const visitEndAfterUnitEnum = (
-    (enums?.visit_end_after_unit_enum as
-      | { label: string; value: string }[]
-      | undefined) ?? []
-  ).filter(
-    (e) =>
-      e &&
-      typeof e === "object" &&
-      e.value != null &&
-      String(e.value).trim() !== "",
+  const visitEndAfterUnitEnum = useMemo(
+    () =>
+      (
+        (enums?.visit_end_after_unit_enum as
+          | { label: string; value: string }[]
+          | undefined) ?? []
+      ).filter(
+        (e) =>
+          e &&
+          typeof e === "object" &&
+          e.value != null &&
+          String(e.value).trim() !== "",
+      ),
+    [enums?.visit_end_after_unit_enum],
   );
 
-  const revalidate = (name: Parameters<UseFormTrigger<AddJobFormData>>[0]) => {
-    if (!scheduleFormSubmitted) return;
-    queueMicrotask(() => {
-      void trigger(name);
-    });
-  };
+  const revalidate = useCallback(
+    (name: Parameters<UseFormTrigger<AddJobFormData>>[0]) => {
+      if (!scheduleFormSubmitted) return;
+      queueMicrotask(() => {
+        void trigger(name);
+      });
+    },
+    [scheduleFormSubmitted, trigger],
+  );
 
   const setScheduleLaterChecked = useCallback(
     (checked: boolean) => {

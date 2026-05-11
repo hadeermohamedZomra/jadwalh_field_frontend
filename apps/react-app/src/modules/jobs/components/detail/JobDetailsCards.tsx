@@ -181,14 +181,9 @@ export function JobScheduleTabsCard({
       : "schedule";
 
   const setActive = (id: JobTabId) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("tab", id);
-        return next;
-      },
-      { replace: true },
-    );
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", id);
+    setSearchParams(next, { replace: true });
   };
 
   return (
