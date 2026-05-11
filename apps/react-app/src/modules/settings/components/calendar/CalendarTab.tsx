@@ -234,14 +234,8 @@ export default function CalendarTab() {
 
       if (!hydrated || hydrateSkipRef.current) return;
 
-      const fail = () =>
-        toast.error(
-          intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
-        );
-
       void saveSettingsMutation
         .mutateAsync(toCalendarSettingsPayload(next))
-        .catch(fail);
     },
     [hydrated, intl, saveSettingsMutation],
   );
@@ -269,13 +263,9 @@ export default function CalendarTab() {
           .map((id) => byId.get(id))
           .filter((r): r is ColorRule => Boolean(r));
       });
-      void reorderColorRulesMutation.mutateAsync(orderedIds).catch(() => {
-        toast.error(
-          intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
-        );
-      });
+      void reorderColorRulesMutation.mutateAsync(orderedIds);
     },
-    [intl, reorderColorRulesMutation],
+    [reorderColorRulesMutation],
   );
 
   const handleRequestDeleteFromMenu = useCallback((rule: ColorRule) => {
