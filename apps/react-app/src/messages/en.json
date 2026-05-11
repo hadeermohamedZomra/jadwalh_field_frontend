@@ -624,6 +624,8 @@
   "settings.sidebar.bookings": "Bookings",
   "settings.sidebar.connectedApps": "Connected Apps",
   "settings.sidebar.paymentIntegrations": "Payment integrations",
+  "settings.workSettings.loadFailed": "Could not load work settings. Please try again.",
+  "settings.workSettings.retry": "Retry",
   "settings.workSettings.quotes": "Quotes reminder",
   "settings.workSettings.jobs": "Jobs",
   "settings.workSettings.invoices": "Invoices",

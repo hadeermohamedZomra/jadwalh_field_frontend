@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineCheckCircle } from "react-icons/hi2";
+import { FiLoader } from "react-icons/fi";
 import {
+  SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
   SyncfusionSelect,
@@ -9,7 +11,13 @@ import {
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useGetAllTeamMembers } from "@/services/team-service";
+import {
+  useGetWorkSettings,
+  useUpdateWorkSettings,
+} from "@/services/work-settings-service";
 import { PaymentTermsSection } from "./PaymentTermsSection";
+import type { PaymentTermRow } from "./paymentTermModel";
+import { DEFAULT_PAYMENT_TERMS } from "./paymentTermModel";
 
 const QUOTES_REMINDER_OPTIONS = [
   "none",
@@ -43,17 +51,6 @@ const VISIT_TITLE_VARIABLE_KEYS = [
   {
     variable: "{{JOB_TITLE}}",
     outputId: "settings.workSettings.variableOutput.jobTitle",
-  },
-] as const;
-
-const users = [
-  {
-    id: 1,
-    name: "Mohamed Ali",
-  },
-  {
-    id: 2,
-    name: "Omar Mahmoud",
   },
 ] as const;
 
@@ -183,6 +180,8 @@ export default function WorkSettings() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
 
   const [quotesReminderEnabled, setQuotesReminderEnabled] = useState(true);
+  const [quotesReminderRecipient, setQuotesReminderRecipient] =
+    useState("placeholder");
   const [quotesReminderWindow, setQuotesReminderWindow] =
     useState<QuoteReminderOption>("none");
   const [arrivalWindowStyle, setArrivalWindowStyle] = useState<
@@ -201,6 +200,11 @@ export default function WorkSettings() {
     "{{CLIENT_NAME}} - {{JOB_TITLE}}",
   );
   const [contractDisclaimer, setContractDisclaimer] = useState("");
+  const [paymentTerms, setPaymentTerms] = useState<PaymentTermRow[]>(
+    DEFAULT_PAYMENT_TERMS,
+  );
+  const [defaultResidentialId, setDefaultResidentialId] = useState("pt-net-30");
+  const [defaultCommercialId, setDefaultCommercialId] = useState("pt-net-30");
 
   const newestFirstDataSource = [
     {
@@ -219,6 +223,88 @@ export default function WorkSettings() {
   ];
 
   const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
+
+  const teamMemberIds = useMemo(
+    () => (teamMembersFromApi ?? []).map((u: User) => u.id),
+    [teamMembersFromApi],
+  );
+
+  const {
+    data: workSettingsData,
+    isPending: isWorkSettingsPending,
+    isError: isWorkSettingsError,
+    refetch: refetchWorkSettings,
+  } = useGetWorkSettings();
+
+  const { mutate: saveWorkSettings, isPending: isSavePending } =
+    useUpdateWorkSettings();
+
+  useEffect(() => {
+    if (!workSettingsData) return;
+    setQuotesReminderEnabled(workSettingsData.quotesReminderEnabled);
+    setQuotesReminderRecipient(workSettingsData.quotesReminderRecipient);
+    setQuotesReminderWindow(workSettingsData.quotesReminderWindow);
+    setArrivalWindowStyle(workSettingsData.arrivalWindowStyle);
+    setVisitTitle(workSettingsData.visitTitle);
+    setQuoteInvoiceSort(workSettingsData.quoteInvoiceSort);
+    setBillingHistorySort(workSettingsData.billingHistorySort);
+    setQuoteAsJobTitle(workSettingsData.quoteAsJobTitle);
+    setReassignInvoiceReminders(workSettingsData.reassignInvoiceReminders);
+    setChemicalTrackingEnabled(workSettingsData.chemicalTrackingEnabled);
+    setAssignedUsers({ ...workSettingsData.assignedUsers });
+    setPaymentTerms(workSettingsData.paymentTerms);
+    setDefaultResidentialId(workSettingsData.defaultResidentialId);
+    setDefaultCommercialId(workSettingsData.defaultCommercialId);
+    setContractDisclaimer(workSettingsData.contractDisclaimer);
+  }, [workSettingsData]);
+
+  const handleSavePage = () => {
+    saveWorkSettings({
+      quotesReminderEnabled,
+      quotesReminderRecipient,
+      quotesReminderWindow,
+      arrivalWindowStyle,
+      visitTitle,
+      quoteInvoiceSort,
+      billingHistorySort,
+      quoteAsJobTitle,
+      reassignInvoiceReminders,
+      chemicalTrackingEnabled,
+      assignedUsers,
+      paymentTerms,
+      defaultResidentialId,
+      defaultCommercialId,
+      contractDisclaimer,
+    });
+  };
+
+  if (isWorkSettingsPending && !workSettingsData) {
+    return (
+      <div
+        className={`work-settings-root flex min-h-[200px] items-center justify-center text-[#6B7280] ${isMobile ? "w-full" : "w-[630px] max-w-[630px]"}`}
+      >
+        <FiLoader className="h-8 w-8 animate-spin" aria-hidden />
+      </div>
+    );
+  }
+
+  if (isWorkSettingsError) {
+    return (
+      <div
+        className={`work-settings-root flex flex-col gap-3 rounded-lg border border-red-200 bg-red-50 p-6 ${isMobile ? "w-full" : "w-[630px] max-w-[630px]"}`}
+      >
+        <p className="text-sm font-medium text-red-800">
+          {formatMessage({ id: "settings.workSettings.loadFailed" })}
+        </p>
+        <SyncfusionButton
+          variant="outline"
+          onClick={() => refetchWorkSettings()}
+        >
+          {formatMessage({ id: "settings.workSettings.retry" })}
+        </SyncfusionButton>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -249,7 +335,10 @@ export default function WorkSettings() {
           <SyncfusionSelect
             dataSource={placeholderDataSource}
             fields={{ text: "text", value: "value" }}
-            value="placeholder"
+            value={quotesReminderRecipient}
+            change={(e: { value?: string }) =>
+              setQuotesReminderRecipient(e.value ?? "placeholder")
+            }
             floatLabelType="Never"
           />
         </div>
@@ -328,9 +417,9 @@ export default function WorkSettings() {
             </p>
             <div className="w-full mt-1">
               <SyncfusionInput
-                placeholder={visitTitle}
+                value={visitTitle}
                 change={(e: { value?: string }) => setVisitTitle(e.value ?? "")}
-                disabled={true}
+                floatLabelType="Never"
               />
             </div>
           </section>
@@ -408,7 +497,15 @@ export default function WorkSettings() {
           </section>
 
           <section className="p-4 pt-0 border-b border-[#E5E7EB]">
-            <PaymentTermsSection isRTL={isRTL} />
+            <PaymentTermsSection
+              isRTL={isRTL}
+              terms={paymentTerms}
+              onTermsChange={setPaymentTerms}
+              defaultResidentialId={defaultResidentialId}
+              onDefaultResidentialIdChange={setDefaultResidentialId}
+              defaultCommercialId={defaultCommercialId}
+              onDefaultCommercialIdChange={setDefaultCommercialId}
+            />
           </section>
 
           <section className="p-4 pt-0 border-b border-[#E5E7EB] flex flex-col gap-2">
@@ -540,6 +637,16 @@ export default function WorkSettings() {
           </div>
         </div>
       </WorkSettingsCard>
+
+      <div className="flex justify-end gap-2 pt-1">
+        <SyncfusionButton
+          variant="primary"
+          onClick={handleSavePage}
+          disabled={isSavePending}
+        >
+          {formatMessage({ id: "settings.save" })}
+        </SyncfusionButton>
+      </div>
     </div>
   );
 }

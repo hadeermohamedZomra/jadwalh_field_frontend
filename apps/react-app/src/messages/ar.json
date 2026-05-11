@@ -629,6 +629,8 @@
   "settings.sidebar.bookings": "الحجوزات",
   "settings.sidebar.connectedApps": "التطبيقات المتصلة",
   "settings.sidebar.paymentIntegrations": "تكاملات الدفع",
+  "settings.workSettings.loadFailed": "تعذر تحميل إعدادات العمل. حاول مرة أخرى.",
+  "settings.workSettings.retry": "إعادة المحاولة",
   "settings.workSettings.quotes": "تذكير عروض الأسعار",
   "settings.workSettings.jobs": "المهام",
   "settings.workSettings.invoices": "الفواتير",

@@ -24,6 +24,7 @@ import { useGetCustomFields } from "@/services/custom-fields-services";
 /** Form `id` per tab — header Update triggers the same submit as the in-tab save (e.g. company profile). */
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
+  "work-settings": "work-settings-form",
 };
 
 function SettingsShellSkeleton({

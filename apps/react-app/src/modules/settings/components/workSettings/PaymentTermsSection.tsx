@@ -12,52 +12,34 @@ import {
 import { FiBriefcase, FiMoreHorizontal, FiUser } from "react-icons/fi";
 import { HiOutlineLockClosed } from "react-icons/hi2";
 import { BsPlus } from "react-icons/bs";
+import {
+  type PaymentTermRow,
+  sortPaymentTermsByDaysAscending,
+  newPaymentTermId,
+} from "./paymentTermModel";
 
-export interface PaymentTermRow {
-  id: string;
-  name: string;
-  /** `null` = special term (e.g. end of month); shown as em dash in the table */
-  days: number | null;
-  locked: boolean;
+export type { PaymentTermRow } from "./paymentTermModel";
+
+export interface PaymentTermsSectionProps {
+  isRTL: boolean;
+  terms: PaymentTermRow[];
+  onTermsChange: (rows: PaymentTermRow[]) => void;
+  defaultResidentialId: string;
+  onDefaultResidentialIdChange: (id: string) => void;
+  defaultCommercialId: string;
+  onDefaultCommercialIdChange: (id: string) => void;
 }
 
-/** Numeric days ascending; `null` sorts after all numbers. Stable tie-break on `id`. */
-function sortPaymentTermsByDaysAscending(
-  rows: PaymentTermRow[],
-): PaymentTermRow[] {
-  const sortKey = (days: number | null) =>
-    days === null ? Number.POSITIVE_INFINITY : days;
-  return [...rows].sort((a, b) => {
-    const da = sortKey(a.days);
-    const db = sortKey(b.days);
-    if (da !== db) return da - db;
-    return a.id.localeCompare(b.id);
-  });
-}
-
-const INITIAL_TERMS: PaymentTermRow[] = sortPaymentTermsByDaysAscending([
-  { id: "pt-due", name: "Due upon receipt", days: 0, locked: true },
-  { id: "pt-net-7", name: "Net 7", days: 7, locked: false },
-  { id: "pt-net-15", name: "Net 15", days: 15, locked: false },
-  { id: "pt-net-30", name: "Net 30", days: 30, locked: false },
-  { id: "pt-net-45", name: "Net 45", days: 45, locked: false },
-  { id: "pt-net-60", name: "Net 60", days: 60, locked: false },
-  { id: "pt-eom", name: "End of the month", days: null, locked: true },
-  { id: "pt-eonm", name: "End of next month", days: null, locked: true },
-]);
-
-function newTermId() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return `pt-${Date.now()}`;
-}
-
-export function PaymentTermsSection({ isRTL }: { isRTL: boolean }) {
+export function PaymentTermsSection({
+  isRTL,
+  terms,
+  onTermsChange,
+  defaultResidentialId,
+  onDefaultResidentialIdChange,
+  defaultCommercialId,
+  onDefaultCommercialIdChange,
+}: PaymentTermsSectionProps) {
   const { formatMessage } = useIntl();
-  const [terms, setTerms] = useState<PaymentTermRow[]>(INITIAL_TERMS);
-  const [defaultResidentialId, setDefaultResidentialId] = useState("pt-net-30");
-  const [defaultCommercialId, setDefaultCommercialId] = useState("pt-net-30");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -137,19 +119,19 @@ export function PaymentTermsSection({ isRTL }: { isRTL: boolean }) {
 
     const days = parsed;
     if (editingId) {
-      setTerms((prev) =>
+      onTermsChange(
         sortPaymentTermsByDaysAscending(
-          prev.map((t) =>
+          terms.map((t) =>
             t.id === editingId ? { ...t, name: trimmedName, days } : t,
           ),
         ),
       );
     } else {
-      setTerms((prev) =>
+      onTermsChange(
         sortPaymentTermsByDaysAscending([
-          ...prev,
+          ...terms,
           {
-            id: newTermId(),
+            id: newPaymentTermId(),
             name: trimmedName,
             days,
             locked: false,
@@ -166,13 +148,13 @@ export function PaymentTermsSection({ isRTL }: { isRTL: boolean }) {
     const next = sortPaymentTermsByDaysAscending(
       terms.filter((t) => t.id !== id),
     );
-    setTerms(next);
-    setDefaultResidentialId((cur) =>
-      cur === id ? (next[0]?.id ?? cur) : cur,
-    );
-    setDefaultCommercialId((cur) =>
-      cur === id ? (next[0]?.id ?? cur) : cur,
-    );
+    onTermsChange(next);
+    if (defaultResidentialId === id) {
+      onDefaultResidentialIdChange(next[0]?.id ?? defaultResidentialId);
+    }
+    if (defaultCommercialId === id) {
+      onDefaultCommercialIdChange(next[0]?.id ?? defaultCommercialId);
+    }
     setDeleteTarget(null);
   };
 
@@ -206,7 +188,9 @@ export function PaymentTermsSection({ isRTL }: { isRTL: boolean }) {
               fields={{ text: "text", value: "value" }}
               value={defaultResidentialId}
               change={(e: { value?: string }) =>
-                setDefaultResidentialId(e.value ?? defaultResidentialId)
+                onDefaultResidentialIdChange(
+                  e.value ?? defaultResidentialId,
+                )
               }
               floatLabelType="Never"
               label={
@@ -225,7 +209,7 @@ export function PaymentTermsSection({ isRTL }: { isRTL: boolean }) {
               fields={{ text: "text", value: "value" }}
               value={defaultCommercialId}
               change={(e: { value?: string }) =>
-                setDefaultCommercialId(e.value ?? defaultCommercialId)
+                onDefaultCommercialIdChange(e.value ?? defaultCommercialId)
               }
               floatLabelType="Never"
               label={
