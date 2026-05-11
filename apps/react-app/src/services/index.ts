@@ -14,3 +14,4 @@ export * from './team-service';
 export * from './client-service';
 export * from './request-service';
 export * from './jobs-service';
+export * from './invoice-service';

@@ -131,6 +131,25 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'invoices/:invoiceId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.invoiceDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'invoices',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.invoices.component}
+              </RequirePermission>
+            ),
+          },
+          {
             path: 'jobs',
             element: (
               <RequirePermission

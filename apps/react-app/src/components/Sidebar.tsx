@@ -98,7 +98,8 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.invoices",
       icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
       path: "/invoices",
-      visible: isFeatureEnabled("invoices"),
+      // visible: isFeatureEnabled("invoices"),
+      visible: true,
     },
     {
       id: "marketing",
