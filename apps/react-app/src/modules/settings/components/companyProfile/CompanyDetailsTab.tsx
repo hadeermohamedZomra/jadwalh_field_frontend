@@ -154,35 +154,6 @@ export function CompanyDetailsTab({
             />
           </div>
 
-          {/* Tax ID Number */}
-          <div>
-            <Controller
-              name="tax_id"
-              control={control}
-              render={({ field }) => (
-                <SyncfusionInput
-                  label={formatMessage({ id: "settings.taxId" })}
-                  placeholder={formatMessage({
-                    id: "settings.taxIdPlaceholder",
-                  })}
-                  value={field.value}
-                  change={(e: { value?: string }) =>
-                    field.onChange((e as { value?: string })?.value ?? "")
-                  }
-                  focus={() => clearErrors("tax_id")}
-                  error={!!formErrors.tax_id}
-                />
-              )}
-            />
-            <ErrorMessage
-              errors={formErrors}
-              name="tax_id"
-              render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
-              )}
-            />
-          </div>
-
           {/* Phone Number */}
           <div>
             <Controller

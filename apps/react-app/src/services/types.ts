@@ -289,6 +289,14 @@ export interface Country {
 }
 
 /** API response from GET company details (nested structure) */
+/** Optional tax line items returned/saved with company profile (when API supports them). */
+export interface CompanyTaxRatePayload {
+  name: string;
+  rate_percent: string;
+  internal_description: string;
+  is_default: boolean;
+}
+
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string;
@@ -297,6 +305,8 @@ export interface CompanyDetailsApiResponse {
     email: string;
     cr_number?: string;
     tax_id?: string;
+    tax_id_name?: string;
+    tax_rates?: CompanyTaxRatePayload[];
     address_title: string;
     street_1: string;
     city: string;
@@ -321,6 +331,8 @@ export interface CompanyFormData {
     email: string;
     cr_number: string;
     tax_id: string;
+    tax_id_name: string;
+    tax_rates: CompanyTaxRatePayload[];
     address_title: string;
     street_1: string;
     city: string;
