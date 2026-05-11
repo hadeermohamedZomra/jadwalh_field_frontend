@@ -411,7 +411,6 @@ export default function WorkSettings() {
             <PaymentTermsSection isRTL={isRTL} />
           </section>
 
-
           <section className="p-4 pt-0 border-b border-[#E5E7EB] flex flex-col gap-2">
             <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({ id: "settings.workSettings.invoiceReminders" })}
