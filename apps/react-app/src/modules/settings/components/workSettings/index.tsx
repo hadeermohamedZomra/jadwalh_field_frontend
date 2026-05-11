@@ -9,6 +9,7 @@ import {
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useGetAllTeamMembers } from "@/services/team-service";
+import { PaymentTermsSection } from "./PaymentTermsSection";
 
 const QUOTES_REMINDER_OPTIONS = [
   "none",
@@ -405,6 +406,11 @@ export default function WorkSettings() {
               />
             </div>
           </section>
+
+          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
+            <PaymentTermsSection isRTL={isRTL} />
+          </section>
+
 
           <section className="p-4 pt-0 border-b border-[#E5E7EB] flex flex-col gap-2">
             <h3 className="text-sm font-medium text-[#111827]">
