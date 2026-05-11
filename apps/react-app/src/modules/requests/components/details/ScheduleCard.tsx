@@ -249,7 +249,7 @@ function AssessmentBlock({
 
         {assessment.hasAssessment ? (
           <>
-            <div className="pb-8 px-4 py-4  bg-[#F9FAFB]">
+            <div className="pb-8 px-4 py-4">
               <p className="text-xs text-[#6B7280] mb-1">
                 {intl.formatMessage({
                   id: "requests.details.schedule.instruction",
