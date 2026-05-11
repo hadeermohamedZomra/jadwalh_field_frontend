@@ -356,7 +356,7 @@ function AssessmentBlock({
             </div>
           </>
         ) : (
-          <div className="pb-8 px-4 py-4  bg-[#F9FAFB] rounded-b-lg flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-6 py-12 text-center">
             <p className="text-sm text-[#6B7280] text-center py-2">
               {intl.formatMessage({
                 id: "requests.details.schedule.noAssessment",
