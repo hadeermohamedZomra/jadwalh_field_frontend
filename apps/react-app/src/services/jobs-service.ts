@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { NoteApi, ServiceRequestApi } from "./types";
+import type { ClientCustomFieldViewRow, NoteApi, ServiceRequestApi } from "./types";
 import type { ServiceRequestsListResponse } from "./types";
 import type {
   Job,
@@ -859,6 +859,7 @@ export interface JobDetailApiResponse {
   /** Legacy/alternate key some payloads may use. */
   products?: unknown;
   notes?: unknown;
+  custom_fields?: unknown;
   /** Embedded visit / schedule payload (shape may vary by endpoint). */
   visit?: unknown;
   first_visit?: unknown;
@@ -1381,6 +1382,10 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const notes: Note[] = Array.isArray(notesRaw)
     ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
     : [];
+  const customFieldsRaw = raw.custom_fields;
+  const customFields: ClientCustomFieldViewRow[] = Array.isArray(customFieldsRaw)
+    ? customFieldsRaw.map((cf) => cf as ClientCustomFieldViewRow)
+    : []; 
   return {
     id: raw.id,
     jobId: formatJobDisplayId(
@@ -1415,6 +1420,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     notes,
     salesPerson: mapSalesPerson(raw.sales_person),
     jobValue: pickString(rawRecord, ["type_value"]) ?? "",
+    customFields,
   };
 }
 

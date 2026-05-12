@@ -947,7 +947,7 @@
   "client.list.unarchiveSuccess": "Client unarchived successfully",
   "client.card.jobsCount": "{count, plural, one {# job} other {# jobs}}",
   "client.details.title": "Client details",
-  "client.details.customFieldsTitle": "Custom fields",
+  "client.details.customFieldsTitle": "Extra data",
   "client.details.back": "Back to clients",
   "client.details.placeholder": "Client details page for ID: {id}",
   "client.details.edit": "Edit",

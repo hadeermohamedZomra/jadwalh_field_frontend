@@ -1073,7 +1073,7 @@ export function NewCustomFieldModal({
                 }
                 void handleSubmit(onSubmit)();
               }}
-              className="border-[#4F46E5] touch-manipulation inline-flex h-[38px] items-center justify-center rounded-lg border bg-black px-3 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black"
+              className="touch-manipulation inline-flex h-[38px] items-center justify-center rounded-lg border bg-black px-3 text-sm font-medium text-white hover:bg-[#111827] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-black"
             >
               {formatMessage({ id: "settings.save" })}
             </button>

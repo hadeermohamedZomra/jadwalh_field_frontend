@@ -119,13 +119,13 @@ export function ClientInfoCard({ client, clientId }: ClientInfoCardProps) {
                 <div className="flex items-center gap-2">
                   <p className="text-xs font-medium text-[#6B7280] leading-[18px] ![direction:ltr]">
                     {client.phone_national_number
-                      ? `${client.phone_country_code} ${client.phone_national_number}`
+                      ? `${client.phone_country_code}${client.phone_national_number}`
                       : "-"}
                   </p>
                   <IoCopyOutline
                     onClick={() => {
                       navigator.clipboard.writeText(
-                        `${client.phone_country_code} ${client.phone_national_number ?? ""}`,
+                        `${client.phone_country_code}${client.phone_national_number ?? ""}`,
                       );
                       toast.success(
                         intl.formatMessage({
