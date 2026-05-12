@@ -69,7 +69,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       id: "calendar",
       labelKey: "sidebar.calendar",
       icon: <HiOutlineCalendar color="#0D2B46" />,
-      path: "/calendar",
+      path: "/",
       visible: isFeatureEnabled("calendar"),
     },
     {
