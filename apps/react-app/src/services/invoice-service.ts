@@ -2,15 +2,23 @@
  * Invoices list API — GET `…/member/invoices` with `page`, `search`, `date`, repeated `status`.
  */
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
 import type { ServiceRequestsListResponse } from "./types";
 import type { InvoiceListItem } from "@/modules/invoices/types";
+import {
+  USE_DUMMY_INVOICES,
+  getDummyInvoiceById,
+  getDummyInvoicesPage,
+} from "@/modules/invoices/invoice-dummy-data";
 import { resolveInvoiceStatus } from "@/modules/invoices/invoice-status";
 import { formatServiceRequestClientDisplayName } from "./request-service";
-import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
+import {
+  clientBadgeStatus,
+  parseClientCustomFieldViewRows,
+} from "@/modules/clients/utils/clientListMapper";
 
 const invoicesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/invoices`;
@@ -155,6 +163,8 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const dueDate =
     pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
 
+  const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
+
   return {
     id,
     status: invStatus.status,
@@ -172,6 +182,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     createdAt,
     totalAmount,
     dueDate,
+    ...(customFields.length ? { customFields } : {}),
   };
 }
 
@@ -204,8 +215,10 @@ export async function getInvoices(params?: GetInvoicesParams): Promise<{
   data: InvoiceListItem[];
   meta: ServiceRequestsListResponse["meta"];
 }> {
+  if (USE_DUMMY_INVOICES) {
+    return getDummyInvoicesPage(params);
+  }
   const { rows, meta } = await fetchInvoicesPaginated(params);
-  
   return {
     data: rows.map((row) => mapApiToInvoiceListItem(row)),
     meta,
@@ -237,5 +250,54 @@ export function useInfiniteInvoices(
       if (current >= last) return undefined;
       return current + 1;
     },
+  });
+}
+
+/**
+ * Resolves an invoice row from the paginated list API (no dedicated detail endpoint yet).
+ */
+export async function fetchInvoiceListItemById(
+  id: number,
+  options?: { signal?: AbortSignal },
+): Promise<InvoiceListItem | null> {
+  if (USE_DUMMY_INVOICES) {
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    return getDummyInvoiceById(id);
+  }
+  let page = 1;
+  let lastPage = 1;
+  const maxPages = 100;
+  do {
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    const { data, meta } = await getInvoices({ page });
+    const hit = data.find((row) => row.id === id);
+    if (hit) return hit;
+    const lp = meta != null ? Number(meta.last_page) : NaN;
+    lastPage = Number.isFinite(lp) && lp >= 1 ? lp : page;
+    if (page >= lastPage || page >= maxPages) break;
+    page += 1;
+  } while (true);
+  return null;
+}
+
+export function useInvoiceListItem(
+  invoiceId: number | undefined,
+  placeholderData?: InvoiceListItem,
+) {
+  return useQuery({
+    queryKey: ["invoices", "detail", invoiceId],
+    queryFn: ({ signal }) =>
+      invoiceId != null && invoiceId > 0
+        ? fetchInvoiceListItemById(invoiceId, { signal })
+        : Promise.resolve(null),
+    enabled: invoiceId != null && invoiceId > 0,
+    placeholderData:
+      placeholderData != null && placeholderData.id === invoiceId
+        ? placeholderData
+        : undefined,
   });
 }

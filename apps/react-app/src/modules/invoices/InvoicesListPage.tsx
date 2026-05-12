@@ -146,7 +146,7 @@ export function InvoicesListPage() {
 
   const handleInvoiceClick = (inv: InvoiceListItem) => {
     if (!canOpenInvoice) return;
-    navigate(`/invoices/${inv.id}`);
+    navigate(`/invoices/${inv.id}`, { state: { invoice: inv } });
   };
 
   if (isError) {
