@@ -3,17 +3,16 @@
  */
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { getAuthTenant } from "@jadwalh-field/utils";
+import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
 import type { ServiceRequestsListResponse } from "./types";
-import type { InvoiceListItem } from "@/modules/invoices/types";
-import {
-  USE_DUMMY_INVOICES,
-  getDummyInvoiceById,
-  getDummyInvoicesPage,
-} from "@/modules/invoices/invoice-dummy-data";
+import type { InvoiceListItem, InvoicesListOverviewStats } from "@/modules/invoices/types";
 import { resolveInvoiceStatus } from "@/modules/invoices/invoice-status";
+import {
+  DEFAULT_CLIENT_VIEW_VISIBILITY,
+  type ClientViewVisibility,
+} from "@/modules/invoices/clientHubVisibility";
 import { formatServiceRequestClientDisplayName } from "./request-service";
 import {
   clientBadgeStatus,
@@ -28,6 +27,65 @@ export interface GetInvoicesParams {
   search?: string;
   date?: string;
   status?: number[];
+}
+
+function numInvoiceStat(v: unknown): number {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") {
+    const x = Number.parseInt(v, 10);
+    return Number.isNaN(x) ? 0 : x;
+  }
+  return 0;
+}
+
+/**
+ * Reads `stats` from list payload: top-level `stats`, or `data.stats` when nested.
+ */
+export function extractInvoicesListStats(
+  body: unknown,
+): InvoicesListOverviewStats | undefined {
+  if (body == null || typeof body !== "object") return undefined;
+  const o = body as Record<string, unknown>;
+  let raw: Record<string, unknown> | undefined;
+  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
+    raw = o.stats as Record<string, unknown>;
+  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
+    const d = o.data as Record<string, unknown>;
+    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
+      raw = d.stats as Record<string, unknown>;
+    }
+  }
+  if (!raw) return undefined;
+
+  return {
+    past_due: numInvoiceStat(
+      raw.past_due ?? raw.pastDue ?? raw.overdue ?? raw.overdue_count,
+    ),
+    sent_not_due: numInvoiceStat(
+      raw.sent_not_due ??
+        raw.sentNotDue ??
+        raw.sent_but_not_due ??
+        raw.sentButNotDue,
+    ),
+    draft: numInvoiceStat(raw.draft ?? raw.draft_count),
+  };
+}
+
+const ZERO_INVOICE_STATS: InvoicesListOverviewStats = {
+  past_due: 0,
+  sent_not_due: 0,
+  draft: 0,
+};
+
+export function mergeInvoiceListStats(
+  extracted: InvoicesListOverviewStats | undefined,
+): InvoicesListOverviewStats {
+  if (!extracted) return { ...ZERO_INVOICE_STATS };
+  return {
+    past_due: extracted.past_due,
+    sent_not_due: extracted.sent_not_due,
+    draft: extracted.draft,
+  };
 }
 
 function pickString(
@@ -76,6 +134,18 @@ function buildPropertyLine(addr: unknown): string {
   return short != null ? String(short).trim() : "";
 }
 
+function pickPropertyAddressId(addr: unknown): number | undefined {
+  if (addr == null || typeof addr !== "object") return undefined;
+  const a = addr as Record<string, unknown>;
+  const raw = a.id ?? a.address_id ?? a.property_address_id;
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return raw;
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n > 0) return n;
+  }
+  return undefined;
+}
+
 function stripLeadingHash(s: string): string {
   return s.replace(/^#+\s*/, "").trim();
 }
@@ -94,6 +164,40 @@ function formatInvoiceNumberDisplay(
   const digits = raw != null ? stripLeadingHash(raw) : "";
   const d = digits || String(id);
   return d ? `#${d}` : `#${id}`;
+}
+
+function pickBoolFromApi(v: unknown, fallback: boolean): boolean {
+  if (typeof v === "boolean") return v;
+  if (v === 1 || v === "1") return true;
+  if (v === 0 || v === "0") return false;
+  return fallback;
+}
+
+function parseClientHubVisibilityFromApi(
+  flat: Record<string, unknown>,
+): ClientViewVisibility | undefined {
+  const bag = flat.client_hub_visibility ?? flat.clientHubVisibility;
+  if (bag == null || typeof bag !== "object" || Array.isArray(bag)) {
+    return undefined;
+  }
+  const o = bag as Record<string, unknown>;
+  const d = DEFAULT_CLIENT_VIEW_VISIBILITY;
+  return {
+    quantities: pickBoolFromApi(o.quantities, d.quantities),
+    unitPrices: pickBoolFromApi(
+      o.unit_prices ?? o.unitPrices,
+      d.unitPrices,
+    ),
+    lineTotals: pickBoolFromApi(
+      o.line_totals ?? o.lineTotals,
+      d.lineTotals,
+    ),
+    accountBalance: pickBoolFromApi(
+      o.account_balance ?? o.accountBalance,
+      d.accountBalance,
+    ),
+    lateStamp: pickBoolFromApi(o.late_stamp ?? o.lateStamp, d.lateStamp),
+  };
 }
 
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
@@ -142,6 +246,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     flat.service_address ??
     flat.billing_address;
   const propertyLine = buildPropertyLine(address);
+  const propertyAddressId = pickPropertyAddressId(address);
 
   const companyName =
     pickString(flat, ["company_name", "companyName"]) ??
@@ -164,6 +269,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
 
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
+  const clientHubVisibility = parseClientHubVisibilityFromApi(flat);
 
   return {
     id,
@@ -178,11 +284,13 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     clientStatusKey,
     clientStatusLabel,
     propertyLine,
+    ...(propertyAddressId != null ? { propertyAddressId } : {}),
     invoiceNumberDisplay: formatInvoiceNumberDisplay(flat, id),
     createdAt,
     totalAmount,
     dueDate,
     ...(customFields.length ? { customFields } : {}),
+    ...(clientHubVisibility != null ? { clientHubVisibility } : {}),
   };
 }
 
@@ -202,26 +310,28 @@ function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
 async function fetchInvoicesPaginated(params?: GetInvoicesParams): Promise<{
   rows: unknown[];
   meta: ServiceRequestsListResponse["meta"];
+  stats?: InvoicesListOverviewStats;
 }> {
   const listParams = { page: 1, ...params };
   const sp = invoicesListQueryParams(listParams);
   const { data: body } = await instance.get<unknown>(
     `${invoicesListUrl()}?${sp.toString()}`,
   );
-  return parseMemberPaginatedList<unknown>(body, "invoices");
+  const parsed = parseMemberPaginatedList<unknown>(body, "invoices");
+  const stats = extractInvoicesListStats(body);
+  return { ...parsed, stats };
 }
 
 export async function getInvoices(params?: GetInvoicesParams): Promise<{
   data: InvoiceListItem[];
   meta: ServiceRequestsListResponse["meta"];
+  stats?: InvoicesListOverviewStats;
 }> {
-  if (USE_DUMMY_INVOICES) {
-    return getDummyInvoicesPage(params);
-  }
-  const { rows, meta } = await fetchInvoicesPaginated(params);
+  const { rows, meta, stats } = await fetchInvoicesPaginated(params);
   return {
     data: rows.map((row) => mapApiToInvoiceListItem(row)),
     meta,
+    stats,
   };
 }
 
@@ -260,12 +370,6 @@ export async function fetchInvoiceListItemById(
   id: number,
   options?: { signal?: AbortSignal },
 ): Promise<InvoiceListItem | null> {
-  if (USE_DUMMY_INVOICES) {
-    if (options?.signal?.aborted) {
-      throw new DOMException("Aborted", "AbortError");
-    }
-    return getDummyInvoiceById(id);
-  }
   let page = 1;
   let lastPage = 1;
   const maxPages = 100;
@@ -300,4 +404,69 @@ export function useInvoiceListItem(
         ? placeholderData
         : undefined,
   });
+}
+
+function extractNextNumberDigitsFromPayload(payload: unknown): string | null {
+  if (payload == null) return null;
+  if (typeof payload === "number" && Number.isFinite(payload)) {
+    return String(Math.trunc(payload));
+  }
+  if (typeof payload === "string") {
+    const digits = payload.replace(/\D/g, "");
+    return digits.length > 0 ? digits : null;
+  }
+  if (typeof payload === "object") {
+    const o = payload as Record<string, unknown>;
+    for (const k of ["number", "next_number", "invoice_number", "value"]) {
+      if (k in o) {
+        const inner = extractNextNumberDigitsFromPayload(o[k]);
+        if (inner != null) return inner;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * GET `.../member/next-number?module=invoice` — suggested next invoice number (digits only).
+ * Same fetch/redirect pattern as {@link fetchNextJobNumber} in `jobs-service`.
+ */
+export async function fetchNextInvoiceNumber(): Promise<string> {
+  const tenant = getAuthTenant();
+  if (!tenant) {
+    throw new Error("No tenant");
+  }
+  const token = getAuthToken();
+  const urlObj = new URL(`${getApiBase()}/${tenant}/member/next-number`);
+  urlObj.searchParams.set("module", "invoice");
+  const url = urlObj.toString();
+  const lang =
+    localStorage.getItem("lang") ??
+    document.documentElement?.getAttribute?.("lang") ??
+    "ar";
+
+  const res = await fetch(url, {
+    method: "GET",
+    redirect: "error",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "Accept-Language": lang,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`next-number request failed (${res.status})`);
+  }
+
+  let data: unknown = await res.json();
+  if (data && typeof data === "object" && "data" in data) {
+    data = (data as { data: unknown }).data;
+  }
+  const digits = extractNextNumberDigitsFromPayload(data);
+  if (digits == null || digits === "") {
+    throw new Error("Invalid next-number response");
+  }
+  return digits;
 }

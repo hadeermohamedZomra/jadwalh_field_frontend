@@ -4,7 +4,11 @@ import { SettingsPage } from "../modules/settings";
 import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
 import { RequestsPage, RequestDetailsPage, AddRequestForm } from "../modules/requests";
 import { JobsListPage, JobDetailPage, AddJobForm } from "../modules/jobs";
-import { InvoicesListPage, InvoiceDetailsPage } from "../modules/invoices";
+import {
+  AddInvoiceForm,
+  InvoicesListPage,
+  InvoiceDetailsPage,
+} from "../modules/invoices";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 
@@ -70,6 +74,31 @@ export const routeConfig: RouteConfigMap = {
         to: ({ invoiceId }: { invoiceId: string | number }) => `/invoices/${invoiceId}`,
         fullTitle: (intl) => [{ name: intl.formatMessage({ id: "invoices.title" }) }],
         title: (intl) => intl.formatMessage({ id: "invoices.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.invoices" }),
+        sideBarActiveState: "invoices",
+    },
+    invoiceAdd: {
+        component: <AddInvoiceForm />,
+        path: "/invoices/new",
+        privileges: true,
+        to: () => "/invoices/new",
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "invoices.form.pageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "invoices.form.pageTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.invoices" }),
+        sideBarActiveState: "invoices",
+    },
+    invoiceEdit: {
+        component: <AddInvoiceForm />,
+        path: "/invoices/:invoiceId/edit",
+        privileges: true,
+        to: ({ invoiceId }: { invoiceId: string | number }) =>
+            `/invoices/${invoiceId}/edit`,
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "invoices.form.editPageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "invoices.form.editPageTitle" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.invoices" }),
         sideBarActiveState: "invoices",
     },

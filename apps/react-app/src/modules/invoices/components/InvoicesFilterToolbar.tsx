@@ -59,6 +59,7 @@ export function InvoicesFilterToolbar({
           placeholder={intl.formatMessage({ id: "invoices.status" })}
           className="w-[157px]"
           dropdownMinWidth="150px"
+          singleSelect={true}
         />
         <FilterSearchInput
           value={searchValue}

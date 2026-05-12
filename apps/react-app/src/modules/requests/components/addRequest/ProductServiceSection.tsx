@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
+import type { ReactNode } from "react";
 import { HiOutlineTruck } from "react-icons/hi2";
 import { FiPlus } from "react-icons/fi";
-import { SyncfusionButton } from "@jadwalh-field/ui";
+import { SyncfusionButton, SyncfusionDatePicker } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
@@ -26,6 +28,21 @@ export interface ProductServiceSectionProps {
   onRemoveServiceItem?: (item: ProductServiceItem) => void;
   /** While the parent request form is saving (multipart upload). */
   isSubmitting?: boolean;
+  /** When set, replaces the default subtotal/VAT/total footer (e.g. invoice summary). */
+  replaceFooter?: ReactNode;
+  /** Invoice form: show service date below each line (link opens date picker). */
+  showServiceDatePerLine?: boolean;
+  onServiceDateChange?: (lineId: string, isoDate: string) => void;
+  /** Optional content on the right of the section title row (e.g. invoice client view). */
+  sectionHeaderTrailing?: ReactNode;
+}
+
+function formatServiceDateLinkLabel(iso: string, locale: string): string {
+  const s = iso.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(`${s}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return s;
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(d);
 }
 
 export function ProductServiceSection({
@@ -40,8 +57,32 @@ export function ProductServiceSection({
   serviceItemErrors,
   onRemoveServiceItem,
   isSubmitting = false,
+  replaceFooter,
+  showServiceDatePerLine = false,
+  onServiceDateChange,
+  sectionHeaderTrailing,
 }: ProductServiceSectionProps) {
-  const { formatMessage } = useIntl();
+  const { formatMessage, locale } = useIntl();
+  const isRtl = locale.startsWith("ar");
+
+  const [serviceDateExpandedByLineId, setServiceDateExpandedByLineId] = useState<
+    Record<string, boolean>
+  >({});
+
+  useEffect(() => {
+    const ids = new Set(serviceItems.map((i) => i.id));
+    setServiceDateExpandedByLineId((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const k of Object.keys(next)) {
+        if (!ids.has(k)) {
+          delete next[k];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [serviceItems]);
 
   const serviceSubtotal = roundMoney2(
     serviceItems.reduce(
@@ -65,10 +106,19 @@ export function ProductServiceSection({
       id="add-request-product-service"
       className={`${containerWidth} overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
     >
-      <div className="flex items-center px-4 md:px-6 gap-4 rounded-t-lg bg-[var(--color-bg-input)] border-b-[0.5px] border-[var(--color-border-subtle)]">
+      <div
+        className={`flex flex-wrap items-center gap-4 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6 ${
+          sectionHeaderTrailing ? "justify-between" : ""
+        }`}
+      >
         <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
           {formatMessage({ id: "addRequest.productService" })}
         </h2>
+        {sectionHeaderTrailing ? (
+          <div className="flex flex-wrap items-center gap-3 py-2 md:py-0">
+            {sectionHeaderTrailing}
+          </div>
+        ) : null}
       </div>
       {serviceItems.length === 0 ? (
         <div className="p-6 flex min-h-[140px] flex-col items-center justify-center gap-3 rounded-b-lg">
@@ -79,7 +129,7 @@ export function ProductServiceSection({
           <SyncfusionButton
             type="button"
             variant="primary"
-            className="min-w-[168px] rounded-lg border border-[#4F46E5]"
+            className="min-w-[168px] rounded-lg"
             disabled={isSubmitting}
             onClick={() => {
               onBeforeOpenAddModal?.();
@@ -95,22 +145,75 @@ export function ProductServiceSection({
       ) : (
         <div className="flex flex-col">
           <div className="flex flex-col gap-4 p-6">
-            {serviceItems.map((item) => (
-              <ServiceItemCard
-                key={item.id}
-                item={item}
-                headline={getServiceLineHeadline?.(item)}
-                formatCurrency={formatCurrency}
-                validationMessage={serviceItemErrors?.[item.id]}
-                isSubmitting={isSubmitting}
-                onEdit={() => {
-                  onBeforeOpenAddModal?.();
-                  setEditingServiceItem(item);
-                  setIsAddServiceModalOpen(true);
-                }}
-                onDelete={() => removeItem(item)}
-              />
-            ))}
+            {serviceItems.map((item) => {
+              const showDateBelow =
+                showServiceDatePerLine && onServiceDateChange;
+              const expanded = serviceDateExpandedByLineId[item.id] === true;
+              const hasServiceDate = Boolean(item.serviceDate?.trim());
+              const linkLabel = hasServiceDate
+                ? formatServiceDateLinkLabel(item.serviceDate!, locale)
+                : formatMessage({ id: "invoices.form.addServiceDate" });
+
+              return (
+                <div key={item.id} className="flex flex-col gap-2">
+                  <ServiceItemCard
+                    item={item}
+                    headline={getServiceLineHeadline?.(item)}
+                    formatCurrency={formatCurrency}
+                    validationMessage={serviceItemErrors?.[item.id]}
+                    isSubmitting={isSubmitting}
+                    onEdit={() => {
+                      onBeforeOpenAddModal?.();
+                      setEditingServiceItem(item);
+                      setIsAddServiceModalOpen(true);
+                    }}
+                    onDelete={() => removeItem(item)}
+                  />
+                  {showDateBelow ? (
+                    <div className="flex flex-col gap-2">
+                      {!expanded ? (
+                        <button
+                          type="button"
+                          className="w-fit border-none bg-transparent p-0 text-left text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90 rtl:text-right"
+                          onClick={() =>
+                            setServiceDateExpandedByLineId((prev) => ({
+                              ...prev,
+                              [item.id]: true,
+                            }))
+                          }
+                        >
+                          {linkLabel}
+                        </button>
+                      ) : (
+                        <div
+                          className="max-w-md rounded-lg border border-[#E5E7EB] bg-white px-4 py-3 shadow-sm"
+                          dir={isRtl ? "rtl" : "ltr"}
+                        >
+                          <SyncfusionDatePicker
+                            id={`invoice-service-date-${item.id}`}
+                            label={formatMessage({
+                              id: "invoices.form.serviceDateLabel",
+                            })}
+                            value={item.serviceDate ?? ""}
+                            change={(iso) => {
+                              onServiceDateChange(item.id, iso);
+                              setServiceDateExpandedByLineId((prev) => {
+                                const next = { ...prev };
+                                delete next[item.id];
+                                return next;
+                              });
+                            }}
+                            placeholder={formatMessage({
+                              id: "invoices.form.serviceDatePlaceholder",
+                            })}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
             <SyncfusionButton
               type="button"
               variant="outline"
@@ -129,30 +232,34 @@ export function ProductServiceSection({
             </SyncfusionButton>
           </div>
           <div className="rounded-b-lg border-t border-[#E5E7EB] bg-[#F9FAFB] p-6">
-            <div className="flex items-center justify-between text-[16px]">
-              <span className="font-light text-[#374151]">
-                {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}
-              </span>
-              <span className="font-medium text-[var(--color-text-primary)]">
-                {formatCurrency(serviceSubtotal)}
-              </span>
-            </div>
-            <div className="mt-2 flex items-center justify-between text-[16px]">
-              <span className="font-light text-[#374151]">
-                {formatMessage({ id: "addRequest.addServiceProduct.vat" })}
-              </span>
-              <span className="font-medium text-[var(--color-text-primary)]">
-                {formatCurrency(serviceVat)}
-              </span>
-            </div>
-            <div className="mt-3 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[16px]">
-              <span className="font-semibold text-[#374151]">
-                {formatMessage({ id: "addRequest.addServiceProduct.total" })}
-              </span>
-              <span className="font-semibold text-[var(--color-text-primary)]">
-                {formatCurrency(serviceTotal)}
-              </span>
-            </div>
+            {replaceFooter ?? (
+              <>
+                <div className="flex items-center justify-between text-[16px]">
+                  <span className="font-light text-[#374151]">
+                    {formatMessage({ id: "addRequest.addServiceProduct.subtotal" })}
+                  </span>
+                  <span className="font-medium text-[var(--color-text-primary)]">
+                    {formatCurrency(serviceSubtotal)}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center justify-between text-[16px]">
+                  <span className="font-light text-[#374151]">
+                    {formatMessage({ id: "addRequest.addServiceProduct.vat" })}
+                  </span>
+                  <span className="font-medium text-[var(--color-text-primary)]">
+                    {formatCurrency(serviceVat)}
+                  </span>
+                </div>
+                <div className="mt-3 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[16px]">
+                  <span className="font-semibold text-[#374151]">
+                    {formatMessage({ id: "addRequest.addServiceProduct.total" })}
+                  </span>
+                  <span className="font-semibold text-[var(--color-text-primary)]">
+                    {formatCurrency(serviceTotal)}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

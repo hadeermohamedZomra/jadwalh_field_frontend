@@ -117,6 +117,28 @@ export const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'invoices/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.invoiceAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'invoices/:invoiceId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.invoiceEdit.component}
+                  </RequirePermission>
+                ),
+              },
             ],
           },
           {

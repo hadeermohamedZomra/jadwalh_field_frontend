@@ -90,7 +90,7 @@ export function NoteList({
           <SyncfusionButton
             type="button"
             variant="primary"
-            className="min-w-[118px] rounded-lg border border-[#4F46E5]"
+            className="min-w-[118px] rounded-lg"
             onClick={onAddNote}
           >
             <span className="flex items-center justify-center gap-[8px]">

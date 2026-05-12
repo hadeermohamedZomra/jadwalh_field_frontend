@@ -1,8 +1,9 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { ClientStatus } from "../clients/types";
 import type { ClientCustomFieldViewRow } from "@/services/types";
+import type { ClientViewVisibility } from "./clientHubVisibility";
 
-/** Optional product/service line (dummy data or future API). */
+/** Optional product/service line from the invoice API. */
 export interface InvoiceProductLine {
   title: string;
   description: string;
@@ -25,6 +26,8 @@ export interface InvoiceListItem {
   clientStatusLabel: string;
   /** Street, city, province (or API `short_address` / `location`). */
   propertyLine: string;
+  /** Client property / service address id when the API includes it on `address` / `property`. */
+  propertyAddressId?: number;
   /** Display reference e.g. `#1024` */
   invoiceNumberDisplay: string;
   createdAt: string;
@@ -45,7 +48,7 @@ export interface InvoiceListItem {
   paymentTerms?: string | null;
   paidAt?: string | null;
   salesPerson?: string | null;
-  /** Shown next to “Confirm payment” when provided (dummy / future API). */
+  /** Shown next to “Confirm payment” when provided by the API. */
   confirmPaymentDateLabel?: string | null;
   /**
    * Optional “Total” row amount in the product summary (may differ from `totalAmount` / amount due).
@@ -56,6 +59,11 @@ export interface InvoiceListItem {
    * Defaults to `totalAmount` when omitted.
    */
   paymentConfirmAmount?: number | null;
+  /**
+   * Saved Client Hub line visibility for this invoice (detail view read-only).
+   * When omitted, the client-view preview assumes all options are visible.
+   */
+  clientHubVisibility?: ClientViewVisibility;
 }
 
 /** URL-synced filters for `GET …/member/invoices`. */
@@ -63,4 +71,13 @@ export interface InvoicesFilters {
   search: string;
   date: string;
   status: string[];
+}
+
+/**
+ * Optional overview counts from GET `…/member/invoices` (`stats` on the payload).
+ */
+export interface InvoicesListOverviewStats {
+  past_due: number;
+  sent_not_due: number;
+  draft: number;
 }

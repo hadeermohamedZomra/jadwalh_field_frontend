@@ -116,6 +116,10 @@ export interface ListingItemCardJobProps extends ListingItemCardBase {
   companyName?: string;
   /** Optional second line under client name (job type label, etc.) */
   title?: string;
+  /** Optional muted date line (e.g. invoice issue date). */
+  dateLine?: string;
+  /** Optional amount shown top-right next to the status badge (e.g. invoice total). */
+  amountDisplay?: string;
   clientStatusKey?: number;
   clientStatusLabel?: string;
   clientStatus?: ClientStatus;
@@ -196,6 +200,25 @@ export function ListingItemCard(props: ListingItemCardProps) {
               })()}
             </span>
           )}
+          {variant === "job" &&
+            (() => {
+              const job = props as ListingItemCardJobProps;
+              const amt = job.amountDisplay?.trim();
+              if (!amt) return null;
+              return (
+                <span
+                  dir="ltr"
+                  className="min-w-0 max-w-[55%] shrink truncate text-end tabular-nums font-bold text-[#111827] [unicode-bidi:isolate]"
+                  style={{
+                    fontSize: 16,
+                    lineHeight: "24px",
+                    letterSpacing: 0,
+                  }}
+                >
+                  {amt}
+                </span>
+              );
+            })()}
           {variant === "client" &&
             (props as ListingItemCardClientProps).actions != null && (
               <div
@@ -288,6 +311,16 @@ export function ListingItemCard(props: ListingItemCardProps) {
                   {(props as ListingItemCardJobProps).title}
                 </p>
               )}
+            {/* {(props as ListingItemCardJobProps).dateLine != null &&
+              String((props as ListingItemCardJobProps).dateLine).trim() !==
+                "" && (
+                <p
+                  className="truncate text-[12px] leading-[18px] text-[#6B7280]"
+                  style={{ letterSpacing: 0 }}
+                >
+                  {(props as ListingItemCardJobProps).dateLine}
+                </p>
+              )} */}
             {(props as ListingItemCardJobProps).companyName && (
               <p className="text-sm text-[#374151] truncate">
                 {(props as ListingItemCardJobProps).companyName}

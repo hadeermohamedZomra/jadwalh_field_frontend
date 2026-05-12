@@ -1,12 +1,8 @@
 import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { toast } from "react-toastify";
-import { FiPlus } from "react-icons/fi";
 import type { InvoiceListItem } from "../types";
-import {
-  InvoiceClientViewModal,
-  type ClientViewVisibility,
-} from "./InvoiceClientViewModal";
+import { DEFAULT_CLIENT_VIEW_VISIBILITY } from "../clientHubVisibility";
+import { InvoiceClientViewModal } from "./InvoiceClientViewModal";
 import { HiOutlineEye } from "react-icons/hi";
 
 const EM_DASH = "—";
@@ -43,13 +39,11 @@ export function InvoiceProductServiceCard({
 }) {
   const intl = useIntl();
   const [clientViewOpen, setClientViewOpen] = useState(false);
-  const [clientView, setClientView] = useState<ClientViewVisibility>({
-    quantities: true,
-    unitPrices: true,
-    lineTotals: true,
-    accountBalance: true,
-    lateStamp: true,
-  });
+
+  const clientHubVisibility = useMemo(
+    () => invoice.clientHubVisibility ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
+    [invoice.clientHubVisibility],
+  );
 
   const currencySuffix = ` ${intl.formatMessage({ id: "jobs.currencySar" })}`;
 
@@ -97,10 +91,6 @@ export function InvoiceProductServiceCard({
       : invoice.totalAmount;
 
   const accountBalance = invoice.accountBalanceAmount;
-
-  const toggleClientView = (key: keyof ClientViewVisibility) => {
-    setClientView((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
 
   const lines = invoice.lineItems ?? [];
 
@@ -262,10 +252,10 @@ export function InvoiceProductServiceCard({
       </div>
 
       <InvoiceClientViewModal
+        variant="view"
         isOpen={clientViewOpen}
         onClose={() => setClientViewOpen(false)}
-        visibility={clientView}
-        onToggle={toggleClientView}
+        visibility={clientHubVisibility}
       />
     </>
   );
