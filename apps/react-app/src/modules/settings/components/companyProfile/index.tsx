@@ -12,6 +12,7 @@ import { CompanyDetailsSkeleton } from "./CompanyDetailsSkeleton";
 import { BusinessHoursTab } from "./BusinessHoursTab";
 import type { CompanyFormData, FormErrors } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
+import { TaxSettingsSection, normalizeTaxRatesFromApi } from "./TaxSettingsSection";
 import {
   getBackendErrorMessage,
   setFormErrorsFromBackend,
@@ -60,7 +61,11 @@ export default function CompanyProfile() {
       companyDetailsData?.company_profile?.phone_national_number ?? "",
     email: companyDetailsData?.company_profile?.email ?? "",
     cr_number: companyDetailsData?.company_profile?.cr_number ?? "",
+    tax_id_name: companyDetailsData?.company_profile?.tax_id_name ?? "",
     tax_id: companyDetailsData?.company_profile?.tax_id ?? "",
+    tax_rates: normalizeTaxRatesFromApi(
+      companyDetailsData?.company_profile?.tax_rates,
+    ),
     address_title: companyDetailsData?.company_profile?.address_title ?? "",
     street_1: companyDetailsData?.company_profile?.street_1 ?? "",
     city: companyDetailsData?.company_profile?.city ?? "",
@@ -169,7 +174,14 @@ export default function CompanyProfile() {
         phone_national_number: data.phone_national_number,
         email: data.email,
         cr_number: data.cr_number,
+        tax_id_name: data.tax_id_name,
         tax_id: data.tax_id,
+        tax_rates: data.tax_rates.map((r) => ({
+          name: r.name,
+          rate_percent: r.rate_percent,
+          internal_description: r.internal_description,
+          is_default: r.is_default,
+        })),
         address_title: data.address_title,
         street_1: data.street_1,
         city: data.city,
@@ -301,6 +313,7 @@ export default function CompanyProfile() {
                 shortAddressValid={shortAddressValid}
                 onShortAddressValidChange={setShortAddressValid}
               />
+              {/* <TaxSettingsSection /> */}
               <RegionalDetails formErrors={errors} />
             </div>
             <BusinessHoursTab />

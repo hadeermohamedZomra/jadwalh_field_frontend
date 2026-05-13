@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { NoteApi, ServiceRequestApi } from "./types";
+import type { ClientCustomFieldViewRow, NoteApi, ServiceRequestApi } from "./types";
 import type { ServiceRequestsListResponse } from "./types";
 import type {
   Job,
@@ -208,7 +208,11 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
   )
     ? (rawRepeatType as JobRepeatTypeKey)
     : "does_not_repeat";
-  visitAppendFormField(formData, "repeat_type", JOB_REPEAT_TYPE_API[repeatType]);
+  visitAppendFormField(
+    formData,
+    "repeat_type",
+    JOB_REPEAT_TYPE_API[repeatType],
+  );
   visitAppendFormField(
     formData,
     "instructions",
@@ -233,7 +237,10 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
       formData.append("visit[custom_schedule][unit]", custom.unit);
       if (custom.unit === CUSTOM_SCHEDULE_UNIT_API.week) {
         custom.days_of_week.forEach((day, index) => {
-          formData.append(`visit[custom_schedule][days_of_week][${index}]`, day);
+          formData.append(
+            `visit[custom_schedule][days_of_week][${index}]`,
+            day,
+          );
         });
       } else if (custom.unit === CUSTOM_SCHEDULE_UNIT_API.month) {
         formData.append(
@@ -257,7 +264,10 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
           });
         } else {
           custom.days_of_month.forEach((day, index) => {
-            formData.append(`visit[custom_schedule][days_of_month][${index}]`, day);
+            formData.append(
+              `visit[custom_schedule][days_of_month][${index}]`,
+              day,
+            );
           });
         }
       }
@@ -849,6 +859,7 @@ export interface JobDetailApiResponse {
   /** Legacy/alternate key some payloads may use. */
   products?: unknown;
   notes?: unknown;
+  custom_fields?: unknown;
   /** Embedded visit / schedule payload (shape may vary by endpoint). */
   visit?: unknown;
   first_visit?: unknown;
@@ -1371,6 +1382,10 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const notes: Note[] = Array.isArray(notesRaw)
     ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
     : [];
+  const customFieldsRaw = raw.custom_fields;
+  const customFields: ClientCustomFieldViewRow[] = Array.isArray(customFieldsRaw)
+    ? customFieldsRaw.map((cf) => cf as ClientCustomFieldViewRow)
+    : []; 
   return {
     id: raw.id,
     jobId: formatJobDisplayId(
@@ -1405,6 +1420,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     notes,
     salesPerson: mapSalesPerson(raw.sales_person),
     jobValue: pickString(rawRecord, ["type_value"]) ?? "",
+    customFields,
   };
 }
 
@@ -1754,6 +1770,9 @@ export function useUpdateVisitStatus(
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", resolvedJobId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["jobs", "view", resolvedJobId],
+      });
       if (visitsListClientId && visitsListKind === "client") {
         queryClient.invalidateQueries({
           queryKey: ["visits", "infinite", "client", visitsListClientId],
@@ -1863,10 +1882,7 @@ export function useUpdateVisit(
   });
 }
 
-export function useUpdateJobVisits(
-  jobId: string,
-  onSuccess?: () => void,
-) {
+export function useUpdateJobVisits(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: unknown) => updateJobVisits(jobId, data),
@@ -1910,7 +1926,7 @@ export function useDeleteVisit(
       const resolvedJobId =
         typeof variables === "string"
           ? defaultJobId
-          : variables.jobId ?? defaultJobId;
+          : (variables.jobId ?? defaultJobId);
       return deleteVisit(resolvedJobId, visitId);
     },
     onSuccess: (_data, variables) => {
@@ -1919,7 +1935,7 @@ export function useDeleteVisit(
       const resolvedJobId =
         typeof variables === "string"
           ? defaultJobId
-          : variables.jobId ?? defaultJobId;
+          : (variables.jobId ?? defaultJobId);
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", resolvedJobId],
       });

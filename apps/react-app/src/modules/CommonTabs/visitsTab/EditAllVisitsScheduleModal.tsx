@@ -5,6 +5,7 @@ import { ErrorMessage } from "@hookform/error-message";
 import { HiXMark, HiCheck } from "react-icons/hi2";
 import {
   SyncfusionCheckbox,
+  SyncfusionInput,
   SyncfusionSelect,
   FieldErrorMessage,
   Modal,

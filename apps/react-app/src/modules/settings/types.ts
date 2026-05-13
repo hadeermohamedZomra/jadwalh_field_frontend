@@ -38,13 +38,22 @@ export interface FormErrors {
   [key: string]: string | undefined;
 }
 
+export interface CompanyTaxRate {
+  name: string;
+  rate_percent: string;
+  internal_description: string;
+  is_default: boolean;
+}
+
 export interface CompanyFormData {
   company_name: string;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
   cr_number: string;
+  tax_id_name: string;
   tax_id: string;
+  tax_rates: CompanyTaxRate[];
   address_title: string;
   street_1: string;
   city: string;
