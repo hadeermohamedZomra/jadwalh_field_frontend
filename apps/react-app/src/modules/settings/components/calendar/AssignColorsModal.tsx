@@ -279,7 +279,6 @@ export function AssignColorsModal({
                 {Array.from({ length: ROWS }, (_, rowIdx) =>
                   ASSIGN_COLOR_MODAL_COLUMNS.map((column, colIdx) => {
                     const hex = column[rowIdx]!;
-                    const isNoColorMarker = colIdx === 0 && rowIdx === 0;
                     const selected = colorsMatch(color, hex);
                     return (
                       <button
