@@ -9,6 +9,8 @@ import ProductsServicesTab from "./components/productsServices";
 import { ProductsServicesListSkeleton } from "./components/productsServices/ProductsServicesListSkeleton";
 import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
+import CalendarTab from "./components/calendar/CalendarTab";
+import { CalendarTabSkeleton } from "./components/calendar/CalendarTabSkeleton";
 
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { useNavigate, useParams } from "react-router-dom";
@@ -40,6 +42,8 @@ function SettingsShellSkeleton({
         return <TeamManagementListSkeleton />;
       case "products-services":
         return <ProductsServicesListSkeleton />;
+      case "calendar":
+        return <CalendarTabSkeleton />;
       case "custom-fields":
         return <CustomFieldsTabSkeleton />;
       default:
@@ -49,9 +53,9 @@ function SettingsShellSkeleton({
 
   return (
     <div
-      className={`flex min-h-full w-full flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex min-h-full w-full flex-col bg-[#F3F4F6] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#F3F4F6] py-[15px]">
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
@@ -128,6 +132,13 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (isProfilePending || !profileData) return;
+    if (activeTab === "schedule") {
+      navigate("/settings/calendar", { replace: true });
+    }
+  }, [activeTab, isProfilePending, profileData, navigate]);
+
+  useEffect(() => {
+    if (isProfilePending || !profileData) return;
     if (activeTab === "products-services" && !hasProductsServicesIndex) {
       navigate("/settings/company-settings", { replace: true });
     }
@@ -162,8 +173,10 @@ export default function SettingsPage() {
         return isFeatureEnabled("work-settings") ? (
           <div>work settings</div>
         ) : null;
+      case "calendar":
+        return true ? <CalendarTab /> : null;
       case "schedule":
-        return isFeatureEnabled("schedule") ? <div>work settings</div> : null;
+        return isFeatureEnabled("schedule") ? <CalendarTab /> : null;
       case "location-services":
         return isFeatureEnabled("location-services") ? (
           <div> location </div>
@@ -232,8 +245,8 @@ export default function SettingsPage() {
         visible: isFeatureEnabled("work-settings"),
       },
       {
-        id: "schedule",
-        label: intl.formatMessage({ id: "settings.sidebar.schedule" }),
+        id: "calendar",
+        label: intl.formatMessage({ id: "settings.sidebar.calendar" }),
         visible: isFeatureEnabled("schedule"),
       },
       {
@@ -315,9 +328,9 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`flex min-h-full w-full flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex min-h-full w-full flex-col bg-[#F3F4F6] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#F3F4F6] py-[15px]">
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
