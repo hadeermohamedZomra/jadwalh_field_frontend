@@ -42,7 +42,6 @@ import {
 import {
   parseCalendarSettingsResponse,
   toAssignColorRulePayload,
-  toCalendarSettingsPayload,
   useDeleteAssignColorRule,
   useGetCalendarSettings,
   useReorderAssignColorRules,
@@ -182,24 +181,22 @@ export default function CalendarTab() {
   const handleSaveDaySheetSection = useCallback(async () => {
     // if (!hydrated || hydrateSkipRef.current) return;
     try {
-      await saveSettingsMutation.mutateAsync(
-        toCalendarSettingsPayload(settingsRef.current),
-      );
+      await saveSettingsMutation.mutateAsync(settingsRef.current);
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     } catch {
       toast.error(
         intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
       );
     }
-  }, [hydrated, intl, saveSettingsMutation]);
+  }, [intl, saveSettingsMutation]);
 
   type DaySheetLocalPatch = Partial<
     Pick<
       CalendarPersonalSettings,
-      | "daySheetPropertyMap"
-      | "daySheetNotes"
-      | "daySheetCustomInfo"
-      | "daySheetCustomInfoText"
+      | "show_property_map"
+      | "show_notes_area"
+      | "show_custom_information"
+      | "custom_information_text"
     >
   >;
 
@@ -234,10 +231,9 @@ export default function CalendarTab() {
 
       if (!hydrated || hydrateSkipRef.current) return;
 
-      void saveSettingsMutation
-        .mutateAsync(toCalendarSettingsPayload(next))
+      void saveSettingsMutation.mutateAsync(next);
     },
-    [hydrated, intl, saveSettingsMutation],
+    [hydrated, saveSettingsMutation],
   );
 
   const handleSaveColorRule = useCallback(
@@ -350,12 +346,12 @@ export default function CalendarTab() {
                 })}
               >
                 <VisualRadioOption
-                  name="appointmentLayout"
+                  name="appointment_layout"
                   value="nested"
-                  selected={settings.appointmentLayout === "nested"}
+                  selected={settings.appointment_layout === "nested"}
                   onSelect={() =>
                     savePersonalSettings({
-                      appointmentLayout: "nested",
+                      appointment_layout: "nested",
                     })
                   }
                   label={intl.formatMessage({
@@ -364,12 +360,12 @@ export default function CalendarTab() {
                   illustration={<AppointmentNestedThumb />}
                 />
                 <VisualRadioOption
-                  name="appointmentLayout"
+                  name="appointment_layout"
                   value="stacked"
-                  selected={settings.appointmentLayout === "stacked"}
+                  selected={settings.appointment_layout === "stacked"}
                   onSelect={() =>
                     savePersonalSettings({
-                      appointmentLayout: "stacked",
+                      appointment_layout: "stacked",
                     })
                   }
                   label={intl.formatMessage({
@@ -397,11 +393,11 @@ export default function CalendarTab() {
                 })}
               >
                 <VisualRadioOption
-                  name="completedStyle"
-                  value="grayed"
-                  selected={settings.completedStyle === "grayed"}
+                  name="completed_styling"
+                  value="grayed_out"
+                  selected={settings.completed_styling === "grayed_out"}
                   onSelect={() =>
-                    savePersonalSettings({ completedStyle: "grayed" })
+                    savePersonalSettings({ completed_styling: "grayed_out" })
                   }
                   label={intl.formatMessage({
                     id: "settings.calendar.completedGrayed",
@@ -409,12 +405,12 @@ export default function CalendarTab() {
                   illustration={<CompletedGrayedThumb />}
                 />
                 <VisualRadioOption
-                  name="completedStyle"
-                  value="strikethrough"
-                  selected={settings.completedStyle === "strikethrough"}
+                  name="completed_styling"
+                  value="strike_through"
+                  selected={settings.completed_styling === "strike_through"}
                   onSelect={() =>
                     savePersonalSettings({
-                      completedStyle: "strikethrough",
+                      completed_styling: "strike_through",
                     })
                   }
                   label={intl.formatMessage({
@@ -442,12 +438,12 @@ export default function CalendarTab() {
                 })}
               >
                 <VisualRadioOption
-                  name="dayOrientation"
+                  name="day_view_orientation"
                   value="vertical"
-                  selected={settings.dayOrientation === "vertical"}
+                  selected={settings.day_view_orientation === "vertical"}
                   onSelect={() =>
                     savePersonalSettings({
-                      dayOrientation: "vertical",
+                      day_view_orientation: "vertical",
                     })
                   }
                   label={intl.formatMessage({
@@ -456,12 +452,12 @@ export default function CalendarTab() {
                   illustration={<DayOrientationVerticalThumb />}
                 />
                 <VisualRadioOption
-                  name="dayOrientation"
+                  name="day_view_orientation"
                   value="horizontal"
-                  selected={settings.dayOrientation === "horizontal"}
+                  selected={settings.day_view_orientation === "horizontal"}
                   onSelect={() =>
                     savePersonalSettings({
-                      dayOrientation: "horizontal",
+                      day_view_orientation: "horizontal",
                     })
                   }
                   label={intl.formatMessage({
@@ -488,10 +484,10 @@ export default function CalendarTab() {
             </div>
             <div className="shrink-0" dir={isRTL ? "rtl" : "ltr"}>
               <SyncfusionSwitch
-                checked={settings.showWeekends}
+                checked={settings.show_weekends}
                 change={() =>
                   savePersonalSettings((prev) => ({
-                    showWeekends: !prev.showWeekends,
+                    show_weekends: !prev.show_weekends,
                   }))
                 }
               />
@@ -687,8 +683,8 @@ export default function CalendarTab() {
               label={intl.formatMessage({
                 id: "settings.calendar.propertyMapCheckbox",
               })}
-              checked={settings.daySheetPropertyMap}
-              change={(c) => updateDaySheetLocal({ daySheetPropertyMap: c })}
+              checked={settings.show_property_map}
+              change={(c) => updateDaySheetLocal({ show_property_map: c })}
             />
           </div>
           <div className="mt-3 w-full min-w-0">
@@ -697,8 +693,8 @@ export default function CalendarTab() {
               label={intl.formatMessage({
                 id: "settings.calendar.notesAreaCheckbox",
               })}
-              checked={settings.daySheetNotes}
-              change={(c) => updateDaySheetLocal({ daySheetNotes: c })}
+              checked={settings.show_notes_area}
+              change={(c) => updateDaySheetLocal({ show_notes_area: c })}
             />
           </div>
           <div className="mt-3 flex w-full min-w-0 flex-col gap-3">
@@ -707,25 +703,25 @@ export default function CalendarTab() {
               label={intl.formatMessage({
                 id: "settings.calendar.customInformationCheckbox",
               })}
-              checked={settings.daySheetCustomInfo}
+              checked={settings.show_custom_information}
               change={(c) =>
                 updateDaySheetLocal({
-                  daySheetCustomInfo: c,
-                  ...(!c ? { daySheetCustomInfoText: "" } : {}),
+                  show_custom_information: c,
+                  ...(!c ? { custom_information_text: null } : {}),
                 })
               }
             />
-            {settings.daySheetCustomInfo ? (
+            {settings.show_custom_information ? (
               <div className="ps-8">
                 <SyncfusionInput
                   type="text"
                   label={intl.formatMessage({
                     id: "settings.calendar.customInformationTextLabel",
                   })}
-                  value={settings.daySheetCustomInfoText}
+                  value={settings.custom_information_text ?? ""}
                   change={(e: { value?: string }) =>
                     updateDaySheetLocal({
-                      daySheetCustomInfoText: String(e?.value ?? ""),
+                      custom_information_text: String(e?.value ?? "") || null,
                     })
                   }
                   fullWidth

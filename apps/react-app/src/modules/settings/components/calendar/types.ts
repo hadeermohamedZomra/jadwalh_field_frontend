@@ -1,17 +1,18 @@
 export type AppointmentLayout = "nested" | "stacked";
-export type CompletedStyle = "grayed" | "strikethrough";
-export type DayOrientation = "vertical" | "horizontal";
+export type CompletedStyling = "grayed_out" | "strike_through";
+export type DayViewOrientation = "vertical" | "horizontal";
 export type ColorApplyMode = "assignedTo" | "titleContains";
 
+/** Matches `GET/PUT .../member/settings/schedule` body (snake_case). */
 export interface CalendarPersonalSettings {
-  appointmentLayout: AppointmentLayout;
-  completedStyle: CompletedStyle;
-  dayOrientation: DayOrientation;
-  showWeekends: boolean;
-  daySheetPropertyMap: boolean;
-  daySheetNotes: boolean;
-  daySheetCustomInfo: boolean;
-  daySheetCustomInfoText: string;
+  appointment_layout: AppointmentLayout;
+  completed_styling: CompletedStyling;
+  day_view_orientation: DayViewOrientation;
+  show_weekends: boolean;
+  show_property_map: boolean;
+  show_notes_area: boolean;
+  show_custom_information: boolean;
+  custom_information_text: string | null;
 }
 
 export interface ColorRule {
@@ -23,14 +24,14 @@ export interface ColorRule {
 }
 
 export const DEFAULT_CALENDAR_SETTINGS: CalendarPersonalSettings = {
-  appointmentLayout: "nested",
-  completedStyle: "grayed",
-  dayOrientation: "vertical",
-  showWeekends: false,
-  daySheetPropertyMap: false,
-  daySheetNotes: false,
-  daySheetCustomInfo: false,
-  daySheetCustomInfoText: "",
+  appointment_layout: "nested",
+  completed_styling: "grayed_out",
+  day_view_orientation: "vertical",
+  show_weekends: false,
+  show_property_map: false,
+  show_notes_area: false,
+  show_custom_information: false,
+  custom_information_text: null,
 };
 
 /**
