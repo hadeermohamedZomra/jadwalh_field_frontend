@@ -18,6 +18,7 @@ import { HiOutlineCheck, HiOutlineChevronLeft, HiOutlineXMark } from "react-icon
 interface CalendarSetupWizardProps {
   initialPreferences: CalendarPreferences;
   onFinished: (preferences: CalendarPreferences) => void;
+  onDismiss: () => void;
 }
 
 interface WizardOption {
@@ -31,7 +32,6 @@ interface WizardStep {
   id: "appointment_layout" | "completed_appointments_style" | "day_view_orientation" | "show_weekends";
   titleId: string;
   descriptionId: string;
-  previewMode?: "week" | "day";
   options?: WizardOption[];
 }
 
@@ -76,7 +76,6 @@ const STEPS: WizardStep[] = [
     id: "day_view_orientation",
     titleId: "calendar.setup.dayViewOrientation",
     descriptionId: "calendar.setup.dayViewOrientationDescription",
-    previewMode: "day",
     options: [
       {
         value: "horizontal",
@@ -105,6 +104,7 @@ function isSameOption(a: string | boolean, b: unknown): boolean {
 export function CalendarSetupWizard({
   initialPreferences,
   onFinished,
+  onDismiss,
 }: CalendarSetupWizardProps) {
   const { formatMessage, locale } = useIntl();
   const updatePreferences = useUpdateCalendarPreferences();
@@ -121,28 +121,37 @@ export function CalendarSetupWizard({
     [stepIndex],
   );
 
-  const saveDraft = (draft: CalendarPreferencesDraft) => {
+  const applyDraft = (draft: CalendarPreferencesDraft) => {
     const next = mergeCalendarPreferencesDraft(preferences, draft);
     setPreferences(next);
-    updatePreferences.mutate(draft, {
-      onSuccess: (saved) => setPreferences(saved),
-    });
   };
 
   const handleOptionSelect = (value: string | boolean) => {
     if (!step) return;
-    saveDraft({ [step.id]: value } as CalendarPreferencesDraft);
+    applyDraft({ [step.id]: value } as CalendarPreferencesDraft);
   };
 
   const handleWeekendToggle = () => {
-    saveDraft({ show_weekends: !preferences.show_weekends });
+    applyDraft({ show_weekends: !preferences.show_weekends });
   };
 
   const finish = () => {
     const completed = completeCalendarPreferences(preferences);
-    completePreferences.mutate(undefined, {
-      onSuccess: (saved) => onFinished(saved),
-      onError: () => onFinished(completed),
+    const draft: CalendarPreferencesDraft = {
+      appointment_layout: preferences.appointment_layout,
+      completed_appointments_style: preferences.completed_appointments_style,
+      day_view_orientation: preferences.day_view_orientation,
+      show_weekends: preferences.show_weekends,
+    };
+
+    updatePreferences.mutate(draft, {
+      onSuccess: (savedPreferences) => {
+        setPreferences(savedPreferences);
+        completePreferences.mutate(undefined, {
+          onSuccess: (saved) => onFinished(saved),
+          onError: () => onFinished(completed),
+        });
+      },
     });
   };
 
@@ -171,7 +180,7 @@ export function CalendarSetupWizard({
             type="button"
             aria-label={formatMessage({ id: "calendar.setup.close" })}
             className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D1D5DB] bg-white text-[#111827] transition hover:bg-[#F3F4F6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
-            onClick={finish}
+            onClick={onDismiss}
           >
             <HiOutlineXMark className="h-4 w-4" />
           </button>
@@ -288,7 +297,7 @@ export function CalendarSetupWizard({
             type="button"
             className="h-[44px] rounded-lg bg-[#111827] px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#0B0F16] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
             onClick={continueOrFinish}
-            disabled={completePreferences.isPending}
+            disabled={updatePreferences.isPending || completePreferences.isPending}
           >
             {formatMessage({
               id: isLastStep ? "calendar.setup.finish" : "calendar.setup.continue",
@@ -300,7 +309,7 @@ export function CalendarSetupWizard({
       <main className="hidden min-w-0 flex-1 md:block">
         <CalendarPreview
           preferences={preferences}
-          mode={step.previewMode ?? "week"}
+          previewFor={step.id}
         />
       </main>
     </div>

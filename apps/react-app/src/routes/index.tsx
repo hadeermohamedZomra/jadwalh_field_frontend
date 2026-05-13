@@ -43,7 +43,7 @@ export const router = createBrowserRouter([
           },
           {
             path: 'calendar',
-            element: <Navigate to="/" replace />,
+            element: routeConfig.calendar.component,
           },
           /* Client routes: require clients.index; static before dynamic. */
           {

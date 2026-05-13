@@ -23,10 +23,12 @@ async function mockCalendarApis(
 ) {
   let preferences = { ...initial }
   const patches: Partial<CalendarPreferences>[] = []
+  let completeRequests = 0
 
   await page.route(
     (url) => url.pathname.endsWith('/member/calendar-preferences/complete'),
     async (route) => {
+      completeRequests += 1
       preferences = { ...preferences, setup_completed: true }
       await route.fulfill({
         status: 200,
@@ -83,26 +85,42 @@ async function mockCalendarApis(
     get patches() {
       return patches
     },
+    get completeRequests() {
+      return completeRequests
+    },
   }
 }
 
 test.describe('calendar setup wizard', () => {
-  test('saves selected draft preferences and resumes them after reload', async ({ page }) => {
+  test('keeps selected preferences local until the final submit', async ({ page }) => {
     const api = await mockCalendarApis(page, DEFAULT_PREFERENCES)
     await injectAuthStorage(page)
+    await page.goto('/calendar')
 
     await expect(page.getByText('Customize your schedule')).toBeVisible()
     await page.getByRole('button', { name: /nested/i }).click()
 
-    await expect.poll(() => api.preferences.appointment_layout).toBe('nested')
-    expect(api.patches).toContainEqual({ appointment_layout: 'nested' })
+    expect(api.preferences.appointment_layout).toBe('stacked')
+    expect(api.patches).toEqual([])
 
-    await page.reload()
-    await expect(page.getByText('Customize your schedule')).toBeVisible()
     await expect(page.getByRole('button', { name: /nested/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
+
+    await page.getByRole('button', { name: /continue/i }).click()
+    await page.getByRole('button', { name: /continue/i }).click()
+    await page.getByRole('button', { name: /continue/i }).click()
+    await page.getByRole('button', { name: /finish/i }).click()
+
+    await expect.poll(() => api.preferences.appointment_layout).toBe('nested')
+    expect(api.patches).toContainEqual({
+      appointment_layout: 'nested',
+      completed_appointments_style: 'strikethrough',
+      day_view_orientation: 'horizontal',
+      show_weekends: false,
+    })
+    await expect.poll(() => api.completeRequests).toBe(1)
   })
 
   test('finishes setup and skips the wizard on completed preferences', async ({ page }) => {
@@ -112,14 +130,31 @@ test.describe('calendar setup wizard', () => {
       show_weekends: true,
     })
     await injectAuthStorage(page)
+    await page.goto('/calendar')
 
     await expect(page.getByText('Customize your schedule')).toBeHidden()
     await expect(page.getByRole('heading', { name: 'Schedule' })).toBeVisible()
   })
 
+  test('opens the wizard from the calendar sidebar tab', async ({ page }) => {
+    await mockCalendarApis(page, {
+      ...DEFAULT_PREFERENCES,
+      setup_completed: true,
+    })
+    await injectAuthStorage(page)
+    await page.goto('/calendar')
+
+    await expect(page.getByText('Customize your schedule')).toBeHidden()
+    await page.getByRole('link', { name: /calendar/i }).click()
+
+    await expect(page).toHaveURL(/\/calendar\?setup=1$/)
+    await expect(page.getByText('Customize your schedule')).toBeVisible()
+  })
+
   test('marks setup complete from the final step', async ({ page }) => {
     const api = await mockCalendarApis(page, DEFAULT_PREFERENCES)
     await injectAuthStorage(page)
+    await page.goto('/calendar')
 
     await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /continue/i }).click()
