@@ -16,6 +16,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { useLayout } from "@/contexts/LayoutContext";
 import type { UploadedFile } from "@/components/shared";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
@@ -1624,6 +1625,10 @@ export function AddRequestForm() {
   const addRequestScrollRef = useBoundedScrollRootRef(
     addRequestFormMainVisible,
   );
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: addRequestScrollRef,
+  });
 
   if (isEditMode && isShowLoading) {
     return <FormPageSkeleton />;

@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type FocusEvent,
-  type RefObject,
-} from "react";
+import { useEffect, useState, type RefObject } from "react";
 
 const ROUTE_SCROLL_CONTAINER_SELECTOR =
   ".route-bounded-scroll-root, [data-route-scroll-container]";
@@ -79,6 +73,26 @@ function scrollFocusedFieldIntoComfortableView(root: HTMLElement | null) {
   }
 }
 
+/**
+ * iOS Safari (and to a lesser extent Android Chrome) auto-scrolls the document
+ * when the virtual keyboard opens, which can push the focused field above the
+ * visible viewport — and on every keystroke the browser nudges scroll again
+ * trying to keep the caret visible. With a nested scroll container the result
+ * is that typing makes the input drift out of view entirely.
+ *
+ * This hook neutralizes that:
+ *  - On focus, scroll the focused field into a comfortable mid-viewport slot
+ *    (so the keyboard doesn't cover it and Safari doesn't need to nudge).
+ *  - While focus is held, lock the scroll container's `scrollTop` to its
+ *    initial value so the browser's incremental nudges are reverted on the
+ *    next frame. User-initiated touchstart/wheel still updates the lock.
+ *  - On blur (focus leaves the form), clamp scroll to the valid range so the
+ *    bottom padding we add for keyboard headroom doesn't leave a dead area.
+ *
+ * Listens to document `focusin`/`focusout` so callers only need to pass a ref
+ * to the scroll root (or any ancestor of the fields) — no extra wrapping div
+ * with `onFocusCapture` is required.
+ */
 export function useMobileKeyboardFocusGuard({
   enabled,
   rootRef,
@@ -88,9 +102,18 @@ export function useMobileKeyboardFocusGuard({
 }) {
   const [isKeyboardFocusActive, setIsKeyboardFocusActive] = useState(false);
 
-  const handleFocusCapture = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
-      if (!enabled) return;
+  useEffect(() => {
+    if (!enabled) return;
+
+    const isInsideRoot = (target: EventTarget | null) => {
+      const root = rootRef.current;
+      if (!(root instanceof HTMLElement)) return false;
+      if (!(target instanceof HTMLElement)) return false;
+      return root.contains(target);
+    };
+
+    const handleFocusIn = (event: FocusEvent) => {
+      if (!isInsideRoot(event.target)) return;
       if (!isKeyboardFocusableElement(event.target)) return;
       setIsKeyboardFocusActive(true);
 
@@ -100,25 +123,32 @@ export function useMobileKeyboardFocusGuard({
       window.setTimeout(() => {
         scrollFocusedFieldIntoComfortableView(rootRef.current);
       }, 220);
-    },
-    [enabled, rootRef],
-  );
+    };
 
-  const handleBlurCapture = useCallback(() => {
-    if (!enabled) return;
+    const handleFocusOut = (event: FocusEvent) => {
+      if (!isInsideRoot(event.target)) return;
 
-    window.setTimeout(() => {
-      const root = rootRef.current;
-      const activeElement = document.activeElement;
-      if (root?.contains(activeElement)) return;
+      window.setTimeout(() => {
+        const root = rootRef.current;
+        const activeElement = document.activeElement;
+        if (root?.contains(activeElement)) return;
 
-      setIsKeyboardFocusActive(false);
-      const scrollContainer = root ? getRouteScrollContainer(root) : null;
-      if (!scrollContainer) return;
+        setIsKeyboardFocusActive(false);
+        const scrollContainer = root ? getRouteScrollContainer(root) : null;
+        if (!scrollContainer) return;
 
-      window.requestAnimationFrame(() => clampScrollContainer(scrollContainer));
-      window.setTimeout(() => clampScrollContainer(scrollContainer), 160);
-    }, 80);
+        window.requestAnimationFrame(() => clampScrollContainer(scrollContainer));
+        window.setTimeout(() => clampScrollContainer(scrollContainer), 160);
+      }, 80);
+    };
+
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
+
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+    };
   }, [enabled, rootRef]);
 
   useEffect(() => {
@@ -178,6 +208,4 @@ export function useMobileKeyboardFocusGuard({
       scrollContainer.removeEventListener("wheel", markUserInteraction);
     };
   }, [enabled, isKeyboardFocusActive, rootRef]);
-
-  return { handleBlurCapture, handleFocusCapture };
 }

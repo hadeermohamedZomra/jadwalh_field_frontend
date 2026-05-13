@@ -623,12 +623,10 @@ export function ClientForm() {
     (isClientLoading || !isFormHydrated)
   );
   const clientFormScrollRef = useBoundedScrollRootRef(clientFormMainVisible);
-  const clientFormKeyboardGuardRef = useRef<HTMLDivElement>(null);
-  const { handleBlurCapture, handleFocusCapture } =
-    useMobileKeyboardFocusGuard({
-      enabled: isMobile,
-      rootRef: clientFormKeyboardGuardRef,
-    });
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: clientFormScrollRef,
+  });
 
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
@@ -672,9 +670,6 @@ export function ClientForm() {
               }
             />
             <div
-              ref={clientFormKeyboardGuardRef}
-              onFocusCapture={handleFocusCapture}
-              onBlurCapture={handleBlurCapture}
               className="flex w-full max-w-full flex-col items-center"
             >
               <div className="flex flex-col gap-5">
