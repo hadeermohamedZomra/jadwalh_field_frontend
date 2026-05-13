@@ -1,0 +1,437 @@
+import { useMemo, useState } from "react";
+import { useIntl } from "react-intl";
+import {
+  DeleteConfirmationModal,
+  DropdownMenu,
+  FieldErrorMessage,
+  Modal,
+  SyncfusionButton,
+  SyncfusionInput,
+  SyncfusionSelect,
+} from "@jadwalh-field/ui";
+import { FiBriefcase, FiMoreHorizontal, FiUser } from "react-icons/fi";
+import { HiOutlineLockClosed } from "react-icons/hi2";
+import { BsPlus } from "react-icons/bs";
+import {
+  type PaymentTermRow,
+  sortPaymentTermsByDaysAscending,
+  newPaymentTermId,
+} from "./paymentTermModel";
+
+export type { PaymentTermRow } from "./paymentTermModel";
+
+export interface PaymentTermsSectionProps {
+  isRTL: boolean;
+  terms: PaymentTermRow[];
+  onTermsChange: (rows: PaymentTermRow[]) => void;
+  defaultResidentialId: string;
+  onDefaultResidentialIdChange: (id: string) => void;
+  defaultCommercialId: string;
+  onDefaultCommercialIdChange: (id: string) => void;
+}
+
+export function PaymentTermsSection({
+  isRTL,
+  terms,
+  onTermsChange,
+  defaultResidentialId,
+  onDefaultResidentialIdChange,
+  defaultCommercialId,
+  onDefaultCommercialIdChange,
+}: PaymentTermsSectionProps) {
+  const { formatMessage } = useIntl();
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formName, setFormName] = useState("");
+  const [formDays, setFormDays] = useState("");
+  const [nameTouched, setNameTouched] = useState(false);
+  const [daysTouched, setDaysTouched] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState<PaymentTermRow | null>(null);
+
+  const selectDataSource = useMemo(
+    () =>
+      terms.map((t) => ({
+        text: t.name,
+        value: t.id,
+      })),
+    [terms],
+  );
+
+  const nameError =
+    nameTouched && !formName.trim()
+      ? formatMessage({
+          id: "settings.workSettings.paymentTerms.nameRequired",
+        })
+      : null;
+
+  const parsedDays = Number.parseInt(formDays, 10);
+  const daysInvalid =
+    daysTouched &&
+    (formDays.trim() === "" ||
+      Number.isNaN(parsedDays) ||
+      parsedDays < 0);
+
+  const daysError = daysInvalid
+    ? formatMessage({
+        id: "settings.workSettings.paymentTerms.daysInvalid",
+      })
+    : null;
+
+  const resetForm = () => {
+    setFormName("");
+    setFormDays("");
+    setNameTouched(false);
+    setDaysTouched(false);
+    setEditingId(null);
+  };
+
+  const openAdd = () => {
+    resetForm();
+    setModalOpen(true);
+  };
+
+  const openEdit = (row: PaymentTermRow) => {
+    setEditingId(row.id);
+    setFormName(row.name);
+    setFormDays(row.days === null ? "" : String(row.days));
+    setNameTouched(false);
+    setDaysTouched(false);
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+  };
+
+  const handleSaveTerm = () => {
+    setNameTouched(true);
+    setDaysTouched(true);
+
+    const trimmedName = formName.trim();
+    const daysTrim = formDays.trim();
+    const parsed = Number.parseInt(formDays, 10);
+    const nameOk = Boolean(trimmedName);
+    const daysOk =
+      daysTrim !== "" && !Number.isNaN(parsed) && parsed >= 0;
+    if (!nameOk || !daysOk) return;
+
+    const days = parsed;
+    if (editingId) {
+      onTermsChange(
+        sortPaymentTermsByDaysAscending(
+          terms.map((t) =>
+            t.id === editingId ? { ...t, name: trimmedName, days } : t,
+          ),
+        ),
+      );
+    } else {
+      onTermsChange(
+        sortPaymentTermsByDaysAscending([
+          ...terms,
+          {
+            id: newPaymentTermId(),
+            name: trimmedName,
+            days,
+            locked: false,
+          },
+        ]),
+      );
+    }
+    closeModal();
+  };
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget.id;
+    const next = sortPaymentTermsByDaysAscending(
+      terms.filter((t) => t.id !== id),
+    );
+    onTermsChange(next);
+    if (defaultResidentialId === id) {
+      onDefaultResidentialIdChange(next[0]?.id ?? defaultResidentialId);
+    }
+    if (defaultCommercialId === id) {
+      onDefaultCommercialIdChange(next[0]?.id ?? defaultCommercialId);
+    }
+    setDeleteTarget(null);
+  };
+
+  const formatDaysCell = (row: PaymentTermRow) => {
+    if (row.days === null) {
+      return "—";
+    }
+    return formatMessage(
+      { id: "settings.workSettings.paymentTerms.daysCount" },
+      { count: row.days },
+    );
+  };
+
+  return (
+    <section className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
+        <div className="min-w-0 flex flex-col gap-2">
+          <h3 className="text-sm font-medium text-[#111827]">
+            {formatMessage({ id: "settings.workSettings.paymentTerms.title" })}
+          </h3>
+          <p className="max-w-xl text-xs leading-relaxed text-[#374151]">
+            {formatMessage({
+              id: "settings.workSettings.paymentTerms.description",
+            })}
+          </p>
+        </div>
+        <div className="flex w-full shrink-0 flex-col gap-3 sm:flex-row sm:gap-3 lg:w-auto lg:min-w-[280px]">
+          <div className="min-w-0 flex-1">
+            <SyncfusionSelect
+              dataSource={selectDataSource}
+              fields={{ text: "text", value: "value" }}
+              value={defaultResidentialId}
+              change={(e: { value?: string }) =>
+                onDefaultResidentialIdChange(
+                  e.value ?? defaultResidentialId,
+                )
+              }
+              floatLabelType="Never"
+              label={
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
+                  <FiUser className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" aria-hidden />
+                  {formatMessage({
+                    id: "settings.workSettings.paymentTerms.defaultResidential",
+                  })}
+                </span>
+              }
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <SyncfusionSelect
+              dataSource={selectDataSource}
+              fields={{ text: "text", value: "value" }}
+              value={defaultCommercialId}
+              change={(e: { value?: string }) =>
+                onDefaultCommercialIdChange(e.value ?? defaultCommercialId)
+              }
+              floatLabelType="Never"
+              label={
+                <span className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
+                  <FiBriefcase
+                    className="h-3.5 w-3.5 shrink-0 text-[#6B7280]"
+                    aria-hidden
+                  />
+                  {formatMessage({
+                    id: "settings.workSettings.paymentTerms.defaultCommercial",
+                  })}
+                </span>
+              }
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
+        <div className="grid grid-cols-[1fr_minmax(0,88px)_40px] gap-0 bg-[#F9FAFB] sm:grid-cols-[1fr_120px_44px]">
+          <div className="border-r border-[#E5E7EB] px-3 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-4">
+            {formatMessage({
+              id: "settings.workSettings.paymentTerms.columnTermName",
+            })}
+          </div>
+          <div className="border-r border-[#E5E7EB] px-2 py-2.5 text-center text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-4">
+            {formatMessage({
+              id: "settings.workSettings.paymentTerms.columnDays",
+            })}
+          </div>
+          <div className="px-1 py-2.5 text-center text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-2">
+            <span className="sr-only">
+              {formatMessage({
+                id: "settings.workSettings.paymentTerms.columnActions",
+              })}
+            </span>
+          </div>
+        </div>
+        {terms.map((row) => (
+          <div
+            key={row.id}
+            className="grid grid-cols-[1fr_minmax(0,88px)_40px] items-center gap-0 border-t border-[#E5E7EB] bg-white sm:grid-cols-[1fr_120px_44px]"
+          >
+            <div className="min-w-0 border-r border-[#E5E7EB] px-3 py-2.5 text-sm text-[#374151] sm:px-4">
+              <span className="block truncate">{row.name}</span>
+            </div>
+            <div className="border-r border-[#E5E7EB] px-2 py-2.5 text-center text-sm text-[#374151] sm:px-4">
+              {formatDaysCell(row)}
+            </div>
+            <div className="flex items-center justify-center py-1">
+              {row.locked ? (
+                <span
+                  className="inline-flex h-8 w-8 items-center justify-center text-[#9CA3AF]"
+                  title={formatMessage({
+                    id: "settings.workSettings.paymentTerms.lockedHint",
+                  })}
+                >
+                  <HiOutlineLockClosed className="h-4 w-4" aria-hidden />
+                  <span className="sr-only">
+                    {formatMessage({
+                      id: "settings.workSettings.paymentTerms.lockedHint",
+                    })}
+                  </span>
+                </span>
+              ) : (
+                <DropdownMenu
+                  width={160}
+                  isRTL={isRTL}
+                  trigger={
+                    <button
+                      type="button"
+                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
+                      aria-label={formatMessage({
+                        id: "settings.workSettings.paymentTerms.rowActions",
+                      })}
+                    >
+                      <FiMoreHorizontal className="h-4 w-4 text-[#0D2B46]" aria-hidden />
+                    </button>
+                  }
+                >
+                  {(close) => (
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                        onClick={() => {
+                          openEdit(row);
+                          close();
+                        }}
+                      >
+                        {formatMessage({
+                          id: "settings.workSettings.paymentTerms.edit",
+                        })}
+                      </button>
+                      <button
+                        type="button"
+                        className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151] hover:bg-[#F9FAFB]"
+                        onClick={() => {
+                          setDeleteTarget(row);
+                          close();
+                        }}
+                      >
+                        {formatMessage({
+                          id: "settings.workSettings.paymentTerms.delete",
+                        })}
+                      </button>
+                    </div>
+                  )}
+                </DropdownMenu>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={openAdd}
+        className="flex w-fit items-center gap-1 self-start text-sm font-semibold text-[#4F46E5] cursor-pointer decoration-[#4F46E5] underline-offset-2 hover:text-[#4338CA]"
+      >
+        <span className="text-base leading-none" aria-hidden>
+          <BsPlus className="h-4 w-4 text-[#4F46E5]" />
+        </span>
+        {formatMessage({ id: "settings.workSettings.paymentTerms.addNew" })}
+      </button>
+
+      {modalOpen && (
+        <Modal
+          isOpen={modalOpen}
+          onClose={closeModal}
+          title={formatMessage({
+            id: editingId
+              ? "settings.workSettings.paymentTerms.modalEditTitle"
+              : "settings.workSettings.paymentTerms.modalAddTitle",
+          })}
+          maxWidth="440px"
+          closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-end gap-2">
+              <SyncfusionButton variant="outline" onClick={closeModal}>
+                {formatMessage({ id: "settings.cancel" })}
+              </SyncfusionButton>
+              <SyncfusionButton variant="primary" onClick={handleSaveTerm}>
+                {formatMessage({ id: "settings.save" })}
+              </SyncfusionButton>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-4 pt-1">
+            <div className="flex flex-col gap-1">
+              <SyncfusionInput
+                placeholder={formatMessage({
+                  id: "settings.workSettings.paymentTerms.namePlaceholder",
+                })}
+                value={formName}
+                change={(e: { value?: string }) => {
+                  setFormName(e.value ?? "");
+                  setNameTouched(true);
+                }}
+                error={Boolean(nameError)}
+                floatLabelType="Never"
+              />
+              {nameError ? (
+                <FieldErrorMessage message={nameError} className="mt-0.5" />
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-1">
+              <div className="relative w-full [&_.e-input]:pe-14">
+                <SyncfusionInput
+                  type="number"
+                  htmlAttributes={{ min: "0" }}
+                  placeholder={formatMessage({
+                    id: "settings.workSettings.paymentTerms.daysPlaceholder",
+                  })}
+                  value={formDays}
+                  change={(e: { value?: string }) => {
+                    setFormDays(e.value != null ? String(e.value) : "");
+                    setDaysTouched(true);
+                  }}
+                  error={Boolean(daysError)}
+                  floatLabelType="Never"
+                />
+                <span
+                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm text-[#6B7280] ${
+                    isRTL ? "left-3" : "right-3"
+                  }`}
+                >
+                  {formatMessage({
+                    id: "settings.workSettings.paymentTerms.daysSuffix",
+                  })}
+                </span>
+              </div>
+              {daysError ? (
+                <FieldErrorMessage message={daysError} className="mt-0.5" />
+              ) : null}
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      <DeleteConfirmationModal
+        isOpen={Boolean(deleteTarget)}
+        title={formatMessage({
+          id: "settings.workSettings.paymentTerms.deleteTitle",
+        })}
+        message={
+          deleteTarget
+            ? formatMessage(
+                {
+                  id: "settings.workSettings.paymentTerms.deleteMessage",
+                },
+                { name: deleteTarget.name },
+              )
+            : undefined
+        }
+        cancelLabel={formatMessage({ id: "settings.cancel" })}
+        confirmLabel={formatMessage({
+          id: "settings.workSettings.paymentTerms.deleteConfirm",
+        })}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
+      />
+    </section>
+  );
+}

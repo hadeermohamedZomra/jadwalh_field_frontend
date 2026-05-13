@@ -10,6 +10,7 @@ export * from './user-service';
 export * from './auth-service';
 export * from './global-service';
 export * from './settings-service';
+export * from './work-settings-service';
 export * from './team-service';
 export * from './client-service';
 export * from './request-service';
