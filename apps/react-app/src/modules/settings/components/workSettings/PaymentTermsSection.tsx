@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   DeleteConfirmationModal,
@@ -13,21 +13,25 @@ import { FiBriefcase, FiMoreHorizontal, FiUser } from "react-icons/fi";
 import { HiOutlineLockClosed } from "react-icons/hi2";
 import { BsPlus } from "react-icons/bs";
 import {
-  type PaymentTermRow,
-  sortPaymentTermsByDaysAscending,
-  newPaymentTermId,
+  type WorkApiPaymentTerm,
+  sortWorkPaymentTermsByDays,
 } from "./paymentTermModel";
+import {
+  useCreatePaymentTerm,
+  useDeletePaymentTerm,
+  useUpdatePaymentTerm,
+} from "@/services/work-settings-service";
 
-export type { PaymentTermRow } from "./paymentTermModel";
+export type { WorkApiPaymentTerm } from "./paymentTermModel";
 
 export interface PaymentTermsSectionProps {
   isRTL: boolean;
-  terms: PaymentTermRow[];
-  onTermsChange: (rows: PaymentTermRow[]) => void;
-  defaultResidentialId: string;
-  onDefaultResidentialIdChange: (id: string) => void;
-  defaultCommercialId: string;
-  onDefaultCommercialIdChange: (id: string) => void;
+  terms: WorkApiPaymentTerm[];
+  onTermsChange: (rows: WorkApiPaymentTerm[]) => void;
+  defaultResidentialId: number;
+  onDefaultResidentialIdChange: (id: number) => void;
+  defaultCommercialId: number;
+  onDefaultCommercialIdChange: (id: number) => void;
 }
 
 export function PaymentTermsSection({
@@ -41,20 +45,29 @@ export function PaymentTermsSection({
 }: PaymentTermsSectionProps) {
   const { formatMessage } = useIntl();
 
+  const createPaymentTermMutation = useCreatePaymentTerm();
+  const updatePaymentTermMutation = useUpdatePaymentTerm();
+  const deletePaymentTermMutation = useDeletePaymentTerm();
+
+  const saveTermPending =
+    createPaymentTermMutation.isPending || updatePaymentTermMutation.isPending;
+
   const [modalOpen, setModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [formName, setFormName] = useState("");
   const [formDays, setFormDays] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [daysTouched, setDaysTouched] = useState(false);
 
-  const [deleteTarget, setDeleteTarget] = useState<PaymentTermRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<WorkApiPaymentTerm | null>(
+    null,
+  );
 
   const selectDataSource = useMemo(
     () =>
       terms.map((t) => ({
         text: t.name,
-        value: t.id,
+        value: String(t.id),
       })),
     [terms],
   );
@@ -69,9 +82,7 @@ export function PaymentTermsSection({
   const parsedDays = Number.parseInt(formDays, 10);
   const daysInvalid =
     daysTouched &&
-    (formDays.trim() === "" ||
-      Number.isNaN(parsedDays) ||
-      parsedDays < 0);
+    (formDays.trim() === "" || Number.isNaN(parsedDays) || parsedDays < 0);
 
   const daysError = daysInvalid
     ? formatMessage({
@@ -92,10 +103,10 @@ export function PaymentTermsSection({
     setModalOpen(true);
   };
 
-  const openEdit = (row: PaymentTermRow) => {
+  const openEdit = (row: WorkApiPaymentTerm) => {
     setEditingId(row.id);
     setFormName(row.name);
-    setFormDays(row.days === null ? "" : String(row.days));
+    setFormDays(String(row.number_of_days));
     setNameTouched(false);
     setDaysTouched(false);
     setModalOpen(true);
@@ -105,7 +116,7 @@ export function PaymentTermsSection({
     setModalOpen(false);
   };
 
-  const handleSaveTerm = () => {
+  const handleSaveTerm = async () => {
     setNameTouched(true);
     setDaysTouched(true);
 
@@ -113,60 +124,74 @@ export function PaymentTermsSection({
     const daysTrim = formDays.trim();
     const parsed = Number.parseInt(formDays, 10);
     const nameOk = Boolean(trimmedName);
-    const daysOk =
-      daysTrim !== "" && !Number.isNaN(parsed) && parsed >= 0;
+    const daysOk = daysTrim !== "" && !Number.isNaN(parsed) && parsed >= 0;
     if (!nameOk || !daysOk) return;
 
     const days = parsed;
-    if (editingId) {
+    if (editingId != null) {
+      const updated = await updatePaymentTermMutation.mutateAsync({
+        id: editingId,
+        name: trimmedName,
+        number_of_days: days,
+      });
       onTermsChange(
-        sortPaymentTermsByDaysAscending(
+        sortWorkPaymentTermsByDays(
           terms.map((t) =>
-            t.id === editingId ? { ...t, name: trimmedName, days } : t,
+            t.id === editingId
+              ? (updated ?? {
+                  ...t,
+                  name: trimmedName,
+                  number_of_days: days,
+                  is_system: t.is_system,
+                })
+              : t,
           ),
         ),
       );
     } else {
-      onTermsChange(
-        sortPaymentTermsByDaysAscending([
-          ...terms,
-          {
-            id: newPaymentTermId(),
-            name: trimmedName,
-            days,
-            locked: false,
-          },
-        ]),
-      );
+      const created = await createPaymentTermMutation.mutateAsync({
+        name: trimmedName,
+        number_of_days: days,
+      });
+      onTermsChange(sortWorkPaymentTermsByDays([...terms, created as unknown as WorkApiPaymentTerm]));
     }
     closeModal();
+    resetForm();
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = useCallback(async () => {
     if (!deleteTarget) return;
     const id = deleteTarget.id;
-    const next = sortPaymentTermsByDaysAscending(
-      terms.filter((t) => t.id !== id),
-    );
-    onTermsChange(next);
-    if (defaultResidentialId === id) {
-      onDefaultResidentialIdChange(next[0]?.id ?? defaultResidentialId);
+    try {
+      await deletePaymentTermMutation.mutateAsync(id);
+      const next = sortWorkPaymentTermsByDays(terms.filter((t) => t.id !== id));
+      onTermsChange(next);
+      if (defaultResidentialId === id) {
+        onDefaultResidentialIdChange(next[0]?.id ?? 0);
+      }
+      if (defaultCommercialId === id) {
+        onDefaultCommercialIdChange(next[0]?.id ?? 0);
+      }
+      setDeleteTarget(null);
+    } catch {
+      /* mutation hook toasts */
     }
-    if (defaultCommercialId === id) {
-      onDefaultCommercialIdChange(next[0]?.id ?? defaultCommercialId);
-    }
-    setDeleteTarget(null);
-  };
+  }, [
+    defaultCommercialId,
+    defaultResidentialId,
+    deletePaymentTermMutation,
+    deleteTarget,
+    onDefaultCommercialIdChange,
+    onDefaultResidentialIdChange,
+    onTermsChange,
+    terms,
+  ]);
 
-  const formatDaysCell = (row: PaymentTermRow) => {
-    if (row.days === null) {
-      return "—";
-    }
-    return formatMessage(
+  const formatDaysCell = (row: WorkApiPaymentTerm) =>
+    formatMessage(
       { id: "settings.workSettings.paymentTerms.daysCount" },
-      { count: row.days },
+      { count: row.number_of_days },
     );
-  };
 
   return (
     <section className="flex flex-col gap-4">
@@ -186,16 +211,20 @@ export function PaymentTermsSection({
             <SyncfusionSelect
               dataSource={selectDataSource}
               fields={{ text: "text", value: "value" }}
-              value={defaultResidentialId}
-              change={(e: { value?: string }) =>
+              value={String(defaultResidentialId)}
+              change={(e: { value?: string }) => {
+                const n = Number(e.value);
                 onDefaultResidentialIdChange(
-                  e.value ?? defaultResidentialId,
-                )
-              }
+                  Number.isFinite(n) ? n : defaultResidentialId,
+                );
+              }}
               floatLabelType="Never"
               label={
                 <span className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
-                  <FiUser className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" aria-hidden />
+                  <FiUser
+                    className="h-3.5 w-3.5 shrink-0 text-[#6B7280]"
+                    aria-hidden
+                  />
                   {formatMessage({
                     id: "settings.workSettings.paymentTerms.defaultResidential",
                   })}
@@ -207,10 +236,13 @@ export function PaymentTermsSection({
             <SyncfusionSelect
               dataSource={selectDataSource}
               fields={{ text: "text", value: "value" }}
-              value={defaultCommercialId}
-              change={(e: { value?: string }) =>
-                onDefaultCommercialIdChange(e.value ?? defaultCommercialId)
-              }
+              value={String(defaultCommercialId)}
+              change={(e: { value?: string }) => {
+                const n = Number(e.value);
+                onDefaultCommercialIdChange(
+                  Number.isFinite(n) ? n : defaultCommercialId,
+                );
+              }}
               floatLabelType="Never"
               label={
                 <span className="flex items-center gap-1.5 text-xs font-medium text-[#6B7280]">
@@ -260,7 +292,7 @@ export function PaymentTermsSection({
               {formatDaysCell(row)}
             </div>
             <div className="flex items-center justify-center py-1">
-              {row.locked ? (
+              {row.is_system === 1 ? (
                 <span
                   className="inline-flex h-8 w-8 items-center justify-center text-[#9CA3AF]"
                   title={formatMessage({
@@ -286,7 +318,10 @@ export function PaymentTermsSection({
                         id: "settings.workSettings.paymentTerms.rowActions",
                       })}
                     >
-                      <FiMoreHorizontal className="h-4 w-4 text-[#0D2B46]" aria-hidden />
+                      <FiMoreHorizontal
+                        className="h-4 w-4 text-[#0D2B46]"
+                        aria-hidden
+                      />
                     </button>
                   }
                 >
@@ -341,9 +376,10 @@ export function PaymentTermsSection({
           isOpen={modalOpen}
           onClose={closeModal}
           title={formatMessage({
-            id: editingId
-              ? "settings.workSettings.paymentTerms.modalEditTitle"
-              : "settings.workSettings.paymentTerms.modalAddTitle",
+            id:
+              editingId != null
+                ? "settings.workSettings.paymentTerms.modalEditTitle"
+                : "settings.workSettings.paymentTerms.modalAddTitle",
           })}
           maxWidth="440px"
           closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
@@ -352,7 +388,11 @@ export function PaymentTermsSection({
               <SyncfusionButton variant="outline" onClick={closeModal}>
                 {formatMessage({ id: "settings.cancel" })}
               </SyncfusionButton>
-              <SyncfusionButton variant="primary" onClick={handleSaveTerm}>
+              <SyncfusionButton
+                variant="primary"
+                disabled={saveTermPending}
+                onClick={() => void handleSaveTerm()}
+              >
                 {formatMessage({ id: "settings.save" })}
               </SyncfusionButton>
             </div>
@@ -430,7 +470,8 @@ export function PaymentTermsSection({
           id: "settings.workSettings.paymentTerms.deleteConfirm",
         })}
         onClose={() => setDeleteTarget(null)}
-        onConfirm={confirmDelete}
+        onConfirm={() => void confirmDelete()}
+        confirmDisabled={deletePaymentTermMutation.isPending}
       />
     </section>
   );

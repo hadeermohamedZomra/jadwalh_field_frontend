@@ -1,34 +1,59 @@
 /**
- * Work settings — GET/PUT `…/member/settings/work-settings`.
- * Payload uses snake_case; response may be `{ data: … }` or a flat object.
+ * Work settings — GET/PUT `…/member/settings/work` with body `{ data: { jobs, invoices } }`.
+ * Payment terms CRUD — `…/member/settings/payment-terms` (POST JSON, PUT multipart, DELETE).
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import {
-  DEFAULT_PAYMENT_TERMS,
-  type PaymentTermRow,
-} from "@/modules/settings/components/workSettings/paymentTermModel";
+import type { WorkApiPaymentTerm } from "@/modules/settings/components/workSettings/paymentTermModel";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 
 const workSettingsUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/settings/work-settings`;
+  `${getApiBase()}/${getAuthTenant()}/member/settings/work`;
 
-const QUOTES_REMINDER_OPTIONS = [
-  "none",
-  "15m",
-  "30m",
-  "1h",
-  "2h",
-  "3h",
-  "4h",
-] as const;
+const paymentTermsListUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/payment-terms`;
 
-export type QuoteReminderWindowOption =
-  (typeof QUOTES_REMINDER_OPTIONS)[number];
+const paymentTermItemUrl = (id: string | number) =>
+  `${paymentTermsListUrl()}/${encodeURIComponent(String(id))}`;
+
+export interface WorkSettingsCustomVisitTitleTemplate {
+  name: string;
+  template: string;
+}
+
+export interface WorkSettingsApiJobs {
+  arrival_window_key: number;
+  arrival_window_value: string;
+  arrival_window_style_key: number;
+  arrival_window_style_value: string;
+  calendar_visit_title: string;
+  custom_visit_title_templates: WorkSettingsCustomVisitTitleTemplate[];
+}
+
+export interface WorkSettingsApiInvoices {
+  invoice_subject: string;
+  use_quote_or_job_title: number;
+  default_residential_term_id: number;
+  default_commercial_term_id: number;
+  reassign_incomplete_invoice_reminders: number;
+  assigned_user_ids: number[];
+  payment_terms: WorkApiPaymentTerm[];
+}
+
+/** Inner `data` object from GET/PUT work settings. */
+export interface WorkSettingsApiData {
+  jobs: WorkSettingsApiJobs;
+  invoices: WorkSettingsApiInvoices;
+}
 
 function asRecord(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v)
@@ -36,238 +61,126 @@ function asRecord(v: unknown): Record<string, unknown> {
     : {};
 }
 
-function unwrapSettingsBody(body: unknown): Record<string, unknown> {
-  if (body == null) return {};
-  const top = asRecord(body);
-  if (top.data != null && typeof top.data === "object") {
-    return asRecord(top.data);
-  }
-  return top;
-}
-
-function pickBool(
-  r: Record<string, unknown>,
-  keys: string[],
-  fallback: boolean,
-): boolean {
-  for (const k of keys) {
-    const v = r[k];
-    if (v === true || v === 1 || v === "1") return true;
-    if (v === false || v === 0 || v === "0") return false;
-  }
-  return fallback;
-}
-
-function pickStr(
-  r: Record<string, unknown>,
-  keys: string[],
-  fallback: string,
-): string {
-  for (const k of keys) {
-    const v = r[k];
-    if (v != null && String(v).trim() !== "") return String(v).trim();
-  }
-  return fallback;
-}
-
-function pickReminderWindow(v: unknown): QuoteReminderWindowOption {
-  const s = String(v ?? "").trim() as QuoteReminderWindowOption;
-  return (QUOTES_REMINDER_OPTIONS as readonly string[]).includes(s)
-    ? s
-    : "none";
-}
-
-function pickArrivalStyle(v: unknown): "add" | "center" {
-  const s = String(v ?? "")
-    .trim()
-    .toLowerCase();
-  return s === "center" ? "center" : "add";
-}
-
-function parsePaymentTerms(raw: unknown): PaymentTermRow[] | null {
-  if (!Array.isArray(raw) || raw.length === 0) return null;
-  const out: PaymentTermRow[] = [];
-  for (const item of raw) {
-    const o = asRecord(item);
-    const id = pickStr(o, ["id", "uuid"], "");
-    const name = pickStr(o, ["name", "title"], "");
-    if (!id || !name) continue;
-    let days: number | null = null;
-    const dRaw = o.days ?? o.number_of_days ?? o.numberOfDays;
-    if (dRaw === null || dRaw === "" || String(dRaw).toLowerCase() === "null") {
-      days = null;
-    } else {
-      const n = Number(dRaw);
-      days = Number.isFinite(n) ? n : null;
-    }
-    const locked = pickBool(o, ["locked", "is_locked", "isLocked"], false);
-    out.push({ id, name, days, locked });
-  }
-  return out.length ? out : null;
-}
-
-export interface WorkSettingsFormValues {
-  quotesReminderEnabled: boolean;
-  quotesReminderRecipient: string;
-  quotesReminderWindow: QuoteReminderWindowOption;
-  arrivalWindowStyle: "add" | "center";
-  visitTitle: string;
-  quoteInvoiceSort: string;
-  billingHistorySort: string;
-  quoteAsJobTitle: boolean;
-  reassignInvoiceReminders: boolean;
-  chemicalTrackingEnabled: boolean;
-  assignedUsers: Record<number, boolean>;
-  paymentTerms: PaymentTermRow[];
-  defaultResidentialId: string;
-  defaultCommercialId: string;
-  contractDisclaimer: string;
-}
-
-export function parseWorkSettingsResponse(
-  body: unknown,
-): WorkSettingsFormValues {
-  const r = unwrapSettingsBody(body);
-
-  const assignedFromApi = r.assigned_user_ids ?? r.assignedUserIds;
-  const assignedUsers: Record<number, boolean> = {};
-  if (Array.isArray(assignedFromApi)) {
-    for (const x of assignedFromApi) {
-      const n = typeof x === "string" ? parseInt(x, 10) : Number(x);
-      if (Number.isFinite(n)) assignedUsers[n] = true;
-    }
-  }
-
-  const terms =
-    parsePaymentTerms(r.payment_terms ?? r.paymentTerms) ??
-    DEFAULT_PAYMENT_TERMS;
-
-  const termIds = new Set(terms.map((t) => t.id));
-  const defaultResRaw = pickStr(
-    r,
-    [
-      "default_payment_term_residential_id",
-      "defaultPaymentTermResidentialId",
-      "default_residential_payment_term_id",
-    ],
-    "pt-net-30",
-  );
-  const defaultComRaw = pickStr(
-    r,
-    [
-      "default_payment_term_commercial_id",
-      "defaultPaymentTermCommercialId",
-      "default_commercial_payment_term_id",
-    ],
-    "pt-net-30",
-  );
-  const defaultRes = termIds.has(defaultResRaw)
-    ? defaultResRaw
-    : (terms[0]?.id ?? defaultResRaw);
-  const defaultCom = termIds.has(defaultComRaw)
-    ? defaultComRaw
-    : (terms[0]?.id ?? defaultComRaw);
-
+export function defaultWorkSettingsApiData(): WorkSettingsApiData {
   return {
-    quotesReminderEnabled: pickBool(
-      r,
-      ["quotes_reminder_enabled", "quotesReminderEnabled"],
-      true,
-    ),
-    quotesReminderRecipient: pickStr(
-      r,
-      ["quotes_reminder_recipient", "quotesReminderRecipient"],
-      "placeholder",
-    ),
-    quotesReminderWindow: pickReminderWindow(
-      r.jobs_quotes_reminder_window ??
-        r.quotes_reminder_window ??
-        r.quotesReminderWindow,
-    ),
-    arrivalWindowStyle: pickArrivalStyle(
-      r.arrival_window_style ?? r.arrivalWindowStyle,
-    ),
-    visitTitle: pickStr(
-      r,
-      ["visit_title_template", "visitTitle", "visit_title"],
-      "{{CLIENT_NAME}} - {{JOB_TITLE}}",
-    ),
-    quoteInvoiceSort: pickStr(
-      r,
-      ["quote_invoice_sort", "quoteInvoiceSort"],
-      "newest-first",
-    ),
-    billingHistorySort: pickStr(
-      r,
-      ["billing_history_sort", "billingHistorySort"],
-      "newest-first",
-    ),
-    quoteAsJobTitle: pickBool(
-      r,
-      ["quote_as_job_title", "quoteAsJobTitle"],
-      false,
-    ),
-    reassignInvoiceReminders: pickBool(
-      r,
-      [
-        "reassign_invoice_reminders",
-        "reassignInvoiceReminders",
-        "reassign_incomplete_invoice_reminders",
+    jobs: {
+      arrival_window_key: 0,
+      arrival_window_value: "None",
+      arrival_window_style_key: 0,
+      arrival_window_style_value: "Add window after",
+      calendar_visit_title: "{{CLIENT_NAME}} - {{JOB_TITLE}}",
+      custom_visit_title_templates: [
+        { name: "Client name", template: "{{CLIENT_NAME}}" },
+        { name: "Client last name", template: "{{CLIENT_LAST_NAME}}" },
+        { name: "Job number", template: "{{JOB_NUMBER}}" },
+        { name: "Job title", template: "{{JOB_TITLE}}" },
+        { name: "Street", template: "{{STREET}}" },
+        { name: "City", template: "{{CITY}}" },
+        { name: "State or province", template: "{{STATE_OR_PROVINCE}}" },
+        { name: "Postal code", template: "{{POSTAL_CODE}}" },
+        { name: "Phone number", template: "{{PHONE_NUMBER}}" },
       ],
-      true,
-    ),
-    chemicalTrackingEnabled: pickBool(
-      r,
-      ["chemical_tracking_enabled", "chemicalTrackingEnabled"],
-      true,
-    ),
-    assignedUsers,
-    paymentTerms: terms,
-    defaultResidentialId: defaultRes,
-    defaultCommercialId: defaultCom,
-    contractDisclaimer: pickStr(
-      r,
-      ["contract_disclaimer", "contractDisclaimer"],
-      "",
-    ),
+    },
+    invoices: {
+      invoice_subject: "",
+      use_quote_or_job_title: 0,
+      default_residential_term_id: 0,
+      default_commercial_term_id: 0,
+      reassign_incomplete_invoice_reminders: 0,
+      assigned_user_ids: [],
+      payment_terms: [],
+    },
   };
 }
 
-export function buildWorkSettingsPayload(
-  v: WorkSettingsFormValues,
-): Record<string, unknown> {
-  const assigned_user_ids = Object.entries(v.assignedUsers)
-    .filter(([, on]) => on)
-    .map(([id]) => Number(id))
-    .filter((n) => Number.isFinite(n));
+/** Read `data` from API body; shallow-merge with defaults for missing `jobs` / `invoices`. */
+export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
+  const defaults = defaultWorkSettingsApiData();
+  if (body == null || typeof body !== "object") return defaults;
+  const root = body as { data?: unknown };
+  const inner = root.data;
+  if (inner == null || typeof inner !== "object" || Array.isArray(inner)) {
+    return defaults;
+  }
+  const d = inner as Partial<WorkSettingsApiData>;
+  const j = { ...defaults.jobs, ...(d.jobs ?? {}) };
+  const inv = { ...defaults.invoices, ...(d.invoices ?? {}) };
+  const invLoose = inv as Record<string, unknown>;
+  const assigned_user_ids = normalizeAssignedUserIdsFromApi(invLoose);
+
+  const invoicesOut: WorkSettingsApiInvoices = {
+    ...inv,
+    assigned_user_ids,
+    payment_terms: Array.isArray(inv.payment_terms)
+      ? inv.payment_terms
+      : defaults.invoices.payment_terms,
+  };
+  delete (invoicesOut as unknown as Record<string, unknown>).assigned_user_id;
 
   return {
-    quotes_reminder_enabled: v.quotesReminderEnabled,
-    quotes_reminder_recipient: v.quotesReminderRecipient,
-    jobs_quotes_reminder_window: v.quotesReminderWindow,
-    arrival_window_style: v.arrivalWindowStyle,
-    visit_title_template: v.visitTitle,
-    quote_invoice_sort: v.quoteInvoiceSort,
-    billing_history_sort: v.billingHistorySort,
-    quote_as_job_title: v.quoteAsJobTitle,
-    reassign_invoice_reminders: v.reassignInvoiceReminders,
-    chemical_tracking_enabled: v.chemicalTrackingEnabled,
-    assigned_user_ids,
-    payment_terms: v.paymentTerms.map((t) => ({
-      id: t.id,
-      name: t.name,
-      days: t.days,
-      locked: t.locked,
-    })),
-    default_payment_term_residential_id: v.defaultResidentialId,
-    default_payment_term_commercial_id: v.defaultCommercialId,
-    contract_disclaimer: v.contractDisclaimer,
+    jobs: {
+      ...j,
+      custom_visit_title_templates: Array.isArray(j.custom_visit_title_templates)
+        ? j.custom_visit_title_templates
+        : defaults.jobs.custom_visit_title_templates,
+    },
+    invoices: invoicesOut,
   };
 }
 
-async function updateWorkSettings(
-  payload: Record<string, unknown>,
-): Promise<unknown> {
+/** Prefer `assigned_user_ids`; accept legacy `assigned_user_id` from older responses. */
+function normalizeAssignedUserIdsFromApi(
+  inv: Record<string, unknown>,
+): number[] {
+  const arr = inv.assigned_user_ids;
+  if (Array.isArray(arr)) {
+    const ids = arr
+      .map((x) => Number(x))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    return [...new Set(ids)];
+  }
+  const single = inv.assigned_user_id;
+  if (single != null && single !== "" && single !== 0 && single !== "0") {
+    const n = Number(single);
+    if (Number.isFinite(n) && n > 0) return [n];
+  }
+  return [];
+}
+
+/** Map one payment term object from API / mutation response. */
+export function paymentTermFromApiRecord(
+  o: Record<string, unknown>,
+): WorkApiPaymentTerm | null {
+  const id = Number(o.id);
+  if (!Number.isFinite(id)) return null;
+  const name = String(o.name ?? "").trim();
+  if (!name) return null;
+  const dRaw = o.number_of_days ?? o.days;
+  const number_of_days = Number(dRaw);
+  if (!Number.isFinite(number_of_days)) return null;
+  const is_system =
+    o.is_system === 1 ||
+    o.is_system === true
+    ? 1
+    : 0;
+  return { id, name, number_of_days, is_system };
+}
+
+
+function termFromPaymentTermMutationResponse(
+  body: unknown,
+): WorkApiPaymentTerm | null {
+  const r = asRecord(body);
+  const inner =
+    r.data != null && typeof r.data === "object" && !Array.isArray(r.data)
+      ? asRecord(r.data)
+      : r;
+  return paymentTermFromApiRecord(inner);
+}
+
+async function sendWorkSettingsPut(payload: {
+  data: WorkSettingsApiData;
+}): Promise<unknown> {
   const { data } = await instance.post<{ data?: unknown }>(
     `${workSettingsUrl()}?_method=PUT`,
     payload,
@@ -280,7 +193,7 @@ export function useGetWorkSettings() {
     queryKey: ["settings", "work-settings"],
     queryFn: async () => {
       const { data } = await instance.get<unknown>(workSettingsUrl());
-      return parseWorkSettingsResponse(data);
+      return extractWorkSettingsData(data);
     },
     enabled: !!getAuthTenant(),
   });
@@ -290,10 +203,9 @@ export function useUpdateWorkSettings() {
   const intl = useIntl();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (values: WorkSettingsFormValues) => {
-    const payload = buildWorkSettingsPayload(values);
-    await updateWorkSettings(payload);
-  },
+    mutationFn: async (values: WorkSettingsApiData) => {
+      await sendWorkSettingsPut({ data: values });
+    },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["settings", "work-settings"],
@@ -306,8 +218,103 @@ export function useUpdateWorkSettings() {
   });
 }
 
+// --- Payment terms (`member/settings/payment-terms`) ---
+
+export interface CreatePaymentTermBody {
+  name: string;
+  number_of_days: number;
+}
+
+export async function createPaymentTerm(
+  body: CreatePaymentTermBody,
+): Promise<WorkApiPaymentTerm> {
+  const { data } = await instance.post<unknown>(paymentTermsListUrl(), body);
+  const row = termFromPaymentTermMutationResponse(data);
+  if (!row) {
+    throw new Error("Invalid payment term response");
+  }
+  return row;
+}
+
+export async function updatePaymentTerm(
+  id: string | number,
+  body: { name: string; number_of_days: number },
+): Promise<WorkApiPaymentTerm | undefined> {
+  const { data } = await instance.put<unknown>(paymentTermItemUrl(id), body);
+  const row = termFromPaymentTermMutationResponse(data);
+  return row ?? undefined;
+}
+
+export async function deletePaymentTerm(id: string | number): Promise<void> {
+  await instance.delete(paymentTermItemUrl(id));
+}
+
+function invalidateWorkSettingsQuery(qc: QueryClient) {
+  return qc.invalidateQueries({ queryKey: ["settings", "work-settings"] });
+}
+
+export function useCreatePaymentTerm() {
+  const intl = useIntl();
+  return useMutation({
+    mutationFn: createPaymentTerm,
+    onSuccess: () => {
+      toast.success(intl.formatMessage({ id: "savedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      toast.error(
+        msg ||
+          intl.formatMessage({ id: "settings.workSettings.paymentTerms.saveFailed" }),
+      );
+    },
+  });
+}
+
+export function useUpdatePaymentTerm() {
+  const queryClient = useQueryClient();
+  const intl = useIntl();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: { id: string | number; name: string; number_of_days: number }) =>
+      updatePaymentTerm(id, body),
+    onSuccess: () => {
+      void invalidateWorkSettingsQuery(queryClient);
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      toast.error(
+        msg ||
+          intl.formatMessage({ id: "settings.workSettings.paymentTerms.saveFailed" }),
+      );
+    },
+  });
+}
+
+export function useDeletePaymentTerm() {
+  const queryClient = useQueryClient();
+  const intl = useIntl();
+  return useMutation({
+    mutationFn: deletePaymentTerm,
+    onSuccess: () => {
+      void invalidateWorkSettingsQuery(queryClient);
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      toast.error(
+        msg ||
+          intl.formatMessage({ id: "settings.workSettings.paymentTerms.deleteFailed" }),
+      );
+    },
+  });
+}
+
 export const workSettingsService = {
-  updateWorkSettings,
-  parseWorkSettingsResponse,
-  buildWorkSettingsPayload,
+  sendWorkSettingsPut,
+  extractWorkSettingsData,
+  defaultWorkSettingsApiData,
+  createPaymentTerm,
+  updatePaymentTerm,
+  deletePaymentTerm,
 };

@@ -1,7 +1,31 @@
 export type AppointmentLayout = "nested" | "stacked";
 export type CompletedStyling = "grayed_out" | "strike_through";
 export type DayViewOrientation = "vertical" | "horizontal";
+/** UI / modal select values (camelCase). */
 export type ColorApplyMode = "assignedTo" | "titleContains";
+/** Backend `color_rules[].apply_type` (snake_case). */
+export type ColorApplyType = "assigned_to" | "title_contains";
+
+/**
+ * One row from `GET .../member/settings/schedule` → `data.color_rules[]`
+ * (matches API: `id`, `color`, `apply_type`, `apply_value`, `sort_order`).
+ */
+export interface ColorRule {
+  id: number;
+  color: string;
+  apply_type: ColorApplyType;
+  apply_value: string;
+  sort_order: number;
+}
+
+/** Values passed from AssignColorsModal to save handler (mapped to API on PUT). */
+export interface ColorRuleFormValues {
+  id?: string | number;
+  color: string;
+  applyMode: ColorApplyMode;
+  userId: string;
+  titleContains: string;
+}
 
 /** Matches `GET/PUT .../member/settings/schedule` body (snake_case). */
 export interface CalendarPersonalSettings {
@@ -13,14 +37,6 @@ export interface CalendarPersonalSettings {
   show_notes_area: boolean;
   show_custom_information: boolean;
   custom_information_text: string | null;
-}
-
-export interface ColorRule {
-  id: string;
-  color: string;
-  applyMode: ColorApplyMode;
-  userId: string;
-  titleContains: string;
 }
 
 export const DEFAULT_CALENDAR_SETTINGS: CalendarPersonalSettings = {

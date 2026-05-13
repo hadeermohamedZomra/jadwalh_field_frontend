@@ -38,6 +38,7 @@ import {
   DEFAULT_CALENDAR_SETTINGS,
   type CalendarPersonalSettings,
   type ColorRule,
+  type ColorRuleFormValues,
 } from "./types";
 import {
   parseCalendarSettingsResponse,
@@ -237,16 +238,10 @@ export default function CalendarTab() {
   );
 
   const handleSaveColorRule = useCallback(
-    async (payload: Omit<ColorRule, "id"> & { id?: string }) => {
-      const id = payload.id ?? "";
-      const rule: ColorRule = {
-        id,
-        color: payload.color,
-        applyMode: payload.applyMode,
-        userId: payload.userId,
-        titleContains: payload.titleContains,
-      };
-      await saveColorRuleMutation.mutateAsync(toAssignColorRulePayload(rule));
+    async (payload: ColorRuleFormValues) => {
+      await saveColorRuleMutation.mutateAsync(
+        toAssignColorRulePayload(payload),
+      );
     },
     [saveColorRuleMutation],
   );
@@ -254,7 +249,7 @@ export default function CalendarTab() {
   const handleReorderRules = useCallback(
     (orderedIds: string[]) => {
       setColorRules((prev) => {
-        const byId = new Map(prev.map((r) => [r.id, r]));
+        const byId = new Map(prev.map((r) => [String(r.id), r]));
         return orderedIds
           .map((id) => byId.get(id))
           .filter((r): r is ColorRule => Boolean(r));
@@ -265,13 +260,13 @@ export default function CalendarTab() {
   );
 
   const handleRequestDeleteFromMenu = useCallback((rule: ColorRule) => {
-    setRuleIdPendingDelete(rule.id);
+    setRuleIdPendingDelete(String(rule.id));
     setDeleteConfirmOpen(true);
   }, []);
 
   const handleRequestDeleteFromEditModal = useCallback(() => {
     if (!editingRule) return;
-    const id = editingRule.id;
+    const id = String(editingRule.id);
     setAssignModalOpen(false);
     setEditingRule(null);
     setRuleIdPendingDelete(id);

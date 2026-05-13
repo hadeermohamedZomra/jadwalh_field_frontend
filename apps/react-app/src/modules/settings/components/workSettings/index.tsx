@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineCheckCircle } from "react-icons/hi2";
-import { FiLoader } from "react-icons/fi";
 import {
   SyncfusionButton,
   SyncfusionCheckbox,
@@ -12,12 +11,14 @@ import {
 import { useMediaQuery } from "usehooks-ts";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
+  defaultWorkSettingsApiData,
   useGetWorkSettings,
   useUpdateWorkSettings,
+  type WorkSettingsApiData,
 } from "@/services/work-settings-service";
 import { PaymentTermsSection } from "./PaymentTermsSection";
-import type { PaymentTermRow } from "./paymentTermModel";
-import { DEFAULT_PAYMENT_TERMS } from "./paymentTermModel";
+import { WorkSettingsSkeleton } from "./WorkSettingsSkeleton";
+import { sortWorkPaymentTermsByDays } from "./paymentTermModel";
 
 const QUOTES_REMINDER_OPTIONS = [
   "none",
@@ -29,30 +30,67 @@ const QUOTES_REMINDER_OPTIONS = [
   "4h",
 ] as const;
 
+type QuoteReminderOption = (typeof QUOTES_REMINDER_OPTIONS)[number];
+
+/** Stored on `jobs.arrival_window_value` to match API examples. */
+const REMINDER_VALUE_BY_OPTION: Record<QuoteReminderOption, string> = {
+  none: "None",
+  "15m": "15m",
+  "30m": "30m",
+  "1h": "1h",
+  "2h": "2h",
+  "3h": "3h",
+  "4h": "4h",
+};
+
+function reminderOptionFromJobs(jobs: WorkSettingsApiData["jobs"]): QuoteReminderOption {
+  const k = jobs.arrival_window_key;
+  if (k >= 0 && k < QUOTES_REMINDER_OPTIONS.length) {
+    return QUOTES_REMINDER_OPTIONS[k]!;
+  }
+  return "none";
+}
+
+function patchJobsReminder(
+  jobs: WorkSettingsApiData["jobs"],
+  option: QuoteReminderOption,
+): WorkSettingsApiData["jobs"] {
+  const idx = QUOTES_REMINDER_OPTIONS.indexOf(option);
+  return {
+    ...jobs,
+    arrival_window_key: idx >= 0 ? idx : 0,
+    arrival_window_value: REMINDER_VALUE_BY_OPTION[option],
+  };
+}
+
+function arrivalStyleFromJobs(jobs: WorkSettingsApiData["jobs"]): "add" | "center" {
+  const v = (jobs.arrival_window_style_value ?? "").toLowerCase();
+  if (v.includes("center")) return "center";
+  return "add";
+}
+
+function patchJobsArrivalStyle(
+  jobs: WorkSettingsApiData["jobs"],
+  style: "add" | "center",
+): WorkSettingsApiData["jobs"] {
+  if (style === "center") {
+    return {
+      ...jobs,
+      arrival_window_style_key: 1,
+      arrival_window_style_value: "Center window on start time",
+    };
+  }
+  return {
+    ...jobs,
+    arrival_window_style_key: 0,
+    arrival_window_style_value: "Add window after",
+  };
+}
+
 interface User {
   id: number;
   name: string;
 }
-type QuoteReminderOption = (typeof QUOTES_REMINDER_OPTIONS)[number];
-
-const VISIT_TITLE_VARIABLE_KEYS = [
-  {
-    variable: "{{CLIENT_NAME}}",
-    outputId: "settings.workSettings.variableOutput.clientName",
-  },
-  {
-    variable: "{{CLIENT_LAST_NAME}}",
-    outputId: "settings.workSettings.variableOutput.clientLastName",
-  },
-  {
-    variable: "{{JOB_NUMBER}}",
-    outputId: "settings.workSettings.variableOutput.jobNumber",
-  },
-  {
-    variable: "{{JOB_TITLE}}",
-    outputId: "settings.workSettings.variableOutput.jobTitle",
-  },
-] as const;
 
 function WorkSettingsCard({ children }: { children: React.ReactNode }) {
   return (
@@ -62,7 +100,6 @@ function WorkSettingsCard({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Horizontal pill “tags”: selected = solid purple, white label, checkmark; unselected = white + thin gray border. */
 function QuotesReminderPills({
   value,
   onChange,
@@ -109,7 +146,6 @@ function QuotesReminderPills({
   );
 }
 
-/** Custom radio: purple filled circle + white check when selected; light gray ring when not. */
 function ArrivalWindowRadioGroup({
   value,
   onChange,
@@ -179,55 +215,14 @@ export default function WorkSettings() {
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
 
-  const [quotesReminderEnabled, setQuotesReminderEnabled] = useState(true);
-  const [quotesReminderRecipient, setQuotesReminderRecipient] =
-    useState("placeholder");
-  const [quotesReminderWindow, setQuotesReminderWindow] =
-    useState<QuoteReminderOption>("none");
-  const [arrivalWindowStyle, setArrivalWindowStyle] = useState<
-    "add" | "center"
-  >("add");
-  const [assignedUsers, setAssignedUsers] = useState<Record<number, boolean>>(
-    {},
-  );
-  const [quoteInvoiceSort, setQuoteInvoiceSort] = useState("newest-first");
-  const [billingHistorySort, setBillingHistorySort] = useState("newest-first");
-  const [quoteAsJobTitle, setQuoteAsJobTitle] = useState(false);
-  const [reassignInvoiceReminders, setReassignInvoiceReminders] =
-    useState(true);
-  const [chemicalTrackingEnabled, setChemicalTrackingEnabled] = useState(true);
-  const [visitTitle, setVisitTitle] = useState(
-    "{{CLIENT_NAME}} - {{JOB_TITLE}}",
-  );
-  const [contractDisclaimer, setContractDisclaimer] = useState("");
-  const [paymentTerms, setPaymentTerms] = useState<PaymentTermRow[]>(
-    DEFAULT_PAYMENT_TERMS,
-  );
-  const [defaultResidentialId, setDefaultResidentialId] = useState("pt-net-30");
-  const [defaultCommercialId, setDefaultCommercialId] = useState("pt-net-30");
+  const [quotesReminderEnabled, setQuotesReminderEnabled] = useState(false);
+  const [quotesReminderRecipient, setQuotesReminderRecipient] = useState("placeholder");
 
-  const newestFirstDataSource = [
-    {
-      value: "newest-first",
-      text: formatMessage({
-        id: "settings.workSettings.reminderOptions.newestFirst",
-      }),
-    },
-  ];
-
-  const placeholderDataSource = [
-    {
-      value: "placeholder",
-      text: formatMessage({ id: "settings.workSettings.placeholder" }),
-    },
-  ];
+  const [workForm, setWorkForm] = useState<WorkSettingsApiData>(
+    defaultWorkSettingsApiData(),
+  );
 
   const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
-
-  const teamMemberIds = useMemo(
-    () => (teamMembersFromApi ?? []).map((u: User) => u.id),
-    [teamMembersFromApi],
-  );
 
   const {
     data: workSettingsData,
@@ -240,52 +235,17 @@ export default function WorkSettings() {
     useUpdateWorkSettings();
 
   useEffect(() => {
-    if (!workSettingsData) return;
-    setQuotesReminderEnabled(workSettingsData.quotesReminderEnabled);
-    setQuotesReminderRecipient(workSettingsData.quotesReminderRecipient);
-    setQuotesReminderWindow(workSettingsData.quotesReminderWindow);
-    setArrivalWindowStyle(workSettingsData.arrivalWindowStyle);
-    setVisitTitle(workSettingsData.visitTitle);
-    setQuoteInvoiceSort(workSettingsData.quoteInvoiceSort);
-    setBillingHistorySort(workSettingsData.billingHistorySort);
-    setQuoteAsJobTitle(workSettingsData.quoteAsJobTitle);
-    setReassignInvoiceReminders(workSettingsData.reassignInvoiceReminders);
-    setChemicalTrackingEnabled(workSettingsData.chemicalTrackingEnabled);
-    setAssignedUsers({ ...workSettingsData.assignedUsers });
-    setPaymentTerms(workSettingsData.paymentTerms);
-    setDefaultResidentialId(workSettingsData.defaultResidentialId);
-    setDefaultCommercialId(workSettingsData.defaultCommercialId);
-    setContractDisclaimer(workSettingsData.contractDisclaimer);
+    if (workSettingsData != null) {
+      setWorkForm(workSettingsData);
+    }
   }, [workSettingsData]);
 
   const handleSavePage = () => {
-    saveWorkSettings({
-      quotesReminderEnabled,
-      quotesReminderRecipient,
-      quotesReminderWindow,
-      arrivalWindowStyle,
-      visitTitle,
-      quoteInvoiceSort,
-      billingHistorySort,
-      quoteAsJobTitle,
-      reassignInvoiceReminders,
-      chemicalTrackingEnabled,
-      assignedUsers,
-      paymentTerms,
-      defaultResidentialId,
-      defaultCommercialId,
-      contractDisclaimer,
-    });
+    saveWorkSettings(workForm);
   };
 
   if (isWorkSettingsPending && !workSettingsData) {
-    return (
-      <div
-        className={`work-settings-root flex min-h-[200px] items-center justify-center text-[#6B7280] ${isMobile ? "w-full" : "w-[630px] max-w-[630px]"}`}
-      >
-        <FiLoader className="h-8 w-8 animate-spin" aria-hidden />
-      </div>
-    );
+    return <WorkSettingsSkeleton />;
   }
 
   if (isWorkSettingsError) {
@@ -306,12 +266,14 @@ export default function WorkSettings() {
     );
   }
 
+  const jobs = workForm.jobs;
+  const invoices = workForm.invoices;
+
   return (
     <div
       className={`work-settings-root flex flex-col gap-5 ${isMobile ? "w-full" : "w-[630px] max-w-[630px]"}`}
     >
-      {/* 1 — Quotes reminder */}
-      <WorkSettingsCard>
+      {/* <WorkSettingsCard>
         <div className="p-4 pb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex flex-col gap-2">
             <h2 className="text-sm font-medium text-[#111827]">
@@ -333,7 +295,7 @@ export default function WorkSettings() {
         </div>
         <div className="px-4 pb-4 w-full sm:w-[240px]">
           <SyncfusionSelect
-            dataSource={placeholderDataSource}
+            dataSource={[{ text: "placeholder", value: "placeholder" }]}
             fields={{ text: "text", value: "value" }}
             value={quotesReminderRecipient}
             change={(e: { value?: string }) =>
@@ -342,26 +304,25 @@ export default function WorkSettings() {
             floatLabelType="Never"
           />
         </div>
-      </WorkSettingsCard>
-
-      {/* 2 — Jobs */}
+      </WorkSettingsCard> */}
       <WorkSettingsCard>
-        <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
-          {formatMessage({ id: "settings.workSettings.jobs" })}
-        </h2>
-
         <div className="flex flex-col gap-4">
           <section className="p-4 border-b border-[#E5E7EB]">
             <h3 className="text-sm font-medium text-[#111827]">
-              {formatMessage({ id: "settings.workSettings.quotesReminder" })}
+              {formatMessage({ id: "settings.workSettings.defaultArrivalWindow" })}
             </h3>
             <div className="mt-2">
               <QuotesReminderPills
                 ariaLabel={formatMessage({
                   id: "settings.workSettings.quotesReminder",
                 })}
-                value={quotesReminderWindow}
-                onChange={setQuotesReminderWindow}
+                value={reminderOptionFromJobs(jobs)}
+                onChange={(option) =>
+                  setWorkForm((prev) => ({
+                    ...prev,
+                    jobs: patchJobsReminder(prev.jobs, option),
+                  }))
+                }
                 getLabel={(option) =>
                   formatMessage({
                     id: `settings.workSettings.reminderOptions.${option}`,
@@ -381,8 +342,13 @@ export default function WorkSettings() {
               ariaLabel={formatMessage({
                 id: "settings.workSettings.arrivalWindowStyle",
               })}
-              value={arrivalWindowStyle}
-              onChange={setArrivalWindowStyle}
+              value={arrivalStyleFromJobs(jobs)}
+              onChange={(style) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  jobs: patchJobsArrivalStyle(prev.jobs, style),
+                }))
+              }
               options={[
                 {
                   id: "add",
@@ -417,8 +383,16 @@ export default function WorkSettings() {
             </p>
             <div className="w-full mt-1">
               <SyncfusionInput
-                value={visitTitle}
-                change={(e: { value?: string }) => setVisitTitle(e.value ?? "")}
+                value={jobs.calendar_visit_title}
+                change={(e: { value?: string }) =>
+                  setWorkForm((prev) => ({
+                    ...prev,
+                    jobs: {
+                      ...prev.jobs,
+                      calendar_visit_title: e.value ?? "",
+                    },
+                  }))
+                }
                 floatLabelType="Never"
               />
             </div>
@@ -439,16 +413,16 @@ export default function WorkSettings() {
                   {formatMessage({ id: "settings.workSettings.output" })}
                 </div>
               </div>
-              {VISIT_TITLE_VARIABLE_KEYS.map((row) => (
+              {jobs.custom_visit_title_templates.map((row) => (
                 <div
-                  key={row.variable}
-                  className={`grid grid-cols-2 text-sm text-[#374151] h-[34px]`}
+                  key={row.template}
+                  className="grid grid-cols-2 text-sm text-[#374151] min-h-[34px] border-t border-[#E5E7EB]"
                 >
                   <div className="px-4 py-2 font-mono text-sm text-[#374151] leading-[20px]">
-                    {row.variable}
+                    {row.template}
                   </div>
                   <div className="px-4 py-2 text-sm text-[#374151] leading-[20px]">
-                    {formatMessage({ id: row.outputId })}
+                    {row.name}
                   </div>
                 </div>
               ))}
@@ -457,7 +431,6 @@ export default function WorkSettings() {
         </div>
       </WorkSettingsCard>
 
-      {/* 3 — Invoices */}
       <WorkSettingsCard>
         <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.invoices" })}
@@ -475,17 +448,31 @@ export default function WorkSettings() {
                 label={formatMessage({
                   id: "settings.workSettings.forServicesRendered",
                 })}
-                value={quoteInvoiceSort}
+                value={invoices.invoice_subject}
                 change={(e: { value?: string }) =>
-                  setQuoteInvoiceSort(e.value ?? "")
+                  setWorkForm((prev) => ({
+                    ...prev,
+                    invoices: {
+                      ...prev.invoices,
+                      invoice_subject: e.value ?? "",
+                    },
+                  }))
                 }
                 floatLabelType="Never"
               />
             </div>
             <div className="">
               <SyncfusionCheckbox
-                checked={quoteAsJobTitle}
-                change={(checked) => setQuoteAsJobTitle(checked)}
+                checked={invoices.use_quote_or_job_title === 1}
+                change={(checked) =>
+                  setWorkForm((prev) => ({
+                    ...prev,
+                    invoices: {
+                      ...prev.invoices,
+                      use_quote_or_job_title: checked ? 1 : 0,
+                    },
+                  }))
+                }
                 label={formatMessage({
                   id: "settings.workSettings.useQuoteAsJobTitle",
                 })}
@@ -497,12 +484,36 @@ export default function WorkSettings() {
           <section className="p-4 pt-0 border-b border-[#E5E7EB]">
             <PaymentTermsSection
               isRTL={isRTL}
-              terms={paymentTerms}
-              onTermsChange={setPaymentTerms}
-              defaultResidentialId={defaultResidentialId}
-              onDefaultResidentialIdChange={setDefaultResidentialId}
-              defaultCommercialId={defaultCommercialId}
-              onDefaultCommercialIdChange={setDefaultCommercialId}
+              terms={sortWorkPaymentTermsByDays(invoices.payment_terms)}
+              onTermsChange={(rows) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  invoices: {
+                    ...prev.invoices,
+                    payment_terms: sortWorkPaymentTermsByDays(rows),
+                  },
+                }))
+              }
+              defaultResidentialId={invoices.default_residential_term_id}
+              onDefaultResidentialIdChange={(id) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  invoices: {
+                    ...prev.invoices,
+                    default_residential_term_id: id,
+                  },
+                }))
+              }
+              defaultCommercialId={invoices.default_commercial_term_id}
+              onDefaultCommercialIdChange={(id) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  invoices: {
+                    ...prev.invoices,
+                    default_commercial_term_id: id,
+                  },
+                }))
+              }
             />
           </section>
 
@@ -522,8 +533,16 @@ export default function WorkSettings() {
             </p>
             <div className="">
               <SyncfusionCheckbox
-                checked={reassignInvoiceReminders}
-                change={(checked) => setReassignInvoiceReminders(checked)}
+                checked={invoices.reassign_incomplete_invoice_reminders === 1}
+                change={(checked) =>
+                  setWorkForm((prev) => ({
+                    ...prev,
+                    invoices: {
+                      ...prev.invoices,
+                      reassign_incomplete_invoice_reminders: checked ? 1 : 0,
+                    },
+                  }))
+                }
                 label={formatMessage({
                   id: "settings.workSettings.reassignIncompleteInvoiceReminders",
                 })}
@@ -540,12 +559,21 @@ export default function WorkSettings() {
               {teamMembersFromApi?.map((user: User) => (
                 <SyncfusionCheckbox
                   key={user.id}
-                  checked={assignedUsers[user.id]}
+                  checked={invoices.assigned_user_ids.includes(user.id)}
                   change={(checked) =>
-                    setAssignedUsers((prev) => ({
-                      ...prev,
-                      [user.id]: checked,
-                    }))
+                    setWorkForm((prev) => {
+                      const ids = prev.invoices.assigned_user_ids;
+                      const nextIds = checked
+                        ? [...new Set([...ids, user.id])]
+                        : ids.filter((id) => id !== user.id);
+                      return {
+                        ...prev,
+                        invoices: {
+                          ...prev.invoices,
+                          assigned_user_ids: nextIds,
+                        },
+                      };
+                    })
                   }
                   label={user.name}
                   enableRtl={isRTL}
@@ -553,86 +581,6 @@ export default function WorkSettings() {
               ))}
             </div>
           </section>
-        </div>
-      </WorkSettingsCard>
-
-      {/* 4 — Statements */}
-      <WorkSettingsCard>
-        <h2 className="text-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
-          {formatMessage({ id: "settings.workSettings.statements" })}
-        </h2>
-
-        <div className="p-4 space-y-4">
-          <section>
-            <h3 className="text-sm font-medium text-[#374151]">
-              {formatMessage({
-                id: "settings.workSettings.sortOrderBillingHistory",
-              })}
-            </h3>
-            <div className="mt-1 w-full">
-              <SyncfusionSelect
-                dataSource={newestFirstDataSource}
-                fields={{ text: "text", value: "value" }}
-                value={billingHistorySort}
-                change={(e: { value?: string }) =>
-                  setBillingHistorySort(e.value ?? "newest-first")
-                }
-                floatLabelType="Never"
-              />
-            </div>
-          </section>
-
-          <section>
-            <h3 className="text-sm font-medium text-[#374151]">
-              {formatMessage({
-                id: "settings.workSettings.contractDisclaimer",
-              })}
-            </h3>
-            <p className="my-1 text-xs leading-relaxed text-[#374151]">
-              {formatMessage({
-                id: "settings.workSettings.contractDisclaimerHint",
-              })}
-            </p>
-            <textarea
-              value={contractDisclaimer}
-              onChange={(e) => setContractDisclaimer(e.target.value)}
-              rows={6}
-              className="box-border min-h-[132px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white p-3 text-sm leading-relaxed text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#9CA3AF]"
-              placeholder=""
-            />
-          </section>
-        </div>
-      </WorkSettingsCard>
-
-      {/* 5 — Chemical tracking */}
-      <WorkSettingsCard>
-        <div className="flex flex-col p-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex flex-col gap-2">
-            <h2 className="text-sm font-semibold text-[#111827]">
-              {formatMessage({
-                id: "settings.workSettings.chemicalTrackingTitle",
-              })}
-            </h2>
-            <p className="text-xs leading-relaxed text-[#374151]">
-              <span className="text-[#374151] text-xs font-normal">
-                {formatMessage({
-                  id: "settings.workSettings.chemicalTrackingDescription",
-                })}
-              </span>{" "}
-              <span className="text-[#4F46E5] text-xs font-medium">
-                {formatMessage({
-                  id: "settings.workSettings.chemicalTrackingDescriptionLink",
-                })}
-              </span>
-            </p>
-          </div>
-          <div className="shrink-0">
-            <SyncfusionSwitch
-              cssClass="work-settings-purple-switch"
-              checked={chemicalTrackingEnabled}
-              change={() => setChemicalTrackingEnabled((prev) => !prev)}
-            />
-          </div>
         </div>
       </WorkSettingsCard>
 

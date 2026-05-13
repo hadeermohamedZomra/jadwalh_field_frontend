@@ -14,6 +14,7 @@ import {
   ASSIGN_COLOR_MODAL_COLUMNS,
   type ColorApplyMode,
   type ColorRule,
+  type ColorRuleFormValues,
 } from "./types";
 import { IoClose } from "react-icons/io5";
 
@@ -27,7 +28,7 @@ export interface AssignColorsModalProps {
   onClose: () => void;
   teamMembers: TeamMemberOption[];
   editingRule: ColorRule | null;
-  onSave: (rule: Omit<ColorRule, "id"> & { id?: string }) => void | Promise<void>;
+  onSave: (rule: ColorRuleFormValues) => void | Promise<void>;
   /** When editing an existing rule: opens parent delete confirmation (modal closes first). */
   onRequestDelete?: () => void;
   isSubmitting?: boolean;
@@ -81,9 +82,11 @@ function ruleToDraft(rule: ColorRule | null): {
   }
   return {
     color: rule.color,
-    applyMode: rule.applyMode,
-    userId: rule.userId,
-    titleContains: rule.titleContains,
+    applyMode:
+      rule.apply_type === "title_contains" ? "titleContains" : "assignedTo",
+    userId: rule.apply_type === "assigned_to" ? rule.apply_value : "",
+    titleContains:
+      rule.apply_type === "title_contains" ? rule.apply_value : "",
   };
 }
 

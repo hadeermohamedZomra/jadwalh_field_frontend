@@ -52,7 +52,7 @@ function SortableRuleRow({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: rule.id });
+  } = useSortable({ id: String(rule.id) });
 
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -158,17 +158,17 @@ export function ColorRulesList({
   const handleDragEnd = (e: DragEndEvent) => {
     const { active, over } = e;
     if (!over || active.id === over.id) return;
-    const oldIndex = rules.findIndex((r) => r.id === String(active.id));
-    const newIndex = rules.findIndex((r) => r.id === String(over.id));
+    const oldIndex = rules.findIndex((r) => String(r.id) === String(active.id));
+    const newIndex = rules.findIndex((r) => String(r.id) === String(over.id));
     if (oldIndex < 0 || newIndex < 0) return;
     const next = arrayMove(rules, oldIndex, newIndex);
-    onReorder(next.map((r) => r.id));
+    onReorder(next.map((r) => String(r.id)));
   };
 
   const formatSummary = (rule: ColorRule) => {
-    if (rule.applyMode === "assignedTo") {
+    if (rule.apply_type === "assigned_to") {
       const name =
-        userNameById.get(rule.userId) ?? (rule.userId || "?");
+        userNameById.get(rule.apply_value) ?? (rule.apply_value ?? "?");
       return intl.formatMessage(
         { id: "settings.calendar.ruleSummaryAssignedToName" },
         { name },
@@ -176,7 +176,7 @@ export function ColorRulesList({
     }
     return intl.formatMessage(
       { id: "settings.calendar.ruleSummaryTitleContainsPhrase" },
-      { text: rule.titleContains },
+      { text: rule.apply_value },
     );
   };
 
@@ -192,12 +192,12 @@ export function ColorRulesList({
       onDragEnd={handleDragEnd}
     >
       <SortableContext
-        items={rules.map((r) => r.id)}
+        items={rules.map((r) => String(r.id))}
         strategy={verticalListSortingStrategy}
       >
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {rules.map((rule) => (
-            <li key={rule.id} className="list-none">
+            <li key={String(rule.id)} className="list-none">
               <SortableRuleRow
                 rule={rule}
                 summaryLine={formatSummary(rule)}

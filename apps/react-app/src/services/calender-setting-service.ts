@@ -7,27 +7,32 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 import {
   DEFAULT_CALENDAR_SETTINGS,
   type CalendarPersonalSettings,
-  type ColorApplyMode,
+  type ColorApplyType,
   type ColorRule,
+  type ColorRuleFormValues,
   type CompletedStyling,
 } from "@/modules/settings/components/calendar/types";
 
 /** PUT body for `member/settings/schedule` — same shape as GET settings object. */
 export type CalendarSettingsPayload = CalendarPersonalSettings;
 
-export interface AssignColorRulePayload {
-  id: string;
+/** Request body for `POST/PUT .../member/settings/schedule/colors` (no id in body). */
+export interface ScheduleColorRuleBody {
   color: string;
-  applyMode: string;
-  userId: string;
-  titleContains: string;
+  apply_type: ColorApplyType;
+  apply_value: string;
 }
+
+/** Create vs update: `id` present → `PUT .../colors/:id`; omitted → `POST .../colors`. */
+export type AssignColorRulePayload = ScheduleColorRuleBody & {
+  id?: number;
+};
 
 const getCalendarSettingsUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/settings/schedule`;
 
-const getAssignColorRuleUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/settings/calendar/assign-color-rule`;
+const getScheduleColorsUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/schedule/colors`;
 
 function unwrapResponseBody(body: unknown): Record<string, unknown> {
   let cur: unknown = body;
@@ -94,6 +99,50 @@ function pickBool(
   return undefined;
 }
 
+function normalizeColorApplyType(raw: unknown): ColorApplyType | null {
+  const s = String(raw ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, "_");
+  if (s === "assigned_to" || s === "assignedto") return "assigned_to";
+  if (s === "title_contains" || s === "titlecontains") return "title_contains";
+  return null;
+}
+
+function parseColorRuleRow(raw: unknown): ColorRule | null {
+  if (raw == null || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+
+  const idRaw = o.id;
+  const id =
+    typeof idRaw === "number" && Number.isFinite(idRaw)
+      ? idRaw
+      : Number(idRaw);
+  if (!Number.isFinite(id)) return null;
+
+  const color = String(o.color ?? "").trim();
+  if (!color) return null;
+
+  const apply_type =
+    normalizeColorApplyType(o.apply_type) ??
+    normalizeColorApplyType(o.applyMode);
+  if (!apply_type) return null;
+
+  const legacyValue =
+    apply_type === "assigned_to"
+      ? o.userId ?? o.apply_value
+      : o.titleContains ?? o.apply_value;
+  const apply_value = String(legacyValue ?? "").trim();
+
+  const sortRaw = o.sort_order;
+  const sort_order =
+    typeof sortRaw === "number" && Number.isFinite(sortRaw)
+      ? sortRaw
+      : Number(sortRaw) || 0;
+
+  return { id, color, apply_type, apply_value, sort_order };
+}
+
 /** Normalize GET schedule settings (+ optional `color_rules`) for the calendar tab. */
 export function parseCalendarSettingsResponse(body: unknown): {
   settings: CalendarPersonalSettings;
@@ -144,18 +193,47 @@ export function parseCalendarSettingsResponse(body: unknown): {
   const rulesRaw =
     (Array.isArray(base.color_rules) ? base.color_rules : null) ?? [];
 
-  return { settings, colorRules: rulesRaw };
+  const colorRules = rulesRaw
+    .map(parseColorRuleRow)
+    .filter((r): r is ColorRule => r != null)
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  return { settings, colorRules };
 }
 
 export function toAssignColorRulePayload(
-  rule: ColorRule,
+  draft: ColorRuleFormValues,
 ): AssignColorRulePayload {
+  const apply_type: ColorApplyType =
+    draft.applyMode === "titleContains" ? "title_contains" : "assigned_to";
+  const apply_value =
+    apply_type === "assigned_to"
+      ? String(draft.userId ?? "").trim()
+      : String(draft.titleContains ?? "").trim();
+
+  const idNum =
+    draft.id !== undefined && draft.id !== ""
+      ? Number(draft.id)
+      : Number.NaN;
+
+  const payload: AssignColorRulePayload = {
+    color: draft.color,
+    apply_type,
+    apply_value,
+  };
+  if (Number.isFinite(idNum)) {
+    payload.id = idNum;
+  }
+  return payload;
+}
+
+function scheduleColorRuleBodyFromPayload(
+  payload: AssignColorRulePayload,
+): ScheduleColorRuleBody {
   return {
-    id: rule.id,
-    color: rule.color,
-    applyMode: rule.applyMode,
-    userId: rule.userId,
-    titleContains: rule.titleContains,
+    color: payload.color,
+    apply_type: payload.apply_type,
+    apply_value: payload.apply_value,
   };
 }
 
@@ -171,19 +249,31 @@ export const updateCalendarSettings = async (
   return response.data;
 };
 
-export const updateAssignColorRule = async (rule: AssignColorRulePayload) => {
-  const response = await instance.put(getAssignColorRuleUrl(), rule);
+/** `POST` new rule (body only) or `PUT` existing `.../colors/:id` (same body). */
+export const saveScheduleColorRule = async (payload: AssignColorRulePayload) => {
+  const body = scheduleColorRuleBodyFromPayload(payload);
+  const base = getScheduleColorsUrl();
+  if (payload.id != null && Number.isFinite(payload.id)) {
+    const response = await instance.put(
+      `${base}/${encodeURIComponent(String(payload.id))}`,
+      body,
+    );
+    return response.data;
+  }
+  const response = await instance.post(base, body);
   return response.data;
 };
 
 export const deleteAssignColorRule = async (ruleId: string) => {
   await instance.delete(
-    `${getAssignColorRuleUrl()}/${encodeURIComponent(ruleId)}`,
+    `${getScheduleColorsUrl()}/${encodeURIComponent(ruleId)}`,
   );
 };
 
 export const reorderAssignColorRules = async (ruleIds: string[]) => {
-  const response = await instance.post(getAssignColorRuleUrl(), { ruleIds });
+  const response = await instance.patch(`${getScheduleColorsUrl()}/reorder`, {
+    color_rules: ruleIds,
+  });
   return response.data;
 };
 
@@ -239,13 +329,13 @@ export function useUpdateAssignColorRule(options?: CalendarMutationOptions) {
   const { formatMessage } = useIntl();
   return useMutation({
     mutationFn: (payload: AssignColorRulePayload) =>
-      updateAssignColorRule(payload),
+      saveScheduleColorRule(payload),
     onSuccess: () => {
-      if (options?.invalidateOnSuccess !== false) {
-        void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
-      }
       if (options?.showSuccessToast !== false) {
         toast.success(formatMessage({ id: "changedSuccessfully" }));
+      }
+      if (options?.invalidateOnSuccess !== false) {
+        void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
       }
       options?.onSuccess?.();
     },
