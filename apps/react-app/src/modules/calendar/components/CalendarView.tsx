@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import dayjs from "dayjs";
 import { useIntl } from "react-intl";
 import type { CalendarEvent, CalendarPreferences } from "../types";
-import { useCalendarEvents } from "@/services/calendar-service";
 import {
   eventDayKey,
   eventMinutesFromMidnight,
@@ -160,11 +159,7 @@ export function CalendarView({ preferences }: CalendarViewProps) {
   const weekStart = useMemo(() => startOfDisplayWeek(), []);
   const dayOffsets = preferences.show_weekends ? FULL_WEEK_DAYS : WORK_WEEK_DAYS;
   const days = dayOffsets.map((offset) => weekStart.add(offset, "day"));
-  const queryStart = days[0]?.format("YYYY-MM-DD") ?? weekStart.format("YYYY-MM-DD");
-  const queryEnd =
-    days[days.length - 1]?.format("YYYY-MM-DD") ?? weekStart.add(6, "day").format("YYYY-MM-DD");
-  const eventsQuery = useCalendarEvents({ start: queryStart, end: queryEnd });
-  const events = eventsQuery.data?.length ? eventsQuery.data : SAMPLE_EVENTS;
+  const events = SAMPLE_EVENTS;
   const visibleDays = view === "day" ? [dayjs()] : days;
   const isHorizontalDay =
     view === "day" && preferences.day_view_orientation === "horizontal";
@@ -200,11 +195,6 @@ export function CalendarView({ preferences }: CalendarViewProps) {
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl bg-white shadow-sm">
-        {eventsQuery.isError && (
-          <div className="border-b border-[#E4EAEC] bg-[#FFF8EA] px-4 py-2 text-sm text-[#755118]">
-            {formatMessage({ id: "calendar.eventsFallback" })}
-          </div>
-        )}
         {isHorizontalDay ? (
           <div className="grid h-full min-h-[620px] grid-cols-[150px_1fr] overflow-auto thin-scrollbar">
             <div className="border-r border-[#E4EAEC] bg-[#F6F8F8] p-4">

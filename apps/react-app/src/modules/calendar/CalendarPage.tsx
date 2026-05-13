@@ -1,21 +1,39 @@
 import { useState } from "react";
-import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router-dom";
 import { CalendarView } from "./components/CalendarView";
 import { CalendarSetupWizard } from "./setup/CalendarSetupWizard";
-import { DEFAULT_CALENDAR_PREFERENCES } from "./preferences";
+import {
+  DEFAULT_CALENDAR_PREFERENCES,
+  normalizeCalendarPreferences,
+} from "./preferences";
 import type { CalendarPreferences } from "./types";
-import { useCalendarPreferences } from "@/services/calendar-service";
+
+const CALENDAR_PREFERENCES_STORAGE_KEY = "calendarPreferences";
+
+function loadCalendarPreferences(): CalendarPreferences {
+  try {
+    const stored = window.localStorage.getItem(CALENDAR_PREFERENCES_STORAGE_KEY);
+    return stored
+      ? normalizeCalendarPreferences(JSON.parse(stored))
+      : DEFAULT_CALENDAR_PREFERENCES;
+  } catch {
+    return DEFAULT_CALENDAR_PREFERENCES;
+  }
+}
+
+function saveCalendarPreferences(preferences: CalendarPreferences) {
+  window.localStorage.setItem(
+    CALENDAR_PREFERENCES_STORAGE_KEY,
+    JSON.stringify(preferences),
+  );
+}
 
 export function CalendarPage() {
-  const { formatMessage } = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
-  const preferencesQuery = useCalendarPreferences();
-  const [completedOverride, setCompletedOverride] =
-    useState<CalendarPreferences | null>(null);
+  const [preferences, setPreferences] = useState<CalendarPreferences>(
+    loadCalendarPreferences,
+  );
   const [dismissedWizard, setDismissedWizard] = useState(false);
-  const preferences =
-    completedOverride ?? preferencesQuery.data ?? DEFAULT_CALENDAR_PREFERENCES;
   const setupRequested = searchParams.get("setup") === "1";
   const shouldShowWizard =
     setupRequested || (!preferences.setup_completed && !dismissedWizard);
@@ -29,7 +47,8 @@ export function CalendarPage() {
   };
 
   const handleFinished = (savedPreferences: CalendarPreferences) => {
-    setCompletedOverride(savedPreferences);
+    saveCalendarPreferences(savedPreferences);
+    setPreferences(savedPreferences);
     setDismissedWizard(false);
     closeSetupQuery();
   };
@@ -38,16 +57,6 @@ export function CalendarPage() {
     setDismissedWizard(true);
     closeSetupQuery();
   };
-
-  if (preferencesQuery.isPending && !completedOverride) {
-    return (
-      <div className="flex min-h-full items-center justify-center bg-[#EEEEEE] p-6">
-        <div className="rounded-2xl bg-white px-6 py-5 text-sm font-medium text-[#0D2B46] shadow-sm">
-          {formatMessage({ id: "calendar.loadingPreferences" })}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <>

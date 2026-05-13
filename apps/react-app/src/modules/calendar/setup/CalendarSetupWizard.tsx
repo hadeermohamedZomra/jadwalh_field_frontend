@@ -9,10 +9,6 @@ import type {
   CalendarPreferencesDraft,
 } from "../types";
 import { CalendarPreview } from "../components/CalendarPreview";
-import {
-  useCompleteCalendarPreferences,
-  useUpdateCalendarPreferences,
-} from "@/services/calendar-service";
 import { HiOutlineCheck, HiOutlineChevronLeft, HiOutlineXMark } from "react-icons/hi2";
 
 interface CalendarSetupWizardProps {
@@ -107,8 +103,6 @@ export function CalendarSetupWizard({
   onDismiss,
 }: CalendarSetupWizardProps) {
   const { formatMessage, locale } = useIntl();
-  const updatePreferences = useUpdateCalendarPreferences();
-  const completePreferences = useCompleteCalendarPreferences();
   const [stepIndex, setStepIndex] = useState(0);
   const [preferences, setPreferences] =
     useState<CalendarPreferences>(initialPreferences);
@@ -137,22 +131,8 @@ export function CalendarSetupWizard({
 
   const finish = () => {
     const completed = completeCalendarPreferences(preferences);
-    const draft: CalendarPreferencesDraft = {
-      appointment_layout: preferences.appointment_layout,
-      completed_appointments_style: preferences.completed_appointments_style,
-      day_view_orientation: preferences.day_view_orientation,
-      show_weekends: preferences.show_weekends,
-    };
-
-    updatePreferences.mutate(draft, {
-      onSuccess: (savedPreferences) => {
-        setPreferences(savedPreferences);
-        completePreferences.mutate(undefined, {
-          onSuccess: (saved) => onFinished(saved),
-          onError: () => onFinished(completed),
-        });
-      },
-    });
+    setPreferences(completed);
+    onFinished(completed);
   };
 
   const continueOrFinish = () => {
@@ -297,7 +277,6 @@ export function CalendarSetupWizard({
             type="button"
             className="h-[44px] rounded-lg bg-[#111827] px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#0B0F16] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
             onClick={continueOrFinish}
-            disabled={updatePreferences.isPending || completePreferences.isPending}
           >
             {formatMessage({
               id: isLastStep ? "calendar.setup.finish" : "calendar.setup.continue",
