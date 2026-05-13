@@ -255,6 +255,7 @@ export function EditAllVisitsScheduleModal({
     useState(false);
   const [repeatSelectRenderKey, setRepeatSelectRenderKey] = useState(0);
   const previousRepeatBeforeCustomRef = useRef<JobRepeatTypeKey | "">("");
+  const customScheduleSavedCloseRef = useRef(false);
   const hasSavedCustomScheduleRef = useRef(
     hasConfiguredCustomSchedule(customSchedule),
   );
@@ -690,13 +691,20 @@ export function EditAllVisitsScheduleModal({
           value={normalizeCustomSchedule(customSchedule)}
           onClose={() => {
             setIsCustomScheduleModalOpen(false);
-            if (repeatType === "custom") {
-              setValue("visit_repeat_type", "", { shouldDirty: true });
+            if (customScheduleSavedCloseRef.current) {
+              customScheduleSavedCloseRef.current = false;
+              return;
+            }
+            if (repeatType === "custom" && !hasSavedCustomScheduleRef.current) {
+              setValue("visit_repeat_type", previousRepeatBeforeCustomRef.current, {
+                shouldDirty: true,
+              });
               clearErrors("visit_repeat_type");
               setRepeatSelectRenderKey((key) => key + 1);
             }
           }}
           onSave={(nextCustomSchedule) => {
+            customScheduleSavedCloseRef.current = true;
             setValue(
               "visit_custom_schedule",
               normalizeCustomSchedule(nextCustomSchedule),
