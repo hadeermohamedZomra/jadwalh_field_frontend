@@ -115,9 +115,7 @@ function parseColorRuleRow(raw: unknown): ColorRule | null {
 
   const idRaw = o.id;
   const id =
-    typeof idRaw === "number" && Number.isFinite(idRaw)
-      ? idRaw
-      : Number(idRaw);
+    typeof idRaw === "number" && Number.isFinite(idRaw) ? idRaw : Number(idRaw);
   if (!Number.isFinite(id)) return null;
 
   const color = String(o.color ?? "").trim();
@@ -130,8 +128,8 @@ function parseColorRuleRow(raw: unknown): ColorRule | null {
 
   const legacyValue =
     apply_type === "assigned_to"
-      ? o.userId ?? o.apply_value
-      : o.titleContains ?? o.apply_value;
+      ? (o.userId ?? o.apply_value)
+      : (o.titleContains ?? o.apply_value);
   const apply_value = String(legacyValue ?? "").trim();
 
   const sortRaw = o.sort_order;
@@ -212,9 +210,7 @@ export function toAssignColorRulePayload(
       : String(draft.titleContains ?? "").trim();
 
   const idNum =
-    draft.id !== undefined && draft.id !== ""
-      ? Number(draft.id)
-      : Number.NaN;
+    draft.id !== undefined && draft.id !== "" ? Number(draft.id) : Number.NaN;
 
   const payload: AssignColorRulePayload = {
     color: draft.color,
@@ -250,7 +246,9 @@ export const updateCalendarSettings = async (
 };
 
 /** `POST` new rule (body only) or `PUT` existing `.../colors/:id` (same body). */
-export const saveScheduleColorRule = async (payload: AssignColorRulePayload) => {
+export const saveScheduleColorRule = async (
+  payload: AssignColorRulePayload,
+) => {
   const body = scheduleColorRuleBodyFromPayload(payload);
   const base = getScheduleColorsUrl();
   if (payload.id != null && Number.isFinite(payload.id)) {
@@ -366,17 +364,11 @@ export function useDeleteAssignColorRule(options?: CalendarMutationOptions) {
 }
 
 export function useReorderAssignColorRules(options?: CalendarMutationOptions) {
-  const queryClient = useQueryClient();
   const { formatMessage } = useIntl();
   return useMutation({
     mutationFn: (ruleIds: string[]) => reorderAssignColorRules(ruleIds),
     onSuccess: () => {
-      if (options?.invalidateOnSuccess !== false) {
-        void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
-      }
-      if (options?.showSuccessToast !== false) {
-        toast.success(formatMessage({ id: "changedSuccessfully" }));
-      }
+      toast.success(formatMessage({ id: "changedSuccessfully" }));
       options?.onSuccess?.();
     },
     onError: (error) => {

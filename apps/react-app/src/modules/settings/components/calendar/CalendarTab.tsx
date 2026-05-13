@@ -127,10 +127,7 @@ export default function CalendarTab() {
     error: calendarLoadError,
   } = useGetCalendarSettings();
 
-  const saveSettingsMutation = useUpdateCalendarSettings({
-    showSuccessToast: false,
-    invalidateOnSuccess: false,
-  });
+  const saveSettingsMutation = useUpdateCalendarSettings();
   const saveColorRuleMutation = useUpdateAssignColorRule();
   const deleteColorRuleMutation = useDeleteAssignColorRule();
   const reorderColorRulesMutation = useReorderAssignColorRules({
@@ -180,15 +177,7 @@ export default function CalendarTab() {
   }, [teamMembers]);
 
   const handleSaveDaySheetSection = useCallback(async () => {
-    // if (!hydrated || hydrateSkipRef.current) return;
-    try {
-      await saveSettingsMutation.mutateAsync(settingsRef.current);
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    } catch {
-      toast.error(
-        intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
-      );
-    }
+    await saveSettingsMutation.mutateAsync(settingsRef.current);
   }, [intl, saveSettingsMutation]);
 
   type DaySheetLocalPatch = Partial<
@@ -210,10 +199,7 @@ export default function CalendarTab() {
     });
   }, []);
 
-  /**
-   * Radios & weekends switch: merge into state and PUT immediately.
-   * Day sheet fields use `updateDaySheetLocal` + `handleSaveDaySheetSection`.
-   */
+
   const savePersonalSettings = useCallback(
     (
       patch:
@@ -266,10 +252,7 @@ export default function CalendarTab() {
 
   const handleRequestDeleteFromEditModal = useCallback(() => {
     if (!editingRule) return;
-    const id = String(editingRule.id);
-    setAssignModalOpen(false);
-    setEditingRule(null);
-    setRuleIdPendingDelete(id);
+    setRuleIdPendingDelete(String(editingRule.id));
     setDeleteConfirmOpen(true);
   }, [editingRule]);
 
@@ -280,12 +263,21 @@ export default function CalendarTab() {
       await deleteColorRuleMutation.mutateAsync(id);
       setRuleIdPendingDelete(undefined);
       setDeleteConfirmOpen(false);
+      if (editingRule != null && String(editingRule.id) === id) {
+        setAssignModalOpen(false);
+        setEditingRule(null);
+      }
     } catch {
       toast.error(
         intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
       );
     }
-  }, [deleteColorRuleMutation, intl, ruleIdPendingDelete]);
+  }, [
+    deleteColorRuleMutation,
+    editingRule,
+    intl,
+    ruleIdPendingDelete,
+  ]);
 
   const openNewAssignModal = useCallback(() => {
     setEditingRule(null);
@@ -761,6 +753,7 @@ export default function CalendarTab() {
           id: "settings.calendar.deleteRuleConfirmMessage",
         })}
         onConfirm={confirmDeleteRule}
+        confirmDisabled={deleteColorRuleMutation.isPending}
         cancelLabel={intl.formatMessage({ id: "settings.calendar.cancel" })}
         confirmLabel={intl.formatMessage({
           id: "settings.calendar.deleteRule",

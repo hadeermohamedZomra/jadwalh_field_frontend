@@ -18,9 +18,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import type { CSSProperties } from "react";
 import { useIntl } from "react-intl";
-import { FiMoreHorizontal } from "react-icons/fi";
 import { RxDragHandleDots2 } from "react-icons/rx";
-import { DropdownMenu } from "@jadwalh-field/ui";
 import type { ColorRule } from "./types";
 
 export interface ColorRulesListProps {
@@ -35,8 +33,6 @@ function SortableRuleRow({
   rule,
   summaryLine,
   onRowClick,
-  onRequestDelete,
-  isRTL,
 }: {
   rule: ColorRule;
   summaryLine: string;
@@ -62,15 +58,12 @@ function SortableRuleRow({
   const ariaReorder = intl.formatMessage({
     id: "settings.calendar.reorderRule",
   });
-  const ariaRowActions = intl.formatMessage({
-    id: "settings.calendar.rowActions",
-  });
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex min-h-[52px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 ${
+      className={`cursor-pointer flex min-h-[52px] items-center gap-3 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 ${
         isDragging ? "z-10 opacity-95 ring-2 ring-[#0D2B46]/10 shadow-sm" : ""
       }`}
     >
@@ -92,48 +85,8 @@ function SortableRuleRow({
           style={{ backgroundColor: rule.color }}
           aria-hidden
         />
-        <span className="min-w-0 flex-1 truncate">{summaryLine}</span>
+        <span className="min-w-0 flex-1 truncate cursor-pointer">{summaryLine}</span>
       </button>
-      <DropdownMenu
-        isRTL={isRTL}
-        align={isRTL ? "left" : "right"}
-        width={160}
-        trigger={
-          <button
-            type="button"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#F3F4F6]"
-            aria-label={ariaRowActions}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <FiMoreHorizontal className="h-5 w-5" />
-          </button>
-        }
-      >
-        {(close) => (
-          <div className="py-1">
-            <button
-              type="button"
-              className="w-full cursor-pointer px-4 py-2 text-start text-sm text-[#374151] hover:bg-gray-50"
-              onClick={() => {
-                close();
-                onRowClick(rule);
-              }}
-            >
-              {intl.formatMessage({ id: "settings.calendar.editRule" })}
-            </button>
-            <button
-              type="button"
-              className="w-full cursor-pointer px-4 py-2 text-start text-sm text-red-600 hover:bg-red-50"
-              onClick={() => {
-                close();
-                onRequestDelete(rule);
-              }}
-            >
-              {intl.formatMessage({ id: "settings.calendar.deleteRule" })}
-            </button>
-          </div>
-        )}
-      </DropdownMenu>
     </div>
   );
 }

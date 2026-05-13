@@ -68,7 +68,8 @@ export const ASSIGN_COLOR_MODAL_COLUMNS = [
   ["#831C4F", "#C2185B", "#F06292", "#F8BBD0", "#FCE4EC", "#FFF9FC"],
 ] as const;
 
-export const ASSIGN_COLOR_DEFAULT = "#1565C0" as const;
+/** Default pick when adding a rule: first swatch (top-left of `ASSIGN_COLOR_MODAL_COLUMNS`). */
+export const ASSIGN_COLOR_DEFAULT = ASSIGN_COLOR_MODAL_COLUMNS[0][0];
 
 /** Legacy export: distinct hex list (for callers that need “any presets”). */
 export const CALENDAR_PRESET_COLORS: readonly string[] =

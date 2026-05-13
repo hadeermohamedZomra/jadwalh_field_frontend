@@ -126,10 +126,10 @@ function QuotesReminderPills({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option)}
-            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-medium ${
               selected
-                ? "border-[2px] border-[#4F46E5]  shadow-sm"
-                : "border border-[#D1D5DB]  hover:bg-[#FAFAFA]"
+                ? "border-[#4F46E5] shadow-sm"
+                : "border-[#D1D5DB] hover:bg-[#FAFAFA]"
             }`}
           >
             <span>{getLabel(option)}</span>
@@ -179,7 +179,7 @@ function ArrivalWindowRadioGroup({
             className="flex w-full cursor-pointer items-start gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2"
           >
             <span
-              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+              className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
                 selected
                   ? "border-[#4F46E5] bg-[#4F46E5]"
                   : "border-[#D1D5DB] bg-white"
