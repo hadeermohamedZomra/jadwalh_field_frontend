@@ -90,7 +90,8 @@ export function SettingsSidebar() {
           id: "work-settings",
           labelKey: "settings.sidebar.workSettings",
           icon: <HiOutlineWrench size={16} />,
-          visible: isFeatureEnabled("work-settings"),
+          // visible: isFeatureEnabled("work_settings"),
+          visible: true,
         },
         {
           id: "calendar",

@@ -9,6 +9,7 @@ import ProductsServicesTab from "./components/productsServices";
 import { ProductsServicesListSkeleton } from "./components/productsServices/ProductsServicesListSkeleton";
 import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
+import WorkSettings from "./components/workSettings";
 import CalendarTab from "./components/calendar/CalendarTab";
 import { CalendarTabSkeleton } from "./components/calendar/CalendarTabSkeleton";
 
@@ -25,6 +26,7 @@ import { useGetCustomFields } from "@/services/custom-fields-services";
 /** Form `id` per tab — header Update triggers the same submit as the in-tab save (e.g. company profile). */
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
   "company-settings": "company-profile-form",
+  "work-settings": "work-settings-form",
 };
 
 function SettingsShellSkeleton({
@@ -170,11 +172,10 @@ export default function SettingsPage() {
       case "manage-team":
         return <TeamManagementList />;
       case "work-settings":
-        return isFeatureEnabled("work-settings") ? (
-          <div>work settings</div>
-        ) : null;
+        // return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
+        return <WorkSettings />;
       case "calendar":
-        return true ? <CalendarTab /> : null;
+        return <CalendarTab />;
       case "schedule":
         return isFeatureEnabled("schedule") ? <CalendarTab /> : null;
       case "location-services":
@@ -242,7 +243,8 @@ export default function SettingsPage() {
       {
         id: "work-settings",
         label: intl.formatMessage({ id: "settings.sidebar.workSettings" }),
-        visible: isFeatureEnabled("work-settings"),
+        // visible: isFeatureEnabled("work_settings"),
+        visible: true,
       },
       {
         id: "calendar",
