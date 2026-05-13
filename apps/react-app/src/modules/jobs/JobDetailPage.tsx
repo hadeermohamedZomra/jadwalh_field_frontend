@@ -40,6 +40,7 @@ import {
   HiOutlineChevronDown,
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
+import { ViewCustomFields } from "../customFields/ViewCustomFields";
 
 export function JobDetailPage() {
   const navigate = useNavigate();
@@ -62,7 +63,8 @@ export function JobDetailPage() {
   /** Red strip only after user clicks Delete / Yes without checking the box first. */
   const [showDeleteAckWarning, setShowDeleteAckWarning] = useState(false);
   const { mutate: deleteJob } = useDeleteJob();
-  const { mutate: openCloseJob, isPending: openClosePending } = useOpenCloseJob();
+  const { mutate: openCloseJob, isPending: openClosePending } =
+    useOpenCloseJob();
   const {
     data: visitsCount,
     refetch: refetchVisitsCount,
@@ -283,8 +285,6 @@ export function JobDetailPage() {
     );
   }
 
-
-
   return (
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
@@ -380,7 +380,9 @@ export function JobDetailPage() {
                       label={
                         isJobClosed
                           ? intl.formatMessage({ id: "jobs.detail.reopenJob" })
-                          : intl.formatMessage({ id: "jobs.detail.actionCloseJob" })
+                          : intl.formatMessage({
+                              id: "jobs.detail.actionCloseJob",
+                            })
                       }
                       onClick={() => {
                         close();
@@ -506,6 +508,9 @@ export function JobDetailPage() {
               className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
             >
               <JobOverviewCard job={job} />
+              {job?.customFields?.length ? (
+                <ViewCustomFields fields={job.customFields} />
+              ) : null}
               <NotesPanel
                 moduleInfo={{ moduleId: Number(jobId), module: "job" }}
                 notes={job.notes ?? []}
@@ -567,8 +572,7 @@ export function JobDetailPage() {
         cancelLabel={intl.formatMessage({ id: "cancel" })}
         confirmLabel={intl.formatMessage({ id: "jobs.detail.actionCloseJob" })}
         confirmDisabled={
-          openClosePending ||
-          (!hasNoIncompleteVisits && closeJobAction == null)
+          openClosePending || (!hasNoIncompleteVisits && closeJobAction == null)
         }
       />
     </div>

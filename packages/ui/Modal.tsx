@@ -207,6 +207,8 @@ export function Modal({
    * `focusin` can cancel it.
    */
   const pendingResetTimerRef = useRef<number | null>(null);
+  /** Defer focus-driven layout so footer clicks (e.g. Save) are not lost when the dialog recenters. */
+  const focusLayoutSyncRafRef = useRef<number | null>(null);
   const cancelPendingReset = () => {
     if (pendingResetTimerRef.current != null) {
       window.clearTimeout(pendingResetTimerRef.current);
@@ -495,8 +497,16 @@ export function Modal({
   }, [isOpen, closeButtonLabel]);
 
   useEffect(() => {
+    const cancelFocusLayoutSync = () => {
+      if (focusLayoutSyncRafRef.current != null) {
+        cancelAnimationFrame(focusLayoutSyncRafRef.current);
+        focusLayoutSyncRafRef.current = null;
+      }
+    };
+
     if (!isOpen) {
       cancelPendingReset();
+      cancelFocusLayoutSync();
       resetKeyboardAdjustedLayout();
       return;
     }
@@ -505,19 +515,28 @@ export function Modal({
       syncKeyboardAwareModalLayout();
     };
 
+    const scheduleFocusLayoutSync = () => {
+      cancelFocusLayoutSync();
+      focusLayoutSyncRafRef.current = requestAnimationFrame(() => {
+        focusLayoutSyncRafRef.current = null;
+        syncKeyboardAwareModalLayout();
+      });
+    };
+
     syncLayout();
     window.visualViewport?.addEventListener("resize", syncLayout);
     window.visualViewport?.addEventListener("scroll", syncLayout);
     window.addEventListener("orientationchange", syncLayout);
-    document.addEventListener("focusin", syncLayout);
-    document.addEventListener("focusout", syncLayout);
+    document.addEventListener("focusin", scheduleFocusLayoutSync);
+    document.addEventListener("focusout", scheduleFocusLayoutSync);
 
     return () => {
+      cancelFocusLayoutSync();
       window.visualViewport?.removeEventListener("resize", syncLayout);
       window.visualViewport?.removeEventListener("scroll", syncLayout);
       window.removeEventListener("orientationchange", syncLayout);
-      document.removeEventListener("focusin", syncLayout);
-      document.removeEventListener("focusout", syncLayout);
+      document.removeEventListener("focusin", scheduleFocusLayoutSync);
+      document.removeEventListener("focusout", scheduleFocusLayoutSync);
       cancelPendingReset();
       resetKeyboardAdjustedLayout();
     };
@@ -722,6 +741,70 @@ export function Modal({
           overflow-y: hidden !important;
         }
         /*
+         * Add contact: cap dialog height; form scrolls; footer (native Cancel/Save) stays fixed below.
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-contact-modal-dialog,
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog {
+          height: auto !important;
+          max-height: min(90dvh, 720px) !important;
+          min-height: 0 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-header-content {
+          flex-shrink: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow: hidden !important;
+          overflow-y: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+          padding: 0 !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content > div {
+          display: flex !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .add-contact-modal-scroll {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain !important;
+          scrollbar-width: thin !important;
+          -ms-overflow-style: auto !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        /* Footer row: horizontal inset only; scroll track stays flush to dialog edge. */
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .e-dlg-content
+          > div
+          > div:nth-child(2) {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+          padding-bottom: 16px !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .add-contact-modal-scroll::-webkit-scrollbar {
+          width: 8px !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .add-contact-modal-scroll::-webkit-scrollbar-thumb {
+          background-color: #d1d5db !important;
+          border-radius: 9999px !important;
+        }
+        /*
          * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms
          * scroll inside .e-dlg-content. Flex + min-height:0 keeps the body as the scroll region.
          */
@@ -883,7 +966,7 @@ export function Modal({
         <div className={`${contentClassName}`}>
           {children}
           {footer != null && (
-            <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex justify-end gap-3">
+            <div className="mt-4 shrink-0 border-t border-[#E5E7EB] pt-4 flex justify-end gap-3">
               {footer}
             </div>
           )}

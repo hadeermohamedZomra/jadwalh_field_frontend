@@ -8,6 +8,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { DeleteConfirmationModal, Modal } from "@jadwalh-field/ui";
 import { getBrowserDialCode } from "@jadwalh-field/utils";
 import { Navigate } from "react-router-dom";
@@ -614,6 +615,12 @@ export function ClientForm() {
     (isClientLoading || !isFormHydrated)
   );
   const clientFormScrollRef = useBoundedScrollRootRef(clientFormMainVisible);
+  const clientFormKeyboardGuardRef = useRef<HTMLDivElement>(null);
+  const { handleBlurCapture, handleFocusCapture } =
+    useMobileKeyboardFocusGuard({
+      enabled: isMobile,
+      rootRef: clientFormKeyboardGuardRef,
+    });
 
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
@@ -656,7 +663,12 @@ export function ClientForm() {
                 )()
               }
             />
-            <div className="flex w-full max-w-full flex-col items-center">
+            <div
+              ref={clientFormKeyboardGuardRef}
+              onFocusCapture={handleFocusCapture}
+              onBlurCapture={handleBlurCapture}
+              className="flex w-full max-w-full flex-col items-center"
+            >
               <div className="flex flex-col gap-5">
                 <div
                   className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#E5E7EB] bg-white`}
