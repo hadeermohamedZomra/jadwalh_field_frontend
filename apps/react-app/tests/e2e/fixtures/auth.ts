@@ -35,6 +35,7 @@ export function addLoggedInApiMocks(page: import('@playwright/test').Page): void
             full_name: 'E2E User',
             email: 'e2e@example.com',
             features_flags: {
+              calendar: true,
               clients: true,
               service_requests: true,
               users: true,

@@ -49,6 +49,7 @@ import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
 import {
+  applyCustomFieldFormValues,
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
   type CustomFieldRenderDefinition,
@@ -387,12 +388,19 @@ export function ClientForm() {
 
   useEffect(() => {
     if (isEditMode) return;
-    setValue("custom_fields", initialClientCustomFields, {
-      shouldDirty: false,
-      shouldTouch: false,
-      shouldValidate: false,
-    });
-  }, [isEditMode, setValue, clientCustomFieldsHydrationKey, initialClientCustomFields]);
+    applyCustomFieldFormValues(
+      setValue,
+      "custom_fields",
+      clientCustomFieldDefinitions,
+      initialClientCustomFields,
+    );
+  }, [
+    isEditMode,
+    setValue,
+    clientCustomFieldsHydrationKey,
+    clientCustomFieldDefinitions,
+    initialClientCustomFields,
+  ]);
 
   const contactsDirty = useMemo(
     () => serializeContacts(contacts) !== initialContactsRef.current,
@@ -615,12 +623,10 @@ export function ClientForm() {
     (isClientLoading || !isFormHydrated)
   );
   const clientFormScrollRef = useBoundedScrollRootRef(clientFormMainVisible);
-  const clientFormKeyboardGuardRef = useRef<HTMLDivElement>(null);
-  const { handleBlurCapture, handleFocusCapture } =
-    useMobileKeyboardFocusGuard({
-      enabled: isMobile,
-      rootRef: clientFormKeyboardGuardRef,
-    });
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: clientFormScrollRef,
+  });
 
   if (isEditMode && (isClientLoading || !isFormHydrated)) {
     return <ClientFormSkeleton />;
@@ -664,9 +670,6 @@ export function ClientForm() {
               }
             />
             <div
-              ref={clientFormKeyboardGuardRef}
-              onFocusCapture={handleFocusCapture}
-              onBlurCapture={handleBlurCapture}
               className="flex w-full max-w-full flex-col items-center"
             >
               <div className="flex flex-col gap-5">

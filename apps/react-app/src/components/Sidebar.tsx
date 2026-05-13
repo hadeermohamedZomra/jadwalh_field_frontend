@@ -42,12 +42,14 @@ interface NavItemConfig {
   labelKey: string;
   icon: React.ReactNode;
   path: string;
+  activePath?: string;
   visible: boolean;
   subItems?: Array<{
     id: string;
     labelKey: string;
     icon: React.ReactNode;
     path: string;
+    activePath?: string;
     visible?: boolean;
   }>;
 }
@@ -69,8 +71,9 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       id: "calendar",
       labelKey: "sidebar.calendar",
       icon: <HiOutlineCalendar color="#0D2B46" />,
-      path: "/calendar",
-      visible: isFeatureEnabled("calendar"),
+      path: "/calendar?setup=1",
+      activePath: "/calendar",
+      visible: true,
     },
     {
       id: "clients",
@@ -342,7 +345,9 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
                       className={`list-none py-1 m-0 ${isRTL ? "pr-8" : "pl-8"}`}
                     >
                       {item.subItems.map((subItem) => {
-                        const subItemActive = isActive(subItem.path);
+                        const subItemActive = isActive(
+                          subItem.activePath ?? subItem.path,
+                        );
                         return (
                           <li key={subItem.id} className="m-0 mb-[4px] p-0">
                             <Link
@@ -370,7 +375,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               );
             }
 
-            const itemActive = isActive(item.path);
+            const itemActive = isActive(item.activePath ?? item.path);
             return (
               <li key={item.id} className="m-0 mb-[4px] p-0">
                 {showSeparator && (

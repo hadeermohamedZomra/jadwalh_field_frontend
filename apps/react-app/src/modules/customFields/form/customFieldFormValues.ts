@@ -1,3 +1,9 @@
+import type {
+  FieldValues,
+  Path,
+  PathValue,
+  UseFormSetValue,
+} from "react-hook-form";
 import type { CustomField } from "@/modules/settings/components/customFields/types";
 
 export type CustomFieldFormType =
@@ -53,6 +59,9 @@ function toNumberFieldValue(v: unknown): { value: string; unit: string } {
       value: normalizeText(rec.value),
       unit: normalizeText(rec.unit),
     };
+  }
+  if (v != null) {
+    return { value: normalizeText(v), unit: "" };
   }
   return { value: "", unit: "" };
 }
@@ -188,30 +197,91 @@ function readEditCustomFieldRows(
   return out;
 }
 
+function isCustomFieldsFormMap(value: unknown): value is CustomFieldsFormMap {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) {
+    return false;
+  }
+  const keys = Object.keys(value as Record<string, unknown>);
+  if (keys.length === 0) return false;
+  return keys.every((k) => k.startsWith("field_"));
+}
+
+/**
+ * Global rule: render every definition from the custom-fields endpoint.
+ * For each definition, prefer the item's value (matched by custom-field id)
+ * and only fall back to the definition's `default_value` when the item has no
+ * row for that id. Item values are honored even when they are 0, "", null,
+ * empty objects, or empty arrays.
+ *
+ * Accepts either raw API rows (`[{ id, value }]`) or an already-parsed
+ * `CustomFieldsFormMap` so callers can pass whichever shape they have.
+ */
 export function buildInitialCustomFieldFormValues(
   definitions: CustomFieldRenderDefinition[],
   entityCustomFieldsRaw?: unknown,
 ): CustomFieldsFormMap {
   const definitionIds = new Set(definitions.map((field) => field.id));
-  const editRows = readEditCustomFieldRows(entityCustomFieldsRaw, definitionIds);
-  const editValuesById = editRows.reduce<Record<string, unknown>>((acc, row) => {
-    if (row.id != null) {
-      acc[row.id] = row.value;
-    }
-    return acc;
-  }, {});
+  const preParsed = isCustomFieldsFormMap(entityCustomFieldsRaw)
+    ? entityCustomFieldsRaw
+    : null;
+  const editRows = preParsed
+    ? []
+    : readEditCustomFieldRows(entityCustomFieldsRaw, definitionIds);
+  const editValuesById = editRows.reduce<Record<string, unknown>>(
+    (acc, row) => {
+      if (row.id != null && row.id !== "") {
+        acc[row.id] = row.value;
+      }
+      return acc;
+    },
+    {},
+  );
   return definitions.reduce<CustomFieldsFormMap>((acc, field) => {
+    const formKey = customFieldFormKey(field.id);
+    if (preParsed && Object.prototype.hasOwnProperty.call(preParsed, formKey)) {
+      acc[formKey] = preParsed[formKey];
+      return acc;
+    }
     const hasIdMatch = Object.prototype.hasOwnProperty.call(
       editValuesById,
       field.id,
     );
-    const editValue = hasIdMatch ? editValuesById[field.id] : undefined;
-    acc[customFieldFormKey(field.id)] =
-      editValue !== undefined
-        ? parseEditValueByType(field.type, editValue)
-        : field.defaultValue;
+    acc[formKey] = hasIdMatch
+      ? parseEditValueByType(field.type, editValuesById[field.id])
+      : field.defaultValue;
     return acc;
   }, {});
+}
+
+/**
+ * Apply a hydrated `CustomFieldsFormMap` to a react-hook-form instance.
+ *
+ * Setting only the parent `custom_fields` object via `setValue` does NOT
+ * always propagate to already-mounted Controllers at `custom_fields.field_X`.
+ * Iterating each definition and writing the sub-path keeps mounted inputs
+ * in sync after async hydration (e.g. when the item endpoint resolves after
+ * the modal has already opened with definitions visible).
+ */
+export function applyCustomFieldFormValues<TFormValues extends FieldValues>(
+  setValue: UseFormSetValue<TFormValues>,
+  parentPath: Path<TFormValues>,
+  definitions: CustomFieldRenderDefinition[],
+  values: CustomFieldsFormMap,
+): void {
+  setValue(
+    parentPath,
+    values as PathValue<TFormValues, Path<TFormValues>>,
+    { shouldDirty: false, shouldTouch: false, shouldValidate: false },
+  );
+  definitions.forEach((field) => {
+    const key = customFieldFormKey(field.id);
+    if (!Object.prototype.hasOwnProperty.call(values, key)) return;
+    setValue(
+      `${parentPath}.${key}` as Path<TFormValues>,
+      values[key] as PathValue<TFormValues, Path<TFormValues>>,
+      { shouldDirty: false, shouldTouch: false, shouldValidate: false },
+    );
+  });
 }
 
 function appendTextValue(formData: FormData, key: string, value: unknown) {
