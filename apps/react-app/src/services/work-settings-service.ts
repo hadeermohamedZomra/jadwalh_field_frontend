@@ -26,8 +26,8 @@ const paymentTermItemUrl = (id: string | number) =>
   `${paymentTermsListUrl()}/${encodeURIComponent(String(id))}`;
 
 export interface WorkSettingsCustomVisitTitleTemplate {
-  name: string;
-  template: string;
+  label: string;
+  value: string;
 }
 
 export interface WorkSettingsApiJobs {
@@ -61,6 +61,141 @@ function asRecord(v: unknown): Record<string, unknown> {
     : {};
 }
 
+/**
+ * Backend `arrival_window` integer (Arabic UI labels in product copy).
+ * 0 بدون, 1 15 دقيقة, 2 30 دقيقة, 3 ساعة واحدة, 4 ساعتين, 5 ثلاث ساعات, 6 أربع ساعات.
+ */
+export const ARRIVAL_WINDOW_API = {
+  none: 0,
+  _15m: 1,
+  _30m: 2,
+  _1h: 3,
+  _2h: 4,
+  _3h: 5,
+  _4h: 6,
+} as const;
+
+/** Backend `arrival_window_style`: 0 بعد وقت البدء, 1 قبل وقت البدء */
+export const ARRIVAL_WINDOW_STYLE_API = {
+  afterStart: 0,
+  beforeStart: 1,
+} as const;
+
+const ARRIVAL_WINDOW_VALUE_BY_KEY: Record<number, string> = {
+  0: "None",
+  1: "15m",
+  2: "30m",
+  3: "1h",
+  4: "2h",
+  5: "3h",
+  6: "4h",
+};
+
+const ARRIVAL_WINDOW_STYLE_VALUE_BY_KEY: Record<number, string> = {
+  0: "Add window after",
+  1: "Center window on start time",
+};
+
+function readFiniteNumber(
+  obj: Record<string, unknown>,
+  ...keys: string[]
+): number | undefined {
+  for (const k of keys) {
+    if (!(k in obj)) continue;
+    const raw = obj[k];
+    if (raw === "" || raw == null) continue;
+    const n = Number(raw);
+    if (Number.isFinite(n)) return n;
+  }
+  return undefined;
+}
+
+function readTrimmedString(
+  obj: Record<string, unknown>,
+  key: string,
+): string | undefined {
+  if (!(key in obj)) return undefined;
+  const s = String(obj[key] ?? "").trim();
+  return s;
+}
+
+function readFiniteInt01(
+  obj: Record<string, unknown>,
+  ...keys: string[]
+): 0 | 1 | undefined {
+  const n = readFiniteNumber(obj, ...keys);
+  if (n === 0 || n === 1) return n;
+  return undefined;
+}
+
+/** Merge flat `data.*` fields when the API omits nested `jobs` / `invoices`. */
+function applyFlatWorkSettingsFromDataRoot(
+  root: Record<string, unknown>,
+  jobs: WorkSettingsApiJobs,
+  invoices: WorkSettingsApiInvoices,
+): { jobs: WorkSettingsApiJobs; invoices: WorkSettingsApiInvoices } {
+  let j = { ...jobs };
+  let inv = { ...invoices };
+
+  const aw = readFiniteNumber(root, "arrival_window", "arrival_window_key");
+  if (aw !== undefined && aw >= 0 && aw <= 6) {
+    j = {
+      ...j,
+      arrival_window_key: aw,
+      arrival_window_value: ARRIVAL_WINDOW_VALUE_BY_KEY[aw] ?? "None",
+    };
+  }
+
+  const aws = readFiniteInt01(
+    root,
+    "arrival_window_style",
+    "arrival_window_style_key",
+  );
+  if (aws !== undefined) {
+    j = {
+      ...j,
+      arrival_window_style_key: aws,
+      arrival_window_style_value:
+        ARRIVAL_WINDOW_STYLE_VALUE_BY_KEY[aws] ?? j.arrival_window_style_value,
+    };
+  }
+
+  const visitTitle = readTrimmedString(root, "calendar_visit_title");
+  if (visitTitle !== undefined) {
+    j = { ...j, calendar_visit_title: visitTitle };
+  }
+
+  const invSubject = readTrimmedString(root, "invoice_subject");
+  if (invSubject !== undefined) {
+    inv = { ...inv, invoice_subject: invSubject };
+  }
+
+  const uq = readFiniteNumber(root, "use_quote_or_job_title");
+  if (uq !== undefined && (uq === 0 || uq === 1)) {
+    inv = { ...inv, use_quote_or_job_title: uq };
+  }
+
+  const resTerm = readFiniteNumber(root, "default_residential_term_id");
+  if (resTerm !== undefined && Number.isFinite(resTerm)) {
+    inv = { ...inv, default_residential_term_id: resTerm };
+  }
+
+  const comTerm = readFiniteNumber(root, "default_commercial_term_id");
+  if (comTerm !== undefined && Number.isFinite(comTerm)) {
+    inv = { ...inv, default_commercial_term_id: comTerm };
+  }
+
+  const reassign = readFiniteNumber(
+    root,
+    "reassign_incomplete_invoice_reminders",
+  );
+  if (reassign !== undefined && (reassign === 0 || reassign === 1)) {
+    inv = { ...inv, reassign_incomplete_invoice_reminders: reassign };
+  }
+
+  return { jobs: j, invoices: inv };
+}
+
 export function defaultWorkSettingsApiData(): WorkSettingsApiData {
   return {
     jobs: {
@@ -69,17 +204,7 @@ export function defaultWorkSettingsApiData(): WorkSettingsApiData {
       arrival_window_style_key: 0,
       arrival_window_style_value: "Add window after",
       calendar_visit_title: "{{CLIENT_NAME}} - {{JOB_TITLE}}",
-      custom_visit_title_templates: [
-        { name: "Client name", template: "{{CLIENT_NAME}}" },
-        { name: "Client last name", template: "{{CLIENT_LAST_NAME}}" },
-        { name: "Job number", template: "{{JOB_NUMBER}}" },
-        { name: "Job title", template: "{{JOB_TITLE}}" },
-        { name: "Street", template: "{{STREET}}" },
-        { name: "City", template: "{{CITY}}" },
-        { name: "State or province", template: "{{STATE_OR_PROVINCE}}" },
-        { name: "Postal code", template: "{{POSTAL_CODE}}" },
-        { name: "Phone number", template: "{{PHONE_NUMBER}}" },
-      ],
+      custom_visit_title_templates: [],
     },
     invoices: {
       invoice_subject: "",
@@ -103,8 +228,13 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
     return defaults;
   }
   const d = inner as Partial<WorkSettingsApiData>;
-  const j = { ...defaults.jobs, ...(d.jobs ?? {}) };
-  const inv = { ...defaults.invoices, ...(d.invoices ?? {}) };
+  const innerLoose = inner as Record<string, unknown>;
+  let j = { ...defaults.jobs, ...(d.jobs ?? {}) };
+  let inv = { ...defaults.invoices, ...(d.invoices ?? {}) };
+  const mergedFlat = applyFlatWorkSettingsFromDataRoot(innerLoose, j, inv);
+  j = mergedFlat.jobs;
+  inv = mergedFlat.invoices;
+
   const invLoose = inv as Record<string, unknown>;
   const assigned_user_ids = normalizeAssignedUserIdsFromApi(invLoose);
 
@@ -120,7 +250,9 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
   return {
     jobs: {
       ...j,
-      custom_visit_title_templates: Array.isArray(j.custom_visit_title_templates)
+      custom_visit_title_templates: Array.isArray(
+        j.custom_visit_title_templates,
+      )
         ? j.custom_visit_title_templates
         : defaults.jobs.custom_visit_title_templates,
     },
@@ -158,14 +290,9 @@ export function paymentTermFromApiRecord(
   const dRaw = o.number_of_days ?? o.days;
   const number_of_days = Number(dRaw);
   if (!Number.isFinite(number_of_days)) return null;
-  const is_system =
-    o.is_system === 1 ||
-    o.is_system === true
-    ? 1
-    : 0;
+  const is_system = o.is_system === 1 || o.is_system === true ? 1 : 0;
   return { id, name, number_of_days, is_system };
 }
-
 
 function termFromPaymentTermMutationResponse(
   body: unknown,
@@ -178,12 +305,47 @@ function termFromPaymentTermMutationResponse(
   return paymentTermFromApiRecord(inner);
 }
 
-async function sendWorkSettingsPut(payload: {
-  data: WorkSettingsApiData;
-}): Promise<unknown> {
+/**
+ * Flat `multipart/form-data` body for work settings PUT (matches backend field names).
+ * Example: `arrival_window`, `assigned_user_ids[0]`, …
+ */
+export function buildWorkSettingsFormData(values: WorkSettingsApiData): FormData {
+  const fd = new FormData();
+  const { jobs, invoices } = values;
+
+  fd.append("arrival_window", String(jobs.arrival_window_key));
+  fd.append("arrival_window_style", String(jobs.arrival_window_style_key));
+  fd.append("calendar_visit_title", jobs.calendar_visit_title ?? "");
+  fd.append("invoice_subject", invoices.invoice_subject ?? "");
+  fd.append("use_quote_or_job_title", String(invoices.use_quote_or_job_title));
+  fd.append(
+    "default_residential_term_id",
+    String(invoices.default_residential_term_id),
+  );
+  fd.append(
+    "default_commercial_term_id",
+    String(invoices.default_commercial_term_id),
+  );
+  fd.append(
+    "reassign_incomplete_invoice_reminders",
+    String(invoices.reassign_incomplete_invoice_reminders),
+  );
+
+  for (let i = 0; i < invoices.assigned_user_ids.length; i += 1) {
+    fd.append(
+      `assigned_user_ids[${i}]`,
+      String(invoices.assigned_user_ids[i]),
+    );
+  }
+
+  return fd;
+}
+
+async function sendWorkSettingsPut(values: WorkSettingsApiData): Promise<unknown> {
+  const fd = buildWorkSettingsFormData(values);
   const { data } = await instance.post<{ data?: unknown }>(
     `${workSettingsUrl()}?_method=PUT`,
-    payload,
+    fd,
   );
   return data;
 }
@@ -199,12 +361,20 @@ export function useGetWorkSettings() {
   });
 }
 
+/** Matches `useUpdateWorkSettings` — use with `useIsMutating` for header loading UI. */
+export const WORK_SETTINGS_UPDATE_MUTATION_KEY = [
+  "settings",
+  "work-settings",
+  "update",
+] as const;
+
 export function useUpdateWorkSettings() {
   const intl = useIntl();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [...WORK_SETTINGS_UPDATE_MUTATION_KEY],
     mutationFn: async (values: WorkSettingsApiData) => {
-      await sendWorkSettingsPut({ data: values });
+      await sendWorkSettingsPut(values);
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
@@ -264,7 +434,9 @@ export function useCreatePaymentTerm() {
       const msg = getBackendErrorMessage(error);
       toast.error(
         msg ||
-          intl.formatMessage({ id: "settings.workSettings.paymentTerms.saveFailed" }),
+          intl.formatMessage({
+            id: "settings.workSettings.paymentTerms.saveFailed",
+          }),
       );
     },
   });
@@ -277,8 +449,11 @@ export function useUpdatePaymentTerm() {
     mutationFn: ({
       id,
       ...body
-    }: { id: string | number; name: string; number_of_days: number }) =>
-      updatePaymentTerm(id, body),
+    }: {
+      id: string | number;
+      name: string;
+      number_of_days: number;
+    }) => updatePaymentTerm(id, body),
     onSuccess: () => {
       void invalidateWorkSettingsQuery(queryClient);
     },
@@ -286,7 +461,9 @@ export function useUpdatePaymentTerm() {
       const msg = getBackendErrorMessage(error);
       toast.error(
         msg ||
-          intl.formatMessage({ id: "settings.workSettings.paymentTerms.saveFailed" }),
+          intl.formatMessage({
+            id: "settings.workSettings.paymentTerms.saveFailed",
+          }),
       );
     },
   });
@@ -304,7 +481,9 @@ export function useDeletePaymentTerm() {
       const msg = getBackendErrorMessage(error);
       toast.error(
         msg ||
-          intl.formatMessage({ id: "settings.workSettings.paymentTerms.deleteFailed" }),
+          intl.formatMessage({
+            id: "settings.workSettings.paymentTerms.deleteFailed",
+          }),
       );
     },
   });
@@ -312,6 +491,7 @@ export function useDeletePaymentTerm() {
 
 export const workSettingsService = {
   sendWorkSettingsPut,
+  buildWorkSettingsFormData,
   extractWorkSettingsData,
   defaultWorkSettingsApiData,
   createPaymentTerm,
