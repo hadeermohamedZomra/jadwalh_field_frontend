@@ -10,12 +10,16 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { PropertyAddress } from "../..";
 import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
 import {
+  applyCustomFieldFormValues,
   buildCustomFieldsJsonPayload,
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
 } from "@/modules/customFields/form/customFieldFormValues";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
-import { useGetPropertyAddress } from "@/services/client-service";
+import {
+  useGetPropertyAddress,
+  useGetPropertyAddressView,
+} from "@/services/client-service";
 
 /** Grouped `shipping` tokens so one saved address can fill the whole form (title uses `shipping name`, same group as the rest). */
 const AC = {
@@ -83,12 +87,16 @@ export function AddPropertyModal({
   const shouldFetchEditAddressDetails =
     isEditMode &&
     clientId != null &&
-    editAddressId != null &&
-    initialValues?.custom_fields === undefined;
+    editAddressId != null;
   const {
     data: editAddressDetails,
-    isPending: isEditAddressDetailsPending,
   } = useGetPropertyAddress(
+    shouldFetchEditAddressDetails ? clientId : null,
+    shouldFetchEditAddressDetails ? editAddressId : null,
+  );
+  const {
+    data: editAddressViewDetails,
+  } = useGetPropertyAddressView(
     shouldFetchEditAddressDetails ? clientId : null,
     shouldFetchEditAddressDetails ? editAddressId : null,
   );
@@ -98,12 +106,17 @@ export function AddPropertyModal({
     [addressCustomFieldsData],
   );
   const editCustomFieldsRaw =
-    initialValues?.custom_fields ?? editAddressDetails?.custom_fields;
+    editAddressDetails?.custom_fields ??
+    editAddressViewDetails?.custom_fields ??
+    initialValues?.custom_fields;
+  const isEditCustomFieldsResolved =
+    editAddressDetails?.custom_fields !== undefined ||
+    editAddressViewDetails?.custom_fields !== undefined ||
+    initialValues?.custom_fields !== undefined;
   const isWaitingForEditCustomFields =
     isEditMode &&
     shouldFetchEditAddressDetails &&
-    isEditAddressDetailsPending &&
-    initialValues?.custom_fields === undefined;
+    !isEditCustomFieldsResolved;
   const visibleAddressCustomFieldDefinitions = useMemo(() => {
     if (isWaitingForEditCustomFields) return [];
     return addressCustomFieldDefinitions;
@@ -210,12 +223,18 @@ export function AddPropertyModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    setValue("custom_fields", initialAddressCustomFields, {
-      shouldDirty: false,
-      shouldTouch: false,
-      shouldValidate: false,
-    });
-  }, [isOpen, setValue, initialAddressCustomFields]);
+    applyCustomFieldFormValues(
+      setValue,
+      "custom_fields",
+      visibleAddressCustomFieldDefinitions,
+      initialAddressCustomFields,
+    );
+  }, [
+    isOpen,
+    setValue,
+    visibleAddressCustomFieldDefinitions,
+    initialAddressCustomFields,
+  ]);
 
   useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {

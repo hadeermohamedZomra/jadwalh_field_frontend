@@ -49,6 +49,7 @@ import { AddContactModal } from "../addContact/AddContact";
 import { AddPropertyModal } from "../addProperty/AddProperty";
 import { CustomFieldsRenderer } from "@/modules/customFields/form/CustomFieldsRenderer";
 import {
+  applyCustomFieldFormValues,
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
   type CustomFieldRenderDefinition,
@@ -387,12 +388,19 @@ export function ClientForm() {
 
   useEffect(() => {
     if (isEditMode) return;
-    setValue("custom_fields", initialClientCustomFields, {
-      shouldDirty: false,
-      shouldTouch: false,
-      shouldValidate: false,
-    });
-  }, [isEditMode, setValue, clientCustomFieldsHydrationKey, initialClientCustomFields]);
+    applyCustomFieldFormValues(
+      setValue,
+      "custom_fields",
+      clientCustomFieldDefinitions,
+      initialClientCustomFields,
+    );
+  }, [
+    isEditMode,
+    setValue,
+    clientCustomFieldsHydrationKey,
+    clientCustomFieldDefinitions,
+    initialClientCustomFields,
+  ]);
 
   const contactsDirty = useMemo(
     () => serializeContacts(contacts) !== initialContactsRef.current,
