@@ -1,4 +1,3 @@
-import { Navigate } from "react-router-dom";
 import type { RouteConfigMap } from "./types";
 import { CalendarPage } from "../modules/calendar/CalendarPage";
 import { SettingsPage } from "../modules/settings";
@@ -10,14 +9,10 @@ import NotFound from "../modules/notFound";
 
 export const routeConfig: RouteConfigMap = {
     home: {
-        component: <Navigate to="/clients" replace />,
+        component: null,
         path: "/",
         privileges: true,
-        to: () => "/clients",
-        fullTitle: (intl) => [{ name: intl.formatMessage({ id: "clients.title" }) }],
-        title: (intl) => intl.formatMessage({ id: "clients.title" }),
-        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.clients" }),
-        sideBarActiveState: "clients",
+        to: () => "/",
     },
     calendar: {
         component: <CalendarPage />,
