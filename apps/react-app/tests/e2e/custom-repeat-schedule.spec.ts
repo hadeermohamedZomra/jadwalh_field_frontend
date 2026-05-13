@@ -52,6 +52,16 @@ async function setSyncfusionSelectValue(
   )
 }
 
+async function openSyncfusionSelect(
+  page: import('@playwright/test').Page,
+  id: string,
+) {
+  await page
+    .locator(`#${id}`)
+    .locator('xpath=ancestor::span[contains(@class, "e-input-group")]')
+    .click()
+}
+
 function addJobScheduleMocks(page: import('@playwright/test').Page): void {
   page.route((url) => url.pathname.endsWith('/member/profile'), (route) => {
     route.fulfill({
@@ -248,5 +258,57 @@ test.describe('Custom repeat schedule summary', () => {
 
     await expect(totalVisitsSummary).toBeVisible({ timeout: 10_000 })
     await expect(totalVisitsSummary).toContainText(/Total visits\s*60/)
+  })
+
+  test('clears custom description when switching away and can reopen custom', async ({
+    authenticatedPage: page,
+  }) => {
+    addJobScheduleMocks(page)
+    await page.goto('/jobs/new')
+
+    await page.locator('[role="tab"]').nth(1).click()
+
+    await setSyncfusionSelectValue(page, 'job-visit-repeat-type', 'custom')
+    const customScheduleModal = page.getByRole('dialog', {
+      name: /set up recurring/i,
+    })
+    await expect(customScheduleModal).toBeVisible({ timeout: 10_000 })
+
+    await customScheduleModal.locator('#custom-schedule-unit').click()
+    await page.locator('[role="option"]').filter({ hasText: 'Day' }).click()
+    await customScheduleModal
+      .locator('button')
+      .filter({ hasText: /^save$/i })
+      .click()
+    await expect(customScheduleModal).toBeHidden({ timeout: 10_000 })
+
+    await expect(page.getByText(/Repeats every 1 Day/i)).toBeVisible({
+      timeout: 10_000,
+    })
+
+    await openSyncfusionSelect(page, 'job-visit-repeat-type')
+    await page.locator('#job-visit-repeat-type_popup .e-list-item', {
+      hasText: /^Daily$/,
+    }).click()
+
+    await expect(page.getByText(/Repeats every 1 Day/i)).toHaveCount(0)
+
+    await openSyncfusionSelect(page, 'job-visit-repeat-type')
+    await page.locator('#job-visit-repeat-type_popup .e-list-item', {
+      hasText: /Custom schedule/i,
+    }).click()
+
+    await expect(customScheduleModal).toBeVisible({ timeout: 10_000 })
+    await expect(page.locator('#job-visit-repeat-type')).toHaveValue(
+      /Custom schedule/i,
+    )
+    await customScheduleModal
+      .locator('button')
+      .filter({ hasText: /^save$/i })
+      .click()
+    await expect(customScheduleModal).toBeHidden({ timeout: 10_000 })
+    await expect(page.locator('#job-visit-repeat-type')).toHaveValue(
+      /Custom schedule/i,
+    )
   })
 })

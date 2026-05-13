@@ -37,42 +37,52 @@ function ContactCard({ contact, onEdit, onDelete }: ContactCardProps) {
           </p>
         </div>
 
-        {contact.phone && contact.phone !== "" && !contact.phone.includes("null") && (
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-[#111827]">
-            {displayPhone}
-          </p>
-          <IoCopyOutline
-            onClick={() => {
-              navigator.clipboard.writeText(displayPhone ?? "")
-              toast.success(intl.formatMessage({ id: "client.details.copiedToClipboard" }));
-            }}
-            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
-          />
-          <MdWhatsapp
-            onClick={() =>
-              window.open(
-                `https://wa.me/${displayPhone.replace(/\D/g, "")}`,
-                "_blank",
-              )
-            }
-            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
-          />
-        </div>
-        )}
+        {contact.phone &&
+          contact.phone !== "" &&
+          !contact.phone.includes("null") && (
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-medium text-[#111827]">
+                {displayPhone}
+              </p>
+              <IoCopyOutline
+                onClick={() => {
+                  navigator.clipboard.writeText(displayPhone ?? "");
+                  toast.success(
+                    intl.formatMessage({
+                      id: "client.details.copiedToClipboard",
+                    }),
+                  );
+                }}
+                className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
+              />
+              <MdWhatsapp
+                onClick={() =>
+                  window.open(
+                    `https://wa.me/${displayPhone.replace(/\D/g, "")}`,
+                    "_blank",
+                  )
+                }
+                className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
+              />
+            </div>
+          )}
         {contact.email && (
-        <div className="flex items-center gap-2">
-          <p className="text-sm font-medium text-[#111827] min-w-0 truncate">
-            {contact.email}
-          </p>
-          <IoCopyOutline
-            onClick={() => {
-              navigator.clipboard.writeText(contact.email ?? "")
-              toast.success(intl.formatMessage({ id: "client.details.copiedToClipboard" }));
-            }}
-            className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
-          />
-        </div>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium text-[#111827] min-w-0 truncate">
+              {contact.email}
+            </p>
+            <IoCopyOutline
+              onClick={() => {
+                navigator.clipboard.writeText(contact.email ?? "");
+                toast.success(
+                  intl.formatMessage({
+                    id: "client.details.copiedToClipboard",
+                  }),
+                );
+              }}
+              className="w-[14px] h-[14px] text-[#6B7280] cursor-pointer shrink-0"
+            />
+          </div>
         )}
       </div>
       {showActions && (
@@ -160,20 +170,22 @@ export function ContactsPanel({
         onAdd={onAdd}
         showPlusIcon={true}
       >
-        {contacts.length === 0 ? (
-          <p className="text-sm text-[#6B7280] text-center py-2">
-            {intl.formatMessage({ id: "property.details.noContacts" })}
-          </p>
-        ) : (
-          contacts.map((contact) => (
-            <ContactCard
-              key={contact.id}
-              contact={contact}
-              onEdit={onEdit}
-              onDelete={(id) => setPendingDeleteId(id)}
-            />
-          ))
-        )}
+        <div className="flex flex-col gap-2 overflow-y-auto max-h-[400px]">
+          {contacts.length === 0 ? (
+            <p className="text-sm text-[#374151] text-center py-2">
+              {intl.formatMessage({ id: "property.details.noContacts" })}
+            </p>
+          ) : (
+            contacts.map((contact) => (
+              <ContactCard
+                key={contact.id}
+                contact={contact}
+                onEdit={onEdit}
+                onDelete={(id) => setPendingDeleteId(id)}
+              />
+            ))
+          )}
+        </div>
       </SidePanel>
 
       {pendingDeleteId && (

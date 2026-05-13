@@ -151,7 +151,10 @@ function parseEditValueByType(
   return toDropdownFieldValue(value);
 }
 
-function readEditCustomFieldRows(raw: unknown): Array<{
+function readEditCustomFieldRows(
+  raw: unknown,
+  definitionIds: ReadonlySet<string>,
+): Array<{
   id?: string;
   value: unknown;
 }> {
@@ -166,11 +169,16 @@ function readEditCustomFieldRows(raw: unknown): Array<{
       !Array.isArray(rec.custom_field)
         ? (rec.custom_field as Record<string, unknown>)
         : null;
+    const directId =
+      rec.custom_field_id ?? rec.customFieldId ?? nestedCustomField?.id;
+    const fallbackId = rec.id;
+    const fallbackIdText =
+      fallbackId == null ? "" : String(fallbackId).trim();
     const idRaw =
-      rec.custom_field_id ??
-      rec.customFieldId ??
-      nestedCustomField?.id ??
-      rec.id;
+      directId ??
+      (fallbackIdText !== "" && definitionIds.has(fallbackIdText)
+        ? fallbackId
+        : undefined);
     const id = idRaw == null ? "" : String(idRaw).trim();
     out.push({
       ...(id !== "" ? { id } : {}),
@@ -184,21 +192,20 @@ export function buildInitialCustomFieldFormValues(
   definitions: CustomFieldRenderDefinition[],
   entityCustomFieldsRaw?: unknown,
 ): CustomFieldsFormMap {
-  const editRows = readEditCustomFieldRows(entityCustomFieldsRaw);
+  const definitionIds = new Set(definitions.map((field) => field.id));
+  const editRows = readEditCustomFieldRows(entityCustomFieldsRaw, definitionIds);
   const editValuesById = editRows.reduce<Record<string, unknown>>((acc, row) => {
     if (row.id != null) {
       acc[row.id] = row.value;
     }
     return acc;
   }, {});
-  return definitions.reduce<CustomFieldsFormMap>((acc, field, index) => {
+  return definitions.reduce<CustomFieldsFormMap>((acc, field) => {
     const hasIdMatch = Object.prototype.hasOwnProperty.call(
       editValuesById,
       field.id,
     );
-    const editValue = hasIdMatch
-      ? editValuesById[field.id]
-      : editRows[index]?.value;
+    const editValue = hasIdMatch ? editValuesById[field.id] : undefined;
     acc[customFieldFormKey(field.id)] =
       editValue !== undefined
         ? parseEditValueByType(field.type, editValue)
@@ -215,16 +222,20 @@ function appendBooleanValue(formData: FormData, key: string, value: unknown) {
   formData.append(key, toBoolean(value) ? "1" : "0");
 }
 
+function emptyNumericToZero(value: string): string {
+  return value.trim() === "" ? "0" : value;
+}
+
 function appendNumberValue(formData: FormData, keyPrefix: string, value: unknown) {
   const normalized = toNumberFieldValue(value);
-  formData.append(`${keyPrefix}[value]`, normalized.value);
+  formData.append(`${keyPrefix}[value]`, emptyNumericToZero(normalized.value));
   formData.append(`${keyPrefix}[unit]`, normalized.unit);
 }
 
 function appendAreaValue(formData: FormData, keyPrefix: string, value: unknown) {
   const normalized = toAreaFieldValue(value);
-  formData.append(`${keyPrefix}[length]`, normalized.length);
-  formData.append(`${keyPrefix}[width]`, normalized.width);
+  formData.append(`${keyPrefix}[length]`, emptyNumericToZero(normalized.length));
+  formData.append(`${keyPrefix}[width]`, emptyNumericToZero(normalized.width));
   formData.append(`${keyPrefix}[unit]`, normalized.unit);
 }
 
@@ -278,8 +289,21 @@ function toJsonRowValue(
 ): CustomFieldJsonRow["value"] {
   if (type === "text") return normalizeText(value);
   if (type === "boolean") return toBoolean(value) ? 1 : 0;
-  if (type === "number") return toNumberFieldValue(value);
-  if (type === "area") return toAreaFieldValue(value);
+  if (type === "number") {
+    const normalized = toNumberFieldValue(value);
+    return {
+      ...normalized,
+      value: emptyNumericToZero(normalized.value),
+    };
+  }
+  if (type === "area") {
+    const normalized = toAreaFieldValue(value);
+    return {
+      ...normalized,
+      length: emptyNumericToZero(normalized.length),
+      width: emptyNumericToZero(normalized.width),
+    };
+  }
   return toDropdownFieldValue(value);
 }
 

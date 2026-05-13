@@ -43,6 +43,7 @@ import {
 } from "@/hooks/useBoundedScrollRoot";
 import { Navigate } from "react-router-dom";
 
+import { ViewCustomFields } from "@/modules/customFields/ViewCustomFields";
 import { ClientInfoCard } from "./ClientInfoCard";
 import { ClientTabs } from "./ClientTabs";
 import { ContactsPanel } from "./ContactsPanel";
@@ -499,6 +500,9 @@ export function ClientDetailsPage() {
                 }
                 onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
               />
+              {client?.custom_fields?.length ? (
+                <ViewCustomFields fields={client.custom_fields} />
+              ) : null}
               {numericClientId && (
                 <NotesPanel
                   moduleInfo={{
@@ -509,6 +513,7 @@ export function ClientDetailsPage() {
                   isInAddView={false}
                 />
               )}
+
               <p className="text-xs text-[#6B7280] text-center">
                 {intl.formatMessage(
                   { id: "client.details.createdOn" },

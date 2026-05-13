@@ -29,7 +29,7 @@ const MODULE_ORDER: CustomFieldModuleId[] = [
   "address",
   // "quote",
   "job",
-  // "invoice",
+  "invoice",
   // "team",
 ];
 

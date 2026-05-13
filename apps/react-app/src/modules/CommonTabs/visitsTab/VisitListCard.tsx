@@ -7,13 +7,10 @@ import {
   HiOutlineUser,
 } from "react-icons/hi2";
 import { LiaUserSlashSolid } from "react-icons/lia";
-import {
-  BlackTooltip,
-  DropdownMenu,
-  StatusBadge,
-} from "@jadwalh-field/ui";
+import { BlackTooltip, DropdownMenu, StatusBadge } from "@jadwalh-field/ui";
 import type { VisitRow } from "./types";
 import { visitBadgeStatus } from "./visitListUtils";
+import { toast } from "react-toastify";
 
 function VisitMarkCompleteButton({
   markCompleteLabel,
@@ -52,6 +49,7 @@ export interface VisitListCardProps {
   onMarkComplete?: () => void;
   onMarkIncomplete?: () => void;
   hideActions?: boolean;
+  isJobClosed?: boolean;
 }
 
 export function VisitListCard({
@@ -63,7 +61,7 @@ export function VisitListCard({
   onDelete,
   onMarkComplete,
   onMarkIncomplete,
-  hideActions = false,
+  isJobClosed = false,
 }: VisitListCardProps) {
   const isCompleted = visit.status_key === 5;
   const markCompleteLabel = intl.formatMessage({
@@ -138,74 +136,97 @@ export function VisitListCard({
             )}
           </div>
         </div>
-        {!hideActions && (
-          <div
-            className="flex shrink-0 flex-nowrap items-start gap-1.5 sm:gap-2"
-            onClick={(e) => e.stopPropagation()}
-            onKeyDown={(e) => e.stopPropagation()}
+        <div
+          className="flex shrink-0 flex-nowrap items-start gap-1.5 sm:gap-2"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {!isCompleted ? (
+            <VisitMarkCompleteButton
+              markCompleteLabel={markCompleteLabel}
+              onMarkComplete={() => {
+                // if (!isJobClosed) {
+                onMarkComplete?.();
+                // }
+                // else {
+                //   toast.error(
+                //     intl.formatMessage({ id: "jobs.visits.jobClosedError" }),
+                //   );
+                // }
+              }}
+            />
+          ) : null}
+
+          <DropdownMenu
+            isRTL={locale === "ar"}
+            width={200}
+            trigger={
+              <button
+                type="button"
+                className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
+              >
+                <HiOutlineEllipsisHorizontal className="h-4 w-4 text-[#0D2B46]" />
+              </button>
+            }
           >
-            {!isCompleted ? (
-              <VisitMarkCompleteButton
-                markCompleteLabel={markCompleteLabel}
-                onMarkComplete={onMarkComplete}
-              />
-            ) : null}
-
-            <DropdownMenu
-              isRTL={locale === "ar"}
-              width={200}
-              trigger={
-                <button
-                  type="button"
-                  className="h-5 w-5 hover:bg-gray-200 rounded-lg cursor-pointer inline-flex items-center cursor-pointer justify-center rounded-full border border-transparent text-[#6B7280] transition-colors"
-                >
-                  <HiOutlineEllipsisHorizontal className="h-4 w-4 text-[#0D2B46]" />
-                </button>
-              }
-            >
-              {(close) => (
-                <>
-                  {isCompleted && (
-                    <button
-                      type="button"
-                      className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
-                      onClick={() => {
-                        close();
-                        onMarkIncomplete?.();
-                      }}
-                    >
-                      <HiOutlineCheckCircle className="h-4 w-4 shrink-0 text-[#6B7280]" />
-                      {intl.formatMessage({ id: "jobs.visits.markIncomplete" })}
-                    </button>
-                  )}
-
+            {(close) => (
+              <>
+                {isCompleted && (
                   <button
                     type="button"
                     className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
                     onClick={() => {
-                      close();
+                      if (!isJobClosed) {
+                        close();
+                        onMarkIncomplete?.();
+                      } else {
+                        toast.error(
+                          intl.formatMessage({
+                            id: "jobs.visits.jobClosedError",
+                          }),
+                        );
+                      }
+                    }}
+                  >
+                    <HiOutlineCheckCircle className="h-4 w-4 shrink-0 text-[#6B7280]" />
+                    {intl.formatMessage({ id: "jobs.visits.markIncomplete" })}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
+                  onClick={() => {
+                    close();
+                    if (!isJobClosed) {
                       onEdit?.();
-                    }}
-                  >
-                    <HiOutlinePencilSquare className="h-4 w-4 shrink-0" />
-                    {intl.formatMessage({ id: "jobs.visits.editVisit" })}
-                  </button>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-red-50"
-                    onClick={() => {
-                      close();
-                      onDelete?.();
-                    }}
-                  >
-                    <HiOutlineTrash className="h-4 w-4 shrink-0" />
-                    {intl.formatMessage({ id: "jobs.visits.deleteVisit" })}
-                  </button>
-                </>
-              )}
-            </DropdownMenu>
-          </div>
-        )}
+                    } else {
+                      toast.error(
+                        intl.formatMessage({
+                          id: "jobs.visits.jobClosedError",
+                        }),
+                      );
+                    }
+                  }}
+                >
+                  <HiOutlinePencilSquare className="h-4 w-4 shrink-0" />
+                  {intl.formatMessage({ id: "jobs.visits.editVisit" })}
+                </button>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-red-50"
+                  onClick={() => {
+                    close();
+                    onDelete?.();
+                  }}
+                >
+                  <HiOutlineTrash className="h-4 w-4 shrink-0" />
+                  {intl.formatMessage({ id: "jobs.visits.deleteVisit" })}
+                </button>
+              </>
+            )}
+          </DropdownMenu>
+        </div>
       </div>
     </article>
   );

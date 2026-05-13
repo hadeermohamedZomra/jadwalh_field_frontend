@@ -135,6 +135,7 @@ export function PropertyVisitsTab({
           hideActions={true}
           statusFilter={visitStatusParam}
           onStatusFilterChange={onVisitStatusFilterChange}
+          moduleName="property"
         />
         <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
       </>

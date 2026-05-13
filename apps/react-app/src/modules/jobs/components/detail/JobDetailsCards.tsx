@@ -165,8 +165,6 @@ const JOB_TABS = [
 
 type JobTabId = (typeof JOB_TABS)[number];
 
-
-
 export function JobScheduleTabsCard({
   jobId,
   jobDetailRaw,
@@ -183,14 +181,9 @@ export function JobScheduleTabsCard({
       : "schedule";
 
   const setActive = (id: JobTabId) => {
-    setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev);
-        next.set("tab", id);
-        return next;
-      },
-      { replace: true },
-    );
+    const next = new URLSearchParams(searchParams.toString());
+    next.set("tab", id);
+    setSearchParams(next, { replace: true });
   };
 
   return (

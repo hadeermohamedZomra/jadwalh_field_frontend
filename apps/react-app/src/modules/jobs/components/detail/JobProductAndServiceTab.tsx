@@ -336,7 +336,8 @@ export function JobProductServiceList({
 
 /**
  * Products / Services tab — Figma-aligned cards (name, qty × unit, total, attachments).
- * Data: GET `.../member/jobs/:jobId/products-services`.
+ * List: `GET .../member/line-items?module=...&module_id=...` (e.g. `module=job&job_id=...`,
+ * `module=service_request&module_id=...`).
  */
 export function JobProductAndServiceTab({
   jobId,

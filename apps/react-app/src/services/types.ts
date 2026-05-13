@@ -289,6 +289,14 @@ export interface Country {
 }
 
 /** API response from GET company details (nested structure) */
+/** Optional tax line items returned/saved with company profile (when API supports them). */
+export interface CompanyTaxRatePayload {
+  name: string;
+  rate_percent: string;
+  internal_description: string;
+  is_default: boolean;
+}
+
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string;
@@ -297,6 +305,8 @@ export interface CompanyDetailsApiResponse {
     email: string;
     cr_number?: string;
     tax_id?: string;
+    tax_id_name?: string;
+    tax_rates?: CompanyTaxRatePayload[];
     address_title: string;
     street_1: string;
     city: string;
@@ -321,6 +331,8 @@ export interface CompanyFormData {
     email: string;
     cr_number: string;
     tax_id: string;
+    tax_id_name: string;
+    tax_rates: CompanyTaxRatePayload[];
     address_title: string;
     street_1: string;
     city: string;
@@ -724,6 +736,7 @@ export interface ClientViewApi {
   addresses?: string;
   jobs_and_visits?: string;
   requests?: string;
+  custom_fields?: ClientCustomFieldViewRow[] | unknown;
 }
 
 export interface ClientDetailApi {
@@ -758,6 +771,23 @@ export type CustomFieldJsonValue =
   | boolean
   | string[]
   | Record<string, unknown>;
+
+/** Option row inside a client custom field (view API). */
+export interface ClientCustomFieldViewOption {
+  id: number;
+  value: string | null;
+  is_default?: boolean;
+}
+
+/** Full custom field row returned by GET .../clients/view/:id (and similar). */
+export interface ClientCustomFieldViewRow {
+  id: number;
+  title: string;
+  type_key: string;
+  default_value?: CustomFieldJsonValue | null;
+  options: ClientCustomFieldViewOption[];
+  value: CustomFieldJsonValue;
+}
 
 export interface CustomFieldJsonDtoRow {
   id: number | string;

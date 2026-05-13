@@ -218,6 +218,22 @@ html[data-keyboard-open] .route-bounded-scroll-root {
 }
 
 /*
+ * Dialogs are portaled outside route scroll roots, so apply keyboard-safe
+ * constraints directly on Syncfusion modal shells/content as well.
+ */
+html[data-keyboard-open] .e-dialog.custom-modal-dialog {
+  max-width: calc(100vw - 24px) !important;
+  margin: 0 !important;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  html[data-keyboard-open] .e-dialog.custom-modal-dialog .e-dlg-content {
+    scroll-padding-top: 18vh;
+    scroll-padding-bottom: max(28vh, 180px);
+  }
+}
+
+/*
  * Prevent third-party scrollIntoView calls (Safari's auto-scroll on input,
  * Syncfusion internals, etc.) from pinning the focused input to the very top
  * of the scroll container. The scroll-margin reserves vertical space around
@@ -841,6 +857,14 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     font-size: 16px !important;
     font-weight: 400 !important;
     color: var(--color-text-primary) !important;
+  }
+
+  .syncfusion-field-radio-wrapper.custom-month-week-type-radio
+    .e-radio
+    + label
+    .e-label {
+    font-size: 14px !important;
+    color: #374151 !important;
   }
 
   [dir="ltr"] .syncfusion-field-radio-wrapper .e-radio+label .e-label {

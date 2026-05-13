@@ -420,7 +420,7 @@ export function CustomRepeatScheduleModal({
                     className={`flex h-9 w-9 items-center justify-center whitespace-nowrap rounded-[7px] border ${weekDayTextClass} font-light ${
                       selected
                         ? "border-black bg-black text-white"
-                        : "border-transparent bg-transparent text-[var(--color-text-primary)] hover:border-black"
+                        : "border-transparent bg-transparent text-[#374151] hover:border-black"
                     }`}
                   >
                     {day.shortLabel}
@@ -438,6 +438,7 @@ export function CustomRepeatScheduleModal({
                 id="custom-month-day-of-month"
                 name="custom_month_week_type"
                 value={CUSTOM_SCHEDULE_MONTH_WEEK_TYPE.day_of_month}
+                className="custom-month-week-type-radio"
                 label={formatMessage({
                   id: "jobs.form.customSchedule.dayOfMonth",
                 })}
@@ -457,6 +458,7 @@ export function CustomRepeatScheduleModal({
                 id="custom-month-day-of-week"
                 name="custom_month_week_type"
                 value={CUSTOM_SCHEDULE_MONTH_WEEK_TYPE.day_of_week}
+                className="custom-month-week-type-radio"
                 label={formatMessage({
                   id: "jobs.form.customSchedule.dayOfWeek",
                 })}
@@ -487,7 +489,7 @@ export function CustomRepeatScheduleModal({
                         className={`flex h-9 w-9 items-center justify-center rounded-[7px] border text-base font-light ${
                           selected
                             ? "border-black bg-black text-white"
-                            : "border-transparent bg-transparent text-[var(--color-text-primary)] hover:border-black"
+                            : "border-transparent bg-transparent text-[#374151] hover:border-black"
                         }`}
                       >
                         {day}
@@ -500,7 +502,7 @@ export function CustomRepeatScheduleModal({
                     className={`col-span-4 flex h-9 w-full items-center justify-center rounded-[7px] border text-base font-light ${
                       localValue.days_of_month.includes("last")
                         ? "border-black bg-black text-white"
-                        : "border-transparent bg-transparent text-[var(--color-text-primary)] hover:border-black"
+                        : "border-transparent bg-transparent text-[#374151] hover:border-black"
                     }`}
                   >
                     {formatMessage({ id: "jobs.form.customSchedule.lastDay" })}
@@ -516,7 +518,7 @@ export function CustomRepeatScheduleModal({
                     key={week}
                     className="grid grid-cols-[56px_1fr] items-center border-b border-[#E5E7EB] p-[10px] last:border-b-0"
                   >
-                    <span className="text-base font-medium text-[var(--color-text-primary)]">
+                    <span className="text-base font-medium text-[#374151]">
                       {formatWeekOrdinal(week)}
                     </span>
                     <div className="grid grid-cols-7 place-items-center gap-1.5">
@@ -533,7 +535,7 @@ export function CustomRepeatScheduleModal({
                             className={`flex h-9 w-9 items-center justify-center whitespace-nowrap rounded-[7px] border ${weekDayTextClass} font-light ${
                               selected
                                 ? "border-black bg-black text-white"
-                                : "border-transparent bg-transparent text-[var(--color-text-primary)] hover:border-black"
+                                : "border-transparent bg-transparent text-[#374151] hover:border-black"
                             }`}
                           >
                             {day.shortLabel}

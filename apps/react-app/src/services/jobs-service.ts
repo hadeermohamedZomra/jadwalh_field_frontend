@@ -12,7 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import type { NoteApi, ServiceRequestApi } from "./types";
+import type { ClientCustomFieldViewRow, NoteApi, ServiceRequestApi } from "./types";
 import type { ServiceRequestsListResponse } from "./types";
 import type {
   Job,
@@ -208,7 +208,11 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
   )
     ? (rawRepeatType as JobRepeatTypeKey)
     : "does_not_repeat";
-  visitAppendFormField(formData, "repeat_type", JOB_REPEAT_TYPE_API[repeatType]);
+  visitAppendFormField(
+    formData,
+    "repeat_type",
+    JOB_REPEAT_TYPE_API[repeatType],
+  );
   visitAppendFormField(
     formData,
     "instructions",
@@ -233,7 +237,10 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
       formData.append("visit[custom_schedule][unit]", custom.unit);
       if (custom.unit === CUSTOM_SCHEDULE_UNIT_API.week) {
         custom.days_of_week.forEach((day, index) => {
-          formData.append(`visit[custom_schedule][days_of_week][${index}]`, day);
+          formData.append(
+            `visit[custom_schedule][days_of_week][${index}]`,
+            day,
+          );
         });
       } else if (custom.unit === CUSTOM_SCHEDULE_UNIT_API.month) {
         formData.append(
@@ -257,7 +264,10 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
           });
         } else {
           custom.days_of_month.forEach((day, index) => {
-            formData.append(`visit[custom_schedule][days_of_month][${index}]`, day);
+            formData.append(
+              `visit[custom_schedule][days_of_month][${index}]`,
+              day,
+            );
           });
         }
       }
@@ -849,6 +859,7 @@ export interface JobDetailApiResponse {
   /** Legacy/alternate key some payloads may use. */
   products?: unknown;
   notes?: unknown;
+  custom_fields?: unknown;
   /** Embedded visit / schedule payload (shape may vary by endpoint). */
   visit?: unknown;
   first_visit?: unknown;
@@ -1371,6 +1382,10 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
   const notes: Note[] = Array.isArray(notesRaw)
     ? notesRaw.map((n) => mapNoteApiToNote(n as NoteApi))
     : [];
+  const customFieldsRaw = raw.custom_fields;
+  const customFields: ClientCustomFieldViewRow[] = Array.isArray(customFieldsRaw)
+    ? customFieldsRaw.map((cf) => cf as ClientCustomFieldViewRow)
+    : []; 
   return {
     id: raw.id,
     jobId: formatJobDisplayId(
@@ -1405,6 +1420,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     notes,
     salesPerson: mapSalesPerson(raw.sales_person),
     jobValue: pickString(rawRecord, ["type_value"]) ?? "",
+    customFields,
   };
 }
 
@@ -1718,8 +1734,27 @@ export function useCreateVisit(jobId: string, onSuccess?: () => void) {
   });
 }
 
-export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
+export type UseUpdateVisitStatusOptions = {
+  onSuccess?: () => void;
+  /** Client id used in `useGetClientVisits` query keys (client tab). */
+  visitsListClientId?: string;
+  visitsListKind?: "client" | "property";
+};
+
+function normalizeUpdateVisitStatusOptions(
+  options?: UseUpdateVisitStatusOptions | (() => void),
+): UseUpdateVisitStatusOptions {
+  if (typeof options === "function") return { onSuccess: options };
+  return options ?? {};
+}
+
+export function useUpdateVisitStatus(
+  defaultJobId: string,
+  options?: UseUpdateVisitStatusOptions | (() => void),
+) {
   const queryClient = useQueryClient();
+  const { onSuccess, visitsListClientId, visitsListKind } =
+    normalizeUpdateVisitStatusOptions(options);
   return useMutation({
     mutationFn: ({
       visitId,
@@ -1729,12 +1764,24 @@ export function useUpdateVisitStatus(id: string, onSuccess?: () => void) {
       visitId: string;
       status: number | undefined;
       jobId?: string;
-    }) => updateVisitStatus(jobId ?? id, visitId, status),
+    }) => updateVisitStatus(jobId ?? defaultJobId, visitId, status),
     onSuccess: (_data, variables) => {
-      const resolvedJobId = variables.jobId ?? id;
+      const resolvedJobId = variables.jobId ?? defaultJobId;
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", resolvedJobId],
       });
+      queryClient.invalidateQueries({
+        queryKey: ["jobs", "view", resolvedJobId],
+      });
+      if (visitsListClientId && visitsListKind === "client") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", "client", visitsListClientId],
+        });
+      } else if (visitsListClientId && visitsListKind === "property") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", visitsListClientId],
+        });
+      }
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", resolvedJobId, variables.visitId],
       });
@@ -1776,30 +1823,66 @@ export function useGetVisitShow(
   });
 }
 
-export function useUpdateVisit(jobId: string, onSuccess?: () => void) {
+export type UseUpdateVisitOptions = {
+  onSuccess?: () => void;
+  /**
+   * For client/property visit lists, the **client id** used in infinite-query keys
+   * (`useGetClientVisits` / `useGetVisitsProperty`). The visit API still uses the visit's job id
+   * (`jobIdForVisitApi`); this id is only for invalidating the list after save.
+   */
+  visitsListClientId?: string;
+};
+
+export function useUpdateVisit(
+  jobIdForVisitApi: string,
+  moduleName: string,
+  options?: UseUpdateVisitOptions,
+) {
   const queryClient = useQueryClient();
+  const { onSuccess: onSuccessCb, visitsListClientId } = options ?? {};
   return useMutation({
     mutationFn: ({ visitId, data }: { visitId: string; data: unknown }) =>
-      updateVisit(jobId, visitId, data),
+      updateVisit(jobIdForVisitApi, visitId, data),
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: ["visits", "infinite", jobId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["visits", "view", jobId, variables.visitId],
-      });
-      queryClient.invalidateQueries({
-        queryKey: ["visits", "show", jobId, variables.visitId],
-      });
-      onSuccess?.();
+      if (moduleName === "job") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", jobIdForVisitApi],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", jobIdForVisitApi, variables.visitId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "show", jobIdForVisitApi, variables.visitId],
+        });
+      } else if (moduleName === "client") {
+        const listId = visitsListClientId ?? jobIdForVisitApi;
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", "client", listId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", jobIdForVisitApi, variables.visitId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "show", jobIdForVisitApi, variables.visitId],
+        });
+      } else if (moduleName === "property") {
+        const listId = visitsListClientId ?? jobIdForVisitApi;
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", listId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "view", jobIdForVisitApi, variables.visitId],
+        });
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "show", jobIdForVisitApi, variables.visitId],
+        });
+      }
+      onSuccessCb?.();
     },
   });
 }
 
-export function useUpdateJobVisits(
-  jobId: string,
-  onSuccess?: () => void,
-) {
+export function useUpdateJobVisits(jobId: string, onSuccess?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (data: unknown) => updateJobVisits(jobId, data),
@@ -1815,24 +1898,56 @@ export function useUpdateJobVisits(
   });
 }
 
-export function useDeleteVisit(jobId: string, onSuccess?: () => void) {
+export type UseDeleteVisitOptions = {
+  onSuccess?: () => void;
+  /** Same as `useUpdateVisit` — client id for client/property visit infinite lists. */
+  visitsListClientId?: string;
+  moduleName?: string;
+};
+
+function normalizeDeleteVisitOptions(
+  options?: UseDeleteVisitOptions | (() => void),
+): UseDeleteVisitOptions {
+  if (typeof options === "function") return { onSuccess: options };
+  return options ?? {};
+}
+
+export function useDeleteVisit(
+  defaultJobId: string,
+  options?: UseDeleteVisitOptions | (() => void),
+) {
   const queryClient = useQueryClient();
+  const { onSuccess, visitsListClientId, moduleName } =
+    normalizeDeleteVisitOptions(options);
   return useMutation({
     mutationFn: (variables: string | { visitId: string; jobId?: string }) => {
       const visitId =
         typeof variables === "string" ? variables : variables.visitId;
       const resolvedJobId =
-        typeof variables === "string" ? jobId : variables.jobId ?? jobId;
+        typeof variables === "string"
+          ? defaultJobId
+          : (variables.jobId ?? defaultJobId);
       return deleteVisit(resolvedJobId, visitId);
     },
     onSuccess: (_data, variables) => {
       const visitId =
         typeof variables === "string" ? variables : variables.visitId;
       const resolvedJobId =
-        typeof variables === "string" ? jobId : variables.jobId ?? jobId;
+        typeof variables === "string"
+          ? defaultJobId
+          : (variables.jobId ?? defaultJobId);
       queryClient.invalidateQueries({
         queryKey: ["visits", "infinite", resolvedJobId],
       });
+      if (visitsListClientId && moduleName === "client") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", "client", visitsListClientId],
+        });
+      } else if (visitsListClientId && moduleName === "property") {
+        queryClient.invalidateQueries({
+          queryKey: ["visits", "infinite", visitsListClientId],
+        });
+      }
       queryClient.invalidateQueries({
         queryKey: ["visits", "view", resolvedJobId, visitId],
       });

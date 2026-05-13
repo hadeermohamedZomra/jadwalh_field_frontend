@@ -40,6 +40,7 @@ const MOBILE_MIN_CONTENT_HEIGHT_PX = 140;
 const MOBILE_DIALOG_SIDE_GAP_PX = 12;
 const FOCUS_TOP_MARGIN_PX = 20;
 const FOCUS_BOTTOM_MARGIN_PX = 20;
+const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260];
 
 function isEditableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
@@ -77,6 +78,29 @@ function scrollFocusedElementIntoView(
   if (focusedRect.top < topBound) {
     scrollContainer.scrollTop += focusedRect.top - topBound;
   }
+}
+
+function isScrollableContainer(element: HTMLElement) {
+  const style = window.getComputedStyle(element);
+  const overflowY = style.overflowY;
+  const canScroll =
+    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+  return canScroll && element.scrollHeight - element.clientHeight > 2;
+}
+
+function getFocusableScrollContainer(
+  dialogElement: HTMLElement,
+  focusedElement: HTMLElement,
+  fallback: HTMLElement,
+) {
+  let current: HTMLElement | null = focusedElement;
+  while (current && current !== dialogElement) {
+    if (isScrollableContainer(current)) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return fallback;
 }
 
 /**
@@ -183,6 +207,8 @@ export function Modal({
    * `focusin` can cancel it.
    */
   const pendingResetTimerRef = useRef<number | null>(null);
+  /** Defer focus-driven layout so footer clicks (e.g. Save) are not lost when the dialog recenters. */
+  const focusLayoutSyncRafRef = useRef<number | null>(null);
   const cancelPendingReset = () => {
     if (pendingResetTimerRef.current != null) {
       window.clearTimeout(pendingResetTimerRef.current);
@@ -228,8 +254,11 @@ export function Modal({
       dialogElement.style.removeProperty("margin");
       dialogElement.style.removeProperty("margin-top");
       dialogElement.style.removeProperty("margin-left");
+      dialogElement.style.removeProperty("right");
+      dialogElement.style.removeProperty("bottom");
       dialogElement.style.removeProperty("position");
       dialogElement.style.removeProperty("max-height");
+      dialogElement.style.removeProperty("max-width");
     }
 
     if (contentElement) {
@@ -255,6 +284,9 @@ export function Modal({
     const dialogElement = getDialogElement();
     const contentElement = getDialogContentElement();
     const activeElement = document.activeElement;
+    const dialogInstance = dialogRef.current as unknown as
+      | { refreshPosition?: () => void }
+      | null;
 
     if (!viewport || !dialogElement || !contentElement) {
       if (isKeyboardAdjustedRef.current) {
@@ -263,6 +295,8 @@ export function Modal({
       }
       return;
     }
+
+    dialogInstance?.refreshPosition?.();
 
     const isActiveInDialog =
       activeElement instanceof HTMLElement &&
@@ -316,16 +350,29 @@ export function Modal({
     const dialogFooter = dialogElement.querySelector<HTMLElement>(
       ".e-dlg-footer-content, .e-footer-content",
     );
+    const dialogRect = dialogElement.getBoundingClientRect();
+    const layoutViewportWidth = Math.round(window.innerWidth);
+    const maxDialogWidth = Math.max(
+      0,
+      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX * 2,
+    );
+    const dialogWidth =
+      maxDialogWidth > 0
+        ? Math.min(dialogRect.width, maxDialogWidth)
+        : dialogRect.width;
+    const centeredLeft = Math.round((layoutViewportWidth - dialogWidth) / 2);
+    const maxLeft = Math.max(
+      MOBILE_DIALOG_SIDE_GAP_PX,
+      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX - dialogWidth,
+    );
+
     const dialogTop = Math.max(
       MOBILE_KEYBOARD_TOP_GAP_PX,
       Math.round(viewport.offsetTop + MOBILE_KEYBOARD_TOP_GAP_PX),
     );
-    const dialogLeft = Math.max(
-      MOBILE_DIALOG_SIDE_GAP_PX,
-      Math.round(
-        viewport.offsetLeft +
-          (viewport.width - dialogElement.getBoundingClientRect().width) / 2,
-      ),
+    const dialogLeft = Math.min(
+      maxLeft,
+      Math.max(MOBILE_DIALOG_SIDE_GAP_PX, centeredLeft),
     );
     const availableDialogHeight = Math.max(
       MOBILE_MIN_DIALOG_HEIGHT_PX,
@@ -360,7 +407,14 @@ export function Modal({
       dialogElement.style.setProperty("margin", "0", "important");
       dialogElement.style.setProperty("margin-top", "0", "important");
       dialogElement.style.setProperty("margin-left", "0", "important");
+      dialogElement.style.setProperty("right", "auto", "important");
+      dialogElement.style.setProperty("bottom", "auto", "important");
       dialogElement.style.setProperty("position", "fixed", "important");
+      dialogElement.style.setProperty(
+        "max-width",
+        `calc(100vw - ${MOBILE_DIALOG_SIDE_GAP_PX * 2}px)`,
+        "important",
+      );
       dialogElement.style.setProperty(
         "max-height",
         `${availableDialogHeight}px`,
@@ -388,12 +442,21 @@ export function Modal({
     }
 
     if (activeElement instanceof HTMLElement && isActiveInDialog) {
-      window.requestAnimationFrame(() =>
-        scrollFocusedElementIntoView(contentElement, activeElement),
+      const scrollContainer = getFocusableScrollContainer(
+        dialogElement,
+        activeElement,
+        contentElement,
       );
-      window.setTimeout(() => {
-        scrollFocusedElementIntoView(contentElement, activeElement);
-      }, 80);
+      FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
+        window.setTimeout(() => {
+          if (
+            document.activeElement instanceof HTMLElement &&
+            document.activeElement === activeElement
+          ) {
+            scrollFocusedElementIntoView(scrollContainer, activeElement);
+          }
+        }, delayMs);
+      });
     }
   };
 
@@ -411,6 +474,8 @@ export function Modal({
     dialogElement.style.setProperty("margin", "0", "important");
     dialogElement.style.setProperty("margin-top", "0", "important");
     dialogElement.style.setProperty("margin-left", "0", "important");
+    dialogElement.style.setProperty("right", "auto", "important");
+    dialogElement.style.setProperty("bottom", "auto", "important");
     dialogElement.style.setProperty("position", "fixed", "important");
   };
 
@@ -432,8 +497,16 @@ export function Modal({
   }, [isOpen, closeButtonLabel]);
 
   useEffect(() => {
+    const cancelFocusLayoutSync = () => {
+      if (focusLayoutSyncRafRef.current != null) {
+        cancelAnimationFrame(focusLayoutSyncRafRef.current);
+        focusLayoutSyncRafRef.current = null;
+      }
+    };
+
     if (!isOpen) {
       cancelPendingReset();
+      cancelFocusLayoutSync();
       resetKeyboardAdjustedLayout();
       return;
     }
@@ -442,19 +515,28 @@ export function Modal({
       syncKeyboardAwareModalLayout();
     };
 
+    const scheduleFocusLayoutSync = () => {
+      cancelFocusLayoutSync();
+      focusLayoutSyncRafRef.current = requestAnimationFrame(() => {
+        focusLayoutSyncRafRef.current = null;
+        syncKeyboardAwareModalLayout();
+      });
+    };
+
     syncLayout();
     window.visualViewport?.addEventListener("resize", syncLayout);
     window.visualViewport?.addEventListener("scroll", syncLayout);
     window.addEventListener("orientationchange", syncLayout);
-    document.addEventListener("focusin", syncLayout);
-    document.addEventListener("focusout", syncLayout);
+    document.addEventListener("focusin", scheduleFocusLayoutSync);
+    document.addEventListener("focusout", scheduleFocusLayoutSync);
 
     return () => {
+      cancelFocusLayoutSync();
       window.visualViewport?.removeEventListener("resize", syncLayout);
       window.visualViewport?.removeEventListener("scroll", syncLayout);
       window.removeEventListener("orientationchange", syncLayout);
-      document.removeEventListener("focusin", syncLayout);
-      document.removeEventListener("focusout", syncLayout);
+      document.removeEventListener("focusin", scheduleFocusLayoutSync);
+      document.removeEventListener("focusout", scheduleFocusLayoutSync);
       cancelPendingReset();
       resetKeyboardAdjustedLayout();
     };
@@ -659,6 +741,70 @@ export function Modal({
           overflow-y: hidden !important;
         }
         /*
+         * Add contact: cap dialog height; form scrolls; footer (native Cancel/Save) stays fixed below.
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-contact-modal-dialog,
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog {
+          height: auto !important;
+          max-height: min(90dvh, 720px) !important;
+          min-height: 0 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-header-content {
+          flex-shrink: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow: hidden !important;
+          overflow-y: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+          padding: 0 !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content > div {
+          display: flex !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .add-contact-modal-scroll {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain !important;
+          scrollbar-width: thin !important;
+          -ms-overflow-style: auto !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        /* Footer row: horizontal inset only; scroll track stays flush to dialog edge. */
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .e-dlg-content
+          > div
+          > div:nth-child(2) {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+          padding-bottom: 16px !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .add-contact-modal-scroll::-webkit-scrollbar {
+          width: 8px !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .add-contact-modal-scroll::-webkit-scrollbar-thumb {
+          background-color: #d1d5db !important;
+          border-radius: 9999px !important;
+        }
+        /*
          * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms
          * scroll inside .e-dlg-content. Flex + min-height:0 keeps the body as the scroll region.
          */
@@ -820,7 +966,7 @@ export function Modal({
         <div className={`${contentClassName}`}>
           {children}
           {footer != null && (
-            <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex justify-end gap-3">
+            <div className="mt-4 shrink-0 border-t border-[#E5E7EB] pt-4 flex justify-end gap-3">
               {footer}
             </div>
           )}

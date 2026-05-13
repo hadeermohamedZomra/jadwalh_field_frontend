@@ -241,29 +241,15 @@ function AssessmentBlock({
 
   return (
     <>
-      <div className="bg-[#F9FAFB] w-full bg-white rounded-lg border-[0.5px] bg-blue-500 border-[#3C3C434A]">
+      <div className=" w-full bg-white">
         {/* Header */}
-        <div className="bg-[#F9FAFB] rounded-t-lg">
-          <div className="flex items-start justify-between  px-4 py-4">
-            <h3 className="text-base font-bold text-foreground">
-              {intl.formatMessage({ id: "addRequest.onSiteAssessment" })}
-            </h3>
-            {/* <button
-            type="button"
-            onClick={onEditVisit}
-            className="text-[#6B7280] hover:text-foreground transition-colors bg-transparent border-none cursor-pointer p-0"
-            aria-label="Edit assessment"
-          >
-            <HiOutlinePencil className="w-5 h-5" />
-          </button> */}
-          </div>
-        </div>
-        <div className="border-t-[0.5px] border-[#3C3C434A] px-4" />
+
+        <div className=" px-4" />
         {/* Instruction (from assessments.instructions), above schedule / team */}
 
         {assessment.hasAssessment ? (
           <>
-            <div className="pb-8 px-4 py-4  bg-[#F9FAFB]">
+            <div className="pb-8 px-4 py-4">
               <p className="text-xs text-[#6B7280] mb-1">
                 {intl.formatMessage({
                   id: "requests.details.schedule.instruction",
@@ -284,7 +270,7 @@ function AssessmentBlock({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 px-4 py-4 bg-[#F9FAFB]">
+            <div className="grid grid-cols-2 gap-4 px-4 py-4 bg-[white]">
               {/* Schedule column */}
               <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-start gap-2">
@@ -370,7 +356,7 @@ function AssessmentBlock({
             </div>
           </>
         ) : (
-          <div className="pb-8 px-4 py-4  bg-[#F9FAFB] rounded-b-lg flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#F9FAFB] px-6 py-12 text-center">
             <p className="text-sm text-[#6B7280] text-center py-2">
               {intl.formatMessage({
                 id: "requests.details.schedule.noAssessment",
