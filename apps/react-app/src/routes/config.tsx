@@ -1,5 +1,5 @@
 import type { RouteConfigMap } from "./types";
-import Home from "../pages/Home";
+import { CalendarPage } from "../modules/calendar/CalendarPage";
 import { SettingsPage } from "../modules/settings";
 import { ClientsPage, ClientDetailsPage, ClientForm, PropertyDetailsPage } from "../modules/clients";
 import { RequestsPage, RequestDetailsPage, AddRequestForm } from "../modules/requests";
@@ -9,14 +9,20 @@ import NotFound from "../modules/notFound";
 
 export const routeConfig: RouteConfigMap = {
     home: {
-        component: <Home />,
+        component: null,
         path: "/",
         privileges: true,
         to: () => "/",
-        fullTitle: (intl) => [{ name: intl.formatMessage({ id: "nav.home" }) }],
-        title: (intl) => intl.formatMessage({ id: "nav.home" }),
-        sidebarTitle: (intl) => intl.formatMessage({ id: "nav.home" }),
-        sideBarActiveState: "home",
+    },
+    calendar: {
+        component: <CalendarPage />,
+        path: "/calendar",
+        privileges: true,
+        to: () => "/calendar",
+        fullTitle: (intl) => [{ name: intl.formatMessage({ id: "calendar.title" }) }],
+        title: (intl) => intl.formatMessage({ id: "calendar.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.calendar" }),
+        sideBarActiveState: "calendar",
     },
     clients: {
         component: <ClientsPage />,
