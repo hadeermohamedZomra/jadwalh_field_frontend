@@ -713,7 +713,7 @@ export default function CalendarTab() {
         }
       >
         <div className="flex flex-col bg-white">
-          <div className="w-full min-w-0">
+          <div className="w-full min-w-0 flex flex-col gap-1">
             <SyncfusionCheckbox
               className="w-full min-w-0"
               label={intl.formatMessage({
@@ -722,8 +722,13 @@ export default function CalendarTab() {
               checked={settings.show_property_map}
               change={(c) => updateDaySheetLocal({ show_property_map: c })}
             />
+            <p className="mt-1 text-sm leading-relaxed text-[#6B7280]">
+                  {intl.formatMessage({
+                    id: "settings.calendar.propertyMapDesc",
+                  })}
+                </p>
           </div>
-          <div className="mt-3 w-full min-w-0">
+          <div className="mt-3 w-full min-w-0 flex flex-col gap-1">
             <SyncfusionCheckbox
               className="w-full min-w-0"
               label={intl.formatMessage({
@@ -732,8 +737,13 @@ export default function CalendarTab() {
               checked={settings.show_notes_area}
               change={(c) => updateDaySheetLocal({ show_notes_area: c })}
             />
+            <p className="mt-1 text-sm leading-relaxed text-[#6B7280]"> 
+              {intl.formatMessage({
+                id: "settings.calendar.notesAreaDesc",
+              })}
+            </p>
           </div>
-          <div className="mt-3 flex w-full min-w-0 flex-col gap-3">
+          <div className="mt-3 flex w-full min-w-0 flex-col gap-1">
             <SyncfusionCheckbox
               className="w-full min-w-0"
               label={intl.formatMessage({
@@ -747,13 +757,15 @@ export default function CalendarTab() {
                 })
               }
             />
+            <p className="mt-1 text-sm leading-relaxed text-[#6B7280]"> 
+              {intl.formatMessage({
+                id: "settings.calendar.customInformationDesc",
+              })}
+            </p>
             {settings.show_custom_information ? (
               <div className="ps-8">
                 <SyncfusionInput
                   type="text"
-                  label={intl.formatMessage({
-                    id: "settings.calendar.customInformationTextLabel",
-                  })}
                   value={settings.custom_information_text ?? ""}
                   change={(e: { value?: string }) =>
                     updateDaySheetLocal({
