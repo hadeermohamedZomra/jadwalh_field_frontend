@@ -39,10 +39,25 @@ export interface FormErrors {
 }
 
 export interface CompanyTaxRate {
+  /** Stable client-side key for grouping and field arrays; not sent to API. */
+  client_id: string;
+  /** Server id when loaded from API */
+  id?: number;
   name: string;
   rate_percent: string;
   internal_description: string;
   is_default: boolean;
+}
+
+export interface CompanyTaxGroup {
+  client_id: string;
+  id?: number;
+  name: string;
+  internal_description: string;
+  /** When true, this group is the company default (if API supports it). */
+  is_default?: boolean;
+  /** References `CompanyTaxRate.client_id` of single taxes included in this group. */
+  member_client_ids: string[];
 }
 
 export interface CompanyFormData {
@@ -54,6 +69,7 @@ export interface CompanyFormData {
   tax_id_name: string;
   tax_id: string;
   tax_rates: CompanyTaxRate[];
+  tax_groups: CompanyTaxGroup[];
   address_title: string;
   street_1: string;
   city: string;

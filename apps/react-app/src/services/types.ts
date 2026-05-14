@@ -291,10 +291,45 @@ export interface Country {
 /** API response from GET company details (nested structure) */
 /** Optional tax line items returned/saved with company profile (when API supports them). */
 export interface CompanyTaxRatePayload {
+  id?: number;
   name: string;
   rate_percent: string;
   internal_description: string;
   is_default: boolean;
+}
+
+/** Tax group on company profile (when API supports it). */
+export interface CompanyTaxGroupPayload {
+  id?: number;
+  name: string;
+  internal_description: string;
+  is_default?: boolean;
+  /** Zero-based indices into the `tax_rates` array for this request. */
+  member_indices?: number[];
+  tax_rate_ids?: number[];
+}
+
+/**
+ * Compact tax payload for `member/settings/update` (no full tax_rates / tax_groups arrays).
+ */
+export interface CompanyProfileTaxDefaultRatePayload {
+  id?: number;
+  name: string;
+  rate_percent: string;
+  internal_description: string;
+}
+
+export interface CompanyProfileTaxDefaultGroupPayload {
+  id?: number;
+  name: string;
+  internal_description: string;
+}
+
+export interface CompanyProfileTaxSummaryPayload {
+  tax_id_name: string;
+  tax_id: string;
+  default_tax_rate: CompanyProfileTaxDefaultRatePayload | null;
+  default_tax_group: CompanyProfileTaxDefaultGroupPayload | null;
 }
 
 export interface CompanyDetailsApiResponse {
@@ -307,12 +342,15 @@ export interface CompanyDetailsApiResponse {
     tax_id?: string;
     tax_id_name?: string;
     tax_rates?: CompanyTaxRatePayload[];
+    tax_groups?: CompanyTaxGroupPayload[];
     address_title: string;
     street_1: string;
     city: string;
     province: string;
     short_address: string;
   };
+  /** Optional compact tax summary (sibling of `company_profile` when API returns it). */
+  tax?: CompanyProfileTaxSummaryPayload;
   regional_settings: {
     country: string;
     timezone: string;
@@ -330,15 +368,20 @@ export interface CompanyFormData {
     phone_national_number: string;
     email: string;
     cr_number: string;
-    tax_id: string;
-    tax_id_name: string;
-    tax_rates: CompanyTaxRatePayload[];
+    /** Legacy top-level fields when not using root `tax`. */
+    tax_id?: string;
+    tax_id_name?: string;
+    /** Omitted when tax lines are maintained via dedicated tax CRUD endpoints. */
+    tax_rates?: CompanyTaxRatePayload[];
+    tax_groups?: CompanyTaxGroupPayload[];
     address_title: string;
     street_1: string;
     city: string;
     province: string;
     short_address: string;
   };
+  /** Compact tax summary — sibling of `company_profile` on company update PUT. */
+  tax?: CompanyProfileTaxSummaryPayload;
   regional_settings: {
     country: string;
     timezone: string;
