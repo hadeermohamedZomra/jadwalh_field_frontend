@@ -848,6 +848,7 @@
   "settings.workSettings.reminderOptions.3h": "ثلاث ساعات",
   "settings.workSettings.reminderOptions.4h": "أربع ساعات",
   "settings.workSettings.reminderOptions.newestFirst": "الأحدث أولا",
+  "settings.workSettings.reminderOptions.oldestFirst": "الأقدم أولا",
   "settings.workSettings.paymentTerms.title": "شروط الدفع",
   "settings.workSettings.paymentTerms.description": "حدد شروط الدفع المعتادة للعملاء السكنيين والتجاريين. يمكن تجاوز هذه الافتراضيات لكل عميل من إعداداته.",
   "settings.workSettings.paymentTerms.defaultResidential": "الشرط الافتراضي للسكني",

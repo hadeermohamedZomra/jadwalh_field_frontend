@@ -1,5 +1,6 @@
 /**
- * Work settings — GET/PUT `…/member/settings/work` with body `{ data: { jobs, invoices } }`.
+ * Work settings — GET `…/member/settings/work` → `{ data: { quotes, jobs, invoices, statements } }`.
+ * PUT sends `multipart/form-data` with flat keys (`has_quotes_reminder`, `arrival_window`, `billing_history_sort`, …).
  * Payment terms CRUD — `…/member/settings/payment-terms` (POST JSON, PUT multipart, DELETE).
  */
 
@@ -48,10 +49,23 @@ export interface WorkSettingsApiInvoices {
   payment_terms: WorkApiPaymentTerm[];
 }
 
+export interface WorkSettingsApiQuotes {
+  has_quotes_reminder: number;
+  quotes_reminder_days: number;
+}
+
+export interface WorkSettingsApiStatements {
+  billing_history_sort_key: number;
+  billing_history_sort_value: string;
+  contract_disclaimer: string;
+}
+
 /** Inner `data` object from GET/PUT work settings. */
 export interface WorkSettingsApiData {
+  quotes: WorkSettingsApiQuotes;
   jobs: WorkSettingsApiJobs;
   invoices: WorkSettingsApiInvoices;
+  statements: WorkSettingsApiStatements;
 }
 
 function asRecord(v: unknown): Record<string, unknown> {
@@ -127,6 +141,45 @@ function readFiniteInt01(
   return undefined;
 }
 
+function mergeQuotesFromFlat(
+  root: Record<string, unknown>,
+  quotes: WorkSettingsApiQuotes,
+): WorkSettingsApiQuotes {
+  let q = { ...quotes };
+  const has = readFiniteInt01(root, "has_quotes_reminder");
+  if (has !== undefined) {
+    q = { ...q, has_quotes_reminder: has };
+  }
+  const days = readFiniteNumber(root, "quotes_reminder_days");
+  if (days !== undefined && Number.isFinite(days) && days >= 0) {
+    q = { ...q, quotes_reminder_days: Math.trunc(days) };
+  }
+  return q;
+}
+
+function mergeStatementsFromFlat(
+  root: Record<string, unknown>,
+  statements: WorkSettingsApiStatements,
+): WorkSettingsApiStatements {
+  let s = { ...statements };
+  const sortKey = readFiniteNumber(
+    root,
+    "billing_history_sort",
+    "billing_history_sort_key",
+  );
+  if (sortKey !== undefined && Number.isFinite(sortKey)) {
+    s = { ...s, billing_history_sort_key: Math.trunc(sortKey) };
+  }
+  if ("contract_disclaimer" in root) {
+    s = { ...s, contract_disclaimer: String(root.contract_disclaimer ?? "") };
+  }
+  const sortVal = readTrimmedString(root, "billing_history_sort_value");
+  if (sortVal !== undefined) {
+    s = { ...s, billing_history_sort_value: sortVal };
+  }
+  return s;
+}
+
 /** Merge flat `data.*` fields when the API omits nested `jobs` / `invoices`. */
 function applyFlatWorkSettingsFromDataRoot(
   root: Record<string, unknown>,
@@ -197,6 +250,10 @@ function applyFlatWorkSettingsFromDataRoot(
 
 export function defaultWorkSettingsApiData(): WorkSettingsApiData {
   return {
+    quotes: {
+      has_quotes_reminder: 0,
+      quotes_reminder_days: 0,
+    },
     jobs: {
       arrival_window_key: 0,
       arrival_window_value: "None",
@@ -214,10 +271,15 @@ export function defaultWorkSettingsApiData(): WorkSettingsApiData {
       assigned_user_ids: [],
       payment_terms: [],
     },
+    statements: {
+      billing_history_sort_key: 0,
+      billing_history_sort_value: "",
+      contract_disclaimer: "",
+    },
   };
 }
 
-/** Read `data` from API body; shallow-merge with defaults for missing `jobs` / `invoices`. */
+/** Read `data` from API body; shallow-merge with defaults for missing sections. */
 export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
   const defaults = defaultWorkSettingsApiData();
   if (body == null || typeof body !== "object") return defaults;
@@ -228,6 +290,11 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
   }
   const d = inner as Partial<WorkSettingsApiData>;
   const innerLoose = inner as Record<string, unknown>;
+  let q = { ...defaults.quotes, ...(d.quotes ?? {}) };
+  let stm = { ...defaults.statements, ...(d.statements ?? {}) };
+  q = mergeQuotesFromFlat(innerLoose, q);
+  stm = mergeStatementsFromFlat(innerLoose, stm);
+
   let j = { ...defaults.jobs, ...(d.jobs ?? {}) };
   let inv = { ...defaults.invoices, ...(d.invoices ?? {}) };
   const mergedFlat = applyFlatWorkSettingsFromDataRoot(innerLoose, j, inv);
@@ -247,6 +314,12 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
   delete (invoicesOut as unknown as Record<string, unknown>).assigned_user_id;
 
   return {
+    quotes: {
+      has_quotes_reminder: Number(q.has_quotes_reminder) === 1 ? 1 : 0,
+      quotes_reminder_days: Number.isFinite(Number(q.quotes_reminder_days))
+        ? Math.max(0, Math.trunc(Number(q.quotes_reminder_days)))
+        : defaults.quotes.quotes_reminder_days,
+    },
     jobs: {
       ...j,
       custom_visit_title_templates: Array.isArray(
@@ -256,6 +329,13 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
         : defaults.jobs.custom_visit_title_templates,
     },
     invoices: invoicesOut,
+    statements: {
+      ...stm,
+      contract_disclaimer:
+        stm.contract_disclaimer != null
+          ? String(stm.contract_disclaimer)
+          : "",
+    },
   };
 }
 
@@ -310,7 +390,10 @@ function termFromPaymentTermMutationResponse(
  */
 export function buildWorkSettingsFormData(values: WorkSettingsApiData): FormData {
   const fd = new FormData();
-  const { jobs, invoices } = values;
+  const { quotes, jobs, invoices, statements } = values;
+
+  fd.append("has_quotes_reminder", String(quotes.has_quotes_reminder));
+  fd.append("quotes_reminder_days", String(quotes.quotes_reminder_days));
 
   fd.append("arrival_window", String(jobs.arrival_window_key));
   fd.append("arrival_window_style", String(jobs.arrival_window_style_key));
@@ -336,6 +419,12 @@ export function buildWorkSettingsFormData(values: WorkSettingsApiData): FormData
       String(invoices.assigned_user_ids[i]),
     );
   }
+
+  fd.append(
+    "billing_history_sort",
+    String(statements.billing_history_sort_key),
+  );
+  fd.append("contract_disclaimer", statements.contract_disclaimer ?? "");
 
   return fd;
 }

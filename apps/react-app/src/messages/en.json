@@ -730,6 +730,7 @@
   "settings.workSettings.reminderOptions.3h": "3 hr",
   "settings.workSettings.reminderOptions.4h": "4 hr",
   "settings.workSettings.reminderOptions.newestFirst": "Newest first",
+  "settings.workSettings.reminderOptions.oldestFirst": "Oldest first",
   "settings.workSettings.paymentTerms.title": "Payment terms",
   "settings.workSettings.paymentTerms.description": "Set your typical payment terms for residential and commercial clients. These defaults can still be overridden by client-specific settings.",
   "settings.workSettings.paymentTerms.defaultResidential": "Default residential term",

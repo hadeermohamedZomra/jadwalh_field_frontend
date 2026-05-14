@@ -6,7 +6,6 @@ import {
   SyncfusionCheckbox,
   SyncfusionInput,
   SyncfusionSelect,
-  SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useGetAllTeamMembers } from "@/services/team-service";
@@ -228,9 +227,7 @@ export default function WorkSettings() {
   // const [quotesReminderEnabled, setQuotesReminderEnabled] = useState(false);
   // const [quotesReminderRecipient, setQuotesReminderRecipient] =
   //   useState("placeholder");
-  const [billingHistorySort, setBillingHistorySort] = useState("newest-first");
-  const [contractDisclaimer, setContractDisclaimer] = useState("");
-  const [chemicalTrackingEnabled, setChemicalTrackingEnabled] = useState(false);
+  // const [chemicalTrackingEnabled, setChemicalTrackingEnabled] = useState(false);
 
   const [workForm, setWorkForm] = useState<WorkSettingsApiData>(
     defaultWorkSettingsApiData(),
@@ -282,6 +279,9 @@ export default function WorkSettings() {
 
   const jobs = workForm.jobs;
   const invoices = workForm.invoices;
+  const statements = workForm.statements;
+  const billingHistorySortKey =
+    statements.billing_history_sort_key === 1 ? 1 : 0;
 
   return (
     <form
@@ -625,14 +625,40 @@ export default function WorkSettings() {
             <div className="mt-1 w-full">
               <SyncfusionSelect
                 dataSource={[
-                  { text: "Newest first", value: "newest-first" },
-                  { text: "Oldest first", value: "oldest-first" },
+                  {
+                    text: formatMessage({
+                      id: "settings.workSettings.reminderOptions.newestFirst",
+                    }),
+                    value: 0,
+                  },
+                  {
+                    text: formatMessage({
+                      id: "settings.workSettings.reminderOptions.oldestFirst",
+                    }),
+                    value: 1,
+                  },
                 ]}
                 fields={{ text: "text", value: "value" }}
-                value={billingHistorySort}
-                change={(e: { value?: string }) =>
-                  setBillingHistorySort(e.value ?? "newest-first")
-                }
+                value={billingHistorySortKey}
+                change={(e: { value?: number | string }) => {
+                  const raw = e.value;
+                  const key = raw === 1 || raw === "1" ? 1 : 0;
+                  setWorkForm((prev) => ({
+                    ...prev,
+                    statements: {
+                      ...prev.statements,
+                      billing_history_sort_key: key,
+                      billing_history_sort_value:
+                        key === 1
+                          ? formatMessage({
+                              id: "settings.workSettings.reminderOptions.oldestFirst",
+                            })
+                          : formatMessage({
+                              id: "settings.workSettings.reminderOptions.newestFirst",
+                            }),
+                    },
+                  }));
+                }}
                 floatLabelType="Never"
               />
             </div>
@@ -650,8 +676,16 @@ export default function WorkSettings() {
               })}
             </p>
             <textarea
-              value={contractDisclaimer}
-              onChange={(e) => setContractDisclaimer(e.target.value)}
+              value={statements.contract_disclaimer}
+              onChange={(e) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  statements: {
+                    ...prev.statements,
+                    contract_disclaimer: e.target.value,
+                  },
+                }))
+              }
               rows={6}
               className="box-border min-h-[132px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white p-3 text-sm leading-relaxed text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#9CA3AF]"
               placeholder=""
@@ -661,7 +695,7 @@ export default function WorkSettings() {
       </WorkSettingsCard>
 
       {/* 5 — Chemical tracking */}
-      <WorkSettingsCard>
+      {/* <WorkSettingsCard>
         <div className="flex flex-col p-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex flex-col gap-2">
             <h2 className="text-sm font-semibold text-[#111827]">
@@ -690,7 +724,7 @@ export default function WorkSettings() {
             />
           </div>
         </div>
-      </WorkSettingsCard>
+      </WorkSettingsCard> */}
     </form>
   );
 }
