@@ -319,7 +319,7 @@ export function PaymentTermsSection({
               <span className="block truncate">{row.name}</span>
             </div>
             <div className="border-r border-[#E5E7EB] px-2 py-2.5 text-center text-sm text-[#374151] sm:px-4">
-              {formatDaysCell(row)}
+              {row.number_of_days === null ? '_' : formatDaysCell(row)}
             </div>
             <div className="flex items-center justify-center py-1">
               {row.is_system === 1 ? (
