@@ -727,6 +727,11 @@ export default function CalendarTab() {
         onClose={() => setSyncModalOpen(false)}
       />
       <AssignColorsModal
+        key={
+          assignModalOpen
+            ? String(editingRule?.id ?? "new")
+            : "closed"
+        }
         isOpen={assignModalOpen}
         onClose={() => {
           setAssignModalOpen(false);
