@@ -248,11 +248,61 @@ function applyFlatWorkSettingsFromDataRoot(
   return { jobs: j, invoices: inv };
 }
 
+const MAX_VISIT_TITLE_LEN = 500;
+const MAX_INVOICE_SUBJECT_LEN = 100;
+const MAX_CONTRACT_DISCLAIMER_LEN = 500;
+
+/** Letters, digits, spaces, and Arabic letters (no other special characters). */
+export function sanitizeInvoiceSubjectInput(raw: string): string {
+  return String(raw ?? "")
+    .replace(/[^a-zA-Z0-9\s\u0600-\u06FF]/g, "")
+    .slice(0, MAX_INVOICE_SUBJECT_LEN);
+}
+
+/** Coerce quotes + trim lengths before PUT (server-aligned). */
+export function normalizeWorkSettingsForSubmit(
+  v: WorkSettingsApiData,
+): WorkSettingsApiData {
+  const hasQ = v.quotes.has_quotes_reminder === 1 ? 1 : 0;
+  let qDays = Math.trunc(Number(v.quotes.quotes_reminder_days));
+  if (!Number.isFinite(qDays)) qDays = 3;
+  if (hasQ === 1) {
+    qDays = Math.min(365, Math.max(1, qDays));
+  } else {
+    qDays = Math.min(365, Math.max(0, qDays));
+  }
+
+  return {
+    ...v,
+    quotes: {
+      has_quotes_reminder: hasQ,
+      quotes_reminder_days: qDays,
+    },
+    jobs: {
+      ...v.jobs,
+      calendar_visit_title: String(v.jobs.calendar_visit_title ?? "").slice(
+        0,
+        MAX_VISIT_TITLE_LEN,
+      ),
+    },
+    invoices: {
+      ...v.invoices,
+      invoice_subject: sanitizeInvoiceSubjectInput(v.invoices.invoice_subject),
+    },
+    statements: {
+      ...v.statements,
+      contract_disclaimer: String(
+        v.statements.contract_disclaimer ?? "",
+      ).slice(0, MAX_CONTRACT_DISCLAIMER_LEN),
+    },
+  };
+}
+
 export function defaultWorkSettingsApiData(): WorkSettingsApiData {
   return {
     quotes: {
-      has_quotes_reminder: 0,
-      quotes_reminder_days: 0,
+      has_quotes_reminder: 1,
+      quotes_reminder_days: 3,
     },
     jobs: {
       arrival_window_key: 0,
@@ -263,7 +313,7 @@ export function defaultWorkSettingsApiData(): WorkSettingsApiData {
       custom_visit_title_templates: [],
     },
     invoices: {
-      invoice_subject: "",
+      invoice_subject: "For Services Rendered",
       use_quote_or_job_title: 0,
       default_residential_term_id: 0,
       default_commercial_term_id: 0,
@@ -313,12 +363,50 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
   };
   delete (invoicesOut as unknown as Record<string, unknown>).assigned_user_id;
 
+  const hasQuotesR = Number(q.has_quotes_reminder) === 1 ? 1 : 0;
+  let quoteDays = Number.isFinite(Number(q.quotes_reminder_days))
+    ? Math.trunc(Number(q.quotes_reminder_days))
+    : defaults.quotes.quotes_reminder_days;
+  if (hasQuotesR === 1) {
+    quoteDays = Math.min(365, Math.max(1, quoteDays));
+  } else {
+    quoteDays = Math.min(365, Math.max(0, quoteDays));
+  }
+
+  let invoicesOutMut: WorkSettingsApiInvoices = invoicesOut;
+  const termsList = invoicesOutMut.payment_terms;
+  if (termsList.length > 0) {
+    const firstId = termsList[0]!.id;
+    const resOk = termsList.some(
+      (t) => t.id === invoicesOutMut.default_residential_term_id,
+    );
+    const comOk = termsList.some(
+      (t) => t.id === invoicesOutMut.default_commercial_term_id,
+    );
+    if (
+      !resOk ||
+      invoicesOutMut.default_residential_term_id === 0
+    ) {
+      invoicesOutMut = {
+        ...invoicesOutMut,
+        default_residential_term_id: firstId,
+      };
+    }
+    if (
+      !comOk ||
+      invoicesOutMut.default_commercial_term_id === 0
+    ) {
+      invoicesOutMut = {
+        ...invoicesOutMut,
+        default_commercial_term_id: firstId,
+      };
+    }
+  }
+
   return {
     quotes: {
-      has_quotes_reminder: Number(q.has_quotes_reminder) === 1 ? 1 : 0,
-      quotes_reminder_days: Number.isFinite(Number(q.quotes_reminder_days))
-        ? Math.max(0, Math.trunc(Number(q.quotes_reminder_days)))
-        : defaults.quotes.quotes_reminder_days,
+      has_quotes_reminder: hasQuotesR,
+      quotes_reminder_days: quoteDays,
     },
     jobs: {
       ...j,
@@ -328,13 +416,13 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
         ? j.custom_visit_title_templates
         : defaults.jobs.custom_visit_title_templates,
     },
-    invoices: invoicesOut,
+    invoices: invoicesOutMut,
     statements: {
       ...stm,
-      contract_disclaimer:
-        stm.contract_disclaimer != null
-          ? String(stm.contract_disclaimer)
-          : "",
+      contract_disclaimer: String(stm.contract_disclaimer ?? "").slice(
+        0,
+        MAX_CONTRACT_DISCLAIMER_LEN,
+      ),
     },
   };
 }
@@ -430,7 +518,7 @@ export function buildWorkSettingsFormData(values: WorkSettingsApiData): FormData
 }
 
 async function sendWorkSettingsPut(values: WorkSettingsApiData): Promise<unknown> {
-  const fd = buildWorkSettingsFormData(values);
+  const fd = buildWorkSettingsFormData(normalizeWorkSettingsForSubmit(values));
   const { data } = await instance.post<{ data?: unknown }>(
     `${workSettingsUrl()}?_method=PUT`,
     fd,
@@ -513,7 +601,11 @@ export function useCreatePaymentTerm() {
   return useMutation({
     mutationFn: createPaymentTerm,
     onSuccess: () => {
-      toast.success(intl.formatMessage({ id: "savedSuccessfully" }));
+      toast.success(
+        intl.formatMessage({
+          id: "settings.workSettings.paymentTerms.savedSuccessfully",
+        }),
+      );
     },
     onError: (error: unknown) => {
       const msg = getBackendErrorMessage(error);
@@ -577,6 +669,8 @@ export const workSettingsService = {
   buildWorkSettingsFormData,
   extractWorkSettingsData,
   defaultWorkSettingsApiData,
+  normalizeWorkSettingsForSubmit,
+  sanitizeInvoiceSubjectInput,
   createPaymentTerm,
   updatePaymentTerm,
   deletePaymentTerm,

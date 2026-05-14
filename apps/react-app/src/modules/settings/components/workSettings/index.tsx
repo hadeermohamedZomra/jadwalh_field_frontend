@@ -1,17 +1,24 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
-import { HiOutlineCheckCircle } from "react-icons/hi2";
+import {
+  HiChevronDown,
+  HiChevronUp,
+  HiOutlineCheckCircle,
+} from "react-icons/hi2";
+import { toast } from "react-toastify";
 import {
   SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
   SyncfusionSelect,
+  SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   ARRIVAL_WINDOW_STYLE_API,
   defaultWorkSettingsApiData,
+  sanitizeInvoiceSubjectInput,
   useGetWorkSettings,
   useUpdateWorkSettings,
   type WorkSettingsApiData,
@@ -160,6 +167,7 @@ function ArrivalWindowRadioGroup({
   onChange,
   ariaLabel,
   options,
+  disabled = false,
 }: {
   value: "add" | "center";
   onChange: (v: "add" | "center") => void;
@@ -169,12 +177,14 @@ function ArrivalWindowRadioGroup({
     title: string;
     example: string;
   }>;
+  disabled?: boolean;
 }) {
   return (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="flex flex-col gap-2"
+      aria-disabled={disabled}
+      className={`flex flex-col gap-2 ${disabled ? "opacity-50" : ""}`}
     >
       {options.map((opt) => {
         const selected = value === opt.id;
@@ -184,7 +194,11 @@ function ArrivalWindowRadioGroup({
             type="button"
             role="radio"
             aria-checked={selected}
-            onClick={() => onChange(opt.id)}
+            disabled={disabled}
+            onClick={() => {
+              if (disabled) return;
+              onChange(opt.id);
+            }}
             className="flex w-full cursor-pointer items-start gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2"
           >
             <span
@@ -232,6 +246,8 @@ export default function WorkSettings() {
   const [workForm, setWorkForm] = useState<WorkSettingsApiData>(
     defaultWorkSettingsApiData(),
   );
+  const [visitTitleVarsExpanded, setVisitTitleVarsExpanded] = useState(false);
+  const [visitTitleError, setVisitTitleError] = useState(false);
 
   const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
 
@@ -248,10 +264,33 @@ export default function WorkSettings() {
   useEffect(() => {
     if (workSettingsData != null) {
       setWorkForm(workSettingsData);
+      setVisitTitleError(false);
     }
   }, [workSettingsData]);
 
   const handleSavePage = () => {
+    const visitTitle = workForm.jobs.calendar_visit_title?.trim() ?? "";
+    if (!visitTitle) {
+      setVisitTitleError(true);
+      toast.error(
+        formatMessage({ id: "settings.workSettings.visitTitleRequired" }),
+      );
+      return;
+    }
+    setVisitTitleError(false);
+
+    if (workForm.quotes.has_quotes_reminder === 1) {
+      const d = workForm.quotes.quotes_reminder_days;
+      if (!Number.isFinite(d) || d < 1 || d > 365) {
+        toast.error(
+          formatMessage({
+            id: "settings.workSettings.quotesReminderDaysInvalid",
+          }),
+        );
+        return;
+      }
+    }
+
     saveWorkSettings(workForm);
   };
 
@@ -277,6 +316,7 @@ export default function WorkSettings() {
     );
   }
 
+  const quotes = workForm.quotes;
   const jobs = workForm.jobs;
   const invoices = workForm.invoices;
   const statements = workForm.statements;
@@ -293,38 +333,92 @@ export default function WorkSettings() {
         handleSavePage();
       }}
     >
-      {/* <WorkSettingsCard>
-        <div className="p-4 pb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex flex-col gap-2">
-            <h2 className="text-sm font-medium text-[#111827]">
-              {formatMessage({ id: "settings.workSettings.quotesReminder" })}
-            </h2>
-            <p className="text-xs leading-relaxed text-[#374151]">
+      <WorkSettingsCard>
+        <h2 className="rounded-t-lg border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 pb-2 text-lg font-medium leading-tight text-[#111827]">
+          {formatMessage({ id: "settings.workSettings.quotesSectionTitle" })}
+        </h2>
+        <div className="flex flex-col gap-4 p-4">
+          <div>
+            <h3 className="mb-2 text-sm font-medium text-[#111827]">
               {formatMessage({
-                id: "settings.workSettings.quotesReminderDescription",
+                id: "settings.workSettings.quotesReminderSubheading",
               })}
-            </p>
+            </h3>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <p className="min-w-0 flex-1 text-xs leading-relaxed text-[#374151]">
+                {formatMessage({
+                  id: "settings.workSettings.quotesReminderDescription",
+                })}
+              </p>
+              <div className="shrink-0 pt-0.5 sm:ms-4">
+                <SyncfusionSwitch
+                  cssClass="work-settings-purple-switch"
+                  checked={quotes.has_quotes_reminder === 1}
+                  change={() =>
+                    setWorkForm((prev) => {
+                      const wasOn = prev.quotes.has_quotes_reminder === 1;
+                      const nextHas = wasOn ? 0 : 1;
+                      let days = prev.quotes.quotes_reminder_days;
+                      if (
+                        nextHas === 1 &&
+                        (!Number.isFinite(days) || days < 1 || days > 365)
+                      ) {
+                        days = 3;
+                      }
+                      return {
+                        ...prev,
+                        quotes: {
+                          has_quotes_reminder: nextHas,
+                          quotes_reminder_days: days,
+                        },
+                      };
+                    })
+                  }
+                />
+              </div>
+            </div>
           </div>
-          <div className="shrink-0 pt-0.5 sm:ml-4">
-            <SyncfusionSwitch
-              cssClass="work-settings-purple-switch"
-              checked={quotesReminderEnabled}
-              change={() => setQuotesReminderEnabled((prev) => !prev)}
-            />
+          <div className="w-full sm:max-w-[280px]">
+            <div className="flex w-full items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <SyncfusionInput
+                  type="number"
+                  htmlAttributes={{ min: "1", max: "365" }}
+                  placeholder={formatMessage({
+                    id: "settings.workSettings.quotesReminderDays",
+                  })}
+                  value={String(quotes.quotes_reminder_days)}
+                  disabled={quotes.has_quotes_reminder !== 1}
+                  change={(e: { value?: string }) => {
+                    if (quotes.has_quotes_reminder !== 1) return;
+                    const raw = e.value != null ? String(e.value) : "";
+                    if (raw === "") {
+                      setWorkForm((prev) => ({
+                        ...prev,
+                        quotes: { ...prev.quotes, quotes_reminder_days: 1 },
+                      }));
+                      return;
+                    }
+                    const n = parseInt(raw, 10);
+                    if (!Number.isFinite(n)) return;
+                    const clamped = Math.min(365, Math.max(1, n));
+                    setWorkForm((prev) => ({
+                      ...prev,
+                      quotes: { ...prev.quotes, quotes_reminder_days: clamped },
+                    }));
+                  }}
+                  floatLabelType="Never"
+                />
+              </div>
+              <span className="shrink-0 text-sm leading-5 text-[#6B7280]">
+                {formatMessage({
+                  id: "settings.workSettings.paymentTerms.daysSuffix",
+                })}
+              </span>
+            </div>
           </div>
         </div>
-        <div className="px-4 pb-4 w-full sm:w-[240px]">
-          <SyncfusionSelect
-            dataSource={[{ text: "placeholder", value: "placeholder" }]}
-            fields={{ text: "text", value: "value" }}
-            value={quotesReminderRecipient}
-            change={(e: { value?: string }) =>
-              setQuotesReminderRecipient(e.value ?? "placeholder")
-            }
-            floatLabelType="Never"
-          />
-        </div>
-      </WorkSettingsCard> */}
+      </WorkSettingsCard>
       <WorkSettingsCard>
         <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.jobs" })}
@@ -339,7 +433,7 @@ export default function WorkSettings() {
             <div className="mt-2">
               <QuotesReminderPills
                 ariaLabel={formatMessage({
-                  id: "settings.workSettings.quotesReminder",
+                  id: "settings.workSettings.defaultArrivalWindow",
                 })}
                 value={reminderOptionFromJobs(jobs)}
                 onChange={(option) =>
@@ -367,6 +461,7 @@ export default function WorkSettings() {
               ariaLabel={formatMessage({
                 id: "settings.workSettings.arrivalWindowStyle",
               })}
+              disabled={reminderOptionFromJobs(jobs) === "none"}
               value={arrivalStyleFromJobs(jobs)}
               onChange={(style) =>
                 setWorkForm((prev) => ({
@@ -397,8 +492,8 @@ export default function WorkSettings() {
             />
           </section>
 
-          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
-            <h3 className="text-sm font-medium text-[#111827] mb-2">
+          <section className="border-b border-[#E5E7EB] p-4 pt-0">
+            <h3 className="mb-2 text-sm font-medium text-[#111827]">
               {formatMessage({ id: "settings.workSettings.visitTitles" })}
             </h3>
             <p className="text-xs font-medium leading-relaxed text-[#374151]">
@@ -406,52 +501,109 @@ export default function WorkSettings() {
                 id: "settings.workSettings.visitTitlesDescription",
               })}
             </p>
-            <div className="w-full mt-1">
+            <div
+              className="mt-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-950"
+              role="status"
+            >
+              <span
+                className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-400 text-[11px] font-bold text-white"
+                aria-hidden
+              >
+                !
+              </span>
+              <span className="min-w-0 font-medium">
+                {formatMessage({
+                  id: "settings.workSettings.visitTitlesWarning",
+                })}
+              </span>
+            </div>
+            <div className="mt-2 w-full">
               <SyncfusionInput
                 value={jobs.calendar_visit_title}
-                change={(e: { value?: string }) =>
+                maxLength={500}
+                error={visitTitleError}
+                change={(e: { value?: string }) => {
+                  const next = (e.value ?? "").slice(0, 500);
+                  setVisitTitleError(false);
                   setWorkForm((prev) => ({
                     ...prev,
                     jobs: {
                       ...prev.jobs,
-                      calendar_visit_title: e.value ?? "",
+                      calendar_visit_title: next,
                     },
-                  }))
-                }
+                  }));
+                }}
                 floatLabelType="Never"
               />
             </div>
           </section>
 
-          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
-            <h3 className="text-sm font-medium text-[#111827] mb-2">
+          <section className="border-b border-[#E5E7EB] p-4 pt-0">
+            <h3 className="mb-2 text-sm font-medium text-[#111827]">
               {formatMessage({
-                id: "settings.workSettings.customVisitTitleVariables",
+                id: "settings.workSettings.visitTitleParamsTitle",
               })}
             </h3>
-            <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
-              <div className="grid grid-cols-2 gap-0 bg-[#F9FAFB]">
-                <div className=" px-4 py-2.5 text-xs font-medium uppercase tracking-wide leading-[18px] text-[#6B7280]">
-                  {formatMessage({ id: "settings.workSettings.variable" })}
-                </div>
-                <div className=" px-4 py-2.5 text-xs font-medium uppercase tracking-wide leading-[18px] text-[#6B7280]">
-                  {formatMessage({ id: "settings.workSettings.output" })}
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-start outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5] focus-visible:ring-offset-2"
+              aria-expanded={visitTitleVarsExpanded}
+              onClick={() => setVisitTitleVarsExpanded((v) => !v)}
+            >
+              <span className="text-sm font-medium text-[#111827]">
+                {formatMessage({
+                  id: "settings.workSettings.customVisitTitleVariables",
+                })}
+              </span>
+              {visitTitleVarsExpanded ? (
+                <HiChevronUp
+                  className="h-5 w-5 shrink-0 text-[#6B7280]"
+                  aria-hidden
+                />
+              ) : (
+                <HiChevronDown
+                  className="h-5 w-5 shrink-0 text-[#6B7280]"
+                  aria-hidden
+                />
+              )}
+            </button>
+            {visitTitleVarsExpanded ? (
+              <div className="mt-3 flex flex-col gap-3">
+                <p className="text-xs leading-relaxed text-[#374151]">
+                  {formatMessage({
+                    id: "settings.workSettings.visitTitleParamsIntro",
+                  })}
+                </p>
+                <p className="text-xs font-medium text-[#6B7280]">
+                  {formatMessage({
+                    id: "settings.workSettings.visitTitleParamsTableCaption",
+                  })}
+                </p>
+                <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
+                  <div className="grid grid-cols-1 gap-0 bg-[#F9FAFB] sm:grid-cols-2">
+                    <div className="border-b border-[#E5E7EB] px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:border-e sm:border-b-0">
+                      {formatMessage({ id: "settings.workSettings.variable" })}
+                    </div>
+                    <div className="px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280]">
+                      {formatMessage({ id: "settings.workSettings.output" })}
+                    </div>
+                  </div>
+                  {jobs.custom_visit_title_templates.map((row, index) => (
+                    <div
+                      key={`${row.value}-${index}`}
+                      className="grid grid-cols-1 border-t border-[#E5E7EB] text-sm text-[#374151] sm:grid-cols-2 sm:min-h-[34px]"
+                    >
+                      <div className="border-b border-[#E5E7EB] px-4 py-2 font-mono text-sm leading-5 sm:border-e sm:border-b-0">
+                        {row.value}
+                      </div>
+                      <div className="px-4 py-2 text-sm leading-5">
+                        {row.label}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-              {jobs.custom_visit_title_templates.map((row) => (
-                <div
-                  key={row.label}
-                  className="grid grid-cols-2 text-sm text-[#374151] min-h-[34px] border-t border-[#E5E7EB]"
-                >
-                  <div className="px-4 py-2 font-mono text-sm text-[#374151] leading-[20px]">
-                    {row.label}
-                  </div>
-                  <div className="px-4 py-2 text-sm text-[#374151] leading-[20px]">
-                    {row.value}
-                  </div>
-                </div>
-              ))}
-            </div>
+            ) : null}
           </section>
         </div>
       </WorkSettingsCard>
@@ -462,31 +614,30 @@ export default function WorkSettings() {
         </h2>
 
         <div className="flex flex-col gap-4">
-          <section className="p-4 border-b border-[#E5E7EB] flex flex-col gap-2">
+          <section className="flex flex-col gap-2 border-b border-[#E5E7EB] p-4">
             <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({
-                id: "settings.workSettings.quoteReminder",
+                id: "settings.workSettings.defaultInvoiceSubject",
               })}
             </h3>
             <div className="w-full">
               <SyncfusionInput
-                label={formatMessage({
-                  id: "settings.workSettings.forServicesRendered",
-                })}
                 value={invoices.invoice_subject}
-                change={(e: { value?: string }) =>
+                maxLength={100}
+                change={(e: { value?: string }) => {
+                  const cleaned = sanitizeInvoiceSubjectInput(e.value ?? "");
                   setWorkForm((prev) => ({
                     ...prev,
                     invoices: {
                       ...prev.invoices,
-                      invoice_subject: e.value ?? "",
+                      invoice_subject: cleaned,
                     },
-                  }))
-                }
+                  }));
+                }}
                 floatLabelType="Never"
               />
             </div>
-            <div className="">
+            <div>
               <SyncfusionCheckbox
                 checked={invoices.use_quote_or_job_title === 1}
                 change={(checked) =>
@@ -506,7 +657,7 @@ export default function WorkSettings() {
             </div>
           </section>
 
-          <section className="p-4 pt-0 border-b border-[#E5E7EB]">
+          <section className="border-b border-[#E5E7EB] p-4 pt-0">
             <PaymentTermsSection
               isRTL={isRTL}
               terms={sortWorkPaymentTermsByDays(invoices.payment_terms)}
@@ -541,46 +692,42 @@ export default function WorkSettings() {
               }
             />
           </section>
+        </div>
+      </WorkSettingsCard>
 
-          <section className="p-4 pt-0 border-b border-[#E5E7EB] flex flex-col gap-2">
-            <h3 className="text-sm font-medium text-[#111827]">
-              {formatMessage({ id: "settings.workSettings.invoiceReminders" })}
-            </h3>
-            <p className="text-xs leading-relaxed text-[#374151]">
-              {formatMessage({
-                id: "settings.workSettings.invoiceRemindersDescription",
-              })}{" "}
-              <span className="text-[#4F46E5] text-xs font-medium cursor-pointer">
-                {formatMessage({
-                  id: "settings.workSettings.invoiceRemindersDescriptionLink",
-                })}
-              </span>
-            </p>
-            <div className="">
-              <SyncfusionCheckbox
-                checked={invoices.reassign_incomplete_invoice_reminders === 1}
-                change={(checked) =>
-                  setWorkForm((prev) => ({
-                    ...prev,
-                    invoices: {
-                      ...prev.invoices,
-                      reassign_incomplete_invoice_reminders: checked ? 1 : 0,
-                    },
-                  }))
-                }
-                label={formatMessage({
-                  id: "settings.workSettings.reassignIncompleteInvoiceReminders",
-                })}
-                enableRtl={isRTL}
-              />
-            </div>
-          </section>
-
-          <section className="p-4 pt-0">
-            <h3 className="text-sm font-medium text-[#111827]">
-              {formatMessage({ id: "settings.workSettings.assignedTo" })}
-            </h3>
-            <div className="mt-2 flex flex-col gap-2">
+      <WorkSettingsCard>
+        <h2 className="rounded-t-lg border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 text-lg font-medium leading-tight text-[#111827]">
+          {formatMessage({ id: "settings.workSettings.invoiceReminders" })}
+        </h2>
+        <div className="flex flex-col gap-3 p-4 border-b border-[#E5E7EB]">
+          <p className="text-xs leading-relaxed text-[#374151]">
+            {formatMessage({
+              id: "settings.workSettings.invoiceRemindersDescription",
+            })}
+          </p>
+          <SyncfusionCheckbox
+            checked={invoices.reassign_incomplete_invoice_reminders === 1}
+            change={(checked) =>
+              setWorkForm((prev) => ({
+                ...prev,
+                invoices: {
+                  ...prev.invoices,
+                  reassign_incomplete_invoice_reminders: checked ? 1 : 0,
+                },
+              }))
+            }
+            label={formatMessage({
+              id: "settings.workSettings.reassignIncompleteInvoiceReminders",
+            })}
+            enableRtl={isRTL}
+          />
+        </div>
+        <div className="flex flex-col gap-3" >
+          <h2 className="px-4 py-3 text-lg font-medium leading-tight text-[#111827]">
+            {formatMessage({ id: "settings.workSettings.assignedTo" })}
+          </h2>
+          <div className="p-4 pt-0">
+            <div className="flex flex-col gap-2">
               {teamMembersFromApi?.map((user: User) => (
                 <SyncfusionCheckbox
                   key={user.id}
@@ -605,13 +752,13 @@ export default function WorkSettings() {
                 />
               ))}
             </div>
-          </section>
+          </div>
         </div>
       </WorkSettingsCard>
 
-      {/* 4 — Statements */}
+      {/* Statements */}
       <WorkSettingsCard>
-        <h2 className="text-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
+        <h2 className="text-lg rounded-t-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.statements" })}
         </h2>
 
@@ -677,15 +824,17 @@ export default function WorkSettings() {
             </p>
             <textarea
               value={statements.contract_disclaimer}
-              onChange={(e) =>
+              maxLength={500}
+              onChange={(e) => {
+                const next = e.target.value.slice(0, 500);
                 setWorkForm((prev) => ({
                   ...prev,
                   statements: {
                     ...prev.statements,
-                    contract_disclaimer: e.target.value,
+                    contract_disclaimer: next,
                   },
-                }))
-              }
+                }));
+              }}
               rows={6}
               className="box-border min-h-[132px] w-full resize-y rounded-lg border border-[#D1D5DB] bg-white p-3 text-sm leading-relaxed text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus:border-[#9CA3AF]"
               placeholder=""
@@ -693,38 +842,6 @@ export default function WorkSettings() {
           </section>
         </div>
       </WorkSettingsCard>
-
-      {/* 5 — Chemical tracking */}
-      {/* <WorkSettingsCard>
-        <div className="flex flex-col p-4 gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex flex-col gap-2">
-            <h2 className="text-sm font-semibold text-[#111827]">
-              {formatMessage({
-                id: "settings.workSettings.chemicalTrackingTitle",
-              })}
-            </h2>
-            <p className="text-xs leading-relaxed text-[#374151]">
-              <span className="text-[#374151] text-xs font-normal">
-                {formatMessage({
-                  id: "settings.workSettings.chemicalTrackingDescription",
-                })}
-              </span>{" "}
-              <span className="text-[#4F46E5] text-xs font-medium">
-                {formatMessage({
-                  id: "settings.workSettings.chemicalTrackingDescriptionLink",
-                })}
-              </span>
-            </p>
-          </div>
-          <div className="shrink-0">
-            <SyncfusionSwitch
-              cssClass="work-settings-purple-switch"
-              checked={chemicalTrackingEnabled}
-              change={() => setChemicalTrackingEnabled((prev) => !prev)}
-            />
-          </div>
-        </div>
-      </WorkSettingsCard> */}
     </form>
   );
 }

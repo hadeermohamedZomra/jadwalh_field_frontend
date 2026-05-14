@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   DeleteConfirmationModal,
   DropdownMenu,
   FieldErrorMessage,
+  FormLabel,
   Modal,
   SyncfusionButton,
   SyncfusionInput,
@@ -63,6 +64,8 @@ export function PaymentTermsSection({
     null,
   );
 
+  const modalDaysInputId = useId();
+
   const selectDataSource = useMemo(
     () =>
       terms.map((t) => ({
@@ -72,23 +75,43 @@ export function PaymentTermsSection({
     [terms],
   );
 
+  const trimmedName = formName.trim();
+  const nameLettersOnly = /^[\p{L}\s]+$/u.test(trimmedName);
   const nameError =
-    nameTouched && !formName.trim()
+    nameTouched && !trimmedName
       ? formatMessage({
           id: "settings.workSettings.paymentTerms.nameRequired",
         })
-      : null;
+      : nameTouched && trimmedName.length > 100
+        ? formatMessage({
+            id: "settings.workSettings.paymentTerms.nameMaxLength",
+          })
+        : nameTouched && trimmedName.length > 0 && !nameLettersOnly
+          ? formatMessage({
+              id: "settings.workSettings.paymentTerms.nameLettersOnly",
+            })
+          : null;
 
   const parsedDays = Number.parseInt(formDays, 10);
-  const daysInvalid =
-    daysTouched &&
-    (formDays.trim() === "" || Number.isNaN(parsedDays) || parsedDays < 0);
-
-  const daysError = daysInvalid
-    ? formatMessage({
-        id: "settings.workSettings.paymentTerms.daysInvalid",
-      })
-    : null;
+  const daysError = !daysTouched
+    ? null
+    : formDays.trim() === ""
+      ? formatMessage({
+          id: "settings.workSettings.paymentTerms.daysRequired",
+        })
+      : Number.isNaN(parsedDays)
+        ? formatMessage({
+            id: "settings.workSettings.paymentTerms.daysInvalid",
+          })
+        : parsedDays < 1
+          ? formatMessage({
+              id: "settings.workSettings.paymentTerms.daysMin1",
+            })
+          : parsedDays > 365
+            ? formatMessage({
+                id: "settings.workSettings.paymentTerms.daysMax365",
+              })
+            : null;
 
   const resetForm = () => {
     setFormName("");
@@ -123,8 +146,15 @@ export function PaymentTermsSection({
     const trimmedName = formName.trim();
     const daysTrim = formDays.trim();
     const parsed = Number.parseInt(formDays, 10);
-    const nameOk = Boolean(trimmedName);
-    const daysOk = daysTrim !== "" && !Number.isNaN(parsed) && parsed >= 0;
+    const nameOk =
+      Boolean(trimmedName) &&
+      trimmedName.length <= 100 &&
+      /^[\p{L}\s]+$/u.test(trimmedName);
+    const daysOk =
+      daysTrim !== "" &&
+      !Number.isNaN(parsed) &&
+      parsed >= 1 &&
+      parsed <= 365;
     if (!nameOk || !daysOk) return;
 
     const days = parsed;
@@ -401,10 +431,14 @@ export function PaymentTermsSection({
           <div className="flex flex-col gap-4 pt-1">
             <div className="flex flex-col gap-1">
               <SyncfusionInput
+                label={formatMessage({
+                  id: "settings.workSettings.paymentTerms.modalFieldName",
+                })}
                 placeholder={formatMessage({
                   id: "settings.workSettings.paymentTerms.namePlaceholder",
                 })}
                 value={formName}
+                maxLength={100}
                 change={(e: { value?: string }) => {
                   setFormName(e.value ?? "");
                   setNameTouched(true);
@@ -417,26 +451,30 @@ export function PaymentTermsSection({
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
-              <div className="relative w-full [&_.e-input]:pe-14">
-                <SyncfusionInput
-                  type="number"
-                  htmlAttributes={{ min: "0" }}
-                  placeholder={formatMessage({
-                    id: "settings.workSettings.paymentTerms.daysPlaceholder",
-                  })}
-                  value={formDays}
-                  change={(e: { value?: string }) => {
-                    setFormDays(e.value != null ? String(e.value) : "");
-                    setDaysTouched(true);
-                  }}
-                  error={Boolean(daysError)}
-                  floatLabelType="Never"
-                />
-                <span
-                  className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm text-[#6B7280] ${
-                    isRTL ? "left-3" : "right-3"
-                  }`}
-                >
+              <FormLabel htmlFor={modalDaysInputId}>
+                {formatMessage({
+                  id: "settings.workSettings.paymentTerms.modalFieldDays",
+                })}
+              </FormLabel>
+              <div className="flex w-full items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <SyncfusionInput
+                    id={modalDaysInputId}
+                    type="number"
+                    htmlAttributes={{ min: "1", max: "365" }}
+                    placeholder={formatMessage({
+                      id: "settings.workSettings.paymentTerms.daysPlaceholder",
+                    })}
+                    value={formDays}
+                    change={(e: { value?: string }) => {
+                      setFormDays(e.value != null ? String(e.value) : "");
+                      setDaysTouched(true);
+                    }}
+                    error={Boolean(daysError)}
+                    floatLabelType="Never"
+                  />
+                </div>
+                <span className="shrink-0 text-sm leading-5 text-[#6B7280]">
                   {formatMessage({
                     id: "settings.workSettings.paymentTerms.daysSuffix",
                   })}

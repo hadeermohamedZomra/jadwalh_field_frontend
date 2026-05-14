@@ -352,9 +352,6 @@ export default function CalendarTab() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <h2 className="text-xl font-semibold leading-snug tracking-tight text-[#111827]">
-        {intl.formatMessage({ id: "settings.sidebar.calendar" })}
-      </h2>
       <SettingsSection
         title={intl.formatMessage({
           id: "settings.calendar.personalSettingsTitle",

@@ -52,7 +52,7 @@ function SettingsShellSkeleton({
       case "custom-fields":
         return <CustomFieldsTabSkeleton />;
       case "work-settings":
-        return <WorkSettingsSkeleton />;  
+        return <WorkSettingsSkeleton />;
       default:
         return <CompanyDetailsSkeleton />;
     }
@@ -60,9 +60,9 @@ function SettingsShellSkeleton({
 
   return (
     <div
-      className={`flex w-full min-w-0 flex-col bg-[#F3F4F6] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex w-full min-w-0 flex-1 flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#F3F4F6] py-[15px]">
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
@@ -181,8 +181,7 @@ export default function SettingsPage() {
       case "manage-team":
         return <TeamManagementList />;
       case "work-settings":
-        // return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
-        return <WorkSettings />;
+        return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
       case "calendar":
         return isFeatureEnabled("schedule_setting") ? <CalendarTab /> : null;
       case "location-services":
@@ -340,9 +339,9 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`flex w-full min-w-0 flex-col bg-[#F3F4F6] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex w-full min-w-0 flex-1 flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#F3F4F6] py-[15px]">
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
