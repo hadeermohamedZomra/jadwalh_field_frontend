@@ -331,6 +331,8 @@ export function AssignColorsModal({
               enableRtl={isRTL}
               zIndex={2147483001}
               fullScreenMode={true}
+              repositionPopupOnOpen
+              expandPopupToContentWidth={false}
             />
             {applyMode === "assignedTo" ? (
               <div>
@@ -352,6 +354,8 @@ export function AssignColorsModal({
                   error={userError}
                   zIndex={2147483001}
                   fullScreenMode={true}
+                  repositionPopupOnOpen
+                  expandPopupToContentWidth={false}
                 />
                 {userError ? (
                   <FieldErrorMessage

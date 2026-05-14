@@ -249,13 +249,12 @@ export default function SettingsPage() {
       {
         id: "work-settings",
         label: intl.formatMessage({ id: "settings.sidebar.workSettings" }),
-        // visible: isFeatureEnabled("work_settings"),
-        visible: true,
+        visible: isFeatureEnabled("work_settings"),
       },
       {
         id: "calendar",
         label: intl.formatMessage({ id: "settings.sidebar.calendar" }),
-        visible: isFeatureEnabled("schedule"),
+        visible: isFeatureEnabled("schedule_setting"),
       },
       {
         id: "location-services",

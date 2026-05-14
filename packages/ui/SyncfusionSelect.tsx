@@ -263,6 +263,8 @@ export function SyncfusionSelect({
   error = false,
   id,
   label,
+  floatLabelType,
+  width,
   filterType = 'Contains',
   cssClass: cssClassProp,
   repositionPopupOnOpen = false,
@@ -275,6 +277,10 @@ export function SyncfusionSelect({
   destroyed: destroyedProp,
   ...props
 }: SyncfusionSelectProps) {
+  const resolvedFloatLabelType =
+    label != null ? floatLabelType ?? 'Never' : floatLabelType ?? 'Auto'
+  const resolvedWidth = fullWidth ? width ?? '100%' : width
+
   const noRecordsMessage = useSelectNoRecordsMessage()
   const placeholder = placeholderProp ?? useSelectPlaceholder()
   const ddlRef = useRef<DropDownListComponent>(null)
@@ -455,25 +461,33 @@ export function SyncfusionSelect({
   }, [cleanupPopupPositioning, destroyedProp])
 
   return (
-    <div className={`syncfusion-select-wrapper w-full ${error ? 'syncfusion-select-has-error' : ''} ${className}`}>
+    <div
+      className={`syncfusion-select-wrapper flex min-w-0 flex-col ${fullWidth ? 'w-full' : ''} ${error ? 'syncfusion-select-has-error' : ''} ${className}`}
+    >
       {label != null && <FormLabel htmlFor={id}>{label}</FormLabel>}
-      <DropDownListComponent
-        ref={ddlRef}
-        {...props}
-        open={handleOpen}
-        close={handleClose}
-        destroyed={handleDestroyed}
-        cssClass={cssClass}
-        placeholder={placeholder}
-        dataSource={dataSource as any}
-        fields={fields}
-        filterType={filterType}
-        zIndex={zIndex}
-        htmlAttributes={Object.keys(htmlAttrs).length > 0 ? htmlAttrs : undefined}
-        noRecordsTemplate={() => (
-          <div style={noRecordsCenteredStyle}>{noRecordsMessage}</div>
-        )}
-      />
+      <div
+        className={`syncfusion-select-ddl-slot min-w-0 ${fullWidth ? 'w-full self-stretch' : ''}`}
+      >
+        <DropDownListComponent
+          ref={ddlRef}
+          {...props}
+          width={resolvedWidth}
+          floatLabelType={resolvedFloatLabelType}
+          open={handleOpen}
+          close={handleClose}
+          destroyed={handleDestroyed}
+          cssClass={cssClass}
+          placeholder={placeholder}
+          dataSource={dataSource as any}
+          fields={fields}
+          filterType={filterType}
+          zIndex={zIndex}
+          htmlAttributes={Object.keys(htmlAttrs).length > 0 ? htmlAttrs : undefined}
+          noRecordsTemplate={() => (
+            <div style={noRecordsCenteredStyle}>{noRecordsMessage}</div>
+          )}
+        />
+      </div>
     </div>
   )
 }

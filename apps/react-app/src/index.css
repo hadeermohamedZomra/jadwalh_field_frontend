@@ -275,6 +275,13 @@ textarea:focus,
   text-align: left;
 }
 
+/* Global [dir] * rules live unlayered and beat @layer components; reset form wrappers so
+   external labels + Syncfusion fields share logical start edge (fixes DDL inset in modals). */
+.syncfusion-select-wrapper,
+.syncfusion-input-wrapper {
+  text-align: start !important;
+}
+
 .e-grid,
 .e-grid * {
   font-family: var(--font-inter);
@@ -324,6 +331,33 @@ textarea:focus,
  */
 body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   z-index: 2147483000 !important;
+}
+
+/*
+ * DDL list is portaled under `body`. Theme uses `text-indent` on rows; our flex overrides
+ * in @layer make that indent look wrong vs the closed field. Use padding-inline (matches
+ * .e-input-value horizontal padding) and reset indent. Unlayered so it wins over Syncfusion theme.
+ */
+body .e-popup.e-ddl .e-dropdownbase .e-list-item {
+  text-indent: 0 !important;
+  padding-inline: 12px !important;
+  box-sizing: border-box !important;
+}
+
+body .e-popup.e-ddl .e-dropdownbase .e-list-item .e-list-text {
+  text-indent: 0 !important;
+  padding-inline: 0 !important;
+}
+
+body .e-popup.e-ddl .e-dropdownbase {
+  text-align: start !important;
+}
+
+body .e-popup.e-ddl .e-dropdownbase .e-list-group-item,
+body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
+  text-indent: 0 !important;
+  padding-inline: 12px !important;
+  box-sizing: border-box !important;
 }
 
 .e-dialog.custom-modal-dialog.custom-repeat-schedule-modal .e-dlg-header-content {
@@ -564,6 +598,26 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     border-radius: 8px;
     background: #f9fafb !important;
     box-sizing: border-box;
+  }
+
+  /*
+   * DropDownList defaults to inline-flex shrink-wrap; under flex/grid parents + global
+   * [dir] text-align rules the field can sit inset from an external FormLabel. Stretch
+   * the inner slot and force the Syncfusion root to span the label width when fullWidth.
+   */
+  .syncfusion-select-wrapper.w-full .syncfusion-select-ddl-slot {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    align-self: stretch;
+  }
+
+  .syncfusion-select-wrapper.w-full .syncfusion-select-ddl-slot .e-input-group.e-ddl.e-control-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
   }
 
   /* Inputs in Modals: height + #F9FAFB fill (match page forms; specific modals may override) */
