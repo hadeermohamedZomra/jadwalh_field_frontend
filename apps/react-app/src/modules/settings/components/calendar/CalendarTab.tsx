@@ -50,6 +50,32 @@ import {
   useUpdateCalendarSettings,
 } from "@/services/calender-setting-service";
 
+type DaySheetSlice = Pick<
+  CalendarPersonalSettings,
+  | "show_property_map"
+  | "show_notes_area"
+  | "show_custom_information"
+  | "custom_information_text"
+>;
+
+function daySheetSlice(s: CalendarPersonalSettings): DaySheetSlice {
+  return {
+    show_property_map: s.show_property_map,
+    show_notes_area: s.show_notes_area,
+    show_custom_information: s.show_custom_information,
+    custom_information_text: s.custom_information_text,
+  };
+}
+
+function daySheetsEqual(a: DaySheetSlice, b: DaySheetSlice): boolean {
+  return (
+    a.show_property_map === b.show_property_map &&
+    a.show_notes_area === b.show_notes_area &&
+    a.show_custom_information === b.show_custom_information &&
+    (a.custom_information_text ?? "") === (b.custom_information_text ?? "")
+  );
+}
+
 function SettingsSection({
   title,
   description,
@@ -108,6 +134,9 @@ export default function CalendarTab() {
 
   const [colorRules, setColorRules] = useState<ColorRule[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [savedDaySheetSlice, setSavedDaySheetSlice] = useState<DaySheetSlice>(
+    () => daySheetSlice(DEFAULT_CALENDAR_SETTINGS),
+  );
 
   const hydrateSkipRef = useRef(true);
   const didHydratePersonalSettingsRef = useRef(false);
@@ -151,6 +180,7 @@ export default function CalendarTab() {
     hydrateSkipRef.current = true;
     if (!didHydratePersonalSettingsRef.current) {
       setSettings(parsedCalendar.settings);
+      setSavedDaySheetSlice(daySheetSlice(parsedCalendar.settings));
       didHydratePersonalSettingsRef.current = true;
     }
     setColorRules(parsedCalendar.colorRules);
@@ -177,8 +207,18 @@ export default function CalendarTab() {
   }, [teamMembers]);
 
   const handleSaveDaySheetSection = useCallback(async () => {
-    await saveSettingsMutation.mutateAsync(settingsRef.current);
-  }, [intl, saveSettingsMutation]);
+    if (saveSettingsMutation.isPending) return;
+    const payload = settingsRef.current;
+    if (daySheetsEqual(daySheetSlice(payload), savedDaySheetSlice)) return;
+    try {
+      await saveSettingsMutation.mutateAsync(payload);
+      setSavedDaySheetSlice(daySheetSlice(payload));
+    } catch {
+      toast.error(
+        intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
+      );
+    }
+  }, [intl, saveSettingsMutation, savedDaySheetSlice]);
 
   type DaySheetLocalPatch = Partial<
     Pick<
@@ -218,9 +258,16 @@ export default function CalendarTab() {
 
       if (!hydrated || hydrateSkipRef.current) return;
 
-      void saveSettingsMutation.mutateAsync(next);
+      void saveSettingsMutation.mutateAsync(next).then(() => {
+        setSavedDaySheetSlice(daySheetSlice(next));
+      });
     },
     [hydrated, saveSettingsMutation],
+  );
+
+  const isDaySheetDirty = useMemo(
+    () => !daySheetsEqual(daySheetSlice(settings), savedDaySheetSlice),
+    [settings, savedDaySheetSlice],
   );
 
   const handleSaveColorRule = useCallback(
@@ -656,7 +703,9 @@ export default function CalendarTab() {
           <SyncfusionButton
             type="button"
             variant="primary"
-            disabled={saveSettingsMutation.isPending}
+            disabled={
+              !isDaySheetDirty || saveSettingsMutation.isPending
+            }
             onClick={() => void handleSaveDaySheetSection()}
           >
             {intl.formatMessage({ id: "settings.calendar.pageSave" })}
