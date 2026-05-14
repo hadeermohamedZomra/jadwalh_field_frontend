@@ -7,7 +7,6 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type QueryClient,
 } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
@@ -419,9 +418,6 @@ export async function deletePaymentTerm(id: string | number): Promise<void> {
   await instance.delete(paymentTermItemUrl(id));
 }
 
-function invalidateWorkSettingsQuery(qc: QueryClient) {
-  return qc.invalidateQueries({ queryKey: ["settings", "work-settings"] });
-}
 
 export function useCreatePaymentTerm() {
   const intl = useIntl();
@@ -443,7 +439,6 @@ export function useCreatePaymentTerm() {
 }
 
 export function useUpdatePaymentTerm() {
-  const queryClient = useQueryClient();
   const intl = useIntl();
   return useMutation({
     mutationFn: ({
@@ -455,7 +450,7 @@ export function useUpdatePaymentTerm() {
       number_of_days: number;
     }) => updatePaymentTerm(id, body),
     onSuccess: () => {
-      void invalidateWorkSettingsQuery(queryClient);
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error: unknown) => {
       const msg = getBackendErrorMessage(error);
@@ -470,12 +465,11 @@ export function useUpdatePaymentTerm() {
 }
 
 export function useDeletePaymentTerm() {
-  const queryClient = useQueryClient();
   const intl = useIntl();
   return useMutation({
     mutationFn: deletePaymentTerm,
     onSuccess: () => {
-      void invalidateWorkSettingsQuery(queryClient);
+      toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
     },
     onError: (error: unknown) => {
       const msg = getBackendErrorMessage(error);
