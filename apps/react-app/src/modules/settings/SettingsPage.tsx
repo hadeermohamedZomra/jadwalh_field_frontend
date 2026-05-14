@@ -184,9 +184,7 @@ export default function SettingsPage() {
         // return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
         return <WorkSettings />;
       case "calendar":
-        return <CalendarTab />;
-      case "schedule":
-        return isFeatureEnabled("schedule") ? <CalendarTab /> : null;
+        return isFeatureEnabled("schedule_setting") ? <CalendarTab /> : null;
       case "location-services":
         return isFeatureEnabled("location-services") ? (
           <div> location </div>

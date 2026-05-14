@@ -97,7 +97,7 @@ export function SettingsSidebar() {
           id: "calendar",
           labelKey: "settings.sidebar.calendar",
           icon: <HiOutlineCalendar size={16} />,
-          visible: isFeatureEnabled("schedule"),
+          visible: isFeatureEnabled("schedule_setting"),
         },
         {
           id: "location-services",
