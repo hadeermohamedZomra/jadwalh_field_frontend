@@ -334,20 +334,6 @@ export default function CalendarTab() {
               >
                 <VisualRadioOption
                   name="appointment_layout"
-                  value="nested"
-                  selected={settings.appointment_layout === "nested"}
-                  onSelect={() =>
-                    savePersonalSettings({
-                      appointment_layout: "nested",
-                    })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.layoutNested",
-                  })}
-                  illustration={<AppointmentNestedThumb />}
-                />
-                <VisualRadioOption
-                  name="appointment_layout"
                   value="stacked"
                   selected={settings.appointment_layout === "stacked"}
                   onSelect={() =>
@@ -359,6 +345,20 @@ export default function CalendarTab() {
                     id: "settings.calendar.layoutStacked",
                   })}
                   illustration={<AppointmentStackedThumb />}
+                />
+                <VisualRadioOption
+                  name="appointment_layout"
+                  value="nested"
+                  selected={settings.appointment_layout === "nested"}
+                  onSelect={() =>
+                    savePersonalSettings({
+                      appointment_layout: "nested",
+                    })
+                  }
+                  label={intl.formatMessage({
+                    id: "settings.calendar.layoutNested",
+                  })}
+                  illustration={<AppointmentNestedThumb />}
                 />
               </VisualRadioRow>
             </VisualRadioSubsection>
@@ -381,18 +381,6 @@ export default function CalendarTab() {
               >
                 <VisualRadioOption
                   name="completed_styling"
-                  value="grayed_out"
-                  selected={settings.completed_styling === "grayed_out"}
-                  onSelect={() =>
-                    savePersonalSettings({ completed_styling: "grayed_out" })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.completedGrayed",
-                  })}
-                  illustration={<CompletedGrayedThumb />}
-                />
-                <VisualRadioOption
-                  name="completed_styling"
                   value="strike_through"
                   selected={settings.completed_styling === "strike_through"}
                   onSelect={() =>
@@ -404,6 +392,18 @@ export default function CalendarTab() {
                     id: "settings.calendar.completedStrike",
                   })}
                   illustration={<CompletedStrikethroughThumb />}
+                />
+                <VisualRadioOption
+                  name="completed_styling"
+                  value="grayed_out"
+                  selected={settings.completed_styling === "grayed_out"}
+                  onSelect={() =>
+                    savePersonalSettings({ completed_styling: "grayed_out" })
+                  }
+                  label={intl.formatMessage({
+                    id: "settings.calendar.completedGrayed",
+                  })}
+                  illustration={<CompletedGrayedThumb />}
                 />
               </VisualRadioRow>
             </VisualRadioSubsection>
@@ -426,20 +426,6 @@ export default function CalendarTab() {
               >
                 <VisualRadioOption
                   name="day_view_orientation"
-                  value="vertical"
-                  selected={settings.day_view_orientation === "vertical"}
-                  onSelect={() =>
-                    savePersonalSettings({
-                      day_view_orientation: "vertical",
-                    })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.orientationVertical",
-                  })}
-                  illustration={<DayOrientationVerticalThumb />}
-                />
-                <VisualRadioOption
-                  name="day_view_orientation"
                   value="horizontal"
                   selected={settings.day_view_orientation === "horizontal"}
                   onSelect={() =>
@@ -451,6 +437,20 @@ export default function CalendarTab() {
                     id: "settings.calendar.orientationHorizontal",
                   })}
                   illustration={<DayOrientationHorizontalThumb />}
+                />
+                <VisualRadioOption
+                  name="day_view_orientation"
+                  value="vertical"
+                  selected={settings.day_view_orientation === "vertical"}
+                  onSelect={() =>
+                    savePersonalSettings({
+                      day_view_orientation: "vertical",
+                    })
+                  }
+                  label={intl.formatMessage({
+                    id: "settings.calendar.orientationVertical",
+                  })}
+                  illustration={<DayOrientationVerticalThumb />}
                 />
               </VisualRadioRow>
             </VisualRadioSubsection>
@@ -542,14 +542,14 @@ export default function CalendarTab() {
                 </SyncfusionButton>
               </div>
             </div>
-
-            {/* <div className="border-t border-[#E5E7EB] pt-3">
+{/* 
+            <div className="border-t border-[#E5E7EB] pt-3">
               <h3 className="text-sm font-semibold text-[#111827]">
                 {intl.formatMessage({ id: "settings.calendar.calendarSync" })}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
                 {intl.formatMessage({
-                  id: "settings.calendar.calendarSyncCardDescription",
+                  id: "settings.calendar.calendarSyncBody",
                 })}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
@@ -727,11 +727,7 @@ export default function CalendarTab() {
         onClose={() => setSyncModalOpen(false)}
       />
       <AssignColorsModal
-        key={
-          assignModalOpen
-            ? String(editingRule?.id ?? "new")
-            : "closed"
-        }
+        key={assignModalOpen ? String(editingRule?.id ?? "new") : "closed"}
         isOpen={assignModalOpen}
         onClose={() => {
           setAssignModalOpen(false);

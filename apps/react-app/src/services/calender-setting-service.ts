@@ -168,10 +168,18 @@ export function parseCalendarSettingsResponse(body: unknown): {
   const settings: CalendarPersonalSettings = {
     ...DEFAULT_CALENDAR_SETTINGS,
     appointment_layout:
-      appointmentLayoutRaw === "stacked" ? "stacked" : "nested",
+      appointmentLayoutRaw === "stacked"
+        ? "stacked"
+        : appointmentLayoutRaw === "nested"
+          ? "nested"
+          : DEFAULT_CALENDAR_SETTINGS.appointment_layout,
     completed_styling: normalizeCompletedStyling(completedRaw),
     day_view_orientation:
-      dayViewOrientationRaw === "horizontal" ? "horizontal" : "vertical",
+      dayViewOrientationRaw === "horizontal"
+        ? "horizontal"
+        : dayViewOrientationRaw === "vertical"
+          ? "vertical"
+          : DEFAULT_CALENDAR_SETTINGS.day_view_orientation,
     show_weekends:
       pickBool(base, "show_weekends") ??
       DEFAULT_CALENDAR_SETTINGS.show_weekends,

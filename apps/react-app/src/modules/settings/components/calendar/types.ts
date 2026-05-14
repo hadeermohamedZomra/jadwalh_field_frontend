@@ -40,9 +40,9 @@ export interface CalendarPersonalSettings {
 }
 
 export const DEFAULT_CALENDAR_SETTINGS: CalendarPersonalSettings = {
-  appointment_layout: "nested",
-  completed_styling: "grayed_out",
-  day_view_orientation: "vertical",
+  appointment_layout: "stacked",
+  completed_styling: "strike_through",
+  day_view_orientation: "horizontal",
   show_weekends: false,
   show_property_map: false,
   show_notes_area: false,
