@@ -160,7 +160,14 @@ export default function CompanyProfile() {
       const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
         error,
         setError,
-        keyPrefixesToStrip: ["company_profile.", "regional_settings.", "tax."],
+        keyPrefixesToStrip: [
+          "company_profile.",
+          "Company_profile.",
+          "regional_settings.",
+          "Regional_settings.",
+          "tax.",
+          "taxes.",
+        ],
       });
       if (hasFieldErrors) {
         setTimeout(() => {

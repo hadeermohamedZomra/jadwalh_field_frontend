@@ -3,7 +3,10 @@ import type {
   CompanyTaxGroup,
   CompanyTaxRate,
 } from "../../types";
-import type { CompanyProfileTaxSummaryPayload } from "@/services/types";
+import type {
+  CompanyFormData as CompanyProfileApiSavePayload,
+  CompanyProfileTaxSummaryPayload,
+} from "@/services/types";
 
 export function newTaxClientId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -72,7 +75,11 @@ export function normalizeTaxGroupsFromApi(
     }
     const o = item as Record<string, unknown>;
     const member_client_ids: string[] = [];
-    const ids = o.tax_rate_ids ?? o.member_tax_rate_ids ?? o.member_ids;
+    const ids =
+      o.tax_rate_ids ??
+      o.member_tax_rate_ids ??
+      o.member_tax_ids ??
+      o.member_ids;
     if (Array.isArray(ids)) {
       for (const id of ids) {
         const n = typeof id === "number" ? id : Number(id);
@@ -157,5 +164,184 @@ export function buildCompanyProfileTaxPayload(
           internal_description: (defaultGroup.internal_description ?? "").trim(),
         }
       : null,
+  };
+}
+
+function coerceTaxListArray(
+  listRaw: unknown,
+): Record<string, unknown>[] {
+  if (Array.isArray(listRaw)) {
+    return listRaw.filter((x) => x && typeof x === "object") as Record<
+      string,
+      unknown
+    >[];
+  }
+  if (listRaw != null && typeof listRaw === "object") {
+    return [listRaw as Record<string, unknown>];
+  }
+  return [];
+}
+
+/**
+ * Maps GET `data.taxes` (combined list + defaults + VAT id/name) into form rows
+ * and a compact `CompanyProfileTaxSummaryPayload` for the rest of the app.
+ */
+export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
+  tax_id: string;
+  tax_id_name: string;
+  tax_rates: CompanyTaxRate[];
+  tax_groups: CompanyTaxGroup[];
+  taxSummary: CompanyProfileTaxSummaryPayload;
+} {
+  const o =
+    raw != null && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const tax_id = String(o.tax_id ?? "");
+  const tax_id_name = String(o.tax_name ?? o.tax_id_name ?? "");
+  const defaultSingleRaw = o.default_single_tax;
+  const defaultGroupRaw = o.default_group_tax;
+  const singleId =
+    typeof defaultSingleRaw === "number" && Number.isFinite(defaultSingleRaw)
+      ? defaultSingleRaw
+      : typeof defaultSingleRaw === "string" && defaultSingleRaw.trim() !== ""
+        ? Number.parseInt(defaultSingleRaw, 10)
+        : NaN;
+  const groupId =
+    typeof defaultGroupRaw === "number" && Number.isFinite(defaultGroupRaw)
+      ? defaultGroupRaw
+      : typeof defaultGroupRaw === "string" && defaultGroupRaw.trim() !== ""
+        ? Number.parseInt(defaultGroupRaw, 10)
+        : NaN;
+
+  const listArray = coerceTaxListArray(o.list);
+  const rawRateRows = listArray
+    .filter((row) => !Boolean(row.is_group))
+    .map((row) => {
+      const idRaw = row.id;
+      const idNum =
+        typeof idRaw === "number"
+          ? idRaw
+          : typeof idRaw === "string" && idRaw.trim() !== ""
+            ? Number.parseInt(String(idRaw), 10)
+            : NaN;
+      const id = Number.isFinite(idNum) ? idNum : undefined;
+      const isDefault = Number.isFinite(singleId) && id === singleId;
+      return {
+        id,
+        name: row.name,
+        rate: row.rate ?? row.rate_percent,
+        internal_description: row.internal_description ?? row.description,
+        is_default: isDefault,
+      };
+    });
+
+  let tax_rates = normalizeTaxRatesFromApi(rawRateRows);
+  if (
+    Number.isFinite(singleId) &&
+    tax_rates.some((r) => r.id === singleId)
+  ) {
+    tax_rates = tax_rates.map((r) => ({
+      ...r,
+      is_default: r.id === singleId,
+    }));
+  }
+
+  const rawGroupRows = listArray
+    .filter((row) => Boolean(row.is_group))
+    .map((row) => {
+      const idRaw = row.id;
+      const idNum =
+        typeof idRaw === "number"
+          ? idRaw
+          : typeof idRaw === "string" && idRaw.trim() !== ""
+            ? Number.parseInt(String(idRaw), 10)
+            : NaN;
+      const id = Number.isFinite(idNum) ? idNum : undefined;
+      const isDefault = Number.isFinite(groupId) && id === groupId;
+      return {
+        id,
+        name: row.name,
+        internal_description: row.internal_description ?? row.description,
+        member_tax_ids: row.member_tax_ids ?? row.tax_rate_ids,
+        is_default: isDefault,
+      };
+    });
+
+  const tax_groups = normalizeTaxGroupsFromApi(rawGroupRows, tax_rates);
+  let tax_groupsAdjusted = tax_groups;
+  if (
+    Number.isFinite(groupId) &&
+    tax_groups.some((g) => g.id === groupId)
+  ) {
+    tax_groupsAdjusted = tax_groups.map((g) => ({
+      ...g,
+      is_default: g.id === groupId,
+    }));
+  }
+
+  const taxSummary = buildCompanyProfileTaxPayload({
+    tax_id,
+    tax_id_name,
+    tax_rates,
+    tax_groups: tax_groupsAdjusted,
+  });
+
+  return {
+    tax_id,
+    tax_id_name,
+    tax_rates,
+    tax_groups: tax_groupsAdjusted,
+    taxSummary,
+  };
+}
+
+/** Laravel-style body for `member/settings/update` (PascalCase roots + `taxes` summary). */
+export function mapCompanyProfileSaveToWirePayload(
+  data: CompanyProfileApiSavePayload,
+): Record<string, unknown> {
+  const cp = data.company_profile;
+  const rs = data.regional_settings;
+  const tax = data.tax;
+
+  const companyProfileOut: Record<string, unknown> = {
+    company_name: cp.company_name,
+    phone_country_code: cp.phone_country_code,
+    phone_national_number: cp.phone_national_number,
+    email: cp.email,
+    cr_number: cp.cr_number,
+    tax_id: tax?.tax_id ?? cp.tax_id ?? "",
+    tax_name: tax?.tax_id_name ?? cp.tax_id_name ?? "",
+    address_title: cp.address_title,
+    street_1: cp.street_1,
+    city: cp.city,
+    province: cp.province,
+    short_address: cp.short_address,
+  };
+  if (
+    "is_short_address_verified" in cp &&
+    cp.is_short_address_verified !== undefined
+  ) {
+    companyProfileOut.is_short_address_verified = Boolean(
+      cp.is_short_address_verified,
+    );
+  }
+
+  return {
+    _method: "PUT",
+    Company_profile: companyProfileOut,
+    Regional_settings: {
+      date_format: rs.date_format,
+      time_format: rs.time_format,
+      first_day_of_week: rs.first_day_of_week,
+      timezone: rs.timezone,
+      country: rs.country,
+    },
+    taxes: {
+      tax_id: tax?.tax_id ?? cp.tax_id ?? "",
+      tax_name: tax?.tax_id_name ?? cp.tax_id_name ?? "",
+      default_single_tax: tax?.default_tax_rate?.id ?? null,
+      default_group_tax: tax?.default_tax_group?.id ?? null,
+    },
   };
 }

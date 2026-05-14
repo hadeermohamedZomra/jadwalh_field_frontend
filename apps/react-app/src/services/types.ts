@@ -332,6 +332,29 @@ export interface CompanyProfileTaxSummaryPayload {
   default_tax_group: CompanyProfileTaxDefaultGroupPayload | null;
 }
 
+export interface CompanyDetailsTaxListItemApi {
+  id?: number;
+  name?: string;
+  description?: string;
+  internal_description?: string;
+  is_group?: boolean;
+  member_tax_ids?: number[];
+  tax_rate_ids?: number[];
+  rate?: number | string;
+  rate_percent?: string;
+}
+
+/** GET `data.taxes` — VAT id/name, default ids, and mixed rate/group `list`. */
+export interface CompanyDetailsTaxesApiBlock {
+  tax_id?: string;
+  tax_name?: string;
+  tax_id_name?: string;
+  default_single_tax?: number | string | null;
+  default_group_tax?: number | string | null;
+  /** Single item or array of single taxes (`is_group: false`) and tax groups (`is_group: true`). */
+  list?: CompanyDetailsTaxListItemApi[] | CompanyDetailsTaxListItemApi;
+}
+
 export interface CompanyDetailsApiResponse {
   company_profile: {
     company_name: string;
@@ -348,9 +371,12 @@ export interface CompanyDetailsApiResponse {
     city: string;
     province: string;
     short_address: string;
+    is_short_address_verified?: number | boolean;
   };
-  /** Optional compact tax summary (sibling of `company_profile` when API returns it). */
+  /** Optional compact tax summary (legacy / alternate API). */
   tax?: CompanyProfileTaxSummaryPayload;
+  /** New API: taxes with `list` of rates and groups. */
+  taxes?: CompanyDetailsTaxesApiBlock;
   regional_settings: {
     country: string;
     timezone: string;
@@ -379,6 +405,7 @@ export interface CompanyFormData {
     city: string;
     province: string;
     short_address: string;
+    is_short_address_verified?: number | boolean;
   };
   /** Compact tax summary — sibling of `company_profile` on company update PUT. */
   tax?: CompanyProfileTaxSummaryPayload;

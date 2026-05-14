@@ -16,6 +16,10 @@ import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
+import {
+  mapCompanyProfileSaveToWirePayload,
+  parseTaxesApiBlockFromCompanyDetails,
+} from "@/modules/settings/components/companyProfile/taxFormNormalize";
 
 const companyProfileUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/settings/show`;
@@ -33,7 +37,7 @@ const businessProfileSectionUrl = (section: "essential-information" | "brand-ass
 const businessProfileIndexUrl = () =>`${getApiBase()}/${getAuthTenant()}/member/settings/business-profile`;
 
 const taxRatesListUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/settings/tax-rates`;
+  `${getApiBase()}/${getAuthTenant()}/member/settings/taxes`;
 
 const taxRateItemUrl = (id: string | number) =>
   `${taxRatesListUrl()}/${encodeURIComponent(String(id))}`;
@@ -100,7 +104,11 @@ export function mapApiTaxGroupToFormRow(
         : NaN;
   const id = Number.isFinite(idNum) ? idNum : undefined;
   const member_client_ids: string[] = [];
-  const ids = inner.tax_rate_ids ?? inner.member_tax_rate_ids ?? inner.member_ids;
+  const ids =
+    inner.tax_rate_ids ??
+    inner.member_tax_rate_ids ??
+    inner.member_tax_ids ??
+    inner.member_ids;
   if (Array.isArray(ids)) {
     for (const tid of ids) {
       const n = typeof tid === "number" ? tid : Number(tid);
@@ -158,12 +166,100 @@ export interface CreateCompanyTaxGroupBody {
   tax_rate_ids: number[];
 }
 
+/** Wire body for POST/PUT taxes API (matches Laravel-style field names). */
+function taxRatePercentToApiRate(ratePercent: string): number {
+  const n = Number.parseFloat(
+    String(ratePercent ?? "").replace("%", "").trim(),
+  );
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 10) / 10;
+}
+
+function combinedRateForMemberTaxIds(
+  taxRateIds: number[],
+  rates: CompanyTaxRate[],
+): number {
+  let sum = 0;
+  for (const id of taxRateIds) {
+    const r = rates.find((x) => x.id === id);
+    if (r) {
+      const n = taxRatePercentToApiRate(r.rate_percent);
+      if (Number.isFinite(n)) sum += n;
+    }
+  }
+  return Math.round(sum * 10) / 10;
+}
+
+function buildTaxSingleWirePayload(
+  body: CreateCompanyTaxRateBody,
+): Record<string, string | number> {
+  return {
+    name: body.name,
+    rate: taxRatePercentToApiRate(body.rate_percent),
+    is_group: 0,
+    description: body.internal_description ?? "",
+  };
+}
+
+function buildTaxGroupWirePayload(
+  body: CreateCompanyTaxGroupBody,
+  rates: CompanyTaxRate[],
+): Record<string, string | number | number[]> {
+  return {
+    name: body.name,
+    rate: combinedRateForMemberTaxIds(body.tax_rate_ids, rates),
+    is_group: 1,
+    description: body.internal_description ?? "",
+    member_tax_ids: [...body.tax_rate_ids],
+  };
+}
+
+function normalizeCompanyDetailsResponse(
+  raw: unknown,
+): CompanyDetailsApiResponse {
+  if (raw == null || typeof raw !== "object") {
+    return raw as CompanyDetailsApiResponse;
+  }
+  const r = raw as Record<string, unknown>;
+  const cpRaw = r.company_profile;
+  const company_profile = {
+    ...(typeof cpRaw === "object" && cpRaw !== null
+      ? (cpRaw as Record<string, unknown>)
+      : {}),
+  } as unknown as CompanyDetailsApiResponse["company_profile"];
+  const rsRaw = r.regional_settings;
+  const regional_settings = {
+    ...(typeof rsRaw === "object" && rsRaw !== null
+      ? (rsRaw as Record<string, unknown>)
+      : {}),
+  } as unknown as CompanyDetailsApiResponse["regional_settings"];
+
+  if (r.taxes != null) {
+    const parsed = parseTaxesApiBlockFromCompanyDetails(r.taxes);
+    company_profile.tax_rates =
+      parsed.tax_rates as CompanyDetailsApiResponse["company_profile"]["tax_rates"];
+    company_profile.tax_groups =
+      parsed.tax_groups as CompanyDetailsApiResponse["company_profile"]["tax_groups"];
+    if (parsed.tax_id) company_profile.tax_id = parsed.tax_id;
+    if (parsed.tax_id_name) company_profile.tax_id_name = parsed.tax_id_name;
+    return {
+      company_profile,
+      regional_settings,
+      tax: parsed.taxSummary,
+    };
+  }
+
+  return {
+    company_profile,
+    regional_settings,
+    tax: r.tax as CompanyDetailsApiResponse["tax"],
+  };
+}
+
 export const settingsService = {
   async getCompanyDetails(): Promise<CompanyDetailsApiResponse> {
-    const { data } = await instance.get<{ data: CompanyDetailsApiResponse }>(
-      companyProfileUrl(),
-    );
-    return data.data;
+    const { data } = await instance.get<{ data: unknown }>(companyProfileUrl());
+    return normalizeCompanyDetailsResponse(data.data);
   },
 
   async getBusinessProfile(): Promise<BusinessProfileApiResponse> {
@@ -176,9 +272,10 @@ export const settingsService = {
   async setCompanyDetails(
     data: CompanyFormData,
   ): Promise<{ message?: string }> {
+    const body = mapCompanyProfileSaveToWirePayload(data);
     const { data: res } = await instance.post(
       `${updateCompanyProfileUrl()}?_method=PUT`,
-      data,
+      body,
     );
     return res.data;
   },
@@ -249,7 +346,8 @@ export const settingsService = {
     body: CreateCompanyTaxRateBody,
     clientId: string,
   ): Promise<CompanyTaxRate> {
-    const { data } = await instance.post<unknown>(taxRatesListUrl(), body);
+    const wire = buildTaxSingleWirePayload(body);
+    const { data } = await instance.post<unknown>(taxRatesListUrl(), wire);
     const inner = taxUnwrapPayload(data);
     return mapApiTaxRateToFormRow(inner, clientId);
   },
@@ -259,7 +357,8 @@ export const settingsService = {
     body: CreateCompanyTaxRateBody,
     clientId: string,
   ): Promise<CompanyTaxRate> {
-    const { data } = await instance.put<unknown>(taxRateItemUrl(id), body);
+    const wire = buildTaxSingleWirePayload(body);
+    const { data } = await instance.put<unknown>(taxRateItemUrl(id), wire);
     const inner = taxUnwrapPayload(data);
     return mapApiTaxRateToFormRow(inner, clientId);
   },
@@ -277,7 +376,8 @@ export const settingsService = {
     rates: CompanyTaxRate[],
     clientId: string,
   ): Promise<CompanyTaxGroup> {
-    const { data } = await instance.post<unknown>(taxGroupsListUrl(), body);
+    const wire = buildTaxGroupWirePayload(body, rates);
+    const { data } = await instance.post<unknown>(taxGroupsListUrl(), wire);
     const inner = taxUnwrapPayload(data);
     return mapApiTaxGroupToFormRow(inner, clientId, rates);
   },
@@ -288,7 +388,8 @@ export const settingsService = {
     rates: CompanyTaxRate[],
     clientId: string,
   ): Promise<CompanyTaxGroup> {
-    const { data } = await instance.put<unknown>(taxGroupItemUrl(id), body);
+    const wire = buildTaxGroupWirePayload(body, rates);
+    const { data } = await instance.put<unknown>(taxGroupItemUrl(id), wire);
     const inner = taxUnwrapPayload(data);
     return mapApiTaxGroupToFormRow(inner, clientId, rates);
   },
