@@ -24,15 +24,14 @@ import type {
   CompanyTaxGroup,
   CompanyTaxRate,
 } from "../../types";
-import { newTaxClientId } from "./taxFormNormalize";
 import {
-  useCreateCompanyTaxGroup,
-  useCreateCompanyTaxRate,
-  useDeleteCompanyTaxGroup,
-  useDeleteCompanyTaxRate,
-  useSetCompanyDefaultTaxRate,
-  useUpdateCompanyTaxGroup,
-  useUpdateCompanyTaxRate,
+  newTaxClientId,
+  resolveTaxGroupMemberClientIds,
+} from "./taxFormNormalize";
+import {
+  useCreateCompanyTax,
+  useDeleteCompanyTax,
+  useUpdateCompanyTax,
 } from "@/services/settings-service";
 
 type CompanyProfileFormData = CompanyFormData;
@@ -109,22 +108,12 @@ export function TaxSettingsSection() {
     formState: { errors: formErrors },
   } = useFormContext<CompanyProfileFormData>();
 
-  const createTaxRate = useCreateCompanyTaxRate();
-  const updateTaxRate = useUpdateCompanyTaxRate();
-  const deleteTaxRate = useDeleteCompanyTaxRate();
-  const setDefaultTaxRate = useSetCompanyDefaultTaxRate();
-  const createTaxGroup = useCreateCompanyTaxGroup();
-  const updateTaxGroup = useUpdateCompanyTaxGroup();
-  const deleteTaxGroup = useDeleteCompanyTaxGroup();
+  const createTax = useCreateCompanyTax();
+  const updateTax = useUpdateCompanyTax();
+  const deleteTax = useDeleteCompanyTax();
 
   const taxApiPending =
-    createTaxRate.isPending ||
-    updateTaxRate.isPending ||
-    deleteTaxRate.isPending ||
-    setDefaultTaxRate.isPending ||
-    createTaxGroup.isPending ||
-    updateTaxGroup.isPending ||
-    deleteTaxGroup.isPending;
+    createTax.isPending || updateTax.isPending || deleteTax.isPending;
 
   const watchRates = useWatch({
     control,
@@ -235,14 +224,10 @@ export function TaxSettingsSection() {
 
   const openEditGroup = (index: number) => {
     const row = getValues(`tax_groups.${index}`);
-    const validClientIds = new Set(
-      getValues("tax_rates").map((r) => r.client_id),
-    );
-    const members = (row.member_client_ids ?? []).filter((cid) =>
-      validClientIds.has(cid),
-    );
+    const rates = getValues("tax_rates");
+    const members = resolveTaxGroupMemberClientIds(row, rates);
     setGroupEditIndex(index);
-    setGroupName(row.name);
+    setGroupName(row.name ?? "");
     setGroupDesc(row.internal_description ?? "");
     setGroupMemberIds(members);
     setGroupTouched(false);
@@ -337,14 +322,14 @@ export function TaxSettingsSection() {
           );
           return;
         }
-        const updated = await updateTaxRate.mutateAsync({
+        const updated = (await updateTax.mutateAsync({
           id: prev.id,
           client_id: prev.client_id,
           name: trimmedName,
           rate_percent: rateStr,
           internal_description: trimmedDesc,
           is_default: prev.is_default,
-        });
+        })) as CompanyTaxRate;
         const merged: CompanyTaxRate = {
           ...prev,
           ...updated,
@@ -359,13 +344,13 @@ export function TaxSettingsSection() {
         });
       } else {
         const client_id = newTaxClientId();
-        const row = await createTaxRate.mutateAsync({
+        const row = (await createTax.mutateAsync({
           client_id,
           name: trimmedName,
           rate_percent: rateStr,
           internal_description: trimmedDesc,
           is_default: isFirst,
-        });
+        })) as CompanyTaxRate;
         setValue(
           "tax_rates",
           [...list, { ...row, client_id }],
@@ -416,19 +401,21 @@ export function TaxSettingsSection() {
           );
           return;
         }
-        const updated = await updateTaxGroup.mutateAsync({
+        const updated = (await updateTax.mutateAsync({
           id: prev.id,
           client_id: prev.client_id,
+          is_group: true,
           rates,
           name: trimmedName,
           internal_description: trimmedDesc,
           tax_rate_ids,
-        });
+        })) as CompanyTaxGroup;
         const merged: CompanyTaxGroup = {
           ...prev,
           ...updated,
           client_id: prev.client_id,
           member_client_ids: [...groupMemberIds],
+          member_tax_ids: tax_rate_ids,
           is_default: prev.is_default ?? updated.is_default ?? false,
         };
         const next = [...groups];
@@ -440,19 +427,21 @@ export function TaxSettingsSection() {
         });
       } else {
         const client_id = newTaxClientId();
-        const row = await createTaxGroup.mutateAsync({
+        const row = (await createTax.mutateAsync({
           client_id,
+          is_group: true,
           rates,
           name: trimmedName,
           internal_description: trimmedDesc,
           tax_rate_ids,
-        });
+        })) as CompanyTaxGroup;
         setValue(
           "tax_groups",
           [...groups, {
             ...row,
             client_id,
             member_client_ids: [...groupMemberIds],
+            member_tax_ids: tax_rate_ids,
             is_default: row.is_default ?? false,
           }],
           {
@@ -468,27 +457,28 @@ export function TaxSettingsSection() {
     }
   };
 
-  const setDefaultAt = async (index: number) => {
-    const row = getValues(`tax_rates.${index}`);
-    if (row.id == null) {
-      toast.error(formatMessage({ id: "settings.taxApiDefaultNeedsSaved" }));
-      return;
-    }
-    try {
-      await setDefaultTaxRate.mutateAsync(row.id);
-      const list = getValues("tax_rates");
-      const next = list.map((r, i) => ({
+  const setDefaultAt = (index: number) => {
+    const list = getValues("tax_rates");
+    setValue(
+      "tax_rates",
+      list.map((r, i) => ({
         ...r,
         is_default: i === index,
-      }));
-      setValue("tax_rates", next, {
-        shouldDirty: false,
-        shouldTouch: false,
-        shouldValidate: false,
-      });
-    } catch {
-      /* mutation hook surfaces errors */
-    }
+      })),
+      { shouldDirty: true, shouldTouch: true },
+    );
+  };
+
+  const setDefaultGroupAt = (index: number) => {
+    const list = getValues("tax_groups");
+    setValue(
+      "tax_groups",
+      list.map((g, i) => ({
+        ...g,
+        is_default: i === index,
+      })),
+      { shouldDirty: true, shouldTouch: true },
+    );
   };
 
   const confirmRemoveSingle = async () => {
@@ -501,23 +491,18 @@ export function TaxSettingsSection() {
     if (!row) return;
     try {
       if (row.id != null) {
-        await deleteTaxRate.mutateAsync(row.id);
+        await deleteTax.mutateAsync(row.id);
       }
       let next = list.filter((_, i) => i !== index);
       if (wasDefault && next.length > 0) {
-        const first = next[0];
-        if (first.id != null) {
-          await setDefaultTaxRate.mutateAsync(first.id);
-        }
         next = next.map((r, i) => ({
           ...r,
           is_default: i === 0,
         }));
       }
       setValue("tax_rates", next, {
-        shouldDirty: false,
-        shouldTouch: false,
-        shouldValidate: false,
+        shouldDirty: true,
+        shouldTouch: true,
       });
     } catch {
       /* mutation hook surfaces errors */
@@ -529,21 +514,24 @@ export function TaxSettingsSection() {
     const gi = deleteGroupIndex;
     const groups = getValues("tax_groups");
     const g = groups[gi];
+    const wasDefault = g?.is_default;
     setDeleteGroupIndex(null);
     if (!g) return;
     try {
       if (g.id != null) {
-        await deleteTaxGroup.mutateAsync(g.id);
+        await deleteTax.mutateAsync(g.id);
       }
-      setValue(
-        "tax_groups",
-        groups.filter((_, i) => i !== gi),
-        {
-          shouldDirty: false,
-          shouldTouch: false,
-          shouldValidate: false,
-        },
-      );
+      let next = groups.filter((_, i) => i !== gi);
+      if (wasDefault && next.length > 0) {
+        next = next.map((grp, i) => ({
+          ...grp,
+          is_default: i === 0,
+        }));
+      }
+      setValue("tax_groups", next, {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
     } catch {
       /* mutation hook surfaces errors */
     }
@@ -705,7 +693,7 @@ export function TaxSettingsSection() {
                         type="radio"
                         className="h-4 w-4 shrink-0 accent-[#111827]"
                         checked={!!watch(`tax_rates.${index}.is_default`)}
-                        onChange={() => void setDefaultAt(index)}
+                        onChange={() => setDefaultAt(index)}
                         disabled={taxApiPending}
                         aria-label={formatMessage({
                           id: "settings.taxDefaultRate",
@@ -769,17 +757,43 @@ export function TaxSettingsSection() {
             <h3 className="text-sm font-medium text-[#111827]">
               {formatMessage({ id: "settings.taxGroupSectionTitle" })}
             </h3>
+            <div className="flex flex-col gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3">
+              <p className="text-sm font-medium text-[#111827]">
+                {formatMessage({ id: "settings.taxDefaultGroup" })}
+              </p>
+              <p className="text-xs text-[#6B7280] leading-relaxed">
+                {formatMessage({ id: "settings.taxDefaultGroupHelper" })}
+              </p>
+            </div>
             <div className="flex flex-col gap-3">
               {watchGroups.map((g, gi) => {
-                const members = (g.member_client_ids ?? [])
+                const memberClientIds = resolveTaxGroupMemberClientIds(
+                  g,
+                  watchRates,
+                );
+                const members = memberClientIds
                   .map((cid) => watchRates.find((t) => t.client_id === cid))
                   .filter(Boolean) as CompanyTaxRate[];
-                const total = sumRatesForMembers(watchRates, g.member_client_ids);
+                const total = sumRatesForMembers(watchRates, memberClientIds);
                 return (
                   <div
                     key={g.client_id}
                     className="flex flex-col gap-3 rounded-lg border border-[#E5E7EB] p-3 lg:flex-row lg:items-start lg:gap-4"
                   >
+                    <div className="flex items-start gap-2 lg:shrink-0">
+                      <label className="mt-1 flex cursor-pointer items-center gap-2">
+                        <input
+                          type="radio"
+                          className="h-4 w-4 shrink-0 accent-[#111827]"
+                          checked={!!watch(`tax_groups.${gi}.is_default`)}
+                          onChange={() => setDefaultGroupAt(gi)}
+                          disabled={taxApiPending}
+                          aria-label={formatMessage({
+                            id: "settings.taxDefaultGroup",
+                          })}
+                        />
+                      </label>
+                    </div>
                     <div className="min-w-0 flex-1 flex flex-col gap-2">
                       <div className="text-sm font-semibold text-[#111827] break-words">
                         {g.name}

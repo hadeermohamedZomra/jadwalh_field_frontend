@@ -58,6 +58,8 @@ export interface CompanyTaxGroup {
   is_default?: boolean;
   /** References `CompanyTaxRate.client_id` of single taxes included in this group. */
   member_client_ids: string[];
+  /** Server ids of member taxes (from API `member_tax_ids`). */
+  member_tax_ids?: number[];
 }
 
 export interface CompanyFormData {

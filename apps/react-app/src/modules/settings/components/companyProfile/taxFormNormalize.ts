@@ -15,6 +15,64 @@ export function newTaxClientId(): string {
   return `tax-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function parseTaxServerId(value: unknown): number | undefined {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number.parseInt(value, 10)
+        : NaN;
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function findTaxRateByServerId(
+  rates: CompanyTaxRate[],
+  taxId: number,
+): CompanyTaxRate | undefined {
+  return rates.find((r) => r.id != null && Number(r.id) === taxId);
+}
+
+export function memberTaxIdsFromApiRecord(
+  record: Record<string, unknown>,
+): number[] {
+  const raw =
+    record.tax_rate_ids ??
+    record.member_tax_rate_ids ??
+    record.member_tax_ids ??
+    record.member_ids;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((id) => parseTaxServerId(id))
+    .filter((id): id is number => id !== undefined);
+}
+
+function mapMemberTaxIdsToClientIds(
+  memberTaxIds: number[],
+  rates: CompanyTaxRate[],
+): string[] {
+  const member_client_ids: string[] = [];
+  for (const taxId of memberTaxIds) {
+    const rate = findTaxRateByServerId(rates, taxId);
+    if (rate && !member_client_ids.includes(rate.client_id)) {
+      member_client_ids.push(rate.client_id);
+    }
+  }
+  return member_client_ids;
+}
+
+/** Resolves group members for UI from `member_client_ids` or API `member_tax_ids`. */
+export function resolveTaxGroupMemberClientIds(
+  group: Pick<CompanyTaxGroup, "member_client_ids" | "member_tax_ids">,
+  rates: CompanyTaxRate[],
+): string[] {
+  const validRateClientIds = new Set(rates.map((r) => r.client_id));
+  const fromExisting = (group.member_client_ids ?? []).filter((cid) =>
+    validRateClientIds.has(cid),
+  );
+  if (fromExisting.length > 0) return fromExisting;
+  return mapMemberTaxIdsToClientIds(group.member_tax_ids ?? [], rates);
+}
+
 export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
   if (!Array.isArray(raw)) return [];
   const rows = raw.map((item, index) => {
@@ -52,7 +110,7 @@ export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
   });
   if (rows.length === 0) return rows;
   if (!rows.some((r) => r.is_default)) {
-    return rows.map((r, i) => ({ ...r, is_default: i === 0 }));
+    return rows;
   }
   const firstDefault = rows.findIndex((r) => r.is_default);
   return rows.map((r, i) => ({ ...r, is_default: i === firstDefault }));
@@ -74,54 +132,46 @@ export function normalizeTaxGroupsFromApi(
       };
     }
     const o = item as Record<string, unknown>;
-    const member_client_ids: string[] = [];
-    const ids =
-      o.tax_rate_ids ??
-      o.member_tax_rate_ids ??
-      o.member_tax_ids ??
-      o.member_ids;
-    if (Array.isArray(ids)) {
-      for (const id of ids) {
-        const n = typeof id === "number" ? id : Number(id);
-        const rate = rates.find((r) => r.id === n);
-        if (rate && !member_client_ids.includes(rate.client_id)) {
-          member_client_ids.push(rate.client_id);
+    const existingCid =
+      typeof o.client_id === "string" && o.client_id ? o.client_id : "";
+    const member_tax_ids = memberTaxIdsFromApiRecord(o);
+    let member_client_ids: string[] = [];
+    if (Array.isArray(o.member_client_ids)) {
+      member_client_ids = (o.member_client_ids as unknown[]).filter(
+        (x): x is string => typeof x === "string" && x.length > 0,
+      );
+    }
+    if (member_client_ids.length === 0 && member_tax_ids.length > 0) {
+      member_client_ids = mapMemberTaxIdsToClientIds(member_tax_ids, rates);
+    }
+    if (member_client_ids.length === 0) {
+      const indices = o.member_indices;
+      if (Array.isArray(indices)) {
+        for (const idx of indices) {
+          const i = typeof idx === "number" ? idx : Number(idx);
+          if (Number.isFinite(i) && rates[i]) {
+            const cid = rates[i].client_id;
+            if (!member_client_ids.includes(cid)) member_client_ids.push(cid);
+          }
         }
       }
-    }
-    const indices = o.member_indices;
-    if (Array.isArray(indices)) {
-      for (const idx of indices) {
-        const i = typeof idx === "number" ? idx : Number(idx);
-        if (Number.isFinite(i) && rates[i]) {
-          const cid = rates[i].client_id;
-          if (!member_client_ids.includes(cid)) member_client_ids.push(cid);
-        }
-      }
-    }
-    const nested = o.tax_rates ?? o.members;
-    if (Array.isArray(nested)) {
-      for (const tr of nested) {
-        if (tr && typeof tr === "object") {
-          const tid = (tr as Record<string, unknown>).id;
-          const n = typeof tid === "number" ? tid : Number(tid);
-          const rate = rates.find((r) => r.id === n);
-          if (rate && !member_client_ids.includes(rate.client_id)) {
-            member_client_ids.push(rate.client_id);
+      const nested = o.tax_rates ?? o.members;
+      if (Array.isArray(nested)) {
+        for (const tr of nested) {
+          if (tr && typeof tr === "object") {
+            const tid = parseTaxServerId((tr as Record<string, unknown>).id);
+            if (tid === undefined) continue;
+            const rate = findTaxRateByServerId(rates, tid);
+            if (rate && !member_client_ids.includes(rate.client_id)) {
+              member_client_ids.push(rate.client_id);
+            }
           }
         }
       }
     }
-    const idRaw = o.id;
-    const idNum =
-      typeof idRaw === "number"
-        ? idRaw
-        : typeof idRaw === "string" && idRaw.trim() !== ""
-          ? Number.parseInt(idRaw, 10)
-          : NaN;
-    const gid = Number.isFinite(idNum) ? idNum : undefined;
+    const gid = parseTaxServerId(o.id);
     return {
-      client_id: newTaxClientId(),
+      client_id: existingCid || newTaxClientId(),
       ...(gid !== undefined ? { id: gid } : {}),
       name: String(o.name ?? ""),
       internal_description: String(
@@ -129,6 +179,7 @@ export function normalizeTaxGroupsFromApi(
       ),
       is_default: Boolean(o.is_default),
       member_client_ids,
+      ...(member_tax_ids.length > 0 ? { member_tax_ids } : {}),
     };
   });
   if (rows.length === 0) return rows;
@@ -143,28 +194,38 @@ export function buildCompanyProfileTaxPayload(
     "tax_id_name" | "tax_id" | "tax_rates" | "tax_groups"
   >,
 ): CompanyProfileTaxSummaryPayload {
-  const defaultRate = data.tax_rates.find((r) => r.is_default) ?? null;
-  const defaultGroup = data.tax_groups.find((g) => g.is_default) ?? null;
+  const defaultRate = data.tax_rates.find((r) => r.is_default);
+  const defaultGroup = data.tax_groups.find((g) => g.is_default);
 
   return {
     tax_id_name: data.tax_id_name?.trim() ?? "",
     tax_id: data.tax_id?.trim() ?? "",
-    default_tax_rate: defaultRate
-      ? {
-          ...(defaultRate.id != null ? { id: defaultRate.id } : {}),
-          name: defaultRate.name.trim(),
-          rate_percent: String(defaultRate.rate_percent ?? "0.0"),
-          internal_description: (defaultRate.internal_description ?? "").trim(),
-        }
-      : null,
-    default_tax_group: defaultGroup
-      ? {
-          ...(defaultGroup.id != null ? { id: defaultGroup.id } : {}),
-          name: defaultGroup.name.trim(),
-          internal_description: (defaultGroup.internal_description ?? "").trim(),
-        }
-      : null,
+    default_tax_rate:
+      defaultRate?.id != null
+        ? {
+            id: defaultRate.id,
+            name: defaultRate.name.trim(),
+            rate_percent: String(defaultRate.rate_percent ?? "0.0"),
+            internal_description: (defaultRate.internal_description ?? "").trim(),
+          }
+        : null,
+    default_tax_group:
+      defaultGroup?.id != null
+        ? {
+            id: defaultGroup.id,
+            name: defaultGroup.name.trim(),
+            internal_description: (defaultGroup.internal_description ?? "").trim(),
+          }
+        : null,
   };
+}
+
+function defaultTaxWireId(
+  selected: { id?: number } | null | undefined,
+): number | null {
+  if (selected?.id == null) return null;
+  const id = Number(selected.id);
+  return Number.isFinite(id) ? id : null;
 }
 
 function coerceTaxListArray(
@@ -310,8 +371,6 @@ export function mapCompanyProfileSaveToWirePayload(
     phone_national_number: cp.phone_national_number,
     email: cp.email,
     cr_number: cp.cr_number,
-    tax_id: tax?.tax_id ?? cp.tax_id ?? "",
-    tax_name: tax?.tax_id_name ?? cp.tax_id_name ?? "",
     address_title: cp.address_title,
     street_1: cp.street_1,
     city: cp.city,
@@ -340,8 +399,8 @@ export function mapCompanyProfileSaveToWirePayload(
     taxes: {
       tax_id: tax?.tax_id ?? cp.tax_id ?? "",
       tax_name: tax?.tax_id_name ?? cp.tax_id_name ?? "",
-      default_single_tax: tax?.default_tax_rate?.id ?? null,
-      default_group_tax: tax?.default_tax_group?.id ?? null,
+      default_single_tax: defaultTaxWireId(tax?.default_tax_rate),
+      default_group_tax: defaultTaxWireId(tax?.default_tax_group),
     },
   };
 }

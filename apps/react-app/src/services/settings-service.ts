@@ -18,7 +18,9 @@ import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
 import {
   mapCompanyProfileSaveToWirePayload,
+  memberTaxIdsFromApiRecord,
   parseTaxesApiBlockFromCompanyDetails,
+  resolveTaxGroupMemberClientIds,
 } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 
 const companyProfileUrl = () =>
@@ -41,15 +43,6 @@ const taxRatesListUrl = () =>
 
 const taxRateItemUrl = (id: string | number) =>
   `${taxRatesListUrl()}/${encodeURIComponent(String(id))}`;
-
-const taxGroupsListUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/settings/tax-groups`;
-
-const taxGroupItemUrl = (id: string | number) =>
-  `${taxGroupsListUrl()}/${encodeURIComponent(String(id))}`;
-
-const taxRatesSetDefaultUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/settings/tax-rates/set-default`;
 
 function taxAsRecord(v: unknown): Record<string, unknown> {
   return v != null && typeof v === "object" && !Array.isArray(v)
@@ -103,44 +96,11 @@ export function mapApiTaxGroupToFormRow(
         ? Number.parseInt(idRaw, 10)
         : NaN;
   const id = Number.isFinite(idNum) ? idNum : undefined;
-  const member_client_ids: string[] = [];
-  const ids =
-    inner.tax_rate_ids ??
-    inner.member_tax_rate_ids ??
-    inner.member_tax_ids ??
-    inner.member_ids;
-  if (Array.isArray(ids)) {
-    for (const tid of ids) {
-      const n = typeof tid === "number" ? tid : Number(tid);
-      const rate = rates.find((r) => r.id === n);
-      if (rate && !member_client_ids.includes(rate.client_id)) {
-        member_client_ids.push(rate.client_id);
-      }
-    }
-  }
-  const indices = inner.member_indices;
-  if (Array.isArray(indices)) {
-    for (const idx of indices) {
-      const i = typeof idx === "number" ? idx : Number(idx);
-      if (Number.isFinite(i) && rates[i]) {
-        const cid = rates[i].client_id;
-        if (!member_client_ids.includes(cid)) member_client_ids.push(cid);
-      }
-    }
-  }
-  const nested = inner.tax_rates ?? inner.members;
-  if (Array.isArray(nested)) {
-    for (const tr of nested) {
-      if (tr && typeof tr === "object") {
-        const tid = (tr as Record<string, unknown>).id;
-        const n = typeof tid === "number" ? tid : Number(tid);
-        const rate = rates.find((r) => r.id === n);
-        if (rate && !member_client_ids.includes(rate.client_id)) {
-          member_client_ids.push(rate.client_id);
-        }
-      }
-    }
-  }
+  const member_tax_ids = memberTaxIdsFromApiRecord(inner);
+  const member_client_ids = resolveTaxGroupMemberClientIds(
+    { member_client_ids: [], member_tax_ids },
+    rates,
+  );
   return {
     client_id: clientId,
     ...(id !== undefined ? { id } : {}),
@@ -149,6 +109,7 @@ export function mapApiTaxGroupToFormRow(
       inner.internal_description ?? inner.description ?? "",
     ),
     member_client_ids,
+    ...(member_tax_ids.length > 0 ? { member_tax_ids } : {}),
     is_default: Boolean(inner.is_default),
   };
 }
@@ -165,6 +126,10 @@ export interface CreateCompanyTaxGroupBody {
   internal_description: string;
   tax_rate_ids: number[];
 }
+
+export type CompanyTaxSaveInput =
+  | (CreateCompanyTaxRateBody & { is_group?: false })
+  | (CreateCompanyTaxGroupBody & { is_group: true; rates: CompanyTaxRate[] });
 
 /** Wire body for POST/PUT taxes API (matches Laravel-style field names). */
 function taxRatePercentToApiRate(ratePercent: string): number {
@@ -190,28 +155,30 @@ function combinedRateForMemberTaxIds(
   return Math.round(sum * 10) / 10;
 }
 
-function buildTaxSingleWirePayload(
-  body: CreateCompanyTaxRateBody,
-): Record<string, string | number> {
-  return {
-    name: body.name,
-    rate: taxRatePercentToApiRate(body.rate_percent),
-    is_group: 0,
-    description: body.internal_description ?? "",
-  };
-}
+type CompanyTaxWirePayload = Record<string, string | number | number[]>;
 
-function buildTaxGroupWirePayload(
-  body: CreateCompanyTaxGroupBody,
-  rates: CompanyTaxRate[],
-): Record<string, string | number | number[]> {
-  return {
-    name: body.name,
-    rate: combinedRateForMemberTaxIds(body.tax_rate_ids, rates),
-    is_group: 1,
-    description: body.internal_description ?? "",
-    member_tax_ids: [...body.tax_rate_ids],
+function buildCompanyTaxWirePayload(
+  input: CompanyTaxSaveInput,
+  options?: { forUpdate?: boolean },
+): CompanyTaxWirePayload {
+  const omitIsGroup = options?.forUpdate === true;
+  if (input.is_group) {
+    const wire: CompanyTaxWirePayload = {
+      name: input.name,
+      rate: combinedRateForMemberTaxIds(input.tax_rate_ids, input.rates),
+      description: input.internal_description ?? "",
+      member_tax_ids: [...input.tax_rate_ids],
+    };
+    if (!omitIsGroup) wire.is_group = 1;
+    return wire;
+  }
+  const wire: CompanyTaxWirePayload = {
+    name: input.name,
+    rate: taxRatePercentToApiRate(input.rate_percent),
+    description: input.internal_description ?? "",
   };
+  if (!omitIsGroup) wire.is_group = 0;
+  return wire;
 }
 
 function normalizeCompanyDetailsResponse(
@@ -342,60 +309,35 @@ export const settingsService = {
     return res.data;
   },
 
-  async createCompanyTaxRate(
-    body: CreateCompanyTaxRateBody,
-    clientId: string,
-  ): Promise<CompanyTaxRate> {
-    const wire = buildTaxSingleWirePayload(body);
+  async createCompanyTax(
+    input: CompanyTaxSaveInput & { client_id: string },
+  ): Promise<CompanyTaxRate | CompanyTaxGroup> {
+    const { client_id, ...body } = input;
+    const wire = buildCompanyTaxWirePayload(body);
     const { data } = await instance.post<unknown>(taxRatesListUrl(), wire);
     const inner = taxUnwrapPayload(data);
-    return mapApiTaxRateToFormRow(inner, clientId);
+    if (body.is_group) {
+      return mapApiTaxGroupToFormRow(inner, client_id, body.rates);
+    }
+    return mapApiTaxRateToFormRow(inner, client_id);
   },
 
-  async updateCompanyTaxRate(
+  async updateCompanyTax(
     id: string | number,
-    body: CreateCompanyTaxRateBody,
-    clientId: string,
-  ): Promise<CompanyTaxRate> {
-    const wire = buildTaxSingleWirePayload(body);
+    input: CompanyTaxSaveInput & { client_id: string },
+  ): Promise<CompanyTaxRate | CompanyTaxGroup> {
+    const { client_id, ...body } = input;
+    const wire = buildCompanyTaxWirePayload(body, { forUpdate: true });
     const { data } = await instance.put<unknown>(taxRateItemUrl(id), wire);
     const inner = taxUnwrapPayload(data);
-    return mapApiTaxRateToFormRow(inner, clientId);
+    if (body.is_group) {
+      return mapApiTaxGroupToFormRow(inner, client_id, body.rates);
+    }
+    return mapApiTaxRateToFormRow(inner, client_id);
   },
 
-  async deleteCompanyTaxRate(id: string | number): Promise<void> {
+  async deleteCompanyTax(id: string | number): Promise<void> {
     await instance.delete(taxRateItemUrl(id));
-  },
-
-  async setCompanyDefaultTaxRate(taxRateId: string | number): Promise<void> {
-    await instance.post(taxRatesSetDefaultUrl(), { tax_rate_id: taxRateId });
-  },
-
-  async createCompanyTaxGroup(
-    body: CreateCompanyTaxGroupBody,
-    rates: CompanyTaxRate[],
-    clientId: string,
-  ): Promise<CompanyTaxGroup> {
-    const wire = buildTaxGroupWirePayload(body, rates);
-    const { data } = await instance.post<unknown>(taxGroupsListUrl(), wire);
-    const inner = taxUnwrapPayload(data);
-    return mapApiTaxGroupToFormRow(inner, clientId, rates);
-  },
-
-  async updateCompanyTaxGroup(
-    id: string | number,
-    body: CreateCompanyTaxGroupBody,
-    rates: CompanyTaxRate[],
-    clientId: string,
-  ): Promise<CompanyTaxGroup> {
-    const wire = buildTaxGroupWirePayload(body, rates);
-    const { data } = await instance.put<unknown>(taxGroupItemUrl(id), wire);
-    const inner = taxUnwrapPayload(data);
-    return mapApiTaxGroupToFormRow(inner, clientId, rates);
-  },
-
-  async deleteCompanyTaxGroup(id: string | number): Promise<void> {
-    await instance.delete(taxGroupItemUrl(id));
   },
 };
 
@@ -552,13 +494,39 @@ function invalidateSettingsCompanyDetails(
   });
 }
 
-export function useCreateCompanyTaxRate() {
+export type CreateCompanyTaxVars = CompanyTaxSaveInput & { client_id: string };
+
+export type UpdateCompanyTaxVars = CompanyTaxSaveInput & {
+  id: string | number;
+  client_id: string;
+};
+
+export function useCreateCompanyTax() {
   const intl = useIntl();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (vars: CreateCompanyTaxRateBody & { client_id: string }) => {
-      const { client_id, ...body } = vars;
-      return settingsService.createCompanyTaxRate(body, client_id);
+    mutationFn: (vars: CreateCompanyTaxVars) =>
+      settingsService.createCompanyTax(vars),
+    onSuccess: () => {
+      void invalidateSettingsCompanyDetails(queryClient);
+      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+    },
+    onError: (error: unknown) => {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
+      );
+    },
+  });
+}
+
+export function useUpdateCompanyTax() {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (vars: UpdateCompanyTaxVars) => {
+      const { id, ...input } = vars;
+      return settingsService.updateCompanyTax(id, input);
     },
     onSuccess: () => {
       void invalidateSettingsCompanyDetails(queryClient);
@@ -573,38 +541,11 @@ export function useCreateCompanyTaxRate() {
   });
 }
 
-export function useUpdateCompanyTaxRate() {
+export function useDeleteCompanyTax() {
   const intl = useIntl();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (
-      vars: CreateCompanyTaxRateBody & {
-        id: string | number;
-        client_id: string;
-      },
-    ) => {
-      const { id, client_id, ...body } = vars;
-      return settingsService.updateCompanyTaxRate(id, body, client_id);
-    },
-    onSuccess: () => {
-      void invalidateSettingsCompanyDetails(queryClient);
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      toast.error(
-        getBackendErrorMessage(error) ||
-          intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
-      );
-    },
-  });
-}
-
-export function useDeleteCompanyTaxRate() {
-  const intl = useIntl();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string | number) =>
-      settingsService.deleteCompanyTaxRate(id),
+    mutationFn: (id: string | number) => settingsService.deleteCompanyTax(id),
     onSuccess: () => {
       void invalidateSettingsCompanyDetails(queryClient);
       toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
@@ -618,93 +559,3 @@ export function useDeleteCompanyTaxRate() {
   });
 }
 
-export function useSetCompanyDefaultTaxRate() {
-  const intl = useIntl();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (taxRateId: string | number) =>
-      settingsService.setCompanyDefaultTaxRate(taxRateId),
-    onSuccess: () => {
-      void invalidateSettingsCompanyDetails(queryClient);
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      toast.error(
-        getBackendErrorMessage(error) ||
-          intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
-      );
-    },
-  });
-}
-
-export function useCreateCompanyTaxGroup() {
-  const intl = useIntl();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      vars: CreateCompanyTaxGroupBody & {
-        rates: CompanyTaxRate[];
-        client_id: string;
-      },
-    ) => {
-      const { rates, client_id, ...body } = vars;
-      return settingsService.createCompanyTaxGroup(body, rates, client_id);
-    },
-    onSuccess: () => {
-      void invalidateSettingsCompanyDetails(queryClient);
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      toast.error(
-        getBackendErrorMessage(error) ||
-          intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
-      );
-    },
-  });
-}
-
-export function useUpdateCompanyTaxGroup() {
-  const intl = useIntl();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (
-      vars: CreateCompanyTaxGroupBody & {
-        id: string | number;
-        rates: CompanyTaxRate[];
-        client_id: string;
-      },
-    ) => {
-      const { id, rates, client_id, ...body } = vars;
-      return settingsService.updateCompanyTaxGroup(id, body, rates, client_id);
-    },
-    onSuccess: () => {
-      void invalidateSettingsCompanyDetails(queryClient);
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      toast.error(
-        getBackendErrorMessage(error) ||
-          intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
-      );
-    },
-  });
-}
-
-export function useDeleteCompanyTaxGroup() {
-  const intl = useIntl();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string | number) =>
-      settingsService.deleteCompanyTaxGroup(id),
-    onSuccess: () => {
-      void invalidateSettingsCompanyDetails(queryClient);
-      toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      toast.error(
-        getBackendErrorMessage(error) ||
-          intl.formatMessage({ id: "settings.taxApiDeleteFailed" }),
-      );
-    },
-  });
-}

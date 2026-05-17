@@ -575,6 +575,8 @@
   "settings.taxRemove": "Remove",
   "settings.taxDefaultRate": "Default tax rate",
   "settings.taxDefaultRateHelper": "The default tax rate will appear on new invoices and quotes.",
+  "settings.taxDefaultGroup": "Default tax group",
+  "settings.taxDefaultGroupHelper": "The default tax group will appear on new invoices and quotes.",
   "settings.taxValidationCompleteRatesFirst": "Complete every tax rate (name and a rate greater than 0) before adding another tax or group.",
   "settings.taxValidationNameRequired": "Please fill out this input — برجاء ملء اسم الضريبة",
   "settings.taxValidationNameMax": "Tax name must be at most 100 characters.",
