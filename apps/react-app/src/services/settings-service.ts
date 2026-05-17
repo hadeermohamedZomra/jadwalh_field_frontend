@@ -309,6 +309,11 @@ export const settingsService = {
     return res.data;
   },
 
+  async getTaxRates(): Promise<CompanyTaxRate[]> {
+    const { data } = await instance.get<{ data: CompanyTaxRate[] }>(taxRatesListUrl());
+    return data.data;
+  },
+
   async createCompanyTax(
     input: CompanyTaxSaveInput & { client_id: string },
   ): Promise<CompanyTaxRate | CompanyTaxGroup> {
@@ -346,6 +351,13 @@ export function useGetBusinessProfile() {
     queryKey: ["settings", "business-profile"],
     queryFn: () => settingsService.getBusinessProfile(),
     enabled: !!getAuthTenant(),
+  });
+}
+
+export function useGetTaxRates() {
+  return useQuery({
+    queryKey: ["settings", "tax-rates"],
+    queryFn: () => settingsService.getTaxRates(),
   });
 }
 

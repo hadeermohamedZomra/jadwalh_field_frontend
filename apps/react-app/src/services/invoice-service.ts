@@ -2,7 +2,7 @@
  * Invoices list API — GET `…/member/invoices` with `page`, `search`, `date`, repeated `status`.
  */
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
@@ -18,6 +18,15 @@ import {
   clientBadgeStatus,
   parseClientCustomFieldViewRows,
 } from "@/modules/clients/utils/clientListMapper";
+import type {
+  CreateInvoicePayload,
+  InvoiceCreatedRecord,
+} from "@/modules/invoices/invoice-create-payload";
+import { unwrapCreatedInvoice } from "@/modules/invoices/invoice-create-payload";
+import { getBackendErrorMessage } from "@/utils/form-errors";
+import { toast } from "react-toastify";
+import { useIntl } from "react-intl";
+import { useNavigate } from "react-router-dom";
 
 const invoicesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/invoices`;
@@ -294,6 +303,39 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   };
 }
 
+export interface InvoiceShowBundle {
+  /** Invoice record from GET `…/member/invoices/:id` (API payload, attributes merged). */
+  raw: Record<string, unknown>;
+}
+
+function unwrapInvoiceShowBody(body: unknown): Record<string, unknown> {
+  let payload = body;
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data: unknown }).data != null
+  ) {
+    payload = (payload as { data: unknown }).data;
+  }
+  return normalizeInvoiceListRow(
+    (typeof payload === "object" && payload != null ? payload : {}) as Record<
+      string,
+      unknown
+    >,
+  );
+}
+
+/** Edit form hydrate — GET `…/member/invoices/:id`. */
+export async function fetchInvoiceShowBundle(
+  invoiceId: number,
+): Promise<InvoiceShowBundle> {
+  const { data: body } = await instance.get<unknown>(
+    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}`,
+  );
+  return { raw: unwrapInvoiceShowBody(body) };
+}
+
 /** Query string: repeated `status` like jobs / service-requests. */
 function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   const sp = new URLSearchParams();
@@ -384,8 +426,64 @@ export async function fetchInvoiceListItemById(
     lastPage = Number.isFinite(lp) && lp >= 1 ? lp : page;
     if (page >= lastPage || page >= maxPages) break;
     page += 1;
-  } while (true);
+  } while (page <= maxPages);
   return null;
+}
+
+export async function createInvoice(
+  payload: CreateInvoicePayload,
+): Promise<InvoiceCreatedRecord> {
+  const { data: body } = await instance.post<unknown>(
+    `${invoicesListUrl()}`,
+    payload,
+  );
+  return unwrapCreatedInvoice(body);
+}
+
+export async function updateInvoice(
+  invoiceId: number,
+  payload: CreateInvoicePayload,
+): Promise<InvoiceCreatedRecord> {
+  const { data: body } = await instance.put<unknown>(
+    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}`,
+    payload,
+  );
+  return unwrapCreatedInvoice(body);
+}
+
+export async function deleteInvoice(invoiceId: number): Promise<void> {
+  const { data } = await instance.delete<{ data: unknown }>(`${invoicesListUrl()}/${invoiceId}`);
+  return data as unknown as void;
+}
+
+export async function showInvoiceById(
+  invoiceId: number,
+): Promise<InvoiceShowBundle> {
+  return fetchInvoiceShowBundle(invoiceId);
+}
+
+export async function viewInvoiceById(invoiceId: number): Promise<InvoiceListItem> {
+  const { data } = await instance.get<{ data: unknown }>(`${invoicesListUrl()}/${invoiceId}/view`);
+  return data as unknown as InvoiceListItem;
+}
+
+export function useDeleteInvoice(onSuccess?: () => void, onError?: (error: unknown) => void) {
+  const { formatMessage } = useIntl();
+  const navigate = useNavigate();
+  
+  return useMutation<void, Error, number>({
+    mutationFn: (invoiceId: number) => deleteInvoice(invoiceId),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "invoices.form.deleteSuccess" }));
+      navigate("/invoices");
+      onSuccess?.();
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
+      onError?.(error);
+    },
+  });
 }
 
 export function useInvoiceListItem(
@@ -403,6 +501,77 @@ export function useInvoiceListItem(
       placeholderData != null && placeholderData.id === invoiceId
         ? placeholderData
         : undefined,
+  });
+}
+
+export function useCreateInvoice(
+  onSuccess?: (invoice: InvoiceCreatedRecord) => void,
+  onError?: (error: unknown) => void,
+) {
+  const { formatMessage } = useIntl();
+  const navigate = useNavigate();
+  
+  return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload>({
+    mutationFn: (payload: CreateInvoicePayload) => createInvoice(payload),
+    onSuccess: (invoice) => {
+      toast.success(formatMessage({ id: "invoices.form.saveSuccess" }));
+      navigate("/invoices");
+      onSuccess?.(invoice);
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
+      onError?.(error);
+    },
+  });
+}
+
+export function useUpdateInvoice(
+  onSuccess?: (invoice: InvoiceCreatedRecord) => void,
+  onError?: (error: unknown) => void,
+) {
+  const { formatMessage } = useIntl();
+  const navigate = useNavigate();
+  
+  return useMutation<
+    InvoiceCreatedRecord,
+    Error,
+    { invoiceId: number; payload: CreateInvoicePayload }
+  >({
+    mutationFn: ({ invoiceId, payload }) => updateInvoice(invoiceId, payload),
+    onSuccess: (invoice) => {
+      toast.success(formatMessage({ id: "invoices.form.updateSuccess" }));
+      navigate("/invoices");
+      onSuccess?.(invoice);
+    },
+      onError: (error: unknown) => {
+        const msg = getBackendErrorMessage(error);
+        if (msg) toast.error(msg);
+        onError?.(error);
+    },
+  });
+} 
+
+
+export function useShowInvoiceById(invoiceId: number | undefined) {
+  return useQuery({
+    queryKey: ["invoices", "show", invoiceId],
+    queryFn: () =>
+      invoiceId != null && invoiceId > 0
+        ? fetchInvoiceShowBundle(invoiceId)
+        : Promise.resolve(null),
+    enabled: invoiceId != null && invoiceId > 0,
+  });
+}
+
+export function useViewInvoiceById(invoiceId: number | undefined) {
+  return useQuery({
+    queryKey: ["invoices", "view", invoiceId],
+    queryFn: () =>
+      invoiceId != null && invoiceId > 0
+        ? viewInvoiceById(invoiceId)
+        : Promise.resolve(null),
+    enabled: invoiceId != null && invoiceId > 0,
   });
 }
 

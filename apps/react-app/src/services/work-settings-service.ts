@@ -571,6 +571,12 @@ export interface CreatePaymentTermBody {
   number_of_days: number;
 }
 
+export async function getPaymentTerms(): Promise<WorkApiPaymentTerm[]> {
+  const { data } = await instance.get<{ data: WorkApiPaymentTerm[] }>(paymentTermsListUrl());
+  return data.data as unknown as WorkApiPaymentTerm[];
+}
+
+
 export async function createPaymentTerm(
   body: CreatePaymentTermBody,
 ): Promise<WorkApiPaymentTerm> {
@@ -596,6 +602,16 @@ export async function deletePaymentTerm(id: string | number): Promise<void> {
 }
 
 
+export function useGetPaymentTerms() {
+  return useQuery({
+    queryKey: ["settings", "payment-terms"],
+    queryFn: async () => {
+      const data = await getPaymentTerms();
+      return data as unknown as WorkApiPaymentTerm[];
+    },
+    enabled: !!getAuthTenant(),
+  }) as { data: WorkApiPaymentTerm[] };
+}
 export function useCreatePaymentTerm() {
   const intl = useIntl();
   return useMutation({

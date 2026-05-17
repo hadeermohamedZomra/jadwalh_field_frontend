@@ -4,9 +4,13 @@ export interface AddInvoiceFormData {
   subject: string;
   client_id: string;
   address_id: string;
+  /** Optional link to a job (sent as `job_id`). */
+  job_id: string;
   invoice_number: string;
   /** ISO date yyyy-mm-dd; empty when not set (UI shows “Date Sent”). */
   issued_date: string;
+  /** ISO date yyyy-mm-dd; required for create (`due_date`). */
+  due_date: string;
   payment_terms: string;
   custom_fields: CustomFieldsFormMap;
   contract_disclaimer: string;
@@ -19,10 +23,3 @@ export interface AddInvoiceFormData {
   /** When true, show the contract / disclaimer card (otherwise hidden until added from “Add section”). */
   show_contract_block: boolean;
 }
-
-export const PAYMENT_TERM_OPTIONS = [
-  { value: "due_on_receipt", labelKey: "invoices.form.paymentTerms.dueOnReceipt" },
-  { value: "net_15", labelKey: "invoices.form.paymentTerms.net15" },
-  { value: "net_30", labelKey: "invoices.form.paymentTerms.net30" },
-  { value: "net_60", labelKey: "invoices.form.paymentTerms.net60" },
-] as const;

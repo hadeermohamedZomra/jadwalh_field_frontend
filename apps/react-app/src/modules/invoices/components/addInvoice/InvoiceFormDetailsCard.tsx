@@ -10,8 +10,8 @@ import {
   type SearchableSelectOption,
 } from "@jadwalh-field/ui";
 import type { AddInvoiceFormData } from "./constants";
-import { PAYMENT_TERM_OPTIONS } from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
+import { useGetPaymentTerms } from "@/services/work-settings-service";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
@@ -73,11 +73,9 @@ export function InvoiceFormDetailsCard({
   const isRtl = locale === "ar";
   const [issuedDateEditorOpen, setIssuedDateEditorOpen] = useState(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
+  const dueDateValue = useWatch({ control, name: "due_date" }) ?? "";
 
-  const paymentOptions = PAYMENT_TERM_OPTIONS.map((o) => ({
-    value: o.value,
-    text: formatMessage({ id: o.labelKey }),
-  }));
+ const { data: paymentTerms } = useGetPaymentTerms();
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard =
@@ -379,13 +377,16 @@ export function InvoiceFormDetailsCard({
                   })}
                   value={field.value}
                   onChange={field.onChange}
-                  options={paymentOptions}
+                  options={paymentTerms?.map((term) => ({
+                    value: term.id.toString(),
+                    text: term.name,
+                  }))}
                   searchPlaceholder={formatMessage({
                     id: "addRequest.searchPlaceholder",
                   })}
                   error={!!errors.payment_terms}
                   getSelectedText={(value) =>
-                    paymentOptions.find((o) => o.value === value)?.text
+                    paymentTerms?.find((o) => o.id.toString() === value)?.name
                   }
                 />
               )}
@@ -438,6 +439,41 @@ export function InvoiceFormDetailsCard({
               </button>
             </div>
           ) : null}
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <Controller
+            name="due_date"
+            control={control}
+            rules={{
+              required: formatMessage({
+                id: "invoices.form.validation.dueDateRequired",
+              }),
+            }}
+            render={({ field }) => (
+              <div className="flex flex-col gap-1 md:w-1/2">
+                <SyncfusionDatePicker
+                  id="invoice-due-date"
+                  label={formatMessage({ id: "invoices.detail.dueDate" })}
+                  value={dueDateValue}
+                  change={(iso) => {
+                    field.onChange(iso);
+                  }}
+                  placeholder={formatMessage({
+                    id: "invoices.form.dueDatePlaceholder",
+                  })}
+                  error={!!errors.due_date}
+                />
+                <ErrorMessage
+                  errors={errors}
+                  name="due_date"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-0" />
+                  )}
+                />
+              </div>
+            )}
+          />
         </div>
       </div>
     </div>

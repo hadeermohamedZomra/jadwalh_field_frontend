@@ -4,12 +4,15 @@ import {
   type Control,
   type UseFormSetValue,
   useWatch,
+  type FieldErrors,
 } from "react-hook-form";
-import { SyncfusionInput } from "@jadwalh-field/ui";
+import { SyncfusionInput, SyncfusionSelect } from "@jadwalh-field/ui";
 import type { AddInvoiceFormData } from "./constants";
+import { useGetTaxRates } from "@/services/settings-service";
 
 export interface InvoiceFormFinancialSummaryCardProps {
   control: Control<AddInvoiceFormData>;
+  errors: FieldErrors<AddInvoiceFormData>;
   setValue: UseFormSetValue<AddInvoiceFormData>;
   serviceSubtotal: number;
 }
@@ -21,8 +24,10 @@ function round2(n: number): number {
 export function InvoiceFormFinancialSummaryCard({
   control,
   setValue,
+  errors,
   serviceSubtotal,
 }: InvoiceFormFinancialSummaryCardProps) {
+  const { data: taxRates = [] } = useGetTaxRates();
   const { formatMessage, formatNumber } = useIntl();
   const showDiscount = useWatch({ control, name: "show_discount" });
   const showTax = useWatch({ control, name: "show_tax" });
@@ -37,7 +42,8 @@ export function InvoiceFormFinancialSummaryCard({
       maximumFractionDigits: 2,
     });
 
-  const formatMoney = (amount: number) => `${currencySuffix} ${amountDigits(amount)}`;
+  const formatMoney = (amount: number) =>
+    `${currencySuffix} ${amountDigits(amount)}`;
 
   const subtotal = round2(serviceSubtotal);
   const total = round2(
@@ -111,21 +117,29 @@ export function InvoiceFormFinancialSummaryCard({
             name="tax_amount"
             control={control}
             render={({ field }) => (
-              <SyncfusionInput
+              <SyncfusionSelect
                 id="invoice-tax"
                 label={formatMessage({ id: "invoices.form.taxAmount" })}
-                value={String(field.value ?? 0)}
-                change={(e: { value?: string }) => {
-                  const raw = (e as { value?: string })?.value ?? "";
-                  const n = parseFloat(raw.replace(/,/g, ""));
-                  field.onChange(Number.isFinite(n) ? n : 0);
+                value={field.value ?? 0}
+                change={(value: number) => {
+                  field.onChange(value);
                 }}
+                dataSource={
+                  taxRates?.map((tax) => ({
+                    value: String(tax.id),
+                    text: tax.name,
+                  })) ?? []
+                }
+                fields={{ text: "text", value: "value" }}
+                placeholder={formatMessage({
+                  id: "invoices.form.taxAmountPlaceholder",
+                })}
+                error={!!errors?.tax_amount}
               />
             )}
           />
         </div>
       )}
-
       <div className="my-1 border-t border-[#E5E7EB]" />
 
       <div className="flex w-full items-baseline justify-between gap-8">

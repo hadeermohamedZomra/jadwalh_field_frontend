@@ -1,7 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
@@ -49,6 +54,15 @@ import {
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
 import {
+  useCreateInvoice,
+  useUpdateInvoice,
+} from "@/services/invoice-service";
+import { useGetPaymentTerms } from "@/services/work-settings-service";
+import {
+  buildCreateInvoicePayload,
+  validateInvoiceCreateInput,
+} from "@/modules/invoices/invoice-create-payload";
+import {
   clientService,
   useAddPropertyAddress,
   useGetAllClients,
@@ -56,15 +70,16 @@ import {
 } from "@/services/client-service";
 import {
   fetchNextInvoiceNumber,
-  useInvoiceListItem,
+  useShowInvoiceById,
 } from "@/services/invoice-service";
+import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import {
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
   customFieldFormKey,
+  type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
-import type { InvoiceListItem } from "./types";
 import { InvoiceClientViewModal } from "./components/InvoiceClientViewModal";
 import type { ClientViewVisibility } from "./clientHubVisibility";
 import type { AddInvoiceFormData } from "./components/addInvoice/constants";
@@ -103,59 +118,6 @@ function extractCreatedPropertyAddressId(created: unknown): number | null {
   return null;
 }
 
-function stripInvoiceNumberDisplay(display: string | undefined): string {
-  if (!display?.trim()) return "";
-  return display.replace(/^#+\s*/, "").trim();
-}
-
-function mapLineItemsToServiceItems(
-  inv: InvoiceListItem,
-): ProductServiceItem[] {
-  const lines = inv.lineItems ?? [];
-  if (!lines.length) return [];
-  return lines.map((row, i) => ({
-    id: `inv-line-${inv.id}-${i}`,
-    title: row.title ?? "",
-    description: row.description ?? "",
-    qty: Number(row.quantity) || 0,
-    unitPrice: Number(row.unitPrice) || 0,
-    unitCost: 0,
-    markupPercent: 0,
-    attachments: [],
-  }));
-}
-
-function mapListItemToFormData(
-  inv: InvoiceListItem,
-  formatMessage: ReturnType<typeof useIntl>["formatMessage"],
-): AddInvoiceFormData {
-  return {
-    subject: formatMessage({ id: "invoices.form.defaultSubject" }),
-    client_id: inv.clientId != null ? String(inv.clientId) : "",
-    address_id:
-      inv.propertyAddressId != null ? String(inv.propertyAddressId) : "",
-    invoice_number: (() => {
-      const raw =
-        stripInvoiceNumberDisplay(inv.invoiceNumberDisplay) || String(inv.id);
-      const digits = raw.replace(/\D/g, "");
-      return digits || String(inv.id).replace(/\D/g, "");
-    })(),
-    issued_date: "",
-    payment_terms: "net_30",
-    custom_fields: {},
-    contract_disclaimer:
-      inv.contractDisclaimerText?.trim() ||
-      formatMessage({ id: "invoices.form.contractDisclaimerDefault" }),
-    show_discount: inv.discountAmount != null && inv.discountAmount !== 0,
-    show_tax: inv.vatAmount != null && inv.vatAmount !== 0,
-    discount_amount: inv.discountAmount ?? 0,
-    tax_amount: inv.vatAmount ?? 0,
-    show_client_message_block: Boolean(inv.clientMessage?.trim()),
-    client_message: inv.clientMessage ?? "",
-    show_contract_block: Boolean(inv.contractDisclaimerText?.trim()),
-  };
-}
-
 function buildEmptyDefaults(
   formatMessage: ReturnType<typeof useIntl>["formatMessage"],
 ): AddInvoiceFormData {
@@ -163,9 +125,11 @@ function buildEmptyDefaults(
     subject: formatMessage({ id: "invoices.form.defaultSubject" }),
     client_id: "",
     address_id: "",
+    job_id: "",
     invoice_number: "",
     issued_date: "",
-    payment_terms: "net_30",
+    due_date: "",
+    payment_terms: "",
     custom_fields: {},
     contract_disclaimer: formatMessage({
       id: "invoices.form.contractDisclaimerDefault",
@@ -191,11 +155,15 @@ export function AddInvoiceForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const { invoiceId } = useParams<{ invoiceId?: string }>();
+  const [searchParams] = useSearchParams();
   const isEditMode = Boolean(invoiceId) && /\/edit\/?$/.test(location.pathname);
+  const { data: paymentTerms } = useGetPaymentTerms();
   const noteObjectUrlsRef = useRef<string[]>([]);
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
 
+  const createInvoiceMutation = useCreateInvoice();
+  const updateInvoiceMutation = useUpdateInvoice();
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
@@ -365,13 +333,25 @@ export function AddInvoiceForm() {
     () => buildCustomFieldRenderDefinitions(invoiceCustomFieldsResponse),
     [invoiceCustomFieldsResponse],
   );
+  const {
+    data: invoiceShowBundle,
+    isLoading: isInvoiceEditLoading,
+    isError: isInvoiceEditError,
+  } = useShowInvoiceById(
+    isEditMode && Number.isFinite(numericId) && numericId > 0
+      ? numericId
+      : undefined,
+  );
+
+  const editCustomFieldsRaw = invoiceShowBundle?.raw?.custom_fields;
+
   const initialInvoiceCustomFields = useMemo(
     () =>
       buildInitialCustomFieldFormValues(
         invoiceCustomFieldDefinitions,
-        undefined,
+        isEditMode ? editCustomFieldsRaw : undefined,
       ),
-    [invoiceCustomFieldDefinitions],
+    [invoiceCustomFieldDefinitions, isEditMode, editCustomFieldsRaw],
   );
 
   const emptyDefaults = useMemo(
@@ -449,16 +429,6 @@ export function AddInvoiceForm() {
     [serviceItems],
   );
 
-  const {
-    data: invoiceForEdit,
-    isLoading: isInvoiceEditLoading,
-    isError: isInvoiceEditError,
-  } = useInvoiceListItem(
-    isEditMode && Number.isFinite(numericId) && numericId > 0
-      ? numericId
-      : undefined,
-  );
-
   const editHydratedRef = useRef(false);
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
 
@@ -480,15 +450,11 @@ export function AddInvoiceForm() {
       const key = customFieldFormKey(field.id);
       setValue(
         `custom_fields.${key}` as keyof AddInvoiceFormData,
-        values[key],
-        {
-          shouldDirty: options?.shouldDirty ?? false,
-          shouldTouch: options?.shouldTouch ?? false,
-        },
+        values[key] as CustomFieldsFormMap,
+        values[key] as CustomFieldsFormMap,
       );
     });
   };
-
   useEffect(() => {
     editHydratedRef.current = false;
     customFieldsHydrationKeyRef.current = null;
@@ -584,32 +550,180 @@ export function AddInvoiceForm() {
   ]);
 
   useEffect(() => {
-    if (!isEditMode || !Number.isFinite(numericId) || numericId <= 0) return;
-    if (!invoiceForEdit || editHydratedRef.current) return;
-    reset(mapListItemToFormData(invoiceForEdit, formatMessage));
-    hydrateCustomFieldValues(
-      buildInitialCustomFieldFormValues(
-        invoiceCustomFieldDefinitions,
-        undefined,
-      ),
-    );
-    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
-    setSelectedClientName(invoiceForEdit.clientName ?? null);
-    const propLine = invoiceForEdit.propertyLine?.trim();
-    if (invoiceForEdit.propertyAddressId != null && propLine) {
-      setSelectedPropertyText(propLine);
-    } else {
-      setSelectedPropertyText(null);
+    if (!isEditMode || !invoiceShowBundle?.raw || editHydratedRef.current) {
+      return;
     }
+    const raw = invoiceShowBundle.raw;
+    const customFields = buildInitialCustomFieldFormValues(
+      invoiceCustomFieldDefinitions,
+      raw.custom_fields,
+    );
+
+    const client =
+      raw.client != null &&
+      typeof raw.client === "object" &&
+      !Array.isArray(raw.client)
+        ? (raw.client as Record<string, unknown>)
+        : undefined;
+    const address =
+      raw.address != null &&
+      typeof raw.address === "object" &&
+      !Array.isArray(raw.address)
+        ? (raw.address as Record<string, unknown>)
+        : undefined;
+
+    reset({
+      subject: String(raw.subject ?? ""),
+      client_id:
+        raw.customer_id != null
+          ? String(raw.customer_id)
+          : raw.client_id != null
+            ? String(raw.client_id)
+            : client?.id != null
+              ? String(client.id)
+              : "",
+      address_id:
+        raw.address_id != null
+          ? String(raw.address_id)
+          : address?.id != null
+            ? String(address.id)
+            : "",
+      invoice_number: String(raw.number ?? raw.invoice_number ?? "").replace(
+        /\D/g,
+        "",
+      ),
+      job_id:
+        raw.job_id != null
+          ? String(raw.job_id)
+          : "",
+      issued_date: String(
+        raw.issue_date ?? raw.issued_date ?? raw.issued_at ?? "",
+      ),
+      due_date: String(raw.due_date ?? raw.dueDate ?? ""),
+      payment_terms:
+        raw.payment_term_id != null
+          ? String(raw.payment_term_id)
+          : raw.payment_terms != null
+            ? String(raw.payment_terms)
+            : "",
+      custom_fields: customFields,
+      contract_disclaimer: String(raw.contract_disclaimer ?? ""),
+      show_discount: raw.show_discount === true || raw.show_discount === 1,
+      show_tax: raw.show_tax === true || raw.show_tax === 1,
+      discount_amount: Number(raw.discount ?? raw.discount_amount) || 0,
+      tax_amount: Number(raw.tax ?? raw.tax_amount) || 0,
+      show_client_message_block:
+        raw.show_client_message_block === true ||
+        raw.show_client_message_block === 1,
+      client_message: String(raw.client_message ?? ""),
+      show_contract_block:
+        raw.show_contract_block === true || raw.show_contract_block === 1,
+    });
+    hydrateCustomFieldValues(customFields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
+
+    const clientName = client
+      ? [client.first_name, client.last_name]
+          .filter((part) => part != null && String(part).trim() !== "")
+          .join(" ")
+          .trim() ||
+        String(client.company_name ?? client.name ?? "").trim() ||
+        null
+      : null;
+    setSelectedClientName(clientName);
+
+    const addressLabel =
+      address != null
+        ? String(address.title ?? address.name ?? address.short_address ?? "").trim() ||
+          null
+        : null;
+    setSelectedPropertyText(addressLabel);
     setForceShowClientPropertySelects(false);
-    setServiceItems(mapLineItemsToServiceItems(invoiceForEdit));
+
+    const notesRaw = raw.notes;
+    if (typeof notesRaw === "string" && notesRaw.trim()) {
+      setNotes([{ id: crypto.randomUUID(), content: notesRaw.trim() }]);
+    }
+
+    const productLines = Array.isArray(raw.items)
+      ? raw.items
+      : Array.isArray(raw.products)
+        ? raw.products
+        : [];
+    setServiceItems(
+      productLines.map((row, index) => {
+        const line =
+          row != null && typeof row === "object" && !Array.isArray(row)
+            ? (row as Record<string, unknown>)
+            : {};
+        const itemTypeRaw = line.item_type ?? line.itemType;
+        const isCustom =
+          itemTypeRaw === "custom" ||
+          itemTypeRaw === "custom_line" ||
+          line.is_private === true ||
+          line.is_private === 1;
+        const isService =
+          itemTypeRaw === "service" || itemTypeRaw === 2 || itemTypeRaw === "2";
+        return {
+          id: line.id != null ? String(line.id) : `inv-prod-${index}`,
+          productId:
+            line.product_id != null ? Number(line.product_id) : undefined,
+          item_type: isCustom
+            ? undefined
+            : isService
+              ? 2
+              : 1,
+          is_private: isCustom,
+          title: String(line.title ?? line.name ?? ""),
+          description: String(line.description ?? ""),
+          qty: Number(line.quantity ?? line.qty) || 0,
+          unitPrice: coalesceUnitPriceFromApi(line.unit_price ?? line.unitPrice),
+          unitCost: Number(line.unit_cost ?? line.unitCost) || 0,
+          markupPercent: Number(line.markup ?? line.mark_up) || 0,
+          serviceDate:
+            line.service_date != null
+              ? String(line.service_date)
+              : line.serviceDate != null
+                ? String(line.serviceDate)
+                : undefined,
+          attachments: [],
+        };
+      }),
+    );
+
+    const hub = raw.client_hub_visibility;
+    if (hub != null && typeof hub === "object" && !Array.isArray(hub)) {
+      const visibility = hub as Record<string, unknown>;
+      setClientView({
+        quantities: visibility.quantities === true || visibility.quantities === 1,
+        unitPrices:
+          visibility.unit_prices === true ||
+          visibility.unit_prices === 1 ||
+          visibility.unitPrices === true ||
+          visibility.unitPrices === 1,
+        lineTotals:
+          visibility.line_totals === true ||
+          visibility.line_totals === 1 ||
+          visibility.lineTotals === true ||
+          visibility.lineTotals === 1,
+        accountBalance:
+          visibility.account_balance === true ||
+          visibility.account_balance === 1 ||
+          visibility.accountBalance === true ||
+          visibility.accountBalance === 1,
+        lateStamp:
+          visibility.late_stamp === true ||
+          visibility.late_stamp === 1 ||
+          visibility.lateStamp === true ||
+          visibility.lateStamp === 1,
+      });
+    }
+
     editHydratedRef.current = true;
   }, [
     isEditMode,
-    numericId,
-    invoiceForEdit,
+    invoiceShowBundle?.raw,
     reset,
-    formatMessage,
     invoiceCustomFieldDefinitions,
     customFieldsHydrationKey,
   ]);
@@ -661,23 +775,66 @@ export function AddInvoiceForm() {
   const formMainVisible =
     !isEditMode ||
     !invoiceId ||
-    (!isInvoiceEditLoading && !isInvoiceEditError && invoiceForEdit != null);
+    (!isInvoiceEditLoading && !isInvoiceEditError && invoiceShowBundle != null);
 
   const formScrollRef = useBoundedScrollRootRef(formMainVisible);
 
   const handleBack = () => navigate("/invoices");
 
-  const onSubmit = (_data: AddInvoiceFormData) => {
-    toast.success(
-      isEditMode
-        ? formatMessage({ id: "invoices.form.updateSuccess" })
-        : formatMessage({ id: "invoices.form.saveSuccess" }),
+  useEffect(() => {
+    if (isEditMode) return;
+    const jobFromQuery = searchParams.get("job_id") ?? searchParams.get("jobId");
+    if (jobFromQuery?.trim()) {
+      setValue("job_id", jobFromQuery.trim());
+    }
+  }, [isEditMode, searchParams, setValue]);
+
+  const onSubmit = (formData: AddInvoiceFormData) => {
+    const notesText = notes
+      .map((n) => n.content.trim())
+      .filter(Boolean)
+      .join("\n\n");
+    const selectedTerm = paymentTerms?.find(
+      (t) => t.id.toString() === formData.payment_terms,
     );
-    navigate(
-      isEditMode && Number.isFinite(numericId)
-        ? `/invoices/${numericId}`
-        : "/invoices",
-    );
+    const termsText =
+      selectedTerm?.name?.trim() ||
+      (formData.show_contract_block
+        ? formData.contract_disclaimer.trim()
+        : "");
+
+    const validationKey = validateInvoiceCreateInput({
+      form: formData,
+      items: serviceItems,
+    });
+    if (validationKey) {
+      toast.error(formatMessage({ id: validationKey }));
+      return;
+    }
+
+    let payload;
+    try {
+      payload = buildCreateInvoicePayload({
+        form: formData,
+        items: serviceItems,
+        notesText,
+        termsText,
+      });
+    } catch {
+      toast.error(
+        formatMessage({ id: "invoices.form.validation.dueDateRequired" }),
+      );
+      return;
+    }
+
+    if (isEditMode && invoiceId) {
+      updateInvoiceMutation.mutate({
+        invoiceId: Number(invoiceId),
+        payload,
+      });
+    } else {
+      createInvoiceMutation.mutate(payload);
+    }
   };
 
   const handleAddClientSuccess = (result: {
@@ -816,11 +973,11 @@ export function AddInvoiceForm() {
     );
   };
 
-  if (isEditMode && invoiceId && isInvoiceEditLoading && !invoiceForEdit) {
+  if (isEditMode && invoiceId && isInvoiceEditLoading && !invoiceShowBundle) {
     return <FormPageSkeleton />;
   }
 
-  if (isEditMode && invoiceId && (isInvoiceEditError || !invoiceForEdit)) {
+  if (isEditMode && invoiceId && (isInvoiceEditError || !invoiceShowBundle)) {
     return (
       <div
         className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] ${isRTL ? "rtl" : "ltr"} px-4`}
@@ -842,6 +999,7 @@ export function AddInvoiceForm() {
   const financialFooter = (
     <InvoiceFormFinancialSummaryCard
       control={control}
+      errors={errors}
       setValue={setValue}
       serviceSubtotal={serviceSubtotal}
     />
