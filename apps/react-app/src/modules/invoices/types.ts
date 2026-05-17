@@ -1,0 +1,83 @@
+import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+import type { ClientStatus } from "../clients/types";
+import type { ClientCustomFieldViewRow } from "@/services/types";
+import type { ClientViewVisibility } from "./clientHubVisibility";
+
+/** Optional product/service line from the invoice API. */
+export interface InvoiceProductLine {
+  title: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
+export interface InvoiceListItem {
+  id: number;
+  status: StatusBadgeStatus;
+  statusKey: number;
+  statusLabel: string;
+  clientName: string;
+  clientTitle?: string;
+  clientId?: number;
+  companyName?: string;
+  clientStatus: ClientStatus;
+  clientStatusKey: number;
+  clientStatusLabel: string;
+  /** Street, city, province (or API `short_address` / `location`). */
+  propertyLine: string;
+  /** Client property / service address id when the API includes it on `address` / `property`. */
+  propertyAddressId?: number;
+  /** Display reference e.g. `#1024` */
+  invoiceNumberDisplay: string;
+  createdAt: string;
+  totalAmount: number | null;
+  dueDate?: string | null;
+  /** When the list/detail API returns `custom_fields`. */
+  customFields?: ClientCustomFieldViewRow[];
+  /** Contract / disclaimer — when set, detail cards show copy instead of placeholders. */
+  clientMessage?: string;
+  contractDisclaimerText?: string;
+  lineItems?: InvoiceProductLine[];
+  subtotalAmount?: number | null;
+  discountAmount?: number | null;
+  vatAmount?: number | null;
+  invoiceBalanceAmount?: number | null;
+  accountBalanceAmount?: number | null;
+  viewedClientHubAt?: string | null;
+  paymentTerms?: string | null;
+  paidAt?: string | null;
+  salesPerson?: string | null;
+  /** Shown next to “Confirm payment” when provided by the API. */
+  confirmPaymentDateLabel?: string | null;
+  /**
+   * Optional “Total” row amount in the product summary (may differ from `totalAmount` / amount due).
+   */
+  invoiceTotalRowAmount?: number | null;
+  /**
+   * Large amount on the right of the “Confirm payment” row (amount due / grand total).
+   * Defaults to `totalAmount` when omitted.
+   */
+  paymentConfirmAmount?: number | null;
+  /**
+   * Saved Client Hub line visibility for this invoice (detail view read-only).
+   * When omitted, the client-view preview assumes all options are visible.
+   */
+  clientHubVisibility?: ClientViewVisibility;
+}
+
+/** URL-synced filters for `GET …/member/invoices`. */
+export interface InvoicesFilters {
+  search: string;
+  date: string;
+  status: string[];
+}
+
+/**
+ * Optional overview counts from GET `…/member/invoices` (`stats` on the payload).
+ */
+export interface InvoicesListOverviewStats {
+  past_due: number;
+  sent_not_due: number;
+  draft: number;
+}

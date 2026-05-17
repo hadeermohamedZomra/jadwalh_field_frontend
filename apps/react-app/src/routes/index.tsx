@@ -121,6 +121,28 @@ export const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'invoices/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.invoiceAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'invoices/:invoiceId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.invoiceEdit.component}
+                  </RequirePermission>
+                ),
+              },
             ],
           },
           {
@@ -131,6 +153,25 @@ export const router = createBrowserRouter([
                 pendingFallback={<JobDetailsSkeleton />}
               >
                 {routeConfig.jobDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'invoices/:invoiceId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.invoiceDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'invoices',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.invoices.component}
               </RequirePermission>
             ),
           },

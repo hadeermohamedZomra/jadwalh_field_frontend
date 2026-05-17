@@ -79,6 +79,8 @@ export interface RequestNoteImage {
      * when the user clears an image that existed on the request.
      */
     removeProductImage?: boolean;
+    /** Invoice add/edit form only: service date for the line (yyyy-mm-dd). */
+    serviceDate?: string;
   }
   
   export interface ProductServiceFormData {

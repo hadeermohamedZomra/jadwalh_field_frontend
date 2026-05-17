@@ -8,16 +8,16 @@ const defaultMemberListMeta = (): ServiceRequestsListResponse["meta"] => ({
 });
 
 /**
- * Normalizes member index payloads: `{ service_requests | jobs }`, Laravel `{ data, meta }`,
+ * Normalizes member index payloads: `{ service_requests | jobs | invoices }`, Laravel `{ data, meta }`,
  * or nested `{ data: { data, current_page, ... } }`.
  *
- * @param namedListKey — Top-level array key for resource-specific wrappers (`service_requests` vs `jobs`).
+ * @param namedListKey — Top-level array key for resource-specific wrappers (`service_requests` vs `jobs` vs `invoices`).
  */
-export function parseMemberPaginatedList(
+export function parseMemberPaginatedList<T = ServiceRequestApi>(
   body: unknown,
-  namedListKey: "service_requests" | "jobs",
+  namedListKey: "service_requests" | "jobs" | "invoices",
 ): {
-  rows: ServiceRequestApi[];
+  rows: T[];
   meta: ServiceRequestsListResponse["meta"];
 } {
   if (body == null) {
@@ -25,7 +25,7 @@ export function parseMemberPaginatedList(
   }
 
   if (Array.isArray(body)) {
-    const rows = body as ServiceRequestApi[];
+    const rows = body as T[];
     return {
       rows,
       meta: {
@@ -45,7 +45,7 @@ export function parseMemberPaginatedList(
 
   const named = o[namedListKey];
   if (Array.isArray(named)) {
-    const rows = named as ServiceRequestApi[];
+    const rows = named as T[];
     return {
       rows,
       meta: {
@@ -58,7 +58,7 @@ export function parseMemberPaginatedList(
   }
 
   if (Array.isArray(o.data)) {
-    const rows = o.data as ServiceRequestApi[];
+    const rows = o.data as T[];
     if (o.meta && typeof o.meta === "object") {
       const m = o.meta as Record<string, unknown>;
       return {
@@ -97,7 +97,7 @@ export function parseMemberPaginatedList(
   if (inner && typeof inner === "object" && !Array.isArray(inner)) {
     const inObj = inner as Record<string, unknown>;
     if (Array.isArray(inObj.data)) {
-      const rows = inObj.data as ServiceRequestApi[];
+      const rows = inObj.data as T[];
       const meta: ServiceRequestsListResponse["meta"] =
         typeof inObj.current_page === "number"
           ? {
