@@ -391,7 +391,7 @@ export default function SettingsPage() {
             <SettingsSidebar />
           </div>
         ) : (
-          <div className="mb-3 w-full min-w-0 shrink-0">
+          <div className="mb-3 w-full min-w-0 shrink-0 setting-menu">
             <SyncfusionSelect
               change={(e: any) => navigate(`/settings/${e.value}`)}
               dataSource={(getNavigationCategories() ?? [])
@@ -405,6 +405,7 @@ export default function SettingsPage() {
               value={activeTab}
               zIndex={10002}
               fullScreenMode={true}
+              label=""
             />
           </div>
         )}

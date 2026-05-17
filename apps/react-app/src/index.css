@@ -795,6 +795,9 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     font-weight: 400 !important;
     line-height: 22px !important;
   }
+  .settings-menu input.e-control.e-dropdownlist.e-lib{
+    margin-top:4px;
+  }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
   .syncfusion-select-wrapper .e-input-group .e-input {
