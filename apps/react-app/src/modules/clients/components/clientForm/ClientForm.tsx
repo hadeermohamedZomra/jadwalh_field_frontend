@@ -672,7 +672,7 @@ export function ClientForm() {
             <div
               className="flex w-full max-w-full flex-col items-center"
             >
-              <div className="flex flex-col gap-5">
+              <div className="flex w-full flex-col gap-5">
                 <div
                   className={`${containerWidth} h-fit max-w-full shrink-0 rounded-lg border-[0.5px] border-[#E5E7EB] bg-white`}
                 >
