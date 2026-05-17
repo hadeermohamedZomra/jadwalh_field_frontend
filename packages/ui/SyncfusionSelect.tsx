@@ -278,11 +278,13 @@ export function SyncfusionSelect({
   ...props
 }: SyncfusionSelectProps) {
   const resolvedFloatLabelType =
-    label != null ? floatLabelType ?? 'Never' : floatLabelType ?? 'Auto'
+    label != null ? floatLabelType ?? 'Never' : floatLabelType ?? 'Never'
   const resolvedWidth = fullWidth ? width ?? '100%' : width
 
   const noRecordsMessage = useSelectNoRecordsMessage()
-  const placeholder = placeholderProp ?? useSelectPlaceholder()
+  const defaultPlaceholder = useSelectPlaceholder()
+  const placeholder =
+    placeholderProp ?? (label != null ? defaultPlaceholder : '')
   const ddlRef = useRef<DropDownListComponent>(null)
   const zIndexRef = useRef(zIndex)
   const cleanupPopupPositionRef = useRef<(() => void) | null>(null)

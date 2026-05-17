@@ -405,7 +405,6 @@ export default function SettingsPage() {
               value={activeTab}
               zIndex={10002}
               fullScreenMode={true}
-              label=""
             />
           </div>
         )}
