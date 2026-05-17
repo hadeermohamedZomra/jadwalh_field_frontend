@@ -47,8 +47,12 @@ function LayoutInner() {
         {/* Sidebar - Fixed on desktop, overlay on mobile */}
         {!hideSidebar && (
           <div
-            className={`hidden lg:block fixed top-16 h-[calc(100vh-4rem)] w-[256px] shrink-0 bg-[#E6E6E6] z-10
+            className={`hidden lg:block fixed top-[var(--app-header-height)] w-[256px] shrink-0 overflow-hidden bg-[#E6E6E6] z-10
             ${!isRTL ? "left-0 rounded-tl-2xl" : "right-0 rounded-tr-2xl"}`}
+            style={{
+              height: "var(--app-content-height)",
+              maxHeight: "var(--app-content-height)",
+            }}
           >
             <Sidebar isOpen={true} />
           </div>

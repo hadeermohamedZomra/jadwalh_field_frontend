@@ -41,6 +41,10 @@ export const router = createBrowserRouter([
             index: true,
             element: routeConfig.home.component,
           },
+          {
+            path: 'calendar',
+            element: routeConfig.calendar.component,
+          },
           /* Client routes: require clients.index; static before dynamic. */
           {
             path: 'clients',

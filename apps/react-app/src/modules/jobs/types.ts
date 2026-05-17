@@ -2,6 +2,7 @@ import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { Note } from "../requests/components/note/types";
 import type { RequestsFilters, ScheduleAssessment } from "../requests/types";
 import type { ClientStatus } from "../clients/types";
+import type { ClientCustomFieldViewRow } from "@/services/types";
 
 /** Service request row as shown on the Jobs list (same API as requests, plus job-specific fields). */
 export interface Job {
@@ -41,6 +42,7 @@ export interface Job {
   notes?: Note[];
   /** Job detail API `sales_person` when string or mappable */
   salesPerson?: string | null;
+  customFields?: ClientCustomFieldViewRow[];
 }
 
 /** Jobs list uses a single status id in the URL (`status=…`); `RequestsFilters` allows `status[]` for other lists. */

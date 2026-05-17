@@ -500,6 +500,9 @@ export function ClientDetailsPage() {
                 }
                 onDelete={hasContactsDestroy ? handleDeleteContact : undefined}
               />
+              {client?.custom_fields?.length ? (
+                <ViewCustomFields fields={client.custom_fields} />
+              ) : null}
               {numericClientId && (
                 <NotesPanel
                   moduleInfo={{
@@ -510,9 +513,7 @@ export function ClientDetailsPage() {
                   isInAddView={false}
                 />
               )}
-              {client?.custom_fields?.length ? (
-                <ViewCustomFields fields={client.custom_fields} />
-              ) : null}
+
               <p className="text-xs text-[#6B7280] text-center">
                 {intl.formatMessage(
                   { id: "client.details.createdOn" },

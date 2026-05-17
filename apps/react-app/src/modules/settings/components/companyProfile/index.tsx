@@ -13,6 +13,14 @@ import { BusinessHoursTab } from "./BusinessHoursTab";
 import type { CompanyFormData, FormErrors } from "../../types";
 import { RegionalDetails } from "./RegionalDetails";
 import {
+  TaxSettingsSection,
+} from "./TaxSettingsSection";
+import {
+  normalizeTaxRatesFromApi,
+  normalizeTaxGroupsFromApi,
+  buildCompanyProfileTaxPayload,
+} from "./taxFormNormalize";
+import {
   getBackendErrorMessage,
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
@@ -51,6 +59,16 @@ export default function CompanyProfile() {
   const hasSavedTimezone =
     savedTimezone != null && String(savedTimezone).trim() !== "";
 
+  const taxRatesForForm = normalizeTaxRatesFromApi(
+    companyDetailsData?.company_profile?.tax_rates,
+  );
+
+  const taxSummary = companyDetailsData?.tax;
+  const taxIdNameFromSummary =
+    taxSummary?.tax_id_name ?? companyDetailsData?.company_profile?.tax_id_name;
+  const taxIdFromSummary =
+    taxSummary?.tax_id ?? companyDetailsData?.company_profile?.tax_id;
+
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
     phone_country_code: hasSavedPhoneCode
@@ -60,7 +78,13 @@ export default function CompanyProfile() {
       companyDetailsData?.company_profile?.phone_national_number ?? "",
     email: companyDetailsData?.company_profile?.email ?? "",
     cr_number: companyDetailsData?.company_profile?.cr_number ?? "",
-    tax_id: companyDetailsData?.company_profile?.tax_id ?? "",
+    tax_id_name: taxIdNameFromSummary ?? "",
+    tax_id: taxIdFromSummary ?? "",
+    tax_rates: taxRatesForForm,
+    tax_groups: normalizeTaxGroupsFromApi(
+      companyDetailsData?.company_profile?.tax_groups,
+      taxRatesForForm,
+    ),
     address_title: companyDetailsData?.company_profile?.address_title ?? "",
     street_1: companyDetailsData?.company_profile?.street_1 ?? "",
     city: companyDetailsData?.company_profile?.city ?? "",
@@ -107,13 +131,14 @@ export default function CompanyProfile() {
 
   useEffect(() => {
     if (!isCompanyDetailsLoading && companyDetailsData) {
-      const vals = defaultValues;
-      reset(vals);
+      if (!formState.isDirty) {
+        reset(defaultValues);
+      }
       setFormReady(true);
     } else {
       setFormReady(false);
     }
-  }, [companyDetailsData, isCompanyDetailsLoading, reset]);
+  }, [companyDetailsData, isCompanyDetailsLoading, reset, formState.isDirty]);
 
   // Auto-set timezone from browser only when backend sent no timezone (main-app parity)
   useEffect(() => {
@@ -135,7 +160,14 @@ export default function CompanyProfile() {
       const hasFieldErrors = setFormErrorsFromBackend<CompanyProfileFormData>({
         error,
         setError,
-        keyPrefixesToStrip: ["company_profile.", "regional_settings."],
+        keyPrefixesToStrip: [
+          "company_profile.",
+          "Company_profile.",
+          "regional_settings.",
+          "Regional_settings.",
+          "tax.",
+          "taxes.",
+        ],
       });
       if (hasFieldErrors) {
         setTimeout(() => {
@@ -169,13 +201,13 @@ export default function CompanyProfile() {
         phone_national_number: data.phone_national_number,
         email: data.email,
         cr_number: data.cr_number,
-        tax_id: data.tax_id,
         address_title: data.address_title,
         street_1: data.street_1,
         city: data.city,
         province: data.province,
         short_address: canSaveShortAddress ? data.short_address : "",
       },
+      tax: buildCompanyProfileTaxPayload(data),
       regional_settings: {
         country: data.country,
         timezone: data.timezone,
@@ -301,6 +333,7 @@ export default function CompanyProfile() {
                 shortAddressValid={shortAddressValid}
                 onShortAddressValidChange={setShortAddressValid}
               />
+              <TaxSettingsSection />
               <RegionalDetails formErrors={errors} />
             </div>
             <BusinessHoursTab />

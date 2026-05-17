@@ -266,7 +266,7 @@ export function CustomFieldsRenderer<TFormValues extends FieldValues>({
               const normalized = valueAsNumberObject(currentValue);
               return (
                 <div className="w-full">
-                  <label className="mb-2 block text-sm font-medium text-[#374151]">
+                  <label className="mb-2 block text-sm font-medium text-[#374151] break-words">
                     {customField.title}
                   </label>
                   <UnitAdornedNumberInput
@@ -302,7 +302,7 @@ export function CustomFieldsRenderer<TFormValues extends FieldValues>({
               const normalized = valueAsAreaObject(currentValue);
               return (
                 <div className="w-full">
-                  <label className="mb-2 block text-sm font-medium text-[#374151]">
+                  <label className="mb-2 block text-sm font-medium text-[#374151] break-words">
                     {customField.title}
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

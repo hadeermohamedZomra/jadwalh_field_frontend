@@ -39,8 +39,17 @@
   /* Literal stack matching packages/fonts/fonts.css @font-face — Syncfusion popups/modals don’t always resolve @theme --font-sans */
   --app-font-family: "Vazirmatn", sans-serif;
   --app-header-height: 4rem;
-  --app-viewport-height: 100vh;
+  --app-viewport-height: 100svh;
   --app-content-height: calc(var(--app-viewport-height) - var(--app-header-height));
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --app-viewport-height: 100dvh;
+  }
+}
+
+:root {
   --app-browser-bottom-inset: 0px;
   --font-inter: var(--font-sans);
   --color-text-primary: var(--color-foreground);
@@ -61,6 +70,31 @@
   --radius-s: var(--radius-sm);
   --input-height: 38px;
   --button-height: 34px;
+}
+
+/* Sidebar: header + scrollable nav + pinned settings footer (mobile + desktop) */
+.app-sidebar-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-sidebar-shell__nav {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.app-sidebar-shell__footer {
+  flex-shrink: 0;
+  padding-bottom: max(
+    0.5rem,
+    env(safe-area-inset-bottom, 0px),
+    var(--app-browser-bottom-inset, 0px)
+  );
 }
 
 /* Override Syncfusion theme: use black instead of purple/indigo project-wide */
@@ -275,6 +309,13 @@ textarea:focus,
   text-align: left;
 }
 
+/* Global [dir] * rules live unlayered and beat @layer components; reset form wrappers so
+   external labels + Syncfusion fields share logical start edge (fixes DDL inset in modals). */
+.syncfusion-select-wrapper,
+.syncfusion-input-wrapper {
+  text-align: start !important;
+}
+
 .e-grid,
 .e-grid * {
   font-family: var(--font-inter);
@@ -324,6 +365,33 @@ textarea:focus,
  */
 body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
   z-index: 2147483000 !important;
+}
+
+/*
+ * DDL list is portaled under `body`. Theme uses `text-indent` on rows; our flex overrides
+ * in @layer make that indent look wrong vs the closed field. Use padding-inline (matches
+ * .e-input-value horizontal padding) and reset indent. Unlayered so it wins over Syncfusion theme.
+ */
+body .e-popup.e-ddl .e-dropdownbase .e-list-item {
+  text-indent: 0 !important;
+  padding-inline: 12px !important;
+  box-sizing: border-box !important;
+}
+
+body .e-popup.e-ddl .e-dropdownbase .e-list-item .e-list-text {
+  text-indent: 0 !important;
+  padding-inline: 0 !important;
+}
+
+body .e-popup.e-ddl .e-dropdownbase {
+  text-align: start !important;
+}
+
+body .e-popup.e-ddl .e-dropdownbase .e-list-group-item,
+body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
+  text-indent: 0 !important;
+  padding-inline: 12px !important;
+  box-sizing: border-box !important;
 }
 
 .e-dialog.custom-modal-dialog.custom-repeat-schedule-modal .e-dlg-header-content {
@@ -566,6 +634,26 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     box-sizing: border-box;
   }
 
+  /*
+   * DropDownList defaults to inline-flex shrink-wrap; under flex/grid parents + global
+   * [dir] text-align rules the field can sit inset from an external FormLabel. Stretch
+   * the inner slot and force the Syncfusion root to span the label width when fullWidth.
+   */
+  .syncfusion-select-wrapper.w-full .syncfusion-select-ddl-slot {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    align-self: stretch;
+  }
+
+  .syncfusion-select-wrapper.w-full .syncfusion-select-ddl-slot .e-input-group.e-ddl.e-control-wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
   /* Inputs in Modals: height + #F9FAFB fill (match page forms; specific modals may override) */
   .custom-modal-dialog .syncfusion-input-wrapper .e-input-group,
   .custom-modal-dialog .syncfusion-select-wrapper .e-input-group {
@@ -740,6 +828,9 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
     font-size: 14px !important;
     font-weight: 400 !important;
     line-height: 22px !important;
+  }
+  .settings-menu input.e-control.e-dropdownlist.e-lib{
+    margin-top:4px;
   }
 
   .syncfusion-input-wrapper .e-input-group .e-input,
@@ -1563,4 +1654,19 @@ body:has(.e-dialog.custom-modal-dialog) .e-popup.e-ddl {
 .app-btn-focus-ring-primary:focus:not(:focus-visible) {
   outline: none !important;
   box-shadow: none !important;
+}
+
+/* Work Settings: purple accent toggles (reference design) */
+.work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-inner.e-switch-active,
+.work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-inner.e-switch-active {
+  background-color: #4f46e5 !important;
+  border-color: #4f46e5 !important;
+}
+.work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-on,
+.work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-on {
+  background-color: #4f46e5 !important;
+}
+.work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-handle.e-switch-active,
+.work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-handle.e-switch-active {
+  background-color: #ffffff !important;
 }

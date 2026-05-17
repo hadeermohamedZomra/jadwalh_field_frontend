@@ -90,13 +90,13 @@ export function SettingsSidebar() {
           id: "work-settings",
           labelKey: "settings.sidebar.workSettings",
           icon: <HiOutlineWrench size={16} />,
-          visible: isFeatureEnabled("work-settings"),
+          visible: isFeatureEnabled("work_settings"),
         },
         {
-          id: "schedule",
-          labelKey: "settings.sidebar.schedule",
+          id: "calendar",
+          labelKey: "settings.sidebar.calendar",
           icon: <HiOutlineCalendar size={16} />,
-          visible: isFeatureEnabled("schedule"),
+          visible: isFeatureEnabled("schedule_setting"),
         },
         {
           id: "location-services",

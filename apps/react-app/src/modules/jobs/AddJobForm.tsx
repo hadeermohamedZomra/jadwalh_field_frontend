@@ -14,6 +14,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { useLayout } from "@/contexts/LayoutContext";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import NoteModal from "@/modules/requests/components/note/NoteModal";
@@ -1126,6 +1127,10 @@ export function AddJobForm() {
     (!isJobDetailLoading && !isJobDetailError && !!jobBundle?.raw);
 
   const jobFormScrollRef = useBoundedScrollRootRef(jobFormMainVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: jobFormScrollRef,
+  });
 
   if (showRequestPrefillSkeleton) {
     return <FormPageSkeleton />;

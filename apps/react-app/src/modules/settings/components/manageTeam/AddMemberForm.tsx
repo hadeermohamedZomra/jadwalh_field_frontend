@@ -58,6 +58,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import "./addMemberForm.css";
 
 export function AddMemberForm() {
@@ -348,6 +349,10 @@ export function AddMemberForm() {
 
   const addMemberFormMainVisible = !isEditMode || !isMemberLoading;
   const addMemberScrollRef = useBoundedScrollRootRef(addMemberFormMainVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: addMemberScrollRef,
+  });
 
   if (isEditMode && isMemberLoading) {
     return (

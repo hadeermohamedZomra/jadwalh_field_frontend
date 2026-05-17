@@ -31,16 +31,17 @@ export interface ModalProps {
   closeButtonLabel?: string;
 }
 
-const KEYBOARD_THRESHOLD_PX = 160;
-const MOBILE_KEYBOARD_TOP_GAP_PX = 12;
-const MOBILE_KEYBOARD_BOTTOM_GAP_PX = 12;
-const MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX = 20;
-const MOBILE_MIN_DIALOG_HEIGHT_PX = 240;
-const MOBILE_MIN_CONTENT_HEIGHT_PX = 140;
-const MOBILE_DIALOG_SIDE_GAP_PX = 12;
-const FOCUS_TOP_MARGIN_PX = 20;
-const FOCUS_BOTTOM_MARGIN_PX = 20;
-const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260];
+/**
+ * Margins applied when scrolling the focused input into the visible portion
+ * of the modal so the keyboard never crops the field the user is typing in.
+ */
+const FOCUS_TOP_MARGIN_PX = 24;
+const FOCUS_BOTTOM_MARGIN_PX = 24;
+/**
+ * iOS Safari may report the final `visualViewport.height` a beat after
+ * `focusin` fires, so we retry the scroll a couple of times.
+ */
+const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260, 500];
 
 function isEditableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
@@ -53,28 +54,36 @@ function isEditableElement(element: Element | null) {
   );
 }
 
-function isLikelyMobileBrowser() {
-  if (typeof window === "undefined") return false;
-  const coarsePointer = window.matchMedia(
-    "(hover: none) and (pointer: coarse)",
-  ).matches;
-  return coarsePointer || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-}
-
-function scrollFocusedElementIntoView(
+/**
+ * Scroll the focused element into the *visible* viewport (the area not
+ * covered by the keyboard). We scroll the nearest scrollable ancestor inside
+ * the modal so the modal itself doesn't have to move.
+ */
+function scrollFocusedElementIntoVisibleViewport(
   scrollContainer: HTMLElement,
   focusedElement: HTMLElement,
 ) {
   const containerRect = scrollContainer.getBoundingClientRect();
   const focusedRect = focusedElement.getBoundingClientRect();
-  const topBound = containerRect.top + FOCUS_TOP_MARGIN_PX;
-  const bottomBound = containerRect.bottom - FOCUS_BOTTOM_MARGIN_PX;
+
+  // Bound the visible region by both the scroll container and the visual
+  // viewport (i.e. the part of the page actually shown above the keyboard).
+  const vv = window.visualViewport;
+  const visibleTop = vv ? vv.offsetTop : 0;
+  const visibleBottom = vv
+    ? vv.offsetTop + vv.height
+    : window.innerHeight;
+
+  const topBound = Math.max(containerRect.top, visibleTop) + FOCUS_TOP_MARGIN_PX;
+  const bottomBound =
+    Math.min(containerRect.bottom, visibleBottom) - FOCUS_BOTTOM_MARGIN_PX;
+
+  if (bottomBound <= topBound) return;
 
   if (focusedRect.bottom > bottomBound) {
     scrollContainer.scrollTop += focusedRect.bottom - bottomBound;
     return;
   }
-
   if (focusedRect.top < topBound) {
     scrollContainer.scrollTop += focusedRect.top - topBound;
   }
@@ -185,34 +194,8 @@ export function Modal({
     .trim();
 
   const dialogRef = useRef<DialogComponent>(null);
-  const isKeyboardAdjustedRef = useRef(false);
-  /**
-   * Last keyboard-aware geometry we wrote to the dialog. Re-asserting the same
-   * `!important` top/left/max-height on every focus change made iOS WebKit
-   * recompute caret position against stale layout — the caret would land near
-   * the previously-focused input. We skip the write when geometry is unchanged.
-   */
-  const lastKeyboardGeometryRef = useRef<{
-    dialogTop: number;
-    dialogLeft: number;
-    availableDialogHeight: number;
-    contentMaxHeight: number;
-  } | null>(null);
-  /**
-   * Pending teardown timer used while moving focus between two inputs in the
-   * same modal. `focusout` fires with `document.activeElement === body` for a
-   * tick, which would otherwise tear down the keyboard layout and force iOS
-   * to rebuild it on the next `focusin` — that round-trip is what put the
-   * caret on the previously-focused input. We delay the teardown so the next
-   * `focusin` can cancel it.
-   */
-  const pendingResetTimerRef = useRef<number | null>(null);
-  const cancelPendingReset = () => {
-    if (pendingResetTimerRef.current != null) {
-      window.clearTimeout(pendingResetTimerRef.current);
-      pendingResetTimerRef.current = null;
-    }
-  };
+  /** rAF id used to coalesce focus-driven scroll-into-view work. */
+  const focusScrollRafRef = useRef<number | null>(null);
 
   /**
    * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
@@ -241,228 +224,65 @@ export function Modal({
     );
   };
 
-  const resetKeyboardAdjustedLayout = () => {
+  /**
+   * Scroll the currently-focused input inside this dialog into the visible
+   * viewport (the part above the keyboard). The modal itself never moves —
+   * it is sized and centered purely via CSS using the `--app-viewport-height`
+   * variable maintained by `ViewportHeightSync`. The only job of this
+   * function is to make sure the field the user is typing in is not hidden
+   * by the keyboard.
+   */
+  const scrollFocusedInputIntoView = () => {
+    if (!isOpen) return;
     const dialogElement = getDialogElement();
     const contentElement = getDialogContentElement();
+    if (!dialogElement || !contentElement) return;
 
-    if (dialogElement) {
-      dialogElement.style.removeProperty("top");
-      dialogElement.style.removeProperty("left");
-      dialogElement.style.removeProperty("transform");
-      dialogElement.style.removeProperty("margin");
-      dialogElement.style.removeProperty("margin-top");
-      dialogElement.style.removeProperty("margin-left");
-      dialogElement.style.removeProperty("right");
-      dialogElement.style.removeProperty("bottom");
-      dialogElement.style.removeProperty("position");
-      dialogElement.style.removeProperty("max-height");
-      dialogElement.style.removeProperty("max-width");
-    }
-
-    if (contentElement) {
-      contentElement.style.removeProperty("max-height");
-      contentElement.style.removeProperty("padding-bottom");
-      contentElement.style.removeProperty("overflow-y");
-    }
-
-    isKeyboardAdjustedRef.current = false;
-    lastKeyboardGeometryRef.current = null;
-  };
-
-  const syncKeyboardAwareModalLayout = () => {
-    if (!isOpen || !isLikelyMobileBrowser()) {
-      if (isKeyboardAdjustedRef.current) {
-        cancelPendingReset();
-        resetKeyboardAdjustedLayout();
-      }
-      return;
-    }
-
-    const viewport = window.visualViewport;
-    const dialogElement = getDialogElement();
-    const contentElement = getDialogContentElement();
     const activeElement = document.activeElement;
-    const dialogInstance = dialogRef.current as unknown as
-      | { refreshPosition?: () => void }
-      | null;
-
-    if (!viewport || !dialogElement || !contentElement) {
-      if (isKeyboardAdjustedRef.current) {
-        cancelPendingReset();
-        resetKeyboardAdjustedLayout();
-      }
+    if (
+      !(activeElement instanceof HTMLElement) ||
+      !dialogElement.contains(activeElement) ||
+      !isEditableElement(activeElement)
+    ) {
       return;
     }
 
-    dialogInstance?.refreshPosition?.();
-
-    const isActiveInDialog =
-      activeElement instanceof HTMLElement &&
-      dialogElement.contains(activeElement) &&
-      isEditableElement(activeElement);
-
-    const viewportHeight = Math.round(viewport.height ?? window.innerHeight);
-    const keyboardInset = Math.max(
-      0,
-      Math.round(window.innerHeight - viewport.height - viewport.offsetTop),
+    const scrollContainer = getFocusableScrollContainer(
+      dialogElement,
+      activeElement,
+      contentElement,
     );
-    const keyboardFromInset = keyboardInset > KEYBOARD_THRESHOLD_PX;
-    const keyboardFromScreen =
-      window.screen.height - viewportHeight > KEYBOARD_THRESHOLD_PX;
-    const keyboardLikelyVisible = keyboardFromInset || keyboardFromScreen;
-    const isKeyboardOpen = isActiveInDialog && keyboardLikelyVisible;
 
-    if (!isKeyboardOpen) {
-      if (isKeyboardAdjustedRef.current) {
-        // Defer teardown: when moving focus between two inputs in the same
-        // modal, `document.activeElement` is briefly `body`. Tearing down here
-        // and rebuilding on the next `focusin` is what mis-positions the iOS
-        // caret. The next `syncLayout` (from `focusin`) cancels this timer.
-        if (keyboardLikelyVisible && pendingResetTimerRef.current == null) {
-          pendingResetTimerRef.current = window.setTimeout(() => {
-            pendingResetTimerRef.current = null;
-            const stillFocused =
-              document.activeElement instanceof HTMLElement &&
-              dialogElement.contains(document.activeElement) &&
-              isEditableElement(document.activeElement);
-            if (!stillFocused) {
-              resetKeyboardAdjustedLayout();
-              window.setTimeout(centerDialog, 0);
-            }
-          }, 120);
-          return;
+    // iOS Safari may report a stale `visualViewport.height` for a few frames
+    // after `focusin`. Retry on a small ladder so the final scroll uses the
+    // post-keyboard viewport.
+    FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
+      window.setTimeout(() => {
+        if (document.activeElement === activeElement) {
+          scrollFocusedElementIntoVisibleViewport(scrollContainer, activeElement);
         }
-        cancelPendingReset();
-        resetKeyboardAdjustedLayout();
-        window.setTimeout(centerDialog, 0);
-      }
-      return;
-    }
-
-    cancelPendingReset();
-    isKeyboardAdjustedRef.current = true;
-
-    const dialogHeader = dialogElement.querySelector<HTMLElement>(
-      ".e-dlg-header-content",
-    );
-    const dialogFooter = dialogElement.querySelector<HTMLElement>(
-      ".e-dlg-footer-content, .e-footer-content",
-    );
-    const dialogRect = dialogElement.getBoundingClientRect();
-    const layoutViewportWidth = Math.round(window.innerWidth);
-    const maxDialogWidth = Math.max(
-      0,
-      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX * 2,
-    );
-    const dialogWidth =
-      maxDialogWidth > 0
-        ? Math.min(dialogRect.width, maxDialogWidth)
-        : dialogRect.width;
-    const centeredLeft = Math.round((layoutViewportWidth - dialogWidth) / 2);
-    const maxLeft = Math.max(
-      MOBILE_DIALOG_SIDE_GAP_PX,
-      layoutViewportWidth - MOBILE_DIALOG_SIDE_GAP_PX - dialogWidth,
-    );
-
-    const dialogTop = Math.max(
-      MOBILE_KEYBOARD_TOP_GAP_PX,
-      Math.round(viewport.offsetTop + MOBILE_KEYBOARD_TOP_GAP_PX),
-    );
-    const dialogLeft = Math.min(
-      maxLeft,
-      Math.max(MOBILE_DIALOG_SIDE_GAP_PX, centeredLeft),
-    );
-    const availableDialogHeight = Math.max(
-      MOBILE_MIN_DIALOG_HEIGHT_PX,
-      viewportHeight - MOBILE_KEYBOARD_TOP_GAP_PX - MOBILE_KEYBOARD_BOTTOM_GAP_PX,
-    );
-    const contentMaxHeight = Math.max(
-      MOBILE_MIN_CONTENT_HEIGHT_PX,
-      availableDialogHeight -
-        (dialogHeader?.offsetHeight ?? 0) -
-        (dialogFooter?.offsetHeight ?? 0),
-    );
-
-    const last = lastKeyboardGeometryRef.current;
-    const geometryUnchanged =
-      last !== null &&
-      last.dialogTop === dialogTop &&
-      last.dialogLeft === dialogLeft &&
-      last.availableDialogHeight === availableDialogHeight &&
-      last.contentMaxHeight === contentMaxHeight;
-
-    /**
-     * Skip the style writes when nothing changed — re-asserting the same
-     * `!important` values on every focusin shifts iOS WebKit's cached caret
-     * position to the previously-focused input.
-     */
-    if (!geometryUnchanged) {
-      dialogElement.style.setProperty("top", `${dialogTop}px`, "important");
-      dialogElement.style.setProperty("left", `${dialogLeft}px`, "important");
-      // iOS/WebKit can draw the native caret at stale coordinates when a focused
-      // input lives under a transformed fixed dialog.
-      dialogElement.style.setProperty("transform", "none", "important");
-      dialogElement.style.setProperty("margin", "0", "important");
-      dialogElement.style.setProperty("margin-top", "0", "important");
-      dialogElement.style.setProperty("margin-left", "0", "important");
-      dialogElement.style.setProperty("right", "auto", "important");
-      dialogElement.style.setProperty("bottom", "auto", "important");
-      dialogElement.style.setProperty("position", "fixed", "important");
-      dialogElement.style.setProperty(
-        "max-width",
-        `calc(100vw - ${MOBILE_DIALOG_SIDE_GAP_PX * 2}px)`,
-        "important",
-      );
-      dialogElement.style.setProperty(
-        "max-height",
-        `${availableDialogHeight}px`,
-        "important",
-      );
-
-      contentElement.style.setProperty(
-        "max-height",
-        `${contentMaxHeight}px`,
-        "important",
-      );
-      contentElement.style.setProperty("overflow-y", "auto", "important");
-      contentElement.style.setProperty(
-        "padding-bottom",
-        `${MOBILE_KEYBOARD_CONTENT_BOTTOM_PADDING_PX}px`,
-        "important",
-      );
-
-      lastKeyboardGeometryRef.current = {
-        dialogTop,
-        dialogLeft,
-        availableDialogHeight,
-        contentMaxHeight,
-      };
-    }
-
-    if (activeElement instanceof HTMLElement && isActiveInDialog) {
-      const scrollContainer = getFocusableScrollContainer(
-        dialogElement,
-        activeElement,
-        contentElement,
-      );
-      FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
-        window.setTimeout(() => {
-          if (
-            document.activeElement instanceof HTMLElement &&
-            document.activeElement === activeElement
-          ) {
-            scrollFocusedElementIntoView(scrollContainer, activeElement);
-          }
-        }, delayMs);
-      });
-    }
+      }, delayMs);
+    });
   };
 
+  /**
+   * Anchor the dialog at the default centered position. Vertical centering is
+   * keyboard-aware via the `top: calc(var(--app-viewport-height,100vh) / 2)`
+   * rule in the inline `<style>` block below — when the keyboard opens,
+   * `ViewportHeightSync` shrinks `--app-viewport-height` and the modal
+   * re-centers + caps its height automatically. We only set inline styles
+   * here because Syncfusion's internal `refreshPosition` writes inline
+   * `top:50%/left:50%` and we want to make sure both axes get re-applied
+   * after Syncfusion runs.
+   */
   const centerDialog = () => {
-    if (isKeyboardAdjustedRef.current) return;
     const dialogElement = getDialogElement();
     if (!dialogElement) return;
-    dialogElement.style.setProperty("top", "50%", "important");
+    dialogElement.style.setProperty(
+      "top",
+      "calc(var(--app-viewport-height, 100vh) / 2)",
+      "important",
+    );
     dialogElement.style.setProperty("left", "50%", "important");
     dialogElement.style.setProperty(
       "transform",
@@ -470,8 +290,6 @@ export function Modal({
       "important",
     );
     dialogElement.style.setProperty("margin", "0", "important");
-    dialogElement.style.setProperty("margin-top", "0", "important");
-    dialogElement.style.setProperty("margin-left", "0", "important");
     dialogElement.style.setProperty("right", "auto", "important");
     dialogElement.style.setProperty("bottom", "auto", "important");
     dialogElement.style.setProperty("position", "fixed", "important");
@@ -495,31 +313,41 @@ export function Modal({
   }, [isOpen, closeButtonLabel]);
 
   useEffect(() => {
+    const cancelFocusScroll = () => {
+      if (focusScrollRafRef.current != null) {
+        cancelAnimationFrame(focusScrollRafRef.current);
+        focusScrollRafRef.current = null;
+      }
+    };
+
     if (!isOpen) {
-      cancelPendingReset();
-      resetKeyboardAdjustedLayout();
+      cancelFocusScroll();
       return;
     }
 
-    const syncLayout = () => {
-      syncKeyboardAwareModalLayout();
+    const scheduleScroll = () => {
+      cancelFocusScroll();
+      focusScrollRafRef.current = requestAnimationFrame(() => {
+        focusScrollRafRef.current = null;
+        scrollFocusedInputIntoView();
+      });
     };
 
-    syncLayout();
-    window.visualViewport?.addEventListener("resize", syncLayout);
-    window.visualViewport?.addEventListener("scroll", syncLayout);
-    window.addEventListener("orientationchange", syncLayout);
-    document.addEventListener("focusin", syncLayout);
-    document.addEventListener("focusout", syncLayout);
+    // Run once after open so any input pre-focused by the form is brought
+    // into view, then react to keyboard show/hide and focus moves between
+    // inputs in the same modal.
+    scheduleScroll();
+    window.visualViewport?.addEventListener("resize", scheduleScroll);
+    window.visualViewport?.addEventListener("scroll", scheduleScroll);
+    window.addEventListener("orientationchange", scheduleScroll);
+    document.addEventListener("focusin", scheduleScroll);
 
     return () => {
-      window.visualViewport?.removeEventListener("resize", syncLayout);
-      window.visualViewport?.removeEventListener("scroll", syncLayout);
-      window.removeEventListener("orientationchange", syncLayout);
-      document.removeEventListener("focusin", syncLayout);
-      document.removeEventListener("focusout", syncLayout);
-      cancelPendingReset();
-      resetKeyboardAdjustedLayout();
+      cancelFocusScroll();
+      window.visualViewport?.removeEventListener("resize", scheduleScroll);
+      window.visualViewport?.removeEventListener("scroll", scheduleScroll);
+      window.removeEventListener("orientationchange", scheduleScroll);
+      document.removeEventListener("focusin", scheduleScroll);
     };
   }, [isOpen]);
 
@@ -595,7 +423,7 @@ export function Modal({
 
   const handleOpen = () => {
     setTimeout(centerDialog, 10);
-    setTimeout(syncKeyboardAwareModalLayout, 20);
+    setTimeout(scrollFocusedInputIntoView, 60);
   };
 
   const handleBeforeClose = (args: any) => {
@@ -638,7 +466,16 @@ export function Modal({
         body .e-dialog.custom-modal-dialog.e-dialog {
           border-radius: 8px !important;
           box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
-          top: 50% !important;
+          /*
+           * Center the dialog inside the *visible* viewport rather than the
+           * full layout viewport. \`--app-viewport-height\` is maintained by
+           * ViewportHeightSync on iOS (where Safari does not natively shrink
+           * vh when the keyboard opens) and falls back to 100vh elsewhere,
+           * where the browser already shrinks the layout viewport when the
+           * virtual keyboard appears. The dialog therefore stays centered
+           * above the keyboard without any JS reposition.
+           */
+          top: calc(var(--app-viewport-height, 100vh) / 2) !important;
           left: 50% !important;
           transform: translate(-50%, -50%) !important;
           margin: 0 !important;
@@ -647,6 +484,15 @@ export function Modal({
           margin-right: 0 !important;
           margin-bottom: 0 !important;
           position: fixed !important;
+          /*
+           * Cap height to the visible viewport (minus a small inset) so the
+           * modal never extends behind the keyboard. The content area is
+           * scrollable, so anything that doesn't fit can be scrolled to —
+           * including the focused input (handled in scrollFocusedInputIntoView).
+           */
+          max-height: min(720px, calc(var(--app-viewport-height, 100vh) - 24px)) !important;
+          max-width: calc(100vw - 24px) !important;
+          transition: top 200ms ease-out, max-height 200ms ease-out;
         }
         .e-dialog.custom-modal-dialog .e-dlg-header {
             padding-top: 0 !important;
@@ -677,11 +523,19 @@ export function Modal({
         }
         .e-dialog.custom-modal-dialog .e-dlg-content {
           padding: 16px !important;
-          max-height: 70vh !important;
+          /*
+           * Match the dialog's keyboard-aware max-height, minus a rough
+           * allowance for header + footer. The dialog's outer max-height
+           * (above) is the hard upper bound; this just ensures the content
+           * region uses overflow-y: auto when the form is taller than the
+           * visible viewport.
+           */
+          max-height: calc(min(720px, var(--app-viewport-height, 100vh) - 24px) - 132px) !important;
           overflow-y: auto !important;
           pointer-events: auto !important;
           scrollbar-width: none !important;
           -ms-overflow-style: none !important;
+          -webkit-overflow-scrolling: touch !important;
         }
         .e-dialog.custom-modal-dialog .e-dlg-content::-webkit-scrollbar {
           display: none !important;
@@ -720,6 +574,70 @@ export function Modal({
           max-height: none !important;
           overflow: hidden !important;
           overflow-y: hidden !important;
+        }
+        /*
+         * Add contact: cap dialog height; form scrolls; footer (native Cancel/Save) stays fixed below.
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-contact-modal-dialog,
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog {
+          height: auto !important;
+          max-height: min(90dvh, 720px) !important;
+          min-height: 0 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-header-content {
+          flex-shrink: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          max-height: none !important;
+          overflow: hidden !important;
+          overflow-y: hidden !important;
+          display: flex !important;
+          flex-direction: column !important;
+          padding: 0 !important;
+          -webkit-overflow-scrolling: touch !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content > div {
+          display: flex !important;
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          flex-direction: column !important;
+          overflow: hidden !important;
+          padding: 0 !important;
+          margin: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .add-contact-modal-scroll {
+          flex: 1 1 auto !important;
+          min-height: 0 !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          overscroll-behavior: contain !important;
+          scrollbar-width: thin !important;
+          -ms-overflow-style: auto !important;
+          margin: 0 !important;
+          padding: 0 !important;
+        }
+        /* Footer row: horizontal inset only; scroll track stays flush to dialog edge. */
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .e-dlg-content
+          > div
+          > div:nth-child(2) {
+          padding-left: 16px !important;
+          padding-right: 16px !important;
+          padding-bottom: 16px !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .add-contact-modal-scroll::-webkit-scrollbar {
+          width: 8px !important;
+        }
+        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+          .add-contact-modal-scroll::-webkit-scrollbar-thumb {
+          background-color: #d1d5db !important;
+          border-radius: 9999px !important;
         }
         /*
          * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms
@@ -883,7 +801,7 @@ export function Modal({
         <div className={`${contentClassName}`}>
           {children}
           {footer != null && (
-            <div className="mt-4 pt-4 border-t border-[#E5E7EB] flex justify-end gap-3">
+            <div className="mt-4 shrink-0 border-t border-[#E5E7EB] pt-4 flex justify-end gap-3">
               {footer}
             </div>
           )}
