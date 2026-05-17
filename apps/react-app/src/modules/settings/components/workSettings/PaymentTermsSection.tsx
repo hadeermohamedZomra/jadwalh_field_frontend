@@ -13,10 +13,7 @@ import {
 import { FiBriefcase, FiMoreHorizontal, FiUser } from "react-icons/fi";
 import { HiOutlineLockClosed } from "react-icons/hi2";
 import { BsPlus } from "react-icons/bs";
-import {
-  type WorkApiPaymentTerm,
-  sortWorkPaymentTermsByDays,
-} from "./paymentTermModel";
+import { type WorkApiPaymentTerm } from "./paymentTermModel";
 import {
   useCreatePaymentTerm,
   useDeletePaymentTerm,
@@ -165,17 +162,15 @@ export function PaymentTermsSection({
         number_of_days: days,
       });
       onTermsChange(
-        sortWorkPaymentTermsByDays(
-          terms.map((t) =>
-            t.id === editingId
-              ? (updated ?? {
-                  ...t,
-                  name: trimmedName,
-                  number_of_days: days,
-                  is_system: t.is_system,
-                })
-              : t,
-          ),
+        terms.map((t) =>
+          t.id === editingId
+            ? (updated ?? {
+                ...t,
+                name: trimmedName,
+                number_of_days: days,
+                is_system: t.is_system,
+              })
+            : t,
         ),
       );
     } else {
@@ -183,7 +178,7 @@ export function PaymentTermsSection({
         name: trimmedName,
         number_of_days: days,
       });
-      onTermsChange(sortWorkPaymentTermsByDays([...terms, created as unknown as WorkApiPaymentTerm]));
+      onTermsChange([...terms, created as unknown as WorkApiPaymentTerm]);
     }
     closeModal();
     resetForm();
@@ -194,7 +189,7 @@ export function PaymentTermsSection({
     const id = deleteTarget.id;
     try {
       await deletePaymentTermMutation.mutateAsync(id);
-      const next = sortWorkPaymentTermsByDays(terms.filter((t) => t.id !== id));
+      const next = terms.filter((t) => t.id !== id);
       onTermsChange(next);
       if (defaultResidentialId === id) {
         onDefaultResidentialIdChange(next[0]?.id ?? 0);

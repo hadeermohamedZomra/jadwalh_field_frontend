@@ -25,7 +25,6 @@ import {
 } from "@/services/work-settings-service";
 import { PaymentTermsSection } from "./PaymentTermsSection";
 import { WorkSettingsSkeleton } from "./WorkSettingsSkeleton";
-import { sortWorkPaymentTermsByDays } from "./paymentTermModel";
 
 const QUOTES_REMINDER_OPTIONS = [
   "none",
@@ -660,13 +659,13 @@ export default function WorkSettings() {
           <section className="border-b border-[#E5E7EB] p-4 pt-0">
             <PaymentTermsSection
               isRTL={isRTL}
-              terms={sortWorkPaymentTermsByDays(invoices.payment_terms)}
+              terms={invoices.payment_terms}
               onTermsChange={(rows) =>
                 setWorkForm((prev) => ({
                   ...prev,
                   invoices: {
                     ...prev.invoices,
-                    payment_terms: sortWorkPaymentTermsByDays(rows),
+                    payment_terms: rows,
                   },
                 }))
               }

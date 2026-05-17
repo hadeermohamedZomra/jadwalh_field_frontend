@@ -6,14 +6,3 @@ export interface WorkApiPaymentTerm {
   /** 1 = system / locked in UI */
   is_system: number;
 }
-
-export function sortWorkPaymentTermsByDays(
-  rows: WorkApiPaymentTerm[],
-): WorkApiPaymentTerm[] {
-  return [...rows].sort((a, b) => {
-    if (a.number_of_days !== b.number_of_days) {
-      return a.number_of_days - b.number_of_days;
-    }
-    return a.id - b.id;
-  });
-}
