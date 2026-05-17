@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useIntl } from "react-intl";
 import {
@@ -22,20 +22,6 @@ import { useMediaQuery } from "usehooks-ts";
 import { useSelector } from "react-redux";
 import { getFeatureFlags } from "@/store/profile.slice";
 import { useHasPermission } from "@/hooks/usePermission";
-
-function isSafariBrowser() {
-  if (typeof window === "undefined") return false;
-
-  const { userAgent, vendor } = window.navigator;
-  const isSafariEngine = /Safari/i.test(userAgent);
-  const isAppleVendor = vendor === "Apple Computer, Inc.";
-  const isExcludedBrowser =
-    /Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser|DuckDuckGo/i.test(
-      userAgent,
-    );
-
-  return isSafariEngine && isAppleVendor && !isExcludedBrowser;
-}
 
 interface NavItemConfig {
   id: string;
@@ -160,14 +146,14 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const location = useLocation();
   const isRTL = intl.locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1024px)");
-  const { data: profileData } = useGetProfileData();
+  const { data: profileData, isPending: isProfilePending } =
+    useGetProfileData();
   const navigate = useNavigate();
-  const showSettingsLink =
-    profileData?.role_key === 1 || profileData?.role_key === 5;
+  const roleKey = Number(profileData?.role_key);
   const isOverlaySidebar = Boolean(onClose);
   const isDockedSidebar = !isOverlaySidebar;
-  const shouldUseSafariMobileLayout =
-    isOverlaySidebar && isMobile && isSafariBrowser();
+  const showSettingsLink =
+    isProfilePending || roleKey === 1 || roleKey === 5;
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
   );
@@ -204,6 +190,16 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
     }
   };
 
+  // Re-measure viewport when drawer opens (Android/ColorOS URL bar, OPPO gesture bar).
+  useLayoutEffect(() => {
+    if (!isOverlaySidebar || !isOpen) return;
+    window.dispatchEvent(new Event("resize"));
+    const id = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [isOverlaySidebar, isOpen]);
+
   // Calculate transform for mobile sidebar
   const getTransform = () => {
     if (!onClose) return "translateX(0)"; // Desktop sidebar
@@ -236,26 +232,6 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
         }
       `}</style>
 
-      {shouldUseSafariMobileLayout && (
-        <div
-          aria-hidden="true"
-          className={`
-            fixed
-            ${isRTL ? "right-0" : "left-0"}
-            w-[256px] max-w-[80vw]
-            bg-[#E6E6E6]
-            z-[99]
-            pointer-events-none
-            transition-transform duration-400 ease-in-out
-          `}
-          style={{
-            top: "100svh",
-            height: "calc(100lvh - 100svh)",
-            transform: getTransform(),
-          }}
-        />
-      )}
-
       <aside
         className={`
           ${isDockedSidebar ? "relative h-full w-full" : "fixed"}
@@ -276,7 +252,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               }
             : {}),
           height: isDockedSidebar ? "100%" : "var(--app-content-height)",
-          maxHeight: isDockedSidebar ? "100%" : "var(--app-content-height)",
+          maxHeight: "var(--app-content-height)",
         }}
       >
         <div className="min-h-0 shrink-0">
@@ -407,10 +383,10 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               </li>
             );
           })}
-          </ul>
+        </ul>
         </nav>
         {showSettingsLink ? (
-          <footer className="app-sidebar-shell__footer pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <footer className="app-sidebar-shell__footer  px-[12px] pt-2">
             <Link
               to="/settings"
               onClick={handleLinkClick}

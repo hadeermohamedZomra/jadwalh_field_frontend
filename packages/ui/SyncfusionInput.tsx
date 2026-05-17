@@ -98,7 +98,7 @@ export function SyncfusionInput({
       className={`syncfusion-input-wrapper flex flex-col  ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
     >
       {label != null && (
-        <FormLabel htmlFor={id} className={labelClassName}>
+        <FormLabel htmlFor={id} className={`break-words ${labelClassName}`}>
           {label}
         </FormLabel>
       )}

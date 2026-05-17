@@ -32,6 +32,35 @@ function isIOSDevice() {
   );
 }
 
+/** Android / ColorOS (e.g. OPPO): 100vh/100dvh often exceed the visible area; sync from visualViewport. */
+function needsMobileViewportPolyfill() {
+  if (typeof window === "undefined") return false;
+  if (isIOSDevice()) return false;
+  return window.matchMedia("(max-width: 1024px)").matches;
+}
+
+function syncMobileViewportHeightFromVisualViewport() {
+  const viewport = window.visualViewport;
+  const rawHeight = Math.round(viewport?.height ?? window.innerHeight);
+  const rawBottomInset = viewport
+    ? Math.max(
+        0,
+        Math.round(
+          window.innerHeight - viewport.height - viewport.offsetTop,
+        ),
+      )
+    : 0;
+
+  document.documentElement.style.setProperty(
+    VIEWPORT_HEIGHT_VAR,
+    `${rawHeight}px`,
+  );
+  document.documentElement.style.setProperty(
+    BOTTOM_INSET_VAR,
+    `${rawBottomInset}px`,
+  );
+}
+
 function isKeyboardFocusableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
   const tagName = element.tagName.toLowerCase();
@@ -256,6 +285,22 @@ export function ViewportHeightSync() {
   const routeScrollSnapshotRef = useRef<RouteScrollSnapshot>([]);
 
   useLayoutEffect(() => {
+    if (needsMobileViewportPolyfill()) {
+      const sync = () => syncMobileViewportHeightFromVisualViewport();
+      sync();
+      window.addEventListener("resize", sync);
+      window.addEventListener("orientationchange", sync);
+      window.visualViewport?.addEventListener("resize", sync);
+      window.visualViewport?.addEventListener("scroll", sync);
+
+      return () => {
+        window.removeEventListener("resize", sync);
+        window.removeEventListener("orientationchange", sync);
+        window.visualViewport?.removeEventListener("resize", sync);
+        window.visualViewport?.removeEventListener("scroll", sync);
+      };
+    }
+
     if (!isIOSDevice()) return;
 
     const sync = () =>
