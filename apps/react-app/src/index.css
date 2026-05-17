@@ -63,6 +63,26 @@
   --button-height: 34px;
 }
 
+/* Sidebar panel: constrain height so the settings footer stays visible on tall viewports */
+.app-sidebar-shell {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-sidebar-shell__nav {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.app-sidebar-shell__footer {
+  min-height: 0;
+}
+
 /* Override Syncfusion theme: use black instead of purple/indigo project-wide */
 :root {
   --color-sf-primary: 6, 6, 6;

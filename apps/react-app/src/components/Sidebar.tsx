@@ -164,8 +164,10 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const navigate = useNavigate();
   const showSettingsLink =
     profileData?.role_key === 1 || profileData?.role_key === 5;
+  const isOverlaySidebar = Boolean(onClose);
+  const isDockedSidebar = !isOverlaySidebar;
   const shouldUseSafariMobileLayout =
-    Boolean(onClose) && isMobile && isSafariBrowser();
+    isOverlaySidebar && isMobile && isSafariBrowser();
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(),
   );
@@ -256,29 +258,29 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
 
       <aside
         className={`
-          fixed
-          top-16
-          ${isRTL ? "right-0" : "left-0"}
-          h-[calc(100svh-4rem)]
-          w-[256px] max-w-[80vw]
-          bg-[#E6E6E6] 
-          flex min-h-0 flex-col overflow-hidden z-[100]
+          ${isDockedSidebar ? "relative h-full w-full" : "fixed"}
+          ${isOverlaySidebar ? (isRTL ? "right-0" : "left-0") : ""}
+          ${isOverlaySidebar ? "w-[256px] max-w-[80vw]" : ""}
+          bg-[#E6E6E6]
+          app-sidebar-shell
+          z-[100]
           transition-transform duration-400 ease-in-out
           ${!isRTL ? "md:rounded-tl-2xl" : "md:rounded-tr-2xl"}
           rounded-none md:rounded-tl-2xl md:rounded-tr-2xl
         `}
         style={{
-          transform: onClose ? getTransform() : "translateX(0)",
-          height: shouldUseSafariMobileLayout
-            ? "calc(100svh - var(--app-header-height))"
-            : "calc(100lvh - var(--app-header-height))",
-          maxHeight: shouldUseSafariMobileLayout
-            ? "calc(100svh - var(--app-header-height))"
-            : "calc(100lvh - var(--app-header-height))",
+          ...(isOverlaySidebar
+            ? {
+                top: "var(--app-header-height)",
+                transform: getTransform(),
+              }
+            : {}),
+          height: isDockedSidebar ? "100%" : "var(--app-content-height)",
+          maxHeight: isDockedSidebar ? "100%" : "var(--app-content-height)",
         }}
       >
-        {/* Mobile Close Button */}
-        {onClose && (
+        <div className="min-h-0 shrink-0">
+          {onClose ? (
           <div
             className={`flex ${isRTL ? "justify-start" : "justify-end"} px-4 pt-2 lg:hidden`}
           >
@@ -290,8 +292,8 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               <HiOutlineXMark />
             </button>
           </div>
-        )}
-        {isMobile && (
+          ) : null}
+          {isMobile ? (
           <div
             className="flex items-center cursor-pointer gap-3 px-4 pb-3 w-full justify-center mt-2"
             onClick={() => navigate("/")}
@@ -307,8 +309,13 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               {profileData?.company_name}
             </h1>
           </div>
-        )}
-        <ul className="thin-scrollbar m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto px-[12px] py-[16px]">
+          ) : null}
+        </div>
+        <nav
+          aria-label="Main navigation"
+          className="app-sidebar-shell__nav thin-scrollbar overscroll-y-contain px-[12px] py-[16px]"
+        >
+          <ul className="m-0 list-none p-0">
           {navItems.map((item) => {
             if (!item.visible) return null;
             // Add separator above Marketing section
@@ -400,27 +407,28 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               </li>
             );
           })}
-          {showSettingsLink && (
-            <li className="m-0 mt-auto shrink-0 p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-              <Link
-                to="/settings"
-                onClick={handleLinkClick}
-                className={`flex h-[48px] items-center gap-4 rounded-md px-[16px] py-[8px] no-underline transition-all duration-400 ${
-                  settingsActive
-                    ? "bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]"
-                    : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-                }`}
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xl [&_svg]:h-full [&_svg]:w-full">
-                  <HiOutlineCog6Tooth color="#0D2B46" />
-                </span>
-                <span className="text-[16px] font-normal leading-6 text-[#111827]">
-                  {intl.formatMessage({ id: "sidebar.settings" })}
-                </span>
-              </Link>
-            </li>
-          )}
-        </ul>
+          </ul>
+        </nav>
+        {showSettingsLink ? (
+          <footer className="app-sidebar-shell__footer pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <Link
+              to="/settings"
+              onClick={handleLinkClick}
+              className={`flex h-[48px] items-center gap-4 rounded-md px-[16px] py-[8px] no-underline transition-all duration-400 ${
+                settingsActive
+                  ? "bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]"
+                  : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+              }`}
+            >
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xl [&_svg]:h-full [&_svg]:w-full">
+                <HiOutlineCog6Tooth color="#0D2B46" />
+              </span>
+              <span className="text-[16px] font-normal leading-6 text-[#111827]">
+                {intl.formatMessage({ id: "sidebar.settings" })}
+              </span>
+            </Link>
+          </footer>
+        ) : null}
       </aside>
     </>
   );
