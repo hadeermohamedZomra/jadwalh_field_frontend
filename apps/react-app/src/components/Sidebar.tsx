@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useIntl } from "react-intl";
-import { SlSettings } from "react-icons/sl";
 import {
   HiOutlineClipboardDocumentCheck,
   HiOutlineInboxArrowDown,
@@ -13,6 +12,7 @@ import {
   HiOutlinePuzzlePiece,
   HiOutlineXMark,
   HiOutlineCalendar,
+  HiOutlineCog6Tooth,
 } from "react-icons/hi2";
 import { IoChevronDown } from "react-icons/io5";
 import logoImg from "@/assets/svg/logo.svg?url";
@@ -262,7 +262,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
           h-[calc(100svh-4rem)]
           w-[256px] max-w-[80vw]
           bg-[#E6E6E6] 
-          flex flex-col overflow-hidden z-[100]
+          flex min-h-0 flex-col overflow-hidden z-[100]
           transition-transform duration-400 ease-in-out
           ${!isRTL ? "md:rounded-tl-2xl" : "md:rounded-tr-2xl"}
           rounded-none md:rounded-tl-2xl md:rounded-tr-2xl
@@ -308,7 +308,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             </h1>
           </div>
         )}
-        <ul className="list-none px-[12px] py-[16px] m-0 flex-1 min-h-0 overflow-y-auto thin-scrollbar">
+        <ul className="thin-scrollbar m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto px-[12px] py-[16px]">
           {navItems.map((item) => {
             if (!item.visible) return null;
             // Add separator above Marketing section
@@ -400,32 +400,27 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
               </li>
             );
           })}
+          {showSettingsLink && (
+            <li className="m-0 mt-auto shrink-0 p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <Link
+                to="/settings"
+                onClick={handleLinkClick}
+                className={`flex h-[48px] items-center gap-4 rounded-md px-[16px] py-[8px] no-underline transition-all duration-400 ${
+                  settingsActive
+                    ? "bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]"
+                    : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
+                }`}
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center text-xl [&_svg]:h-full [&_svg]:w-full">
+                  <HiOutlineCog6Tooth color="#0D2B46" />
+                </span>
+                <span className="text-[16px] font-normal leading-6 text-[#111827]">
+                  {intl.formatMessage({ id: "sidebar.settings" })}
+                </span>
+              </Link>
+            </li>
+          )}
         </ul>
-        {showSettingsLink && (
-          <div
-            className="mt-auto flex-shrink-0 bg-[#E6E6E6] px-[12px] pt-2"
-            style={{
-              paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))",
-            }}
-          >
-            <Link
-              to="/settings"
-              onClick={handleLinkClick}
-              className={`flex items-center h-[48px] gap-4 py-[8px] px-[16px] no-underline transition-all duration-400  rounded-md ${
-                settingsActive
-                  ? `bg-[#FAFAFA] text-[#111827] hover:bg-[#FAFAFA] hover:text-[#111827]'}`
-                  : "text-[#111827] hover:bg-[#E6E6E6] hover:text-[#111827]"
-              }`}
-            >
-              <span className="flex items-center justify-center text-xl w-5 h-5 flex-shrink-0 [&_svg]:w-full [&_svg]:h-full">
-                <SlSettings />
-              </span>
-              <span className="text-[16px] font-normal leading-6 text-[#111827]">
-                {intl.formatMessage({ id: "sidebar.settings" })}
-              </span>
-            </Link>
-          </div>
-        )}
       </aside>
     </>
   );
