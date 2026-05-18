@@ -19,6 +19,7 @@ import { getProfileData } from "@/store/profile.slice";
 import {
   mapCompanyProfileSaveToWirePayload,
   memberTaxIdsFromApiRecord,
+  normalizeTaxRatesFromApi,
   parseTaxesApiBlockFromCompanyDetails,
   resolveTaxGroupMemberClientIds,
 } from "@/modules/settings/components/companyProfile/taxFormNormalize";
@@ -125,6 +126,7 @@ export interface CreateCompanyTaxGroupBody {
   name: string;
   internal_description: string;
   tax_rate_ids: number[];
+  is_default?: boolean;
 }
 
 export type CompanyTaxSaveInput =
@@ -157,6 +159,10 @@ function combinedRateForMemberTaxIds(
 
 type CompanyTaxWirePayload = Record<string, string | number | number[]>;
 
+function boolToApiFlag(value: boolean): number {
+  return value ? 1 : 0;
+}
+
 function buildCompanyTaxWirePayload(
   input: CompanyTaxSaveInput,
   options?: { forUpdate?: boolean },
@@ -170,12 +176,16 @@ function buildCompanyTaxWirePayload(
       member_tax_ids: [...input.tax_rate_ids],
     };
     if (!omitIsGroup) wire.is_group = 1;
+    if (typeof input.is_default === "boolean") {
+      wire.is_default = boolToApiFlag(input.is_default);
+    }
     return wire;
   }
   const wire: CompanyTaxWirePayload = {
     name: input.name,
     rate: taxRatePercentToApiRate(input.rate_percent),
     description: input.internal_description ?? "",
+    is_default: boolToApiFlag(input.is_default),
   };
   if (!omitIsGroup) wire.is_group = 0;
   return wire;
@@ -310,8 +320,15 @@ export const settingsService = {
   },
 
   async getTaxRates(): Promise<CompanyTaxRate[]> {
-    const { data } = await instance.get<{ data: CompanyTaxRate[] }>(taxRatesListUrl());
-    return data.data;
+    const { data } = await instance.get<unknown>(taxRatesListUrl());
+    const raw =
+      data != null &&
+      typeof data === "object" &&
+      "data" in data &&
+      (data as { data: unknown }).data != null
+        ? (data as { data: unknown }).data
+        : data;
+    return normalizeTaxRatesFromApi(raw);
   },
 
   async createCompanyTax(

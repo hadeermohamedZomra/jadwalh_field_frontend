@@ -30,9 +30,15 @@ export interface InvoiceListItem {
   propertyAddressId?: number;
   /** Display reference e.g. `#1024` */
   invoiceNumberDisplay: string;
+  /** Invoice subject / title from API (`subject`). */
+  subject?: string;
   createdAt: string;
   totalAmount: number | null;
+  /** Outstanding balance when API returns `balance`. */
+  balanceAmount?: number | null;
   dueDate?: string | null;
+  /** Payment term label when list API returns a term name instead of a date. */
+  paymentTermLabel?: string | null;
   /** When the list/detail API returns `custom_fields`. */
   customFields?: ClientCustomFieldViewRow[];
   /** Contract / disclaimer — when set, detail cards show copy instead of placeholders. */

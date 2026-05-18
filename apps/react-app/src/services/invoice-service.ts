@@ -108,16 +108,30 @@ function pickString(
   return undefined;
 }
 
-function pickNumeric(raw: Record<string, unknown>, keys: string[]): number | null {
-  for (const k of keys) {
-    const v = raw[k];
-    if (typeof v === "number" && Number.isFinite(v)) return v;
-    if (typeof v === "string" && v.trim() !== "") {
-      const n = parseFloat(String(v).replace(/,/g, ""));
-      if (!Number.isNaN(n)) return n;
-    }
+/** Parses numeric amounts or formatted currency strings (e.g. `£10.00`). */
+export function parseInvoiceAmount(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") {
+    const trimmed = v.trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return null;
+    const cleaned = trimmed.replace(/[^\d.,-]/g, "").replace(/,/g, "");
+    if (cleaned === "") return null;
+    const n = parseFloat(cleaned);
+    return Number.isNaN(n) ? null : n;
   }
   return null;
+}
+
+function pickNumeric(raw: Record<string, unknown>, keys: string[]): number | null {
+  for (const k of keys) {
+    const n = parseInvoiceAmount(raw[k]);
+    if (n != null) return n;
+  }
+  return null;
+}
+
+function isIsoDateString(v: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}/.test(v.trim());
 }
 
 function normalizeInvoiceListRow(
@@ -230,9 +244,18 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       ? (clientRaw as Record<string, unknown>)
       : undefined;
 
-  const clientName = formatServiceRequestClientDisplayName(
-    client as Parameters<typeof formatServiceRequestClientDisplayName>[0],
-  );
+  const clientNameFromFlat = pickString(flat, [
+    "client_name",
+    "clientName",
+    "customer_name",
+    "customerName",
+  ]);
+
+  const clientName =
+    clientNameFromFlat ??
+    formatServiceRequestClientDisplayName(
+      client as Parameters<typeof formatServiceRequestClientDisplayName>[0],
+    );
 
   const titleKeyRaw = client?.title_key;
   const title_key =
@@ -264,18 +287,60 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       : undefined);
 
   const createdAt =
-    pickString(flat, ["created_at", "createdAt", "issued_at"]) ?? "";
+    pickString(flat, [
+      "created_at",
+      "createdAt",
+      "issued_at",
+      "issue_date",
+      "issueDate",
+    ]) ?? "";
 
   const totalAmount = pickNumeric(flat, [
+    "total_amount",
     "total",
     "grand_total",
-    "total_amount",
     "amount_due",
-    "balance",
   ]);
 
-  const dueDate =
+  const balanceAmount = pickNumeric(flat, ["balance", "invoice_balance"]);
+
+  const subject = pickString(flat, ["subject"]);
+
+  const dueDateRaw =
     pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
+  const paymentTermLabel =
+    dueDateRaw != null && !isIsoDateString(dueDateRaw) ? dueDateRaw : null;
+  const dueDate =
+    dueDateRaw != null && isIsoDateString(dueDateRaw) ? dueDateRaw : null;
+
+  const paymentTerms =
+    paymentTermLabel ??
+    pickString(flat, [
+      "payment_name",
+      "paymentName",
+      "payment_terms",
+      "paymentTerms",
+    ]) ??
+    null;
+
+  const subtotalAmount = pickNumeric(flat, ["subtotal"]);
+  const discountAmount = pickNumeric(flat, [
+    "total_discount",
+    "discount",
+    "discount_amount",
+  ]);
+  const vatAmount = pickNumeric(flat, ["tax_amount", "tax"]);
+  const invoiceBalanceAmount =
+    balanceAmount ?? pickNumeric(flat, ["balance", "invoice_balance"]);
+
+  const clientMessage = pickString(flat, ["client_message", "clientMessage"]);
+  const contractDisclaimerText = pickString(flat, [
+    "contract_disclaimer",
+    "contractDisclaimer",
+    "terms",
+  ]);
+
+  const lineItems = mapInvoiceProductLines(flat);
 
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
   const clientHubVisibility = parseClientHubVisibilityFromApi(flat);
@@ -295,12 +360,61 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     propertyLine,
     ...(propertyAddressId != null ? { propertyAddressId } : {}),
     invoiceNumberDisplay: formatInvoiceNumberDisplay(flat, id),
+    ...(subject ? { subject } : {}),
     createdAt,
     totalAmount,
+    ...(balanceAmount != null ? { balanceAmount } : {}),
     dueDate,
+    ...(paymentTermLabel ? { paymentTermLabel } : {}),
+    ...(paymentTerms ? { paymentTerms } : {}),
+    ...(subtotalAmount != null ? { subtotalAmount } : {}),
+    ...(discountAmount != null ? { discountAmount } : {}),
+    ...(vatAmount != null ? { vatAmount } : {}),
+    ...(invoiceBalanceAmount != null ? { invoiceBalanceAmount } : {}),
+    ...(clientMessage ? { clientMessage } : {}),
+    ...(contractDisclaimerText ? { contractDisclaimerText } : {}),
+    ...(lineItems != null && lineItems.length > 0 ? { lineItems } : {}),
     ...(customFields.length ? { customFields } : {}),
     ...(clientHubVisibility != null ? { clientHubVisibility } : {}),
   };
+}
+
+function mapInvoiceProductLines(
+  flat: Record<string, unknown>,
+): InvoiceListItem["lineItems"] {
+  const itemsRaw = flat.items ?? flat.products ?? flat.line_items;
+  if (!Array.isArray(itemsRaw)) return [];
+  return itemsRaw
+    .map((row) => {
+      const line =
+        row != null && typeof row === "object" && !Array.isArray(row)
+          ? (row as Record<string, unknown>)
+          : {};
+      const qty = Number(line.quantity ?? line.qty) || 0;
+      const unitPrice =
+        parseInvoiceAmount(line.unit_price ?? line.unitPrice) ?? 0;
+      const lineTotal =
+        parseInvoiceAmount(line.amount ?? line.line_total ?? line.lineTotal) ??
+        qty * unitPrice;
+      const title = String(line.name ?? line.title ?? "").trim();
+      const description = String(line.description ?? "").trim();
+      if (!title && !description) return null;
+      return {
+        title: title || description,
+        description,
+        quantity: qty,
+        unitPrice,
+        lineTotal,
+      };
+    })
+    .filter((row): row is NonNullable<typeof row> => row != null);
+}
+
+/** Maps GET `…/member/invoices/:id` payload to list/detail view model. */
+export function mapShowBundleToInvoiceListItem(
+  raw: Record<string, unknown>,
+): InvoiceListItem {
+  return mapApiToInvoiceListItem(raw);
 }
 
 export interface InvoiceShowBundle {

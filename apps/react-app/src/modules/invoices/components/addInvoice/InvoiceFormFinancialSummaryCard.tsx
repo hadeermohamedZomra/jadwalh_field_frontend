@@ -1,3 +1,13 @@
+import { useMemo, useState } from "react";
+import {
+  computeInvoiceFinancialSummary,
+  getTaxRatePercentForInvoice,
+  getTaxRatePercentFromList,
+} from "@/modules/invoices/invoice-financial-summary";
+import {
+  type InvoiceSelectSnapshot,
+  resolveInvoiceSelectDisplayLabel,
+} from "@/modules/invoices/invoice-show-snapshots";
 import { useIntl } from "react-intl";
 import {
   Controller,
@@ -6,15 +16,27 @@ import {
   useWatch,
   type FieldErrors,
 } from "react-hook-form";
-import { SyncfusionInput, SyncfusionSelect } from "@jadwalh-field/ui";
+import { ErrorMessage } from "@hookform/error-message";
+import {
+  FieldErrorMessage,
+  SearchableSelect,
+  SyncfusionInput,
+  SyncfusionSelect,
+} from "@jadwalh-field/ui";
+import { HiOutlineTrash } from "react-icons/hi2";
 import type { AddInvoiceFormData } from "./constants";
 import { useGetTaxRates } from "@/services/settings-service";
+import { AddInvoiceTaxModal } from "./AddInvoiceTaxModal";
+import { useSelector } from "react-redux";
+import { getProfileData } from "@/store/profile.slice";
 
 export interface InvoiceFormFinancialSummaryCardProps {
   control: Control<AddInvoiceFormData>;
   errors: FieldErrors<AddInvoiceFormData>;
   setValue: UseFormSetValue<AddInvoiceFormData>;
   serviceSubtotal: number;
+  staleTaxSnapshot?: InvoiceSelectSnapshot | null;
+  onTaxSelectionFromList?: () => void;
 }
 
 function round2(n: number): number {
@@ -26,33 +48,103 @@ export function InvoiceFormFinancialSummaryCard({
   setValue,
   errors,
   serviceSubtotal,
+  staleTaxSnapshot = null,
+  onTaxSelectionFromList,
 }: InvoiceFormFinancialSummaryCardProps) {
   const { data: taxRates = [] } = useGetTaxRates();
   const { formatMessage, formatNumber } = useIntl();
+  const [taxModalOpen, setTaxModalOpen] = useState(false);
+  const profileData = useSelector(getProfileData);
+  const currency = profileData?.currency;
+
   const showDiscount = useWatch({ control, name: "show_discount" });
-  const showTax = useWatch({ control, name: "show_tax" });
+  const discountType = useWatch({ control, name: "discount_type" }) ?? "2";
   const discountAmount = useWatch({ control, name: "discount_amount" }) ?? 0;
-  const taxAmount = useWatch({ control, name: "tax_amount" }) ?? 0;
+  const showTax = useWatch({ control, name: "show_tax" });
+  const selectedTaxId = useWatch({ control, name: "tax_amount" }) ?? 0;
 
-  const currencySuffix = "";
+  const taxRatePercent = useMemo(
+    () =>
+      getTaxRatePercentForInvoice(
+        taxRates,
+        Number(selectedTaxId),
+        staleTaxSnapshot,
+      ),
+    [taxRates, selectedTaxId, staleTaxSnapshot],
+  );
 
-  const amountDigits = (amount: number) =>
+  const formatMoney = (amount: number) =>
     formatNumber(round2(amount), {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
 
-  const formatMoney = (amount: number) =>
-    `${currencySuffix} ${amountDigits(amount)}`;
-
-  const subtotal = round2(serviceSubtotal);
-  const total = round2(
-    subtotal - (showDiscount ? discountAmount : 0) + (showTax ? taxAmount : 0),
+  const financials = useMemo(
+    () =>
+      computeInvoiceFinancialSummary({
+        subtotal: serviceSubtotal,
+        showDiscount,
+        discountType,
+        discountAmount,
+        showTax: showTax && selectedTaxId > 0,
+        taxRatePercent,
+      }),
+    [
+      serviceSubtotal,
+      showDiscount,
+      discountType,
+      discountAmount,
+      showTax,
+      selectedTaxId,
+      taxRatePercent,
+    ],
   );
-  const invoiceBalance = total;
+
+  const {
+    subtotal,
+    discountValue,
+    taxAmount: taxComputed,
+    total,
+    invoiceBalance,
+  } = financials;
+
+  const defaultTaxId = useMemo(() => {
+    const def = taxRates.find((t) => t.is_default);
+    return def?.id != null
+      ? Number(def.id)
+      : taxRates[0]?.id != null
+        ? Number(taxRates[0].id)
+        : 0;
+  }, [taxRates]);
+
+  const taxSelectOptions = useMemo(
+    () =>
+      taxRates
+        .filter((t) => t.id != null)
+        .map((t) => {
+          const rate = getTaxRatePercentFromList(taxRates, Number(t.id));
+          const name = t.name?.trim() || String(t.id);
+          const rateLabel =
+            rate > 0
+              ? ` (${formatNumber(rate, { maximumFractionDigits: 1 })}%)`
+              : "";
+          return {
+            value: String(t.id),
+            text: `${name}${rateLabel}`,
+          };
+        }),
+    [taxRates, formatNumber],
+  );
+
+  const handleAddTax = () => {
+    setValue("show_tax", true, { shouldDirty: true });
+    if (defaultTaxId > 0 && (!selectedTaxId || selectedTaxId <= 0)) {
+      setValue("tax_amount", defaultTaxId, { shouldDirty: true });
+    }
+  };
 
   return (
-    <div className="flex w-full flex-col gap-3">
+    <div id="invoice-financial-summary" className="flex w-full flex-col gap-3">
       <div className="flex w-full items-baseline justify-between gap-8">
         <span className="min-w-0 shrink text-base font-normal text-[#374151]">
           {formatMessage({ id: "invoices.detail.subtotal" })}
@@ -68,32 +160,119 @@ export function InvoiceFormFinancialSummaryCard({
           className="w-fit border-none bg-transparent p-0 text-start text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
           onClick={() => {
             setValue("show_discount", true, { shouldDirty: true });
+            setValue("discount_type", "2", { shouldDirty: true });
             setValue("discount_amount", 0, { shouldDirty: true });
           }}
         >
           {formatMessage({ id: "invoices.form.addDiscount" })}
         </button>
       ) : (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <span className="text-base font-normal text-[#374151]">
-            {formatMessage({ id: "invoices.detail.discount" })}
-          </span>
-          <Controller
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-base font-normal text-[#374151]">
+              {formatMessage({ id: "invoices.detail.discount" })}
+            </span>
+            <button
+              type="button"
+              className="flex items-center gap-1 border-none bg-transparent p-0 text-sm text-[#6B7280] hover:text-[#111827]"
+              onClick={() => {
+                setValue("show_discount", false, { shouldDirty: true });
+                setValue("discount_amount", 0, { shouldDirty: true });
+              }}
+            >
+              <HiOutlineTrash className="size-4" aria-hidden />
+              {formatMessage({ id: "invoices.form.removeDiscount" })}
+            </button>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <Controller
+              name="discount_type"
+              control={control}
+              render={({ field }) => (
+                <SyncfusionSelect
+                  id="invoice-discount-type"
+                  label={formatMessage({ id: "invoices.form.discountType" })}
+                  value={String(field.value ?? 0)}
+                  dataSource={[
+                    {
+                      value: "2",
+                      text: currency,
+                    },
+                    {
+                      value: "1",
+                      text: "%",
+                    },
+                  ]}
+                  change={(e: { value?: string }) => {
+                    const raw = (e as { value?: string })?.value ?? "";
+                    field.onChange(raw);
+                    setValue("discount_amount", 0, { shouldDirty: true });
+                  }}
+                  error={!!errors.discount_type}
+                  fields={{ text: "text", value: "value" }}
+                />
+              )}
+            />
+            <Controller
+              name="discount_amount"
+              control={control}
+              rules={{
+                validate: (v) => {
+                  if (!showDiscount) return true;
+                  const n = Number(v);
+                  if (!Number.isFinite(n) || n <= 0) {
+                    return formatMessage({
+                      id: "invoices.form.validation.discountRequired",
+                    });
+                  }
+                  if (discountType === "1" && Number(v) >= 100) {
+                    return formatMessage({
+                      id: "invoices.form.validation.discountPercentMax",
+                    });
+                  }
+                  if (discountType === "2" && Number(v) > subtotal) {
+                    return formatMessage({
+                      id: "invoices.form.validation.discountExceedsSubtotal",
+                    });
+                  }
+                  return true;
+                },
+              }}
+              render={({ field }) => (
+                <SyncfusionInput
+                  id="invoice-discount"
+                  label={
+                    discountType === "1"
+                      ? formatMessage({ id: "invoices.form.discountPercent" })
+                      : formatMessage({ id: "invoices.form.discountAmount" })
+                  }
+                  value={String(field.value ?? 0)}
+                  change={(e: { value?: string }) => {
+                    const raw = (e as { value?: string })?.value ?? "";
+                    const n = parseFloat(raw.replace(/,/g, ""));
+                    field.onChange(Number.isFinite(n) ? n : 0);
+                  }}
+                  error={!!errors.discount_amount}
+                />
+              )}
+            />
+          </div>
+          <ErrorMessage
+            errors={errors}
             name="discount_amount"
-            control={control}
-            render={({ field }) => (
-              <SyncfusionInput
-                id="invoice-discount"
-                label={formatMessage({ id: "invoices.form.discountAmount" })}
-                value={String(field.value ?? 0)}
-                change={(e: { value?: string }) => {
-                  const raw = (e as { value?: string })?.value ?? "";
-                  const n = parseFloat(raw.replace(/,/g, ""));
-                  field.onChange(Number.isFinite(n) ? n : 0);
-                }}
-              />
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-0" />
             )}
           />
+          {showDiscount && Number(discountAmount) > 0 ? (
+            <p className="text-sm text-[#6B7280]">
+              {formatMessage({ id: "invoices.form.discountComputedLabel" })}
+              {discountType === "1"
+                ? ` (${formatNumber(Number(discountAmount), { maximumFractionDigits: 2 })}%)`
+                : ""}
+              : {formatMoney(discountValue)}
+            </p>
+          ) : null}
         </div>
       )}
 
@@ -101,45 +280,100 @@ export function InvoiceFormFinancialSummaryCard({
         <button
           type="button"
           className="w-fit border-none bg-transparent p-0 text-start text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
-          onClick={() => {
-            setValue("show_tax", true, { shouldDirty: true });
-            setValue("tax_amount", 0, { shouldDirty: true });
-          }}
+          onClick={handleAddTax}
         >
           {formatMessage({ id: "invoices.form.addTax" })}
         </button>
       ) : (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <span className="text-base font-normal text-[#374151]">
-            {formatMessage({ id: "invoices.form.tax" })}
-          </span>
+        <div className="flex flex-col gap-2 ">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-base font-normal text-[#374151]">
+              {formatMessage({ id: "invoices.form.tax" })}
+            </span>
+            <button
+              type="button"
+              className="flex items-center gap-1 border-none bg-transparent p-0 text-sm text-[#6B7280] hover:text-[#111827]"
+              onClick={() => {
+                setValue("show_tax", false, { shouldDirty: true });
+                setValue("tax_amount", 0, { shouldDirty: true });
+              }}
+            >
+              <HiOutlineTrash className="size-4" aria-hidden />
+              {formatMessage({ id: "invoices.form.removeTax" })}
+            </button>
+          </div>
           <Controller
             name="tax_amount"
             control={control}
+            rules={{
+              validate: (v) => {
+                if (!showTax) return true;
+                const n = Number(v);
+                if (!Number.isFinite(n) || n <= 0) {
+                  return formatMessage({
+                    id: "invoices.form.validation.taxRequired",
+                  });
+                }
+                return true;
+              },
+            }}
             render={({ field }) => (
-              <SyncfusionSelect
+              <SearchableSelect
                 id="invoice-tax"
                 label={formatMessage({ id: "invoices.form.taxAmount" })}
-                value={field.value ?? 0}
-                change={(value: number) => {
-                  field.onChange(value);
-                }}
-                dataSource={
-                  taxRates?.map((tax) => ({
-                    value: String(tax.id),
-                    text: tax.name,
-                  })) ?? []
-                }
-                fields={{ text: "text", value: "value" }}
                 placeholder={formatMessage({
                   id: "invoices.form.taxAmountPlaceholder",
                 })}
+                searchPlaceholder={formatMessage({
+                  id: "addRequest.searchPlaceholder",
+                })}
+                value={
+                  field.value != null && Number(field.value) > 0
+                    ? String(field.value)
+                    : ""
+                }
+                onChange={(value) => {
+                  const n = Number.parseInt(value, 10);
+                  field.onChange(Number.isFinite(n) && n > 0 ? n : 0);
+                  if (taxSelectOptions.some((o) => o.value === value)) {
+                    onTaxSelectionFromList?.();
+                  }
+                }}
+                options={taxSelectOptions}
+                addNewLabel={formatMessage({
+                  id: "invoices.form.createTaxType",
+                })}
+                onAddNew={() => setTaxModalOpen(true)}
                 error={!!errors?.tax_amount}
+                getSelectedText={(value) =>
+                  resolveInvoiceSelectDisplayLabel(
+                    value,
+                    taxSelectOptions,
+                    staleTaxSnapshot,
+                  )
+                }
               />
             )}
           />
+          <ErrorMessage
+            errors={errors}
+            name="tax_amount"
+            render={({ message }) => (
+              <FieldErrorMessage message={message} className="mt-0" />
+            )}
+          />
+          {showTax && selectedTaxId > 0 ? (
+            <p className="text-sm text-[#6B7280]">
+              {formatMessage({ id: "invoices.form.taxComputedLabel" })}
+              {taxRatePercent > 0
+                ? ` (${formatNumber(taxRatePercent, { maximumFractionDigits: 1 })}%)`
+                : ""}
+              : {formatMoney(taxComputed)}
+            </p>
+          ) : null}
         </div>
       )}
+
       <div className="my-1 border-t border-[#E5E7EB]" />
 
       <div className="flex w-full items-baseline justify-between gap-8">
@@ -161,6 +395,16 @@ export function InvoiceFormFinancialSummaryCard({
           </span>
         </div>
       </div>
+
+      <AddInvoiceTaxModal
+        isOpen={taxModalOpen}
+        onClose={() => setTaxModalOpen(false)}
+        onCreated={(taxId) => {
+          setValue("tax_amount", taxId, { shouldDirty: true });
+          setValue("show_tax", true, { shouldDirty: true });
+          onTaxSelectionFromList?.();
+        }}
+      />
     </div>
   );
 }

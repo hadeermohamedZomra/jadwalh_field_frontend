@@ -35,8 +35,10 @@ function invoiceAmountDisplay(
   })} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
 }
 
-/** Primary subtitle under client name (e.g. first product line). */
+/** Primary subtitle under client name (subject or first line item). */
 function invoiceCardServiceLine(inv: InvoiceListItem): string | undefined {
+  const subject = inv.subject?.trim();
+  if (subject) return subject;
   const first = inv.lineItems?.[0]?.title?.trim();
   return first || undefined;
 }
@@ -48,8 +50,9 @@ function invoiceListDateLine(
   if (inv.createdAt?.trim()) {
     return `${intl.formatMessage({ id: "invoices.listCardIssued" })} ${inv.createdAt.trim()}`;
   }
-  if (inv.dueDate?.trim()) {
-    return `${intl.formatMessage({ id: "invoices.dueLabel" })} ${inv.dueDate.trim()}`;
+  const dueLabel = inv.dueDate?.trim() || inv.paymentTermLabel?.trim();
+  if (dueLabel) {
+    return `${intl.formatMessage({ id: "invoices.dueLabel" })} ${dueLabel}`;
   }
   return undefined;
 }

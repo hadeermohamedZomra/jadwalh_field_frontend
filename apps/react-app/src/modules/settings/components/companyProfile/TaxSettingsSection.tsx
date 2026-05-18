@@ -311,7 +311,7 @@ export function TaxSettingsSection() {
     const trimmedDesc = singleDesc.trim().slice(0, 100);
     const rateStr = clampRateInput(singleRate);
     const list = getValues("tax_rates");
-    const isFirst = list.length === 0;
+    const isFirst = false;
 
     try {
       if (singleEditIndex != null) {

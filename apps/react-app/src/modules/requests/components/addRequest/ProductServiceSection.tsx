@@ -3,7 +3,11 @@ import { useIntl } from "react-intl";
 import type { ReactNode } from "react";
 import { HiOutlineTruck } from "react-icons/hi2";
 import { FiPlus } from "react-icons/fi";
-import { SyncfusionButton, SyncfusionDatePicker } from "@jadwalh-field/ui";
+import {
+  FieldErrorMessage,
+  SyncfusionButton,
+  SyncfusionDatePicker,
+} from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
@@ -24,6 +28,10 @@ export interface ProductServiceSectionProps {
   getServiceLineHeadline?: (item: ProductServiceItem) => string;
   /** `item.id` → API validation text for `products.{index}.*` on last save attempt. */
   serviceItemErrors?: Record<string, string>;
+  /** Shown under the section title (e.g. no line items on save). */
+  sectionError?: string;
+  /** Scroll target id; defaults to `add-request-product-service`. */
+  sectionId?: string;
   /** Optional hook to clear per-line errors when removing a row. */
   onRemoveServiceItem?: (item: ProductServiceItem) => void;
   /** While the parent request form is saving (multipart upload). */
@@ -55,6 +63,8 @@ export function ProductServiceSection({
   onBeforeOpenAddModal,
   getServiceLineHeadline,
   serviceItemErrors,
+  sectionError,
+  sectionId = "add-request-product-service",
   onRemoveServiceItem,
   isSubmitting = false,
   replaceFooter,
@@ -103,7 +113,7 @@ export function ProductServiceSection({
 
   return (
     <div
-      id="add-request-product-service"
+      id={sectionId}
       className={`${containerWidth} overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
     >
       <div
@@ -120,6 +130,11 @@ export function ProductServiceSection({
           </div>
         ) : null}
       </div>
+      {sectionError?.trim() ? (
+        <div className="px-6 pt-3">
+          <FieldErrorMessage message={sectionError} />
+        </div>
+      ) : null}
       {serviceItems.length === 0 ? (
         <div className="p-6 flex min-h-[140px] flex-col items-center justify-center gap-3 rounded-b-lg">
           <HiOutlineTruck className="w-6 h-6 text-[var(--color-text-muted)]" />

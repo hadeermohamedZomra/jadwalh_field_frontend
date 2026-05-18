@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { Controller, useWatch, type Control, type FieldErrors } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -10,8 +10,13 @@ import {
   type SearchableSelectOption,
 } from "@jadwalh-field/ui";
 import type { AddInvoiceFormData } from "./constants";
+import { SUBJECT_MAX_LENGTH } from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
 import { useGetPaymentTerms } from "@/services/work-settings-service";
+import {
+  type InvoiceSelectSnapshot,
+  resolveInvoiceSelectDisplayLabel,
+} from "@/modules/invoices/invoice-show-snapshots";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
@@ -37,6 +42,11 @@ export interface InvoiceFormDetailsCardProps {
   selectedClientIdNum: number | null;
   propertySelectResetKey: number;
   showClientPropertyLineSkeleton?: boolean;
+  /** Notifies parent when issued-date picker visibility changes (for validation). */
+  onIssuedDatePickerOpenChange?: (open: boolean) => void;
+  /** Payment term from invoice show when it is no longer in the settings list. */
+  stalePaymentTermSnapshot?: InvoiceSelectSnapshot | null;
+  onPaymentTermSelectionFromList?: () => void;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -68,14 +78,38 @@ export function InvoiceFormDetailsCard({
   selectedClientIdNum,
   propertySelectResetKey,
   showClientPropertyLineSkeleton = false,
+  onIssuedDatePickerOpenChange,
+  stalePaymentTermSnapshot = null,
+  onPaymentTermSelectionFromList,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
   const [issuedDateEditorOpen, setIssuedDateEditorOpen] = useState(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
-  const dueDateValue = useWatch({ control, name: "due_date" }) ?? "";
+  const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
 
- const { data: paymentTerms } = useGetPaymentTerms();
+  const { data: paymentTerms } = useGetPaymentTerms();
+
+  const paymentTermOptions = useMemo(
+    () =>
+      (paymentTerms ?? []).map((term) => ({
+        value: term.id.toString(),
+        text: term.name,
+      })),
+    [paymentTerms],
+  );
+
+  const openIssuedDateEditor = (open: boolean) => {
+    setIssuedDateEditorOpen(open);
+    onIssuedDatePickerOpenChange?.(open);
+  };
+
+  useEffect(() => {
+    const term = paymentTerms?.find(
+      (t) => String(t.id) === String(paymentTermsValue),
+    );
+    if (!term) return;
+  }, [paymentTermsValue, issuedDateValue, paymentTerms, setValue]);
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard =
@@ -92,6 +126,7 @@ export function InvoiceFormDetailsCard({
 
   return (
     <div
+      id="invoice-form-details"
       className={`${containerWidth} overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
     >
       <div className="flex items-center gap-4 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6">
@@ -104,9 +139,12 @@ export function InvoiceFormDetailsCard({
           name="subject"
           control={control}
           rules={{
-            required: formatMessage({
-              id: "invoices.form.validation.subjectRequired",
-            }),
+            maxLength: {
+              value: SUBJECT_MAX_LENGTH,
+              message: formatMessage({
+                id: "invoices.form.validation.subjectMaxLength",
+              }),
+            },
           }}
           render={({ field }) => (
             <SyncfusionInput
@@ -116,9 +154,10 @@ export function InvoiceFormDetailsCard({
                 id: "invoices.form.subjectPlaceholder",
               })}
               value={field.value}
-              change={(e: { value?: string }) =>
-                field.onChange((e as { value?: string })?.value ?? "")
-              }
+              change={(e: { value?: string }) => {
+                const raw = (e as { value?: string })?.value ?? "";
+                field.onChange(raw.slice(0, SUBJECT_MAX_LENGTH));
+              }}
               error={!!errors.subject}
             />
           )}
@@ -177,7 +216,7 @@ export function InvoiceFormDetailsCard({
                     control={control}
                     rules={{
                       required: formatMessage({
-                        id: "addRequest.validation.clientRequired",
+                        id: "invoices.form.validation.customerRequired",
                       }),
                     }}
                     render={({ field }) => (
@@ -230,7 +269,7 @@ export function InvoiceFormDetailsCard({
                     control={control}
                     rules={{
                       required: formatMessage({
-                        id: "addRequest.validation.addressRequired",
+                        id: "invoices.form.validation.propertyRequired",
                       }),
                     }}
                     render={({ field }) => (
@@ -376,19 +415,34 @@ export function InvoiceFormDetailsCard({
                     id: "invoices.form.selectPaymentTerms",
                   })}
                   value={field.value}
-                  onChange={field.onChange}
-                  options={paymentTerms?.map((term) => ({
-                    value: term.id.toString(),
-                    text: term.name,
-                  }))}
+                  onChange={(value) => {
+                    field.onChange(value);
+                    if (
+                      paymentTermOptions.some((o) => o.value === value)
+                    ) {
+                      onPaymentTermSelectionFromList?.();
+                    }
+                  }}
+                  options={paymentTermOptions}
                   searchPlaceholder={formatMessage({
                     id: "addRequest.searchPlaceholder",
                   })}
                   error={!!errors.payment_terms}
                   getSelectedText={(value) =>
-                    paymentTerms?.find((o) => o.id.toString() === value)?.name
+                    resolveInvoiceSelectDisplayLabel(
+                      value,
+                      paymentTermOptions,
+                      stalePaymentTermSnapshot,
+                    )
                   }
                 />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="payment_terms"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
               )}
             />
           </div>
@@ -401,8 +455,8 @@ export function InvoiceFormDetailsCard({
             {!issuedDateEditorOpen ? (
               <button
                 type="button"
-                className="border-none bg-transparent p-0 text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
-                onClick={() => setIssuedDateEditorOpen(true)}
+                className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
+                onClick={() => openIssuedDateEditor(true)}
               >
                 {formatMessage({ id: "invoices.form.dateSent" })}
               </button>
@@ -415,24 +469,42 @@ export function InvoiceFormDetailsCard({
               dir={isRtl ? "rtl" : "ltr"}
             >
               <div className="min-w-0 flex-1">
-                <SyncfusionDatePicker
-                  id="invoice-issued-date"
-                  value={issuedDateValue}
-                  change={(iso) => {
-                    setValue("issued_date", iso);
+                <Controller
+                  name="issued_date"
+                  control={control}
+                  rules={{
+                    required: formatMessage({
+                      id: "invoices.form.validation.issuedDateRequired",
+                    }),
                   }}
-                  placeholder={formatMessage({
-                    id: "invoices.form.issuedDatePlaceholder",
-                  })}
+                  render={({ field }) => (
+                    <SyncfusionDatePicker
+                      id="invoice-issued-date"
+                      label={formatMessage({ id: "invoices.form.issuedDatePicker" })}
+                      value={field.value}
+                      change={(iso) => field.onChange(iso)}
+                      placeholder={formatMessage({
+                        id: "invoices.form.issuedDatePlaceholder",
+                      })}
+                      error={!!errors.issued_date}
+                    />
+                  )}
+                />
+                <ErrorMessage
+                  errors={errors}
+                  name="issued_date"
+                  render={({ message }) => (
+                    <FieldErrorMessage message={message} className="mt-0" />
+                  )}
                 />
               </div>
               <button
                 type="button"
-                className="h-[var(--input-height)] shrink-0 self-start rounded-sm border border-[var(--color-border-subtle)] bg-white px-4 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB] sm:self-end"
+                className="cursor-pointer h-[var(--input-height)] shrink-0 self-start rounded-sm border border-[var(--color-primary)] bg-[#000000] px-4 text-sm font-medium text-[#ffffff] hover:bg-[#000000] sm:self-end"
                 onClick={() => {
                   setValue("issued_date", "");
                   clearErrors("issued_date");
-                  setIssuedDateEditorOpen(false);
+                  openIssuedDateEditor(false);
                 }}
               >
                 {formatMessage({ id: "invoices.form.issuedDateClear" })}
@@ -441,40 +513,6 @@ export function InvoiceFormDetailsCard({
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3">
-          <Controller
-            name="due_date"
-            control={control}
-            rules={{
-              required: formatMessage({
-                id: "invoices.form.validation.dueDateRequired",
-              }),
-            }}
-            render={({ field }) => (
-              <div className="flex flex-col gap-1 md:w-1/2">
-                <SyncfusionDatePicker
-                  id="invoice-due-date"
-                  label={formatMessage({ id: "invoices.detail.dueDate" })}
-                  value={dueDateValue}
-                  change={(iso) => {
-                    field.onChange(iso);
-                  }}
-                  placeholder={formatMessage({
-                    id: "invoices.form.dueDatePlaceholder",
-                  })}
-                  error={!!errors.due_date}
-                />
-                <ErrorMessage
-                  errors={errors}
-                  name="due_date"
-                  render={({ message }) => (
-                    <FieldErrorMessage message={message} className="mt-0" />
-                  )}
-                />
-              </div>
-            )}
-          />
-        </div>
       </div>
     </div>
   );

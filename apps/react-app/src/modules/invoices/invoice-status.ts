@@ -16,6 +16,17 @@ export const InvoiceStatusEnum = {
   Void: 5,
 } as const;
 
+/** Backend `status` string values on invoice records. */
+export const INVOICE_STATUS_STRING_TO_KEY: Record<string, number> = {
+  draft: InvoiceStatusEnum.Draft,
+  sent: InvoiceStatusEnum.Sent,
+  viewed: InvoiceStatusEnum.Sent,
+  partially_paid: InvoiceStatusEnum.Partial,
+  paid: InvoiceStatusEnum.Paid,
+  overdue: InvoiceStatusEnum.Overdue,
+  voided: InvoiceStatusEnum.Void,
+};
+
 export type InvoiceStatusKey =
   (typeof InvoiceStatusEnum)[keyof typeof InvoiceStatusEnum];
 
@@ -102,15 +113,34 @@ function pickFiniteInt(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function resolveStatusKeyFromApi(input: {
+  status_key?: unknown;
+  status_value?: unknown;
+  status?: unknown;
+}): number {
+  const fromKey = pickFiniteInt(input.status_key);
+  if (fromKey != null) return fromKey;
+
+  const rawStatus = input.status;
+  if (typeof rawStatus === "string") {
+    const normalized = rawStatus.trim().toLowerCase();
+    if (normalized in INVOICE_STATUS_STRING_TO_KEY) {
+      return INVOICE_STATUS_STRING_TO_KEY[normalized]!;
+    }
+  }
+
+  const fromNumeric = pickFiniteInt(rawStatus);
+  if (fromNumeric != null) return fromNumeric;
+
+  return InvoiceStatusEnum.Draft;
+}
+
 export function resolveInvoiceStatus(input: {
   status_key?: unknown;
   status_value?: unknown;
   status?: unknown;
 }): { status: StatusBadgeStatus; statusKey: number; statusLabel: string } {
-  const statusKey =
-    pickFiniteInt(input.status_key) ??
-    pickFiniteInt(input.status) ??
-    InvoiceStatusEnum.Draft;
+  const statusKey = resolveStatusKeyFromApi(input);
 
   const rawLabel =
     input.status_value != null && String(input.status_value).trim() !== ""

@@ -10,13 +10,16 @@ import {
 import { FiPlus } from "react-icons/fi";
 import { HiOutlineTrash } from "react-icons/hi2";
 import type { AddInvoiceFormData } from "./constants";
+import {
+  CLIENT_MESSAGE_MAX_LENGTH,
+  CONTRACT_MAX_LENGTH,
+} from "./constants";
 
 export interface InvoiceFormExtraSectionsCardProps {
   containerWidth: string;
   control: Control<AddInvoiceFormData>;
   setValue: UseFormSetValue<AddInvoiceFormData>;
   getValues: UseFormGetValues<AddInvoiceFormData>;
-  contractDefaultText: string;
 }
 
 const textareaClassName =
@@ -57,8 +60,6 @@ export function InvoiceFormExtraSectionsCard({
   containerWidth,
   control,
   setValue,
-  getValues,
-  contractDefaultText,
 }: InvoiceFormExtraSectionsCardProps) {
   const { formatMessage } = useIntl();
   const showClientMessage = useWatch({
@@ -90,12 +91,6 @@ export function InvoiceFormExtraSectionsCard({
                 className={pillClassName}
                 onClick={() => {
                   setValue("show_contract_block", true, { shouldDirty: true });
-                  const cur = getValues("contract_disclaimer")?.trim();
-                  if (!cur) {
-                    setValue("contract_disclaimer", contractDefaultText, {
-                      shouldDirty: true,
-                    });
-                  }
                 }}
               >
                 {formatMessage({ id: "invoices.detail.contractDisclaimer" })}
@@ -137,7 +132,12 @@ export function InvoiceFormExtraSectionsCard({
                 id="invoice-client-message"
                 {...field}
                 value={field.value ?? ""}
-                onChange={(e) => field.onChange(e.target.value)}
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value.slice(0, CLIENT_MESSAGE_MAX_LENGTH),
+                  )
+                }
+                maxLength={CLIENT_MESSAGE_MAX_LENGTH}
                 rows={5}
                 placeholder={formatMessage({
                   id: "invoices.form.clientMessagePlaceholder",
@@ -155,7 +155,7 @@ export function InvoiceFormExtraSectionsCard({
           ariaRemove={formatMessage({ id: "invoices.form.removeContractSection" })}
           onRemove={() => {
             setValue("show_contract_block", false, { shouldDirty: true });
-            setValue("contract_disclaimer", contractDefaultText, {
+            setValue("contract_disclaimer", "", {
               shouldDirty: true,
             });
           }}
@@ -168,7 +168,12 @@ export function InvoiceFormExtraSectionsCard({
                 id="invoice-contract"
                 {...field}
                 value={field.value ?? ""}
-                onChange={(e) => field.onChange(e.target.value)}
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value.slice(0, CONTRACT_MAX_LENGTH),
+                  )
+                }
+                maxLength={CONTRACT_MAX_LENGTH}
                 rows={5}
                 placeholder={formatMessage({
                   id: "invoices.form.contractDisclaimerPlaceholder",

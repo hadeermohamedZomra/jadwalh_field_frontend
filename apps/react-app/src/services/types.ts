@@ -943,6 +943,7 @@ export interface Timezone {
 
 export interface ProfileDataApi {
   full_name: string;
+  currency: string;
   email: string;
   company_name: string;
   image_url: string | null;

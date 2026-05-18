@@ -1,0 +1,119 @@
+import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
+import type { CompanyTaxRate } from "@/modules/settings/types";
+import { roundMoney2 } from "@/modules/requests/components/addRequest/moneyRounding";
+
+/** Reads `rate_percent` or API `rate` from a tax list row. */
+export function resolveTaxRatePercentFromTax(tax: unknown): number {
+  if (tax == null || typeof tax !== "object") return 0;
+  const o = tax as Record<string, unknown>;
+  const raw = o.rate_percent ?? o.rate ?? o.ratePercent;
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  const parsed = Number.parseFloat(
+    String(raw ?? "")
+      .replace("%", "")
+      .replace(/,/g, "")
+      .trim(),
+  );
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export function getTaxRatePercentFromList(
+  taxRates: ReadonlyArray<CompanyTaxRate>,
+  selectedTaxId: number,
+): number {
+  if (!Number.isFinite(selectedTaxId) || selectedTaxId <= 0) return 0;
+  const tax = taxRates.find(
+    (t) => t.id != null && Number(t.id) === Number(selectedTaxId),
+  );
+  return resolveTaxRatePercentFromTax(tax);
+}
+
+/**
+ * Tax rate for totals: prefers invoice show snapshot (saved on invoice), then settings list.
+ */
+export function getTaxRatePercentForInvoice(
+  taxRates: ReadonlyArray<CompanyTaxRate>,
+  selectedTaxId: number,
+  staleTaxSnapshot?: InvoiceSelectSnapshot | null,
+): number {
+  if (
+    staleTaxSnapshot != null &&
+    Number(staleTaxSnapshot.id) === Number(selectedTaxId) &&
+    staleTaxSnapshot.taxRatePercent != null &&
+    staleTaxSnapshot.taxRatePercent > 0
+  ) {
+    return staleTaxSnapshot.taxRatePercent;
+  }
+  return getTaxRatePercentFromList(taxRates, selectedTaxId);
+}
+
+/** `1` = percentage, `2` = fixed amount (matches form `discount_type`). */
+export type InvoiceDiscountTypeKey = "1" | "2";
+
+export interface InvoiceFinancialSummaryInput {
+  subtotal: number;
+  showDiscount: boolean;
+  discountType: InvoiceDiscountTypeKey | string;
+  discountAmount: number;
+  showTax: boolean;
+  taxRatePercent: number;
+}
+
+export interface InvoiceFinancialSummary {
+  subtotal: number;
+  discountValue: number;
+  afterDiscount: number;
+  taxAmount: number;
+  /** Subtotal − discount + tax */
+  total: number;
+  /** (subtotal − discount) × tax multiplier; multiplier is `1 + tax%` when tax applies, else `1` */
+  invoiceBalance: number;
+}
+
+function computeDiscountValue(
+  subtotal: number,
+  showDiscount: boolean,
+  discountType: string,
+  discountAmount: number,
+): number {
+  if (!showDiscount || discountAmount <= 0) return 0;
+  if (discountType === "1") {
+    return roundMoney2((subtotal * discountAmount) / 100);
+  }
+  return roundMoney2(discountAmount);
+}
+
+/**
+ * Invoice totals for UI and API payload.
+ * Balance = (subtotal − discount) × (1 + taxRate/100) when tax is enabled, else (subtotal − discount).
+ */
+export function computeInvoiceFinancialSummary(
+  input: InvoiceFinancialSummaryInput,
+): InvoiceFinancialSummary {
+  const subtotal = roundMoney2(input.subtotal);
+  const discountValue = computeDiscountValue(
+    subtotal,
+    input.showDiscount,
+    input.discountType,
+    input.discountAmount,
+  );
+  const afterDiscount = roundMoney2(subtotal - discountValue);
+
+  const taxRateDecimal =
+    input.showTax && input.taxRatePercent > 0 ? input.taxRatePercent / 100 : 0;
+  const taxMultiplier = 1 + taxRateDecimal;
+
+  const taxAmount =
+    taxRateDecimal > 0 ? roundMoney2(afterDiscount * taxRateDecimal) : 0;
+  const total = roundMoney2(afterDiscount + taxAmount);
+  const invoiceBalance = roundMoney2(afterDiscount * taxMultiplier);
+
+  return {
+    subtotal,
+    discountValue,
+    afterDiscount,
+    taxAmount,
+    total,
+    invoiceBalance,
+  };
+}

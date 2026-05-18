@@ -10,7 +10,10 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
-import { useInvoiceListItem } from "@/services/invoice-service";
+import {
+  mapShowBundleToInvoiceListItem,
+  useShowInvoiceById,
+} from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { InvoiceDetailsSkeleton } from "./components/InvoiceDetailsSkeleton";
@@ -34,58 +37,24 @@ export function InvoiceDetailsPage() {
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
   const fromState = (location.state as InvoiceLocationState | null)?.invoice;
-  const placeholderInvoice =
-    fromState != null && fromState.id === numericId ? fromState : undefined;
 
-  // const {
-  //   data: invoice,
-  //   isLoading,
-  //   isError,
-  //   isFetching,
-  // } = useInvoiceListItem(
-  //   Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
-  //   placeholderInvoice,
-  // );
+  const {
+    data: showBundle,
+    isLoading,
+    isError,
+    isFetching,
+  } = useShowInvoiceById(
+    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+  );
 
-  const invoice = {
-    id: 1,
-    clientName: "John Doe",
-    clientTitle: "Mr.",
-    clientId: 1,
-    clientStatus: "active",
-    clientStatusLabel: "Active",
-    propertyLine: "123 Main St, Anytown, USA",
-    invoiceNumberDisplay: "#123456",
-    createdAt: "2021-01-01",
-    totalAmount: 100,
-    dueDate: "2021-01-01",
-    viewedClientHubAt: "2021-01-01",
-    paymentTerms: "Net 30",
-    paidAt: "2021-01-01",
-    salesPerson: "John Doe",
-    confirmPaymentDateLabel: "2021-01-01",
-    status: "pending",
-    statusKey: 1,
-    statusLabel: "Pending",
-    clientStatusKey: 1,
-    companyName: "John Doe Inc.",
-    customFields: [],
-    clientMessage: "This is a test message",
-    contractDisclaimerText: "This is a test disclaimer",
-    lineItems: [
-      {
-        title: "Test Item",
-        description: "This is a test description",
-        quantity: 1,
-        unitPrice: 100,
-        lineTotal: 100,
-      },
-    ],
-    subtotalAmount: 100,
-    discountAmount: 0,
-    vatAmount: 0,
-    invoiceBalanceAmount: 100,
-  } as InvoiceListItem;
+  const invoiceFromApi =
+    showBundle?.raw != null
+      ? mapShowBundleToInvoiceListItem(showBundle.raw)
+      : undefined;
+
+  const invoice =
+    invoiceFromApi ??
+    (fromState != null && fromState.id === numericId ? fromState : undefined);
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -97,13 +66,13 @@ export function InvoiceDetailsPage() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
-  // const detailVisible =
-  //   Number.isFinite(numericId) &&
-  //   numericId > 0 &&
-  //   !isLoading &&
-  //   !isError &&
-  //   invoice != null;
-  // const detailScrollRef = useBoundedScrollRootRef(detailVisible);
+  const detailVisible =
+    Number.isFinite(numericId) &&
+    numericId > 0 &&
+    !isLoading &&
+    !isError &&
+    invoice != null;
+  const detailScrollRef = useBoundedScrollRootRef(detailVisible);
 
   if (!invoiceId || !Number.isFinite(numericId) || numericId <= 0) {
     return (
@@ -115,36 +84,36 @@ export function InvoiceDetailsPage() {
     );
   }
 
-  // if (isLoading && invoice == null) {
-  //   return <InvoiceDetailsSkeleton />;
-  // }
+  if (isLoading && invoice == null) {
+    return <InvoiceDetailsSkeleton />;
+  }
 
-  // if (isError) {
-  //   return (
-  //     <div className="-m-6 flex flex-1 items-center justify-center bg-[#EEEEEE] px-4">
-  //       <span className="text-sm text-[#6B7280]">
-  //         {intl.formatMessage({ id: "invoices.detail.loadError" })}
-  //       </span>
-  //     </div>
-  //   );
-  // }
+  if (isError) {
+    return (
+      <div className="-m-6 flex flex-1 items-center justify-center bg-[#EEEEEE] px-4">
+        <span className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "invoices.detail.loadError" })}
+        </span>
+      </div>
+    );
+  }
 
-  // if (invoice == null) {
-  //   return (
-  //     <div className="-m-6 flex flex-1 items-center justify-center bg-[#EEEEEE] px-4">
-  //       <span className="text-sm text-[#6B7280]">
-  //         {intl.formatMessage({ id: "invoices.detail.notFound" })}
-  //       </span>
-  //     </div>
-  //   );
-  // }
+  if (invoice == null) {
+    return (
+      <div className="-m-6 flex flex-1 items-center justify-center bg-[#EEEEEE] px-4">
+        <span className="text-sm text-[#6B7280]">
+          {intl.formatMessage({ id: "invoices.detail.notFound" })}
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
       className={`flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#EEEEEE] ${isMobile ? "px-4" : "px-0"}`}
     >
       <div
-        // ref={detailScrollRef}
+        ref={detailScrollRef}
         tabIndex={-1}
         className={boundedScrollRootClassName}
       >
@@ -167,15 +136,15 @@ export function InvoiceDetailsPage() {
               <span className="truncate text-lg font-semibold">
                 {intl.formatMessage(
                   { id: "invoices.detail.pageTitle" },
-                  { number: invoice?.invoiceNumberDisplay || `#${invoice?.id}` },
+                  { number: invoice.invoiceNumberDisplay || `#${invoice.id}` },
                 )}
               </span>
-              {/* {isFetching ? (
+              {isFetching ? (
                 <span
                   className="ms-2 h-4 w-4 shrink-0 animate-pulse rounded-full bg-gray-300"
                   aria-hidden
                 />
-              ) : null} */}
+              ) : null}
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -212,23 +181,23 @@ export function InvoiceDetailsPage() {
             <div className="flex min-w-0 flex-1 flex-col gap-4">
               <RequestClientCard
                 object={{
-                  clientName: invoice?.clientName,
-                  clientTitle: invoice?.clientTitle,
-                  clientId: invoice?.clientId,
-                  clientStatus: invoice?.clientStatus,
-                  clientStatusLabel: invoice?.clientStatusLabel,
-                  location: invoice?.propertyLine || undefined,
+                  clientName: invoice.clientName,
+                  clientTitle: invoice.clientTitle,
+                  clientId: invoice.clientId,
+                  clientStatus: invoice.clientStatus,
+                  clientStatusLabel: invoice.clientStatusLabel,
+                  location: invoice.propertyLine || undefined,
                 }}
               />
-              <InvoiceContractDisclaimerCard invoice={invoice!} />
-              <InvoiceProductServiceCard invoice={invoice!} />
+              <InvoiceContractDisclaimerCard invoice={invoice} />
+              <InvoiceProductServiceCard invoice={invoice} />
             </div>
 
             <div
               className={`${isMobile ? "w-full" : "w-[314px]"} shrink-0 space-y-4`}
             >
-              <InvoiceOverviewCard invoice={invoice!} />
-              <InvoiceCustomFieldsCard invoice={invoice!} />
+              <InvoiceOverviewCard invoice={invoice} />
+              <InvoiceCustomFieldsCard invoice={invoice} />
               <SidePanel
                 title={intl.formatMessage({ id: "client.details.notes" })}
                 addLabel={intl.formatMessage({ id: "client.details.add" })}
