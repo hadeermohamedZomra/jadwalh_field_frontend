@@ -16,6 +16,19 @@ import {
 /** PUT body for `member/settings/schedule` — same shape as GET settings object. */
 export type CalendarSettingsPayload = CalendarPersonalSettings;
 
+/** Partial PATCH for a single wizard step. */
+export type CalendarScheduleStepPatch = Partial<
+  Pick<
+    CalendarPersonalSettings,
+    | "appointment_layout"
+    | "completed_styling"
+    | "day_view_orientation"
+    | "show_weekends"
+  >
+> & {
+  complete_calendar_setup?: boolean;
+};
+
 /** Request body for `POST/PUT .../member/settings/schedule/colors` (no id in body). */
 export interface ScheduleColorRuleBody {
   color: string;
@@ -145,6 +158,7 @@ function parseColorRuleRow(raw: unknown): ColorRule | null {
 export function parseCalendarSettingsResponse(body: unknown): {
   settings: CalendarPersonalSettings;
   colorRules: ColorRule[];
+  hasCompletedCalendarSetup: boolean;
 } {
   const root = unwrapResponseBody(body);
   const nested =
@@ -204,7 +218,12 @@ export function parseCalendarSettingsResponse(body: unknown): {
     .filter((r): r is ColorRule => r != null)
     .sort((a, b) => a.sort_order - b.sort_order);
 
-  return { settings, colorRules };
+  const hasCompletedCalendarSetup =
+    pickBool(base, "has_completed_calendar_setup") ??
+    pickBool(base, "complete_calendar_setup") ??
+    false;
+
+  return { settings, colorRules, hasCompletedCalendarSetup };
 }
 
 export function toAssignColorRulePayload(
@@ -247,7 +266,7 @@ export const getCalendarSettings = async () => {
 };
 
 export const updateCalendarSettings = async (
-  payload: CalendarSettingsPayload,
+  payload: CalendarSettingsPayload | CalendarScheduleStepPatch,
 ) => {
   const response = await instance.patch(getCalendarSettingsUrl(), payload);
   return response.data;
@@ -312,16 +331,36 @@ function calendarMutationOnError(
 }
 
 export function useUpdateCalendarSettings(options?: CalendarMutationOptions) {
-  // const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
   const { formatMessage } = useIntl();
   return useMutation({
     mutationFn: (payload: CalendarSettingsPayload) =>
       updateCalendarSettings(payload),
     onSuccess: () => {
-      // void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
+      if (options?.invalidateOnSuccess !== false) {
+        void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
+      }
+      if (options?.showSuccessToast !== false) {
+        toast.success(formatMessage({ id: "changedSuccessfully" }));
+      }
+      options?.onSuccess?.();
+    },
+    onError: (error) => {
+      calendarMutationOnError(error, options?.onError);
+    },
+  });
+}
 
-      toast.success(formatMessage({ id: "changedSuccessfully" }));
-
+/** PATCH a single schedule setting during calendar setup wizard steps. */
+export function usePatchCalendarScheduleStep(options?: CalendarMutationOptions) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CalendarScheduleStepPatch) =>
+      updateCalendarSettings(payload),
+    onSuccess: () => {
+      if (options?.invalidateOnSuccess !== false) {
+        void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
+      }
       options?.onSuccess?.();
     },
     onError: (error) => {

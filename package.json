@@ -17,6 +17,7 @@
     "@syncfusion/ej2-inputs": "32.1.24",
     "@syncfusion/ej2-navigations": "32.1.24",
     "@syncfusion/ej2-lists": "32.1.24",
+    "@syncfusion/ej2-schedule": "32.1.24",
     "@syncfusion/ej2-data": "32.1.24",
     "@syncfusion/ej2-notifications": "32.1.24",
     "@syncfusion/ej2-compression": "32.1.24",
@@ -31,6 +32,7 @@
     "@syncfusion/ej2-react-grids": "32.1.24",
     "@syncfusion/ej2-react-inputs": "32.1.24",
     "@syncfusion/ej2-react-navigations": "32.1.24",
+    "@syncfusion/ej2-react-schedule": "32.1.24",
     "@syncfusion/ej2-react-popups": {
       ".": "32.1.24",
       "@syncfusion/ej2-base": "32.1.24",

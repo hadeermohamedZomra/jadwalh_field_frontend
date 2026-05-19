@@ -9,8 +9,10 @@ import '@syncfusion/ej2-calendars/styles/tailwind.css'
 import '@syncfusion/ej2-dropdowns/styles/tailwind.css'
 import '@syncfusion/ej2-inputs/styles/tailwind.css'
 import '@syncfusion/ej2-inputs/styles/otp-input/tailwind.css'
+import '@syncfusion/ej2-lists/styles/tailwind.css'
 import '@syncfusion/ej2-navigations/styles/tailwind.css'
 import '@syncfusion/ej2-popups/styles/tailwind.css'
+import '@syncfusion/ej2-schedule/styles/tailwind.css'
 import '@syncfusion/ej2-splitbuttons/styles/tailwind.css'
 import '@syncfusion/ej2-grids/styles/tailwind.css'
 import '@syncfusion/ej2-lists/styles/sortable/tailwind.css'
@@ -45,6 +47,49 @@ L10n.load({
     calendar: { today: 'اليوم' },
     datepicker: { today: 'اليوم' },
     datetimepicker: { today: 'اليوم' },
+    schedule: {
+      day: 'يوم',
+      week: 'أسبوع',
+      workWeek: 'أسبوع العمل',
+      month: 'شهر',
+      today: 'اليوم',
+      previous: 'السابق',
+      next: 'التالي',
+      noEvents: 'لا توجد أحداث',
+      emptyContainer: 'لا توجد أحداث مجدولة لهذا اليوم.',
+      allDay: 'طوال اليوم',
+      start: 'البداية',
+      end: 'النهاية',
+      more: 'المزيد',
+      close: 'إغلاق',
+      cancel: 'إلغاء',
+      noTitle: '(بدون عنوان)',
+      delete: 'حذف',
+      deleteEvent: 'حذف الحدث',
+      edit: 'تعديل',
+      editEvent: 'تعديل الحدث',
+      createEvent: 'إنشاء حدث',
+      subject: 'العنوان',
+      addTitle: 'إضافة عنوان',
+      moreDetails: 'تفاصيل أكثر',
+      save: 'حفظ',
+      newEvent: 'حدث جديد',
+      title: 'العنوان',
+      location: 'الموقع',
+      description: 'الوصف',
+      timezone: 'المنطقة الزمنية',
+      startTimezone: 'منطقة البداية الزمنية',
+      endTimezone: 'منطقة النهاية الزمنية',
+      repeat: 'تكرار',
+      saveButton: 'حفظ',
+      cancelButton: 'إلغاء',
+      deleteButton: 'حذف',
+      yes: 'نعم',
+      no: 'لا',
+      ok: 'موافق',
+      beginFrom: 'يبدأ في',
+      endAt: 'ينتهي في',
+    },
   },
 })
 
