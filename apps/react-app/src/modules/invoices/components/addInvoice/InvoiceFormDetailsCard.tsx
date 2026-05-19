@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
-import { Controller, useWatch, type Control, type FieldErrors } from "react-hook-form";
+import {
+  Controller,
+  useWatch,
+  type Control,
+  type FieldErrors,
+} from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
   FieldErrorMessage,
@@ -47,6 +52,7 @@ export interface InvoiceFormDetailsCardProps {
   /** Payment term from invoice show when it is no longer in the settings list. */
   stalePaymentTermSnapshot?: InvoiceSelectSnapshot | null;
   onPaymentTermSelectionFromList?: () => void;
+  salespersonOptions: { value: string; text: string }[];
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -81,6 +87,7 @@ export function InvoiceFormDetailsCard({
   onIssuedDatePickerOpenChange,
   stalePaymentTermSnapshot = null,
   onPaymentTermSelectionFromList,
+  salespersonOptions,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -403,7 +410,42 @@ export function InvoiceFormDetailsCard({
             />
           </div>
 
-          <div className="flex w-full flex-col gap-4 md:flex-1">
+          <div className="w-full md:flex-1">
+            <Controller
+              name="user_id"
+              control={control}
+              render={({ field }) => (
+                <SearchableSelect
+                  id="invoice-salesperson"
+                  label={formatMessage({ id: "jobs.form.salesperson" })}
+                  placeholder={formatMessage({
+                    id: "jobs.form.selectSalesperson",
+                  })}
+                  value={field.value}
+                  onChange={field.onChange}
+                  options={salespersonOptions}
+                  searchPlaceholder={formatMessage({
+                    id: "addRequest.searchPlaceholder",
+                  })}
+                  error={!!errors.user_id}
+                  getSelectedText={(value) =>
+                    salespersonOptions.find((o) => o.value === value)?.text
+                  }
+                />
+              )}
+            />
+            <ErrorMessage
+              errors={errors}
+              name="user_id"
+              render={({ message }) => (
+                <FieldErrorMessage message={message} className="mt-1" />
+              )}
+            />
+          </div>
+        </div>
+
+        <div className="flex w-full align-center flex-col gap-4 md:flex-row md:gap-5">
+          <div className="w-full md:flex-1">
             <Controller
               name="payment_terms"
               control={control}
@@ -417,9 +459,7 @@ export function InvoiceFormDetailsCard({
                   value={field.value}
                   onChange={(value) => {
                     field.onChange(value);
-                    if (
-                      paymentTermOptions.some((o) => o.value === value)
-                    ) {
+                    if (paymentTermOptions.some((o) => o.value === value)) {
                       onPaymentTermSelectionFromList?.();
                     }
                   }}
@@ -446,73 +486,76 @@ export function InvoiceFormDetailsCard({
               )}
             />
           </div>
-        </div>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-sm font-medium text-[#374151]">
-              {formatMessage({ id: "invoices.form.issuedDate" })}
-            </span>
-            {!issuedDateEditorOpen ? (
-              <button
-                type="button"
-                className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
-                onClick={() => openIssuedDateEditor(true)}
+          <div className={`flex flex-col md:flex-1 ${issuedDateEditorOpen ? "" : " justify-center"}`}>
+            <div className="flex flex-wrap gap-x-2 gap-y-1">
+              {!issuedDateEditorOpen ? (
+                <>
+                  <span className="text-sm font-medium text-[#374151]">
+                    {formatMessage({ id: "invoices.form.issuedDate" })}
+                  </span>
+                  <button
+                    type="button"
+                    className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
+                    onClick={() => openIssuedDateEditor(true)}
+                  >
+                    {formatMessage({ id: "invoices.form.dateSent" })}
+                  </button>
+                </>
+              ) : null}
+            </div>
+
+            {issuedDateEditorOpen ? (
+              <div
+                className={`flex flex-col ${!issuedDateEditorOpen ? "md:w-1/2" : "w-full"} gap-3 sm:flex-row sm:items-end sm:gap-4 ${issuedDateEditorOpen ? "" : " justify-center"}`}
+                dir={isRtl ? "rtl" : "ltr"}
               >
-                {formatMessage({ id: "invoices.form.dateSent" })}
-              </button>
+                <div className="min-w-0 flex-1">
+                  <Controller
+                    name="issued_date"
+                    control={control}
+                    rules={{
+                      required: formatMessage({
+                        id: "invoices.form.validation.issuedDateRequired",
+                      }),
+                    }}
+                    render={({ field }) => (
+                      <SyncfusionDatePicker
+                        id="invoice-issued-date"
+                        label={formatMessage({
+                          id: "invoices.form.issuedDatePicker",
+                        })}
+                        value={field.value}
+                        change={(iso) => field.onChange(iso)}
+                        placeholder={formatMessage({
+                          id: "invoices.form.issuedDatePlaceholder",
+                        })}
+                        error={!!errors.issued_date}
+                      />
+                    )}
+                  />
+                  <ErrorMessage
+                    errors={errors}
+                    name="issued_date"
+                    render={({ message }) => (
+                      <FieldErrorMessage message={message} className="mt-0" />
+                    )}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="cursor-pointer h-[var(--input-height)] shrink-0 self-start rounded-sm border border-[var(--color-primary)] bg-[#000000] px-4 text-sm font-medium text-[#ffffff] hover:bg-[#000000] sm:self-end"
+                  onClick={() => {
+                    setValue("issued_date", "");
+                    clearErrors("issued_date");
+                    openIssuedDateEditor(false);
+                  }}
+                >
+                  {formatMessage({ id: "invoices.form.issuedDateClear" })}
+                </button>
+              </div>
             ) : null}
           </div>
-
-          {issuedDateEditorOpen ? (
-            <div
-              className="flex flex-col md:w-1/2 gap-3 sm:flex-row sm:items-end sm:gap-4 pl-2"
-              dir={isRtl ? "rtl" : "ltr"}
-            >
-              <div className="min-w-0 flex-1">
-                <Controller
-                  name="issued_date"
-                  control={control}
-                  rules={{
-                    required: formatMessage({
-                      id: "invoices.form.validation.issuedDateRequired",
-                    }),
-                  }}
-                  render={({ field }) => (
-                    <SyncfusionDatePicker
-                      id="invoice-issued-date"
-                      label={formatMessage({ id: "invoices.form.issuedDatePicker" })}
-                      value={field.value}
-                      change={(iso) => field.onChange(iso)}
-                      placeholder={formatMessage({
-                        id: "invoices.form.issuedDatePlaceholder",
-                      })}
-                      error={!!errors.issued_date}
-                    />
-                  )}
-                />
-                <ErrorMessage
-                  errors={errors}
-                  name="issued_date"
-                  render={({ message }) => (
-                    <FieldErrorMessage message={message} className="mt-0" />
-                  )}
-                />
-              </div>
-              <button
-                type="button"
-                className="cursor-pointer h-[var(--input-height)] shrink-0 self-start rounded-sm border border-[var(--color-primary)] bg-[#000000] px-4 text-sm font-medium text-[#ffffff] hover:bg-[#000000] sm:self-end"
-                onClick={() => {
-                  setValue("issued_date", "");
-                  clearErrors("issued_date");
-                  openIssuedDateEditor(false);
-                }}
-              >
-                {formatMessage({ id: "invoices.form.issuedDateClear" })}
-              </button>
-            </div>
-          ) : null}
         </div>
-
       </div>
     </div>
   );

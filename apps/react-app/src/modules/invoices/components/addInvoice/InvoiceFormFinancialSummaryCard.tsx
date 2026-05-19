@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import {
   computeInvoiceFinancialSummary,
-  getTaxRatePercentForInvoice,
-  getTaxRatePercentFromList,
-  resolveDefaultTaxIdFromRates,
+  getTaxRatePercentForInvoiceCatalog,
+  getTaxRatePercentFromCatalog,
+  resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
+import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 import {
   type InvoiceSelectSnapshot,
   resolveInvoiceSelectDisplayLabel,
@@ -26,7 +27,7 @@ import {
 } from "@jadwalh-field/ui";
 import { HiOutlineTrash } from "react-icons/hi2";
 import type { AddInvoiceFormData } from "./constants";
-import { useGetTaxRates } from "@/services/settings-service";
+import { useGetTaxCatalog } from "@/services/settings-service";
 import { AddInvoiceTaxModal } from "./AddInvoiceTaxModal";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
@@ -52,7 +53,7 @@ export function InvoiceFormFinancialSummaryCard({
   staleTaxSnapshot = null,
   onTaxSelectionFromList,
 }: InvoiceFormFinancialSummaryCardProps) {
-  const { data: taxRates = [] } = useGetTaxRates();
+  const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const { formatMessage, formatNumber } = useIntl();
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const profileData = useSelector(getProfileData);
@@ -66,12 +67,12 @@ export function InvoiceFormFinancialSummaryCard({
 
   const taxRatePercent = useMemo(
     () =>
-      getTaxRatePercentForInvoice(
-        taxRates,
+      getTaxRatePercentForInvoiceCatalog(
+        taxCatalog,
         Number(selectedTaxId),
         staleTaxSnapshot,
       ),
-    [taxRates, selectedTaxId, staleTaxSnapshot],
+    [taxCatalog, selectedTaxId, staleTaxSnapshot],
   );
 
   const formatMoney = (amount: number) =>
@@ -110,28 +111,34 @@ export function InvoiceFormFinancialSummaryCard({
   } = financials;
 
   const defaultTaxId = useMemo(
-    () => resolveDefaultTaxIdFromRates(taxRates),
-    [taxRates],
+    () => resolveDefaultTaxIdFromCatalog(taxCatalog),
+    [taxCatalog],
   );
 
-  const taxSelectOptions = useMemo(
-    () =>
-      taxRates
-        .filter((t) => t.id != null)
-        .map((t) => {
-          const rate = getTaxRatePercentFromList(taxRates, Number(t.id));
-          const name = t.name?.trim() || String(t.id);
-          const rateLabel =
-            rate > 0
-              ? ` (${formatNumber(rate, { maximumFractionDigits: 1 })}%)`
-              : "";
-          return {
-            value: String(t.id),
-            text: `${name}${rateLabel}`,
-          };
-        }),
-    [taxRates, formatNumber],
-  );
+  const taxSelectOptions = useMemo(() => {
+    const opts: { value: string; text: string }[] = [];
+    for (const t of taxCatalog.rates) {
+      if (t.id == null) continue;
+      const rate = getTaxRatePercentFromCatalog(taxCatalog, Number(t.id));
+      const name = t.name?.trim() || String(t.id);
+      const rateLabel =
+        rate > 0
+          ? ` (${formatNumber(rate, { maximumFractionDigits: 1 })}%)`
+          : "";
+      opts.push({ value: String(t.id), text: `${name}${rateLabel}` });
+    }
+    for (const g of taxCatalog.groups) {
+      if (g.id == null) continue;
+      const rate = combinedTaxGroupRatePercent(g, taxCatalog.rates);
+      const name = g.name?.trim() || String(g.id);
+      const rateLabel =
+        rate > 0
+          ? ` (${formatNumber(rate, { maximumFractionDigits: 1 })}%)`
+          : "";
+      opts.push({ value: String(g.id), text: `${name}${rateLabel}` });
+    }
+    return opts;
+  }, [taxCatalog, formatNumber]);
 
   const handleAddTax = () => {
     setValue("show_tax", true, { shouldDirty: true });

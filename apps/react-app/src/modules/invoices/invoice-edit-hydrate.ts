@@ -27,6 +27,23 @@ function isTruthyFlag(v: unknown): boolean {
   return v === true || v === 1 || v === "1";
 }
 
+/** Team member id for sales person (`user_id` / nested `sales_person`). */
+export function readInvoiceUserIdFromShowRaw(
+  raw: Record<string, unknown>,
+): string {
+  const direct =
+    positiveInt(raw.user_id) ??
+    positiveInt(raw.salesperson_id) ??
+    positiveInt(raw.sales_person_id);
+  if (direct != null) return String(direct);
+  const sp = asRecord(raw.sales_person) ?? asRecord(raw.salesPerson);
+  if (sp != null) {
+    const id = positiveInt(sp.id);
+    if (id != null) return String(id);
+  }
+  return "";
+}
+
 /** Reads saved invoice `title` / `subject`. */
 export function readInvoiceSubjectFromShowRaw(raw: Record<string, unknown>): string {
   const title = raw.title;

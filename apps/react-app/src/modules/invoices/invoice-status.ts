@@ -21,6 +21,7 @@ export const INVOICE_STATUS_STRING_TO_KEY: Record<string, number> = {
   draft: InvoiceStatusEnum.Draft,
   sent: InvoiceStatusEnum.Sent,
   viewed: InvoiceStatusEnum.Sent,
+  partiallypaid: InvoiceStatusEnum.Partial,
   partially_paid: InvoiceStatusEnum.Partial,
   paid: InvoiceStatusEnum.Paid,
   overdue: InvoiceStatusEnum.Overdue,
@@ -124,8 +125,12 @@ function resolveStatusKeyFromApi(input: {
   const rawStatus = input.status;
   if (typeof rawStatus === "string") {
     const normalized = rawStatus.trim().toLowerCase();
+    const compact = normalized.replace(/_/g, "");
     if (normalized in INVOICE_STATUS_STRING_TO_KEY) {
       return INVOICE_STATUS_STRING_TO_KEY[normalized]!;
+    }
+    if (compact in INVOICE_STATUS_STRING_TO_KEY) {
+      return INVOICE_STATUS_STRING_TO_KEY[compact]!;
     }
   }
 

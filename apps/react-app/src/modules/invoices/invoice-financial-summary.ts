@@ -1,4 +1,6 @@
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
+import type { InvoiceTaxCatalog } from "@/modules/invoices/invoice-tax-details";
+import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 import type { CompanyTaxRate } from "@/modules/settings/types";
 import { roundMoney2 } from "@/modules/requests/components/addRequest/moneyRounding";
 
@@ -36,6 +38,49 @@ export function resolveDefaultTaxIdFromRates(
   if (def?.id != null) return Number(def.id);
   const first = taxRates.find((t) => t.id != null);
   return first?.id != null ? Number(first.id) : 0;
+}
+
+export function getTaxRatePercentFromCatalog(
+  catalog: InvoiceTaxCatalog,
+  selectedTaxId: number,
+): number {
+  if (!Number.isFinite(selectedTaxId) || selectedTaxId <= 0) return 0;
+  const group = catalog.groups.find(
+    (g) => g.id != null && Number(g.id) === Number(selectedTaxId),
+  );
+  if (group) return combinedTaxGroupRatePercent(group, catalog.rates);
+  return getTaxRatePercentFromList(catalog.rates, selectedTaxId);
+}
+
+export function resolveDefaultTaxIdFromCatalog(
+  catalog: InvoiceTaxCatalog,
+): number {
+  const defGroup = catalog.groups.find((g) => g.is_default && g.id != null);
+  if (defGroup?.id != null) return Number(defGroup.id);
+  const defRate = catalog.rates.find((t) => t.is_default && t.id != null);
+  if (defRate?.id != null) return Number(defRate.id);
+  const firstGroup = catalog.groups.find((g) => g.id != null);
+  if (firstGroup?.id != null) return Number(firstGroup.id);
+  return resolveDefaultTaxIdFromRates(catalog.rates);
+}
+
+/**
+ * Tax rate for totals: snapshot, then catalog (single rate or group sum), then flat rates list.
+ */
+export function getTaxRatePercentForInvoiceCatalog(
+  catalog: InvoiceTaxCatalog,
+  selectedTaxId: number,
+  staleTaxSnapshot?: InvoiceSelectSnapshot | null,
+): number {
+  if (
+    staleTaxSnapshot != null &&
+    Number(staleTaxSnapshot.id) === Number(selectedTaxId) &&
+    staleTaxSnapshot.taxRatePercent != null &&
+    staleTaxSnapshot.taxRatePercent > 0
+  ) {
+    return staleTaxSnapshot.taxRatePercent;
+  }
+  return getTaxRatePercentFromCatalog(catalog, selectedTaxId);
 }
 
 /**

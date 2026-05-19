@@ -54,7 +54,7 @@ import {
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
 import { useCreateInvoice, useUpdateInvoice } from "@/services/invoice-service";
-import { useGetTaxRates } from "@/services/settings-service";
+import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
   collectInvoiceProductValidationErrors,
@@ -62,8 +62,8 @@ import {
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
 import {
-  getTaxRatePercentForInvoice,
-  resolveDefaultTaxIdFromRates,
+  getTaxRatePercentForInvoiceCatalog,
+  resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import { isoDateToday } from "@/modules/invoices/invoice-payment-terms";
 import {
@@ -75,6 +75,7 @@ import {
   readInvoiceShowDiscountFromShowRaw,
   readInvoiceShowTaxFromShowRaw,
   readInvoiceSubjectFromShowRaw,
+  readInvoiceUserIdFromShowRaw,
   readInvoiceTaxSelectIdFromShowRaw,
   readInvoiceTaxSnapshotFromShowRaw,
 } from "@/modules/invoices/invoice-edit-hydrate";
@@ -89,6 +90,7 @@ import {
   useGetAllClients,
   useGetAllPropertyAddresses,
 } from "@/services/client-service";
+import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   fetchNextInvoiceNumber,
   useShowInvoiceById,
@@ -101,7 +103,11 @@ import {
   type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
 import { InvoiceClientViewModal } from "./components/InvoiceClientViewModal";
-import type { ClientViewVisibility } from "./clientHubVisibility";
+import {
+  DEFAULT_CLIENT_VIEW_VISIBILITY,
+  parseClientHubVisibilityFromRaw,
+  type ClientViewVisibility,
+} from "./clientHubVisibility";
 import type { AddInvoiceFormData } from "./components/addInvoice/constants";
 import { InvoiceFormDetailsCard } from "./components/addInvoice/InvoiceFormDetailsCard";
 import { InvoiceFormExtraSectionsCard } from "./components/addInvoice/InvoiceFormExtraSectionsCard";
@@ -146,6 +152,7 @@ function buildEmptyDefaults(): AddInvoiceFormData {
     job_id: "",
     invoice_number: "",
     issued_date: "",
+    user_id: "",
     payment_terms: "",
     custom_fields: {},
     contract_disclaimer: "",
@@ -174,7 +181,8 @@ export function AddInvoiceForm() {
   const [searchParams] = useSearchParams();
   const isEditMode = Boolean(invoiceId) && /\/edit\/?$/.test(location.pathname);
   const { data: workSettings } = useGetWorkSettings();
-  const { data: taxRates = [] } = useGetTaxRates();
+  const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
+  const taxRates = taxCatalog.rates;
   const [, setIssuedDatePickerOpen] = useState(false);
   const [pendingSaveIntent, setPendingSaveIntent] =
     useState<InvoiceSaveIntent>("draft");
@@ -207,13 +215,9 @@ export function AddInvoiceForm() {
     useState(false);
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [clientViewOpen, setClientViewOpen] = useState(false);
-  const [clientView, setClientView] = useState<ClientViewVisibility>({
-    quantities: true,
-    unitPrices: true,
-    lineTotals: true,
-    accountBalance: true,
-    lateStamp: true,
-  });
+  const [clientView, setClientView] = useState<ClientViewVisibility>(
+    () => ({ ...DEFAULT_CLIENT_VIEW_VISIBILITY }),
+  );
   const [notes, setNotes] = useState<RequestNote[]>([]);
   const [noteModalBackendError, setNoteModalBackendError] =
     useState<unknown>(null);
@@ -435,6 +439,17 @@ export function AddInvoiceForm() {
   const nextInvoiceNumberInFlightRef = useRef(false);
   const nextInvoiceNumberRequestedRef = useRef(false);
 
+  const { data: usersResponse } = useGetAllTeamMembers();
+
+  const salespersonOptions = useMemo(
+    () =>
+      (usersResponse ?? []).map((u) => ({
+        value: String(u.id),
+        text: u.name?.trim() || u.email || String(u.id),
+      })),
+    [usersResponse],
+  );
+
   const catalogById = useMemo(
     () => new Map(productCatalog.map((p) => [p.id, p])),
     [productCatalog],
@@ -632,6 +647,7 @@ export function AddInvoiceForm() {
       issued_date: String(
         raw.issue_date ?? raw.issued_date ?? raw.issued_at ?? "",
       ),
+      user_id: readInvoiceUserIdFromShowRaw(raw),
       payment_terms: paymentSnap
         ? String(paymentSnap.id)
         : raw.payment_term_id != null
@@ -677,34 +693,10 @@ export function AddInvoiceForm() {
 
     setServiceItems(readInvoiceServiceItemsFromShowRaw(raw));
 
-    const hub = raw.client_hub_visibility;
-    if (hub != null && typeof hub === "object" && !Array.isArray(hub)) {
-      const visibility = hub as Record<string, unknown>;
-      setClientView({
-        quantities:
-          visibility.quantities === true || visibility.quantities === 1,
-        unitPrices:
-          visibility.unit_prices === true ||
-          visibility.unit_prices === 1 ||
-          visibility.unitPrices === true ||
-          visibility.unitPrices === 1,
-        lineTotals:
-          visibility.line_totals === true ||
-          visibility.line_totals === 1 ||
-          visibility.lineTotals === true ||
-          visibility.lineTotals === 1,
-        accountBalance:
-          visibility.account_balance === true ||
-          visibility.account_balance === 1 ||
-          visibility.accountBalance === true ||
-          visibility.accountBalance === 1,
-        lateStamp:
-          visibility.late_stamp === true ||
-          visibility.late_stamp === 1 ||
-          visibility.lateStamp === true ||
-          visibility.lateStamp === 1,
-      });
-    }
+    const parsedHub = parseClientHubVisibilityFromRaw(
+      raw.client_hub_visibility,
+    );
+    if (parsedHub) setClientView(parsedHub);
 
     editHydratedRef.current = true;
   }, [
@@ -812,7 +804,7 @@ export function AddInvoiceForm() {
   /** Add invoice only: pre-select company default tax from settings list (`is_default`). */
   useEffect(() => {
     if (isEditMode || defaultTaxHydratedRef.current) return;
-    if (taxRates.length === 0) return;
+    if (taxCatalog.rates.length === 0 && taxCatalog.groups.length === 0) return;
 
     const selectedTaxId = Number(getValues("tax_amount"));
     if (getValues("show_tax") || (Number.isFinite(selectedTaxId) && selectedTaxId > 0)) {
@@ -820,13 +812,13 @@ export function AddInvoiceForm() {
       return;
     }
 
-    const defaultId = resolveDefaultTaxIdFromRates(taxRates);
+    const defaultId = resolveDefaultTaxIdFromCatalog(taxCatalog);
     if (defaultId > 0) {
       setValue("show_tax", true, { shouldDirty: false, shouldTouch: false });
       setValue("tax_amount", defaultId, { shouldDirty: false, shouldTouch: false });
     }
     defaultTaxHydratedRef.current = true;
-  }, [isEditMode, taxRates, getValues, setValue]);
+  }, [isEditMode, taxCatalog, getValues, setValue]);
 
   const scrollToProductSection = () => {
     setTimeout(() => {
@@ -876,19 +868,8 @@ export function AddInvoiceForm() {
     formData: AddInvoiceFormData,
     saveIntent: InvoiceSaveIntent,
   ) => {
-    const notesText = notes
-      .map((n) => n.content.trim())
-      .filter(Boolean)
-      .join("\n\n");
-    const selectedTerm = workSettings?.invoices?.payment_terms?.find(
-      (t) => t.id.toString() === formData.payment_terms,
-    );
-    const termsText =
-      selectedTerm?.name?.trim() ||
-      (formData.show_contract_block ? formData.contract_disclaimer.trim() : "");
-
-    const taxRatePercent = getTaxRatePercentForInvoice(
-      taxRates,
+    const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
+      taxCatalog,
       Number(formData.tax_amount),
       staleTaxSnapshot,
     );
@@ -906,16 +887,14 @@ export function AddInvoiceForm() {
       payload = buildCreateInvoicePayload({
         form: formData,
         items: serviceItems,
-        notesText,
-        termsText,
-        paymentTermName: selectedTerm?.name,
-        paymentTermDays: selectedTerm?.number_of_days,
         taxRatePercent,
         taxRateName: selectedTax?.name,
         savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+        taxCatalog,
         forUpdate: isEditMode,
         saveIntent,
         issueDateIso,
+        clientView,
       });
     } catch {
       setError("payment_terms", {
@@ -932,7 +911,8 @@ export function AddInvoiceForm() {
       const apiErrors = (
         error as { response?: { data?: { errors?: Record<string, string[]> } } }
       )?.response?.data?.errors;
-      const invoiceNumberErr = apiErrors?.invoice_number?.[0];
+      const invoiceNumberErr =
+        apiErrors?.number?.[0] ?? apiErrors?.invoice_number?.[0];
       if (invoiceNumberErr) {
         setError("invoice_number", {
           type: "server",
@@ -1234,6 +1214,7 @@ export function AddInvoiceForm() {
               onPaymentTermSelectionFromList={() =>
                 setStalePaymentTermSnapshot(null)
               }
+              salespersonOptions={salespersonOptions}
             />
 
             <InvoiceExtraFieldsSection

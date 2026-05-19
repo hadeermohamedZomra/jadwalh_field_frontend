@@ -19,7 +19,7 @@ import { getProfileData } from "@/store/profile.slice";
 import {
   mapCompanyProfileSaveToWirePayload,
   memberTaxIdsFromApiRecord,
-  normalizeTaxRatesFromApi,
+  parseTaxCatalogFromApiList,
   parseTaxesApiBlockFromCompanyDetails,
   resolveTaxGroupMemberClientIds,
 } from "@/modules/settings/components/companyProfile/taxFormNormalize";
@@ -319,7 +319,10 @@ export const settingsService = {
     return res.data;
   },
 
-  async getTaxRates(): Promise<CompanyTaxRate[]> {
+  async getTaxCatalog(): Promise<{
+    rates: CompanyTaxRate[];
+    groups: CompanyTaxGroup[];
+  }> {
     const { data } = await instance.get<unknown>(taxRatesListUrl());
     const raw =
       data != null &&
@@ -328,7 +331,12 @@ export const settingsService = {
       (data as { data: unknown }).data != null
         ? (data as { data: unknown }).data
         : data;
-    return normalizeTaxRatesFromApi(raw);
+    return parseTaxCatalogFromApiList(raw);
+  },
+
+  async getTaxRates(): Promise<CompanyTaxRate[]> {
+    const { rates } = await this.getTaxCatalog();
+    return rates;
   },
 
   async createCompanyTax(
@@ -375,6 +383,13 @@ export function useGetTaxRates() {
   return useQuery({
     queryKey: ["settings", "tax-rates"],
     queryFn: () => settingsService.getTaxRates(),
+  });
+}
+
+export function useGetTaxCatalog() {
+  return useQuery({
+    queryKey: ["settings", "tax-catalog"],
+    queryFn: () => settingsService.getTaxCatalog(),
   });
 }
 

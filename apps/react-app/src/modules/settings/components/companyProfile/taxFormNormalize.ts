@@ -235,25 +235,20 @@ function coerceTaxListArray(
   return [];
 }
 
-/**
- * Maps GET `data.taxes` (combined list + defaults + VAT id/name) into form rows
- * and a compact `CompanyProfileTaxSummaryPayload` for the rest of the app.
- */
-export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
-  tax_id: string;
-  tax_id_name: string;
-  tax_rates: CompanyTaxRate[];
-  tax_groups: CompanyTaxGroup[];
-  taxSummary: CompanyProfileTaxSummaryPayload;
+/** Rates + groups from GET taxes list (array or `{ list: [...] }`). */
+export function parseTaxCatalogFromApiList(raw: unknown): {
+  rates: CompanyTaxRate[];
+  groups: CompanyTaxGroup[];
 } {
-  const o =
-    raw != null && typeof raw === "object" && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : {};
-  const tax_id = String(o.tax_id ?? "");
-  const tax_id_name = String(o.tax_name ?? o.tax_id_name ?? "");
+  const listArray = coerceTaxListArray(
+    raw != null &&
+      typeof raw === "object" &&
+      !Array.isArray(raw) &&
+      "list" in raw
+      ? (raw as Record<string, unknown>).list
+      : raw,
+  );
 
-  const listArray = coerceTaxListArray(o.list);
   const rawRateRows = listArray
     .filter((row) => !row.is_group)
     .map((row) => {
@@ -274,7 +269,7 @@ export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
       };
     });
 
-  const tax_rates = normalizeTaxRatesFromApi(rawRateRows);
+  const rates = normalizeTaxRatesFromApi(rawRateRows);
 
   const rawGroupRows = listArray
     .filter((row) => !!row.is_group)
@@ -296,7 +291,59 @@ export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
       };
     });
 
-  const tax_groups = normalizeTaxGroupsFromApi(rawGroupRows, tax_rates);
+  const groups = normalizeTaxGroupsFromApi(rawGroupRows, rates);
+  return { rates, groups };
+}
+
+function parseRatePercentString(ratePercent: string): number {
+  const n = Number.parseFloat(
+    String(ratePercent ?? "")
+      .replace("%", "")
+      .replace(/,/g, "")
+      .trim(),
+  );
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Sum of member single-tax rates for a group (settings list). */
+export function combinedTaxGroupRatePercent(
+  group: CompanyTaxGroup,
+  rates: CompanyTaxRate[],
+): number {
+  const memberIds =
+    group.member_tax_ids && group.member_tax_ids.length > 0
+      ? group.member_tax_ids
+      : resolveTaxGroupMemberClientIds(group, rates)
+          .map((cid) => rates.find((r) => r.client_id === cid)?.id)
+          .filter((id): id is number => id != null);
+
+  let sum = 0;
+  for (const taxId of memberIds) {
+    const rate = rates.find((r) => r.id != null && Number(r.id) === Number(taxId));
+    if (rate) sum += parseRatePercentString(rate.rate_percent);
+  }
+  return Math.round(sum * 10) / 10;
+}
+
+/**
+ * Maps GET `data.taxes` (combined list + defaults + VAT id/name) into form rows
+ * and a compact `CompanyProfileTaxSummaryPayload` for the rest of the app.
+ */
+export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
+  tax_id: string;
+  tax_id_name: string;
+  tax_rates: CompanyTaxRate[];
+  tax_groups: CompanyTaxGroup[];
+  taxSummary: CompanyProfileTaxSummaryPayload;
+} {
+  const o =
+    raw != null && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  const tax_id = String(o.tax_id ?? "");
+  const tax_id_name = String(o.tax_name ?? o.tax_id_name ?? "");
+
+  const { rates: tax_rates, groups: tax_groups } = parseTaxCatalogFromApiList(o);
   const default_tax_id = defaultTaxIdFromTaxLists(tax_rates, tax_groups);
 
   const taxSummary = buildCompanyProfileTaxPayload({

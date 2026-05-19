@@ -36,6 +36,8 @@ export interface InvoiceListItem {
   totalAmount: number | null;
   /** Outstanding balance when API returns `balance`. */
   balanceAmount?: number | null;
+  /** Pre-formatted balance from list API (e.g. `99.99 USD`). */
+  balanceDisplay?: string;
   dueDate?: string | null;
   /** Payment term label when list API returns a term name instead of a date. */
   paymentTermLabel?: string | null;

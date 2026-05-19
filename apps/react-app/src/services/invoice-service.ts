@@ -10,7 +10,7 @@ import type { ServiceRequestsListResponse } from "./types";
 import type { InvoiceListItem, InvoicesListOverviewStats } from "@/modules/invoices/types";
 import { resolveInvoiceStatus } from "@/modules/invoices/invoice-status";
 import {
-  DEFAULT_CLIENT_VIEW_VISIBILITY,
+  parseClientHubVisibilityFromRaw,
   type ClientViewVisibility,
 } from "@/modules/invoices/clientHubVisibility";
 import { formatServiceRequestClientDisplayName } from "./request-service";
@@ -147,6 +147,7 @@ function normalizeInvoiceListRow(
 }
 
 function buildPropertyLine(addr: unknown): string {
+  if (typeof addr === "string") return addr.trim();
   if (addr == null || typeof addr !== "object") return "";
   const a = addr as Record<string, unknown>;
   const parts = [a.street, a.city, a.province]
@@ -155,6 +156,15 @@ function buildPropertyLine(addr: unknown): string {
   if (parts.length) return parts.join(", ");
   const short = a.short_address ?? a.shortAddress ?? a.location;
   return short != null ? String(short).trim() : "";
+}
+
+function resolvePropertyLine(flat: Record<string, unknown>): string {
+  const address =
+    flat.address ??
+    flat.property ??
+    flat.service_address ??
+    flat.billing_address;
+  return buildPropertyLine(address);
 }
 
 function pickPropertyAddressId(addr: unknown): number | undefined {
@@ -189,38 +199,11 @@ function formatInvoiceNumberDisplay(
   return d ? `#${d}` : `#${id}`;
 }
 
-function pickBoolFromApi(v: unknown, fallback: boolean): boolean {
-  if (typeof v === "boolean") return v;
-  if (v === 1 || v === "1") return true;
-  if (v === 0 || v === "0") return false;
-  return fallback;
-}
-
 function parseClientHubVisibilityFromApi(
   flat: Record<string, unknown>,
 ): ClientViewVisibility | undefined {
   const bag = flat.client_hub_visibility ?? flat.clientHubVisibility;
-  if (bag == null || typeof bag !== "object" || Array.isArray(bag)) {
-    return undefined;
-  }
-  const o = bag as Record<string, unknown>;
-  const d = DEFAULT_CLIENT_VIEW_VISIBILITY;
-  return {
-    quantities: pickBoolFromApi(o.quantities, d.quantities),
-    unitPrices: pickBoolFromApi(
-      o.unit_prices ?? o.unitPrices,
-      d.unitPrices,
-    ),
-    lineTotals: pickBoolFromApi(
-      o.line_totals ?? o.lineTotals,
-      d.lineTotals,
-    ),
-    accountBalance: pickBoolFromApi(
-      o.account_balance ?? o.accountBalance,
-      d.accountBalance,
-    ),
-    lateStamp: pickBoolFromApi(o.late_stamp ?? o.lateStamp, d.lateStamp),
-  };
+  return parseClientHubVisibilityFromRaw(bag) ?? undefined;
 }
 
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
@@ -251,11 +234,12 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     "customerName",
   ]);
 
-  const clientName =
+  const clientName = (
     clientNameFromFlat ??
     formatServiceRequestClientDisplayName(
       client as Parameters<typeof formatServiceRequestClientDisplayName>[0],
-    );
+    )
+  ).trim();
 
   const titleKeyRaw = client?.title_key;
   const title_key =
@@ -277,7 +261,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     flat.property ??
     flat.service_address ??
     flat.billing_address;
-  const propertyLine = buildPropertyLine(address);
+  const propertyLine = resolvePropertyLine(flat);
   const propertyAddressId = pickPropertyAddressId(address);
 
   const companyName =
@@ -295,16 +279,22 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       "issueDate",
     ]) ?? "";
 
-  const totalAmount = pickNumeric(flat, [
-    "total_amount",
-    "total",
-    "grand_total",
-    "amount_due",
-  ]);
+  const balanceRaw = flat.balance ?? flat.invoice_balance;
+  const balanceDisplay =
+    typeof balanceRaw === "string" && balanceRaw.trim() !== ""
+      ? balanceRaw.trim()
+      : undefined;
+  const balanceAmount = parseInvoiceAmount(balanceRaw);
 
-  const balanceAmount = pickNumeric(flat, ["balance", "invoice_balance"]);
+  const totalAmount =
+    pickNumeric(flat, [
+      "total_amount",
+      "total",
+      "grand_total",
+      "amount_due",
+    ]) ?? balanceAmount;
 
-  const subject = pickString(flat, ["subject"]);
+  const subject = pickString(flat, ["subject", "title"]);
 
   const dueDateRaw =
     pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
@@ -323,13 +313,13 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ]) ??
     null;
 
-  const subtotalAmount = pickNumeric(flat, ["subtotal"]);
+  const subtotalAmount = pickNumeric(flat, ["sub_total", "subtotal"]);
   const discountAmount = pickNumeric(flat, [
     "total_discount",
     "discount",
     "discount_amount",
   ]);
-  const vatAmount = pickNumeric(flat, ["tax_amount", "tax"]);
+  const vatAmount = pickNumeric(flat, ["total_tax", "tax_amount", "tax"]);
   const invoiceBalanceAmount =
     balanceAmount ?? pickNumeric(flat, ["balance", "invoice_balance"]);
 
@@ -364,6 +354,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     createdAt,
     totalAmount,
     ...(balanceAmount != null ? { balanceAmount } : {}),
+    ...(balanceDisplay ? { balanceDisplay } : {}),
     dueDate,
     ...(paymentTermLabel ? { paymentTermLabel } : {}),
     ...(paymentTerms ? { paymentTerms } : {}),

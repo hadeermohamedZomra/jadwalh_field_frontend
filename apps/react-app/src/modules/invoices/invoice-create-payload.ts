@@ -1,6 +1,16 @@
 import type { AddInvoiceFormData } from "@/modules/invoices/components/addInvoice/constants";
+import {
+  clientViewVisibilityToApiPayload,
+  DEFAULT_CLIENT_VIEW_VISIBILITY,
+  type ClientHubVisibilityApi,
+  type ClientViewVisibility,
+} from "@/modules/invoices/clientHubVisibility";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 import { computeInvoiceFinancialSummary } from "@/modules/invoices/invoice-financial-summary";
+import {
+  buildInvoiceTaxJson,
+  type InvoiceTaxCatalog,
+} from "@/modules/invoices/invoice-tax-details";
 import {
   productLineTotal,
   roundMoney2,
@@ -16,6 +26,7 @@ export interface InvoiceTaxJsonItem {
   rate: number;
 }
 
+/** Internal tax snapshot (hydrate / financial math). */
 export interface InvoiceTaxJson {
   is_group: 0 | 1;
   id: number;
@@ -23,6 +34,28 @@ export interface InvoiceTaxJson {
   value: number;
   rate: number;
   items: InvoiceTaxJsonItem[] | null;
+}
+
+/** POST/PUT `tax_details` body shape. */
+export interface InvoiceTaxDetails {
+  is_group: boolean;
+  id: number;
+  name: string;
+  rate: number;
+  value: number;
+  items: InvoiceTaxJsonItem[] | null;
+}
+
+function taxJsonToApiDetails(tax: InvoiceTaxJson | null): InvoiceTaxDetails | null {
+  if (tax == null) return null;
+  return {
+    is_group: tax.is_group === 1,
+    id: tax.id,
+    name: tax.name,
+    rate: tax.rate,
+    value: tax.value,
+    items: tax.items,
+  };
 }
 
 export interface CreateInvoiceItemPayload {
@@ -36,29 +69,27 @@ export interface CreateInvoiceItemPayload {
   visit_id?: number;
 }
 
-/** POST/PUT `…/member/invoices` body (API: `/api/invoices`). */
+/** POST/PUT `…/member/invoices` body. */
 export interface CreateInvoicePayload {
-  customer_id: number;
+  number?: number;
+  client_id: number;
+  address_id: number;
   job_id?: number | null;
-  invoice_number?: string;
-  subject?: string;
+  user_id?: number;
+  title?: string;
   issue_date?: string;
-  due_date?: string | null;
   payment_term_id?: number;
-  payment_name?: string;
-  payment_number?: number;
-  notes?: string;
-  terms?: string;
+  sub_total?: number;
+  discount_type?: number;
+  discount_value?: number;
+  total_discount?: number;
+  total_tax?: number;
+  tax_details?: InvoiceTaxDetails | null;
+  total?: number;
+  balance?: number;
   client_message?: string;
   contract_disclaimer?: string;
-  subtotal?: number;
-  discount_value?: number;
-  discount_type?: string;
-  total_discount?: number;
-  tax_amount?: number;
-  tax_json?: InvoiceTaxJson | null;
-  total_amount?: number;
-  balance?: number;
+  client_hub_visibility?: ClientHubVisibilityApi;
   items: CreateInvoiceItemPayload[];
   status?: string;
 }
@@ -90,20 +121,20 @@ export type InvoiceSaveIntent = "draft" | "sent";
 export interface BuildCreateInvoiceInput {
   form: AddInvoiceFormData;
   items: ProductServiceItem[];
-  notesText?: string;
-  termsText?: string;
-  paymentTermName?: string;
-  paymentTermDays?: number;
   taxRatePercent?: number;
   taxRateName?: string;
   /** Saved tax group / rate from show API when editing. */
   savedTaxJson?: InvoiceTaxJson | null;
+  /** Settings tax rates + groups for building `tax_details.items`. */
+  taxCatalog?: InvoiceTaxCatalog;
   /** When true, include persisted line `id` values for PUT. */
   forUpdate?: boolean;
   /** `draft` on Save; `sent` (awaiting payment) on Send. */
   saveIntent?: InvoiceSaveIntent;
   /** Resolved issue date (today when picker not used). */
   issueDateIso?: string;
+  /** Client Hub line visibility toggles from the form modal. */
+  clientView?: ClientViewVisibility;
 }
 
 export type InvoiceCreateValidationKey =
@@ -308,55 +339,18 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
     taxRatePercent: input.taxRatePercent ?? 0,
   });
 
-  let taxJson: InvoiceTaxJson | null = null;
-  if (input.form.show_tax && input.form.tax_amount > 0) {
-    const rate = input.taxRatePercent ?? 0;
-    const taxId = Math.trunc(input.form.tax_amount);
-    const saved = input.savedTaxJson;
-    if (
-      saved != null &&
-      Number(saved.id) === taxId &&
-      (saved.rate > 0 || rate > 0)
-    ) {
-      const effectiveRate = rate > 0 ? rate : saved.rate;
-      if (saved.is_group === 1 && saved.items && saved.items.length > 0) {
-        const items: InvoiceTaxJsonItem[] = [];
-        const baseTotal = saved.value > 0 ? saved.value : summary.taxAmount;
-        const scale =
-          baseTotal > 0 ? summary.taxAmount / baseTotal : 1;
-        for (let i = 0; i < saved.items.length; i++) {
-          const item = saved.items[i];
-          items.push({
-            ...item,
-            value: roundMoney2(item.value * scale),
-          });
-        }
-        taxJson = {
-          ...saved,
-          value: summary.taxAmount,
-          rate: effectiveRate,
-          items,
-        };
-      } else {
-        taxJson = {
-          ...saved,
-          name: input.taxRateName?.trim() || saved.name,
-          value: summary.taxAmount,
-          rate: effectiveRate,
-          items: null,
-        };
-      }
-    } else if (taxId > 0 && rate > 0) {
-      taxJson = {
-        is_group: 0,
-        id: taxId,
-        name: input.taxRateName ?? "",
-        value: summary.taxAmount,
-        rate,
-        items: null,
-      };
-    }
-  }
+  const taxId = Math.trunc(input.form.tax_amount);
+  const taxJson =
+    input.form.show_tax && taxId > 0 && input.taxCatalog
+      ? buildInvoiceTaxJson({
+          selectedTaxId: taxId,
+          catalog: input.taxCatalog,
+          savedTaxJson: input.savedTaxJson ?? null,
+          taxRatePercent: input.taxRatePercent ?? 0,
+          taxRateName: input.taxRateName,
+          totalTaxAmount: summary.taxAmount,
+        })
+      : null;
 
   return {
     subtotal: summary.subtotal,
@@ -371,67 +365,58 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
 export function buildCreateInvoicePayload(
   input: BuildCreateInvoiceInput,
 ): CreateInvoicePayload {
-  const customerId = parsePositiveInt(input.form.client_id);
-  if (customerId == null) {
-    throw new Error("customer_id is required");
+  const clientId = parsePositiveInt(input.form.client_id);
+  if (clientId == null) {
+    throw new Error("client_id is required");
+  }
+
+  const addressId = parsePositiveInt(input.form.address_id);
+  if (addressId == null) {
+    throw new Error("address_id is required");
   }
 
   const financials = computeFinancials(input);
   const mapOptions = { forUpdate: input.forUpdate === true };
 
   const payload: CreateInvoicePayload = {
-    customer_id: customerId,
+    client_id: clientId,
+    address_id: addressId,
     items: input.items.map((item) =>
       mapServiceItemToInvoiceItem(item, mapOptions),
     ),
-    subtotal: financials.subtotal,
-    total_amount: financials.totalAmount,
+    sub_total: financials.subtotal,
+    total: financials.totalAmount,
     balance: financials.balance,
-    tax_amount: financials.taxAmount,
-    tax_json: financials.taxJson,
+    total_tax: financials.taxAmount,
+    tax_details: taxJsonToApiDetails(financials.taxJson),
+    status: input.saveIntent === "sent" ? "sent" : "draft",
+    client_hub_visibility: clientViewVisibilityToApiPayload(
+      input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
+    ),
   };
 
   const jobId = parseOptionalPositiveInt(input.form.job_id);
-  payload.job_id = jobId ?? null;
+  if (jobId != null) payload.job_id = jobId;
 
-  const invoiceNumber = (input.form.invoice_number ?? "").trim();
-  if (invoiceNumber) payload.invoice_number = invoiceNumber;
+  const userId = parseOptionalPositiveInt(input.form.user_id);
+  if (userId != null) payload.user_id = userId;
 
-  const subject = (input.form.subject ?? "").trim();
-  if (subject) {
-    payload.subject = subject;
+  const invoiceNumberDigits = (input.form.invoice_number ?? "").trim();
+  if (invoiceNumberDigits) {
+    const number = Number.parseInt(invoiceNumberDigits, 10);
+    if (Number.isFinite(number)) payload.number = number;
   }
+
+  const title = (input.form.subject ?? "").trim();
+  if (title) payload.title = title;
 
   const issueDate =
     isoDateOrUndefined(input.issueDateIso) ??
     isoDateOrUndefined(input.form.issued_date);
   if (issueDate) payload.issue_date = issueDate;
 
-  if (input.saveIntent === "sent") {
-    payload.status = "sent";
-  } else {
-    payload.status = "draft";
-  }
-
   const paymentTermId = parseOptionalPositiveInt(input.form.payment_terms);
-  if (paymentTermId != null) {
-    payload.payment_term_id = paymentTermId;
-    if (input.paymentTermName?.trim()) {
-      payload.payment_name = input.paymentTermName.trim();
-    }
-    if (
-      typeof input.paymentTermDays === "number" &&
-      Number.isFinite(input.paymentTermDays)
-    ) {
-      payload.payment_number = input.paymentTermDays;
-    }
-  }
-
-  const notes = (input.notesText ?? "").trim();
-  if (notes) payload.notes = notes;
-
-  const terms = (input.termsText ?? "").trim();
-  if (terms) payload.terms = terms;
+  if (paymentTermId != null) payload.payment_term_id = paymentTermId;
 
   const clientMessage = (input.form.client_message ?? "").trim();
   if (input.form.show_client_message_block && clientMessage) {
@@ -443,9 +428,12 @@ export function buildCreateInvoicePayload(
     payload.contract_disclaimer = contractDisclaimer;
   }
 
-  if (financials.totalDiscount > 0) {
+  if (input.form.show_discount) {
+    const discountType = Number.parseInt(input.form.discount_type, 10);
+    if (Number.isFinite(discountType)) {
+      payload.discount_type = discountType;
+    }
     payload.discount_value = input.form.discount_amount;
-    payload.discount_type = input.form.discount_type;
     payload.total_discount = financials.totalDiscount;
   }
 
@@ -504,16 +492,17 @@ function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRec
 
   return {
     id,
-    customer_id: Number(raw.customer_id ?? raw.client_id) || undefined,
+    customer_id:
+      Number(raw.client_id ?? raw.customer_id) || undefined,
     job_id:
       raw.job_id != null && raw.job_id !== ""
         ? Number(raw.job_id)
         : null,
     invoice_number:
-      raw.invoice_number != null
-        ? String(raw.invoice_number)
-        : raw.number != null
-          ? String(raw.number)
+      raw.number != null
+        ? String(raw.number)
+        : raw.invoice_number != null
+          ? String(raw.invoice_number)
           : undefined,
     issue_date:
       raw.issue_date != null
@@ -522,10 +511,12 @@ function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRec
           ? String(raw.issued_date)
           : null,
     due_date: raw.due_date != null ? String(raw.due_date) : null,
-    subtotal: Number(raw.subtotal) || undefined,
-    tax_amount: Number(raw.tax_amount ?? raw.tax) || undefined,
+    subtotal:
+      Number(raw.sub_total ?? raw.subtotal) || undefined,
+    tax_amount:
+      Number(raw.total_tax ?? raw.tax_amount ?? raw.tax) || undefined,
     total_amount:
-      Number(raw.total_amount ?? raw.total ?? raw.grand_total) || undefined,
+      Number(raw.total ?? raw.total_amount ?? raw.grand_total) || undefined,
     balance: Number(raw.balance) || undefined,
     status: raw.status != null ? String(raw.status) : undefined,
     notes: raw.notes != null ? String(raw.notes) : null,

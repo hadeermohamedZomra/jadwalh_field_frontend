@@ -26,10 +26,14 @@ function invoiceAmountDisplay(
   inv: InvoiceListItem,
   intl: ReturnType<typeof useIntl>,
 ): string | undefined {
-  if (inv.totalAmount == null || !Number.isFinite(inv.totalAmount)) {
+  const formatted = inv.balanceDisplay?.trim();
+  if (formatted) return formatted;
+
+  const amount = inv.totalAmount ?? inv.balanceAmount;
+  if (amount == null || !Number.isFinite(amount)) {
     return undefined;
   }
-  return `${intl.formatNumber(inv.totalAmount, {
+  return `${intl.formatNumber(amount, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
@@ -285,9 +289,12 @@ export function InvoicesListPage() {
             <>
               <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
                 {invoices.map((inv) => {
-                  const clientDisplay = inv.clientTitle
-                    ? `${inv.clientTitle} ${inv.clientName}`
-                    : inv.clientName;
+                  const clientName = inv.clientName.trim();
+                  const clientDisplay = clientName
+                    ? inv.clientTitle
+                      ? `${inv.clientTitle} ${clientName}`
+                      : clientName
+                    : undefined;
                   return (
                     <ListingItemCard
                       key={inv.id}
@@ -301,7 +308,7 @@ export function InvoicesListPage() {
                       lastActiveAt=""
                       lastActiveLabel=""
                       clientId={inv.clientId}
-                      clientName={clientDisplay}
+                      clientName={clientDisplay ?? ""}
                       companyName={inv.companyName}
                       addressFooterLabel={inv.propertyLine || undefined}
                       code={inv.invoiceNumberDisplay}

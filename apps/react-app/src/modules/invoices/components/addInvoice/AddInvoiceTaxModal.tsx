@@ -75,7 +75,10 @@ export function AddInvoiceTaxModal({
         internal_description: description.trim(),
         is_default: isDefault,
       });
-      await queryClient.invalidateQueries({ queryKey: ["settings", "tax-rates"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["settings", "tax-rates"] }),
+        queryClient.invalidateQueries({ queryKey: ["settings", "tax-catalog"] }),
+      ]);
       const id = created.id;
       if (id != null && Number(id) > 0) {
         onCreated(Number(id));
