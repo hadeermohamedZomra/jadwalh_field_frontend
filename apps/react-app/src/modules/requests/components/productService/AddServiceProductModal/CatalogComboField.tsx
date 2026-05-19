@@ -37,6 +37,7 @@ export function CatalogComboField({
   clearErrors,
   setProductFiles,
   onAfterCatalogComboPopupClose,
+  showCatalogImage = true,
 }: {
   formatMessage: (descriptor: { id: string }) => string;
   control: Control<ProductServiceFormValues>;
@@ -66,6 +67,7 @@ export function CatalogComboField({
   clearErrors: (name?: keyof ProductServiceFormValues | (keyof ProductServiceFormValues)[]) => void;
   setProductFiles: (files: import("@/components/shared").UploadedFile[]) => void;
   onAfterCatalogComboPopupClose: () => void;
+  showCatalogImage?: boolean;
 }) {
   const hasSelectedCatalogRow =
     selectedNameValue.trim() !== "" &&
@@ -227,9 +229,11 @@ export function CatalogComboField({
 
               lineHydratedCatalogIdRef.current = resolvedId;
               applyCatalogItemToForm(item, { force: isUserEvent === true });
-              const uploaded = catalogImageToUploadedFile(item);
-              setProductFiles(uploaded ? [uploaded] : []);
-              clearErrors("attachments");
+              if (showCatalogImage) {
+                const uploaded = catalogImageToUploadedFile(item);
+                setProductFiles(uploaded ? [uploaded] : []);
+                clearErrors("attachments");
+              }
             }}
           />
         )}

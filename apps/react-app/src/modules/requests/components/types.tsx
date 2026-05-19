@@ -120,6 +120,8 @@ export interface RequestNoteImage {
     remove_image?: boolean;
     /** Attachments to store on the product (url/name + file when new). */
     attachments?: ProductAttachment[];
+    /** Invoice line service date (yyyy-mm-dd). */
+    serviceDate?: string;
     module?: "client" | "service_request" | "job";
     module_id?: string;
   }

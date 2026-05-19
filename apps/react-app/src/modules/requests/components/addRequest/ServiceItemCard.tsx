@@ -28,6 +28,12 @@ export interface ServiceItemCardProps {
   isSubmitting?: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  /** When false, hides the line image preview (e.g. invoice form). */
+  showImage?: boolean;
+  /** When false, hides the ⋯ edit/delete menu (e.g. invoice form). */
+  showActionsMenu?: boolean;
+  /** When false, hides the attachment count row (e.g. invoice form). */
+  showAttachments?: boolean;
 }
 
 export function ServiceItemCard({
@@ -38,6 +44,9 @@ export function ServiceItemCard({
   isSubmitting = false,
   onEdit,
   onDelete,
+  showImage = true,
+  showActionsMenu = true,
+  showAttachments = true,
 }: ServiceItemCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
@@ -56,7 +65,7 @@ export function ServiceItemCard({
     (primaryAtt.uploadProgress ?? 0) < 100;
   const uploadProgress = primaryAtt?.uploadProgress ?? 0;
   const showImageRow =
-    !!primaryAtt?.url && isPrimaryImageAttachment(primaryAtt);
+    showImage && !!primaryAtt?.url && isPrimaryImageAttachment(primaryAtt);
   const menuLocked = isSubmitting || isUploading;
 
   const lineTotal = productLineTotal(item.qty, item.unitPrice);
@@ -101,7 +110,7 @@ export function ServiceItemCard({
             </span>
           </span>
         </div>
-        {attachmentCount > 0 && (
+        {showAttachments && attachmentCount > 0 && (
           <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--color-text-secondary)]">
             <HiOutlinePaperClip className="h-3.5 w-3.5 shrink-0" />
             <span>
@@ -142,48 +151,50 @@ export function ServiceItemCard({
           <FieldErrorMessage message={validationMessage!} className="mt-2" />
         )}
       </div>
-      <div className="relative shrink-0">
-        <DropdownMenu
-          width={140}
-          trigger={
-            <button
-              type="button"
-              disabled={menuLocked}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer disabled:pointer-events-none disabled:opacity-50"
-              aria-label={formatMessage({
-                id: "addRequest.addServiceProduct.moreActions",
-              })}
-            >
-              <HiOutlineEllipsisHorizontal className="h-5 w-5" />
-            </button>
-          }
-        >
-          {(close) => (
-            <>
+      {showActionsMenu ? (
+        <div className="relative shrink-0">
+          <DropdownMenu
+            width={140}
+            trigger={
               <button
                 type="button"
-                className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
-                onClick={() => {
-                  onEdit();
-                  close();
-                }}
+                disabled={menuLocked}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[#E5E7EB] bg-transparent border-none cursor-pointer disabled:pointer-events-none disabled:opacity-50"
+                aria-label={formatMessage({
+                  id: "addRequest.addServiceProduct.moreActions",
+                })}
               >
-                {formatMessage({ id: "addRequest.addServiceProduct.edit" })}
+                <HiOutlineEllipsisHorizontal className="h-5 w-5" />
               </button>
-              <button
-                type="button"
-                className="w-full text-start px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer"
-                onClick={() => {
-                  onDelete();
-                  close();
-                }}
-              >
-                {formatMessage({ id: "addRequest.addServiceProduct.delete" })}
-              </button>
-            </>
-          )}
-        </DropdownMenu>
-      </div>
+            }
+          >
+            {(close) => (
+              <>
+                <button
+                  type="button"
+                  className="w-full text-start px-3 py-1.5 text-sm text-[#374151] hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                  onClick={() => {
+                    onEdit();
+                    close();
+                  }}
+                >
+                  {formatMessage({ id: "addRequest.addServiceProduct.edit" })}
+                </button>
+                <button
+                  type="button"
+                  className="w-full text-start px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 bg-transparent border-none cursor-pointer"
+                  onClick={() => {
+                    onDelete();
+                    close();
+                  }}
+                >
+                  {formatMessage({ id: "addRequest.addServiceProduct.delete" })}
+                </button>
+              </>
+            )}
+          </DropdownMenu>
+        </div>
+      ) : null}
     </div>
   );
 }

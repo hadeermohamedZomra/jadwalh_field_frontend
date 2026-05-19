@@ -150,7 +150,9 @@ export function buildInvoiceTaxJson(input: {
     totalTaxAmount,
   } = input;
 
-  if (selectedTaxId <= 0 || totalTaxAmount <= 0) return null;
+  if (selectedTaxId <= 0 || !Number.isFinite(totalTaxAmount) || totalTaxAmount < 0) {
+    return null;
+  }
 
   if (
     savedTaxJson != null &&

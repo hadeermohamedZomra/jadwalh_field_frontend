@@ -81,6 +81,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           clearErrors={m.clearErrors}
           setProductFiles={m.setProductFiles}
           onAfterCatalogComboPopupClose={m.onAfterCatalogComboPopupClose}
+          showCatalogImage={props.showCatalogImage ?? true}
         />
         <DescriptionField
           formatMessage={m.formatMessage}
@@ -104,16 +105,18 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           applyLineTotalEdit={m.applyLineTotalEdit}
           markPricingFieldEdited={m.markPricingFieldEdited}
         />
-        <AttachmentsField
-          formatMessage={m.formatMessage}
-          control={m.control}
-          errors={m.errors}
-          productFiles={m.productFiles}
-          onFilesChange={(files) => {
-            m.setProductFiles(files);
-            m.clearErrors("attachments");
-          }}
-        />
+        {(props.showAttachments ?? true) ? (
+          <AttachmentsField
+            formatMessage={m.formatMessage}
+            control={m.control}
+            errors={m.errors}
+            productFiles={m.productFiles}
+            onFilesChange={(files) => {
+              m.setProductFiles(files);
+              m.clearErrors("attachments");
+            }}
+          />
+        ) : null}
       </form>
     </Modal>
   );

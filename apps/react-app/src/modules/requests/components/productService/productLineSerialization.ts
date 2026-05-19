@@ -190,7 +190,10 @@ export function applyProductLinePayload(
     nextItem.item_type = undefined;
   }
 
-  if (prevItem?.serviceDate != null && prevItem.serviceDate !== "") {
+  const serviceDateFromPayload = payload.serviceDate?.trim();
+  if (serviceDateFromPayload) {
+    nextItem.serviceDate = serviceDateFromPayload;
+  } else if (prevItem?.serviceDate != null && prevItem.serviceDate !== "") {
     nextItem.serviceDate = prevItem.serviceDate;
   }
 

@@ -43,6 +43,8 @@ export interface ProductServiceSectionProps {
   onServiceDateChange?: (lineId: string, isoDate: string) => void;
   /** Optional content on the right of the section title row (e.g. invoice client view). */
   sectionHeaderTrailing?: ReactNode;
+  /** Invoice form: hide product image / attachment hints on line cards. */
+  hideLineCardMedia?: boolean;
 }
 
 function formatServiceDateLinkLabel(iso: string, locale: string): string {
@@ -71,6 +73,7 @@ export function ProductServiceSection({
   showServiceDatePerLine = false,
   onServiceDateChange,
   sectionHeaderTrailing,
+  hideLineCardMedia = false,
 }: ProductServiceSectionProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
@@ -177,6 +180,8 @@ export function ProductServiceSection({
                     formatCurrency={formatCurrency}
                     validationMessage={serviceItemErrors?.[item.id]}
                     isSubmitting={isSubmitting}
+                    showImage={!hideLineCardMedia}
+                    showAttachments={!hideLineCardMedia}
                     onEdit={() => {
                       onBeforeOpenAddModal?.();
                       setEditingServiceItem(item);

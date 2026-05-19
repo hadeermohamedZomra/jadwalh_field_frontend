@@ -31,6 +31,17 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import { AddInvoiceTaxModal } from "./AddInvoiceTaxModal";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
+import { buildInvoiceTaxJson } from "@/modules/invoices/invoice-tax-details";
+
+function TaxSectionFieldError({
+  errors,
+}: {
+  errors: FieldErrors<AddInvoiceFormData>;
+}) {
+  const message = errors.tax_amount?.message;
+  if (message == null || String(message).trim() === "") return null;
+  return <FieldErrorMessage message={String(message)} className="mt-0" />;
+}
 
 export interface InvoiceFormFinancialSummaryCardProps {
   control: Control<AddInvoiceFormData>;
@@ -280,6 +291,7 @@ export function InvoiceFormFinancialSummaryCard({
         </div>
       )}
 
+      <div className="flex flex-col gap-2">
       {!showTax ? (
         <button
           type="button"
@@ -289,7 +301,7 @@ export function InvoiceFormFinancialSummaryCard({
           {formatMessage({ id: "invoices.form.addTax" })}
         </button>
       ) : (
-        <div className="flex flex-col gap-2 ">
+        <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <span className="text-base font-normal text-[#374151]">
               {formatMessage({ id: "invoices.form.tax" })}
@@ -316,6 +328,23 @@ export function InvoiceFormFinancialSummaryCard({
                 if (!Number.isFinite(n) || n <= 0) {
                   return formatMessage({
                     id: "invoices.form.validation.taxRequired",
+                  });
+                }
+                if (!taxCatalog) {
+                  return formatMessage({
+                    id: "invoices.form.validation.taxDetailsRequired",
+                  });
+                }
+                const taxJson = buildInvoiceTaxJson({
+                  selectedTaxId: n,
+                  catalog: taxCatalog,
+                  savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+                  taxRatePercent,
+                  totalTaxAmount: taxComputed,
+                });
+                if (taxJson == null) {
+                  return formatMessage({
+                    id: "invoices.form.validation.taxDetailsRequired",
                   });
                 }
                 return true;
@@ -359,13 +388,6 @@ export function InvoiceFormFinancialSummaryCard({
               />
             )}
           />
-          <ErrorMessage
-            errors={errors}
-            name="tax_amount"
-            render={({ message }) => (
-              <FieldErrorMessage message={message} className="mt-0" />
-            )}
-          />
           {showTax && selectedTaxId > 0 ? (
             <p className="text-sm text-[#6B7280]">
               {formatMessage({ id: "invoices.form.taxComputedLabel" })}
@@ -377,6 +399,8 @@ export function InvoiceFormFinancialSummaryCard({
           ) : null}
         </div>
       )}
+        <TaxSectionFieldError errors={errors} />
+      </div>
 
       <div className="my-1 border-t border-[#E5E7EB]" />
 

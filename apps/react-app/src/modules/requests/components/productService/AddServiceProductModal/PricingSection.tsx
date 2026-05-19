@@ -171,9 +171,13 @@ export function PricingSection({
         <div
           ref={popoverAnchorRef}
           className="unit-price-popover-anchor relative flex flex-col gap-1"
-          onPointerDown={openUnitPriceDetails}
-          onClick={openUnitPriceDetails}
-          onFocus={openUnitPriceDetails}
+          {...(showCosts
+            ? {
+                onPointerDown: openUnitPriceDetails,
+                onClick: openUnitPriceDetails,
+                onFocus: openUnitPriceDetails,
+              }
+            : {})}
         >
           <Controller
             name="unitPrice"
@@ -202,7 +206,7 @@ export function PricingSection({
                   id: "addRequest.addServiceProduct.unitPrice",
                 })}
                 value={String(field.value ?? 0)}
-                focus={openUnitPriceDetails}
+                focus={showCosts ? openUnitPriceDetails : undefined}
                 change={(e: { value?: string }) => {
                   const raw = (e as { value?: string })?.value;
                   const nextPrice =
@@ -211,7 +215,7 @@ export function PricingSection({
                   markPricingFieldEdited("unitPrice");
                   clearErrors(["unitPrice", "markupPercent", "unitCost", "lineTotal"]);
                   void trigger(["unitPrice", "markupPercent", "unitCost", "lineTotal"]);
-                  openUnitPriceDetails();
+                  if (showCosts) openUnitPriceDetails();
                 }}
                 error={!!errors.unitPrice}
               />

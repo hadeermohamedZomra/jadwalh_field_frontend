@@ -60,6 +60,7 @@ function taxJsonToApiDetails(tax: InvoiceTaxJson | null): InvoiceTaxDetails | nu
 
 export interface CreateInvoiceItemPayload {
   id?: number;
+  product_id?: number;
   name?: string;
   description: string;
   quantity: number;
@@ -146,6 +147,7 @@ export type InvoiceCreateValidationKey =
   | "invoices.form.validation.discountExceedsSubtotal"
   | "invoices.form.validation.discountPercentMax"
   | "invoices.form.validation.taxRequired"
+  | "invoices.form.validation.taxDetailsRequired"
   | "invoices.form.validation.itemsRequired"
   | "invoices.form.validation.itemDescriptionRequired"
   | "invoices.form.validation.itemQuantityRequired"
@@ -205,6 +207,18 @@ function lineDescription(item: ProductServiceItem): string {
   return title || desc;
 }
 
+/** Line service date from UI state (`serviceDate`) or API hydrate (`service_date`). */
+export function readInvoiceLineServiceDate(
+  item: ProductServiceItem,
+): string | undefined {
+  const raw =
+    item.serviceDate ??
+    (item as ProductServiceItem & { service_date?: string }).service_date;
+  if (raw == null) return undefined;
+  const trimmed = String(raw).trim();
+  return trimmed === "" ? undefined : trimmed;
+}
+
 export function mapServiceItemToInvoiceItem(
   item: ProductServiceItem,
   options?: { forUpdate?: boolean },
@@ -218,7 +232,12 @@ export function mapServiceItemToInvoiceItem(
   };
   if (name) payload.name = name;
 
-  const serviceDate = item.serviceDate?.trim();
+  const productId = item.productId;
+  if (typeof productId === "number" && productId > 0) {
+    payload.product_id = productId;
+  }
+
+  const serviceDate = readInvoiceLineServiceDate(item);
   if (serviceDate) payload.service_date = serviceDate;
 
   const visitId = (item as ProductServiceItem & { visitId?: number }).visitId;
@@ -302,16 +321,62 @@ export function validateInvoiceCreateInput(
       return "invoices.form.validation.discountExceedsSubtotal";
     }
   }
-  if (input.form.show_tax) {
-    const taxId = Number(input.form.tax_amount);
-    if (!Number.isFinite(taxId) || taxId <= 0) {
-      return "invoices.form.validation.taxRequired";
-    }
-  }
+  const taxDetailsError = validateInvoiceTaxDetailsForSave(input);
+  if (taxDetailsError) return taxDetailsError;
+
   const productErrors = collectInvoiceProductValidationErrors(input.items);
   if (productErrors.sectionErrorKey) return productErrors.sectionErrorKey;
   const firstLineKey = Object.values(productErrors.itemErrorKeys)[0];
   if (firstLineKey) return firstLineKey;
+  return null;
+}
+
+/** Ensures invoice tax is enabled and `tax_details` can be built for POST/PUT. */
+export function validateInvoiceTaxDetailsForSave(
+  input: BuildCreateInvoiceInput,
+): InvoiceCreateValidationKey | null {
+  if (!input.form.show_tax) {
+    return "invoices.form.validation.taxRequired";
+  }
+
+  const taxId = Math.trunc(input.form.tax_amount);
+  if (!Number.isFinite(taxId) || taxId <= 0) {
+    return "invoices.form.validation.taxRequired";
+  }
+
+  if (!input.taxCatalog) {
+    return "invoices.form.validation.taxDetailsRequired";
+  }
+
+  const lineSubtotal = roundMoney2(
+    input.items.reduce(
+      (sum, i) => sum + productLineTotal(i.qty, i.unitPrice),
+      0,
+    ),
+  );
+
+  const summary = computeInvoiceFinancialSummary({
+    subtotal: lineSubtotal,
+    showDiscount: input.form.show_discount,
+    discountType: input.form.discount_type,
+    discountAmount: input.form.discount_amount,
+    showTax: true,
+    taxRatePercent: input.taxRatePercent ?? 0,
+  });
+
+  const taxJson = buildInvoiceTaxJson({
+    selectedTaxId: taxId,
+    catalog: input.taxCatalog,
+    savedTaxJson: input.savedTaxJson ?? null,
+    taxRatePercent: input.taxRatePercent ?? 0,
+    taxRateName: input.taxRateName,
+    totalTaxAmount: summary.taxAmount,
+  });
+
+  if (taxJson == null || taxJsonToApiDetails(taxJson) == null) {
+    return "invoices.form.validation.taxDetailsRequired";
+  }
+
   return null;
 }
 
@@ -322,6 +387,7 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
   totalAmount: number;
   balance: number;
   taxJson: InvoiceTaxJson | null;
+  taxDetails: InvoiceTaxDetails | null;
 } {
   const lineSubtotal = roundMoney2(
     input.items.reduce(
@@ -352,6 +418,11 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
         })
       : null;
 
+  const taxDetails = taxJsonToApiDetails(taxJson);
+  if (input.form.show_tax && taxDetails == null) {
+    throw new Error("tax_details is required when tax is enabled");
+  }
+
   return {
     subtotal: summary.subtotal,
     totalDiscount: summary.discountValue,
@@ -359,6 +430,7 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
     totalAmount: summary.total,
     balance: summary.invoiceBalance,
     taxJson,
+    taxDetails,
   };
 }
 
@@ -388,7 +460,7 @@ export function buildCreateInvoicePayload(
     total: financials.totalAmount,
     balance: financials.balance,
     total_tax: financials.taxAmount,
-    tax_details: taxJsonToApiDetails(financials.taxJson),
+    tax_details: financials.taxDetails,
     status: input.saveIntent === "sent" ? "sent" : "draft",
     client_hub_visibility: clientViewVisibilityToApiPayload(
       input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
