@@ -38,6 +38,7 @@ import {
   DEFAULT_CALENDAR_SETTINGS,
   type CalendarPersonalSettings,
   type ColorRule,
+  type ColorRuleFormValues,
 } from "./types";
 import {
   parseCalendarSettingsResponse,
@@ -48,6 +49,32 @@ import {
   useUpdateAssignColorRule,
   useUpdateCalendarSettings,
 } from "@/services/calender-setting-service";
+
+type DaySheetSlice = Pick<
+  CalendarPersonalSettings,
+  | "show_property_map"
+  | "show_notes_area"
+  | "show_custom_information"
+  | "custom_information_text"
+>;
+
+function daySheetSlice(s: CalendarPersonalSettings): DaySheetSlice {
+  return {
+    show_property_map: s.show_property_map,
+    show_notes_area: s.show_notes_area,
+    show_custom_information: s.show_custom_information,
+    custom_information_text: s.custom_information_text,
+  };
+}
+
+function daySheetsEqual(a: DaySheetSlice, b: DaySheetSlice): boolean {
+  return (
+    a.show_property_map === b.show_property_map &&
+    a.show_notes_area === b.show_notes_area &&
+    a.show_custom_information === b.show_custom_information &&
+    (a.custom_information_text ?? "") === (b.custom_information_text ?? "")
+  );
+}
 
 function SettingsSection({
   title,
@@ -107,6 +134,9 @@ export default function CalendarTab() {
 
   const [colorRules, setColorRules] = useState<ColorRule[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [savedDaySheetSlice, setSavedDaySheetSlice] = useState<DaySheetSlice>(
+    () => daySheetSlice(DEFAULT_CALENDAR_SETTINGS),
+  );
 
   const hydrateSkipRef = useRef(true);
   const didHydratePersonalSettingsRef = useRef(false);
@@ -126,10 +156,7 @@ export default function CalendarTab() {
     error: calendarLoadError,
   } = useGetCalendarSettings();
 
-  const saveSettingsMutation = useUpdateCalendarSettings({
-    showSuccessToast: false,
-    invalidateOnSuccess: false,
-  });
+  const saveSettingsMutation = useUpdateCalendarSettings();
   const saveColorRuleMutation = useUpdateAssignColorRule();
   const deleteColorRuleMutation = useDeleteAssignColorRule();
   const reorderColorRulesMutation = useReorderAssignColorRules({
@@ -153,6 +180,7 @@ export default function CalendarTab() {
     hydrateSkipRef.current = true;
     if (!didHydratePersonalSettingsRef.current) {
       setSettings(parsedCalendar.settings);
+      setSavedDaySheetSlice(daySheetSlice(parsedCalendar.settings));
       didHydratePersonalSettingsRef.current = true;
     }
     setColorRules(parsedCalendar.colorRules);
@@ -179,16 +207,18 @@ export default function CalendarTab() {
   }, [teamMembers]);
 
   const handleSaveDaySheetSection = useCallback(async () => {
-    // if (!hydrated || hydrateSkipRef.current) return;
+    if (saveSettingsMutation.isPending) return;
+    const payload = settingsRef.current;
+    if (daySheetsEqual(daySheetSlice(payload), savedDaySheetSlice)) return;
     try {
-      await saveSettingsMutation.mutateAsync(settingsRef.current);
-      toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+      await saveSettingsMutation.mutateAsync(payload);
+      setSavedDaySheetSlice(daySheetSlice(payload));
     } catch {
       toast.error(
         intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
       );
     }
-  }, [intl, saveSettingsMutation]);
+  }, [intl, saveSettingsMutation, savedDaySheetSlice]);
 
   type DaySheetLocalPatch = Partial<
     Pick<
@@ -209,10 +239,7 @@ export default function CalendarTab() {
     });
   }, []);
 
-  /**
-   * Radios & weekends switch: merge into state and PUT immediately.
-   * Day sheet fields use `updateDaySheetLocal` + `handleSaveDaySheetSection`.
-   */
+
   const savePersonalSettings = useCallback(
     (
       patch:
@@ -231,22 +258,23 @@ export default function CalendarTab() {
 
       if (!hydrated || hydrateSkipRef.current) return;
 
-      void saveSettingsMutation.mutateAsync(next);
+      void saveSettingsMutation.mutateAsync(next).then(() => {
+        setSavedDaySheetSlice(daySheetSlice(next));
+      });
     },
     [hydrated, saveSettingsMutation],
   );
 
+  const isDaySheetDirty = useMemo(
+    () => !daySheetsEqual(daySheetSlice(settings), savedDaySheetSlice),
+    [settings, savedDaySheetSlice],
+  );
+
   const handleSaveColorRule = useCallback(
-    async (payload: Omit<ColorRule, "id"> & { id?: string }) => {
-      const id = payload.id ?? "";
-      const rule: ColorRule = {
-        id,
-        color: payload.color,
-        applyMode: payload.applyMode,
-        userId: payload.userId,
-        titleContains: payload.titleContains,
-      };
-      await saveColorRuleMutation.mutateAsync(toAssignColorRulePayload(rule));
+    async (payload: ColorRuleFormValues) => {
+      await saveColorRuleMutation.mutateAsync(
+        toAssignColorRulePayload(payload),
+      );
     },
     [saveColorRuleMutation],
   );
@@ -254,7 +282,7 @@ export default function CalendarTab() {
   const handleReorderRules = useCallback(
     (orderedIds: string[]) => {
       setColorRules((prev) => {
-        const byId = new Map(prev.map((r) => [r.id, r]));
+        const byId = new Map(prev.map((r) => [String(r.id), r]));
         return orderedIds
           .map((id) => byId.get(id))
           .filter((r): r is ColorRule => Boolean(r));
@@ -265,16 +293,13 @@ export default function CalendarTab() {
   );
 
   const handleRequestDeleteFromMenu = useCallback((rule: ColorRule) => {
-    setRuleIdPendingDelete(rule.id);
+    setRuleIdPendingDelete(String(rule.id));
     setDeleteConfirmOpen(true);
   }, []);
 
   const handleRequestDeleteFromEditModal = useCallback(() => {
     if (!editingRule) return;
-    const id = editingRule.id;
-    setAssignModalOpen(false);
-    setEditingRule(null);
-    setRuleIdPendingDelete(id);
+    setRuleIdPendingDelete(String(editingRule.id));
     setDeleteConfirmOpen(true);
   }, [editingRule]);
 
@@ -285,12 +310,21 @@ export default function CalendarTab() {
       await deleteColorRuleMutation.mutateAsync(id);
       setRuleIdPendingDelete(undefined);
       setDeleteConfirmOpen(false);
+      if (editingRule != null && String(editingRule.id) === id) {
+        setAssignModalOpen(false);
+        setEditingRule(null);
+      }
     } catch {
       toast.error(
         intl.formatMessage({ id: "settings.calendar.pageSaveFailed" }),
       );
     }
-  }, [deleteColorRuleMutation, intl, ruleIdPendingDelete]);
+  }, [
+    deleteColorRuleMutation,
+    editingRule,
+    intl,
+    ruleIdPendingDelete,
+  ]);
 
   const openNewAssignModal = useCallback(() => {
     setEditingRule(null);
@@ -318,9 +352,6 @@ export default function CalendarTab() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <h2 className="text-xl font-semibold leading-snug tracking-tight text-[#111827]">
-        {intl.formatMessage({ id: "settings.sidebar.calendar" })}
-      </h2>
       <SettingsSection
         title={intl.formatMessage({
           id: "settings.calendar.personalSettingsTitle",
@@ -347,20 +378,6 @@ export default function CalendarTab() {
               >
                 <VisualRadioOption
                   name="appointment_layout"
-                  value="nested"
-                  selected={settings.appointment_layout === "nested"}
-                  onSelect={() =>
-                    savePersonalSettings({
-                      appointment_layout: "nested",
-                    })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.layoutNested",
-                  })}
-                  illustration={<AppointmentNestedThumb />}
-                />
-                <VisualRadioOption
-                  name="appointment_layout"
                   value="stacked"
                   selected={settings.appointment_layout === "stacked"}
                   onSelect={() =>
@@ -372,6 +389,20 @@ export default function CalendarTab() {
                     id: "settings.calendar.layoutStacked",
                   })}
                   illustration={<AppointmentStackedThumb />}
+                />
+                <VisualRadioOption
+                  name="appointment_layout"
+                  value="nested"
+                  selected={settings.appointment_layout === "nested"}
+                  onSelect={() =>
+                    savePersonalSettings({
+                      appointment_layout: "nested",
+                    })
+                  }
+                  label={intl.formatMessage({
+                    id: "settings.calendar.layoutNested",
+                  })}
+                  illustration={<AppointmentNestedThumb />}
                 />
               </VisualRadioRow>
             </VisualRadioSubsection>
@@ -394,18 +425,6 @@ export default function CalendarTab() {
               >
                 <VisualRadioOption
                   name="completed_styling"
-                  value="grayed_out"
-                  selected={settings.completed_styling === "grayed_out"}
-                  onSelect={() =>
-                    savePersonalSettings({ completed_styling: "grayed_out" })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.completedGrayed",
-                  })}
-                  illustration={<CompletedGrayedThumb />}
-                />
-                <VisualRadioOption
-                  name="completed_styling"
                   value="strike_through"
                   selected={settings.completed_styling === "strike_through"}
                   onSelect={() =>
@@ -417,6 +436,18 @@ export default function CalendarTab() {
                     id: "settings.calendar.completedStrike",
                   })}
                   illustration={<CompletedStrikethroughThumb />}
+                />
+                <VisualRadioOption
+                  name="completed_styling"
+                  value="grayed_out"
+                  selected={settings.completed_styling === "grayed_out"}
+                  onSelect={() =>
+                    savePersonalSettings({ completed_styling: "grayed_out" })
+                  }
+                  label={intl.formatMessage({
+                    id: "settings.calendar.completedGrayed",
+                  })}
+                  illustration={<CompletedGrayedThumb />}
                 />
               </VisualRadioRow>
             </VisualRadioSubsection>
@@ -439,20 +470,6 @@ export default function CalendarTab() {
               >
                 <VisualRadioOption
                   name="day_view_orientation"
-                  value="vertical"
-                  selected={settings.day_view_orientation === "vertical"}
-                  onSelect={() =>
-                    savePersonalSettings({
-                      day_view_orientation: "vertical",
-                    })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.orientationVertical",
-                  })}
-                  illustration={<DayOrientationVerticalThumb />}
-                />
-                <VisualRadioOption
-                  name="day_view_orientation"
                   value="horizontal"
                   selected={settings.day_view_orientation === "horizontal"}
                   onSelect={() =>
@@ -464,6 +481,20 @@ export default function CalendarTab() {
                     id: "settings.calendar.orientationHorizontal",
                   })}
                   illustration={<DayOrientationHorizontalThumb />}
+                />
+                <VisualRadioOption
+                  name="day_view_orientation"
+                  value="vertical"
+                  selected={settings.day_view_orientation === "vertical"}
+                  onSelect={() =>
+                    savePersonalSettings({
+                      day_view_orientation: "vertical",
+                    })
+                  }
+                  label={intl.formatMessage({
+                    id: "settings.calendar.orientationVertical",
+                  })}
+                  illustration={<DayOrientationVerticalThumb />}
                 />
               </VisualRadioRow>
             </VisualRadioSubsection>
@@ -555,14 +586,14 @@ export default function CalendarTab() {
                 </SyncfusionButton>
               </div>
             </div>
-
-            {/* <div className="border-t border-[#E5E7EB] pt-3">
+{/* 
+            <div className="border-t border-[#E5E7EB] pt-3">
               <h3 className="text-sm font-semibold text-[#111827]">
                 {intl.formatMessage({ id: "settings.calendar.calendarSync" })}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
                 {intl.formatMessage({
-                  id: "settings.calendar.calendarSyncCardDescription",
+                  id: "settings.calendar.calendarSyncBody",
                 })}
               </p>
               <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
@@ -669,7 +700,9 @@ export default function CalendarTab() {
           <SyncfusionButton
             type="button"
             variant="primary"
-            disabled={saveSettingsMutation.isPending}
+            disabled={
+              !isDaySheetDirty || saveSettingsMutation.isPending
+            }
             onClick={() => void handleSaveDaySheetSection()}
           >
             {intl.formatMessage({ id: "settings.calendar.pageSave" })}
@@ -677,7 +710,7 @@ export default function CalendarTab() {
         }
       >
         <div className="flex flex-col bg-white">
-          <div className="w-full min-w-0">
+          <div className="w-full min-w-0 flex flex-col gap-1">
             <SyncfusionCheckbox
               className="w-full min-w-0"
               label={intl.formatMessage({
@@ -686,8 +719,13 @@ export default function CalendarTab() {
               checked={settings.show_property_map}
               change={(c) => updateDaySheetLocal({ show_property_map: c })}
             />
+            <p className="mt-1 text-sm leading-relaxed text-[#6B7280]">
+                  {intl.formatMessage({
+                    id: "settings.calendar.propertyMapDesc",
+                  })}
+                </p>
           </div>
-          <div className="mt-3 w-full min-w-0">
+          <div className="mt-3 w-full min-w-0 flex flex-col gap-1">
             <SyncfusionCheckbox
               className="w-full min-w-0"
               label={intl.formatMessage({
@@ -696,8 +734,13 @@ export default function CalendarTab() {
               checked={settings.show_notes_area}
               change={(c) => updateDaySheetLocal({ show_notes_area: c })}
             />
+            <p className="mt-1 text-sm leading-relaxed text-[#6B7280]"> 
+              {intl.formatMessage({
+                id: "settings.calendar.notesAreaDesc",
+              })}
+            </p>
           </div>
-          <div className="mt-3 flex w-full min-w-0 flex-col gap-3">
+          <div className="mt-3 flex w-full min-w-0 flex-col gap-1">
             <SyncfusionCheckbox
               className="w-full min-w-0"
               label={intl.formatMessage({
@@ -711,13 +754,15 @@ export default function CalendarTab() {
                 })
               }
             />
+            <p className="mt-1 text-sm leading-relaxed text-[#6B7280]"> 
+              {intl.formatMessage({
+                id: "settings.calendar.customInformationDesc",
+              })}
+            </p>
             {settings.show_custom_information ? (
               <div className="ps-8">
                 <SyncfusionInput
                   type="text"
-                  label={intl.formatMessage({
-                    id: "settings.calendar.customInformationTextLabel",
-                  })}
                   value={settings.custom_information_text ?? ""}
                   change={(e: { value?: string }) =>
                     updateDaySheetLocal({
@@ -740,6 +785,7 @@ export default function CalendarTab() {
         onClose={() => setSyncModalOpen(false)}
       />
       <AssignColorsModal
+        key={assignModalOpen ? String(editingRule?.id ?? "new") : "closed"}
         isOpen={assignModalOpen}
         onClose={() => {
           setAssignModalOpen(false);
@@ -766,6 +812,7 @@ export default function CalendarTab() {
           id: "settings.calendar.deleteRuleConfirmMessage",
         })}
         onConfirm={confirmDeleteRule}
+        confirmDisabled={deleteColorRuleMutation.isPending}
         cancelLabel={intl.formatMessage({ id: "settings.calendar.cancel" })}
         confirmLabel={intl.formatMessage({
           id: "settings.calendar.deleteRule",

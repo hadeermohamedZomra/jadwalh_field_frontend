@@ -26,7 +26,7 @@ export const ClientFormHeader = forwardRef<
   return (
     <div
       ref={ref}
-      className="sticky top-0 left-0 right-0 z-30 mb-4 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] px-6 pt-0"
+      className="sticky top-0 left-0 right-0 z-30 mb-4 flex w-full shrink-0 min-h-[64px] items-center justify-center border-b border-[#E5E7EB] bg-[#EEEEEE] md:px-6 pt-0"
     >
       <div
         className={`flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-2 ${

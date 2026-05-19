@@ -1,5 +1,5 @@
 import { useIntl } from "react-intl";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   FieldErrorMessage,
   FormLabel,
@@ -14,8 +14,9 @@ import {
   ASSIGN_COLOR_MODAL_COLUMNS,
   type ColorApplyMode,
   type ColorRule,
+  type ColorRuleFormValues,
 } from "./types";
-import { IoClose } from "react-icons/io5";
+import { IoCheckmark } from "react-icons/io5";
 
 export interface TeamMemberOption {
   id: string;
@@ -27,8 +28,8 @@ export interface AssignColorsModalProps {
   onClose: () => void;
   teamMembers: TeamMemberOption[];
   editingRule: ColorRule | null;
-  onSave: (rule: Omit<ColorRule, "id"> & { id?: string }) => void | Promise<void>;
-  /** When editing an existing rule: opens parent delete confirmation (modal closes first). */
+  onSave: (rule: ColorRuleFormValues) => void | Promise<void>;
+  /** Opens parent delete confirmation without closing this modal; parent closes this modal after a successful delete when applicable. */
   onRequestDelete?: () => void;
   isSubmitting?: boolean;
 }
@@ -81,9 +82,11 @@ function ruleToDraft(rule: ColorRule | null): {
   }
   return {
     color: rule.color,
-    applyMode: rule.applyMode,
-    userId: rule.userId,
-    titleContains: rule.titleContains,
+    applyMode:
+      rule.apply_type === "title_contains" ? "titleContains" : "assignedTo",
+    userId: rule.apply_type === "assigned_to" ? rule.apply_value : "",
+    titleContains:
+      rule.apply_type === "title_contains" ? rule.apply_value : "",
   };
 }
 
@@ -106,8 +109,28 @@ export function AssignColorsModal({
   const [userError, setUserError] = useState(false);
   const [titleError, setTitleError] = useState(false);
 
+  /** Locked when the dialog opens so the header does not flip to "add" if `editingRule` clears before `isOpen` during close. */
+  const [headerIsEditMode, setHeaderIsEditMode] = useState(false);
+  const wasOpenRef = useRef(false);
+
+  useLayoutEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      setHeaderIsEditMode(Boolean(editingRule));
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, editingRule]);
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      const empty = ruleToDraft(null);
+      setColor(normalizePickerColor(empty.color));
+      setApplyMode(empty.applyMode);
+      setUserId(empty.userId);
+      setTitleContains(empty.titleContains);
+      setUserError(false);
+      setTitleError(false);
+      return;
+    }
     const d = ruleToDraft(editingRule);
     setColor(normalizePickerColor(d.color));
     setApplyMode(d.applyMode);
@@ -187,14 +210,14 @@ export function AssignColorsModal({
     userId,
   ]);
 
-  const showDelete = Boolean(editingRule) && Boolean(onRequestDelete);
+  const showDelete = headerIsEditMode && Boolean(onRequestDelete);
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={intl.formatMessage({
-        id: editingRule
+        id: headerIsEditMode
           ? "settings.calendar.editColorRuleTitle"
           : "settings.calendar.assignColorTitle",
       })}
@@ -256,7 +279,6 @@ export function AssignColorsModal({
                 {Array.from({ length: ROWS }, (_, rowIdx) =>
                   ASSIGN_COLOR_MODAL_COLUMNS.map((column, colIdx) => {
                     const hex = column[rowIdx]!;
-                    const isNoColorMarker = colIdx === 0 && rowIdx === 0;
                     const selected = colorsMatch(color, hex);
                     return (
                       <button
@@ -277,7 +299,7 @@ export function AssignColorsModal({
                             className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center font-light text-[15px] leading-none text-white [-webkit-text-stroke:0.04em_rgba(0,0,0,0.45)] drop-shadow-[0_0_1px_rgba(0,0,0,0.8)]"
                             aria-hidden="true"
                           >
-                            <IoClose className="w-4 h-4" />
+                            <IoCheckmark className="w-4 h-4" />
                           </span>
                         ) : null}
                       </button>
@@ -309,6 +331,8 @@ export function AssignColorsModal({
               enableRtl={isRTL}
               zIndex={2147483001}
               fullScreenMode={true}
+              repositionPopupOnOpen
+              expandPopupToContentWidth={false}
             />
             {applyMode === "assignedTo" ? (
               <div>
@@ -330,6 +354,8 @@ export function AssignColorsModal({
                   error={userError}
                   zIndex={2147483001}
                   fullScreenMode={true}
+                  repositionPopupOnOpen
+                  expandPopupToContentWidth={false}
                 />
                 {userError ? (
                   <FieldErrorMessage

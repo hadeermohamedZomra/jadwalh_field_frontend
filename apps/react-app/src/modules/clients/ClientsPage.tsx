@@ -563,7 +563,7 @@ export function ClientsPage() {
             </div>
           ) : (
             <>
-              <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
+              <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4 mb-6">
                 {clients.map((client) => (
                   <ListingItemCard
                     key={client.id}

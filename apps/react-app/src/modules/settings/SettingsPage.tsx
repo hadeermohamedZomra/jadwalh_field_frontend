@@ -20,8 +20,11 @@ import { useMediaQuery } from "usehooks-ts";
 import { useGetProfileData } from "@/services/client-service";
 import { useCallback, useEffect } from "react";
 import { useSelector } from "react-redux";
+import { useIsMutating } from "@tanstack/react-query";
 import { getPermissions } from "@/store/profile.slice";
 import { useGetCustomFields } from "@/services/custom-fields-services";
+import { WORK_SETTINGS_UPDATE_MUTATION_KEY } from "@/services/work-settings-service";
+import { WorkSettingsSkeleton } from "./components/workSettings/WorkSettingsSkeleton";
 
 /** Form `id` per tab — header Update triggers the same submit as the in-tab save (e.g. company profile). */
 const SETTINGS_TAB_FORM_IDS: Partial<Record<string, string>> = {
@@ -48,6 +51,8 @@ function SettingsShellSkeleton({
         return <CalendarTabSkeleton />;
       case "custom-fields":
         return <CustomFieldsTabSkeleton />;
+      case "work-settings":
+        return <WorkSettingsSkeleton />;
       default:
         return <CompanyDetailsSkeleton />;
     }
@@ -55,9 +60,9 @@ function SettingsShellSkeleton({
 
   return (
     <div
-      className={`flex min-h-full w-full flex-col bg-[#F3F4F6] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex w-full min-w-0 flex-1 flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#F3F4F6] py-[15px]">
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
@@ -117,6 +122,10 @@ export default function SettingsPage() {
   });
   const permissions = useSelector(getPermissions);
 
+  const workSettingsUpdateMutating = useIsMutating({
+    mutationKey: [...WORK_SETTINGS_UPDATE_MUTATION_KEY],
+  });
+
   const featureFlags = profileData?.features_flags ?? {};
   const hasProductsServicesIndex =
     Array.isArray(profileData?.permissions) &&
@@ -172,12 +181,9 @@ export default function SettingsPage() {
       case "manage-team":
         return <TeamManagementList />;
       case "work-settings":
-        // return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
-        return <WorkSettings />;
+        return isFeatureEnabled("work_settings") ? <WorkSettings /> : null;
       case "calendar":
-        return <CalendarTab />;
-      case "schedule":
-        return isFeatureEnabled("schedule") ? <CalendarTab /> : null;
+        return isFeatureEnabled("schedule_setting") ? <CalendarTab /> : null;
       case "location-services":
         return isFeatureEnabled("location-services") ? (
           <div> location </div>
@@ -243,13 +249,12 @@ export default function SettingsPage() {
       {
         id: "work-settings",
         label: intl.formatMessage({ id: "settings.sidebar.workSettings" }),
-        // visible: isFeatureEnabled("work_settings"),
-        visible: true,
+        visible: isFeatureEnabled("work_settings"),
       },
       {
         id: "calendar",
         label: intl.formatMessage({ id: "settings.sidebar.calendar" }),
-        visible: isFeatureEnabled("schedule"),
+        visible: isFeatureEnabled("schedule_setting"),
       },
       {
         id: "location-services",
@@ -305,6 +310,9 @@ export default function SettingsPage() {
     permissions.includes("settings.show") &&
     permissions.includes("settings.update");
 
+  const isWorkSettingsHeaderSaving =
+    activeTab === "work-settings" && workSettingsUpdateMutating > 0;
+
   const handleHeaderUpdate = useCallback(() => {
     const id = SETTINGS_TAB_FORM_IDS[activeTab];
     if (!id) return;
@@ -330,9 +338,9 @@ export default function SettingsPage() {
 
   return (
     <div
-      className={`flex min-h-full w-full flex-col bg-[#F3F4F6] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+      className={`flex w-full min-w-0 flex-1 flex-col bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
     >
-      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#F3F4F6] py-[15px]">
+      <div className="sticky top-0 z-10 flex w-full shrink-0 items-center justify-center border-b border-[#E5E7EB] bg-[#f5f5f5] py-[15px]">
         <div
           className={`flex items-center justify-between ${isMobile ? "w-full" : "w-[950px]"}`}
         >
@@ -356,10 +364,20 @@ export default function SettingsPage() {
             <SyncfusionButton
               type="button"
               variant="primary"
+              disabled={isWorkSettingsHeaderSaving}
+              aria-busy={isWorkSettingsHeaderSaving}
               onClick={handleHeaderUpdate}
               className="client-form-header-primary-accent"
             >
-              {intl.formatMessage({ id: "settings.update" })}
+              <span className="inline-flex items-center justify-center gap-2">
+                {isWorkSettingsHeaderSaving ? (
+                  <span
+                    className="inline-block h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-white/90 border-t-transparent"
+                    aria-hidden
+                  />
+                ) : null}
+                {intl.formatMessage({ id: "settings.update" })}
+              </span>
             </SyncfusionButton>
           ) : null}
         </div>
@@ -373,7 +391,7 @@ export default function SettingsPage() {
             <SettingsSidebar />
           </div>
         ) : (
-          <div className="mb-3 w-full min-w-0 shrink-0">
+          <div className="mb-3 w-full min-w-0 shrink-0 setting-menu">
             <SyncfusionSelect
               change={(e: any) => navigate(`/settings/${e.value}`)}
               dataSource={(getNavigationCategories() ?? [])

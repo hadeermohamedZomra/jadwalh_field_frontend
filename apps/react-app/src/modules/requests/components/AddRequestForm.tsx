@@ -866,6 +866,7 @@ export function AddRequestForm() {
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
   const mapReminderToApi = (value: string): number => {
+    debugger;
     const map: Record<string, number> = {
       none: 0,
       at_start: 1,
@@ -945,7 +946,7 @@ export function AddRequestForm() {
       user_ids: userIds,
       team_reminder: teamReminder,
       has_assessment: data.has_assessment ? 1 : 0,
-      reminder: reminderNum,
+      reminder: Number(teamReminder),
       notes: notes.map((n) => {
         const text = n.content?.trim() ?? "";
         const nonBlobUrls = (n.attachments ?? [])

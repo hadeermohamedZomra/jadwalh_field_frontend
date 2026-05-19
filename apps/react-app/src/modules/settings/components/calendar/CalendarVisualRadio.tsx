@@ -74,25 +74,25 @@ export function VisualRadioOption<V extends string>({
         role="radio"
         aria-checked={selected}
         onClick={() => onSelect(value)}
-        className={`flex w-full flex-col items-stretch rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]/20 focus-visible:ring-offset-2 ${
+        className={`cursor-pointer flex w-full flex-col items-stretch rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]/20 focus-visible:ring-offset-2 ${
           localeRTL ? "text-right" : "text-left"
         }`}
       >
         <div className="overflow-hidden rounded-lg border border-[#E2E5EB] bg-[#FDFDFE] shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <div className="aspect-[120/80] w-full">{illustration}</div>
         </div>
-        <span
-          className={`mt-3 flex w-full flex-row flex-wrap items-center gap-2.5 text-sm font-medium text-[#374151] ${
-            localeRTL ? "flex-row-reverse justify-end" : "justify-start"
-          }`}
-        >
           <span
-            className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2 transition"
-            style={{
-              borderColor: selected ? RADIO_SELECTED : RADIO_BORDER,
-              backgroundColor: selected ? RADIO_SELECTED : "#FFFFFF",
-            }}
+            className={`mt-3 flex w-full flex-row flex-wrap items-center gap-2.5 text-sm font-medium text-[#374151] ${
+              localeRTL ? "flex-row-reverse justify-end" : "justify-start"
+            }`}
           >
+            <span
+              className="relative isolate flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border-2"
+              style={{
+                borderColor: selected ? RADIO_SELECTED : RADIO_BORDER,
+                backgroundColor: selected ? RADIO_SELECTED : "#FFFFFF",
+              }}
+            >
             {selected ? (
               <span className="h-2 w-2 rounded-full bg-white" />
             ) : null}

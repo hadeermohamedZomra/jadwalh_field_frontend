@@ -1,7 +1,31 @@
 export type AppointmentLayout = "nested" | "stacked";
 export type CompletedStyling = "grayed_out" | "strike_through";
 export type DayViewOrientation = "vertical" | "horizontal";
+/** UI / modal select values (camelCase). */
 export type ColorApplyMode = "assignedTo" | "titleContains";
+/** Backend `color_rules[].apply_type` (snake_case). */
+export type ColorApplyType = "assigned_to" | "title_contains";
+
+/**
+ * One row from `GET .../member/settings/schedule` → `data.color_rules[]`
+ * (matches API: `id`, `color`, `apply_type`, `apply_value`, `sort_order`).
+ */
+export interface ColorRule {
+  id: number;
+  color: string;
+  apply_type: ColorApplyType;
+  apply_value: string;
+  sort_order: number;
+}
+
+/** Values passed from AssignColorsModal to save handler (mapped to API on PUT). */
+export interface ColorRuleFormValues {
+  id?: string | number;
+  color: string;
+  applyMode: ColorApplyMode;
+  userId: string;
+  titleContains: string;
+}
 
 /** Matches `GET/PUT .../member/settings/schedule` body (snake_case). */
 export interface CalendarPersonalSettings {
@@ -15,18 +39,10 @@ export interface CalendarPersonalSettings {
   custom_information_text: string | null;
 }
 
-export interface ColorRule {
-  id: string;
-  color: string;
-  applyMode: ColorApplyMode;
-  userId: string;
-  titleContains: string;
-}
-
 export const DEFAULT_CALENDAR_SETTINGS: CalendarPersonalSettings = {
-  appointment_layout: "nested",
-  completed_styling: "grayed_out",
-  day_view_orientation: "vertical",
+  appointment_layout: "stacked",
+  completed_styling: "strike_through",
+  day_view_orientation: "horizontal",
   show_weekends: false,
   show_property_map: false,
   show_notes_area: false,
@@ -52,7 +68,8 @@ export const ASSIGN_COLOR_MODAL_COLUMNS = [
   ["#831C4F", "#C2185B", "#F06292", "#F8BBD0", "#FCE4EC", "#FFF9FC"],
 ] as const;
 
-export const ASSIGN_COLOR_DEFAULT = "#1565C0" as const;
+/** Default pick when adding a rule: first swatch (top-left of `ASSIGN_COLOR_MODAL_COLUMNS`). */
+export const ASSIGN_COLOR_DEFAULT = ASSIGN_COLOR_MODAL_COLUMNS[0][0];
 
 /** Legacy export: distinct hex list (for callers that need “any presets”). */
 export const CALENDAR_PRESET_COLORS: readonly string[] =

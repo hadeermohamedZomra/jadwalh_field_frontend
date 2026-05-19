@@ -190,5 +190,9 @@ export function applyProductLinePayload(
     nextItem.item_type = undefined;
   }
 
+  if (prevItem?.serviceDate != null && prevItem.serviceDate !== "") {
+    nextItem.serviceDate = prevItem.serviceDate;
+  }
+
   return nextItem;
 }

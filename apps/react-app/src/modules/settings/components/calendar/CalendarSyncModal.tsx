@@ -1,6 +1,7 @@
 import { useIntl } from "react-intl";
 import { useCallback, useId, useMemo, useState } from "react";
 import {
+  FormLabel,
   Modal,
   SyncfusionButton,
   SyncfusionCheckbox,
@@ -52,7 +53,10 @@ export function CalendarSyncModal({ isOpen, onClose }: CalendarSyncModalProps) {
     >
       <div className="flex flex-col gap-4 text-sm text-[#374151]">
         <p className="leading-relaxed">
-          {intl.formatMessage({ id: "settings.calendar.syncModalBodyFigma" })}
+          {intl.formatMessage({ id: "settings.calendar.syncModalIntro" })}
+        </p>
+        <p className="leading-relaxed">
+          {intl.formatMessage({ id: "settings.calendar.syncModalInstructions" })}
         </p>
 
         <div>
@@ -108,6 +112,14 @@ export function CalendarSyncModal({ isOpen, onClose }: CalendarSyncModalProps) {
           </p>
           <div className="flex flex-wrap items-stretch gap-2">
             <div className="min-w-0 flex-1">
+              <FormLabel
+                htmlFor={urlInputId}
+                className="mb-1.5 block text-sm font-medium text-[#111827]"
+              >
+                {intl.formatMessage({
+                  id: "settings.calendar.subscriptionUrlLabel",
+                })}
+              </FormLabel>
               <SyncfusionInput
                 id={urlInputId}
                 type="text"

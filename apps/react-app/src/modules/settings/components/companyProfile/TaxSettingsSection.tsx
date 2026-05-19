@@ -1,46 +1,99 @@
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
-import type { Path } from "react-hook-form";
-import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { toast } from "react-toastify";
+import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
+  DeleteConfirmationModal,
   FieldErrorMessage,
+  FormLabel,
+  Modal,
   SyncfusionButton,
   SyncfusionInput,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import type { CompanyFormData, CompanyTaxRate } from "../../types";
-import { IoCloseCircle, IoCloseCircleOutline } from "react-icons/io5";
+import type {
+  CompanyFormData,
+  CompanyTaxGroup,
+  CompanyTaxRate,
+} from "../../types";
+import {
+  newTaxClientId,
+  resolveTaxGroupMemberClientIds,
+} from "./taxFormNormalize";
+import {
+  useCreateCompanyTax,
+  useDeleteCompanyTax,
+  useUpdateCompanyTax,
+} from "@/services/settings-service";
 
 type CompanyProfileFormData = CompanyFormData;
 
-export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
-  if (!Array.isArray(raw)) return [];
-  const rows = raw.map((item, index) => {
-    if (!item || typeof item !== "object") {
-      return {
-        name: "",
-        rate_percent: "0.0",
-        internal_description: "",
-        is_default: index === 0,
-      };
-    }
-    const o = item as Record<string, unknown>;
-    const rateRaw = o.rate_percent ?? o.rate ?? "0.0";
-    return {
-      name: String(o.name ?? ""),
-      rate_percent: String(rateRaw),
-      internal_description: String(
-        o.internal_description ?? o.description ?? "",
-      ),
-      is_default: Boolean(o.is_default),
-    };
+const EMPTY_TAX_RATES: CompanyTaxRate[] = [];
+const EMPTY_TAX_GROUPS: CompanyTaxGroup[] = [];
+
+function parseTaxRatePercent(value: string): number {
+  const n = Number.parseFloat(String(value ?? "").replace("%", "").trim());
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function formatRateDisplay(value: string): string {
+  const n = parseTaxRatePercent(value);
+  if (!Number.isFinite(n)) return "0.0 %";
+  const rounded = Math.round(n * 10) / 10;
+  return `${rounded} %`;
+}
+
+function clampRateInput(raw: string): string {
+  const n = Number.parseFloat(raw);
+  if (!Number.isFinite(n)) return "0.0";
+  const clamped = Math.min(99.9, Math.max(0, n));
+  const rounded = Math.round(clamped * 10) / 10;
+  return String(rounded);
+}
+
+function areAllSavedTaxRatesValid(rates: CompanyTaxRate[]): boolean {
+  if (rates.length === 0) return true;
+  return rates.every((r) => {
+    const name = r.name?.trim() ?? "";
+    const rate = parseTaxRatePercent(r.rate_percent);
+    return (
+      name.length > 0 &&
+      name.length <= 100 &&
+      Number.isFinite(rate) &&
+      rate > 0 &&
+      rate <= 99.9
+    );
   });
-  if (rows.length === 0) return rows;
-  if (!rows.some((r) => r.is_default)) {
-    return rows.map((r, i) => ({ ...r, is_default: i === 0 }));
+}
+
+function sumRatesForMembers(
+  rates: CompanyTaxRate[],
+  memberIds: string[],
+): number {
+  let sum = 0;
+  for (const cid of memberIds) {
+    const r = rates.find((x) => x.client_id === cid);
+    if (r) {
+      const n = parseTaxRatePercent(r.rate_percent);
+      if (Number.isFinite(n)) sum += n;
+    }
   }
-  const firstDefault = rows.findIndex((r) => r.is_default);
-  return rows.map((r, i) => ({ ...r, is_default: i === firstDefault }));
+  return Math.round(sum * 10) / 10;
+}
+
+function isTaxClientInAnyGroup(
+  clientId: string,
+  groups: CompanyTaxGroup[],
+): boolean {
+  return groups.some((g) => g.member_client_ids.includes(clientId));
 }
 
 export function TaxSettingsSection() {
@@ -51,62 +104,446 @@ export function TaxSettingsSection() {
     clearErrors,
     setValue,
     getValues,
-    watch,
     formState: { errors: formErrors },
   } = useFormContext<CompanyProfileFormData>();
 
-  const taxRatesErrors = formErrors.tax_rates as
-    | Array<
-        Partial<
-          Record<
-            keyof CompanyTaxRate,
-            { message?: string } | undefined
-          >
-        >
-      >
-    | undefined;
+  const createTax = useCreateCompanyTax();
+  const updateTax = useUpdateCompanyTax();
+  const deleteTax = useDeleteCompanyTax();
 
-  const { fields, append, remove } = useFieldArray({
+  const taxApiPending =
+    createTax.isPending || updateTax.isPending || deleteTax.isPending;
+
+  const watchRates = useWatch({
     control,
     name: "tax_rates",
-  });
+    defaultValue: EMPTY_TAX_RATES,
+  }) as CompanyTaxRate[];
+  const watchGroups = useWatch({
+    control,
+    name: "tax_groups",
+    defaultValue: EMPTY_TAX_GROUPS,
+  }) as CompanyTaxGroup[];
+  const defaultTaxId = useWatch({
+    control,
+    name: "default_tax_id",
+  }) as number | null | undefined;
 
   const containerClass = `${isMobile ? "w-full" : "w-[630px] max-w-[630px]"} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`;
 
-  const appendRate = () => {
-    const isFirst = fields.length === 0;
-    append({
-      name: "",
-      rate_percent: "0.0",
-      internal_description: "",
-      is_default: isFirst,
-    });
+  const [singleModalOpen, setSingleModalOpen] = useState(false);
+  const [singleEditIndex, setSingleEditIndex] = useState<number | null>(null);
+  const [singleName, setSingleName] = useState("");
+  const [singleRate, setSingleRate] = useState("0.0");
+  const [singleDesc, setSingleDesc] = useState("");
+  const [singleTouched, setSingleTouched] = useState(false);
+  const [singleRateTouched, setSingleRateTouched] = useState(false);
+
+  const [groupModalOpen, setGroupModalOpen] = useState(false);
+  const [groupEditIndex, setGroupEditIndex] = useState<number | null>(null);
+  const [groupName, setGroupName] = useState("");
+  const [groupDesc, setGroupDesc] = useState("");
+  const [groupMemberIds, setGroupMemberIds] = useState<string[]>([]);
+  const [groupTouched, setGroupTouched] = useState(false);
+  const [groupMembersTouched, setGroupMembersTouched] = useState(false);
+  const [groupSelectOpen, setGroupSelectOpen] = useState(false);
+  const groupSelectRef = useRef<HTMLDivElement>(null);
+
+  const [deleteSingleIndex, setDeleteSingleIndex] = useState<number | null>(
+    null,
+  );
+  const [deleteGroupIndex, setDeleteGroupIndex] = useState<number | null>(null);
+
+  const groupRateInputId = useId();
+
+  useEffect(() => {
+    if (!groupSelectOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (
+        groupSelectRef.current &&
+        !groupSelectRef.current.contains(e.target as Node)
+      ) {
+        setGroupSelectOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [groupSelectOpen]);
+
+  const resetSingleModal = () => {
+    setSingleName("");
+    setSingleRate("0.0");
+    setSingleDesc("");
+    setSingleTouched(false);
+    setSingleRateTouched(false);
+    setSingleEditIndex(null);
   };
 
-  const setDefaultAt = (index: number) => {
-    const list = getValues("tax_rates");
-    list.forEach((_, i) => {
-      setValue(`tax_rates.${i}.is_default`, i === index, { shouldDirty: true });
-    });
+  const resetGroupModal = () => {
+    setGroupName("");
+    setGroupDesc("");
+    setGroupMemberIds([]);
+    setGroupTouched(false);
+    setGroupMembersTouched(false);
+    setGroupEditIndex(null);
+    setGroupSelectOpen(false);
   };
 
-  const handleRemove = (index: number) => {
+  const openCreateSingle = useCallback(() => {
+    const rates = getValues("tax_rates");
+    if (!areAllSavedTaxRatesValid(rates)) {
+      toast.error(
+        formatMessage({ id: "settings.taxValidationCompleteRatesFirst" }),
+      );
+      return;
+    }
+    resetSingleModal();
+    setSingleModalOpen(true);
+  }, [formatMessage, getValues]);
+
+  const openEditSingle = (index: number) => {
+    const row = getValues(`tax_rates.${index}`);
+    setSingleEditIndex(index);
+    setSingleName(row.name);
+    setSingleRate(row.rate_percent ?? "0.0");
+    setSingleDesc(row.internal_description ?? "");
+    setSingleTouched(false);
+    setSingleRateTouched(false);
+    setSingleModalOpen(true);
+  };
+
+  const openCreateGroup = useCallback(() => {
+    const rates = getValues("tax_rates");
+    if (rates.length < 2) return;
+    if (!areAllSavedTaxRatesValid(rates)) {
+      toast.error(
+        formatMessage({ id: "settings.taxValidationCompleteRatesFirst" }),
+      );
+      return;
+    }
+    resetGroupModal();
+    setGroupModalOpen(true);
+  }, [formatMessage, getValues]);
+
+  const openEditGroup = (index: number) => {
+    const row = getValues(`tax_groups.${index}`);
+    const rates = getValues("tax_rates");
+    const members = resolveTaxGroupMemberClientIds(row, rates);
+    setGroupEditIndex(index);
+    setGroupName(row.name ?? "");
+    setGroupDesc(row.internal_description ?? "");
+    setGroupMemberIds(members);
+    setGroupTouched(false);
+    setGroupMembersTouched(false);
+    setGroupModalOpen(true);
+  };
+
+  const closeSingleModal = () => {
+    setSingleModalOpen(false);
+    resetSingleModal();
+  };
+
+  const closeGroupModal = () => {
+    setGroupModalOpen(false);
+    resetGroupModal();
+  };
+
+  const singleNameError = useMemo(() => {
+    if (!singleTouched) return null;
+    const t = singleName.trim();
+    if (!t)
+      return formatMessage({ id: "settings.taxValidationNameRequired" });
+    if (t.length > 100)
+      return formatMessage({ id: "settings.taxValidationNameMax" });
+    return null;
+  }, [singleTouched, singleName, formatMessage]);
+
+  const singleRateError = useMemo(() => {
+    if (!singleRateTouched) return null;
+    const n = parseTaxRatePercent(singleRate);
+    if (!Number.isFinite(n))
+      return formatMessage({ id: "settings.taxValidationRateRange" });
+    if (n <= 0 || n >= 100)
+      return formatMessage({ id: "settings.taxValidationRateRange" });
+    if (n > 99.9)
+      return formatMessage({ id: "settings.taxValidationGroupSumMax" });
+    return null;
+  }, [singleRateTouched, singleRate, formatMessage]);
+
+  const groupNameError = useMemo(() => {
+    if (!groupTouched) return null;
+    const t = groupName.trim();
+    if (!t)
+      return formatMessage({ id: "settings.taxValidationNameRequired" });
+    if (t.length > 100)
+      return formatMessage({ id: "settings.taxValidationNameMax" });
+    return null;
+  }, [groupTouched, groupName, formatMessage]);
+
+  const groupMembersError = useMemo(() => {
+    if (!groupMembersTouched) return null;
+    if (groupMemberIds.length < 2)
+      return formatMessage({ id: "settings.taxValidationSelectTwoTaxes" });
+    return null;
+  }, [groupMembersTouched, groupMemberIds.length, formatMessage]);
+
+  const groupSumError = useMemo(() => {
+    if (!groupMembersTouched || groupMemberIds.length < 2) return null;
+    const sum = sumRatesForMembers(watchRates, groupMemberIds);
+    if (sum > 99.9)
+      return formatMessage({ id: "settings.taxValidationGroupSumMax" });
+    return null;
+  }, [groupMembersTouched, groupMemberIds, watchRates, formatMessage]);
+
+  const groupCombinedRateValue = useMemo(() => {
+    const sum = sumRatesForMembers(watchRates, groupMemberIds);
+    if (!Number.isFinite(sum)) return "0.0";
+    return String(sum);
+  }, [watchRates, groupMemberIds]);
+
+  const handleSaveSingle = async () => {
+    setSingleTouched(true);
+    setSingleRateTouched(true);
+    const nameOk = singleName.trim().length > 0 && singleName.trim().length <= 100;
+    const n = parseTaxRatePercent(singleRate);
+    const rateOk =
+      Number.isFinite(n) && n > 0 && n < 100 && n <= 99.9;
+    if (!nameOk || !rateOk) return;
+
+    const trimmedName = singleName.trim().slice(0, 100);
+    const trimmedDesc = singleDesc.trim().slice(0, 100);
+    const rateStr = clampRateInput(singleRate);
     const list = getValues("tax_rates");
-    const wasDefault = list[index]?.is_default;
-    remove(index);
-    if (wasDefault) {
-      requestAnimationFrame(() => {
-        const rest = getValues("tax_rates");
-        if (rest.length > 0) {
-          rest.forEach((_, i) => {
-            setValue(`tax_rates.${i}.is_default`, i === 0, {
-              shouldDirty: true,
-            });
-          });
+    const isFirst = false;
+
+    try {
+      if (singleEditIndex != null) {
+        const prev = getValues(`tax_rates.${singleEditIndex}`);
+        if (prev.id == null) {
+          toast.error(
+            formatMessage({ id: "settings.taxApiMissingServerId" }),
+          );
+          return;
         }
-      });
+        const updated = (await updateTax.mutateAsync({
+          id: prev.id,
+          client_id: prev.client_id,
+          name: trimmedName,
+          rate_percent: rateStr,
+          internal_description: trimmedDesc,
+          is_default: false,
+        })) as CompanyTaxRate;
+        const merged: CompanyTaxRate = {
+          ...prev,
+          ...updated,
+          client_id: prev.client_id,
+        };
+        const next = [...list];
+        next[singleEditIndex] = merged;
+        setValue("tax_rates", next, {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        });
+      } else {
+        const client_id = newTaxClientId();
+        const row = (await createTax.mutateAsync({
+          client_id,
+          name: trimmedName,
+          rate_percent: rateStr,
+          internal_description: trimmedDesc,
+          is_default: isFirst,
+        })) as CompanyTaxRate;
+        setValue(
+          "tax_rates",
+          [...list, { ...row, client_id }],
+          {
+            shouldDirty: false,
+            shouldTouch: false,
+            shouldValidate: false,
+          },
+        );
+      }
+      closeSingleModal();
+    } catch {
+      /* mutation hook surfaces errors */
     }
   };
+
+  const handleSaveGroup = async () => {
+    setGroupTouched(true);
+    setGroupMembersTouched(true);
+    const nameOk = groupName.trim().length > 0 && groupName.trim().length <= 100;
+    const membersOk = groupMemberIds.length >= 2;
+    const rates = getValues("tax_rates");
+    const sum = sumRatesForMembers(rates, groupMemberIds);
+    const sumOk = sum <= 99.9;
+    if (!nameOk || !membersOk || !sumOk) return;
+
+    const trimmedName = groupName.trim().slice(0, 100);
+    const trimmedDesc = groupDesc.trim().slice(0, 100);
+    const tax_rate_ids = groupMemberIds
+      .map((cid) => rates.find((tr) => tr.client_id === cid)?.id)
+      .filter((x): x is number => typeof x === "number" && !Number.isNaN(x));
+
+    if (tax_rate_ids.length < 2) {
+      toast.error(
+        formatMessage({ id: "settings.taxValidationSelectTwoTaxes" }),
+      );
+      return;
+    }
+
+    const groups = getValues("tax_groups");
+
+    try {
+      if (groupEditIndex != null) {
+        const prev = getValues(`tax_groups.${groupEditIndex}`);
+        if (prev.id == null) {
+          toast.error(
+            formatMessage({ id: "settings.taxApiMissingServerId" }),
+          );
+          return;
+        }
+        const updated = (await updateTax.mutateAsync({
+          id: prev.id,
+          client_id: prev.client_id,
+          is_group: true,
+          rates,
+          name: trimmedName,
+          internal_description: trimmedDesc,
+          tax_rate_ids,
+        })) as CompanyTaxGroup;
+        const merged: CompanyTaxGroup = {
+          ...prev,
+          ...updated,
+          client_id: prev.client_id,
+          member_client_ids: [...groupMemberIds],
+          member_tax_ids: tax_rate_ids,
+        };
+        const next = [...groups];
+        next[groupEditIndex] = merged;
+        setValue("tax_groups", next, {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        });
+      } else {
+        const client_id = newTaxClientId();
+        const row = (await createTax.mutateAsync({
+          client_id,
+          is_group: true,
+          rates,
+          name: trimmedName,
+          internal_description: trimmedDesc,
+          tax_rate_ids,
+        })) as CompanyTaxGroup;
+        setValue(
+          "tax_groups",
+          [...groups, {
+            ...row,
+            client_id,
+            member_client_ids: [...groupMemberIds],
+            member_tax_ids: tax_rate_ids,
+          }],
+          {
+            shouldDirty: false,
+            shouldTouch: false,
+            shouldValidate: false,
+          },
+        );
+      }
+      closeGroupModal();
+    } catch {
+      /* mutation hook surfaces errors */
+    }
+  };
+
+  const setDefaultTaxId = (id: number) => {
+    setValue("default_tax_id", id, { shouldDirty: true, shouldTouch: true });
+  };
+
+  const pickNextDefaultTaxId = (
+    rates: CompanyTaxRate[],
+    groups: CompanyTaxGroup[],
+    excludeId?: number,
+  ): number | null => {
+    const rate = rates.find((r) => r.id != null && r.id !== excludeId);
+    if (rate?.id != null) return rate.id;
+    const group = groups.find((g) => g.id != null && g.id !== excludeId);
+    if (group?.id != null) return group.id;
+    return null;
+  };
+
+  const confirmRemoveSingle = async () => {
+    if (deleteSingleIndex == null) return;
+    const index = deleteSingleIndex;
+    const list = getValues("tax_rates");
+    const row = list[index];
+    const wasDefault = row?.id != null && row.id === getValues("default_tax_id");
+    setDeleteSingleIndex(null);
+    if (!row) return;
+    try {
+      if (row.id != null) {
+        await deleteTax.mutateAsync(row.id);
+      }
+      const next = list.filter((_, i) => i !== index);
+      if (wasDefault) {
+        const groups = getValues("tax_groups");
+        setValue("default_tax_id", pickNextDefaultTaxId(next, groups, row.id), {
+          shouldDirty: true,
+          shouldTouch: true,
+        });
+      }
+      setValue("tax_rates", next, {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
+    } catch {
+      /* mutation hook surfaces errors */
+    }
+  };
+
+  const confirmRemoveGroup = async () => {
+    if (deleteGroupIndex == null) return;
+    const gi = deleteGroupIndex;
+    const groups = getValues("tax_groups");
+    const g = groups[gi];
+    const wasDefault = g?.id != null && g.id === getValues("default_tax_id");
+    setDeleteGroupIndex(null);
+    if (!g) return;
+    try {
+      if (g.id != null) {
+        await deleteTax.mutateAsync(g.id);
+      }
+      const next = groups.filter((_, i) => i !== gi);
+      if (wasDefault) {
+        const rates = getValues("tax_rates");
+        setValue("default_tax_id", pickNextDefaultTaxId(rates, next, g.id), {
+          shouldDirty: true,
+          shouldTouch: true,
+        });
+      }
+      setValue("tax_groups", next, {
+        shouldDirty: true,
+        shouldTouch: true,
+      });
+    } catch {
+      /* mutation hook surfaces errors */
+    }
+  };
+
+  const toggleGroupMember = (clientId: string) => {
+    setGroupMemberIds((prev) =>
+      prev.includes(clientId)
+        ? prev.filter((id) => id !== clientId)
+        : [...prev, clientId],
+    );
+    setGroupMembersTouched(true);
+  };
+
+  const taxOptionsForMultiSelect = watchRates;
+
+  const canCreateGroup = watchRates.length >= 2;
 
   return (
     <div className={containerClass}>
@@ -115,20 +552,31 @@ export function TaxSettingsSection() {
           {formatMessage({ id: "settings.taxSettings" })}
         </h2>
         <div className="flex flex-wrap items-center gap-3 pb-3 sm:pb-0">
-          <button
-            type="button"
-            className="text-sm font-medium text-[#111827] hover:underline bg-transparent border-0 p-0 cursor-pointer shrink-0"
-          >
-            {formatMessage({ id: "settings.taxCreateTaxGroup" })}
-          </button>
           <SyncfusionButton
             type="button"
             variant="outline"
-            onClick={appendRate}
+            onClick={openCreateSingle}
             className="shrink-0"
           >
             {formatMessage({ id: "settings.taxCreateTaxRate" })}
           </SyncfusionButton>
+          <button
+            type="button"
+            disabled={!canCreateGroup}
+            onClick={openCreateGroup}
+            title={
+              !canCreateGroup
+                ? formatMessage({ id: "settings.taxCreateGroupNeedTwo" })
+                : undefined
+            }
+            className={`text-sm font-medium shrink-0 bg-transparent border-0 p-0 cursor-pointer ${
+              canCreateGroup
+                ? "text-[#111827] hover:underline"
+                : "text-[#9CA3AF] cursor-not-allowed"
+            }`}
+          >
+            {formatMessage({ id: "settings.taxCreateTaxGroup" })}
+          </button>
         </div>
       </div>
 
@@ -193,7 +641,16 @@ export function TaxSettingsSection() {
           {formatMessage({ id: "settings.taxIdInvoiceHelper" })}
         </p>
 
-        {fields.length === 0 ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3">
+          <p className="text-sm font-medium text-[#111827]">
+            {formatMessage({ id: "settings.taxDefaultRate" })}
+          </p>
+          <p className="text-xs text-[#6B7280] leading-relaxed">
+            {formatMessage({ id: "settings.taxDefaultRateHelper" })}
+          </p>
+        </div>
+
+        {watchRates.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-10 px-4 text-center">
             <div
               className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3F4F6] text-xl font-semibold text-[#9CA3AF]"
@@ -210,7 +667,7 @@ export function TaxSettingsSection() {
             <SyncfusionButton
               type="button"
               variant="primary"
-              onClick={appendRate}
+              onClick={openCreateSingle}
               className="mt-1"
             >
               {formatMessage({ id: "settings.taxCreateTaxRate" })}
@@ -218,121 +675,451 @@ export function TaxSettingsSection() {
           </div>
         ) : (
           <div className="flex flex-col gap-4">
-            {fields.map((row, index) => (
-              <div
-                key={row.id}
-                className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-3"
-              >
-                <div className="flex items-start gap-2 lg:shrink-0">
-                  <label className="mt-8 flex cursor-pointer items-center gap-2 lg:mt-8">
-                    <input
-                      type="radio"
-                      className="h-4 w-4 shrink-0 accent-[#111827]"
-                      checked={!!watch(`tax_rates.${index}.is_default`)}
-                      onChange={() => {
-                        setDefaultAt(index);
+            {watchRates.map((r, index) => {
+              const inGroup = isTaxClientInAnyGroup(r.client_id, watchGroups);
+              return (
+                <div
+                  key={r.client_id}
+                  className="flex flex-col gap-3 rounded-lg border border-[#E5E7EB] p-3 lg:flex-row lg:items-start lg:gap-4"
+                >
+                  <div className="flex items-start gap-2 lg:shrink-0">
+                    <label className="mt-1 flex cursor-pointer items-center gap-2">
+                      <input
+                        type="radio"
+                        name="default_tax_id"
+                        className="h-4 w-4 shrink-0 accent-[#111827]"
+                        checked={
+                          r.id != null && defaultTaxId != null && defaultTaxId === r.id
+                        }
+                        onChange={() => {
+                          if (r.id != null) setDefaultTaxId(r.id);
+                        }}
+                        disabled={taxApiPending || r.id == null}
+                        aria-label={formatMessage({
+                          id: "settings.taxDefaultRate",
+                        })}
+                      />
+                    </label>
+                  </div>
+                  <div className="min-w-0 flex-1 flex flex-col gap-1">
+                    <div className="text-sm font-semibold text-[#111827] break-words">
+                      {r.name ?? ""}
+                    </div>
+                    <div className="text-sm text-[#374151]">
+                      {formatMessage({ id: "settings.taxRatePercent" })}:{" "}
+                      {formatRateDisplay(r.rate_percent ?? "0")}
+                    </div>
+                    {r.internal_description ? (
+                      <div className="text-sm text-[#6B7280] break-words">
+                        {r.internal_description}
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
+                    <button
+                      type="button"
+                      className="text-sm font-medium text-[#111827] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                      onClick={() => openEditSingle(index)}
+                    >
+                      {formatMessage({ id: "settings.taxEdit" })}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={inGroup}
+                      title={
+                        inGroup
+                          ? formatMessage({
+                              id: "settings.taxRemoveDisabledInGroup",
+                            })
+                          : undefined
+                      }
+                      className={`text-sm font-medium bg-transparent border-0 p-0 ${
+                        inGroup
+                          ? "text-[#9CA3AF] cursor-not-allowed"
+                          : "text-[#111827] hover:underline cursor-pointer"
+                      }`}
+                      onClick={() => {
+                        if (!inGroup) setDeleteSingleIndex(index);
                       }}
-                      aria-label={formatMessage({
-                        id: "settings.taxDefaultRate",
-                      })}
-                    />
-                  </label>
-                </div>
-                <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12 lg:gap-3">
-                  <div className="sm:col-span-1 lg:col-span-4">
-                    <Controller
-                      name={`tax_rates.${index}.name`}
-                      control={control}
-                      render={({ field: f }) => (
-                        <SyncfusionInput
-                          label={formatMessage({ id: "settings.taxName" })}
-                          placeholder={formatMessage({
-                            id: "settings.taxNamePlaceholder",
-                          })}
-                          value={f.value}
-                          change={(e: { value?: string }) =>
-                            f.onChange((e as { value?: string })?.value ?? "")
-                          }
-                          focus={() =>
-                            clearErrors(
-                              `tax_rates.${index}.name` as Path<CompanyProfileFormData>,
-                            )
-                          }
-                          error={!!taxRatesErrors?.[index]?.name}
-                        />
-                      )}
-                    />
-                  </div>
-                  <div className="sm:col-span-1 lg:col-span-3">
-                    <Controller
-                      name={`tax_rates.${index}.rate_percent`}
-                      control={control}
-                      render={({ field: f }) => (
-                        <SyncfusionInput
-                          label={formatMessage({
-                            id: "settings.taxRatePercent",
-                          })}
-                          type="number"
-                          htmlAttributes={{
-                            min: "0",
-                            max: "100",
-                            step: "0.01",
-                          }}
-                          value={f.value}
-                          change={(e: { value?: string }) =>
-                            f.onChange((e as { value?: string })?.value ?? "")
-                          }
-                          focus={() =>
-                            clearErrors(
-                              `tax_rates.${index}.rate_percent` as Path<CompanyProfileFormData>,
-                            )
-                          }
-                          error={!!taxRatesErrors?.[index]?.rate_percent}
-                        />
-                      )}
-                    />
-                  </div>
-                  <div className="sm:col-span-2 lg:col-span-5">
-                    <Controller
-                      name={`tax_rates.${index}.internal_description`}
-                      control={control}
-                      render={({ field: f }) => (
-                        <SyncfusionInput
-                          label={formatMessage({
-                            id: "settings.taxInternalDescription",
-                          })}
-                          placeholder={formatMessage({
-                            id: "settings.taxInternalDescriptionPlaceholder",
-                          })}
-                          value={f.value}
-                          change={(e: { value?: string }) =>
-                            f.onChange((e as { value?: string })?.value ?? "")
-                          }
-                          focus={() =>
-                            clearErrors(
-                              `tax_rates.${index}.internal_description` as Path<CompanyProfileFormData>,
-                            )
-                          }
-                          error={!!taxRatesErrors?.[index]?.internal_description}
-                        />
-                      )}
-                    />
+                    >
+                      {formatMessage({ id: "settings.taxRemove" })}
+                    </button>
                   </div>
                 </div>
-                <div className="flex justify-end lg:shrink-0 lg:pt-8">
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(index)}
-                    className="text-sm font-medium text-[#111827] bg-transparent border-0 p-0 cursor-pointer"
-                  >
-                    <IoCloseCircleOutline className="w-5 h-5 text-[#111827]" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
+
+        {watchGroups.length > 0 ? (
+          <>
+            <hr className="border-[#E5E7EB]" />
+            <h3 className="text-sm font-medium text-[#111827]">
+              {formatMessage({ id: "settings.taxGroupSectionTitle" })}
+            </h3>
+            <div className="flex flex-col gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3">
+              <p className="text-sm font-medium text-[#111827]">
+                {formatMessage({ id: "settings.taxDefaultGroup" })}
+              </p>
+              <p className="text-xs text-[#6B7280] leading-relaxed">
+                {formatMessage({ id: "settings.taxDefaultGroupHelper" })}
+              </p>
+            </div>
+            <div className="flex flex-col gap-3">
+              {watchGroups.map((g, gi) => {
+                const memberClientIds = resolveTaxGroupMemberClientIds(
+                  g,
+                  watchRates,
+                );
+                const members = memberClientIds
+                  .map((cid) => watchRates.find((t) => t.client_id === cid))
+                  .filter(Boolean) as CompanyTaxRate[];
+                const total = sumRatesForMembers(watchRates, memberClientIds);
+                return (
+                  <div
+                    key={g.client_id}
+                    className="flex flex-col gap-3 rounded-lg border border-[#E5E7EB] p-3 lg:flex-row lg:items-start lg:gap-4"
+                  >
+                    <div className="flex items-start gap-2 lg:shrink-0">
+                      <label className="mt-1 flex cursor-pointer items-center gap-2">
+                        <input
+                          type="radio"
+                          name="default_tax_id"
+                          className="h-4 w-4 shrink-0 accent-[#111827]"
+                          checked={
+                            g.id != null &&
+                            defaultTaxId != null &&
+                            defaultTaxId === g.id
+                          }
+                          onChange={() => {
+                            if (g.id != null) setDefaultTaxId(g.id);
+                          }}
+                          disabled={taxApiPending || g.id == null}
+                          aria-label={formatMessage({
+                            id: "settings.taxDefaultGroup",
+                          })}
+                        />
+                      </label>
+                    </div>
+                    <div className="min-w-0 flex-1 flex flex-col gap-2">
+                      <div className="text-sm font-semibold text-[#111827] break-words">
+                        {g.name}
+                      </div>
+                      <div className="text-sm text-[#374151]">
+                        {formatMessage({ id: "settings.taxRatePercent" })}:{" "}
+                        {Number.isFinite(total) ? `${total} %` : "—"}
+                      </div>
+                      <ul className="list-none space-y-1 pl-0 text-xs text-[#6B7280]">
+                        {members.map((m) => (
+                          <li key={m.client_id}>
+                            {m.name} — {formatRateDisplay(m.rate_percent)}
+                          </li>
+                        ))}
+                      </ul>
+                      {g.internal_description ? (
+                        <div className="text-sm text-[#6B7280] break-words">
+                          {g.internal_description}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
+                      <button
+                        type="button"
+                        className="text-sm font-medium text-[#111827] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                        onClick={() => openEditGroup(gi)}
+                      >
+                        {formatMessage({ id: "settings.taxEdit" })}
+                      </button>
+                      <button
+                        type="button"
+                        className="text-sm font-medium text-[#111827] hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                        onClick={() => setDeleteGroupIndex(gi)}
+                      >
+                        {formatMessage({ id: "settings.taxRemove" })}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : null}
       </div>
+
+      {singleModalOpen ? (
+        <Modal
+          isOpen={singleModalOpen}
+          onClose={closeSingleModal}
+          title={formatMessage({
+            id:
+              singleEditIndex != null
+                ? "settings.taxSingleModalEditTitle"
+                : "settings.taxSingleModalAddTitle",
+          })}
+          maxWidth="440px"
+          closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-end gap-2">
+              <SyncfusionButton variant="outline" onClick={closeSingleModal}>
+                {formatMessage({ id: "settings.cancel" })}
+              </SyncfusionButton>
+              <SyncfusionButton
+                variant="primary"
+                disabled={taxApiPending}
+                onClick={() => void handleSaveSingle()}
+              >
+                {formatMessage({ id: "settings.save" })}
+              </SyncfusionButton>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-4 pt-1">
+            <div className="flex flex-col gap-1">
+              <SyncfusionInput
+                label={formatMessage({ id: "settings.taxName" })}
+                placeholder={formatMessage({
+                  id: "settings.taxNamePlaceholder",
+                })}
+                value={singleName}
+                maxLength={100}
+                change={(e: { value?: string }) => {
+                  setSingleName(e.value ?? "");
+                  setSingleTouched(true);
+                }}
+                error={Boolean(singleNameError)}
+                floatLabelType="Never"
+              />
+              {singleNameError ? (
+                <FieldErrorMessage message={singleNameError} className="mt-0.5" />
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-1">
+              <SyncfusionInput
+                label={formatMessage({ id: "settings.taxRatePercent" })}
+                type="number"
+                htmlAttributes={{ min: "0", max: "99.9", step: "0.1" }}
+                value={singleRate}
+                change={(e: { value?: string }) => {
+                  const v = e.value != null ? String(e.value) : "";
+                  setSingleRate(v);
+                  setSingleRateTouched(true);
+                }}
+                error={Boolean(singleRateError)}
+                floatLabelType="Never"
+              />
+              {singleRateError ? (
+                <FieldErrorMessage message={singleRateError} className="mt-0.5" />
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-1">
+              <SyncfusionInput
+                label={formatMessage({
+                  id: "settings.taxInternalDescription",
+                })}
+                placeholder={formatMessage({
+                  id: "settings.taxInternalDescriptionPlaceholder",
+                })}
+                value={singleDesc}
+                maxLength={100}
+                change={(e: { value?: string }) =>
+                  setSingleDesc(e.value ?? "")
+                }
+                floatLabelType="Never"
+              />
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+
+      {groupModalOpen ? (
+        <Modal
+          isOpen={groupModalOpen}
+          onClose={closeGroupModal}
+          title={formatMessage({
+            id:
+              groupEditIndex != null
+                ? "settings.taxGroupModalEditTitle"
+                : "settings.taxGroupModalAddTitle",
+          })}
+          maxWidth="440px"
+          closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
+          footer={
+            <div className="flex w-full flex-wrap items-center justify-end gap-2">
+              <SyncfusionButton variant="outline" onClick={closeGroupModal}>
+                {formatMessage({ id: "settings.cancel" })}
+              </SyncfusionButton>
+              <SyncfusionButton
+                variant="primary"
+                disabled={taxApiPending}
+                onClick={() => void handleSaveGroup()}
+              >
+                {formatMessage({ id: "settings.save" })}
+              </SyncfusionButton>
+            </div>
+          }
+        >
+          <div className="flex flex-col gap-4 pt-1">
+            <div className="flex flex-col gap-1">
+              <SyncfusionInput
+                label={formatMessage({ id: "settings.taxGroupName" })}
+                placeholder={formatMessage({
+                  id: "settings.taxNamePlaceholder",
+                })}
+                value={groupName}
+                maxLength={100}
+                change={(e: { value?: string }) => {
+                  setGroupName(e.value ?? "");
+                  setGroupTouched(true);
+                }}
+                error={Boolean(groupNameError)}
+                floatLabelType="Never"
+              />
+              {groupNameError ? (
+                <FieldErrorMessage message={groupNameError} className="mt-0.5" />
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1" ref={groupSelectRef}>
+              <FormLabel>
+                {formatMessage({ id: "settings.taxGroupMembersLabel" })}
+              </FormLabel>
+              <button
+                type="button"
+                onClick={() => setGroupSelectOpen((o) => !o)}
+                className="flex min-h-[40px] w-full flex-wrap items-center gap-2 rounded-md border border-[#D1D5DB] bg-white px-3 py-2 text-start text-sm text-[#374151] hover:border-[#9CA3AF]"
+              >
+                {groupMemberIds.length === 0 ? (
+                  <span className="text-[#9CA3AF]">
+                    {formatMessage({ id: "settings.taxGroupMembersPlaceholder" })}
+                  </span>
+                ) : (
+                  <span className="break-words">
+                    {groupMemberIds
+                      .map(
+                        (cid) =>
+                          taxOptionsForMultiSelect.find((t) => t.client_id === cid)
+                            ?.name ?? cid,
+                      )
+                      .join(", ")}
+                  </span>
+                )}
+              </button>
+              {groupSelectOpen ? (
+                <div className="max-h-48 overflow-auto rounded-md border border-[#E5E7EB] bg-white py-1 shadow-sm">
+                  {taxOptionsForMultiSelect.map((t) => {
+                    const checked = groupMemberIds.includes(t.client_id);
+                    return (
+                      <button
+                        key={t.client_id}
+                        type="button"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-[#F3F4F6]"
+                        onClick={() => toggleGroupMember(t.client_id)}
+                      >
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                            checked
+                              ? "border-[#111827] bg-[#111827]"
+                              : "border-[#D1D5DB]"
+                          }`}
+                          aria-hidden
+                        >
+                          {checked ? (
+                            <span className="text-[10px] text-white">✓</span>
+                          ) : null}
+                        </span>
+                        <span className="min-w-0 flex-1 break-words">
+                          {t.name}{" "}
+                          <span className="text-[#6B7280]">
+                            ({formatRateDisplay(t.rate_percent)})
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {groupMembersError ? (
+                <FieldErrorMessage
+                  message={groupMembersError}
+                  className="mt-0.5"
+                />
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <FormLabel htmlFor={groupRateInputId}>
+                {formatMessage({ id: "settings.taxRatePercent" })}
+              </FormLabel>
+              <div className="flex w-full items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <SyncfusionInput
+                    id={groupRateInputId}
+                    value={groupCombinedRateValue}
+                    disabled
+                    floatLabelType="Never"
+                  />
+                </div>
+                <span className="shrink-0 text-sm text-[#6B7280]">%</span>
+              </div>
+              <ul className="list-none space-y-0.5 pl-0 text-xs text-[#6B7280]">
+                {groupMemberIds.map((cid) => {
+                  const t = taxOptionsForMultiSelect.find(
+                    (x) => x.client_id === cid,
+                  );
+                  if (!t) return null;
+                  return (
+                    <li key={cid}>
+                      {t.name} — {formatRateDisplay(t.rate_percent)}
+                    </li>
+                  );
+                })}
+              </ul>
+              {groupSumError ? (
+                <FieldErrorMessage message={groupSumError} className="mt-0.5" />
+              ) : null}
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <SyncfusionInput
+                label={formatMessage({
+                  id: "settings.taxInternalDescription",
+                })}
+                placeholder={formatMessage({
+                  id: "settings.taxInternalDescriptionPlaceholder",
+                })}
+                value={groupDesc}
+                maxLength={100}
+                change={(e: { value?: string }) =>
+                  setGroupDesc(e.value ?? "")
+                }
+                floatLabelType="Never"
+              />
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+
+      <DeleteConfirmationModal
+        isOpen={deleteSingleIndex != null}
+        title={formatMessage({ id: "settings.taxDeleteSingleTitle" })}
+        message={formatMessage({ id: "settings.taxDeleteSingleMessage" })}
+        cancelLabel={formatMessage({ id: "settings.cancel" })}
+        confirmLabel={formatMessage({ id: "settings.taxRemove" })}
+        onClose={() => setDeleteSingleIndex(null)}
+        onConfirm={() => void confirmRemoveSingle()}
+        confirmDisabled={taxApiPending}
+      />
+
+      <DeleteConfirmationModal
+        isOpen={deleteGroupIndex != null}
+        title={formatMessage({ id: "settings.taxDeleteGroupTitle" })}
+        message={formatMessage({ id: "settings.taxDeleteGroupMessage" })}
+        cancelLabel={formatMessage({ id: "settings.cancel" })}
+        confirmLabel={formatMessage({ id: "settings.taxRemove" })}
+        onClose={() => setDeleteGroupIndex(null)}
+        onConfirm={() => void confirmRemoveGroup()}
+        confirmDisabled={taxApiPending}
+      />
     </div>
   );
 }
