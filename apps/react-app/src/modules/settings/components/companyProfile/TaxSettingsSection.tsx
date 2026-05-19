@@ -96,6 +96,17 @@ function isTaxClientInAnyGroup(
   return groups.some((g) => g.member_client_ids.includes(clientId));
 }
 
+function isDefaultTaxId(
+  taxId: number | undefined,
+  defaultTaxId: number | null | undefined,
+): boolean {
+  return (
+    taxId != null &&
+    defaultTaxId != null &&
+    Number(taxId) === Number(defaultTaxId)
+  );
+}
+
 export function TaxSettingsSection() {
   const { formatMessage } = useIntl();
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -325,18 +336,20 @@ export function TaxSettingsSection() {
           );
           return;
         }
+        const isDefault = isDefaultTaxId(prev.id, defaultTaxId);
         const updated = (await updateTax.mutateAsync({
           id: prev.id,
           client_id: prev.client_id,
           name: trimmedName,
           rate_percent: rateStr,
           internal_description: trimmedDesc,
-          is_default: false,
+          is_default: isDefault,
         })) as CompanyTaxRate;
         const merged: CompanyTaxRate = {
           ...prev,
           ...updated,
           client_id: prev.client_id,
+          is_default: isDefault,
         };
         const next = [...list];
         next[singleEditIndex] = merged;
@@ -404,6 +417,7 @@ export function TaxSettingsSection() {
           );
           return;
         }
+        const isDefault = isDefaultTaxId(prev.id, defaultTaxId);
         const updated = (await updateTax.mutateAsync({
           id: prev.id,
           client_id: prev.client_id,
@@ -412,6 +426,7 @@ export function TaxSettingsSection() {
           name: trimmedName,
           internal_description: trimmedDesc,
           tax_rate_ids,
+          is_default: isDefault,
         })) as CompanyTaxGroup;
         const merged: CompanyTaxGroup = {
           ...prev,
@@ -419,6 +434,7 @@ export function TaxSettingsSection() {
           client_id: prev.client_id,
           member_client_ids: [...groupMemberIds],
           member_tax_ids: tax_rate_ids,
+          is_default: isDefault,
         };
         const next = [...groups];
         next[groupEditIndex] = merged;

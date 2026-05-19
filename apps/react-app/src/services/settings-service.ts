@@ -176,16 +176,14 @@ function buildCompanyTaxWirePayload(
       member_tax_ids: [...input.tax_rate_ids],
     };
     if (!omitIsGroup) wire.is_group = 1;
-    if (typeof input.is_default === "boolean") {
-      wire.is_default = boolToApiFlag(input.is_default);
-    }
+    wire.is_default = boolToApiFlag(Boolean(input.is_default));
     return wire;
   }
   const wire: CompanyTaxWirePayload = {
     name: input.name,
     rate: taxRatePercentToApiRate(input.rate_percent),
     description: input.internal_description ?? "",
-    is_default: boolToApiFlag(input.is_default),
+    is_default: boolToApiFlag(Boolean(input.is_default)),
   };
   if (!omitIsGroup) wire.is_group = 0;
   return wire;
