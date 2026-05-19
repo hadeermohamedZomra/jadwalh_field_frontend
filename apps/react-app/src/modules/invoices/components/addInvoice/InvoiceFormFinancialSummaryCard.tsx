@@ -3,6 +3,7 @@ import {
   computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoice,
   getTaxRatePercentFromList,
+  resolveDefaultTaxIdFromRates,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
   type InvoiceSelectSnapshot,
@@ -108,14 +109,10 @@ export function InvoiceFormFinancialSummaryCard({
     invoiceBalance,
   } = financials;
 
-  const defaultTaxId = useMemo(() => {
-    const def = taxRates.find((t) => t.is_default);
-    return def?.id != null
-      ? Number(def.id)
-      : taxRates[0]?.id != null
-        ? Number(taxRates[0].id)
-        : 0;
-  }, [taxRates]);
+  const defaultTaxId = useMemo(
+    () => resolveDefaultTaxIdFromRates(taxRates),
+    [taxRates],
+  );
 
   const taxSelectOptions = useMemo(
     () =>

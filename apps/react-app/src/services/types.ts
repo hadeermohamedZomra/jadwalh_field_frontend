@@ -312,24 +312,10 @@ export interface CompanyTaxGroupPayload {
 /**
  * Compact tax payload for `member/settings/update` (no full tax_rates / tax_groups arrays).
  */
-export interface CompanyProfileTaxDefaultRatePayload {
-  id?: number;
-  name: string;
-  rate_percent: string;
-  internal_description: string;
-}
-
-export interface CompanyProfileTaxDefaultGroupPayload {
-  id?: number;
-  name: string;
-  internal_description: string;
-}
-
 export interface CompanyProfileTaxSummaryPayload {
   tax_id_name: string;
   tax_id: string;
-  default_tax_rate: CompanyProfileTaxDefaultRatePayload | null;
-  default_tax_group: CompanyProfileTaxDefaultGroupPayload | null;
+  default_tax_id: number | null;
 }
 
 export interface CompanyDetailsTaxListItemApi {
@@ -337,6 +323,7 @@ export interface CompanyDetailsTaxListItemApi {
   name?: string;
   description?: string;
   internal_description?: string;
+  is_default?: boolean;
   is_group?: boolean;
   member_tax_ids?: number[];
   tax_rate_ids?: number[];
@@ -349,7 +336,10 @@ export interface CompanyDetailsTaxesApiBlock {
   tax_id?: string;
   tax_name?: string;
   tax_id_name?: string;
+  default_tax_id?: number | string | null;
+  /** @deprecated Prefer `is_default` on each `list` item. */
   default_single_tax?: number | string | null;
+  /** @deprecated Prefer `is_default` on each `list` item. */
   default_group_tax?: number | string | null;
   /** Single item or array of single taxes (`is_group: false`) and tax groups (`is_group: true`). */
   list?: CompanyDetailsTaxListItemApi[] | CompanyDetailsTaxListItemApi;

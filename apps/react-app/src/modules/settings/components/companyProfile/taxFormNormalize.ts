@@ -188,44 +188,36 @@ export function normalizeTaxGroupsFromApi(
   return rows.map((g, i) => ({ ...g, is_default: i === firstDefault }));
 }
 
+/** Resolves default tax server id from list rows' `is_default` flags. */
+export function defaultTaxIdFromTaxLists(
+  rates: CompanyTaxRate[],
+  groups: CompanyTaxGroup[],
+): number | null {
+  const defaultRate = rates.find((r) => r.is_default && r.id != null);
+  if (defaultRate?.id != null) return defaultRate.id;
+  const defaultGroup = groups.find((g) => g.is_default && g.id != null);
+  if (defaultGroup?.id != null) return defaultGroup.id;
+  return null;
+}
+
 export function buildCompanyProfileTaxPayload(
-  data: Pick<
-    CompanyFormData,
-    "tax_id_name" | "tax_id" | "tax_rates" | "tax_groups"
-  >,
+  data: Pick<CompanyFormData, "tax_id_name" | "tax_id" | "default_tax_id">,
 ): CompanyProfileTaxSummaryPayload {
-  const defaultRate = data.tax_rates.find((r) => r.is_default);
-  const defaultGroup = data.tax_groups.find((g) => g.is_default);
+  const raw = data.default_tax_id;
+  const default_tax_id =
+    raw != null && Number.isFinite(Number(raw)) ? Number(raw) : null;
 
   return {
     tax_id_name: data.tax_id_name?.trim() ?? "",
     tax_id: data.tax_id?.trim() ?? "",
-    default_tax_rate:
-      defaultRate?.id != null
-        ? {
-            id: defaultRate.id,
-            name: defaultRate.name.trim(),
-            rate_percent: String(defaultRate.rate_percent ?? "0.0"),
-            internal_description: (defaultRate.internal_description ?? "").trim(),
-          }
-        : null,
-    default_tax_group:
-      defaultGroup?.id != null
-        ? {
-            id: defaultGroup.id,
-            name: defaultGroup.name.trim(),
-            internal_description: (defaultGroup.internal_description ?? "").trim(),
-          }
-        : null,
+    default_tax_id,
   };
 }
 
-function defaultTaxWireId(
-  selected: { id?: number } | null | undefined,
-): number | null {
-  if (selected?.id == null) return null;
-  const id = Number(selected.id);
-  return Number.isFinite(id) ? id : null;
+function defaultTaxWireId(id: number | null | undefined): number | null {
+  if (id == null) return null;
+  const n = Number(id);
+  return Number.isFinite(n) ? n : null;
 }
 
 function coerceTaxListArray(
@@ -260,24 +252,10 @@ export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
       : {};
   const tax_id = String(o.tax_id ?? "");
   const tax_id_name = String(o.tax_name ?? o.tax_id_name ?? "");
-  const defaultSingleRaw = o.default_single_tax;
-  const defaultGroupRaw = o.default_group_tax;
-  const singleId =
-    typeof defaultSingleRaw === "number" && Number.isFinite(defaultSingleRaw)
-      ? defaultSingleRaw
-      : typeof defaultSingleRaw === "string" && defaultSingleRaw.trim() !== ""
-        ? Number.parseInt(defaultSingleRaw, 10)
-        : NaN;
-  const groupId =
-    typeof defaultGroupRaw === "number" && Number.isFinite(defaultGroupRaw)
-      ? defaultGroupRaw
-      : typeof defaultGroupRaw === "string" && defaultGroupRaw.trim() !== ""
-        ? Number.parseInt(defaultGroupRaw, 10)
-        : NaN;
 
   const listArray = coerceTaxListArray(o.list);
   const rawRateRows = listArray
-    .filter((row) => !Boolean(row.is_group))
+    .filter((row) => !row.is_group)
     .map((row) => {
       const idRaw = row.id;
       const idNum =
@@ -287,29 +265,19 @@ export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
             ? Number.parseInt(String(idRaw), 10)
             : NaN;
       const id = Number.isFinite(idNum) ? idNum : undefined;
-      const isDefault = Number.isFinite(singleId) && id === singleId;
       return {
         id,
         name: row.name,
         rate: row.rate ?? row.rate_percent,
         internal_description: row.internal_description ?? row.description,
-        is_default: isDefault,
+        is_default: Boolean(row.is_default),
       };
     });
 
-  let tax_rates = normalizeTaxRatesFromApi(rawRateRows);
-  if (
-    Number.isFinite(singleId) &&
-    tax_rates.some((r) => r.id === singleId)
-  ) {
-    tax_rates = tax_rates.map((r) => ({
-      ...r,
-      is_default: r.id === singleId,
-    }));
-  }
+  const tax_rates = normalizeTaxRatesFromApi(rawRateRows);
 
   const rawGroupRows = listArray
-    .filter((row) => Boolean(row.is_group))
+    .filter((row) => !!row.is_group)
     .map((row) => {
       const idRaw = row.id;
       const idNum =
@@ -319,40 +287,29 @@ export function parseTaxesApiBlockFromCompanyDetails(raw: unknown): {
             ? Number.parseInt(String(idRaw), 10)
             : NaN;
       const id = Number.isFinite(idNum) ? idNum : undefined;
-      const isDefault = Number.isFinite(groupId) && id === groupId;
       return {
         id,
         name: row.name,
         internal_description: row.internal_description ?? row.description,
         member_tax_ids: row.member_tax_ids ?? row.tax_rate_ids,
-        is_default: isDefault,
+        is_default: Boolean(row.is_default),
       };
     });
 
   const tax_groups = normalizeTaxGroupsFromApi(rawGroupRows, tax_rates);
-  let tax_groupsAdjusted = tax_groups;
-  if (
-    Number.isFinite(groupId) &&
-    tax_groups.some((g) => g.id === groupId)
-  ) {
-    tax_groupsAdjusted = tax_groups.map((g) => ({
-      ...g,
-      is_default: g.id === groupId,
-    }));
-  }
+  const default_tax_id = defaultTaxIdFromTaxLists(tax_rates, tax_groups);
 
   const taxSummary = buildCompanyProfileTaxPayload({
     tax_id,
     tax_id_name,
-    tax_rates,
-    tax_groups: tax_groupsAdjusted,
+    default_tax_id,
   });
 
   return {
     tax_id,
     tax_id_name,
     tax_rates,
-    tax_groups: tax_groupsAdjusted,
+    tax_groups,
     taxSummary,
   };
 }
@@ -399,8 +356,7 @@ export function mapCompanyProfileSaveToWirePayload(
     taxes: {
       tax_id: tax?.tax_id ?? cp.tax_id ?? "",
       tax_name: tax?.tax_id_name ?? cp.tax_id_name ?? "",
-      default_single_tax: defaultTaxWireId(tax?.default_tax_rate),
-      default_group_tax: defaultTaxWireId(tax?.default_tax_group),
+      default_tax_id: defaultTaxWireId(tax?.default_tax_id),
     },
   };
 }

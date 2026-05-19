@@ -28,6 +28,16 @@ export function getTaxRatePercentFromList(
   return resolveTaxRatePercentFromTax(tax);
 }
 
+/** Settings taxes list row marked `is_default`, else first row with a server id. */
+export function resolveDefaultTaxIdFromRates(
+  taxRates: ReadonlyArray<CompanyTaxRate>,
+): number {
+  const def = taxRates.find((t) => t.is_default && t.id != null);
+  if (def?.id != null) return Number(def.id);
+  const first = taxRates.find((t) => t.id != null);
+  return first?.id != null ? Number(first.id) : 0;
+}
+
 /**
  * Tax rate for totals: prefers invoice show snapshot (saved on invoice), then settings list.
  */

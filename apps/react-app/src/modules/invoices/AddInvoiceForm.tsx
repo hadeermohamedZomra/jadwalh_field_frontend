@@ -61,7 +61,10 @@ import {
   type InvoiceCreateValidationKey,
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
-import { getTaxRatePercentForInvoice } from "@/modules/invoices/invoice-financial-summary";
+import {
+  getTaxRatePercentForInvoice,
+  resolveDefaultTaxIdFromRates,
+} from "@/modules/invoices/invoice-financial-summary";
 import { isoDateToday } from "@/modules/invoices/invoice-payment-terms";
 import {
   readInvoiceClientMessageBlockFromShowRaw,
@@ -456,6 +459,7 @@ export function AddInvoiceForm() {
   );
 
   const editHydratedRef = useRef(false);
+  const defaultTaxHydratedRef = useRef(false);
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
 
   const customFieldsHydrationKey = useMemo(() => {
@@ -483,6 +487,7 @@ export function AddInvoiceForm() {
   };
   useEffect(() => {
     editHydratedRef.current = false;
+    defaultTaxHydratedRef.current = false;
     customFieldsHydrationKeyRef.current = null;
     setNotes([]);
     setStalePaymentTermSnapshot(null);
@@ -803,6 +808,25 @@ export function AddInvoiceForm() {
     getValues,
     setValue,
   ]);
+
+  /** Add invoice only: pre-select company default tax from settings list (`is_default`). */
+  useEffect(() => {
+    if (isEditMode || defaultTaxHydratedRef.current) return;
+    if (taxRates.length === 0) return;
+
+    const selectedTaxId = Number(getValues("tax_amount"));
+    if (getValues("show_tax") || (Number.isFinite(selectedTaxId) && selectedTaxId > 0)) {
+      defaultTaxHydratedRef.current = true;
+      return;
+    }
+
+    const defaultId = resolveDefaultTaxIdFromRates(taxRates);
+    if (defaultId > 0) {
+      setValue("show_tax", true, { shouldDirty: false, shouldTouch: false });
+      setValue("tax_amount", defaultId, { shouldDirty: false, shouldTouch: false });
+    }
+    defaultTaxHydratedRef.current = true;
+  }, [isEditMode, taxRates, getValues, setValue]);
 
   const scrollToProductSection = () => {
     setTimeout(() => {

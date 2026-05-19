@@ -19,6 +19,7 @@ import {
   normalizeTaxRatesFromApi,
   normalizeTaxGroupsFromApi,
   buildCompanyProfileTaxPayload,
+  defaultTaxIdFromTaxLists,
 } from "./taxFormNormalize";
 import {
   getBackendErrorMessage,
@@ -62,12 +63,18 @@ export default function CompanyProfile() {
   const taxRatesForForm = normalizeTaxRatesFromApi(
     companyDetailsData?.company_profile?.tax_rates,
   );
+  const taxGroupsForForm = normalizeTaxGroupsFromApi(
+    companyDetailsData?.company_profile?.tax_groups,
+    taxRatesForForm,
+  );
 
   const taxSummary = companyDetailsData?.tax;
   const taxIdNameFromSummary =
     taxSummary?.tax_id_name ?? companyDetailsData?.company_profile?.tax_id_name;
   const taxIdFromSummary =
     taxSummary?.tax_id ?? companyDetailsData?.company_profile?.tax_id;
+  const defaultTaxIdFromSummary =
+    taxSummary?.default_tax_id ?? defaultTaxIdFromTaxLists(taxRatesForForm, taxGroupsForForm);
 
   const defaultValues: CompanyFormData = {
     company_name: companyDetailsData?.company_profile?.company_name ?? "",
@@ -80,11 +87,9 @@ export default function CompanyProfile() {
     cr_number: companyDetailsData?.company_profile?.cr_number ?? "",
     tax_id_name: taxIdNameFromSummary ?? "",
     tax_id: taxIdFromSummary ?? "",
+    default_tax_id: defaultTaxIdFromSummary,
     tax_rates: taxRatesForForm,
-    tax_groups: normalizeTaxGroupsFromApi(
-      companyDetailsData?.company_profile?.tax_groups,
-      taxRatesForForm,
-    ),
+    tax_groups: taxGroupsForForm,
     address_title: companyDetailsData?.company_profile?.address_title ?? "",
     street_1: companyDetailsData?.company_profile?.street_1 ?? "",
     city: companyDetailsData?.company_profile?.city ?? "",

@@ -70,6 +70,8 @@ export interface CompanyFormData {
   cr_number: string;
   tax_id_name: string;
   tax_id: string;
+  /** Server id of the default tax (single rate or group); mutually exclusive across both lists. */
+  default_tax_id: number | null;
   tax_rates: CompanyTaxRate[];
   tax_groups: CompanyTaxGroup[];
   address_title: string;
