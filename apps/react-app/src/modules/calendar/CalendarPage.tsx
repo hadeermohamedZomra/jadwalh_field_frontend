@@ -1,75 +1,85 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useIntl } from "react-intl";
 import { CalendarView } from "./components/CalendarView";
 import { CalendarSetupWizard } from "./setup/CalendarSetupWizard";
+import { calendarPreferencesFromScheduleSettings } from "./schedule-settings-mapper";
 import {
-  DEFAULT_CALENDAR_PREFERENCES,
-  normalizeCalendarPreferences,
-} from "./preferences";
-import type { CalendarPreferences } from "./types";
-
-const CALENDAR_PREFERENCES_STORAGE_KEY = "calendarPreferences";
-
-function loadCalendarPreferences(): CalendarPreferences {
-  try {
-    const stored = window.localStorage.getItem(CALENDAR_PREFERENCES_STORAGE_KEY);
-    return stored
-      ? normalizeCalendarPreferences(JSON.parse(stored))
-      : DEFAULT_CALENDAR_PREFERENCES;
-  } catch {
-    return DEFAULT_CALENDAR_PREFERENCES;
-  }
-}
-
-function saveCalendarPreferences(preferences: CalendarPreferences) {
-  window.localStorage.setItem(
-    CALENDAR_PREFERENCES_STORAGE_KEY,
-    JSON.stringify(preferences),
-  );
-}
+  parseCalendarSettingsResponse,
+  useGetCalendarSettings,
+} from "@/services/calender-setting-service";
 
 export function CalendarPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [preferences, setPreferences] = useState<CalendarPreferences>(
-    loadCalendarPreferences,
+  const { formatMessage } = useIntl();
+  const queryClient = useQueryClient();
+  const {
+    data: calendarApiData,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useGetCalendarSettings();
+
+  const parsed = useMemo(
+    () =>
+      calendarApiData != null
+        ? parseCalendarSettingsResponse(calendarApiData)
+        : null,
+    [calendarApiData],
   );
-  const [dismissedWizard, setDismissedWizard] = useState(false);
-  const setupRequested = searchParams.get("setup") === "1";
-  const shouldShowWizard =
-    setupRequested || (!preferences.setup_completed && !dismissedWizard);
 
-  const closeSetupQuery = () => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      next.delete("setup");
-      return next;
-    }, { replace: true });
-  };
+  const preferences = useMemo(() => {
+    if (!parsed) return null;
+    return calendarPreferencesFromScheduleSettings(
+      parsed.settings,
+      parsed.hasCompletedCalendarSetup,
+    );
+  }, [parsed]);
 
-  const handleFinished = (savedPreferences: CalendarPreferences) => {
-    saveCalendarPreferences(savedPreferences);
-    setPreferences(savedPreferences);
-    setDismissedWizard(false);
-    closeSetupQuery();
-  };
+  if (isPending) {
+    return (
+      <div className="flex min-h-full flex-col items-center justify-center bg-[#EEEEEE] p-6">
+        <p className="text-sm text-[#6B7280]">
+          {formatMessage({ id: "calendar.loadingPreferences" })}
+        </p>
+      </div>
+    );
+  }
 
-  const handleDismiss = () => {
-    setDismissedWizard(true);
-    closeSetupQuery();
-  };
+  if (isError || !parsed || !preferences) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : formatMessage({ id: "calendar.loadFailed" });
 
-  return (
-    <>
-      <CalendarView preferences={preferences} />
-      {shouldShowWizard && (
-        <CalendarSetupWizard
-          initialPreferences={preferences}
-          onFinished={handleFinished}
-          onDismiss={handleDismiss}
-        />
-      )}
-    </>
-  );
+    return (
+      <div className="flex min-h-full flex-col items-center justify-center gap-4 bg-[#EEEEEE] p-6">
+        <p className="max-w-md text-center text-sm text-[#6B7280]">{message}</p>
+        <button
+          type="button"
+          className="h-9 rounded-lg border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#111827] shadow-sm hover:bg-[#F9FAFB] disabled:opacity-60"
+          onClick={() => void refetch()}
+          disabled={isFetching}
+        >
+          {formatMessage({ id: "settings.workSettings.retry" })}
+        </button>
+      </div>
+    );
+  }
+
+  if (!parsed.hasCompletedCalendarSetup) {
+    return (
+      <CalendarSetupWizard
+        initialPreferences={preferences}
+        onFinished={() => {
+          void queryClient.invalidateQueries({ queryKey: ["calendarSettings"] });
+        }}
+      />
+    );
+  }
+
+  return <CalendarView preferences={preferences} />;
 }
 
 export default CalendarPage;

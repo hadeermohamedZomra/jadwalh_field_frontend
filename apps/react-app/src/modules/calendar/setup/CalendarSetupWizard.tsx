@@ -1,20 +1,23 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import {
-  completeCalendarPreferences,
   mergeCalendarPreferencesDraft,
 } from "../preferences";
+import {
+  scheduleStepPatchFromWizardStep,
+  type CalendarWizardStepId,
+} from "../schedule-settings-mapper";
 import type {
   CalendarPreferences,
   CalendarPreferencesDraft,
 } from "../types";
 import { CalendarPreview } from "../components/CalendarPreview";
-import { HiOutlineCheck, HiOutlineChevronLeft, HiOutlineXMark } from "react-icons/hi2";
+import { HiOutlineCheck, HiOutlineChevronLeft } from "react-icons/hi2";
+import { usePatchCalendarScheduleStep } from "@/services/calender-setting-service";
 
 interface CalendarSetupWizardProps {
   initialPreferences: CalendarPreferences;
-  onFinished: (preferences: CalendarPreferences) => void;
-  onDismiss: () => void;
+  onFinished: () => void;
 }
 
 interface WizardOption {
@@ -25,7 +28,7 @@ interface WizardOption {
 }
 
 interface WizardStep {
-  id: "appointment_layout" | "completed_appointments_style" | "day_view_orientation" | "show_weekends";
+  id: CalendarWizardStepId;
   titleId: string;
   descriptionId: string;
   options?: WizardOption[];
@@ -100,15 +103,24 @@ function isSameOption(a: string | boolean, b: unknown): boolean {
 export function CalendarSetupWizard({
   initialPreferences,
   onFinished,
-  onDismiss,
 }: CalendarSetupWizardProps) {
   const { formatMessage, locale } = useIntl();
   const [stepIndex, setStepIndex] = useState(0);
   const [preferences, setPreferences] =
     useState<CalendarPreferences>(initialPreferences);
+
+  useEffect(() => {
+    setPreferences(initialPreferences);
+  }, [initialPreferences]);
+
   const step = STEPS[stepIndex];
   const isLastStep = stepIndex === STEPS.length - 1;
   const isRtl = locale === "ar";
+
+  const saveStepMutation = usePatchCalendarScheduleStep({
+    showSuccessToast: false,
+    invalidateOnSuccess: false,
+  });
 
   const progress = useMemo(
     () => ((stepIndex + 1) / STEPS.length) * 100,
@@ -129,17 +141,22 @@ export function CalendarSetupWizard({
     applyDraft({ show_weekends: !preferences.show_weekends });
   };
 
-  const finish = () => {
-    const completed = completeCalendarPreferences(preferences);
-    setPreferences(completed);
-    onFinished(completed);
-  };
+  const continueOrFinish = async () => {
+    if (!step) return;
 
-  const continueOrFinish = () => {
-    if (isLastStep) {
-      finish();
+    const patch = scheduleStepPatchFromWizardStep(step.id, preferences);
+
+    try {
+      await saveStepMutation.mutateAsync(patch);
+    } catch {
       return;
     }
+
+    if (isLastStep) {
+      onFinished();
+      return;
+    }
+
     setStepIndex((current) => Math.min(current + 1, STEPS.length - 1));
   };
 
@@ -156,14 +173,6 @@ export function CalendarSetupWizard({
     >
       <section className="flex w-full shrink-0 flex-col border-r border-[#D1D5DB] bg-[#FAFAFA] p-5 md:w-[360px]">
         <div className="mb-12 flex items-center gap-3">
-          <button
-            type="button"
-            aria-label={formatMessage({ id: "calendar.setup.close" })}
-            className="flex h-8 w-8 items-center justify-center rounded-md border border-[#D1D5DB] bg-white text-[#111827] transition hover:bg-[#F3F4F6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827]"
-            onClick={onDismiss}
-          >
-            <HiOutlineXMark className="h-4 w-4" />
-          </button>
           <span className="text-xs text-[#6B7280]">
             {formatMessage({ id: "calendar.setup.eyebrow" })}
           </span>
@@ -269,14 +278,15 @@ export function CalendarSetupWizard({
             aria-label={formatMessage({ id: "calendar.setup.back" })}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-[#D1D5DB] bg-white text-[#111827] transition hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-30"
             onClick={goBack}
-            disabled={stepIndex === 0}
+            disabled={stepIndex === 0 || saveStepMutation.isPending}
           >
             <HiOutlineChevronLeft className={`h-5 w-5 ${isRtl ? "rotate-180" : ""}`} />
           </button>
           <button
             type="button"
             className="h-[44px] rounded-lg bg-[#111827] px-6 py-2 text-sm font-semibold text-white transition hover:bg-[#0B0F16] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
-            onClick={continueOrFinish}
+            onClick={() => void continueOrFinish()}
+            disabled={saveStepMutation.isPending}
           >
             {formatMessage({
               id: isLastStep ? "calendar.setup.finish" : "calendar.setup.continue",
@@ -286,10 +296,7 @@ export function CalendarSetupWizard({
       </section>
 
       <main className="hidden min-w-0 flex-1 md:block">
-        <CalendarPreview
-          preferences={preferences}
-          previewFor={step.id}
-        />
+        <CalendarPreview preferences={preferences} previewFor={step.id} />
       </main>
     </div>
   );
