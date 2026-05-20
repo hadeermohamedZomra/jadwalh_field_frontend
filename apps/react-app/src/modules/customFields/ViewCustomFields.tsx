@@ -155,10 +155,10 @@ export function ViewCustomFields({
             key={String(field.id)}
             className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start sm:gap-4"
           >
-            <dt className="text-xs font-medium text-[#111827] truncate">
+            <dt className="text-xs text-[#6B7280] shrink-0 truncate">
               {field.title}
             </dt>
-            <dd className="m-0 break-words text-sm text-[#374151] sm:text-end truncate">
+            <dd className="m-0 break-words text-sm text-[#111827] sm:text-end truncate">
               {formatCustomFieldAnswer(field, intl)}
             </dd>
           </div>

@@ -25,6 +25,12 @@ const EM_DASH = "—";
 export function InvoiceOverviewCard({ invoice }: { invoice: InvoiceListItem }) {
   const intl = useIntl();
 
+  const issuedDate = invoice.createdAt?.trim() ?? "";
+
+  const paymentTerm = invoice.paymentTerms?.trim() ?? "";
+
+  const dueDate = invoice.dueDate?.trim() ? invoice.dueDate : "";
+
   return (
     <div className="w-full overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
       <div className="h-[46px] border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-2.5">
@@ -39,30 +45,20 @@ export function InvoiceOverviewCard({ invoice }: { invoice: InvoiceListItem }) {
         <OverviewRow label={intl.formatMessage({ id: "invoices.detail.invoiceId" })}>
           {invoice.invoiceNumberDisplay || EM_DASH}
         </OverviewRow>
-        <OverviewRow label={intl.formatMessage({ id: "invoices.detail.issued" })}>
-          {invoice.createdAt?.trim() ? invoice.createdAt : EM_DASH}
-        </OverviewRow>
         <OverviewRow
-          label={intl.formatMessage({ id: "invoices.detail.viewedClientHub" })}
+          label={intl.formatMessage({ id: "invoices.form.issuedDatePicker" })}
         >
-          {invoice.viewedClientHubAt?.trim()
-            ? invoice.viewedClientHubAt
-            : EM_DASH}
+          {issuedDate || EM_DASH}
         </OverviewRow>
         <OverviewRow
           label={intl.formatMessage({ id: "invoices.detail.paymentTerms" })}
         >
-          {invoice.paymentTerms?.trim() ? invoice.paymentTerms : EM_DASH}
+          {paymentTerm || EM_DASH}
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "invoices.detail.dueDate" })}>
-          {invoice.dueDate?.trim() ? invoice.dueDate : EM_DASH}
+          {dueDate || EM_DASH}
         </OverviewRow>
-        <OverviewRow label={intl.formatMessage({ id: "invoices.detail.paidDate" })}>
-          {invoice.paidAt?.trim() ? invoice.paidAt : EM_DASH}
-        </OverviewRow>
-        <OverviewRow
-          label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}
-        >
+        <OverviewRow label={intl.formatMessage({ id: "jobs.detail.salesPerson" })}>
           {invoice.salesPerson?.trim() ? invoice.salesPerson : EM_DASH}
         </OverviewRow>
       </div>

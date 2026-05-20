@@ -50,6 +50,8 @@ export interface InvoiceListItem {
   subtotalAmount?: number | null;
   discountAmount?: number | null;
   vatAmount?: number | null;
+  /** Sum of deposits / payments applied to the invoice when the API provides it. */
+  depositsAmount?: number | null;
   invoiceBalanceAmount?: number | null;
   accountBalanceAmount?: number | null;
   viewedClientHubAt?: string | null;

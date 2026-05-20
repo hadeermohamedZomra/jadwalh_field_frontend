@@ -1,10 +1,21 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
-import { toast } from "react-toastify";
-import { SidePanel, SyncfusionButton } from "@jadwalh-field/ui";
+import {
+  HiMiniArrowLeft,
+  HiMiniArrowRight,
+  HiOutlineChevronDown,
+  HiOutlineEllipsisHorizontal,
+  HiOutlinePencilSquare,
+} from "react-icons/hi2";
+import {
+  DeleteConfirmationModal,
+  DropdownMenu,
+  SidePanel,
+  SyncfusionButton,
+} from "@jadwalh-field/ui";
+import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
@@ -12,6 +23,7 @@ import {
 } from "@/hooks/useBoundedScrollRoot";
 import {
   mapShowBundleToInvoiceListItem,
+  useDeleteInvoice,
   useShowInvoiceById,
 } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
@@ -56,10 +68,27 @@ export function InvoiceDetailsPage() {
     invoiceFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
 
+  const hasUpdate = useHasPermission("clients.invoices.store");
+  const hasDestroy = useHasPermission("clients.invoices.store");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const deleteInvoiceMutation = useDeleteInvoice();
+
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
     setTimeout(() => navigate("/invoices"), 100);
   }, [navigate]);
+
+  const handleEdit = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    navigate(`/invoices/${numericId}/edit`, { state: { invoice } });
+  }, [navigate, numericId, invoice]);
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    deleteInvoiceMutation.mutate(numericId, {
+      onSettled: () => setShowDeleteConfirm(false),
+    });
+  }, [deleteInvoiceMutation, numericId]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -119,18 +148,20 @@ export function InvoiceDetailsPage() {
       >
         <div className="sticky top-0 z-10 flex w-full shrink-0 min-h-[64px] border-b-[0.5px] border-[#E5E7EB] bg-[#EEEEEE]">
           <div
-            className={`mx-auto flex flex-col items-start justify-between gap-4 py-[15px] md:flex-row md:items-center md:gap-0 ${containerWidth}`}
+            className={`mx-auto flex min-h-[64px] w-full flex-col items-start justify-between gap-4 py-[15px] md:flex-row md:items-center md:gap-0 ${containerWidth}`}
           >
             <div className="flex min-w-0 items-center gap-2 border-none bg-transparent p-0 text-foreground">
               {isRTL ? (
                 <HiMiniArrowRight
                   onClick={handleBack}
                   className="h-5 w-5 shrink-0 cursor-pointer"
+                  aria-hidden
                 />
               ) : (
                 <HiMiniArrowLeft
                   onClick={handleBack}
                   className="h-5 w-5 shrink-0 cursor-pointer"
+                  aria-hidden
                 />
               )}
               <span className="truncate text-lg font-semibold">
@@ -148,28 +179,58 @@ export function InvoiceDetailsPage() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              <SyncfusionButton
-                variant="secondary"
-                onClick={() =>
-                  toast.info(
-                    intl.formatMessage({ id: "invoices.detail.shareComingSoon" }),
-                  )
+              {hasUpdate ? (
+                <SyncfusionButton variant="secondary" onClick={handleEdit}>
+                  <span className="flex items-center gap-2">
+                    <HiOutlinePencilSquare
+                      style={{ width: 16, height: 16, flexShrink: 0 }}
+                    />
+                    {intl.formatMessage({ id: "invoices.detail.edit" })}
+                  </span>
+                </SyncfusionButton>
+              ) : null}
+
+              <DropdownMenu
+                isRTL={isRTL}
+                width={200}
+                align="right"
+                trigger={
+                  <button
+                    type="button"
+                    className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-gray-50"
+                  >
+                    <HiOutlineEllipsisHorizontal className="h-4 w-4" />
+                    {intl.formatMessage({ id: "settings.more" })}
+                    <HiOutlineChevronDown className="h-4 w-4 opacity-70" />
+                  </button>
                 }
               >
-                {intl.formatMessage({ id: "invoices.detail.share" })}
-              </SyncfusionButton>
-              <SyncfusionButton
-                variant="secondary"
-                onClick={() =>
-                  toast.info(
-                    intl.formatMessage({
-                      id: "invoices.detail.downloadPdfComingSoon",
-                    }),
-                  )
-                }
-              >
-                {intl.formatMessage({ id: "invoices.detail.downloadPdf" })}
-              </SyncfusionButton>
+                {(close) => (
+                  <div className="py-1">
+                    {hasDestroy ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowDeleteConfirm(true);
+                          close();
+                        }}
+                        className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"
+                      >
+                        {intl.formatMessage({ id: "invoices.detail.delete" })}
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                      }}
+                      className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"
+                    >
+                      {intl.formatMessage({ id: "invoices.detail.sendEmail" })}
+                    </button>
+                  </div>
+                )}
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -201,11 +262,6 @@ export function InvoiceDetailsPage() {
               <SidePanel
                 title={intl.formatMessage({ id: "client.details.notes" })}
                 addLabel={intl.formatMessage({ id: "client.details.add" })}
-                onAdd={() =>
-                  toast.info(
-                    intl.formatMessage({ id: "invoices.detail.notesComingSoon" }),
-                  )
-                }
                 showPlusIcon
               >
                 <p className="py-2 text-center text-sm text-[#6B7280]">
@@ -216,6 +272,22 @@ export function InvoiceDetailsPage() {
           </div>
         </div>
       </div>
+
+      <DeleteConfirmationModal
+        isOpen={showDeleteConfirm}
+        title={intl.formatMessage({
+          id: "invoices.detail.deleteConfirmTitle",
+        })}
+        message={intl.formatMessage({
+          id: "invoices.detail.deleteConfirmMessage",
+        })}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
+      />
     </div>
   );
 }

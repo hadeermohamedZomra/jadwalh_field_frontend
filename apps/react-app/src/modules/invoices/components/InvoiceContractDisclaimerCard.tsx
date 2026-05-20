@@ -1,12 +1,6 @@
 import { useIntl } from "react-intl";
 import type { InvoiceListItem } from "../types";
-
-const EM_DASH = "—";
-
-function displayText(value: string | undefined): string {
-  const t = value?.trim();
-  return t ? t : EM_DASH;
-}
+import { hasInvoiceContractDisclaimerContent } from "../invoice-contract-disclaimer";
 
 export function InvoiceContractDisclaimerCard({
   invoice,
@@ -14,6 +8,13 @@ export function InvoiceContractDisclaimerCard({
   invoice: InvoiceListItem;
 }) {
   const intl = useIntl();
+
+  const clientMessage = invoice.clientMessage?.trim() ?? "";
+  const disclaimer = invoice.contractDisclaimerText?.trim() ?? "";
+
+  if (!hasInvoiceContractDisclaimerContent(invoice)) {
+    return null;
+  }
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
@@ -23,22 +24,28 @@ export function InvoiceContractDisclaimerCard({
         </h3>
       </div>
       <div className="space-y-4 px-4 py-4">
-        <div>
-          <p className="mb-1 text-xs font-medium text-[#6B7280]">
-            {intl.formatMessage({ id: "invoices.detail.clientMessage" })}
-          </p>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#374151]">
-            {displayText(invoice.clientMessage)}
-          </p>
-        </div>
-        <div>
-          <p className="mb-1 text-xs font-medium text-[#6B7280]">
-            {intl.formatMessage({ id: "invoices.detail.contractDisclaimer" })}
-          </p>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#374151]">
-            {displayText(invoice.contractDisclaimerText)}
-          </p>
-        </div>
+        {clientMessage ? (
+          <div>
+            <p className="mb-1 text-xs font-medium text-[#6B7280]">
+              {intl.formatMessage({ id: "invoices.detail.clientMessage" })}
+            </p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#374151]">
+              {clientMessage}
+            </p>
+          </div>
+        ) : null}
+        {disclaimer ? (
+          <div>
+            {clientMessage ? (
+              <p className="mb-1 text-xs font-medium text-[#6B7280]">
+                {intl.formatMessage({ id: "invoices.detail.contractDisclaimer" })}
+              </p>
+            ) : null}
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#374151]">
+              {disclaimer}
+            </p>
+          </div>
+        ) : null}
       </div>
     </div>
   );

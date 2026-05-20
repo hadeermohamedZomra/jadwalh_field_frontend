@@ -206,6 +206,29 @@ function parseClientHubVisibilityFromApi(
   return parseClientHubVisibilityFromRaw(bag) ?? undefined;
 }
 
+function mapInvoiceSalesPerson(
+  flat: Record<string, unknown>,
+): string | undefined {
+  const spRaw = flat.sales_person ?? flat.salesPerson;
+  if (spRaw != null && typeof spRaw === "object" && !Array.isArray(spRaw)) {
+    const sp = spRaw as Record<string, unknown>;
+    const first = String(sp.first_name ?? sp.firstName ?? "").trim();
+    const last = String(sp.last_name ?? sp.lastName ?? "").trim();
+    const combined = [first, last].filter(Boolean).join(" ");
+    if (combined) return combined;
+    const name = String(sp.name ?? sp.full_name ?? sp.fullName ?? "").trim();
+    if (name) return name;
+  }
+  return (
+    pickString(flat, [
+      "sales_person_name",
+      "salesperson_name",
+      "sales_person",
+      "salesPerson",
+    ]) ?? undefined
+  );
+}
+
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const flat = normalizeInvoiceListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
@@ -320,8 +343,18 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     "discount_amount",
   ]);
   const vatAmount = pickNumeric(flat, ["total_tax", "tax_amount", "tax"]);
+  const depositsAmount = pickNumeric(flat, [
+    "deposits",
+    "deposit_amount",
+    "total_deposits",
+    "deposits_total",
+    "paid_amount",
+    "amount_paid",
+  ]);
   const invoiceBalanceAmount =
     balanceAmount ?? pickNumeric(flat, ["balance", "invoice_balance"]);
+
+  const salesPerson = mapInvoiceSalesPerson(flat);
 
   const clientMessage = pickString(flat, ["client_message", "clientMessage"]);
   const contractDisclaimerText = pickString(flat, [
@@ -361,7 +394,9 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(subtotalAmount != null ? { subtotalAmount } : {}),
     ...(discountAmount != null ? { discountAmount } : {}),
     ...(vatAmount != null ? { vatAmount } : {}),
+    ...(depositsAmount != null ? { depositsAmount } : {}),
     ...(invoiceBalanceAmount != null ? { invoiceBalanceAmount } : {}),
+    ...(salesPerson ? { salesPerson } : {}),
     ...(clientMessage ? { clientMessage } : {}),
     ...(contractDisclaimerText ? { contractDisclaimerText } : {}),
     ...(lineItems != null && lineItems.length > 0 ? { lineItems } : {}),

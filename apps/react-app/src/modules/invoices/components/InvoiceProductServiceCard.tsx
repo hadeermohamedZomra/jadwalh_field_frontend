@@ -72,25 +72,15 @@ export function InvoiceProductServiceCard({
       ? invoice.vatAmount
       : null;
 
-  const totalRowAmount =
-    invoice.invoiceTotalRowAmount != null &&
-    Number.isFinite(invoice.invoiceTotalRowAmount)
-      ? invoice.invoiceTotalRowAmount
-      : invoice.totalAmount;
+  const totalRowAmount = invoice.totalAmount;
 
-  const paymentRightAmount =
-    invoice.paymentConfirmAmount != null &&
-    Number.isFinite(invoice.paymentConfirmAmount)
-      ? invoice.paymentConfirmAmount
-      : invoice.totalAmount;
+  const deposits = invoice.depositsAmount;
 
   const invoiceBalance =
     invoice.invoiceBalanceAmount != null &&
     Number.isFinite(invoice.invoiceBalanceAmount)
       ? invoice.invoiceBalanceAmount
-      : invoice.totalAmount;
-
-  const accountBalance = invoice.accountBalanceAmount;
+      : invoice.balanceAmount ?? invoice.totalAmount;
 
   const lines = invoice.lineItems ?? [];
 
@@ -119,7 +109,7 @@ export function InvoiceProductServiceCard({
         {/* Section header */}
         <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-4 py-3.5 sm:px-5">
           <h3 className="m-0 text-[15px] font-semibold leading-tight tracking-tight text-[#0F172A]">
-            {intl.formatMessage({ id: "invoices.detail.productService" })}
+            {intl.formatMessage({ id: "invoices.detail.products" })}
           </h3>
           <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <button
@@ -149,9 +139,11 @@ export function InvoiceProductServiceCard({
                     <p className="m-0 text-sm font-semibold leading-snug text-[#111827]">
                       {line.title}
                     </p>
-                    <p className="mt-2 max-w-none whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
-                      {line.description}
-                    </p>
+                    {line.description?.trim() ? (
+                      <p className="mt-2 max-w-none whitespace-pre-wrap text-xs leading-relaxed text-[#374151]">
+                        {line.description.trim()}
+                      </p>
+                    ) : null}
                     <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xs tabular-nums text-[#4B5563]">
                       <span className="font-normal text-[16px] text-[#374151]">
                         {intl.formatNumber(line.quantity, {
@@ -192,7 +184,7 @@ export function InvoiceProductServiceCard({
               value={discountCell}
             />
             <SummaryRow
-              label={intl.formatMessage({ id: "invoices.detail.vat" })}
+              label={intl.formatMessage({ id: "invoices.detail.tax" })}
               value={vatCell}
             />
             <div className="my-1 border-t border-[#E5E7EB]" />
@@ -202,51 +194,24 @@ export function InvoiceProductServiceCard({
                 totalRowAmount != null ? moneyCell(totalRowAmount) : EM_DASH
               }
             />
-            <div className="h-px w-full bg-[#E5E7EB]" />
-
-            {/* Confirm payment: link + date (left), large amount (right) */}
-            <div className="flex w-full flex-wrap items-center justify-between gap-4 pt-2">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <button
-                  type="button"
-                  className="m-0 cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-[#2563EB] underline decoration-[#2563EB] underline-offset-[3px] hover:opacity-90"
-                >
-                  {intl.formatMessage({ id: "invoices.detail.confirmPayment" })}
-                </button>
-                {invoice.confirmPaymentDateLabel?.trim() ? (
-                  <span className="text-xs font-normal text-[#374151]">
-                    {invoice.confirmPaymentDateLabel.trim()}
-                  </span>
-                ) : (
-                  <span className="text-xs text-[#374151]">{EM_DASH}</span>
-                )}
-              </div>
-              <span className="shrink-0 text-end text-[16px] font-semibold tabular-nums tracking-tight text-[#111827]">
-                {paymentRightAmount != null &&
-                Number.isFinite(paymentRightAmount)
-                  ? moneyCell(paymentRightAmount)
-                  : EM_DASH}
-              </span>
-            </div>
-
             <SummaryRow
-              label={intl.formatMessage({
-                id: "invoices.detail.invoiceBalance",
-              })}
+              label={intl.formatMessage({ id: "invoices.detail.deposits" })}
               value={
-                invoiceBalance != null ? moneyCell(invoiceBalance) : EM_DASH
-              }
-            />
-            <SummaryRow
-              label={intl.formatMessage({
-                id: "invoices.detail.accountBalance",
-              })}
-              value={
-                accountBalance != null && Number.isFinite(accountBalance)
-                  ? moneyCell(accountBalance)
+                deposits != null && Number.isFinite(deposits)
+                  ? moneyCell(deposits)
                   : EM_DASH
               }
             />
+            <div className="rounded-md bg-[#F3F4F6] px-4 py-3">
+              <SummaryRow
+                label={intl.formatMessage({
+                  id: "invoices.detail.invoiceBalance",
+                })}
+                value={
+                  invoiceBalance != null ? moneyCell(invoiceBalance) : EM_DASH
+                }
+              />
+            </div>
           </div>
         </div>
       </div>
