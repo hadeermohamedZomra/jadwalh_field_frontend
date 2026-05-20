@@ -104,6 +104,7 @@ export function AddServiceProductModal(props: AddServiceProductModalProps) {
           qtyUserTouchedRef={m.qtyUserTouchedRef}
           applyLineTotalEdit={m.applyLineTotalEdit}
           markPricingFieldEdited={m.markPricingFieldEdited}
+          integerQty={props.integerQty ?? true}
         />
         {(props.showAttachments ?? true) ? (
           <AttachmentsField

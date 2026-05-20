@@ -62,6 +62,7 @@ export function useAddServiceProductModal({
   backendError,
   onClearBackendError,
   closeModalOnSave = true,
+  integerQty = true,
 }: AddServiceProductModalProps) {
   const CREATE_NEW_PRODUCT_ROW_ID = "__create_new_product__";
   const { formatMessage } = useIntl();
@@ -591,7 +592,9 @@ export function useAddServiceProductModal({
       reset({
         productId: initialData.productId ?? 0,
         description: descInit,
-        qty: initialData.qty,
+        qty: integerQty
+          ? Math.max(0, Math.round(initialData.qty || 0))
+          : initialData.qty,
         unitPrice: price,
         unitCost: hasExplicitCost
           ? Number(initialData.unitCost)
@@ -798,7 +801,7 @@ export function useAddServiceProductModal({
     const q = Number(data.qty);
     const p = Number(data.unitPrice);
     const lt = Number(data.lineTotal);
-    const qtyResult = validateQty(q);
+    const qtyResult = validateQty(q, { integer: integerQty });
     if (qtyResult !== true) {
       setError("qty", {
         type: "validate",
@@ -954,7 +957,9 @@ export function useAddServiceProductModal({
       typedName,
       title: resolvedTitle,
       description: desc,
-      qty: Number(data.qty) || 0,
+      qty: integerQty
+        ? Math.max(0, Math.round(Number(data.qty) || 0))
+        : Number(data.qty) || 0,
       unitPrice: Number(data.unitPrice) || 0,
       unitCost: unitCostNum,
       markupPercent: markupNumForSave,
@@ -972,6 +977,7 @@ export function useAddServiceProductModal({
     productFiles,
     resolveTypedCatalogName,
     setError,
+    integerQty,
   ]);
 
   const handleSave = (submitted: ProductServiceFormValues) => {

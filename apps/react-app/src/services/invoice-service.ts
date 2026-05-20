@@ -607,7 +607,7 @@ export async function fetchInvoiceListItemById(
 }
 
 export async function createInvoice(
-  payload: CreateInvoicePayload,
+  payload: CreateInvoicePayload | FormData,
 ): Promise<InvoiceCreatedRecord> {
   const { data: body } = await instance.post<unknown>(
     `${invoicesListUrl()}`,
@@ -618,7 +618,7 @@ export async function createInvoice(
 
 export async function updateInvoice(
   invoiceId: number,
-  payload: CreateInvoicePayload,
+  payload: CreateInvoicePayload | FormData,
 ): Promise<InvoiceCreatedRecord> {
   const { data: body } = await instance.put<unknown>(
     `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}`,
@@ -687,8 +687,8 @@ export function useCreateInvoice(
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
   
-  return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload>({
-    mutationFn: (payload: CreateInvoicePayload) => createInvoice(payload),
+  return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload | FormData>({
+    mutationFn: (payload) => createInvoice(payload),
     onSuccess: (invoice) => {
       toast.success(formatMessage({ id: "invoices.form.saveSuccess" }));
       navigate("/invoices");
@@ -712,7 +712,7 @@ export function useUpdateInvoice(
   return useMutation<
     InvoiceCreatedRecord,
     Error,
-    { invoiceId: number; payload: CreateInvoicePayload }
+    { invoiceId: number; payload: CreateInvoicePayload | FormData }
   >({
     mutationFn: ({ invoiceId, payload }) => updateInvoice(invoiceId, payload),
     onSuccess: (invoice) => {

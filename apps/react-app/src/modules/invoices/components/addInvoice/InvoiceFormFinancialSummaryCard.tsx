@@ -289,6 +289,15 @@ export function InvoiceFormFinancialSummaryCard({
               render={({ field }) => (
                 <SyncfusionInput
                   id="invoice-discount"
+                  type="number"
+                  htmlAttributes={{
+                    min: "0",
+                    max:
+                      discountType === "1"
+                        ? "99.99"
+                        : String(Math.max(0, serviceSubtotal)),
+                    step: "0.01",
+                  }}
                   label={
                     discountType === "1"
                       ? formatMessage({ id: "invoices.form.discountPercent" })
@@ -296,8 +305,8 @@ export function InvoiceFormFinancialSummaryCard({
                   }
                   value={String(field.value ?? 0)}
                   change={(e: { value?: string }) => {
-                    const raw = (e as { value?: string })?.value ?? "";
-                    const n = parseFloat(raw.replace(/,/g, ""));
+                    const v = (e as { value?: string })?.value;
+                    const n = v === "" || v == null ? 0 : Number(v);
                     field.onChange(Number.isFinite(n) ? n : 0);
                   }}
                   error={!!errors.discount_amount}

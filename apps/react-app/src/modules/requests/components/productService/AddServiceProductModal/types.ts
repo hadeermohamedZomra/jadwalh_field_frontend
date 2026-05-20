@@ -38,6 +38,11 @@ export interface AddServiceProductModalProps {
   showAttachments?: boolean;
   /** When false, catalog selection does not pull product image into attachments. Defaults to true. */
   showCatalogImage?: boolean;
+  /**
+   * When true (default), quantity is a whole number. Pass `false` to allow decimals
+   * (e.g. legacy request flows).
+   */
+  integerQty?: boolean;
   /** When provided, form is pre-filled (edit mode) */
   initialData?: AddServiceProductInitialData | null;
   /** Server validation for this line item (same pattern as request NoteModal). */

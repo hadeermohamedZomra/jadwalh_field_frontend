@@ -77,7 +77,7 @@ function scaleSavedTaxJson(
     name: taxRateName?.trim() || saved.name,
     value: totalTaxAmount,
     rate: effectiveRate,
-    items: null,
+    items: [],
   };
 }
 
@@ -193,7 +193,7 @@ export function buildInvoiceTaxJson(input: {
       name: taxRateName?.trim() || rate.name?.trim() || String(selectedTaxId),
       value: totalTaxAmount,
       rate: ratePercent,
-      items: null,
+      items: [],
     };
   }
 
@@ -204,7 +204,7 @@ export function buildInvoiceTaxJson(input: {
       name: taxRateName?.trim() || String(selectedTaxId),
       value: totalTaxAmount,
       rate: taxRatePercent,
-      items: null,
+      items: [],
     };
   }
 

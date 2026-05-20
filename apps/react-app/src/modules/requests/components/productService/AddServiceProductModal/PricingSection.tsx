@@ -38,6 +38,7 @@ export function PricingSection({
   trigger,
   qtyUserTouchedRef,
   markPricingFieldEdited,
+  integerQty = true,
 }: {
   isModalOpen: boolean;
   formatMessage: (descriptor: { id: string }) => string;
@@ -52,6 +53,7 @@ export function PricingSection({
   markPricingFieldEdited: (
     field: "unitCost" | "markupPercent" | "unitPrice",
   ) => void;
+  integerQty?: boolean;
 }) {
   const [isCostPopoverOpen, setIsCostPopoverOpen] = useState(false);
   const popoverAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -136,7 +138,7 @@ export function PricingSection({
           control={control}
           rules={{
             validate: (value) => {
-              const result = validateQty(Number(value));
+              const result = validateQty(Number(value), { integer: integerQty });
               if (result === true) return true;
               return formatLineItemQtyError(result, formatMessage);
             },
@@ -148,7 +150,7 @@ export function PricingSection({
               htmlAttributes={{
                 min: "0",
                 max: String(QTY_MAX),
-                step: "0.01",
+                step: integerQty ? "1" : "0.01",
               }}
               label={formatMessage({
                 id: "addRequest.addServiceProduct.qty",
@@ -156,8 +158,10 @@ export function PricingSection({
               value={String(field.value ?? 0)}
               change={(e: { value?: string }) => {
                 const v = (e as { value?: string })?.value;
-                const nextQty =
-                  v === "" || v == null ? 0 : Number(v) || 0;
+                const raw = v === "" || v == null ? 0 : Number(v) || 0;
+                const nextQty = integerQty
+                  ? Math.max(0, Math.trunc(raw))
+                  : raw;
                 field.onChange(nextQty);
                 qtyUserTouchedRef.current = true;
                 clearErrors("qty");

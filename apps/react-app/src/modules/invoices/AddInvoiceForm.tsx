@@ -54,6 +54,8 @@ import {
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
 import { useCreateInvoice, useUpdateInvoice } from "@/services/invoice-service";
+import { mapNoteApiToNote } from "@/services/request-service";
+import type { NoteApi } from "@/services/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
@@ -63,6 +65,7 @@ import {
   type InvoiceCreateValidationKey,
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
+import { buildInvoiceFormData } from "@/modules/invoices/invoice-form-data";
 import {
   getTaxRatePercentForInvoiceCatalog,
   resolveDefaultTaxIdFromCatalog,
@@ -686,8 +689,27 @@ export function AddInvoiceForm() {
     setForceShowClientPropertySelects(false);
 
     const notesRaw = raw.notes;
-    if (typeof notesRaw === "string" && notesRaw.trim()) {
+    if (Array.isArray(notesRaw)) {
+      setNotes(
+        notesRaw.map((n) => {
+          const mapped = mapNoteApiToNote(n as NoteApi);
+          return {
+            id: mapped.id,
+            content: mapped.content,
+            attachments: mapped.attachments?.map((a) => ({
+              id: a.id,
+              url: a.url,
+              name: a.name ?? "",
+              size: a.size,
+            })),
+            related_links: mapped.related_links,
+          };
+        }),
+      );
+    } else if (typeof notesRaw === "string" && notesRaw.trim()) {
       setNotes([{ id: crypto.randomUUID(), content: notesRaw.trim() }]);
+    } else {
+      setNotes([]);
     }
 
     setServiceItems(readInvoiceServiceItemsFromShowRaw(raw));
@@ -870,9 +892,9 @@ export function AddInvoiceForm() {
 
     const issueDateIso = formData.issued_date.trim() || undefined;
 
-    let payload;
+    let invoicePayload;
     try {
-      payload = buildCreateInvoicePayload({
+      invoicePayload = buildCreateInvoicePayload({
         form: formData,
         products: serviceItems,
         taxRatePercent,
@@ -894,6 +916,14 @@ export function AddInvoiceForm() {
       scrollToFirstFieldError();
       return;
     }
+
+    const payload = buildInvoiceFormData({
+      payload: invoicePayload,
+      notes,
+      isEdit: isEditMode,
+      customFieldDefinitions: invoiceCustomFieldDefinitions,
+      customFieldValues: formData.custom_fields,
+    });
 
     const onDuplicateNumber = (error: unknown) => {
       const apiErrors = (

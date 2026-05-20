@@ -738,6 +738,7 @@
   "addRequest.addServiceProduct.validation.qtyMin": "Quantity must be 0 or greater",
   "addRequest.addServiceProduct.validation.qtyMax": "Quantity must be at most 9999",
   "addRequest.addServiceProduct.validation.qtyDecimals": "Quantity can have at most 2 decimal places",
+  "addRequest.addServiceProduct.validation.qtyInteger": "Quantity must be a whole number",
   "addRequest.addServiceProduct.validation.unitPriceMin": "Unit price must be 0 or greater",
   "addRequest.addServiceProduct.validation.unitPriceMax": "Unit price must be at most 9999",
   "addRequest.addServiceProduct.validation.unitPriceDecimals": "Unit price can have at most 2 decimal places",

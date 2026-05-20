@@ -6,7 +6,7 @@ export const MARKUP_PERCENT_MAX = 999;
 /** Max line total when qty and unit price are at their caps. */
 export const LINE_TOTAL_MAX = QTY_MAX * UNIT_PRICE_MAX;
 
-export type BoundedNumericError = "min" | "max" | "decimals";
+export type BoundedNumericError = "min" | "max" | "decimals" | "integer";
 
 export type BoundedNumericField =
   | "qty"
@@ -22,9 +22,19 @@ function atMostTwoDecimals(n: number): boolean {
   return Math.abs(n - rounded) <= DECIMAL_EPS;
 }
 
-export function validateQty(n: number): true | BoundedNumericError {
+function isWholeNumber(n: number): boolean {
+  return Math.abs(n - Math.round(n)) <= DECIMAL_EPS;
+}
+
+export function validateQty(
+  n: number,
+  options?: { integer?: boolean },
+): true | BoundedNumericError {
   if (!Number.isFinite(n) || n < 0) return "min";
   if (n > QTY_MAX) return "max";
+  if (options?.integer) {
+    return isWholeNumber(n) ? true : "integer";
+  }
   return atMostTwoDecimals(n) ? true : "decimals";
 }
 
@@ -87,6 +97,7 @@ const MESSAGE_IDS: Record<
     min: "addRequest.addServiceProduct.validation.qtyMin",
     max: "addRequest.addServiceProduct.validation.qtyMax",
     decimals: "addRequest.addServiceProduct.validation.qtyDecimals",
+    integer: "addRequest.addServiceProduct.validation.qtyInteger",
   },
   unitPrice: {
     min: "addRequest.addServiceProduct.validation.unitPriceMin",

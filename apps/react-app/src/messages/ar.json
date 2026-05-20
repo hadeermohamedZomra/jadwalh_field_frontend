@@ -741,6 +741,7 @@
   "addRequest.addServiceProduct.validation.qtyMin": "يجب أن تكون الكمية 0 أو أكبر",
   "addRequest.addServiceProduct.validation.qtyMax": "يجب ألا تتجاوز الكمية 9999",
   "addRequest.addServiceProduct.validation.qtyDecimals": "يسمح بحد أقصى منزلتين عشريتين للكمية",
+  "addRequest.addServiceProduct.validation.qtyInteger": "يجب أن تكون الكمية عدداً صحيحاً",
   "addRequest.addServiceProduct.validation.unitPriceMin": "يجب أن يكون سعر الوحدة 0 أو أكبر",
   "addRequest.addServiceProduct.validation.unitPriceMax": "يجب ألا يتجاوز سعر الوحدة 9999",
   "addRequest.addServiceProduct.validation.unitPriceDecimals": "يسمح بحد أقصى منزلتين عشريتين لسعر الوحدة",

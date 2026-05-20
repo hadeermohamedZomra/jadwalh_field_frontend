@@ -51,13 +51,15 @@ export interface InvoiceTaxDetails {
 
 function taxJsonToApiDetails(tax: InvoiceTaxJson | null): InvoiceTaxDetails | null {
   if (tax == null) return null;
+  const isGroup = tax.is_group === 1;
   return {
-    is_group: tax.is_group === 1,
+    is_group: isGroup,
     id: tax.id,
     name: tax.name,
     rate: tax.rate,
     value: tax.value,
-    items: tax.items,
+    /** Non-group taxes must send `items: []`, not `null`. */
+    items: isGroup ? (tax.items ?? []) : [],
   };
 }
 
