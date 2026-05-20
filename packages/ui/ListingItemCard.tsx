@@ -19,7 +19,7 @@ function RequestOrJobFooter({
   code?: string;
 }) {
   const addr = addressFooterLabel?.trim();
-  const codeStr = code?.trim().split("#")[1];
+  const codeStr = code?.trim();
   if (!addr && !codeStr) return null;
   return (
     <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
@@ -47,11 +47,11 @@ function RequestOrJobFooter({
             direction: "ltr",
           }}
         >
-          <MdOutlineNumbers
+          {/* <MdOutlineNumbers
             className="mb-[2px] shrink-0 text-gray-400"
             size={12}
             aria-hidden
-          />
+          /> */}
           <span className="min-w-0 truncate">{codeStr}</span>
         </span>
       ) : null}
@@ -125,6 +125,10 @@ export interface ListingItemCardJobProps extends ListingItemCardBase {
   clientStatus?: ClientStatus;
   addressFooterLabel?: string;
   code?: string;
+  /** Client email (invoice list). */
+  clientEmail?: string;
+  /** Property / address — shown in the card footer (prefer `addressFooterLabel`). */
+  location?: string;
   relativeTime?: string;
 }
 
@@ -311,7 +315,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
                   {(props as ListingItemCardJobProps).title}
                 </p>
               )}
-            {/* {(props as ListingItemCardJobProps).dateLine != null &&
+            {(props as ListingItemCardJobProps).dateLine != null &&
               String((props as ListingItemCardJobProps).dateLine).trim() !==
                 "" && (
                 <p
@@ -320,17 +324,31 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 >
                   {(props as ListingItemCardJobProps).dateLine}
                 </p>
-              )} */}
+              )}
             {(props as ListingItemCardJobProps).companyName && (
               <p className="text-sm text-[#374151] truncate">
                 {(props as ListingItemCardJobProps).companyName}
               </p>
             )}
           </div>
+          {(props as ListingItemCardJobProps).clientEmail?.trim() ? (
+            <div
+              className="flex min-w-0 shrink-0 items-center gap-1.5"
+              style={{ color: "#6B7280", fontSize: 12 }}
+            >
+              <FiMail className="mb-[2px] shrink-0" size={12} aria-hidden />
+              <span className="truncate">
+                {(props as ListingItemCardJobProps).clientEmail}
+              </span>
+            </div>
+          ) : null}
           <RequestOrJobFooter
-            addressFooterLabel={
-              (props as ListingItemCardJobProps).addressFooterLabel
-            }
+            addressFooterLabel={(() => {
+              const job = props as ListingItemCardJobProps;
+              return (
+                job.addressFooterLabel?.trim() || job.location?.trim() || undefined
+              );
+            })()}
             code={(props as ListingItemCardJobProps).code}
           />
         </>

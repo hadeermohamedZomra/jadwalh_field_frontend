@@ -56,6 +56,7 @@ export { FilterSelect } from './FilterSelect'
 export { FilterMultiselect } from './FilterMultiselect'
 export { FilterSearchInput } from './FilterSearchInput'
 export { FilterDatePicker } from './FilterDatePicker'
+export { FilterDatePeriodSelect } from './FilterDatePeriodSelect'
 export { MultiSelectChipCombobox } from './MultiSelectChipCombobox'
 export type {
   MultiSelectChipComboboxProps,
@@ -89,3 +90,7 @@ export type { FilterSelectOption, FilterSelectProps } from './FilterSelect'
 export type { FilterMultiselectOption, FilterMultiselectProps } from './FilterMultiselect'
 export type { FilterSearchInputProps } from './FilterSearchInput'
 export type { FilterDatePickerProps } from './FilterDatePicker'
+export type {
+  FilterDatePeriodSelectProps,
+  DatePeriodFilterValue,
+} from './FilterDatePeriodSelect'

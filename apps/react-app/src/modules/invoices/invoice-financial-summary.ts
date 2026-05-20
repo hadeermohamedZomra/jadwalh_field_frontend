@@ -30,6 +30,16 @@ export function getTaxRatePercentFromList(
   return resolveTaxRatePercentFromTax(tax);
 }
 
+/** True when settings taxes include a row or group marked `is_default` (not first-item fallback). */
+export function taxCatalogHasExplicitDefault(
+  catalog: InvoiceTaxCatalog,
+): boolean {
+  return (
+    catalog.rates.some((t) => t.is_default && t.id != null) ||
+    catalog.groups.some((g) => g.is_default && g.id != null)
+  );
+}
+
 /** Settings taxes list row marked `is_default`, else first row with a server id. */
 export function resolveDefaultTaxIdFromRates(
   taxRates: ReadonlyArray<CompanyTaxRate>,
@@ -50,6 +60,21 @@ export function getTaxRatePercentFromCatalog(
   );
   if (group) return combinedTaxGroupRatePercent(group, catalog.rates);
   return getTaxRatePercentFromList(catalog.rates, selectedTaxId);
+}
+
+/** Tax block visible: form flag, saved line tax id, or (new invoice) settings default tax. */
+export function invoiceTaxSectionShouldBeVisible(input: {
+  showTax: boolean;
+  selectedTaxId: number;
+  taxCatalog: InvoiceTaxCatalog;
+  isEditMode: boolean;
+}): boolean {
+  if (input.showTax || input.selectedTaxId > 0) return true;
+  if (input.isEditMode) return false;
+  return (
+    taxCatalogHasExplicitDefault(input.taxCatalog) &&
+    resolveDefaultTaxIdFromCatalog(input.taxCatalog) > 0
+  );
 }
 
 export function resolveDefaultTaxIdFromCatalog(

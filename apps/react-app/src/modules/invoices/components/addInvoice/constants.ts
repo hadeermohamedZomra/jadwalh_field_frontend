@@ -1,6 +1,7 @@
 import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFieldFormValues";
 
-export type InvoiceDiscountType = "2" | "1";
+/** `0` = none (omit from API); `1` = percent; `2` = fixed amount. */
+export type InvoiceDiscountType = "0" | "1" | "2";
 
 export interface AddInvoiceFormData {
   subject: string;

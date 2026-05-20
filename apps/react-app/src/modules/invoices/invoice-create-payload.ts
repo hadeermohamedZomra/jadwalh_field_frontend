@@ -6,7 +6,10 @@ import {
   type ClientViewVisibility,
 } from "@/modules/invoices/clientHubVisibility";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
-import { computeInvoiceFinancialSummary } from "@/modules/invoices/invoice-financial-summary";
+import {
+  computeInvoiceFinancialSummary,
+  taxCatalogHasExplicitDefault,
+} from "@/modules/invoices/invoice-financial-summary";
 import {
   buildInvoiceTaxJson,
   type InvoiceTaxCatalog,
@@ -65,6 +68,8 @@ export interface CreateInvoiceItemPayload {
   description: string;
   quantity: number;
   unit_price: number;
+  /** Line total (quantity × unit_price), rounded to 2 decimals. */
+  total: number;
   item_type: InvoiceItemTypeApi;
   service_date?: string;
   visit_id?: number;
@@ -90,14 +95,13 @@ export interface CreateInvoicePayload {
   balance?: number;
   client_message?: string;
   contract_disclaimer?: string;
-  client_hub_visibility?: ClientHubVisibilityApi;
-  items: CreateInvoiceItemPayload[];
+  client_view?: ClientHubVisibilityApi;
+  products: CreateInvoiceItemPayload[];
   status?: string;
 }
 
 export interface InvoiceItemRecord extends CreateInvoiceItemPayload {
   id?: number;
-  amount?: number;
 }
 
 export interface InvoiceCreatedRecord {
@@ -114,14 +118,14 @@ export interface InvoiceCreatedRecord {
   status?: string;
   notes?: string | null;
   terms?: string | null;
-  items: InvoiceItemRecord[];
+  products: InvoiceItemRecord[];
 }
 
 export type InvoiceSaveIntent = "draft" | "sent";
 
 export interface BuildCreateInvoiceInput {
   form: AddInvoiceFormData;
-  items: ProductServiceItem[];
+  products: ProductServiceItem[];
   taxRatePercent?: number;
   taxRateName?: string;
   /** Saved tax group / rate from show API when editing. */
@@ -132,7 +136,7 @@ export interface BuildCreateInvoiceInput {
   forUpdate?: boolean;
   /** `draft` on Save; `sent` (awaiting payment) on Send. */
   saveIntent?: InvoiceSaveIntent;
-  /** Resolved issue date (today when picker not used). */
+  /** Optional explicit issue date (yyyy-mm-dd); omitted when unset. */
   issueDateIso?: string;
   /** Client Hub line visibility toggles from the form modal. */
   clientView?: ClientViewVisibility;
@@ -224,10 +228,13 @@ export function mapServiceItemToInvoiceItem(
   options?: { forUpdate?: boolean },
 ): CreateInvoiceItemPayload {
   const name = lineName(item);
+  const qty = parseDecimal(item.qty) ?? 0;
+  const unitPrice = parseDecimal(item.unitPrice) ?? 0;
   const payload: CreateInvoiceItemPayload = {
     description: lineDescription(item),
-    quantity: item.qty,
-    unit_price: item.unitPrice,
+    quantity: qty,
+    unit_price: unitPrice,
+    total: productLineTotal(qty, unitPrice),
     item_type: resolveInvoiceItemType(item),
   };
   if (name) payload.name = name;
@@ -306,12 +313,15 @@ export function validateInvoiceCreateInput(
     return "invoices.form.validation.issuedDateRequired";
   }
   if (input.form.show_discount) {
+    if (input.form.discount_type !== "1" && input.form.discount_type !== "2") {
+      return "invoices.form.validation.discountRequired";
+    }
     const d = input.form.discount_amount;
     if (!Number.isFinite(d) || d <= 0) {
       return "invoices.form.validation.discountRequired";
     }
-    const subtotal = input.items.reduce(
-      (sum, i) => sum + (Number(i.qty) || 0) * (Number(i.unitPrice) || 0),
+    const subtotal = input.products.reduce(
+      (sum: number, i: ProductServiceItem) => sum + (Number(i.qty) || 0) * (Number(i.unitPrice) || 0),
       0,
     );
     if (input.form.discount_type === "1" && d >= 100) {
@@ -324,17 +334,21 @@ export function validateInvoiceCreateInput(
   const taxDetailsError = validateInvoiceTaxDetailsForSave(input);
   if (taxDetailsError) return taxDetailsError;
 
-  const productErrors = collectInvoiceProductValidationErrors(input.items);
+  const productErrors = collectInvoiceProductValidationErrors(input.products);
   if (productErrors.sectionErrorKey) return productErrors.sectionErrorKey;
   const firstLineKey = Object.values(productErrors.itemErrorKeys)[0];
   if (firstLineKey) return firstLineKey;
   return null;
 }
 
-/** Ensures invoice tax is enabled and `tax_details` can be built for POST/PUT. */
+/** Ensures `tax_details` can be built when settings taxes include an explicit default. */
 export function validateInvoiceTaxDetailsForSave(
   input: BuildCreateInvoiceInput,
 ): InvoiceCreateValidationKey | null {
+  if (!input.taxCatalog || !taxCatalogHasExplicitDefault(input.taxCatalog)) {
+    return null;
+  }
+
   if (!input.form.show_tax) {
     return "invoices.form.validation.taxRequired";
   }
@@ -344,13 +358,9 @@ export function validateInvoiceTaxDetailsForSave(
     return "invoices.form.validation.taxRequired";
   }
 
-  if (!input.taxCatalog) {
-    return "invoices.form.validation.taxDetailsRequired";
-  }
-
   const lineSubtotal = roundMoney2(
-    input.items.reduce(
-      (sum, i) => sum + productLineTotal(i.qty, i.unitPrice),
+    input.products.reduce(
+      (sum: number, i: ProductServiceItem) => sum + productLineTotal(i.qty, i.unitPrice),
       0,
     ),
   );
@@ -390,7 +400,7 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
   taxDetails: InvoiceTaxDetails | null;
 } {
   const lineSubtotal = roundMoney2(
-    input.items.reduce(
+    input.products.reduce(
       (sum, i) => sum + productLineTotal(i.qty, i.unitPrice),
       0,
     ),
@@ -419,7 +429,10 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
       : null;
 
   const taxDetails = taxJsonToApiDetails(taxJson);
-  if (input.form.show_tax && taxDetails == null) {
+  const taxDetailsRequired =
+    input.taxCatalog != null &&
+    taxCatalogHasExplicitDefault(input.taxCatalog);
+  if (taxDetailsRequired && input.form.show_tax && taxDetails == null) {
     throw new Error("tax_details is required when tax is enabled");
   }
 
@@ -450,22 +463,47 @@ export function buildCreateInvoicePayload(
   const financials = computeFinancials(input);
   const mapOptions = { forUpdate: input.forUpdate === true };
 
+  const includeDiscount =
+    input.form.show_discount &&
+    input.form.discount_amount > 0 &&
+    (input.form.discount_type === "1" || input.form.discount_type === "2");
+
+  const includeTaxDetails =
+    input.form.show_tax &&
+    Math.trunc(input.form.tax_amount) > 0 &&
+    financials.taxDetails != null;
+
   const payload: CreateInvoicePayload = {
     client_id: clientId,
     address_id: addressId,
-    items: input.items.map((item) =>
+    products: input.products.map((item: ProductServiceItem) =>
       mapServiceItemToInvoiceItem(item, mapOptions),
     ),
     sub_total: financials.subtotal,
     total: financials.totalAmount,
     balance: financials.balance,
-    total_tax: financials.taxAmount,
-    tax_details: financials.taxDetails,
     status: input.saveIntent === "sent" ? "sent" : "draft",
-    client_hub_visibility: clientViewVisibilityToApiPayload(
+    client_view: clientViewVisibilityToApiPayload(
       input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
     ),
   };
+
+  if (includeDiscount) {
+    payload.discount_type = Number.parseInt(input.form.discount_type, 10);
+    payload.discount_value = input.form.discount_amount;
+  }
+
+  if (financials.totalDiscount > 0) {
+    payload.total_discount = financials.totalDiscount;
+  }
+
+  if (includeTaxDetails) {
+    payload.tax_details = financials.taxDetails;
+  }
+
+  if (financials.taxAmount > 0) {
+    payload.total_tax = financials.taxAmount;
+  }
 
   const jobId = parseOptionalPositiveInt(input.form.job_id);
   if (jobId != null) payload.job_id = jobId;
@@ -485,7 +523,9 @@ export function buildCreateInvoicePayload(
   const issueDate =
     isoDateOrUndefined(input.issueDateIso) ??
     isoDateOrUndefined(input.form.issued_date);
-  if (issueDate) payload.issue_date = issueDate;
+  if (issueDate?.trim()) {
+    payload.issue_date = issueDate.trim();
+  }
 
   const paymentTermId = parseOptionalPositiveInt(input.form.payment_terms);
   if (paymentTermId != null) payload.payment_term_id = paymentTermId;
@@ -500,22 +540,13 @@ export function buildCreateInvoicePayload(
     payload.contract_disclaimer = contractDisclaimer;
   }
 
-  if (input.form.show_discount) {
-    const discountType = Number.parseInt(input.form.discount_type, 10);
-    if (Number.isFinite(discountType)) {
-      payload.discount_type = discountType;
-    }
-    payload.discount_value = input.form.discount_amount;
-    payload.total_discount = financials.totalDiscount;
-  }
-
   return payload;
 }
 
 function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRecord {
   const id = Number(raw.id ?? raw.invoice_id) || 0;
   const itemsRaw = raw.items ?? raw.products ?? raw.line_items;
-  const items: InvoiceItemRecord[] = Array.isArray(itemsRaw)
+  const products: InvoiceItemRecord[] = Array.isArray(itemsRaw)
     ? itemsRaw.map((row) => {
         const line =
           row != null && typeof row === "object" && !Array.isArray(row)
@@ -543,6 +574,7 @@ function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRec
           quantity: Number(line.quantity ?? line.qty) || 0,
           unit_price: Number(line.unit_price ?? line.unitPrice) || 0,
           item_type,
+          total: Number(line.total ?? line.amount ?? line.line_item_totals) || 0,
         };
         const name = line.name ?? line.title;
         if (name != null && String(name).trim() !== "") {
@@ -550,8 +582,10 @@ function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRec
         }
         const lineId = Number(line.id);
         if (Number.isFinite(lineId) && lineId > 0) record.id = lineId;
-        const amount = Number(line.amount);
-        if (Number.isFinite(amount)) record.amount = amount;
+        const lineTotal = Number(
+          line.total ?? line.amount ?? line.line_item_totals,
+        );
+        if (Number.isFinite(lineTotal)) record.total = lineTotal;
         const serviceDate = line.service_date ?? line.serviceDate;
         if (serviceDate != null && String(serviceDate).trim() !== "") {
           record.service_date = String(serviceDate).trim();
@@ -593,7 +627,7 @@ function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRec
     status: raw.status != null ? String(raw.status) : undefined,
     notes: raw.notes != null ? String(raw.notes) : null,
     terms: raw.terms != null ? String(raw.terms) : null,
-    items,
+    products,
   };
 }
 

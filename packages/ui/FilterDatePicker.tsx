@@ -18,6 +18,10 @@ export interface FilterDatePickerProps {
    */
   format?: string
   className?: string
+  /** Earliest selectable day (yyyy-mm-dd). */
+  minDate?: string
+  /** Latest selectable day (yyyy-mm-dd). */
+  maxDate?: string
 }
 
 /**
@@ -40,6 +44,8 @@ export function FilterDatePicker({
   placeholder = 'Date',
   format: formatProp,
   className = '',
+  minDate,
+  maxDate,
 }: FilterDatePickerProps) {
   const intl = useIntl()
   const pickerRef = useRef<DatePickerComponent>(null)
@@ -56,6 +62,14 @@ export function FilterDatePicker({
         : undefined
   const safeDate =
     dateValue && !Number.isNaN(dateValue.getTime()) ? dateValue : undefined
+
+  const toDayDate = (iso: string | undefined): Date | undefined => {
+    if (!iso?.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(iso.trim())) return undefined
+    const x = new Date(`${iso.trim()}T00:00:00`)
+    return Number.isNaN(x.getTime()) ? undefined : x
+  }
+  const minD = toDayDate(minDate)
+  const maxD = toDayDate(maxDate)
 
   function handleChange(args: ChangedEventArgs) {
     if (!args.value) return
@@ -81,7 +95,7 @@ export function FilterDatePicker({
       if (t.closest('.e-input-group-icon')) return
       const inst = pickerRef.current
       if (!inst || inst.enabled === false) return
-      const container = inst.inputWrapper?.container
+      const container = (inst as any).inputWrapper?.container
       if (!container || !container.contains(t)) return
       inst.focusIn()
     },
@@ -117,6 +131,8 @@ export function FilterDatePicker({
         key={`${culture}-${value ? 'filled' : 'empty'}`}
         cssClass="e-outline"
         value={safeDate}
+        min={minD}
+        max={maxD}
         placeholder={placeholder}
         format={format}
         change={handleChange}

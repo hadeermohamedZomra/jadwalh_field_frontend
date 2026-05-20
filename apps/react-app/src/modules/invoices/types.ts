@@ -2,6 +2,7 @@ import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { ClientStatus } from "../clients/types";
 import type { ClientCustomFieldViewRow } from "@/services/types";
 import type { ClientViewVisibility } from "./clientHubVisibility";
+import type { InvoiceDatePeriodFilter } from "./invoice-list-filters";
 
 /** Optional product/service line from the invoice API. */
 export interface InvoiceProductLine {
@@ -38,6 +39,8 @@ export interface InvoiceListItem {
   balanceAmount?: number | null;
   /** Pre-formatted balance from list API (e.g. `99.99 USD`). */
   balanceDisplay?: string;
+  /** Client email on list row when API provides it. */
+  clientEmail?: string;
   dueDate?: string | null;
   /** Payment term label when list API returns a term name instead of a date. */
   paymentTermLabel?: string | null;
@@ -79,7 +82,8 @@ export interface InvoiceListItem {
 /** URL-synced filters for `GET …/member/invoices`. */
 export interface InvoicesFilters {
   search: string;
-  date: string;
+  dueDate: InvoiceDatePeriodFilter;
+  issuedDate: InvoiceDatePeriodFilter;
   status: string[];
 }
 
@@ -90,4 +94,7 @@ export interface InvoicesListOverviewStats {
   past_due: number;
   sent_not_due: number;
   draft: number;
+  awaiting_all: number;
+  paid: number;
+  bad_debt: number;
 }

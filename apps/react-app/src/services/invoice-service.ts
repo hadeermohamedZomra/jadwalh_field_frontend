@@ -1,5 +1,5 @@
 /**
- * Invoices list API — GET `…/member/invoices` with `page`, `search`, `date`, repeated `status`.
+ * Invoices list API — GET `…/member/invoices` with search, due/issued date filters, and `status`.
  */
 
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
@@ -33,8 +33,14 @@ const invoicesListUrl = () =>
 
 export interface GetInvoicesParams {
   page?: number;
+  limit?: number;
   search?: string;
-  date?: string;
+  due_date?: string;
+  due_date_start?: string;
+  due_date_end?: string;
+  issue_date?: string;
+  issue_date_start?: string;
+  issue_date_end?: string;
   status?: number[];
 }
 
@@ -77,6 +83,16 @@ export function extractInvoicesListStats(
         raw.sentButNotDue,
     ),
     draft: numInvoiceStat(raw.draft ?? raw.draft_count),
+    awaiting_all: numInvoiceStat(
+      raw.awaiting_all ??
+        raw.awaitingAll ??
+        raw.sent_awaiting ??
+        raw.sentAwaiting,
+    ),
+    paid: numInvoiceStat(raw.paid ?? raw.paid_count),
+    bad_debt: numInvoiceStat(
+      raw.bad_debt ?? raw.badDebt ?? raw.bad_debt_count,
+    ),
   };
 }
 
@@ -84,6 +100,9 @@ const ZERO_INVOICE_STATS: InvoicesListOverviewStats = {
   past_due: 0,
   sent_not_due: 0,
   draft: 0,
+  awaiting_all: 0,
+  paid: 0,
+  bad_debt: 0,
 };
 
 export function mergeInvoiceListStats(
@@ -94,6 +113,9 @@ export function mergeInvoiceListStats(
     past_due: extracted.past_due,
     sent_not_due: extracted.sent_not_due,
     draft: extracted.draft,
+    awaiting_all: extracted.awaiting_all,
+    paid: extracted.paid,
+    bad_debt: extracted.bad_debt,
   };
 }
 
@@ -202,7 +224,7 @@ function formatInvoiceNumberDisplay(
 function parseClientHubVisibilityFromApi(
   flat: Record<string, unknown>,
 ): ClientViewVisibility | undefined {
-  const bag = flat.client_hub_visibility ?? flat.clientHubVisibility;
+  const bag = flat.client_view ?? flat.clientHubVisibility;
   return parseClientHubVisibilityFromRaw(bag) ?? undefined;
 }
 
@@ -292,6 +314,10 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     (client?.company_name != null
       ? String(client.company_name).trim()
       : undefined);
+
+  const clientEmail =
+    pickString(flat, ["email", "client_email", "clientEmail"]) ??
+    (client?.email != null ? String(client.email).trim() : undefined);
 
   const createdAt =
     pickString(flat, [
@@ -388,6 +414,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     totalAmount,
     ...(balanceAmount != null ? { balanceAmount } : {}),
     ...(balanceDisplay ? { balanceDisplay } : {}),
+    ...(clientEmail ? { clientEmail } : {}),
     dueDate,
     ...(paymentTermLabel ? { paymentTermLabel } : {}),
     ...(paymentTerms ? { paymentTerms } : {}),
@@ -420,7 +447,9 @@ function mapInvoiceProductLines(
       const unitPrice =
         parseInvoiceAmount(line.unit_price ?? line.unitPrice) ?? 0;
       const lineTotal =
-        parseInvoiceAmount(line.amount ?? line.line_total ?? line.lineTotal) ??
+        parseInvoiceAmount(
+          line.total ?? line.amount ?? line.line_item_totals ?? line.lineTotal,
+        ) ??
         qty * unitPrice;
       const title = String(line.name ?? line.title ?? "").trim();
       const description = String(line.description ?? "").trim();
@@ -476,15 +505,22 @@ export async function fetchInvoiceShowBundle(
   return { raw: unwrapInvoiceShowBody(body) };
 }
 
-/** Query string: repeated `status` like jobs / service-requests. */
+/** Query string: `page`, `limit`, date filters, `status[0]` … `status[n]`. */
 function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   const sp = new URLSearchParams();
   const p = params ?? {};
   sp.set("page", String(p.page ?? 1));
+  sp.set("limit", String(p.limit ?? 6));
   if (p.search) sp.set("search", p.search);
-  if (p.date) sp.set("date", p.date);
-  for (const s of p.status ?? []) {
-    sp.append("status", String(s));
+  if (p.due_date) sp.set("due_date", p.due_date);
+  if (p.due_date_start) sp.set("due_date_start", p.due_date_start);
+  if (p.due_date_end) sp.set("due_date_end", p.due_date_end);
+  if (p.issue_date) sp.set("issue_date", p.issue_date);
+  if (p.issue_date_start) sp.set("issue_date_start", p.issue_date_start);
+  if (p.issue_date_end) sp.set("issue_date_end", p.issue_date_end);
+  for (let i = 0; i < (p.status ?? []).length; i++) {
+    const id = p.status![i];
+    if (Number.isFinite(id)) sp.set(`status[${i}]`, String(id));
   }
   return sp;
 }

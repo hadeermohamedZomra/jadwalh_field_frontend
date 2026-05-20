@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
   getTaxRatePercentFromCatalog,
+  invoiceTaxSectionShouldBeVisible,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
@@ -48,6 +49,7 @@ export interface InvoiceFormFinancialSummaryCardProps {
   errors: FieldErrors<AddInvoiceFormData>;
   setValue: UseFormSetValue<AddInvoiceFormData>;
   serviceSubtotal: number;
+  isEditMode?: boolean;
   staleTaxSnapshot?: InvoiceSelectSnapshot | null;
   onTaxSelectionFromList?: () => void;
 }
@@ -61,6 +63,7 @@ export function InvoiceFormFinancialSummaryCard({
   setValue,
   errors,
   serviceSubtotal,
+  isEditMode = false,
   staleTaxSnapshot = null,
   onTaxSelectionFromList,
 }: InvoiceFormFinancialSummaryCardProps) {
@@ -71,19 +74,42 @@ export function InvoiceFormFinancialSummaryCard({
   const currency = profileData?.currency;
 
   const showDiscount = useWatch({ control, name: "show_discount" });
-  const discountType = useWatch({ control, name: "discount_type" }) ?? "2";
+  const discountType = useWatch({ control, name: "discount_type" }) ?? "0";
   const discountAmount = useWatch({ control, name: "discount_amount" }) ?? 0;
   const showTax = useWatch({ control, name: "show_tax" });
   const selectedTaxId = useWatch({ control, name: "tax_amount" }) ?? 0;
+
+  const defaultTaxId = useMemo(
+    () => resolveDefaultTaxIdFromCatalog(taxCatalog),
+    [taxCatalog],
+  );
+
+  const showTaxSection = useMemo(
+    () =>
+      invoiceTaxSectionShouldBeVisible({
+        showTax: !!showTax,
+        selectedTaxId: Number(selectedTaxId),
+        taxCatalog,
+        isEditMode,
+      }),
+    [showTax, selectedTaxId, taxCatalog, isEditMode],
+  );
+
+  const effectiveTaxId =
+    Number(selectedTaxId) > 0
+      ? Number(selectedTaxId)
+      : showTaxSection && defaultTaxId > 0
+        ? defaultTaxId
+        : 0;
 
   const taxRatePercent = useMemo(
     () =>
       getTaxRatePercentForInvoiceCatalog(
         taxCatalog,
-        Number(selectedTaxId),
+        effectiveTaxId,
         staleTaxSnapshot,
       ),
-    [taxCatalog, selectedTaxId, staleTaxSnapshot],
+    [taxCatalog, effectiveTaxId, staleTaxSnapshot],
   );
 
   const formatMoney = (amount: number) =>
@@ -99,7 +125,7 @@ export function InvoiceFormFinancialSummaryCard({
         showDiscount,
         discountType,
         discountAmount,
-        showTax: showTax && selectedTaxId > 0,
+        showTax: showTaxSection && effectiveTaxId > 0,
         taxRatePercent,
       }),
     [
@@ -107,8 +133,8 @@ export function InvoiceFormFinancialSummaryCard({
       showDiscount,
       discountType,
       discountAmount,
-      showTax,
-      selectedTaxId,
+      showTaxSection,
+      effectiveTaxId,
       taxRatePercent,
     ],
   );
@@ -120,11 +146,6 @@ export function InvoiceFormFinancialSummaryCard({
     total,
     invoiceBalance,
   } = financials;
-
-  const defaultTaxId = useMemo(
-    () => resolveDefaultTaxIdFromCatalog(taxCatalog),
-    [taxCatalog],
-  );
 
   const taxSelectOptions = useMemo(() => {
     const opts: { value: string; text: string }[] = [];
@@ -157,6 +178,17 @@ export function InvoiceFormFinancialSummaryCard({
       setValue("tax_amount", defaultTaxId, { shouldDirty: true });
     }
   };
+
+  /** Keep form state aligned when section should show (catalog default or edit hydrate). */
+  useEffect(() => {
+    if (!showTaxSection) return;
+    if (!showTax) {
+      setValue("show_tax", true, { shouldDirty: false });
+    }
+    if (Number(selectedTaxId) <= 0 && defaultTaxId > 0) {
+      setValue("tax_amount", defaultTaxId, { shouldDirty: false });
+    }
+  }, [showTaxSection, showTax, selectedTaxId, defaultTaxId, setValue]);
 
   return (
     <div id="invoice-financial-summary" className="flex w-full flex-col gap-3">
@@ -192,6 +224,7 @@ export function InvoiceFormFinancialSummaryCard({
               className="flex items-center gap-1 border-none bg-transparent p-0 text-sm text-[#6B7280] hover:text-[#111827]"
               onClick={() => {
                 setValue("show_discount", false, { shouldDirty: true });
+                setValue("discount_type", "0", { shouldDirty: true });
                 setValue("discount_amount", 0, { shouldDirty: true });
               }}
             >
@@ -292,7 +325,7 @@ export function InvoiceFormFinancialSummaryCard({
       )}
 
       <div className="flex flex-col gap-2">
-      {!showTax ? (
+      {!showTaxSection ? (
         <button
           type="button"
           className="w-fit border-none bg-transparent p-0 text-start text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
@@ -323,7 +356,7 @@ export function InvoiceFormFinancialSummaryCard({
             control={control}
             rules={{
               validate: (v) => {
-                if (!showTax) return true;
+                if (!showTaxSection) return true;
                 const n = Number(v);
                 if (!Number.isFinite(n) || n <= 0) {
                   return formatMessage({
@@ -388,7 +421,7 @@ export function InvoiceFormFinancialSummaryCard({
               />
             )}
           />
-          {showTax && selectedTaxId > 0 ? (
+          {showTaxSection && effectiveTaxId > 0 ? (
             <p className="text-sm text-[#6B7280]">
               {formatMessage({ id: "invoices.form.taxComputedLabel" })}
               {taxRatePercent > 0
@@ -397,9 +430,9 @@ export function InvoiceFormFinancialSummaryCard({
               : {formatMoney(taxComputed)}
             </p>
           ) : null}
+          <TaxSectionFieldError errors={errors} />
         </div>
       )}
-        <TaxSectionFieldError errors={errors} />
       </div>
 
       <div className="my-1 border-t border-[#E5E7EB]" />

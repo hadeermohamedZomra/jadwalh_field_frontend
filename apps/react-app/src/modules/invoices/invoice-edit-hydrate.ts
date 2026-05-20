@@ -55,14 +55,14 @@ export function readInvoiceSubjectFromShowRaw(raw: Record<string, unknown>): str
   return "";
 }
 
-/** `1` = percent, `2` = fixed (form keys). */
+/** `0` = none, `1` = percent, `2` = fixed (form keys). */
 export function readInvoiceDiscountTypeFromShowRaw(
   raw: Record<string, unknown>,
 ): AddInvoiceFormData["discount_type"] {
   const t = raw.discount_type;
   if (t === 1 || t === "1") return "1";
   if (t === 2 || t === "2") return "2";
-  return "2";
+  return "0";
 }
 
 export function readInvoiceShowDiscountFromShowRaw(
@@ -86,6 +86,7 @@ export function readInvoiceDiscountAmountFromShowRaw(
 
 export function readInvoiceShowTaxFromShowRaw(raw: Record<string, unknown>): boolean {
   if (isTruthyFlag(raw.show_tax)) return true;
+  if (readInvoiceTaxSelectIdFromShowRaw(raw) > 0) return true;
   if (Number(raw.total_tax ?? raw.tax_amount ?? raw.tax) > 0) return true;
   const taxDetails = asRecord(raw.tax_details) ?? asRecord(raw.tax_json);
   return taxDetails != null;

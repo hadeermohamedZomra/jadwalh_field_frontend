@@ -1045,7 +1045,7 @@ function mapJobProductLineApiToServiceItem(
     0;
   const lineTotal =
     pickNum(p.total) ??
-    pickNum(p.line_total) ??
+    pickNum(p.line_item_totals) ??
     pickNum(p.subtotal) ??
     pickNum(p.grand_total);
   if (unitPrice === 0 && qty > 0 && lineTotal != null && lineTotal > 0) {

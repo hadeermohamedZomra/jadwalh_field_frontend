@@ -22,11 +22,11 @@ export const DEFAULT_CLIENT_VIEW_VISIBILITY: ClientViewVisibility = {
   lateStamp: true,
 };
 
-/** POST/PUT `client_hub_visibility` body (snake_case keys). */
+/** POST/PUT `client_view` body (snake_case keys). */
 export interface ClientHubVisibilityApi {
   quantities: boolean;
   unit_prices: boolean;
-  line_totals: boolean;
+  line_item_totals: boolean;
   account_balance: boolean;
   late_stamp: boolean;
 }
@@ -53,7 +53,7 @@ export function parseClientHubVisibilityFromRaw(
       d.unitPrices,
     ),
     lineTotals: pickBoolFromApi(
-      o.line_totals ?? o.lineTotals,
+      o.line_item_totals ?? o.lineTotals,
       d.lineTotals,
     ),
     accountBalance: pickBoolFromApi(
@@ -70,7 +70,7 @@ export function clientViewVisibilityToApiPayload(
   return {
     quantities: view.quantities,
     unit_prices: view.unitPrices,
-    line_totals: view.lineTotals,
+    line_item_totals: view.lineTotals,
     account_balance: view.accountBalance,
     late_stamp: view.lateStamp,
   };

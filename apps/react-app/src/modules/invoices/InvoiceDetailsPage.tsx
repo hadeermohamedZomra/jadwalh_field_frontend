@@ -68,8 +68,8 @@ export function InvoiceDetailsPage() {
     invoiceFromApi ??
     (fromState != null && fromState.id === numericId ? fromState : undefined);
 
-  const hasUpdate = useHasPermission("clients.invoices.store");
-  const hasDestroy = useHasPermission("clients.invoices.store");
+  const hasUpdate = useHasPermission("invoices.store");
+  const hasDestroy = useHasPermission("invoices.store");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const deleteInvoiceMutation = useDeleteInvoice();
 

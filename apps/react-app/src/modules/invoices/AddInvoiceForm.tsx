@@ -59,13 +59,14 @@ import {
   buildCreateInvoicePayload,
   collectInvoiceProductValidationErrors,
   validateInvoiceCreateInput,
+  validateInvoiceTaxDetailsForSave,
   type InvoiceCreateValidationKey,
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
 import {
   getTaxRatePercentForInvoiceCatalog,
+  resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
-import { isoDateToday } from "@/modules/invoices/invoice-payment-terms";
 import {
   readInvoiceClientMessageBlockFromShowRaw,
   readInvoiceContractBlockFromShowRaw,
@@ -157,7 +158,7 @@ function buildEmptyDefaults(): AddInvoiceFormData {
     custom_fields: {},
     contract_disclaimer: "",
     show_discount: false,
-    discount_type: "2",
+    discount_type: "0",
     show_tax: false,
     discount_amount: 0,
     tax_amount: 0,
@@ -692,7 +693,7 @@ export function AddInvoiceForm() {
     setServiceItems(readInvoiceServiceItemsFromShowRaw(raw));
 
     const parsedHub = parseClientHubVisibilityFromRaw(
-      raw.client_hub_visibility,
+      raw.client_view,
     );
     if (parsedHub) setClientView(parsedHub);
 
@@ -867,20 +868,20 @@ export function AddInvoiceForm() {
         ? { name: staleTaxSnapshot.label }
         : undefined);
 
-    const issueDateIso = formData.issued_date.trim() || isoDateToday();
+    const issueDateIso = formData.issued_date.trim() || undefined;
 
     let payload;
     try {
       payload = buildCreateInvoicePayload({
         form: formData,
-        items: serviceItems,
+        products: serviceItems,
         taxRatePercent,
         taxRateName: selectedTax?.name,
         savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
         taxCatalog,
         forUpdate: isEditMode,
         saveIntent,
-        issueDateIso,
+        ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
       });
     } catch {
@@ -945,7 +946,7 @@ export function AddInvoiceForm() {
 
     const validationKey = validateInvoiceCreateInput({
       form: formData,
-      items: serviceItems,
+      products: serviceItems,
       taxRatePercent,
       taxRateName: selectedTax?.name,
       savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
@@ -953,17 +954,63 @@ export function AddInvoiceForm() {
     });
 
     if (validationKey) {
-      const message = formatMessage({ id: validationKey });
-      if (
+      const isTaxValidation =
         validationKey === "invoices.form.validation.taxRequired" ||
-        validationKey === "invoices.form.validation.taxDetailsRequired"
-      ) {
+        validationKey === "invoices.form.validation.taxDetailsRequired";
+
+      if (isTaxValidation) {
+        const defaultTaxId = resolveDefaultTaxIdFromCatalog(taxCatalog);
+        const currentTaxId = Math.trunc(Number(formData.tax_amount)) || 0;
+        const nextTaxId =
+          currentTaxId > 0 ? currentTaxId : defaultTaxId > 0 ? defaultTaxId : 0;
+
         setValue("show_tax", true, { shouldDirty: true });
-        setError("tax_amount", { type: "manual", message });
+        if (nextTaxId > 0) {
+          setValue("tax_amount", nextTaxId, { shouldDirty: true });
+          if (nextTaxId !== currentTaxId) setStaleTaxSnapshot(null);
+        }
+
+        const taxForm: AddInvoiceFormData = {
+          ...formData,
+          show_tax: true,
+          tax_amount: nextTaxId > 0 ? nextTaxId : formData.tax_amount,
+        };
+        const retryTaxPercent = getTaxRatePercentForInvoiceCatalog(
+          taxCatalog,
+          taxForm.tax_amount,
+          nextTaxId !== currentTaxId ? null : staleTaxSnapshot,
+        );
+        const retryTaxId = Math.trunc(Number(taxForm.tax_amount)) || 0;
+        const retryTax =
+          taxRates.find((t) => t.id === retryTaxId) ??
+          (staleTaxSnapshot && Number(staleTaxSnapshot.id) === retryTaxId
+            ? { name: staleTaxSnapshot.label }
+            : undefined);
+        const retryTaxKey = validateInvoiceTaxDetailsForSave({
+          form: taxForm,
+          products: serviceItems,
+          taxRatePercent: retryTaxPercent,
+          taxRateName: retryTax?.name,
+          savedTaxJson:
+            nextTaxId !== currentTaxId ? null : staleTaxSnapshot?.savedTaxJson ?? null,
+          taxCatalog,
+        });
+
+        if (!retryTaxKey) {
+          clearErrors(["tax_amount"]);
+          submitInvoiceCore(taxForm, saveIntent);
+          return;
+        }
+
+        setError("tax_amount", {
+          type: "manual",
+          message: formatMessage({ id: retryTaxKey }),
+        });
         scrollToFinancialSummary();
-      } else {
-        scrollToFirstFieldError();
+        return;
       }
+
+      scrollToFirstFieldError();
       return;
     }
 
@@ -1146,6 +1193,7 @@ export function AddInvoiceForm() {
       errors={errors}
       setValue={setValue}
       serviceSubtotal={serviceSubtotal}
+      isEditMode={isEditMode}
       staleTaxSnapshot={staleTaxSnapshot}
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
     />

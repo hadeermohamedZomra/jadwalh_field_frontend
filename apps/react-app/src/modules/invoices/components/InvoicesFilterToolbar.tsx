@@ -1,17 +1,26 @@
+import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import {
   FilterMultiselect,
   FilterSearchInput,
-  FilterDatePicker,
+  FilterDatePeriodSelect,
 } from "@jadwalh-field/ui";
 import type { FilterMultiselectOption } from "@jadwalh-field/ui";
+import type { InvoiceDatePeriodFilter } from "../invoice-list-filters";
+import {
+  getInvoiceDatePeriodFilterOptions,
+  getInvoiceListStatusFilterOptions,
+  InvoiceDatePeriodPreset,
+} from "../invoice-list-filters";
 
 export interface InvoicesFilterToolbarProps {
   totalCount: number;
-  dateValue?: string;
+  dueDateValue: InvoiceDatePeriodFilter;
+  issuedDateValue: InvoiceDatePeriodFilter;
   statusValue?: string[];
   searchValue?: string;
-  onDateChange?: (value: string) => void;
+  onDueDateChange?: (value: InvoiceDatePeriodFilter) => void;
+  onIssuedDateChange?: (value: InvoiceDatePeriodFilter) => void;
   onStatusChange?: (value: string[]) => void;
   onSearchChange?: (value: string) => void;
   statusOptions?: FilterMultiselectOption[];
@@ -20,17 +29,24 @@ export interface InvoicesFilterToolbarProps {
 
 export function InvoicesFilterToolbar({
   totalCount,
-  dateValue = "",
+  dueDateValue,
+  issuedDateValue,
   statusValue = [],
   searchValue = "",
-  onDateChange,
+  onDueDateChange,
+  onIssuedDateChange,
   onStatusChange,
   onSearchChange,
   statusOptions,
   className = "",
 }: InvoicesFilterToolbarProps) {
   const intl = useIntl();
-  const resolvedStatusOptions = statusOptions ?? [];
+  const datePeriodOptions = useMemo(
+    () => getInvoiceDatePeriodFilterOptions(intl),
+    [intl],
+  );
+  const resolvedStatusOptions =
+    statusOptions ?? getInvoiceListStatusFilterOptions(intl);
 
   return (
     <div
@@ -46,10 +62,43 @@ export function InvoicesFilterToolbar({
       </h2>
 
       <div className="flex flex-wrap items-center gap-3">
-        <FilterDatePicker
-          value={dateValue}
-          onChange={(value) => onDateChange?.(value)}
-          placeholder={intl.formatMessage({ id: "invoices.date" })}
+        <FilterDatePeriodSelect
+          options={datePeriodOptions}
+          value={{
+            period: dueDateValue.period,
+            from: dueDateValue.from,
+            to: dueDateValue.to,
+          }}
+          onChange={(v) =>
+            onDueDateChange?.({
+              period: v.period,
+              from: v.from ?? "",
+              to: v.to ?? "",
+            })
+          }
+          placeholder={intl.formatMessage({ id: "invoices.filter.dueDate" })}
+          customPeriodValue={InvoiceDatePeriodPreset.Custom}
+          className="min-w-[140px]"
+          dropdownMinWidth="180px"
+        />
+        <FilterDatePeriodSelect
+          options={datePeriodOptions}
+          value={{
+            period: issuedDateValue.period,
+            from: issuedDateValue.from,
+            to: issuedDateValue.to,
+          }}
+          onChange={(v) =>
+            onIssuedDateChange?.({
+              period: v.period,
+              from: v.from ?? "",
+              to: v.to ?? "",
+            })
+          }
+          placeholder={intl.formatMessage({ id: "invoices.filter.issuedDate" })}
+          customPeriodValue={InvoiceDatePeriodPreset.Custom}
+          className="min-w-[140px]"
+          dropdownMinWidth="220px"
         />
         <FilterMultiselect
           key={`status-${JSON.stringify(statusValue ?? [])}`}
@@ -57,9 +106,8 @@ export function InvoicesFilterToolbar({
           value={statusValue ?? []}
           onChange={(value) => onStatusChange?.(value)}
           placeholder={intl.formatMessage({ id: "invoices.status" })}
-          className="w-[157px]"
-          dropdownMinWidth="150px"
-          singleSelect={true}
+          className="w-[200px]"
+          dropdownMinWidth="220px"
         />
         <FilterSearchInput
           value={searchValue}
