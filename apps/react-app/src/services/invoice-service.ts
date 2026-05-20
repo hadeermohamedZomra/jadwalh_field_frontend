@@ -13,7 +13,12 @@ import {
   parseClientHubVisibilityFromRaw,
   type ClientViewVisibility,
 } from "@/modules/invoices/clientHubVisibility";
-import { formatServiceRequestClientDisplayName } from "./request-service";
+import {
+  formatServiceRequestClientDisplayName,
+  mapNoteApiToNote,
+} from "./request-service";
+import type { NoteApi } from "./types";
+import type { Note } from "@/modules/requests/components/note/types";
 import {
   clientBadgeStatus,
   parseClientCustomFieldViewRows,
@@ -150,10 +155,6 @@ function pickNumeric(raw: Record<string, unknown>, keys: string[]): number | nul
     if (n != null) return n;
   }
   return null;
-}
-
-function isIsoDateString(v: string): boolean {
-  return /^\d{4}-\d{2}-\d{2}/.test(v.trim());
 }
 
 function normalizeInvoiceListRow(
@@ -319,13 +320,14 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     pickString(flat, ["email", "client_email", "clientEmail"]) ??
     (client?.email != null ? String(client.email).trim() : undefined);
 
-  const createdAt =
+  const issueDate =
     pickString(flat, [
-      "created_at",
-      "createdAt",
-      "issued_at",
       "issue_date",
       "issueDate",
+      "issued_date",
+      "issued_at",
+      "created_at",
+      "createdAt",
     ]) ?? "";
 
   const balanceRaw = flat.balance ?? flat.invoice_balance;
@@ -345,22 +347,15 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
 
   const subject = pickString(flat, ["subject", "title"]);
 
-  const dueDateRaw =
-    pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
-  const paymentTermLabel =
-    dueDateRaw != null && !isIsoDateString(dueDateRaw) ? dueDateRaw : null;
-  const dueDate =
-    dueDateRaw != null && isIsoDateString(dueDateRaw) ? dueDateRaw : null;
+  const dueDateRaw = pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
 
   const paymentTerms =
-    paymentTermLabel ??
     pickString(flat, [
       "payment_name",
       "paymentName",
       "payment_terms",
       "paymentTerms",
-    ]) ??
-    null;
+    ]) ?? null;
 
   const subtotalAmount = pickNumeric(flat, ["sub_total", "subtotal"]);
   const discountAmount = pickNumeric(flat, [
@@ -393,6 +388,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
 
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
   const clientHubVisibility = parseClientHubVisibilityFromApi(flat);
+  const notes = mapInvoiceShowNotes(flat);
 
   return {
     id,
@@ -410,13 +406,12 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(propertyAddressId != null ? { propertyAddressId } : {}),
     invoiceNumberDisplay: formatInvoiceNumberDisplay(flat, id),
     ...(subject ? { subject } : {}),
-    createdAt,
+    createdAt: issueDate,
     totalAmount,
     ...(balanceAmount != null ? { balanceAmount } : {}),
     ...(balanceDisplay ? { balanceDisplay } : {}),
     ...(clientEmail ? { clientEmail } : {}),
-    dueDate,
-    ...(paymentTermLabel ? { paymentTermLabel } : {}),
+    ...(dueDateRaw ? { dueDate: dueDateRaw } : {}),
     ...(paymentTerms ? { paymentTerms } : {}),
     ...(subtotalAmount != null ? { subtotalAmount } : {}),
     ...(discountAmount != null ? { discountAmount } : {}),
@@ -429,7 +424,24 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(lineItems != null && lineItems.length > 0 ? { lineItems } : {}),
     ...(customFields.length ? { customFields } : {}),
     ...(clientHubVisibility != null ? { clientHubVisibility } : {}),
+    ...(notes.length ? { notes } : {}),
   };
+}
+
+/** Maps show/detail `notes[]` to UI notes (read-only on invoice detail). */
+export function mapInvoiceShowNotes(raw: Record<string, unknown>): Note[] {
+  const notesRaw = raw.notes;
+  if (!Array.isArray(notesRaw)) return [];
+  const out: Note[] = [];
+  for (const row of notesRaw) {
+    if (row == null || typeof row !== "object") continue;
+    try {
+      out.push(mapNoteApiToNote(row as NoteApi));
+    } catch {
+      /* skip malformed row */
+    }
+  }
+  return out;
 }
 
 function mapInvoiceProductLines(
@@ -453,6 +465,11 @@ function mapInvoiceProductLines(
         qty * unitPrice;
       const title = String(line.name ?? line.title ?? "").trim();
       const description = String(line.description ?? "").trim();
+      const serviceDate = pickString(line, [
+        "service_date",
+        "serviceDate",
+        "date",
+      ]);
       if (!title && !description) return null;
       return {
         title: title || description,
@@ -460,6 +477,7 @@ function mapInvoiceProductLines(
         quantity: qty,
         unitPrice,
         lineTotal,
+        ...(serviceDate ? { serviceDate } : {}),
       };
     })
     .filter((row): row is NonNullable<typeof row> => row != null);

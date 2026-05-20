@@ -451,6 +451,7 @@
   "invoices.detail.clientView": "Client view",
   "invoices.detail.add": "Add",
   "invoices.detail.addLineSoon": "Adding line items is not available yet.",
+  "invoices.detail.serviceDate": "Service date: {date}",
   "invoices.detail.noLineItems": "No products or services on this invoice yet.",
   "invoices.detail.subtotal": "Subtotal",
   "invoices.detail.discount": "Discount",

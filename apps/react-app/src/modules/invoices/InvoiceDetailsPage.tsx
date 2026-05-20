@@ -33,6 +33,7 @@ import { InvoiceOverviewCard } from "./components/InvoiceOverviewCard";
 import { InvoiceContractDisclaimerCard } from "./components/InvoiceContractDisclaimerCard";
 import { InvoiceProductServiceCard } from "./components/InvoiceProductServiceCard";
 import { InvoiceCustomFieldsCard } from "./components/InvoiceCustomFieldsCard";
+import { NoteCard } from "@/modules/requests/components/note/NoteCard";
 
 type InvoiceLocationState = { invoice?: InvoiceListItem };
 
@@ -261,12 +262,20 @@ export function InvoiceDetailsPage() {
               <InvoiceCustomFieldsCard invoice={invoice} />
               <SidePanel
                 title={intl.formatMessage({ id: "client.details.notes" })}
-                addLabel={intl.formatMessage({ id: "client.details.add" })}
-                showPlusIcon
               >
-                <p className="py-2 text-center text-sm text-[#6B7280]">
-                  {intl.formatMessage({ id: "client.details.noNotes" })}
-                </p>
+                {(invoice.notes?.length ?? 0) > 0 ? (
+                  <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                    {invoice.notes!.map((note) => (
+                      <li key={note.id}>
+                        <NoteCard note={note} />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-2 text-center text-sm text-[#6B7280]">
+                    {intl.formatMessage({ id: "client.details.noNotes" })}
+                  </p>
+                )}
               </SidePanel>
             </div>
           </div>

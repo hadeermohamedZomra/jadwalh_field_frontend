@@ -27,9 +27,10 @@ export function InvoiceOverviewCard({ invoice }: { invoice: InvoiceListItem }) {
 
   const issuedDate = invoice.createdAt?.trim() ?? "";
 
-  const paymentTerm = invoice.paymentTerms?.trim() ?? "";
+  const paymentTerm =
+    invoice.paymentTerms?.trim() || invoice.paymentTermLabel?.trim() || "";
 
-  const dueDate = invoice.dueDate?.trim() ? invoice.dueDate : "";
+  const dueDate = invoice.dueDate?.trim() ?? "";
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">

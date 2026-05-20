@@ -3,10 +3,18 @@ import type {
   StatusBadgeStatus,
 } from "@jadwalh-field/ui";
 
-/**
- * Default invoice status ids (adjust when backend `invoice_status_enums` is wired).
- * Matches common draft → paid flows.
- */
+/** Invoice record `status_key` from GET `…/member/invoices/:id` (and list rows). */
+export const InvoiceRecordStatusKey = {
+  Draft: 1,
+  Sent: 2,
+  Viewed: 3,
+  PartiallyPaid: 4,
+  Paid: 5,
+  Overdue: 6,
+  Voided: 7,
+} as const;
+
+/** @deprecated Legacy 0-based keys — prefer `InvoiceRecordStatusKey`. */
 export const InvoiceStatusEnum = {
   Draft: 0,
   Sent: 1,
@@ -18,50 +26,53 @@ export const InvoiceStatusEnum = {
 
 /** Backend `status` string values on invoice records. */
 export const INVOICE_STATUS_STRING_TO_KEY: Record<string, number> = {
-  draft: InvoiceStatusEnum.Draft,
-  sent: InvoiceStatusEnum.Sent,
-  viewed: InvoiceStatusEnum.Sent,
-  partiallypaid: InvoiceStatusEnum.Partial,
-  partially_paid: InvoiceStatusEnum.Partial,
-  paid: InvoiceStatusEnum.Paid,
-  overdue: InvoiceStatusEnum.Overdue,
-  voided: InvoiceStatusEnum.Void,
+  draft: InvoiceRecordStatusKey.Draft,
+  sent: InvoiceRecordStatusKey.Sent,
+  viewed: InvoiceRecordStatusKey.Viewed,
+  partiallypaid: InvoiceRecordStatusKey.PartiallyPaid,
+  partially_paid: InvoiceRecordStatusKey.PartiallyPaid,
+  paid: InvoiceRecordStatusKey.Paid,
+  overdue: InvoiceRecordStatusKey.Overdue,
+  voided: InvoiceRecordStatusKey.Voided,
 };
 
 export type InvoiceStatusKey =
-  (typeof InvoiceStatusEnum)[keyof typeof InvoiceStatusEnum];
+  (typeof InvoiceRecordStatusKey)[keyof typeof InvoiceRecordStatusKey];
 
-const LABEL_BY_KEY: Record<number, string> = {
-  [InvoiceStatusEnum.Draft]: "Draft",
-  [InvoiceStatusEnum.Sent]: "Sent",
-  [InvoiceStatusEnum.Partial]: "Partially paid",
-  [InvoiceStatusEnum.Paid]: "Paid",
-  [InvoiceStatusEnum.Overdue]: "Overdue",
-  [InvoiceStatusEnum.Void]: "Void",
+const LABEL_BY_RECORD_KEY: Record<number, string> = {
+  [InvoiceRecordStatusKey.Draft]: "Draft",
+  [InvoiceRecordStatusKey.Sent]: "Sent",
+  [InvoiceRecordStatusKey.Viewed]: "Viewed",
+  [InvoiceRecordStatusKey.PartiallyPaid]: "Partially paid",
+  [InvoiceRecordStatusKey.Paid]: "Paid",
+  [InvoiceRecordStatusKey.Overdue]: "Overdue",
+  [InvoiceRecordStatusKey.Voided]: "Voided",
 };
 
-const BADGE_BY_KEY: Record<number, StatusBadgeStatus> = {
-  [InvoiceStatusEnum.Draft]: "pending",
-  [InvoiceStatusEnum.Sent]: "new",
-  [InvoiceStatusEnum.Partial]: "assessment_complete",
-  [InvoiceStatusEnum.Paid]: "converted",
-  [InvoiceStatusEnum.Overdue]: "overdue",
-  [InvoiceStatusEnum.Void]: "archived",
+const BADGE_BY_RECORD_KEY: Record<number, StatusBadgeStatus> = {
+  [InvoiceRecordStatusKey.Draft]: "pending",
+  [InvoiceRecordStatusKey.Sent]: "new",
+  [InvoiceRecordStatusKey.Viewed]: "new",
+  [InvoiceRecordStatusKey.PartiallyPaid]: "assessment_complete",
+  [InvoiceRecordStatusKey.Paid]: "converted",
+  [InvoiceRecordStatusKey.Overdue]: "overdue",
+  [InvoiceRecordStatusKey.Voided]: "archived",
 };
 
 export const INVOICE_STATUS_FILTER_OPTIONS: FilterMultiselectOption[] =
   (
     [
-      InvoiceStatusEnum.Draft,
-      InvoiceStatusEnum.Sent,
-      InvoiceStatusEnum.Partial,
-      InvoiceStatusEnum.Paid,
-      InvoiceStatusEnum.Overdue,
-      InvoiceStatusEnum.Void,
+      InvoiceRecordStatusKey.Draft,
+      InvoiceRecordStatusKey.Sent,
+      InvoiceRecordStatusKey.Viewed,
+      InvoiceRecordStatusKey.PartiallyPaid,
+      InvoiceRecordStatusKey.Paid,
+      InvoiceRecordStatusKey.Overdue,
+      InvoiceRecordStatusKey.Voided,
     ] as const
   ).map((key) => ({
     value: String(key),
-    label: LABEL_BY_KEY[key],
+    label: LABEL_BY_RECORD_KEY[key],
   }));
 
 type ApiEnumRow = {
@@ -137,7 +148,7 @@ function resolveStatusKeyFromApi(input: {
   const fromNumeric = pickFiniteInt(rawStatus);
   if (fromNumeric != null) return fromNumeric;
 
-  return InvoiceStatusEnum.Draft;
+  return InvoiceRecordStatusKey.Draft;
 }
 
 export function resolveInvoiceStatus(input: {
@@ -150,9 +161,9 @@ export function resolveInvoiceStatus(input: {
   const rawLabel =
     input.status_value != null && String(input.status_value).trim() !== ""
       ? String(input.status_value).trim()
-      : LABEL_BY_KEY[statusKey] ?? "—";
+      : LABEL_BY_RECORD_KEY[statusKey] ?? "—";
 
-  const badge = BADGE_BY_KEY[statusKey] ?? "new";
+  const badge = BADGE_BY_RECORD_KEY[statusKey] ?? "new";
 
   return {
     status: badge,

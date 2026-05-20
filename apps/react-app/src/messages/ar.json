@@ -456,6 +456,7 @@
   "invoices.detail.clientView": "عرض العميل",
   "invoices.detail.add": "إضافة",
   "invoices.detail.addLineSoon": "إضافة بنود غير متاحة حالياً.",
+  "invoices.detail.serviceDate": "تاريخ الخدمة: {date}",
   "invoices.detail.noLineItems": "لا توجد منتجات أو خدمات في هذه الفاتورة بعد.",
   "invoices.detail.subtotal": "المجموع الفرعي",
   "invoices.detail.discount": "الخصم",

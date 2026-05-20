@@ -3,6 +3,7 @@ import type { ClientStatus } from "../clients/types";
 import type { ClientCustomFieldViewRow } from "@/services/types";
 import type { ClientViewVisibility } from "./clientHubVisibility";
 import type { InvoiceDatePeriodFilter } from "./invoice-list-filters";
+import type { Note } from "@/modules/requests/components/note/types";
 
 /** Optional product/service line from the invoice API. */
 export interface InvoiceProductLine {
@@ -11,6 +12,8 @@ export interface InvoiceProductLine {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  /** API `service_date` when present. */
+  serviceDate?: string;
 }
 
 export interface InvoiceListItem {
@@ -41,9 +44,12 @@ export interface InvoiceListItem {
   balanceDisplay?: string;
   /** Client email on list row when API provides it. */
   clientEmail?: string;
+  /** Due date from API (`due_date`), ISO or regional e.g. `DD/MM/YYYY`. */
   dueDate?: string | null;
-  /** Payment term label when list API returns a term name instead of a date. */
+  /** @deprecated Use `paymentTerms` — do not map `due_date` here. */
   paymentTermLabel?: string | null;
+  /** Notes from show/detail API (`notes[]`). */
+  notes?: Note[];
   /** When the list/detail API returns `custom_fields`. */
   customFields?: ClientCustomFieldViewRow[];
   /** Contract / disclaimer — when set, detail cards show copy instead of placeholders. */

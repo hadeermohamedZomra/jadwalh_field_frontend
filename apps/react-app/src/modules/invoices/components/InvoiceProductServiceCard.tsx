@@ -144,6 +144,14 @@ export function InvoiceProductServiceCard({
                         {line.description.trim()}
                       </p>
                     ) : null}
+                    {line.serviceDate?.trim() ? (
+                      <p className="mt-2 text-xs text-[#6B7280]">
+                        {intl.formatMessage(
+                          { id: "invoices.detail.serviceDate" },
+                          { date: line.serviceDate.trim() },
+                        )}
+                      </p>
+                    ) : null}
                     <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-xs tabular-nums text-[#4B5563]">
                       <span className="font-normal text-[16px] text-[#374151]">
                         {intl.formatNumber(line.quantity, {
