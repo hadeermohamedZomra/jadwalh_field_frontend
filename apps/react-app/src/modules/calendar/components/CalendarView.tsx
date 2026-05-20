@@ -217,6 +217,14 @@ function toSyncfusionView(
   return view;
 }
 
+function formatEventCardSecondaryLine(
+  formattedStartTime: string,
+  requesterName?: string,
+): string {
+  const clientName = requesterName?.trim();
+  return clientName ? `${formattedStartTime} - ${clientName}` : formattedStartTime;
+}
+
 function renderMonthViewAppointment(
   element: HTMLElement,
   visit: ScheduleVisit,
@@ -243,8 +251,7 @@ function renderMonthViewAppointment(
   const time = document.createElement("div");
   time.className = "calendar-month-appointment__line";
   const timeLabel = formatAppointmentTime(visit.StartTime);
-  const firstAssignee = visit.Assignees?.[0];
-  time.textContent = firstAssignee ? `${timeLabel} - ${firstAssignee}` : timeLabel;
+  time.textContent = formatEventCardSecondaryLine(timeLabel, visit.RequesterName);
 
   content.append(title, time);
 
@@ -284,6 +291,34 @@ function scheduleMonthViewAppointmentRender(
 
   window.setTimeout(() => {
     renderMonthViewAppointment(element, visit, formatAppointmentTime);
+  }, 0);
+}
+
+function renderWeekDayViewAppointment(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+  formatAppointmentTime: (date: Date) => string,
+) {
+  const timeElement = element.querySelector(".e-time");
+  if (!timeElement) return;
+
+  const timeLabel = formatAppointmentTime(visit.StartTime);
+  timeElement.textContent = formatEventCardSecondaryLine(timeLabel, visit.RequesterName);
+}
+
+function scheduleWeekDayViewAppointmentRender(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+  formatAppointmentTime: (date: Date) => string,
+) {
+  renderWeekDayViewAppointment(element, visit, formatAppointmentTime);
+
+  window.requestAnimationFrame(() => {
+    renderWeekDayViewAppointment(element, visit, formatAppointmentTime);
+  });
+
+  window.setTimeout(() => {
+    renderWeekDayViewAppointment(element, visit, formatAppointmentTime);
   }, 0);
 }
 
@@ -512,10 +547,13 @@ export function CalendarView({ preferences }: CalendarViewProps) {
       scheduleRef.current?.currentView as string | undefined,
     ) ?? currentView;
 
+    const formatAppointmentTime = (date: Date) =>
+      formatDate(date, { hour: "numeric", minute: "2-digit", hour12: true });
+
     if (renderedView === "Month") {
-      scheduleMonthViewAppointmentRender(args.element, visit, (date) =>
-        formatDate(date, { hour: "numeric", minute: "2-digit", hour12: true }),
-      );
+      scheduleMonthViewAppointmentRender(args.element, visit, formatAppointmentTime);
+    } else {
+      scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
     }
 
     if (visit.IsCompleted) {
@@ -623,7 +661,7 @@ export function CalendarView({ preferences }: CalendarViewProps) {
       <div className="calendar-month-appointment__content">
         <div className="calendar-month-appointment__line">{visit.Subject}</div>
         <div className="calendar-month-appointment__line">
-          {visit.Assignees?.[0] ? `${timeLabel} - ${visit.Assignees[0]}` : timeLabel}
+          {formatEventCardSecondaryLine(timeLabel, visit.RequesterName)}
         </div>
       </div>
     );
