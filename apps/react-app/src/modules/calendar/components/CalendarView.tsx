@@ -16,12 +16,16 @@ import {
   type EventRenderedArgs,
   type NavigatingEventArgs,
 } from "@syncfusion/ej2-react-schedule";
+import type { PopupOpenEventArgs } from "@syncfusion/ej2-schedule";
 import { TreeViewComponent } from "@syncfusion/ej2-react-navigations";
 import type { DragAndDropEventArgs } from "@syncfusion/ej2-navigations";
+import { SyncfusionCheckbox } from "@jadwalh-field/ui";
 import {
   FiBriefcase,
   FiCalendar,
   FiCheckSquare,
+  FiEdit,
+  FiInfo,
   FiList,
   FiMapPin,
   FiMoreHorizontal,
@@ -43,6 +47,10 @@ interface ScheduleVisit {
   EndTime: Date;
   IsAllDay?: boolean;
   Description?: string;
+  Assignees?: string[];
+  RequesterName?: string;
+  DetailsMessage?: string;
+  Location?: string;
   IsCompleted?: boolean;
 }
 
@@ -93,6 +101,10 @@ function createMockScheduledVisits(referenceDate: Date): ScheduleVisit[] {
       StartTime: setTime(dayStart, 9, 0),
       EndTime: setTime(dayStart, 10, 30),
       Description: "Initial site assessment",
+      Assignees: ["Emily Brown", "Mohamed Magdy"],
+      RequesterName: "Mohamed Mansour",
+      DetailsMessage: "Initial site assessment for the property.",
+      Location: "El Sheikh Zayed City, Giza Governorate",
     },
     {
       Id: 2,
@@ -100,14 +112,23 @@ function createMockScheduledVisits(referenceDate: Date): ScheduleVisit[] {
       StartTime: setTime(addDays(dayStart, 1), 11, 0),
       EndTime: setTime(addDays(dayStart, 1), 12, 0),
       Description: "Follow up on yesterday's work",
+      Assignees: ["Magdy Mohamed", "Mohamed Ali"],
+      RequesterName: "Mohamed Mansour",
+      DetailsMessage: "Follow up on repair work completed yesterday.",
+      Location: "6th of October City, Giza Governorate",
       IsCompleted: true,
     },
     {
       Id: 3,
       Subject: "Cleaning service",
-      StartTime: setTime(addDays(dayStart, 3), 14, 0),
-      EndTime: setTime(addDays(dayStart, 3), 15, 30),
+      StartTime: setTime(addDays(dayStart, 3), 9, 30),
+      EndTime: setTime(addDays(dayStart, 3), 10, 30),
       Description: "Routine cleaning visit",
+      Assignees: ["Magdy Mohamed"],
+      RequesterName: "Mohamed Mansour",
+      DetailsMessage:
+        "Hola, puedo ayudarte con eso. ¿Ves algún mensaje de error?",
+      Location: "El Sheikh Zayed City, Giza Governorate",
     },
     {
       Id: 4,
@@ -115,6 +136,10 @@ function createMockScheduledVisits(referenceDate: Date): ScheduleVisit[] {
       StartTime: setTime(addDays(dayStart, 4), 10, 0),
       EndTime: setTime(addDays(dayStart, 4), 11, 0),
       Description: "Friday test appointment",
+      Assignees: ["Emily Brown", "Mohamed Ali"],
+      RequesterName: "Mohamed Mansour",
+      DetailsMessage: "Routine weekend inspection visit.",
+      Location: "New Cairo, Cairo Governorate",
     },
   ];
 }
@@ -190,6 +215,76 @@ function toSyncfusionView(
     return "TimelineDay";
   }
   return view;
+}
+
+function renderMonthViewAppointment(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+  formatAppointmentTime: (date: Date) => string,
+) {
+  element.classList.add("calendar-month-appointment");
+
+  let details = element.querySelector(".e-appointment-details");
+  if (!details) {
+    details = document.createElement("div");
+    details.className = "e-appointment-details";
+    element.replaceChildren(details);
+  }
+
+  details.replaceChildren();
+
+  const content = document.createElement("div");
+  content.className = "calendar-month-appointment__content";
+
+  const title = document.createElement("div");
+  title.className = "calendar-month-appointment__line";
+  title.textContent = visit.Subject;
+
+  const time = document.createElement("div");
+  time.className = "calendar-month-appointment__line";
+  const timeLabel = formatAppointmentTime(visit.StartTime);
+  const firstAssignee = visit.Assignees?.[0];
+  time.textContent = firstAssignee ? `${timeLabel} - ${firstAssignee}` : timeLabel;
+
+  content.append(title, time);
+
+  details.append(content);
+}
+
+function parseScheduleVisitFromQuickInfo(
+  data: Record<string, unknown>,
+): ScheduleVisit {
+  return data as unknown as ScheduleVisit;
+}
+
+function formatQuickInfoDateTime(
+  date: Date,
+  formatDate: (value: Date, opts: Intl.DateTimeFormatOptions) => string,
+): string {
+  return formatDate(date, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function scheduleMonthViewAppointmentRender(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+  formatAppointmentTime: (date: Date) => string,
+) {
+  renderMonthViewAppointment(element, visit, formatAppointmentTime);
+
+  window.requestAnimationFrame(() => {
+    renderMonthViewAppointment(element, visit, formatAppointmentTime);
+  });
+
+  window.setTimeout(() => {
+    renderMonthViewAppointment(element, visit, formatAppointmentTime);
+  }, 0);
 }
 
 export function CalendarView({ preferences }: CalendarViewProps) {
@@ -341,11 +436,91 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     }
   };
 
+  const resolveQuickInfoPopup = (element: HTMLElement): HTMLElement =>
+    element.classList.contains("e-quick-popup-wrapper")
+      ? element
+      : ((element.closest(".e-quick-popup-wrapper") as HTMLElement | null) ?? element);
+
+  const resolveQuickInfoTarget = (target: HTMLElement): HTMLElement =>
+    (target.closest(".e-appointment") as HTMLElement | null) ?? target;
+
+  const ensureQuickInfoArrow = (popup: HTMLElement) => {
+    if (popup.querySelector(".calendar-quick-info-arrow")) return;
+
+    const arrow = document.createElement("span");
+    arrow.className = "calendar-quick-info-arrow";
+    arrow.setAttribute("aria-hidden", "true");
+    popup.insertBefore(arrow, popup.firstChild);
+  };
+
+  const updateQuickInfoArrow = (popup: HTMLElement, target: HTMLElement) => {
+    const anchor = resolveQuickInfoTarget(target);
+    const popupRect = popup.getBoundingClientRect();
+    const targetRect = anchor.getBoundingClientRect();
+
+    if (popupRect.width === 0 || popupRect.height === 0 || targetRect.width === 0) {
+      return;
+    }
+
+    popup.classList.remove("arrow-left", "arrow-right", "arrow-top", "arrow-bottom");
+
+    let side: "left" | "right" | "top" | "bottom";
+    if (popupRect.left >= targetRect.right - 1) {
+      side = "left";
+    } else if (popupRect.right <= targetRect.left + 1) {
+      side = "right";
+    } else if (popupRect.top >= targetRect.bottom - 1) {
+      side = "top";
+    } else {
+      side = "bottom";
+    }
+
+    popup.classList.add(`arrow-${side}`);
+
+    const isVertical = side === "left" || side === "right";
+    const eventCenter = isVertical
+      ? targetRect.top + targetRect.height / 2 - popupRect.top
+      : targetRect.left + targetRect.width / 2 - popupRect.left;
+    const max = isVertical ? popupRect.height : popupRect.width;
+    const clamped = Math.min(Math.max(eventCenter, 16), max - 16);
+    popup.style.setProperty("--arrow-offset", `${clamped}px`);
+  };
+
+  const handlePopupOpen = (args: PopupOpenEventArgs) => {
+    if (args.type !== "QuickInfo" || !args.element || !args.target) return;
+
+    const popup = resolveQuickInfoPopup(args.element as HTMLElement);
+    const target = args.target as HTMLElement;
+    ensureQuickInfoArrow(popup);
+
+    const positionArrow = () => updateQuickInfoArrow(popup, target);
+
+    // Syncfusion positions the popup after popupOpen; defer until layout is final.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        positionArrow();
+        window.setTimeout(positionArrow, 0);
+      });
+    });
+  };
+
   const handleEventRendered = (args: EventRenderedArgs) => {
     const visit = args.data as ScheduleVisit | undefined;
-    if (!visit?.IsCompleted || !args.element) return;
+    if (!visit || !args.element) return;
 
-    args.element.classList.add("calendar-event-completed");
+    const renderedView = normalizeScheduleView(
+      scheduleRef.current?.currentView as string | undefined,
+    ) ?? currentView;
+
+    if (renderedView === "Month") {
+      scheduleMonthViewAppointmentRender(args.element, visit, (date) =>
+        formatDate(date, { hour: "numeric", minute: "2-digit", hour12: true }),
+      );
+    }
+
+    if (visit.IsCompleted) {
+      args.element.classList.add("calendar-event-completed");
+    }
   };
 
   const getContextMenuPosition = (args: CellClickEventArgs) => {
@@ -436,6 +611,24 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     );
   };
 
+  const renderMonthAppointmentTemplate = (data: Record<string, unknown>) => {
+    const visit = data as unknown as ScheduleVisit;
+    const timeLabel = formatDate(visit.StartTime, {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+
+    return (
+      <div className="calendar-month-appointment__content">
+        <div className="calendar-month-appointment__line">{visit.Subject}</div>
+        <div className="calendar-month-appointment__line">
+          {visit.Assignees?.[0] ? `${timeLabel} - ${visit.Assignees[0]}` : timeLabel}
+        </div>
+      </div>
+    );
+  };
+
   const renderUnscheduledVisit = (data: Record<string, unknown>) => {
     const visit = data as unknown as UnscheduledVisit;
 
@@ -486,6 +679,98 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     );
     closeContextMenu();
   };
+
+  const renderQuickInfoHeader = (data: Record<string, unknown>) => {
+    const visit = parseScheduleVisitFromQuickInfo(data);
+
+    return (
+      <div className="calendar-quick-info-header">
+        <div className="calendar-quick-info-header__title">{visit.Subject}</div>
+        <div className="calendar-quick-info-header__actions">
+          <button
+            type="button"
+            className="calendar-quick-info-header__icon"
+            aria-label="Edit"
+          >
+            <FiEdit className="h-5 w-5" aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="calendar-quick-info-header__icon"
+            aria-label="Info"
+          >
+            <FiInfo className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  const renderQuickInfoContent = (data: Record<string, unknown>) => {
+    const visit = parseScheduleVisitFromQuickInfo(data);
+
+    return (
+      <div className="calendar-quick-info-content">
+        <div className="calendar-quick-info-completed">
+          <SyncfusionCheckbox
+            checked={Boolean(visit.IsCompleted)}
+            label="Completed"
+            className="calendar-quick-info-completed-checkbox"
+            enableRtl={isRtl}
+          />
+        </div>
+
+        <div className="calendar-quick-info-section">
+          <div className="calendar-quick-info-section-label">Details</div>
+          {visit.RequesterName ? (
+            <div className="calendar-quick-info-section-value calendar-quick-info-section-value--strong">
+              {visit.RequesterName}
+            </div>
+          ) : null}
+          {visit.DetailsMessage ? (
+            <div className="calendar-quick-info-section-value">
+              {visit.DetailsMessage}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="calendar-quick-info-section">
+          <div className="calendar-quick-info-section-label">Starts</div>
+          <div className="calendar-quick-info-section-value">
+            {formatQuickInfoDateTime(visit.StartTime, formatDate)}
+          </div>
+        </div>
+
+        <div className="calendar-quick-info-section">
+          <div className="calendar-quick-info-section-label">Ends</div>
+          <div className="calendar-quick-info-section-value">
+            {formatQuickInfoDateTime(visit.EndTime, formatDate)}
+          </div>
+        </div>
+
+        {visit.Assignees?.length ? (
+          <div className="calendar-quick-info-section">
+            <div className="calendar-quick-info-section-label">Assigned to</div>
+            {visit.Assignees.map((assignee) => (
+              <div key={assignee} className="calendar-quick-info-assignee">
+                <FiUser className="h-4 w-4 shrink-0" aria-hidden />
+                <span>{assignee}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {visit.Location ? (
+          <div className="calendar-quick-info-section">
+            <div className="calendar-quick-info-section-label">Location</div>
+            <div className="calendar-quick-info-section-value">{visit.Location}</div>
+          </div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderQuickInfoFooter = () => null;
 
   const contextMenuActions = [
     {
@@ -560,9 +845,9 @@ export function CalendarView({ preferences }: CalendarViewProps) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden rounded-2xl bg-[#EEEEEE]">
+      <div className="min-h-0 flex-1 rounded-2xl bg-[#EEEEEE]">
         <div className="flex h-full min-h-[760px] gap-3">
-          <div className="min-w-0 flex-1 overflow-hidden rounded-2xl bg-white shadow-sm">
+          <div className="calendar-schedule-host min-w-0 flex-1 rounded-2xl bg-white shadow-sm">
             <ScheduleComponent
               key={`${syncfusionLocale}-${preferences.day_view_orientation}-${preferences.appointment_layout}`}
               ref={scheduleRef}
@@ -573,24 +858,34 @@ export function CalendarView({ preferences }: CalendarViewProps) {
               enableRtl={isRtl}
               currentView={scheduleCurrentView}
               selectedDate={selectedDate}
-              views={[dayViewOption, "Week", "Month"]}
               firstDayOfWeek={0}
+              rowAutoHeight={true}
               workDays={[0, 1, 2, 3, 4]}
               showWeekend={preferences.show_weekends}
               group={{ enableCompactView: preferences.appointment_layout === "stacked" }}
               allowDragAndDrop={true}
               allowResizing={true}
               eventSettings={{ dataSource: scheduledVisits }}
+              quickInfoTemplates={{
+                templateType: "Event",
+                header: renderQuickInfoHeader,
+                content: renderQuickInfoContent,
+                footer: renderQuickInfoFooter,
+              }}
               eventRendered={handleEventRendered}
               actionBegin={handleActionBegin}
               actionComplete={handleActionComplete}
               navigating={handleNavigating}
+              popupOpen={handlePopupOpen}
               cellClick={handleCellClick}
             >
               <ViewsDirective>
                 <ViewDirective option={dayViewOption} />
                 <ViewDirective option="Week" />
-                <ViewDirective option="Month" />
+                <ViewDirective
+                  option="Month"
+                  eventTemplate={renderMonthAppointmentTemplate}
+                />
               </ViewsDirective>
               <Inject services={scheduleServices} />
             </ScheduleComponent>
