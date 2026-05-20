@@ -21,41 +21,33 @@ export const InvoiceDatePeriodPreset = {
 export const InvoiceListStatusFilter = {
   AwaitingPastDue: "awaiting_past_due",
   AwaitingNotDue: "awaiting_not_due",
-  AwaitingAll: "awaiting_all",
   Draft: "draft",
   Paid: "paid",
   BadDebt: "bad_debt",
 } as const;
 
-/** Backend invoice status ids for list `status[n]` query params. */
-export const InvoiceBackendListStatus = {
-  Draft: 1,
-  Sent: 2,
-  Viewed: 3,
-  PartiallyPaid: 4,
-  Paid: 5,
-  Overdue: 6,
-  Voided: 7,
+/**
+ * Backend list-filter status ids for `status[n]` query params.
+ * بانتظار الدفع: متأخرة → 1, لم تستحق بعد → 2, مسودة → 3, مدفوعة → 4, ديون معدومة → 5
+ */
+export const InvoiceListFilterStatusId = {
+  AwaitingPastDue: 1,
+  AwaitingNotDue: 2,
+  Draft: 3,
+  Paid: 4,
+  BadDebt: 5,
 } as const;
 
-/**
- * Overview / toolbar slugs → backend status id(s).
- * Awaiting buckets map to the closest invoice statuses; `awaiting_all` expands.
- */
-const INVOICE_LIST_STATUS_TO_API_ID: Record<string, number | readonly number[]> =
-  {
-    [InvoiceListStatusFilter.AwaitingPastDue]: InvoiceBackendListStatus.Overdue,
-    [InvoiceListStatusFilter.AwaitingNotDue]: InvoiceBackendListStatus.Sent,
-    [InvoiceListStatusFilter.AwaitingAll]: [
-      InvoiceBackendListStatus.Sent,
-      InvoiceBackendListStatus.Viewed,
-      InvoiceBackendListStatus.PartiallyPaid,
-      InvoiceBackendListStatus.Overdue,
-    ],
-    [InvoiceListStatusFilter.Draft]: InvoiceBackendListStatus.Draft,
-    [InvoiceListStatusFilter.Paid]: InvoiceBackendListStatus.Paid,
-    [InvoiceListStatusFilter.BadDebt]: InvoiceBackendListStatus.Voided,
-  };
+/** Overview / toolbar slugs → backend list-filter status id. */
+const INVOICE_LIST_STATUS_TO_API_ID: Record<string, number> = {
+  [InvoiceListStatusFilter.AwaitingPastDue]:
+    InvoiceListFilterStatusId.AwaitingPastDue,
+  [InvoiceListStatusFilter.AwaitingNotDue]:
+    InvoiceListFilterStatusId.AwaitingNotDue,
+  [InvoiceListStatusFilter.Draft]: InvoiceListFilterStatusId.Draft,
+  [InvoiceListStatusFilter.Paid]: InvoiceListFilterStatusId.Paid,
+  [InvoiceListStatusFilter.BadDebt]: InvoiceListFilterStatusId.BadDebt,
+};
 
 export function resolveInvoiceListStatusApiIds(
   statusSlugsOrIds: string[],
@@ -70,9 +62,7 @@ export function resolveInvoiceListStatusApiIds(
       continue;
     }
     const mapped = INVOICE_LIST_STATUS_TO_API_ID[trimmed];
-    if (mapped == null) continue;
-    if (typeof mapped === "number") out.push(mapped);
-    else out.push(...mapped);
+    if (mapped != null) out.push(mapped);
   }
   return [...new Set(out)];
 }
@@ -202,12 +192,6 @@ const OVERVIEW_STATUS_CONFIG: InvoiceOverviewStatusConfig[] = [
     labelKey: "invoices.filter.status.awaitingNotDue",
     dotColor: "#EAB308",
     countFromStats: (s) => s.sent_not_due,
-  },
-  {
-    filterValue: InvoiceListStatusFilter.AwaitingAll,
-    labelKey: "invoices.filter.status.awaitingAll",
-    dotColor: "#F59E0B",
-    countFromStats: (s) => s.awaiting_all,
   },
   {
     filterValue: InvoiceListStatusFilter.Draft,

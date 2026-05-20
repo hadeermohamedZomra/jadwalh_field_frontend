@@ -99,7 +99,8 @@ export interface CreateInvoicePayload {
   contract_disclaimer?: string;
   client_view?: ClientHubVisibilityApi;
   products: CreateInvoiceItemPayload[];
-  status?: string;
+  /** `true` when Send is clicked; `false` when Save is clicked. */
+  is_sent: boolean;
 }
 
 export interface InvoiceItemRecord extends CreateInvoiceItemPayload {
@@ -136,7 +137,7 @@ export interface BuildCreateInvoiceInput {
   taxCatalog?: InvoiceTaxCatalog;
   /** When true, include persisted line `id` values for PUT. */
   forUpdate?: boolean;
-  /** `draft` on Save; `sent` (awaiting payment) on Send. */
+  /** Save → `is_sent: false`; Send → `is_sent: true`. */
   saveIntent?: InvoiceSaveIntent;
   /** Optional explicit issue date (yyyy-mm-dd); omitted when unset. */
   issueDateIso?: string;
@@ -484,7 +485,7 @@ export function buildCreateInvoicePayload(
     sub_total: financials.subtotal,
     total: financials.totalAmount,
     balance: financials.balance,
-    status: input.saveIntent === "sent" ? "sent" : "draft",
+    is_sent: input.saveIntent === "sent",
     client_view: clientViewVisibilityToApiPayload(
       input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
     ),

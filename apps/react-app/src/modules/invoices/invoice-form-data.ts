@@ -144,7 +144,7 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   appendIfPresent(formData, "sub_total", payload.sub_total);
   appendIfPresent(formData, "total", payload.total);
   appendIfPresent(formData, "balance", payload.balance);
-  appendIfPresent(formData, "status", payload.status);
+  formData.append("is_sent", payload.is_sent ? "1" : "0");
   appendIfPresent(formData, "discount_type", payload.discount_type);
   appendIfPresent(formData, "discount_value", payload.discount_value);
   appendIfPresent(formData, "total_discount", payload.total_discount);
@@ -170,11 +170,11 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
 
   appendInvoiceNotesToFormData(formData, notes, isEdit);
 
-  if (customFieldDefinitions?.length) {
+  if (customFieldDefinitions != null && customFieldDefinitions.length > 0) {
     appendCustomFieldsToFormData(
       formData,
       customFieldDefinitions,
-      customFieldValues ?? {},
+      customFieldValues,
     );
   }
 

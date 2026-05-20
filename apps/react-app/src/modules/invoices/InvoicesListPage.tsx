@@ -373,7 +373,6 @@ export function InvoicesListPage() {
       <InvoicesStatsRow
         overviewItems={overviewItems}
         periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
-        minHeight={160}
       />
 
       <div className="relative py-3">

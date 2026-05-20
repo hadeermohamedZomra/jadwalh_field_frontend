@@ -101,10 +101,9 @@ import {
 } from "@/services/invoice-service";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import {
+  applyCustomFieldFormValues,
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
-  customFieldFormKey,
-  type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
 import { InvoiceClientViewModal } from "./components/InvoiceClientViewModal";
 import {
@@ -488,20 +487,13 @@ export function AddInvoiceForm() {
 
   const hydrateCustomFieldValues = (
     values: typeof initialInvoiceCustomFields,
-    options?: { shouldDirty?: boolean; shouldTouch?: boolean },
   ) => {
-    setValue("custom_fields", values, {
-      shouldDirty: options?.shouldDirty ?? false,
-      shouldTouch: options?.shouldTouch ?? false,
-    });
-    invoiceCustomFieldDefinitions.forEach((field) => {
-      const key = customFieldFormKey(field.id);
-      setValue(
-        `custom_fields.${key}` as keyof AddInvoiceFormData,
-        values[key] as CustomFieldsFormMap,
-        values[key] as CustomFieldsFormMap,
-      );
-    });
+    applyCustomFieldFormValues(
+      setValue,
+      "custom_fields",
+      invoiceCustomFieldDefinitions,
+      values,
+    );
   };
   useEffect(() => {
     editHydratedRef.current = false;
@@ -922,7 +914,7 @@ export function AddInvoiceForm() {
       notes,
       isEdit: isEditMode,
       customFieldDefinitions: invoiceCustomFieldDefinitions,
-      customFieldValues: formData.custom_fields,
+      customFieldValues: getValues("custom_fields") ?? formData.custom_fields ?? {},
     });
 
     const onDuplicateNumber = (error: unknown) => {

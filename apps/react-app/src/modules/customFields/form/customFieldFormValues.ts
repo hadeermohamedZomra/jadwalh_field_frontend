@@ -284,68 +284,56 @@ export function applyCustomFieldFormValues<TFormValues extends FieldValues>(
   });
 }
 
-function appendTextValue(formData: FormData, key: string, value: unknown) {
-  formData.append(key, normalizeText(value));
-}
-
-function appendBooleanValue(formData: FormData, key: string, value: unknown) {
-  formData.append(key, toBoolean(value) ? "1" : "0");
-}
-
 function emptyNumericToZero(value: string): string {
   return value.trim() === "" ? "0" : value;
 }
 
-function appendNumberValue(formData: FormData, keyPrefix: string, value: unknown) {
-  const normalized = toNumberFieldValue(value);
-  formData.append(`${keyPrefix}[value]`, emptyNumericToZero(normalized.value));
-  formData.append(`${keyPrefix}[unit]`, normalized.unit);
-}
-
-function appendAreaValue(formData: FormData, keyPrefix: string, value: unknown) {
-  const normalized = toAreaFieldValue(value);
-  formData.append(`${keyPrefix}[length]`, emptyNumericToZero(normalized.length));
-  formData.append(`${keyPrefix}[width]`, emptyNumericToZero(normalized.width));
-  formData.append(`${keyPrefix}[unit]`, normalized.unit);
-}
-
-function appendDropdownValue(formData: FormData, keyPrefix: string, value: unknown) {
-  const values = toDropdownFieldValue(value);
-  if (values.length === 0) {
+function appendJsonRowValueToFormData(
+  formData: FormData,
+  keyPrefix: string,
+  value: CustomFieldJsonRow["value"],
+): void {
+  if (value == null) {
     formData.append(keyPrefix, "");
     return;
   }
-  values.forEach((id, idx) => {
-    formData.append(`${keyPrefix}[${idx}]`, id);
+  if (
+    typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+  ) {
+    formData.append(keyPrefix, String(value));
+    return;
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      formData.append(keyPrefix, "");
+      return;
+    }
+    value.forEach((id, idx) => {
+      formData.append(`${keyPrefix}[${idx}]`, String(id));
+    });
+    return;
+  }
+  Object.entries(value).forEach(([k, v]) => {
+    formData.append(`${keyPrefix}[${k}]`, String(v ?? ""));
   });
 }
 
+/** Multipart `custom_fields[n][id]` + `custom_fields[n][value]` aligned with API JSON rows. */
 export function appendCustomFieldsToFormData(
   formData: FormData,
   definitions: CustomFieldRenderDefinition[],
   valuesById: CustomFieldsFormMap | undefined,
-) {
-  definitions.forEach((field, index) => {
-    const rowPrefix = `custom_fields[${index}]`;
-    const value = valuesById?.[customFieldFormKey(field.id)] ?? field.defaultValue;
-    formData.append(`${rowPrefix}[id]`, field.id);
-    if (field.type === "text") {
-      appendTextValue(formData, `${rowPrefix}[value]`, value);
-      return;
-    }
-    if (field.type === "boolean") {
-      appendBooleanValue(formData, `${rowPrefix}[value]`, value);
-      return;
-    }
-    if (field.type === "number") {
-      appendNumberValue(formData, `${rowPrefix}[value]`, value);
-      return;
-    }
-    if (field.type === "area") {
-      appendAreaValue(formData, `${rowPrefix}[value]`, value);
-      return;
-    }
-    appendDropdownValue(formData, `${rowPrefix}[value]`, value);
+): void {
+  const rows = buildCustomFieldsJsonPayload(definitions, valuesById);
+  rows.forEach((row, index) => {
+    formData.append(`custom_fields[${index}][id]`, String(row.id));
+    appendJsonRowValueToFormData(
+      formData,
+      `custom_fields[${index}][value]`,
+      row.value,
+    );
   });
 }
 
