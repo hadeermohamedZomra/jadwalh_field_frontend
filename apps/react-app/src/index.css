@@ -417,6 +417,29 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     text-align: right !important;
   }
 
+  .calendar-schedule .e-date-header-wrap .e-header-cells,
+  .calendar-schedule .e-month-view .e-work-cells .e-date-header,
+  .calendar-schedule .e-month-agenda-view .e-work-cells .e-date-header {
+    margin: 0 !important;
+    padding-block-start: 12px !important;
+    padding-inline-start: 12px !important;
+  }
+
+  .calendar-schedule .e-month-view .e-current-date .e-date-header,
+  .calendar-schedule .e-month-agenda-view .e-current-date .e-date-header {
+    background: transparent !important;
+    border-radius: 0 !important;
+    color: #4f46e5 !important;
+    font-weight: 500 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  .calendar-schedule .e-month-view .e-content-wrap {
+    overflow-y: auto !important;
+  }
+
   .calendar-schedule .e-schedule-toolbar .e-date-range .e-tbar-btn {
     font-size: 14px !important;
     font-weight: 500 !important;
@@ -451,12 +474,335 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   }
 
   .calendar-schedule.calendar-completed-strike .e-appointment.calendar-event-completed .e-subject,
-  .calendar-schedule.calendar-completed-strike .e-appointment.calendar-event-completed .e-time {
+  .calendar-schedule.calendar-completed-strike .e-appointment.calendar-event-completed .e-time,
+  .calendar-schedule.calendar-completed-strike
+    .e-month-view
+    .e-appointment.calendar-event-completed
+    .calendar-month-appointment__line {
     text-decoration: line-through;
   }
 
   .calendar-schedule.calendar-completed-grey .e-appointment.calendar-event-completed {
     opacity: 0.45;
+  }
+
+  .calendar-schedule .e-month-view .e-appointment,
+  .calendar-schedule .e-month-view .e-appointment.calendar-month-appointment {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    box-sizing: border-box !important;
+    color: #111827 !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    padding-block: 0 !important;
+    padding-inline: 12px !important;
+  }
+
+  .calendar-schedule .e-month-view .e-appointment:focus,
+  .calendar-schedule .e-month-view .e-appointment.e-appointment-border,
+  .calendar-schedule .e-month-view .e-appointment.calendar-month-appointment:focus,
+  .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment.e-appointment-border {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .calendar-schedule
+    .e-month-view
+    .e-appointment
+    .e-appointment-details,
+  .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-appointment-details {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: stretch !important;
+    background: #f9fafb !important;
+    border-inline-start: 3px solid #4f46e5 !important;
+    box-sizing: border-box !important;
+    line-height: normal !important;
+    overflow: hidden !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    height: calc(100% - 6px) !important;
+    margin-block-end: 6px !important;
+    padding-block: 4px !important;
+    padding-inline: 10px 8px !important;
+    width: 100% !important;
+  }
+
+  .calendar-schedule .e-month-view .e-appointment .e-subject,
+  .calendar-schedule .e-month-view .e-appointment .e-time {
+    display: block !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    color: #111827 !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    width: 100% !important;
+  }
+
+  .calendar-schedule .e-month-view .e-appointment .e-subject {
+    order: 1;
+    flex: 0 0 auto !important;
+    font-size: 14px !important;
+    font-weight: 300 !important;
+    line-height: 1.25 !important;
+  }
+
+  .calendar-schedule .e-month-view .e-appointment .e-time {
+    order: 2;
+    flex: 0 0 auto !important;
+    color: #111827 !important;
+    font-size: 14px !important;
+    font-weight: 300 !important;
+    line-height: 1.25 !important;
+  }
+
+  .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-inline-subject,
+  .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-left-icon,
+  .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-right-icon,
+  .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-recurrence-icon {
+    display: none !important;
+  }
+
+  .calendar-month-appointment__content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 100%;
+    width: 100%;
+  }
+
+  .calendar-month-appointment__line {
+    overflow: hidden;
+    color: #111827;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .calendar-schedule-host {
+    position: relative;
+    z-index: 2;
+    overflow: visible !important;
+  }
+
+  .calendar-schedule.e-schedule,
+  .calendar-schedule-host .calendar-schedule {
+    overflow: visible !important;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper {
+    position: relative;
+    width: 306px !important;
+    min-width: 306px !important;
+    max-width: min(306px, calc(100vw - 24px)) !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 8px !important;
+    background: #ffffff !important;
+    box-shadow:
+      0 18px 42px rgba(17, 24, 39, 0.14),
+      0 3px 10px rgba(17, 24, 39, 0.08) !important;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper .calendar-quick-info-arrow {
+    display: none;
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper.arrow-left .calendar-quick-info-arrow,
+  .calendar-schedule .e-quick-popup-wrapper.arrow-right .calendar-quick-info-arrow,
+  .calendar-schedule .e-quick-popup-wrapper.arrow-top .calendar-quick-info-arrow,
+  .calendar-schedule .e-quick-popup-wrapper.arrow-bottom .calendar-quick-info-arrow {
+    display: block;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper.arrow-left .calendar-quick-info-arrow {
+    left: -7px;
+    top: var(--arrow-offset, 50%);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper.arrow-right .calendar-quick-info-arrow {
+    right: -7px;
+    top: var(--arrow-offset, 50%);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper.arrow-top .calendar-quick-info-arrow {
+    top: -7px;
+    left: var(--arrow-offset, 50%);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper.arrow-bottom .calendar-quick-info-arrow {
+    bottom: -7px;
+    left: var(--arrow-offset, 50%);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  .calendar-schedule .e-event-popup {
+    width: 306px !important;
+    min-width: 306px !important;
+    max-width: min(306px, calc(100vw - 24px)) !important;
+    box-sizing: border-box !important;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper .e-popup-header {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e5e7eb !important;
+    border-top-left-radius: 8px !important;
+    border-top-right-radius: 8px !important;
+    padding: 0 !important;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper .e-popup-content {
+    padding: 0 !important;
+  }
+
+  .calendar-schedule .e-quick-popup-wrapper .e-popup-footer {
+    display: none !important;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .calendar-quick-info-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 48px;
+    padding: 0 16px;
+  }
+
+  .calendar-quick-info-header__title {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    color: #111827;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .calendar-quick-info-header__actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .calendar-quick-info-header__icon {
+    display: flex;
+    height: 20px;
+    width: 20px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #111827;
+    cursor: default;
+    padding: 0;
+  }
+
+  .calendar-quick-info-header__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .calendar-quick-info-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 16px;
+    color: #111827;
+  }
+
+  .calendar-quick-info-completed {
+    display: flex;
+    align-items: center;
+    min-height: 16px;
+    color: #111827;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.25;
+  }
+
+  .calendar-quick-info-completed .calendar-quick-info-completed-checkbox {
+    width: fit-content;
+  }
+
+  .calendar-quick-info-completed .calendar-quick-info-completed-checkbox .e-checkbox-wrapper {
+    pointer-events: none;
+  }
+
+  .calendar-quick-info-section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .calendar-quick-info-section-label {
+    color: #6b7280;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  .calendar-quick-info-section-value {
+    color: #111827;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.35;
+  }
+
+  .calendar-quick-info-section-value--strong {
+    font-weight: 600;
+  }
+
+  .calendar-quick-info-assignee {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #111827;
+    font-size: 14px;
+    font-weight: 300;
+    line-height: 1.25;
   }
 
   .calendar-unscheduled-panel {
