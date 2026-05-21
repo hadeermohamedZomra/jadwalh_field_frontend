@@ -140,7 +140,15 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   appendIfPresent(formData, "number", payload.number);
   appendIfPresent(formData, "title", payload.title);
   appendIfPresent(formData, "issue_date", payload.issue_date);
-  appendIfPresent(formData, "payment_term_id", payload.payment_term_id);
+  if (isEdit && Object.prototype.hasOwnProperty.call(payload, "payment_term_id")) {
+    if (payload.payment_term_id === null) {
+      formData.append("payment_term_id", "");
+    } else if (payload.payment_term_id != null) {
+      formData.append("payment_term_id", String(payload.payment_term_id));
+    }
+  } else {
+    appendIfPresent(formData, "payment_term_id", payload.payment_term_id);
+  }
   appendIfPresent(formData, "sub_total", payload.sub_total);
   appendIfPresent(formData, "total", payload.total);
   appendIfPresent(formData, "balance", payload.balance);

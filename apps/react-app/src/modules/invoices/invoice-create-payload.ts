@@ -86,7 +86,7 @@ export interface CreateInvoicePayload {
   user_id?: number;
   title?: string;
   issue_date?: string;
-  payment_term_id?: number;
+  payment_term_id?: number | null;
   sub_total?: number;
   discount_type?: number;
   discount_value?: number;
@@ -143,6 +143,13 @@ export interface BuildCreateInvoiceInput {
   issueDateIso?: string;
   /** Client Hub line visibility toggles from the form modal. */
   clientView?: ClientViewVisibility;
+  /**
+   * Edit only: payment term id loaded from show API.
+   * When the form value is unchanged, `payment_term_id` is sent as `null`.
+   */
+  originalPaymentTermId?: number | null;
+  /** Edit only: `payment_name` from show API (form displays name, not id). */
+  originalPaymentTermName?: string | null;
 }
 
 export type InvoiceCreateValidationKey =
@@ -530,8 +537,28 @@ export function buildCreateInvoicePayload(
     payload.issue_date = issueDate.trim();
   }
 
-  const paymentTermId = parseOptionalPositiveInt(input.form.payment_terms);
-  if (paymentTermId != null) payload.payment_term_id = paymentTermId;
+  const paymentTermRaw = (input.form.payment_terms ?? "").trim();
+  const paymentTermIdFromSelect = parseOptionalPositiveInt(paymentTermRaw);
+  const paymentTermNameFromField =
+    paymentTermIdFromSelect == null ? paymentTermRaw : "";
+
+  if (input.forUpdate) {
+    const originalId =
+      input.originalPaymentTermId !== undefined
+        ? input.originalPaymentTermId
+        : null;
+    const originalName = (input.originalPaymentTermName ?? "").trim();
+
+    if (paymentTermIdFromSelect != null) {
+      payload.payment_term_id =
+        paymentTermIdFromSelect === originalId ? null : paymentTermIdFromSelect;
+    } else {
+      payload.payment_term_id =
+        paymentTermNameFromField === originalName ? null : null;
+    }
+  } else if (paymentTermIdFromSelect != null) {
+    payload.payment_term_id = paymentTermIdFromSelect;
+  }
 
   const clientMessage = (input.form.client_message ?? "").trim();
   if (input.form.show_client_message_block && clientMessage) {

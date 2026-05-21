@@ -97,14 +97,24 @@ export function InvoiceFormDetailsCard({
 
   const { data: paymentTerms } = useGetPaymentTerms();
 
-  const paymentTermOptions = useMemo(
-    () =>
-      (paymentTerms ?? []).map((term) => ({
-        value: term.id.toString(),
-        text: term.name,
-      })),
-    [paymentTerms],
-  );
+  const paymentTermOptions = useMemo(() => {
+    const base = (paymentTerms ?? []).map((term) => ({
+      value: term.id.toString(),
+      text: term.name,
+    }));
+    const snap = stalePaymentTermSnapshot;
+    if (
+      snap != null &&
+      snap.id > 0 &&
+      !base.some((o) => o.value === String(snap.id))
+    ) {
+      return [
+        { value: String(snap.id), text: snap.label.trim() || String(snap.id) },
+        ...base,
+      ];
+    }
+    return base;
+  }, [paymentTerms, stalePaymentTermSnapshot]);
 
   const openIssuedDateEditor = (open: boolean) => {
     setIssuedDateEditorOpen(open);
@@ -452,7 +462,9 @@ export function InvoiceFormDetailsCard({
               render={({ field }) => (
                 <SearchableSelect
                   id="invoice-payment-terms"
-                  label={formatMessage({ id: "invoices.detail.paymentTerms" })}
+                  label={formatMessage({
+                    id: "invoices.detail.paymentTerms",
+                  })}
                   placeholder={formatMessage({
                     id: "invoices.form.selectPaymentTerms",
                   })}

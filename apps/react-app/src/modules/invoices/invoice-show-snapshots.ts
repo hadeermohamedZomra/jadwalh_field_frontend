@@ -46,7 +46,7 @@ export function parsePaymentTermSnapshotFromShowRaw(
     unwrapRecord(raw.payment_terms);
 
   const id =
-    pickId(raw, ["payment_term_id", "paymentTermId"]) ??
+    pickId(raw, ["payment_term_id", "payment_term_key", "paymentTermId"]) ??
     (nested ? pickId(nested, ["id"]) : null);
 
   if (id == null) return null;
@@ -57,6 +57,31 @@ export function parsePaymentTermSnapshotFromShowRaw(
     String(id);
 
   return { id, label };
+}
+
+/** Display label from GET invoice show (`payment_name`). */
+export function readPaymentTermNameFromShowRaw(
+  raw: Record<string, unknown>,
+): string {
+  const nested =
+    unwrapRecord(raw.payment_term) ??
+    unwrapRecord(raw.paymentTerm) ??
+    unwrapRecord(raw.payment_terms);
+  const fromNested =
+    nested?.name != null ? String(nested.name).trim() : "";
+  return (
+    String(raw.payment_name ?? raw.paymentName ?? "").trim() || fromNested
+  );
+}
+
+/** True when the form value is a settings term id, not a show `payment_name` string. */
+export function isInvoicePaymentTermOptionId(
+  value: string,
+  options: ReadonlyArray<{ value: string }>,
+): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) return false;
+  return options.some((o) => o.value === trimmed);
 }
 
 export function parseTaxSnapshotFromShowRaw(

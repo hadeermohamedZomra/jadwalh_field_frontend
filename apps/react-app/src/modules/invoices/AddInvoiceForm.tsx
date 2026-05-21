@@ -86,6 +86,7 @@ import {
 import {
   type InvoiceSelectSnapshot,
   parsePaymentTermSnapshotFromShowRaw,
+  readPaymentTermNameFromShowRaw,
 } from "@/modules/invoices/invoice-show-snapshots";
 import { useGetWorkSettings } from "@/services/work-settings-service";
 import {
@@ -477,6 +478,8 @@ export function AddInvoiceForm() {
   );
 
   const editHydratedRef = useRef(false);
+  const editPaymentTermIdRef = useRef<number | null>(null);
+  const editPaymentTermNameRef = useRef<string>("");
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
 
   const customFieldsHydrationKey = useMemo(() => {
@@ -497,6 +500,8 @@ export function AddInvoiceForm() {
   };
   useEffect(() => {
     editHydratedRef.current = false;
+    editPaymentTermIdRef.current = null;
+    editPaymentTermNameRef.current = "";
     customFieldsHydrationKeyRef.current = null;
     setNotes([]);
     setStalePaymentTermSnapshot(null);
@@ -616,6 +621,19 @@ export function AddInvoiceForm() {
 
     const paymentSnap = parsePaymentTermSnapshotFromShowRaw(raw);
     const taxSelectId = readInvoiceTaxSelectIdFromShowRaw(raw);
+    const hydratedPaymentTermId =
+      paymentSnap?.id ??
+      (raw.payment_term_id != null
+        ? Number.parseInt(String(raw.payment_term_id), 10)
+        : null);
+    editPaymentTermIdRef.current =
+      hydratedPaymentTermId != null &&
+      Number.isFinite(hydratedPaymentTermId) &&
+      hydratedPaymentTermId > 0
+        ? hydratedPaymentTermId
+        : null;
+    const paymentTermName = readPaymentTermNameFromShowRaw(raw);
+    editPaymentTermNameRef.current = paymentTermName;
 
     reset({
       subject: readInvoiceSubjectFromShowRaw(raw),
@@ -646,7 +664,9 @@ export function AddInvoiceForm() {
         ? String(paymentSnap.id)
         : raw.payment_term_id != null
           ? String(raw.payment_term_id)
-          : "",
+          : raw.payment_term_key != null
+            ? String(raw.payment_term_key)
+            : "",
       custom_fields: customFields,
       contract_disclaimer: String(raw.contract_disclaimer ?? ""),
       show_discount: readInvoiceShowDiscountFromShowRaw(raw),
@@ -897,6 +917,12 @@ export function AddInvoiceForm() {
         saveIntent,
         ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
+        ...(isEditMode
+          ? {
+              originalPaymentTermId: editPaymentTermIdRef.current,
+              originalPaymentTermName: editPaymentTermNameRef.current,
+            }
+          : {}),
       });
     } catch {
       setError("payment_terms", {
