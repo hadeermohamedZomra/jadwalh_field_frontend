@@ -198,7 +198,11 @@ export function InvoiceFormDetailsCard({
           errors={errors}
           name="subject"
           render={({ message }) => (
-            <FieldErrorMessage message={message} className="mt-1" />
+            <FieldErrorMessage
+              message={message}
+              className="mt-1"
+              fieldName="subject"
+            />
           )}
         />
 
@@ -229,14 +233,22 @@ export function InvoiceFormDetailsCard({
                   errors={errors}
                   name="client_id"
                   render={({ message }) => (
-                    <FieldErrorMessage message={message} className="mt-0" />
+                    <FieldErrorMessage
+                      message={message}
+                      className="mt-0"
+                      fieldName="client_id"
+                    />
                   )}
                 />
                 <ErrorMessage
                   errors={errors}
                   name="address_id"
                   render={({ message }) => (
-                    <FieldErrorMessage message={message} className="mt-0" />
+                    <FieldErrorMessage
+                      message={message}
+                      className="mt-0"
+                      fieldName="address_id"
+                    />
                   )}
                 />
               </div>
@@ -291,7 +303,11 @@ export function InvoiceFormDetailsCard({
                     errors={errors}
                     name="client_id"
                     render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
+                      <FieldErrorMessage
+                        message={message}
+                        className="mt-1"
+                        fieldName="client_id"
+                      />
                     )}
                   />
                 </div>
@@ -350,7 +366,11 @@ export function InvoiceFormDetailsCard({
                     errors={errors}
                     name="address_id"
                     render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-1" />
+                      <FieldErrorMessage
+                        message={message}
+                        className="mt-1"
+                        fieldName="address_id"
+                      />
                     )}
                   />
                 </div>
@@ -426,7 +446,11 @@ export function InvoiceFormDetailsCard({
                       errors={errors}
                       name="invoice_number"
                       render={({ message }) => (
-                        <FieldErrorMessage message={message} className="mt-0" />
+                        <FieldErrorMessage
+                          message={message}
+                          className="mt-0"
+                          fieldName="invoice_number"
+                        />
                       )}
                     />
                   </div>
@@ -463,7 +487,11 @@ export function InvoiceFormDetailsCard({
               errors={errors}
               name="user_id"
               render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
+                <FieldErrorMessage
+                  message={message}
+                  className="mt-1"
+                  fieldName="user_id"
+                />
               )}
             />
           </div>
@@ -509,7 +537,11 @@ export function InvoiceFormDetailsCard({
               errors={errors}
               name="payment_terms"
               render={({ message }) => (
-                <FieldErrorMessage message={message} className="mt-1" />
+                <FieldErrorMessage
+                  message={message}
+                  className="mt-1"
+                  fieldName="payment_terms"
+                />
               )}
             />
           </div>
@@ -564,7 +596,11 @@ export function InvoiceFormDetailsCard({
                     errors={errors}
                     name="issued_date"
                     render={({ message }) => (
-                      <FieldErrorMessage message={message} className="mt-0" />
+                      <FieldErrorMessage
+                        message={message}
+                        className="mt-0"
+                        fieldName="issued_date"
+                      />
                     )}
                   />
                 </div>

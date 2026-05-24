@@ -731,8 +731,6 @@ export function useCreateInvoice(
       onSuccess?.(invoice);
     },
     onError: (error: unknown) => {
-      const msg = getBackendErrorMessage(error);
-      if (msg) toast.error(msg);
       onError?.(error);
     },
   });
@@ -757,10 +755,8 @@ export function useUpdateInvoice(
       onSuccess?.(invoice);
     },
       onError: (error: unknown) => {
-        const msg = getBackendErrorMessage(error);
-        if (msg) toast.error(msg);
         onError?.(error);
-    },
+      },
   });
 } 
 

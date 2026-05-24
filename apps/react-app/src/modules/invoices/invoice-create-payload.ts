@@ -18,6 +18,7 @@ import {
   productLineTotal,
   roundMoney2,
 } from "@/modules/requests/components/addRequest/moneyRounding";
+import { QTY_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
 
 export type InvoiceItemTypeApi = "service" | "product" | "custom";
 export type InvoiceDiscountTypeApi = "1" | "2";
@@ -167,6 +168,7 @@ export type InvoiceCreateValidationKey =
   | "invoices.form.validation.itemsRequired"
   | "invoices.form.validation.itemDescriptionRequired"
   | "invoices.form.validation.itemQuantityRequired"
+  | "invoices.form.validation.itemQuantityMax"
   | "invoices.form.validation.itemUnitPriceRequired";
 
 function parsePositiveInt(raw: string | undefined): number | null {
@@ -313,6 +315,10 @@ export function collectInvoiceProductValidationErrors(
     if (qty == null || qty <= 0) {
       itemErrorKeys[item.id] =
         "invoices.form.validation.itemQuantityRequired";
+      continue;
+    }
+    if (qty > QTY_MAX) {
+      itemErrorKeys[item.id] = "invoices.form.validation.itemQuantityMax";
       continue;
     }
     const price = parseDecimal(item.unitPrice);

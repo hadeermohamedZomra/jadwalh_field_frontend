@@ -12,6 +12,8 @@ import { toast } from "react-toastify";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   boundedScrollRootClassName,
+  scheduleScrollToFormError,
+  scheduleScrollToProductModalQty,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useLayout } from "@/contexts/LayoutContext";
@@ -54,6 +56,15 @@ import {
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
 import { useCreateInvoice, useUpdateInvoice } from "@/services/invoice-service";
+import {
+  extractProductIndexFieldErrors,
+  getBackendErrorMessage,
+  getBackendValidationErrors,
+  getFirstProductErrorIndex,
+  mapProductErrorsToServiceItemIds,
+  setFormErrorsFromBackendDetailed,
+  wrapFieldErrorsAsAxiosShape,
+} from "@/utils/form-errors";
 import { mapNoteApiToNote } from "@/services/request-service";
 import type { NoteApi } from "@/services/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
@@ -117,7 +128,6 @@ import { InvoiceFormDetailsCard } from "./components/addInvoice/InvoiceFormDetai
 import { InvoiceFormExtraSectionsCard } from "./components/addInvoice/InvoiceFormExtraSectionsCard";
 import { InvoiceExtraFieldsSection } from "./components/addInvoice/InvoiceExtraFieldsSection";
 import { InvoiceFormFinancialSummaryCard } from "./components/addInvoice/InvoiceFormFinancialSummaryCard";
-import { wrapFieldErrorsAsAxiosShape } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import { NotesSection } from "@/modules/requests/components/addRequest/NotesSection";
 import { HiOutlineEye } from "react-icons/hi";
@@ -833,33 +843,39 @@ export function AddInvoiceForm() {
     setValue,
   ]);
 
+  const scrollContainer = () => formScrollRef.current;
+
   const scrollToProductSection = () => {
-    setTimeout(() => {
-      document
-        .getElementById("add-request-product-service")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+    scheduleScrollToFormError<AddInvoiceFormData>({
+      preferProductSection: true,
+      scrollContainer: scrollContainer(),
+    });
   };
 
-  const scrollToFirstFieldError = () => {
-    setTimeout(() => {
-      document
-        .querySelector(
-          ".syncfusion-input-has-error, .syncfusion-select-has-error, [aria-invalid='true']",
-        )
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+  const scrollToFirstFieldError = (
+    fieldErrors?: import("react-hook-form").FieldErrors<AddInvoiceFormData>,
+  ) => {
+    scheduleScrollToFormError<AddInvoiceFormData>({
+      fieldErrors: fieldErrors ?? errors,
+      scrollContainer: scrollContainer(),
+    });
   };
 
   const scrollToFinancialSummary = () => {
-    setTimeout(() => {
-      document
-        .getElementById("invoice-financial-summary")
-        ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 100);
+    scheduleScrollToFormError<AddInvoiceFormData>({
+      fieldErrors: { tax_amount: { type: "manual", message: "" } },
+      scrollContainer: scrollContainer(),
+    });
   };
 
-  const applyProductValidation = (items: ProductServiceItem[]): boolean => {
+  const isInvoiceProductValidationKey = (key: InvoiceCreateValidationKey) =>
+    key === "invoices.form.validation.itemsRequired" ||
+    key.startsWith("invoices.form.validation.item");
+
+  const applyProductValidation = (
+    items: ProductServiceItem[],
+    options?: { scroll?: boolean },
+  ): boolean => {
     const { sectionErrorKey, itemErrorKeys } =
       collectInvoiceProductValidationErrors(items);
     const messageForKey = (key: InvoiceCreateValidationKey) =>
@@ -876,13 +892,112 @@ export function AddInvoiceForm() {
 
     const hasErrors =
       Boolean(sectionErrorKey) || Object.keys(itemErrorKeys).length > 0;
-    if (hasErrors) scrollToProductSection();
+    if (hasErrors && options?.scroll !== false) scrollToProductSection();
     return !hasErrors;
   };
 
   const clearProductValidation = () => {
     setProductErrorsByItemId({});
     setProductSectionError(undefined);
+    setProductModalFieldErrorsByItemId({});
+  };
+
+  const handleInvoiceApiErrors = (error: unknown) => {
+    setProductErrorsByItemId(
+      mapProductErrorsToServiceItemIds(error, serviceItems),
+    );
+    const productIdx = getFirstProductErrorIndex(error);
+    const apiErrors = getBackendValidationErrors(error);
+    const invoiceNumberErr =
+      (Array.isArray(apiErrors?.number)
+        ? apiErrors?.number[0]
+        : apiErrors?.number) ??
+      (Array.isArray(apiErrors?.invoice_number)
+        ? apiErrors?.invoice_number[0]
+        : apiErrors?.invoice_number);
+
+    const { applied, unmappedMessages } =
+      setFormErrorsFromBackendDetailed<AddInvoiceFormData>({
+        error,
+        setError,
+        skipUnmappedFields: true,
+        ignoreKeyPredicate: (key) =>
+          /^products\.\d+\./.test(key) ||
+          /^products_and_services\.\d+\./.test(key),
+        fieldMap: {
+          title: "subject",
+          subject: "subject",
+          number: "invoice_number",
+          invoice_number: "invoice_number",
+          client_id: "client_id",
+          address_id: "address_id",
+          job_id: "job_id",
+          user_id: "user_id",
+          issue_date: "issued_date",
+          issued_date: "issued_date",
+          payment_term_id: "payment_terms",
+          payment_terms: "payment_terms",
+          tax_amount: "tax_amount",
+          discount_type: "discount_type",
+          discount_value: "discount_amount",
+          client_message: "client_message",
+          contract_disclaimer: "contract_disclaimer",
+        },
+      });
+
+    if (typeof invoiceNumberErr === "string" && invoiceNumberErr.trim()) {
+      setError("invoice_number", {
+        type: "server",
+        message: formatMessage({
+          id: "invoices.form.validation.invoiceNumberUnique",
+        }),
+      });
+    }
+
+    let openedProductModal = false;
+    if (productIdx != null && serviceItems[productIdx]) {
+      const nested = extractProductIndexFieldErrors(error, productIdx);
+      if (nested && Object.keys(nested).length > 0) {
+        const item = serviceItems[productIdx];
+        setProductModalFieldErrorsByItemId((prev) => ({
+          ...prev,
+          [item.id]: wrapFieldErrorsAsAxiosShape(nested),
+        }));
+        setEditingServiceItem(item);
+        setIsAddServiceModalOpen(true);
+        openedProductModal = true;
+        scheduleScrollToProductModalQty();
+      }
+    }
+
+    if (productIdx != null && !openedProductModal) {
+      scrollToProductSection();
+    } else if (applied || invoiceNumberErr) {
+      scheduleScrollToFormError<AddInvoiceFormData>({
+        fieldErrors: invoiceNumberErr
+          ? {
+              invoice_number: {
+                type: "server",
+                message: formatMessage({
+                  id: "invoices.form.validation.invoiceNumberUnique",
+                }),
+              },
+            }
+          : undefined,
+        scrollContainer: scrollContainer(),
+      });
+    }
+
+    unmappedMessages.forEach((msg) => toast.error(msg));
+    if (
+      !applied &&
+      unmappedMessages.length === 0 &&
+      productIdx == null &&
+      !(typeof invoiceNumberErr === "string" && invoiceNumberErr.trim())
+    ) {
+      const fallback = getBackendErrorMessage(error);
+      if (fallback) toast.error(fallback);
+    }
   };
 
   const submitInvoiceCore = (
@@ -943,29 +1058,15 @@ export function AddInvoiceForm() {
       customFieldValues: getValues("custom_fields") ?? formData.custom_fields ?? {},
     });
 
-    const onDuplicateNumber = (error: unknown) => {
-      const apiErrors = (
-        error as { response?: { data?: { errors?: Record<string, string[]> } } }
-      )?.response?.data?.errors;
-      const invoiceNumberErr =
-        apiErrors?.number?.[0] ?? apiErrors?.invoice_number?.[0];
-      if (invoiceNumberErr) {
-        setError("invoice_number", {
-          type: "server",
-          message: formatMessage({
-            id: "invoices.form.validation.invoiceNumberUnique",
-          }),
-        });
-      }
-    };
-
     if (isEditMode && invoiceId) {
       updateInvoiceMutation.mutate(
         { invoiceId: Number(invoiceId), payload },
-        { onError: onDuplicateNumber },
+        { onError: handleInvoiceApiErrors },
       );
     } else {
-      createInvoiceMutation.mutate(payload, { onError: onDuplicateNumber });
+      createInvoiceMutation.mutate(payload, {
+        onError: handleInvoiceApiErrors,
+      });
     }
   };
 
@@ -1002,6 +1103,11 @@ export function AddInvoiceForm() {
     });
 
     if (validationKey) {
+      if (isInvoiceProductValidationKey(validationKey)) {
+        applyProductValidation(serviceItems);
+        return;
+      }
+
       const isTaxValidation =
         validationKey === "invoices.form.validation.taxRequired" ||
         validationKey === "invoices.form.validation.taxDetailsRequired";
@@ -1069,9 +1175,15 @@ export function AddInvoiceForm() {
     setPendingSaveIntent(saveIntent);
     void handleSubmit(
       (formData) => submitInvoice(formData, saveIntent),
-      () => {
-        applyProductValidation(serviceItems);
-        scrollToFirstFieldError();
+      (fieldErrors) => {
+        const productValid = applyProductValidation(serviceItems, {
+          scroll: false,
+        });
+        if (!productValid) {
+          scrollToProductSection();
+          return;
+        }
+        scrollToFirstFieldError(fieldErrors);
       },
     )();
   };
@@ -1290,9 +1402,15 @@ export function AddInvoiceForm() {
             className="flex w-full max-w-full flex-col items-center gap-5 pb-8"
             onSubmit={handleSubmit(
               (data) => submitInvoice(data, pendingSaveIntent),
-              () => {
-                applyProductValidation(serviceItems);
-                scrollToFirstFieldError();
+              (fieldErrors) => {
+                const productValid = applyProductValidation(serviceItems, {
+                  scroll: false,
+                });
+                if (!productValid) {
+                  scrollToProductSection();
+                  return;
+                }
+                scrollToFirstFieldError(fieldErrors);
               },
             )}
           >

@@ -41,7 +41,13 @@ function TaxSectionFieldError({
 }) {
   const message = errors.tax_amount?.message;
   if (message == null || String(message).trim() === "") return null;
-  return <FieldErrorMessage message={String(message)} className="mt-0" />;
+  return (
+    <FieldErrorMessage
+      message={String(message)}
+      className="mt-0"
+      fieldName="tax_amount"
+    />
+  );
 }
 
 export interface InvoiceFormFinancialSummaryCardProps {
@@ -318,7 +324,11 @@ export function InvoiceFormFinancialSummaryCard({
             errors={errors}
             name="discount_amount"
             render={({ message }) => (
-              <FieldErrorMessage message={message} className="mt-0" />
+              <FieldErrorMessage
+                message={message}
+                className="mt-0"
+                fieldName="discount_amount"
+              />
             )}
           />
           {showDiscount && Number(discountAmount) > 0 ? (

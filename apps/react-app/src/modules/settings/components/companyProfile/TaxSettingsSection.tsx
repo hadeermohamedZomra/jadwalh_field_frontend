@@ -26,6 +26,7 @@ import type {
 } from "../../types";
 import {
   newTaxClientId,
+  findTaxRateForMemberRef,
   resolveTaxGroupMemberClientIds,
 } from "./taxFormNormalize";
 import {
@@ -181,6 +182,34 @@ export function TaxSettingsSection() {
     return () => document.removeEventListener("mousedown", onDown);
   }, [groupSelectOpen]);
 
+  /** Prefer watched rates; fall back to form store when useWatch is briefly empty (e.g. tab refocus + form reset). */
+  const taxRatesForUi = useMemo(() => {
+    const watched = watchRates ?? EMPTY_TAX_RATES;
+    if (watched.length > 0) return watched;
+    return getValues("tax_rates") ?? EMPTY_TAX_RATES;
+  }, [watchRates, getValues]);
+
+  useEffect(() => {
+    if (!groupModalOpen) return;
+
+    const rates = getValues("tax_rates") ?? EMPTY_TAX_RATES;
+    if (rates.length === 0) return;
+
+    if (groupEditIndex != null) {
+      const row = getValues(`tax_groups.${groupEditIndex}`);
+      if (!row) return;
+      const members = resolveTaxGroupMemberClientIds(row, rates);
+      setGroupMemberIds(members);
+      setGroupName(row.name ?? "");
+      setGroupDesc(row.internal_description ?? "");
+      return;
+    }
+
+    setGroupMemberIds((prev) =>
+      prev.filter((cid) => rates.some((r) => r.client_id === cid)),
+    );
+  }, [groupModalOpen, groupEditIndex, watchRates, watchGroups, getValues]);
+
   const resetSingleModal = () => {
     setSingleName("");
     setSingleRate("0.0");
@@ -238,8 +267,19 @@ export function TaxSettingsSection() {
 
   const openEditGroup = (index: number) => {
     const row = getValues(`tax_groups.${index}`);
-    const rates = getValues("tax_rates");
+    const rates = getValues("tax_rates") ?? EMPTY_TAX_RATES;
     const members = resolveTaxGroupMemberClientIds(row, rates);
+    if (
+      members.length > 0 &&
+      (members.length !== (row.member_client_ids?.length ?? 0) ||
+        members.some((id, i) => id !== row.member_client_ids[i]))
+    ) {
+      setValue(`tax_groups.${index}.member_client_ids`, members, {
+        shouldDirty: false,
+        shouldTouch: false,
+        shouldValidate: false,
+      });
+    }
     setGroupEditIndex(index);
     setGroupName(row.name ?? "");
     setGroupDesc(row.internal_description ?? "");
@@ -300,17 +340,17 @@ export function TaxSettingsSection() {
 
   const groupSumError = useMemo(() => {
     if (!groupMembersTouched || groupMemberIds.length < 2) return null;
-    const sum = sumRatesForMembers(watchRates, groupMemberIds);
+    const sum = sumRatesForMembers(taxRatesForUi, groupMemberIds);
     if (sum > 99.9)
       return formatMessage({ id: "settings.taxValidationGroupSumMax" });
     return null;
-  }, [groupMembersTouched, groupMemberIds, watchRates, formatMessage]);
+  }, [groupMembersTouched, groupMemberIds, taxRatesForUi, formatMessage]);
 
-  const groupCombinedRateValue = useMemo(() => {
-    const sum = sumRatesForMembers(watchRates, groupMemberIds);
-    if (!Number.isFinite(sum)) return "0.0";
-    return String(sum);
-  }, [watchRates, groupMemberIds]);
+  const groupCombinedRateDisplay = useMemo(() => {
+    const sum = sumRatesForMembers(taxRatesForUi, groupMemberIds);
+    if (!Number.isFinite(sum)) return formatRateDisplay("0.0");
+    return formatRateDisplay(String(sum));
+  }, [taxRatesForUi, groupMemberIds]);
 
   const handleSaveSingle = async () => {
     setSingleTouched(true);
@@ -557,9 +597,9 @@ export function TaxSettingsSection() {
     setGroupMembersTouched(true);
   };
 
-  const taxOptionsForMultiSelect = watchRates;
+  const taxOptionsForMultiSelect = taxRatesForUi;
 
-  const canCreateGroup = watchRates.length >= 2;
+  const canCreateGroup = taxRatesForUi.length >= 2;
 
   return (
     <div className={containerClass}>
@@ -1013,9 +1053,12 @@ export function TaxSettingsSection() {
                     {groupMemberIds
                       .map(
                         (cid) =>
-                          taxOptionsForMultiSelect.find((t) => t.client_id === cid)
-                            ?.name ?? cid,
+                          findTaxRateForMemberRef(
+                            cid,
+                            taxOptionsForMultiSelect,
+                          )?.name ?? "",
                       )
+                      .filter(Boolean)
                       .join(", ")}
                   </span>
                 )}
@@ -1066,21 +1109,19 @@ export function TaxSettingsSection() {
               <FormLabel htmlFor={groupRateInputId}>
                 {formatMessage({ id: "settings.taxRatePercent" })}
               </FormLabel>
-              <div className="flex w-full items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <SyncfusionInput
-                    id={groupRateInputId}
-                    value={groupCombinedRateValue}
-                    disabled
-                    floatLabelType="Never"
-                  />
-                </div>
-                <span className="shrink-0 text-sm text-[#6B7280]">%</span>
+              <div
+                id={groupRateInputId}
+                role="textbox"
+                aria-readonly="true"
+                className="flex min-h-[40px] w-full items-center rounded-md border border-[#D1D5DB] bg-[#F9FAFB] px-3 py-2 text-sm text-[#374151]"
+              >
+                {groupCombinedRateDisplay}
               </div>
               <ul className="list-none space-y-0.5 pl-0 text-xs text-[#6B7280]">
                 {groupMemberIds.map((cid) => {
-                  const t = taxOptionsForMultiSelect.find(
-                    (x) => x.client_id === cid,
+                  const t = findTaxRateForMemberRef(
+                    cid,
+                    taxOptionsForMultiSelect,
                   );
                   if (!t) return null;
                   return (

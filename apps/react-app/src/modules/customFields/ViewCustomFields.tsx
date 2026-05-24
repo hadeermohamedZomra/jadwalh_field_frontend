@@ -153,7 +153,7 @@ export function ViewCustomFields({
         {fields.map((field) => (
           <div
             key={String(field.id)}
-            className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start sm:gap-4"
+            className="grid gap-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-baseline sm:gap-4"
           >
             <dt className="text-xs text-[#6B7280] shrink-0 truncate">
               {field.title}

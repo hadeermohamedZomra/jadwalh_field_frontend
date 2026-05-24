@@ -163,10 +163,11 @@ export function InvoiceDetailsPage() {
                 />
               )}
               <span className="truncate text-lg font-semibold">
-                {intl.formatMessage(
-                  { id: "invoices.detail.pageTitle" },
-                  { number: invoice.invoiceNumberDisplay || `#${invoice.id}` },
-                )}
+                {invoice.subject?.trim() ||
+                  intl.formatMessage(
+                    { id: "invoices.detail.pageTitle" },
+                    { number: invoice.invoiceNumberDisplay },
+                  )}
               </span>
               {isFetching ? (
                 <span

@@ -60,17 +60,77 @@ function mapMemberTaxIdsToClientIds(
   return member_client_ids;
 }
 
+function mapMemberRefsToClientIds(
+  refs: string[],
+  rates: CompanyTaxRate[],
+): string[] {
+  const member_client_ids: string[] = [];
+  for (const ref of refs) {
+    const rate = findTaxRateForMemberRef(ref, rates);
+    if (rate && !member_client_ids.includes(rate.client_id)) {
+      member_client_ids.push(rate.client_id);
+    }
+  }
+  return member_client_ids;
+}
+
+function memberRefsFromApiRecord(record: Record<string, unknown>): string[] {
+  const raw =
+    record.member_client_ids ??
+    record.tax_rate_ids ??
+    record.member_tax_rate_ids ??
+    record.member_tax_ids ??
+    record.member_ids;
+  if (!Array.isArray(raw)) return [];
+  const refs: string[] = [];
+  for (const item of raw) {
+    if (typeof item === "string" && item.trim()) {
+      refs.push(item.trim());
+      continue;
+    }
+    const serverId = parseTaxServerId(item);
+    if (serverId != null) refs.push(String(serverId));
+  }
+  return refs;
+}
+
+/** Finds a tax rate by form `client_id` or server id (string/number). */
+export function findTaxRateForMemberRef(
+  ref: string,
+  rates: CompanyTaxRate[],
+): CompanyTaxRate | undefined {
+  const byClientId = rates.find((r) => r.client_id === ref);
+  if (byClientId) return byClientId;
+  const asServerId = parseTaxServerId(ref);
+  if (asServerId != null) return findTaxRateByServerId(rates, asServerId);
+  return undefined;
+}
+
 /** Resolves group members for UI from `member_client_ids` or API `member_tax_ids`. */
 export function resolveTaxGroupMemberClientIds(
   group: Pick<CompanyTaxGroup, "member_client_ids" | "member_tax_ids">,
   rates: CompanyTaxRate[],
 ): string[] {
+  const member_tax_ids = group.member_tax_ids ?? [];
+  const fromTaxIds = mapMemberTaxIdsToClientIds(member_tax_ids, rates);
+  if (fromTaxIds.length >= 2) return fromTaxIds;
+
+  const fromApiRefs = mapMemberRefsToClientIds(
+    memberRefsFromApiRecord({
+      member_client_ids: group.member_client_ids,
+      member_tax_ids: group.member_tax_ids,
+    }),
+    rates,
+  );
+  if (fromApiRefs.length >= 2) return fromApiRefs;
+
   const validRateClientIds = new Set(rates.map((r) => r.client_id));
   const fromExisting = (group.member_client_ids ?? []).filter((cid) =>
     validRateClientIds.has(cid),
   );
   if (fromExisting.length > 0) return fromExisting;
-  return mapMemberTaxIdsToClientIds(group.member_tax_ids ?? [], rates);
+  if (fromApiRefs.length > 0) return fromApiRefs;
+  return fromTaxIds;
 }
 
 export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
@@ -170,6 +230,10 @@ export function normalizeTaxGroupsFromApi(
       }
     }
     const gid = parseTaxServerId(o.id);
+    const resolvedMemberClientIds = resolveTaxGroupMemberClientIds(
+      { member_client_ids, member_tax_ids },
+      rates,
+    );
     return {
       client_id: existingCid || newTaxClientId(),
       ...(gid !== undefined ? { id: gid } : {}),
@@ -178,7 +242,7 @@ export function normalizeTaxGroupsFromApi(
         o.internal_description ?? o.description ?? "",
       ),
       is_default: Boolean(o.is_default),
-      member_client_ids,
+      member_client_ids: resolvedMemberClientIds,
       ...(member_tax_ids.length > 0 ? { member_tax_ids } : {}),
     };
   });
