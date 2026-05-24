@@ -4,13 +4,13 @@ import {
   type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
 import type {
-  ClientHubVisibilityApi,
   CreateInvoiceItemPayload,
-  CreateInvoicePayload,
+  CreateInvoicePayload, 
   InvoiceTaxDetails,
 } from "@/modules/invoices/invoice-create-payload";
 import { appendNoteRelatedLinksToFormData } from "@/modules/requests/components/note/noteRelatedLinks";
 import type { RequestNote } from "@/modules/requests/components/note/types";
+import type { ClientHubVisibilityApi } from "@/modules/invoices/clientHubVisibility";
 
 function appendIfPresent(
   formData: FormData,
@@ -41,8 +41,9 @@ function appendTaxDetailsToFormData(
   formData.append("tax_details[name]", tax.name);
   formData.append("tax_details[rate]", String(tax.rate));
   formData.append("tax_details[value]", String(tax.value));
-  for (let j = 0; j < tax.items.length; j++) {
-    const item = tax.items[j]!;
+  for (let j = 0; j < (tax.items?.length ?? 0); j++) {
+    const item = tax.items?.[j];
+    if (item == null) continue;
     const base = `tax_details[items][${j}]`;
     formData.append(`${base}[id]`, String(item.id));
     formData.append(`${base}[name]`, item.name);
@@ -152,7 +153,7 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   appendIfPresent(formData, "sub_total", payload.sub_total);
   appendIfPresent(formData, "total", payload.total);
   appendIfPresent(formData, "balance", payload.balance);
-  formData.append("is_sent", payload.is_sent ? "1" : "0");
+  formData.append("is_send", payload.is_send ? "1" : "0");
   appendIfPresent(formData, "discount_type", payload.discount_type);
   appendIfPresent(formData, "discount_value", payload.discount_value);
   appendIfPresent(formData, "total_discount", payload.total_discount);

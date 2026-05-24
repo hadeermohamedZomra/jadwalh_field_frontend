@@ -123,14 +123,14 @@ export function resolveInvoiceSelectDisplayLabel(
   options: ReadonlyArray<{ value: string; text: string }>,
   snapshot: InvoiceSelectSnapshot | null | undefined,
 ): string | undefined {
-  if (
-    snapshot != null &&
-    String(snapshot.id) === value &&
-    snapshot.label.trim() !== ""
-  ) {
-    return snapshot.label.trim();
+  const trimmedValue = value.trim();
+  if (snapshot != null && snapshot.label.trim() !== "") {
+    const snapLabel = snapshot.label.trim();
+    if (String(snapshot.id) === trimmedValue || snapLabel === trimmedValue) {
+      return snapLabel;
+    }
   }
-  const fromList = options.find((o) => o.value === value)?.text?.trim();
+  const fromList = options.find((o) => o.value === trimmedValue)?.text?.trim();
   if (fromList) return fromList;
   return undefined;
 }

@@ -100,7 +100,7 @@ export interface CreateInvoicePayload {
   client_view?: ClientHubVisibilityApi;
   products: CreateInvoiceItemPayload[];
   /** `true` when Send is clicked; `false` when Save is clicked. */
-  is_sent: boolean;
+  is_send: number;
 }
 
 export interface InvoiceItemRecord extends CreateInvoiceItemPayload {
@@ -137,7 +137,7 @@ export interface BuildCreateInvoiceInput {
   taxCatalog?: InvoiceTaxCatalog;
   /** When true, include persisted line `id` values for PUT. */
   forUpdate?: boolean;
-  /** Save → `is_sent: false`; Send → `is_sent: true`. */
+  /** Save → `is_send: 0`; Send → `is_send: 1`. */
   saveIntent?: InvoiceSaveIntent;
   /** Optional explicit issue date (yyyy-mm-dd); omitted when unset. */
   issueDateIso?: string;
@@ -150,6 +150,8 @@ export interface BuildCreateInvoiceInput {
   originalPaymentTermId?: number | null;
   /** Edit only: `payment_name` from show API (form displays name, not id). */
   originalPaymentTermName?: string | null;
+  /** Resolves `payment_terms` form value (term name) to `payment_term_id`. */
+  paymentTermCatalog?: ReadonlyArray<{ id: number; name: string }>;
 }
 
 export type InvoiceCreateValidationKey =
@@ -178,6 +180,20 @@ function parsePositiveInt(raw: string | undefined): number | null {
 function parseOptionalPositiveInt(raw: string | undefined): number | undefined {
   const n = parsePositiveInt(raw);
   return n ?? undefined;
+}
+
+/** Form stores payment term **name**; catalog maps name → id (legacy numeric value still accepted). */
+export function resolvePaymentTermIdFromFormValue(
+  formValue: string | undefined,
+  catalog?: ReadonlyArray<{ id: number; name: string }>,
+): number | null {
+  const trimmed = (formValue ?? "").trim();
+  if (!trimmed) return null;
+  const asId = parsePositiveInt(trimmed);
+  if (asId != null && catalog?.some((t) => t.id === asId)) return asId;
+  const byName = catalog?.find((t) => t.name.trim() === trimmed);
+  if (byName != null) return byName.id;
+  return asId;
 }
 
 function parseDecimal(raw: unknown): number | null {
@@ -492,7 +508,7 @@ export function buildCreateInvoicePayload(
     sub_total: financials.subtotal,
     total: financials.totalAmount,
     balance: financials.balance,
-    is_sent: input.saveIntent === "sent",
+    is_send: input.saveIntent === "sent" ? 1 : 0,
     client_view: clientViewVisibilityToApiPayload(
       input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
     ),
@@ -538,9 +554,10 @@ export function buildCreateInvoicePayload(
   }
 
   const paymentTermRaw = (input.form.payment_terms ?? "").trim();
-  const paymentTermIdFromSelect = parseOptionalPositiveInt(paymentTermRaw);
-  const paymentTermNameFromField =
-    paymentTermIdFromSelect == null ? paymentTermRaw : "";
+  const paymentTermId = resolvePaymentTermIdFromFormValue(
+    paymentTermRaw,
+    input.paymentTermCatalog,
+  );
 
   if (input.forUpdate) {
     const originalId =
@@ -549,15 +566,14 @@ export function buildCreateInvoicePayload(
         : null;
     const originalName = (input.originalPaymentTermName ?? "").trim();
 
-    if (paymentTermIdFromSelect != null) {
+    if (paymentTermId != null) {
       payload.payment_term_id =
-        paymentTermIdFromSelect === originalId ? null : paymentTermIdFromSelect;
+        paymentTermId === originalId ? null : paymentTermId;
     } else {
-      payload.payment_term_id =
-        paymentTermNameFromField === originalName ? null : null;
+      payload.payment_term_id = paymentTermRaw === originalName ? null : null;
     }
-  } else if (paymentTermIdFromSelect != null) {
-    payload.payment_term_id = paymentTermIdFromSelect;
+  } else if (paymentTermId != null) {
+    payload.payment_term_id = paymentTermId;
   }
 
   const clientMessage = (input.form.client_message ?? "").trim();

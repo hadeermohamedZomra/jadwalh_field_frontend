@@ -491,6 +491,7 @@
   "invoices.form.saveSuccess": "تم حفظ الفاتورة.",
   "invoices.form.updateSuccess": "تم تحديث الفاتورة.",
   "invoices.form.subject": "الموضوع",
+  "invoices.form.sendSuccess": "تم إرسال الفاتورة بنجاح.",
   "invoices.form.subjectPlaceholder": "الموضوع",
   "invoices.form.selectClient": "اختر عميلاً",
   "invoices.form.invoiceDetailsSection": "تفاصيل الفاتورة",

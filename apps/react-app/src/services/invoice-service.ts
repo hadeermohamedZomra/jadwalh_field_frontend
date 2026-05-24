@@ -650,6 +650,13 @@ export async function deleteInvoice(invoiceId: number): Promise<void> {
   return data as unknown as void;
 }
 
+export async function sendInvoiceById(invoiceId: number | undefined): Promise<void> {
+  const { data } = await instance.post<unknown>(
+    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send`,
+  );
+  return data as unknown as void;
+}
+
 export async function showInvoiceById(
   invoiceId: number,
 ): Promise<InvoiceShowBundle> {
@@ -657,8 +664,19 @@ export async function showInvoiceById(
 }
 
 export async function viewInvoiceById(invoiceId: number): Promise<InvoiceListItem> {
-  const { data } = await instance.get<{ data: unknown }>(`${invoicesListUrl()}/${invoiceId}/view`);
-  return data as unknown as InvoiceListItem;
+  const { data: body } = await instance.get<unknown>(
+    `${invoicesListUrl()}/view/${encodeURIComponent(String(invoiceId))}`,
+  );
+  let payload: unknown = body;
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data: unknown }).data != null
+  ) {
+    payload = (payload as { data: unknown }).data;
+  }
+  return mapApiToInvoiceListItem(payload);
 }
 
 export function useDeleteInvoice(onSuccess?: () => void, onError?: (error: unknown) => void) {
@@ -766,6 +784,22 @@ export function useViewInvoiceById(invoiceId: number | undefined) {
         ? viewInvoiceById(invoiceId)
         : Promise.resolve(null),
     enabled: invoiceId != null && invoiceId > 0,
+  });
+}
+
+export function useSendInvoiceById(invoiceId: number | undefined, onSuccess?: () => void, onError?: (error: unknown) => void) {
+  const { formatMessage } = useIntl();
+  return useMutation({
+    mutationFn: () => sendInvoiceById(invoiceId),
+    onSuccess: () => {
+      toast.success(formatMessage({ id: "invoices.form.sendSuccess" }));
+      onSuccess?.();
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
+      onError?.(error);
+    },
   });
 }
 

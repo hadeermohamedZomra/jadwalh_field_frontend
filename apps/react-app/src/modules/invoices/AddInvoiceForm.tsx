@@ -660,13 +660,8 @@ export function AddInvoiceForm() {
         raw.issue_date ?? raw.issued_date ?? raw.issued_at ?? "",
       ),
       user_id: readInvoiceUserIdFromShowRaw(raw),
-      payment_terms: paymentSnap
-        ? String(paymentSnap.id)
-        : raw.payment_term_id != null
-          ? String(raw.payment_term_id)
-          : raw.payment_term_key != null
-            ? String(raw.payment_term_key)
-            : "",
+      payment_terms:
+        paymentTermName || (paymentSnap?.label ?? "").trim() || "",
       custom_fields: customFields,
       contract_disclaimer: String(raw.contract_disclaimer ?? ""),
       show_discount: readInvoiceShowDiscountFromShowRaw(raw),
@@ -820,11 +815,15 @@ export function AddInvoiceForm() {
     if (subject && !getValues("subject")?.trim()) {
       setValue("subject", subject.slice(0, 100));
     }
+    const terms = workSettings?.invoices?.payment_terms ?? [];
     const defaultTermId =
-      workSettings?.invoices?.default_residential_term_id ??
-      workSettings?.invoices?.payment_terms?.[0]?.id;
-    if (defaultTermId != null && !getValues("payment_terms")) {
-      setValue("payment_terms", String(defaultTermId));
+      workSettings?.invoices?.default_residential_term_id ?? terms[0]?.id;
+    const defaultTerm =
+      defaultTermId != null
+        ? terms.find((t) => t.id === defaultTermId) ?? terms[0]
+        : terms[0];
+    if (defaultTerm?.name && !getValues("payment_terms")?.trim()) {
+      setValue("payment_terms", defaultTerm.name.trim());
     }
   }, [
     isEditMode,
@@ -917,6 +916,7 @@ export function AddInvoiceForm() {
         saveIntent,
         ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
+        paymentTermCatalog: workSettings?.invoices?.payment_terms,
         ...(isEditMode
           ? {
               originalPaymentTermId: editPaymentTermIdRef.current,
@@ -1332,6 +1332,8 @@ export function AddInvoiceForm() {
               propertySelectResetKey={propertySelectResetKey}
               showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
               onIssuedDatePickerOpenChange={setIssuedDatePickerOpen}
+              isEditMode={isEditMode}
+              issuedDateAutoOpenKey={invoiceId}
               stalePaymentTermSnapshot={stalePaymentTermSnapshot}
               onPaymentTermSelectionFromList={() =>
                 setStalePaymentTermSnapshot(null)

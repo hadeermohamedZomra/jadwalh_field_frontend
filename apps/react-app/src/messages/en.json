@@ -487,6 +487,7 @@
   "invoices.form.saveSuccess": "Invoice saved.",
   "invoices.form.updateSuccess": "Invoice updated.",
   "invoices.form.subject": "Subject",
+  "invoices.form.sendSuccess": "Invoice sent successfully.",
   "invoices.form.subjectPlaceholder": "Subject",
   "invoices.form.selectClient": "Select a client",
   "invoices.form.invoiceDetailsSection": "Invoice details",

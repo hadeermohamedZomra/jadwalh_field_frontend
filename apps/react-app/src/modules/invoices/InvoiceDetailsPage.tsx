@@ -21,11 +21,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
-import {
-  mapShowBundleToInvoiceListItem,
-  useDeleteInvoice,
-  useShowInvoiceById,
-} from "@/services/invoice-service";
+import { useDeleteInvoice, useViewInvoiceById, useSendInvoiceById } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { InvoiceDetailsSkeleton } from "./components/InvoiceDetailsSkeleton";
@@ -52,18 +48,13 @@ export function InvoiceDetailsPage() {
   const fromState = (location.state as InvoiceLocationState | null)?.invoice;
 
   const {
-    data: showBundle,
+    data: invoiceFromApi,
     isLoading,
     isError,
     isFetching,
-  } = useShowInvoiceById(
+  } = useViewInvoiceById(
     Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
   );
-
-  const invoiceFromApi =
-    showBundle?.raw != null
-      ? mapShowBundleToInvoiceListItem(showBundle.raw)
-      : undefined;
 
   const invoice =
     invoiceFromApi ??
@@ -73,6 +64,7 @@ export function InvoiceDetailsPage() {
   const hasDestroy = useHasPermission("invoices.store");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const deleteInvoiceMutation = useDeleteInvoice();
+  const sendInvoiceMutation = useSendInvoiceById(numericId);
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -90,6 +82,11 @@ export function InvoiceDetailsPage() {
       onSettled: () => setShowDeleteConfirm(false),
     });
   }, [deleteInvoiceMutation, numericId]);
+
+  const handleSendInvoice = useCallback(() => {
+    if (!Number.isFinite(numericId) || numericId <= 0) return;
+    sendInvoiceMutation.mutate();
+  }, [sendInvoiceMutation, numericId]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -223,6 +220,7 @@ export function InvoiceDetailsPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        handleSendInvoice();
                         close();
                       }}
                       className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"

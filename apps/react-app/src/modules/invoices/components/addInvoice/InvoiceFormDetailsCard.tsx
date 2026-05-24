@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import {
   Controller,
@@ -53,6 +53,10 @@ export interface InvoiceFormDetailsCardProps {
   stalePaymentTermSnapshot?: InvoiceSelectSnapshot | null;
   onPaymentTermSelectionFromList?: () => void;
   salespersonOptions: { value: string; text: string }[];
+  /** When true, open issued-date picker if `issued_date` is already set (edit hydrate). */
+  isEditMode?: boolean;
+  /** Resets one-time auto-open when switching invoices. */
+  issuedDateAutoOpenKey?: string | number;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -88,10 +92,13 @@ export function InvoiceFormDetailsCard({
   stalePaymentTermSnapshot = null,
   onPaymentTermSelectionFromList,
   salespersonOptions,
+  isEditMode = false,
+  issuedDateAutoOpenKey,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
   const [issuedDateEditorOpen, setIssuedDateEditorOpen] = useState(false);
+  const issuedDateAutoOpenedRef = useRef(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
   const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
 
@@ -99,27 +106,35 @@ export function InvoiceFormDetailsCard({
 
   const paymentTermOptions = useMemo(() => {
     const base = (paymentTerms ?? []).map((term) => ({
-      value: term.id.toString(),
-      text: term.name,
+      value: term.name.trim(),
+      text: term.name.trim(),
     }));
     const snap = stalePaymentTermSnapshot;
-    if (
-      snap != null &&
-      snap.id > 0 &&
-      !base.some((o) => o.value === String(snap.id))
-    ) {
-      return [
-        { value: String(snap.id), text: snap.label.trim() || String(snap.id) },
-        ...base,
-      ];
+    const snapLabel = snap?.label.trim() ?? "";
+    if (snapLabel && !base.some((o) => o.value === snapLabel)) {
+      return [{ value: snapLabel, text: snapLabel }, ...base];
     }
     return base;
   }, [paymentTerms, stalePaymentTermSnapshot]);
 
-  const openIssuedDateEditor = (open: boolean) => {
-    setIssuedDateEditorOpen(open);
-    onIssuedDatePickerOpenChange?.(open);
-  };
+  const openIssuedDateEditor = useCallback(
+    (open: boolean) => {
+      setIssuedDateEditorOpen(open);
+      onIssuedDatePickerOpenChange?.(open);
+    },
+    [onIssuedDatePickerOpenChange],
+  );
+
+  useEffect(() => {
+    issuedDateAutoOpenedRef.current = false;
+  }, [issuedDateAutoOpenKey, isEditMode]);
+
+  useEffect(() => {
+    if (!isEditMode || issuedDateAutoOpenedRef.current) return;
+    if (!issuedDateValue.trim()) return;
+    issuedDateAutoOpenedRef.current = true;
+    openIssuedDateEditor(true);
+  }, [isEditMode, issuedDateValue, openIssuedDateEditor]);
 
   useEffect(() => {
     const term = paymentTerms?.find(
