@@ -11,6 +11,8 @@ import { FILTER_DROPDOWN_Z_INDEX } from './useFilterDropdownPosition'
 export interface FilterDatePickerProps {
   value?: string
   onChange?: (value: string) => void
+  /** Fires when the Syncfusion calendar popup opens or closes. */
+  onPopupOpenChange?: (open: boolean) => void
   placeholder?: string
   /**
    * Date format for Syncfusion display.
@@ -41,6 +43,7 @@ function intlLocaleToSyncfusionCulture(locale: string): 'ar' | 'en' {
 export function FilterDatePicker({
   value,
   onChange,
+  onPopupOpenChange,
   placeholder = 'Date',
   format: formatProp,
   className = '',
@@ -102,8 +105,8 @@ export function FilterDatePicker({
     [],
   )
 
-  /** Same as SyncfusionTimePicker: blur after close so the next tap can focus + open again. */
   function handlePopupClose() {
+    onPopupOpenChange?.(false)
     queueMicrotask(() => {
       pickerRef.current?.focusOut()
     })
@@ -111,6 +114,7 @@ export function FilterDatePicker({
 
   function handlePopupOpen(args: PopupObjectArgs) {
     applySyncfusionFilterPopupCollision(args.popup)
+    onPopupOpenChange?.(true)
   }
 
   return (

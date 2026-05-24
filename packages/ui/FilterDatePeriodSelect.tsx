@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { preserveScrollAroundAnchor } from "./preserveScrollAroundAnchor";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { FiChevronDown, FiX } from "react-icons/fi";
 import { useIntl } from "react-intl";
 import { FilterDatePicker } from "./FilterDatePicker";
 import type { FilterSelectOption } from "./FilterSelect";
+import { isInsideSyncfusionDatePickerPopup } from "./syncfusionDatePickerPopup";
 import {
   parseMinWidthPx,
   useFilterDropdownFixedStyle,
@@ -58,8 +59,10 @@ export function FilterDatePeriodSelect({
   const intl = useIntl();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
   const triggerBarRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const nestedDatePopupDepthRef = useRef(0);
   const minMenuPx = parseMinWidthPx(dropdownMinWidth);
   const isCustom = (value.period ?? "") === customPeriodValue;
   const menuMinWidthPx = isCustom ? Math.max(minMenuPx, 280) : minMenuPx;
@@ -115,18 +118,29 @@ export function FilterDatePeriodSelect({
 
   const toggleOpen = () => setOpen((prev) => !prev);
 
+  const handleNestedDatePopupOpenChange = useCallback((popupOpen: boolean) => {
+    nestedDatePopupDepthRef.current = Math.max(
+      0,
+      nestedDatePopupDepthRef.current + (popupOpen ? 1 : -1),
+    );
+  }, []);
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
+      const target = e.target as Node;
+      if (containerRef.current?.contains(target)) return;
+      if (menuPanelRef.current?.contains(target)) return;
+      if (nestedDatePopupDepthRef.current > 0) return;
+      if (isInsideSyncfusionDatePickerPopup(target)) return;
+      setOpen(false);
     }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!open) nestedDatePopupDepthRef.current = 0;
+  }, [open]);
 
   const startLabel = intl.formatMessage({
     id: "invoices.filter.datePeriod.startDate",
@@ -180,6 +194,7 @@ export function FilterDatePeriodSelect({
 
       {open && menuFixedStyle && (
         <div
+          ref={menuPanelRef}
           className="fixed flex min-w-0 flex-col overflow-hidden border border-border bg-background shadow-md rounded-lg overscroll-contain"
           style={menuFixedStyle}
         >
@@ -222,7 +237,9 @@ export function FilterDatePeriodSelect({
                 <FilterDatePicker
                   value={fromIso}
                   maxDate={toIso}
+                  onPopupOpenChange={handleNestedDatePopupOpenChange}
                   onChange={(nextFrom) => {
+                    if (!nextFrom) return;
                     const nextTo =
                       nextFrom > toIso ? nextFrom : toIso;
                     onChange({
@@ -239,7 +256,9 @@ export function FilterDatePeriodSelect({
                 <FilterDatePicker
                   value={toIso}
                   minDate={fromIso}
+                  onPopupOpenChange={handleNestedDatePopupOpenChange}
                   onChange={(nextTo) => {
+                    if (!nextTo) return;
                     const nextFrom =
                       nextTo < fromIso ? nextTo : fromIso;
                     onChange({
