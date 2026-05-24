@@ -1035,7 +1035,7 @@
   "settings.workSettings.paymentTerms.daysMin1": "Number of days must be at least 1.",
   "settings.workSettings.paymentTerms.daysMax365": "Number of days must be at most 365.",
   "settings.workSettings.paymentTerms.nameMaxLength": "Payment term name must be at most 100 characters.",
-  "settings.workSettings.paymentTerms.nameLettersOnly": "Payment term name may only contain letters and spaces.",
+  "settings.workSettings.paymentTerms.nameLettersOnly": "Payment term name may only contain letters, numbers, and spaces.",
   "settings.workSettings.paymentTerms.modalFieldName": "Payment term name",
   "settings.workSettings.paymentTerms.modalFieldDays": "Number of days",
   "settings.workSettings.paymentTerms.savedSuccessfully": "Payment term saved successfully.",

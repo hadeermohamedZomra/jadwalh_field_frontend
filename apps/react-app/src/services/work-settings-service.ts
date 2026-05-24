@@ -14,6 +14,7 @@ import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import type { WorkApiPaymentTerm } from "@/modules/settings/components/workSettings/paymentTermModel";
+import { normalizePaymentTermsFromApi } from "@/modules/settings/components/workSettings/paymentTermModel";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 
 const workSettingsUrl = () =>
@@ -357,9 +358,7 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
   const invoicesOut: WorkSettingsApiInvoices = {
     ...inv,
     assigned_user_ids,
-    payment_terms: Array.isArray(inv.payment_terms)
-      ? inv.payment_terms
-      : defaults.invoices.payment_terms,
+    payment_terms: normalizePaymentTermsFromApi(inv.payment_terms),
   };
   delete (invoicesOut as unknown as Record<string, unknown>).assigned_user_id;
 
@@ -450,15 +449,8 @@ function normalizeAssignedUserIdsFromApi(
 export function paymentTermFromApiRecord(
   o: Record<string, unknown>,
 ): WorkApiPaymentTerm | null {
-  const id = Number(o.id);
-  if (!Number.isFinite(id)) return null;
-  const name = String(o.name ?? "").trim();
-  if (!name) return null;
-  const dRaw = o.number_of_days ?? o.days;
-  const number_of_days = Number(dRaw);
-  if (!Number.isFinite(number_of_days)) return null;
-  const is_system = o.is_system === 1 || o.is_system === true ? 1 : 0;
-  return { id, name, number_of_days, is_system };
+  const normalized = normalizePaymentTermsFromApi([o]);
+  return normalized[0] ?? null;
 }
 
 function termFromPaymentTermMutationResponse(
@@ -573,7 +565,7 @@ export interface CreatePaymentTermBody {
 
 export async function getPaymentTerms(): Promise<WorkApiPaymentTerm[]> {
   const { data } = await instance.get<{ data: WorkApiPaymentTerm[] }>(paymentTermsListUrl());
-  return data.data as unknown as WorkApiPaymentTerm[];
+  return normalizePaymentTermsFromApi(data.data);
 }
 
 
@@ -623,15 +615,6 @@ export function useCreatePaymentTerm() {
         }),
       );
     },
-    onError: (error: unknown) => {
-      const msg = getBackendErrorMessage(error);
-      toast.error(
-        msg ||
-          intl.formatMessage({
-            id: "settings.workSettings.paymentTerms.saveFailed",
-          }),
-      );
-    },
   });
 }
 
@@ -648,15 +631,6 @@ export function useUpdatePaymentTerm() {
     }) => updatePaymentTerm(id, body),
     onSuccess: () => {
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
-    },
-    onError: (error: unknown) => {
-      const msg = getBackendErrorMessage(error);
-      toast.error(
-        msg ||
-          intl.formatMessage({
-            id: "settings.workSettings.paymentTerms.saveFailed",
-          }),
-      );
     },
   });
 }

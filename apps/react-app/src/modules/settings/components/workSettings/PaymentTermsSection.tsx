@@ -1,5 +1,6 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
+import { toast } from "react-toastify";
 import {
   DeleteConfirmationModal,
   DropdownMenu,
@@ -13,12 +14,20 @@ import {
 import { FiBriefcase, FiMoreHorizontal, FiUser } from "react-icons/fi";
 import { HiOutlineLockClosed } from "react-icons/hi2";
 import { BsPlus } from "react-icons/bs";
-import { type WorkApiPaymentTerm } from "./paymentTermModel";
+import {
+  type WorkApiPaymentTerm,
+  type PaymentTermFormFieldErrors,
+  hasPaymentTermFieldErrors,
+  isLockedPaymentTerm,
+  isValidPaymentTermName,
+  paymentTermFieldErrorsFromBackend,
+} from "./paymentTermModel";
 import {
   useCreatePaymentTerm,
   useDeletePaymentTerm,
   useUpdatePaymentTerm,
 } from "@/services/work-settings-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
 
 export type { WorkApiPaymentTerm } from "./paymentTermModel";
 
@@ -56,6 +65,8 @@ export function PaymentTermsSection({
   const [formDays, setFormDays] = useState("");
   const [nameTouched, setNameTouched] = useState(false);
   const [daysTouched, setDaysTouched] = useState(false);
+  const [serverFieldErrors, setServerFieldErrors] =
+    useState<PaymentTermFormFieldErrors>({});
 
   const [deleteTarget, setDeleteTarget] = useState<WorkApiPaymentTerm | null>(
     null,
@@ -73,7 +84,6 @@ export function PaymentTermsSection({
   );
 
   const trimmedName = formName.trim();
-  const nameLettersOnly = /^[\p{L}\s]+$/u.test(trimmedName);
   const nameError =
     nameTouched && !trimmedName
       ? formatMessage({
@@ -83,7 +93,7 @@ export function PaymentTermsSection({
         ? formatMessage({
             id: "settings.workSettings.paymentTerms.nameMaxLength",
           })
-        : nameTouched && trimmedName.length > 0 && !nameLettersOnly
+        : nameTouched && trimmedName.length > 0 && !isValidPaymentTermName(trimmedName)
           ? formatMessage({
               id: "settings.workSettings.paymentTerms.nameLettersOnly",
             })
@@ -110,11 +120,15 @@ export function PaymentTermsSection({
               })
             : null;
 
+  const resolvedNameError = serverFieldErrors.name ?? nameError;
+  const resolvedDaysError = serverFieldErrors.days ?? daysError;
+
   const resetForm = () => {
     setFormName("");
     setFormDays("");
     setNameTouched(false);
     setDaysTouched(false);
+    setServerFieldErrors({});
     setEditingId(null);
   };
 
@@ -124,16 +138,21 @@ export function PaymentTermsSection({
   };
 
   const openEdit = (row: WorkApiPaymentTerm) => {
+    if (isLockedPaymentTerm(row)) return;
     setEditingId(row.id);
     setFormName(row.name);
-    setFormDays(String(row.number_of_days));
+    setFormDays(
+      row.number_of_days == null ? "" : String(row.number_of_days),
+    );
     setNameTouched(false);
     setDaysTouched(false);
+    setServerFieldErrors({});
     setModalOpen(true);
   };
 
   const closeModal = () => {
     setModalOpen(false);
+    resetForm();
   };
 
   const handleSaveTerm = async () => {
@@ -143,10 +162,7 @@ export function PaymentTermsSection({
     const trimmedName = formName.trim();
     const daysTrim = formDays.trim();
     const parsed = Number.parseInt(formDays, 10);
-    const nameOk =
-      Boolean(trimmedName) &&
-      trimmedName.length <= 100 &&
-      /^[\p{L}\s]+$/u.test(trimmedName);
+    const nameOk = isValidPaymentTermName(trimmedName);
     const daysOk =
       daysTrim !== "" &&
       !Number.isNaN(parsed) &&
@@ -155,33 +171,46 @@ export function PaymentTermsSection({
     if (!nameOk || !daysOk) return;
 
     const days = parsed;
-    if (editingId != null) {
-      const updated = await updatePaymentTermMutation.mutateAsync({
-        id: editingId,
-        name: trimmedName,
-        number_of_days: days,
-      });
-      onTermsChange(
-        terms.map((t) =>
-          t.id === editingId
-            ? (updated ?? {
-                ...t,
-                name: trimmedName,
-                number_of_days: days,
-                is_system: t.is_system,
-              })
-            : t,
-        ),
-      );
-    } else {
-      const created = await createPaymentTermMutation.mutateAsync({
-        name: trimmedName,
-        number_of_days: days,
-      });
-      onTermsChange([...terms, created as unknown as WorkApiPaymentTerm]);
+    try {
+      if (editingId != null) {
+        const updated = await updatePaymentTermMutation.mutateAsync({
+          id: editingId,
+          name: trimmedName,
+          number_of_days: days,
+        });
+        onTermsChange(
+          terms.map((t) =>
+            t.id === editingId
+              ? (updated ?? {
+                  ...t,
+                  name: trimmedName,
+                  number_of_days: days,
+                  is_system: t.is_system,
+                })
+              : t,
+          ),
+        );
+      } else {
+        const created = await createPaymentTermMutation.mutateAsync({
+          name: trimmedName,
+          number_of_days: days,
+        });
+        onTermsChange([...terms, created as unknown as WorkApiPaymentTerm]);
+      }
+      closeModal();
+    } catch (error) {
+      const fieldErrors = paymentTermFieldErrorsFromBackend(error);
+      setServerFieldErrors(fieldErrors);
+      if (!hasPaymentTermFieldErrors(fieldErrors)) {
+        const msg = getBackendErrorMessage(error);
+        toast.error(
+          msg ||
+            formatMessage({
+              id: "settings.workSettings.paymentTerms.saveFailed",
+            }),
+        );
+      }
     }
-    closeModal();
-    resetForm();
   };
 
   const confirmDelete = useCallback(async () => {
@@ -317,7 +346,7 @@ export function PaymentTermsSection({
               {row.number_of_days === null ? '_' : formatDaysCell(row)}
             </div>
             <div className="flex items-center justify-center py-1">
-              {row.is_system === 1 ? (
+              {isLockedPaymentTerm(row) ? (
                 <span
                   className="inline-flex h-8 w-8 items-center justify-center text-[#9CA3AF]"
                   title={formatMessage({
@@ -437,12 +466,13 @@ export function PaymentTermsSection({
                 change={(e: { value?: string }) => {
                   setFormName(e.value ?? "");
                   setNameTouched(true);
+                  setServerFieldErrors((prev) => ({ ...prev, name: undefined }));
                 }}
-                error={Boolean(nameError)}
+                error={Boolean(resolvedNameError)}
                 floatLabelType="Never"
               />
-              {nameError ? (
-                <FieldErrorMessage message={nameError} className="mt-0.5" />
+              {resolvedNameError ? (
+                <FieldErrorMessage message={resolvedNameError} className="mt-0.5" />
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
@@ -464,8 +494,9 @@ export function PaymentTermsSection({
                     change={(e: { value?: string }) => {
                       setFormDays(e.value != null ? String(e.value) : "");
                       setDaysTouched(true);
+                      setServerFieldErrors((prev) => ({ ...prev, days: undefined }));
                     }}
-                    error={Boolean(daysError)}
+                    error={Boolean(resolvedDaysError)}
                     floatLabelType="Never"
                   />
                 </div>
@@ -475,8 +506,8 @@ export function PaymentTermsSection({
                   })}
                 </span>
               </div>
-              {daysError ? (
-                <FieldErrorMessage message={daysError} className="mt-0.5" />
+              {resolvedDaysError ? (
+                <FieldErrorMessage message={resolvedDaysError} className="mt-0.5" />
               ) : null}
             </div>
           </div>

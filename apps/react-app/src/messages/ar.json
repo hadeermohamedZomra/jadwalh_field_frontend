@@ -1036,7 +1036,7 @@
   "settings.workSettings.paymentTerms.daysMin1": "يجب أن يكون عدد الأيام 1 على الأقل.",
   "settings.workSettings.paymentTerms.daysMax365": "يجب أن يكون عدد الأيام 365 على الأكثر",
   "settings.workSettings.paymentTerms.nameMaxLength": "يجب ألا يتجاوز اسم شرط الدفع 100 حرف.",
-  "settings.workSettings.paymentTerms.nameLettersOnly": "يمكن أن يحتوي اسم شرط الدفع على أحرف ومسافات فقط.",
+  "settings.workSettings.paymentTerms.nameLettersOnly": "يمكن أن يحتوي اسم شرط الدفع على أحرف وأرقام ومسافات فقط.",
   "settings.workSettings.paymentTerms.modalFieldName": "اسم مصطلح الدفع",
   "settings.workSettings.paymentTerms.modalFieldDays": "عدد الأيام",
   "settings.workSettings.paymentTerms.savedSuccessfully": "تم حفظ شرط الدفع بنجاح",
