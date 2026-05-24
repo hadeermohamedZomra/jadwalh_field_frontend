@@ -111,7 +111,7 @@ export function InvoiceDetailsPage() {
     );
   }
 
-  if (isLoading && invoice == null) {
+  if (isLoading) {
     return <InvoiceDetailsSkeleton />;
   }
 
