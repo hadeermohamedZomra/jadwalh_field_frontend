@@ -716,17 +716,27 @@ export function useInvoiceListItem(
   });
 }
 
-export function useCreateInvoice(
-  onSuccess?: (invoice: InvoiceCreatedRecord) => void,
-  onError?: (error: unknown) => void,
-) {
+export interface InvoiceMutationHookOptions {
+  onSuccess?: (invoice: InvoiceCreatedRecord) => void;
+  onError?: (error: unknown) => void;
+  getSuccessMessageId?: () => string;
+}
+
+export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
-  
+  const onSuccess = options?.onSuccess;
+  const onError = options?.onError;
+  const getSuccessMessageId = options?.getSuccessMessageId;
+
   return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload | FormData>({
     mutationFn: (payload) => createInvoice(payload),
     onSuccess: (invoice) => {
-      toast.success(formatMessage({ id: "invoices.form.saveSuccess" }));
+      toast.success(
+        formatMessage({
+          id: getSuccessMessageId?.() ?? "invoices.form.saveSuccess",
+        }),
+      );
       navigate("/invoices");
       onSuccess?.(invoice);
     },
@@ -736,13 +746,13 @@ export function useCreateInvoice(
   });
 }
 
-export function useUpdateInvoice(
-  onSuccess?: (invoice: InvoiceCreatedRecord) => void,
-  onError?: (error: unknown) => void,
-) {
+export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
-  
+  const onSuccess = options?.onSuccess;
+  const onError = options?.onError;
+  const getSuccessMessageId = options?.getSuccessMessageId;
+
   return useMutation<
     InvoiceCreatedRecord,
     Error,
@@ -750,13 +760,17 @@ export function useUpdateInvoice(
   >({
     mutationFn: ({ invoiceId, payload }) => updateInvoice(invoiceId, payload),
     onSuccess: (invoice) => {
-      toast.success(formatMessage({ id: "invoices.form.updateSuccess" }));
+      toast.success(
+        formatMessage({
+          id: getSuccessMessageId?.() ?? "invoices.form.updateSuccess",
+        }),
+      );
       navigate("/invoices");
       onSuccess?.(invoice);
     },
-      onError: (error: unknown) => {
-        onError?.(error);
-      },
+    onError: (error: unknown) => {
+      onError?.(error);
+    },
   });
 } 
 
