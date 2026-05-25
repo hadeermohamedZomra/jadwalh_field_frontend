@@ -1707,6 +1707,26 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     box-shadow: 0px 1px 2px 0px rgba(0, 0, 0, 0.05) !important;
   }
 
+  .filter-datepicker-wrapper--full .e-date-wrapper,
+  .filter-datepicker-wrapper--full .e-input-group,
+  .filter-datepicker-wrapper--full .e-input-group.e-control-wrapper {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .filter-datepicker-wrapper--full .e-input-group .e-input,
+  .filter-datepicker-wrapper--full .e-input-group.e-control-wrapper .e-input {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .filter-datepicker-wrapper--full .e-input-group .e-input-group-icon,
+  .filter-datepicker-wrapper--full .e-input-group.e-control-wrapper .e-input-group-icon {
+    flex: 0 0 auto !important;
+  }
+
   /* Syncfusion OTP input: full width, taller height (44px), 4px radius, #f9fafb bg); always LTR in EN/AR */
   .syncfusion-otp-wrapper {
     direction: ltr;

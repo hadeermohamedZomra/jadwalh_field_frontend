@@ -14,12 +14,16 @@ export interface FilterDatePickerProps {
   /** Fires when the Syncfusion calendar popup opens or closes. */
   onPopupOpenChange?: (open: boolean) => void
   placeholder?: string
+  /** When false, hides the trailing clear (X) control. */
+  clearable?: boolean
   /**
    * Date format for Syncfusion display.
    * When omitted, uses dd/MM/yyyy for Arabic and MM/dd/yyyy for English.
    */
   format?: string
   className?: string
+  /** Stretch the Syncfusion field to the wrapper width (e.g. inside filter menus). */
+  fullWidth?: boolean
   /** Earliest selectable day (yyyy-mm-dd). */
   minDate?: string
   /** Latest selectable day (yyyy-mm-dd). */
@@ -45,8 +49,10 @@ export function FilterDatePicker({
   onChange,
   onPopupOpenChange,
   placeholder = 'Date',
+  clearable = true,
   format: formatProp,
   className = '',
+  fullWidth = false,
   minDate,
   maxDate,
 }: FilterDatePickerProps) {
@@ -94,15 +100,18 @@ export function FilterDatePicker({
   const handleWrapperMouseDownCapture = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {
       const t = e.target as HTMLElement
-      if (t.closest('.filter-datepicker-clear-btn')) return
-      if (t.closest('.e-input-group-icon')) return
+      if (clearable && t.closest('.filter-datepicker-clear-btn')) return
       const inst = pickerRef.current
       if (!inst || inst.enabled === false) return
+      if (t.closest('.e-input-group-icon')) {
+        queueMicrotask(() => inst.show())
+        return
+      }
       const container = (inst as any).inputWrapper?.container
       if (!container || !container.contains(t)) return
       inst.focusIn()
     },
-    [],
+    [clearable],
   )
 
   function handlePopupClose() {
@@ -120,7 +129,9 @@ export function FilterDatePicker({
   return (
     <div
       ref={wrapperRef}
-      className={`filter-datepicker-wrapper relative inline-flex items-center ${className}`}
+      className={`filter-datepicker-wrapper relative flex min-w-0 items-center ${
+        fullWidth ? 'filter-datepicker-wrapper--full w-full' : ''
+      } ${className}`}
       onMouseDownCapture={handleWrapperMouseDownCapture}
     >
       {/*
@@ -134,6 +145,7 @@ export function FilterDatePicker({
         ref={pickerRef}
         key={`${culture}-${value ? 'filled' : 'empty'}`}
         cssClass="e-outline"
+        width={fullWidth ? '100%' : undefined}
         value={safeDate}
         min={minD}
         max={maxD}
@@ -151,7 +163,7 @@ export function FilterDatePicker({
         dayHeaderFormat={culture === 'ar' ? 'Narrow' : 'Short'}
       />
 
-      {value && (
+      {clearable && value && (
         <button
           type="button"
           onClick={handleClear}

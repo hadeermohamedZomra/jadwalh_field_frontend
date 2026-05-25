@@ -162,6 +162,26 @@
     box-shadow: var(--shadow-sm) !important;
   }
 
+  .filter-datepicker-wrapper--full .e-date-wrapper,
+  .filter-datepicker-wrapper--full .e-input-group,
+  .filter-datepicker-wrapper--full .e-input-group.e-control-wrapper {
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .filter-datepicker-wrapper--full .e-input-group .e-input,
+  .filter-datepicker-wrapper--full .e-input-group.e-control-wrapper .e-input {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+
+  .filter-datepicker-wrapper--full .e-input-group .e-input-group-icon,
+  .filter-datepicker-wrapper--full .e-input-group.e-control-wrapper .e-input-group-icon {
+    flex: 0 0 auto !important;
+  }
+
   .syncfusion-select-wrapper .e-input-group .e-input-group-icon {
     background: var(--color-input) !important;
     border-radius: 20px !important;
