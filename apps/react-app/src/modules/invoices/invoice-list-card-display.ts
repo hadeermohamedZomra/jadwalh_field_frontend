@@ -1,15 +1,5 @@
 import type { InvoiceListItem } from "@/modules/invoices/types";
-import {
-  apiDateStringToIsoDate,
-  formatDateWithRegionalPattern,
-} from "@/utils/date";
 import type { IntlShape } from "react-intl";
-
-const ISO_DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-function isIsoDateOnly(value: string): boolean {
-  return ISO_DATE_ONLY.test(value.trim());
-}
 
 /** Subject or first product/service line for the card body. */
 export function invoiceListCardServiceLine(
@@ -21,41 +11,13 @@ export function invoiceListCardServiceLine(
   return first || undefined;
 }
 
-/** Due date (regional format), or payment term alone when no concrete due date. */
+/** List API `due_date` — payment term or due date, shown exactly as returned. */
 export function invoiceListCardDateLine(
   inv: InvoiceListItem,
-  intl: IntlShape,
-  options?: {
-    dateFormat?: string;
-    locale?: "en" | "ar";
-  },
 ): string | undefined {
-  const locale = options?.locale === "ar" ? "ar" : "en";
-  const term =
-    inv.paymentTerms?.trim() ||
-    inv.paymentTermLabel?.trim() ||
-    undefined;
-  if (term) {
-    return term;
-  }
-
   const dueRaw = inv.dueDate?.trim();
-  if (dueRaw) {
-    const iso = isIsoDateOnly(dueRaw) ? dueRaw : apiDateStringToIsoDate(dueRaw);
-    if (iso) {
-      const display = formatDateWithRegionalPattern(
-        new Date(`${iso}T00:00:00`),
-        options?.dateFormat,
-        locale,
-      );
-      return `${intl.formatMessage({ id: "invoices.dueLabel" })} ${display}`;
-    }
-    return dueRaw;
-  }
-
-  return undefined;
+  return dueRaw || undefined;
 }
-
 /** Top-right balance e.g. `900.00 SAR` (API `balance` or computed). */
 export function formatInvoiceListBalanceRemain(
   inv: InvoiceListItem,

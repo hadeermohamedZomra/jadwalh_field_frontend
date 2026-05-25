@@ -68,8 +68,6 @@ export function InvoicesListPage() {
 
   const profileData = useSelector(getProfileData);
 
-  const regionalDateFormat = profileData?.regional_settings?.date_format;
-
   const currencyCode = profileData?.currency ?? "";
 
   const navigate = useNavigate();
@@ -428,10 +426,7 @@ export function InvoicesListPage() {
                     clientName={formatInvoiceListClientName(inv)}
                     addressFooterLabel={inv.propertyLine?.trim() || undefined}
                     title={invoiceListCardServiceLine(inv)}
-                    dateLine={invoiceListCardDateLine(inv, intl, {
-                      dateFormat: regionalDateFormat,
-                      locale: intl.locale.startsWith("ar") ? "ar" : "en",
-                    })}
+                    dateLine={invoiceListCardDateLine(inv)}
                     clientEmail={inv.clientEmail?.trim() || undefined}
                     code={inv.invoiceNumberDisplay}
                     amountDisplay={formatInvoiceListBalanceRemain(

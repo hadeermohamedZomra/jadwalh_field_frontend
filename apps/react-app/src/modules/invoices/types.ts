@@ -44,9 +44,9 @@ export interface InvoiceListItem {
   balanceDisplay?: string;
   /** Client email on list row when API provides it. */
   clientEmail?: string;
-  /** Due date from API (`due_date`), ISO or regional e.g. `DD/MM/YYYY`. */
+  /** Display value from list API `due_date` (date or payment term). */
   dueDate?: string | null;
-  /** @deprecated Use `paymentTerms` — do not map `due_date` here. */
+  /** @deprecated Prefer `paymentTerms`; list cards use `dueDate` only. */
   paymentTermLabel?: string | null;
   /** Notes from show/detail API (`notes[]`). */
   notes?: Note[];
