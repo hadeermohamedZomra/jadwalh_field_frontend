@@ -200,6 +200,7 @@ export function AddInvoiceForm() {
   const [, setIssuedDatePickerOpen] = useState(false);
   const [pendingSaveIntent, setPendingSaveIntent] =
     useState<InvoiceSaveIntent>("draft");
+  const saveIntentRef = useRef<InvoiceSaveIntent>("draft");
   /** Tax / payment term from show API when no longer in settings list (display only). */
   const [stalePaymentTermSnapshot, setStalePaymentTermSnapshot] =
     useState<InvoiceSelectSnapshot | null>(null);
@@ -209,8 +210,18 @@ export function AddInvoiceForm() {
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
 
-  const createInvoiceMutation = useCreateInvoice();
-  const updateInvoiceMutation = useUpdateInvoice();
+  const createInvoiceMutation = useCreateInvoice({
+    getSuccessMessageId: () =>
+      saveIntentRef.current === "sent"
+        ? "invoices.form.sendSuccess"
+        : "invoices.form.saveSuccess",
+  });
+  const updateInvoiceMutation = useUpdateInvoice({
+    getSuccessMessageId: () =>
+      saveIntentRef.current === "sent"
+        ? "invoices.form.sendSuccess"
+        : "invoices.form.updateSuccess",
+  });
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
@@ -1004,6 +1015,7 @@ export function AddInvoiceForm() {
     formData: AddInvoiceFormData,
     saveIntent: InvoiceSaveIntent,
   ) => {
+    saveIntentRef.current = saveIntent;
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
       Number(formData.tax_amount),

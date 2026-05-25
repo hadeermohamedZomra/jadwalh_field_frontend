@@ -2,7 +2,6 @@ import {
   type CSSProperties,
   useCallback,
   useLayoutEffect,
-  useRef,
   useState,
   type RefObject,
 } from 'react'
@@ -18,6 +17,7 @@ function computeFixedStyle(
   rtl: boolean,
   minMenuWidthPx: number,
   maxHeightPx: number,
+  flipHeightPx: number,
 ): CSSProperties {
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -31,7 +31,8 @@ function computeFixedStyle(
 
   const spaceBelow = vh - VIEWPORT_MARGIN - trigger.bottom - BELOW_GAP
   const spaceAbove = trigger.top - VIEWPORT_MARGIN - BELOW_GAP
-  const fitsPreferredBelow = spaceBelow >= maxHeightPx
+  /** Prefer below unless the preset list cannot fit; do not require full custom-panel height. */
+  const fitsPreferredBelow = spaceBelow >= flipHeightPx
   const openAbove =
     !fitsPreferredBelow && spaceAbove > spaceBelow && spaceAbove > 0
 
@@ -75,8 +76,15 @@ export function parseMinWidthPx(value: string | undefined): number {
 export interface FilterDropdownPositionOptions {
   /** Cap menu height (default {@link FILTER_DROPDOWN_MAX_HEIGHT}). */
   maxHeight?: number
+  /**
+   * Height used only for above/below flip (defaults to min(maxHeight, preset list height)).
+   * Keeps tall custom panels from forcing the menu above the trigger prematurely.
+   */
+  flipHeight?: number
   /** Re-measure when content changes (e.g. custom range panel opens). */
   layoutDeps?: readonly unknown[]
+  /** Re-sync when the rendered menu panel resizes. */
+  menuRef?: RefObject<HTMLElement | null>
 }
 
 /**
@@ -90,10 +98,12 @@ export function useFilterDropdownFixedStyle(
   options?: FilterDropdownPositionOptions,
 ): CSSProperties | undefined {
   const [style, setStyle] = useState<CSSProperties | undefined>(undefined)
-  const [positionReady, setPositionReady] = useState(false)
-  const wasOpenRef = useRef(false)
   const maxHeightPx = options?.maxHeight ?? FILTER_DROPDOWN_MAX_HEIGHT
+  const flipHeightPx =
+    options?.flipHeight ??
+    Math.min(maxHeightPx, FILTER_DROPDOWN_MAX_HEIGHT)
   const layoutDeps = options?.layoutDeps
+  const menuRef = options?.menuRef
 
   const sync = useCallback(() => {
     if (!open || !anchorRef.current || typeof window === 'undefined') return
@@ -105,44 +115,54 @@ export function useFilterDropdownFixedStyle(
         rtl,
         minMenuWidthPx,
         maxHeightPx,
+        flipHeightPx,
       ),
     )
-  }, [open, anchorRef, minMenuWidthPx, maxHeightPx])
+  }, [open, anchorRef, minMenuWidthPx, maxHeightPx, flipHeightPx])
 
   useLayoutEffect(() => {
     if (!open) {
       setStyle(undefined)
-      setPositionReady(false)
-      wasOpenRef.current = false
       return
     }
-
-    const isInitialOpen = !wasOpenRef.current
-    wasOpenRef.current = true
 
     let cancelled = false
     const apply = () => {
       if (cancelled) return
       sync()
-      setPositionReady(true)
     }
 
-    if (isInitialOpen) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(apply)
-      })
-    } else {
+    apply()
+    const raf1 = requestAnimationFrame(() => {
       apply()
-    }
+      requestAnimationFrame(apply)
+    })
 
     window.addEventListener('resize', sync)
     window.addEventListener('scroll', sync, true)
     return () => {
       cancelled = true
+      cancelAnimationFrame(raf1)
       window.removeEventListener('resize', sync)
       window.removeEventListener('scroll', sync, true)
     }
   }, [open, sync, ...(layoutDeps ?? [])])
 
-  return open && positionReady ? style : undefined
+  useLayoutEffect(() => {
+    if (!open || !menuRef?.current) return
+    const node = menuRef.current
+    const ro = new ResizeObserver(() => sync())
+    ro.observe(node)
+    applySyncAfterMount(sync)
+    return () => ro.disconnect()
+  }, [open, sync, menuRef, style, ...(layoutDeps ?? [])])
+
+  return open ? style : undefined
+}
+
+function applySyncAfterMount(sync: () => void): void {
+  requestAnimationFrame(() => {
+    sync()
+    requestAnimationFrame(sync)
+  })
 }
