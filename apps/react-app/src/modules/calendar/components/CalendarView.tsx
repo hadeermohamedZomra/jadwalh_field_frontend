@@ -318,14 +318,27 @@ function resolveEventColorTarget(
   element: HTMLElement,
   renderedView: ScheduleView,
 ): HTMLElement {
-  if (renderedView === "Month" || renderedView === "List") {
+  if (renderedView === "Month") {
     return (
       element.querySelector(".e-appointment-details") ??
       element
     ) as HTMLElement;
   }
 
+  if (renderedView === "List") {
+    return (
+      (element.classList.contains("e-appointment") ? element : null) ??
+      element.querySelector(".e-appointment") ??
+      element
+    ) as HTMLElement;
+  }
+
   return element;
+}
+
+function clearEventColorClasses(element: HTMLElement): void {
+  removePresetEventColorClasses(element);
+  element.classList.remove("calendar-event-color-custom");
 }
 
 function scheduleWeekDayViewAppointmentRender(
@@ -667,17 +680,15 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
 
     const matchedRule = matchEventColorRule(visit, sortedColorRules);
     const colorTarget = resolveEventColorTarget(args.element, renderedView);
-    removePresetEventColorClasses(args.element);
+    clearEventColorClasses(colorTarget);
 
     if (matchedRule) {
-      args.element.classList.add("calendar-event-color-custom");
+      colorTarget.classList.add("calendar-event-color-custom");
       applyEventColorStyles(colorTarget, matchedRule.color);
       return;
     }
 
-    args.element.classList.remove("calendar-event-color-custom");
     clearEventColorStyles(colorTarget);
-    args.element.classList.add("calendar-event-color-default");
   };
 
   const getContextMenuPosition = (args: CellClickEventArgs) => {

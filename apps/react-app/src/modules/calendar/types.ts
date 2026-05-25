@@ -23,8 +23,6 @@ export type CalendarPreferencesDraft = Partial<
   >
 >;
 
-export type CalendarEventColor = "green" | "orange" | "blue" | "yellow" | "slate";
-
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -34,7 +32,6 @@ export interface CalendarEvent {
   end_time: string | null;
   status_key?: number | null;
   status_value?: string | null;
-  color?: CalendarEventColor;
   assignee_name?: string | null;
 }
 
@@ -52,7 +49,6 @@ export interface ScheduleVisit {
   DetailsMessage?: string;
   Location?: string;
   IsCompleted?: boolean;
-  Color?: CalendarEventColor;
 }
 
 export interface UnscheduledVisit {
