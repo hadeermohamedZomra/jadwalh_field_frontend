@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import {
   ScheduleComponent,
@@ -7,14 +8,17 @@ import {
   Day,
   Week,
   Month,
+  Agenda,
   DragAndDrop,
   Resize,
   Inject,
   TimelineViews,
   type ActionEventArgs,
   type CellClickEventArgs,
+  type DragEventArgs,
   type EventRenderedArgs,
   type NavigatingEventArgs,
+  type RenderCellEventArgs,
 } from "@syncfusion/ej2-react-schedule";
 import type { PopupOpenEventArgs } from "@syncfusion/ej2-schedule";
 import { TreeViewComponent } from "@syncfusion/ej2-react-navigations";
@@ -24,7 +28,10 @@ import {
   FiBriefcase,
   FiCalendar,
   FiCheckSquare,
+  FiEye,
+  FiEyeOff,
   FiEdit,
+  FiFilter,
   FiInfo,
   FiList,
   FiMapPin,
@@ -32,41 +39,44 @@ import {
   FiTool,
   FiUser,
 } from "react-icons/fi";
-import type { CalendarPreferences, DayViewOrientation } from "../types";
+import {
+  useGetCalendarEvents,
+  useUpdateCalendarEvent,
+} from "@/services/calendar-events-service";
+import type { CalendarPreferences, DayViewOrientation, ScheduleVisit, UnscheduledVisit } from "../types";
+import type { ColorRule } from "@/modules/settings/components/calendar/types";
+import {
+  apiEventToScheduleVisit,
+  apiEventToUnscheduledVisit,
+  scheduleVisitToUpdatePayload,
+  unscheduledVisitToScheduleVisit,
+} from "../utils/calendar-events-mapper";
+import {
+  buildVisibleRange,
+  resolveVisibleRangeFromSchedule,
+} from "../utils/calendar-visible-range";
+import {
+  applyEventColorStyles,
+  clearEventColorStyles,
+  matchEventColorRule,
+} from "../utils/color-rules";
 
 interface CalendarViewProps {
   preferences: CalendarPreferences;
+  colorRules: ColorRule[];
 }
 
-type ScheduleView = "Day" | "Week" | "Month";
-
-interface ScheduleVisit {
-  Id: number;
-  Subject: string;
-  StartTime: Date;
-  EndTime: Date;
-  IsAllDay?: boolean;
-  Description?: string;
-  Assignees?: string[];
-  RequesterName?: string;
-  DetailsMessage?: string;
-  Location?: string;
-  IsCompleted?: boolean;
-}
-
-interface UnscheduledVisit {
-  Id: number;
-  Subject: string;
-  DurationInMinutes: number;
-  IsAllDay?: boolean;
-  Description?: string;
-  AssigneeName?: string;
-}
+type ScheduleView = "Day" | "Week" | "Month" | "List";
 
 interface CalendarContextMenuState {
   date: Date;
   left: number;
   top: number;
+}
+
+interface DragPreview {
+  title: string;
+  subtitle?: string;
 }
 
 function startOfDay(date: Date): Date {
@@ -91,118 +101,99 @@ function addMinutes(date: Date, minutes: number): Date {
   return new Date(date.getTime() + minutes * 60 * 1000);
 }
 
-function createMockScheduledVisits(referenceDate: Date): ScheduleVisit[] {
-  const dayStart = startOfDay(referenceDate);
-
-  return [
-    {
-      Id: 1,
-      Subject: "Assessment visit",
-      StartTime: setTime(dayStart, 9, 0),
-      EndTime: setTime(dayStart, 10, 30),
-      Description: "Initial site assessment",
-      Assignees: ["Emily Brown", "Mohamed Magdy"],
-      RequesterName: "Mohamed Mansour",
-      DetailsMessage: "Initial site assessment for the property.",
-      Location: "El Sheikh Zayed City, Giza Governorate",
-    },
-    {
-      Id: 2,
-      Subject: "Repair follow-up",
-      StartTime: setTime(addDays(dayStart, 1), 11, 0),
-      EndTime: setTime(addDays(dayStart, 1), 12, 0),
-      Description: "Follow up on yesterday's work",
-      Assignees: ["Magdy Mohamed", "Mohamed Ali"],
-      RequesterName: "Mohamed Mansour",
-      DetailsMessage: "Follow up on repair work completed yesterday.",
-      Location: "6th of October City, Giza Governorate",
-      IsCompleted: true,
-    },
-    {
-      Id: 3,
-      Subject: "Cleaning service",
-      StartTime: setTime(addDays(dayStart, 3), 9, 30),
-      EndTime: setTime(addDays(dayStart, 3), 10, 30),
-      Description: "Routine cleaning visit",
-      Assignees: ["Magdy Mohamed"],
-      RequesterName: "Mohamed Mansour",
-      DetailsMessage:
-        "Hola, puedo ayudarte con eso. ¿Ves algún mensaje de error?",
-      Location: "El Sheikh Zayed City, Giza Governorate",
-    },
-    {
-      Id: 4,
-      Subject: "Weekend inspection",
-      StartTime: setTime(addDays(dayStart, 4), 10, 0),
-      EndTime: setTime(addDays(dayStart, 4), 11, 0),
-      Description: "Friday test appointment",
-      Assignees: ["Emily Brown", "Mohamed Ali"],
-      RequesterName: "Mohamed Mansour",
-      DetailsMessage: "Routine weekend inspection visit.",
-      Location: "New Cairo, Cairo Governorate",
-    },
-  ];
+function visitDayKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
-function createMockUnscheduledVisits(): UnscheduledVisit[] {
-  return [
-    {
-      Id: 101,
-      Subject: "Schedule team meeting",
-      DurationInMinutes: 60,
-      Description: "Unscheduled visit waiting for a slot",
-      AssigneeName: "Emily Brown",
-    },
-    {
-      Id: 102,
-      Subject: "Schedule team meeting",
-      DurationInMinutes: 90,
-      Description: "Needs a time assignment",
-      AssigneeName: "Emily Brown",
-    },
-    {
-      Id: 103,
-      Subject: "New installation",
-      DurationInMinutes: 120,
-      Description: "Pending assignment",
-      AssigneeName: "Emily Brown",
-    },
-  ];
+function buildEventCountByDay(visits: ScheduleVisit[]): Map<string, number> {
+  const counts = new Map<string, number>();
+
+  visits.forEach((visit) => {
+    const key = visitDayKey(new Date(visit.StartTime));
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  });
+
+  return counts;
 }
 
-function sortScheduledVisits(visits: ScheduleVisit[]): ScheduleVisit[] {
-  return [...visits].sort(
-    (left, right) => left.StartTime.getTime() - right.StartTime.getTime(),
+function appendMonthDayEventCount(
+  dateHeader: Element,
+  count: number,
+  isRtl: boolean,
+): void {
+  dateHeader.querySelector(".calendar-day-event-count")?.remove();
+
+  if (count <= 0) return;
+
+  const visitLabel = isRtl
+    ? count === 1
+      ? "زيارة"
+      : "زيارات"
+    : count === 1
+      ? "visit"
+      : "visits";
+
+  const badge = document.createElement("span");
+  badge.className = "calendar-day-event-count";
+  badge.textContent = `${count} ${visitLabel}`;
+  badge.setAttribute("aria-hidden", "true");
+  dateHeader.appendChild(badge);
+}
+
+function getPointerClientPosition(
+  event?: MouseEvent | TouchEvent,
+): { x: number; y: number } | null {
+  if (!event) return null;
+
+  if ("clientX" in event) {
+    return { x: event.clientX, y: event.clientY };
+  }
+
+  if ("touches" in event && event.touches[0]) {
+    return {
+      x: event.touches[0].clientX,
+      y: event.touches[0].clientY,
+    };
+  }
+
+  if ("changedTouches" in event && event.changedTouches[0]) {
+    return {
+      x: event.changedTouches[0].clientX,
+      y: event.changedTouches[0].clientY,
+    };
+  }
+
+  return null;
+}
+
+function isPointerOverElement(
+  element: HTMLElement | null,
+  event?: MouseEvent | TouchEvent,
+): boolean {
+  if (!element || !event) return false;
+
+  const position = getPointerClientPosition(event);
+  if (!position) return false;
+
+  const rect = element.getBoundingClientRect();
+  return (
+    position.x >= rect.left &&
+    position.x <= rect.right &&
+    position.y >= rect.top &&
+    position.y <= rect.bottom
   );
 }
 
-function upsertScheduledVisits(
-  currentVisits: ScheduleVisit[],
-  nextVisits: ScheduleVisit[],
-): ScheduleVisit[] {
-  const visitMap = new Map(currentVisits.map((visit) => [visit.Id, visit]));
-
-  nextVisits.forEach((visit) => {
-    visitMap.set(visit.Id, visit);
-  });
-
-  return sortScheduledVisits([...visitMap.values()]);
-}
-
-function removeScheduledVisits(
-  currentVisits: ScheduleVisit[],
-  deletedVisits: ScheduleVisit[],
-): ScheduleVisit[] {
-  const deletedIds = new Set(deletedVisits.map((visit) => visit.Id));
-  return currentVisits.filter((visit) => !deletedIds.has(visit.Id));
-}
-
 function isScheduleView(value: string | undefined): value is ScheduleView {
-  return value === "Day" || value === "Week" || value === "Month";
+  return value === "Day" || value === "Week" || value === "Month" || value === "List";
 }
 
 function normalizeScheduleView(view: string | undefined): ScheduleView | undefined {
   if (view === "TimelineDay") return "Day";
+  if (view === "Agenda") return "List";
   if (isScheduleView(view)) return view;
   return undefined;
 }
@@ -213,6 +204,9 @@ function toSyncfusionView(
 ): string {
   if (view === "Day" && dayViewOrientation === "horizontal") {
     return "TimelineDay";
+  }
+  if (view === "List") {
+    return "Agenda";
   }
   return view;
 }
@@ -299,11 +293,39 @@ function renderWeekDayViewAppointment(
   visit: ScheduleVisit,
   formatAppointmentTime: (date: Date) => string,
 ) {
+  const subjectElement = element.querySelector(".e-subject");
   const timeElement = element.querySelector(".e-time");
+
+  if (subjectElement) {
+    subjectElement.textContent = visit.Subject;
+  }
+
   if (!timeElement) return;
 
   const timeLabel = formatAppointmentTime(visit.StartTime);
   timeElement.textContent = formatEventCardSecondaryLine(timeLabel, visit.RequesterName);
+}
+
+function removePresetEventColorClasses(element: HTMLElement): void {
+  element.classList.forEach((className) => {
+    if (className.startsWith("calendar-event-color-") && className !== "calendar-event-color-custom") {
+      element.classList.remove(className);
+    }
+  });
+}
+
+function resolveEventColorTarget(
+  element: HTMLElement,
+  renderedView: ScheduleView,
+): HTMLElement {
+  if (renderedView === "Month" || renderedView === "List") {
+    return (
+      element.querySelector(".e-appointment-details") ??
+      element
+    ) as HTMLElement;
+  }
+
+  return element;
 }
 
 function scheduleWeekDayViewAppointmentRender(
@@ -322,22 +344,42 @@ function scheduleWeekDayViewAppointmentRender(
   }, 0);
 }
 
-export function CalendarView({ preferences }: CalendarViewProps) {
+export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
   const { formatDate, formatMessage, locale } = useIntl();
   const scheduleRef = useRef<ScheduleComponent | null>(null);
+  const unscheduledPanelRef = useRef<HTMLElement | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
-  const nextVisitIdRef = useRef(200);
+  const dragPreviewElementRef = useRef<HTMLDivElement | null>(null);
   const initialDate = useMemo(() => startOfDay(new Date()), []);
   const [currentView, setCurrentView] = useState<ScheduleView>("Month");
   const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [dateRange, setDateRange] = useState(() =>
+    buildVisibleRange("Month", initialDate),
+  );
   const [showUnscheduled, setShowUnscheduled] = useState(true);
-  const [scheduledVisits, setScheduledVisits] = useState<ScheduleVisit[]>(
-    () => createMockScheduledVisits(initialDate),
-  );
-  const [unscheduledVisits, setUnscheduledVisits] = useState<UnscheduledVisit[]>(
-    createMockUnscheduledVisits,
-  );
+  const [isUnscheduledDropActive, setIsUnscheduledDropActive] = useState(false);
+  const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
   const [contextMenu, setContextMenu] = useState<CalendarContextMenuState | null>(null);
+  const updateCalendarEvent = useUpdateCalendarEvent();
+  const {
+    data: calendarEventsData,
+    isLoading: isCalendarEventsLoading,
+    isFetching: isCalendarEventsFetching,
+  } = useGetCalendarEvents(dateRange);
+  const scheduledVisits = useMemo(
+    () => (calendarEventsData?.events ?? []).map(apiEventToScheduleVisit),
+    [calendarEventsData],
+  );
+  const unscheduledVisits = useMemo(
+    () => (calendarEventsData?.unscheduled ?? []).map(apiEventToUnscheduledVisit),
+    [calendarEventsData],
+  );
+  const syncVisibleRange = useCallback(() => {
+    const viewDates = scheduleRef.current?.getCurrentViewDates?.();
+    setDateRange(
+      resolveVisibleRangeFromSchedule(currentView, selectedDate, viewDates),
+    );
+  }, [currentView, selectedDate]);
   const isRtl = locale.toLowerCase().startsWith("ar");
   const syncfusionLocale = isRtl ? "ar" : "en";
   const previousLabel = isRtl ? "السابق" : "Previous";
@@ -360,10 +402,48 @@ export function CalendarView({ preferences }: CalendarViewProps) {
   const scheduleServices = useMemo(
     () =>
       preferences.day_view_orientation === "horizontal"
-        ? [Day, Week, Month, Resize, DragAndDrop, TimelineViews]
-        : [Day, Week, Month, Resize, DragAndDrop],
+        ? [Day, Week, Month, Agenda, Resize, DragAndDrop, TimelineViews]
+        : [Day, Week, Month, Agenda, Resize, DragAndDrop],
     [preferences.day_view_orientation],
   );
+  const eventCountByDay = useMemo(
+    () => buildEventCountByDay(scheduledVisits),
+    [scheduledVisits],
+  );
+  const sortedColorRules = useMemo(
+    () => [...colorRules].sort((a, b) => a.sort_order - b.sort_order),
+    [colorRules],
+  );
+  const isCalendarLoading = isCalendarEventsLoading || isCalendarEventsFetching;
+
+  useEffect(() => {
+    syncVisibleRange();
+  }, [syncVisibleRange]);
+
+  useEffect(() => {
+    if (!dragPreview) return;
+
+    const handlePointerMove = (event: PointerEvent | MouseEvent | TouchEvent) => {
+      const pointerEvent = event as MouseEvent | TouchEvent;
+      const pointerPosition = getPointerClientPosition(pointerEvent);
+      if (!pointerPosition) return;
+
+      const previewElement = dragPreviewElementRef.current;
+      if (previewElement) {
+        previewElement.style.transform = `translate3d(${pointerPosition.x}px, ${pointerPosition.y}px, 0)`;
+      }
+    };
+
+    document.addEventListener("pointermove", handlePointerMove, { passive: true });
+    document.addEventListener("touchmove", handlePointerMove, { passive: true });
+    document.addEventListener("dragover", handlePointerMove, { passive: true });
+
+    return () => {
+      document.removeEventListener("pointermove", handlePointerMove);
+      document.removeEventListener("touchmove", handlePointerMove);
+      document.removeEventListener("dragover", handlePointerMove);
+    };
+  }, [dragPreview]);
 
   useEffect(() => {
     if (!contextMenu) return;
@@ -399,12 +479,44 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     nextButton?.setAttribute("aria-label", nextLabel);
   }, [previousLabel, nextLabel, syncfusionLocale]);
 
-  const assignMissingIds = (records: Record<string, unknown>[]) => {
-    records.forEach((record) => {
-      if (record.Id == null) {
-        record.Id = nextVisitIdRef.current++;
-      }
-    });
+  useEffect(() => {
+    if (currentView !== "Month") return;
+
+    const schedule = scheduleRef.current;
+    const scheduleElement = schedule?.element;
+    if (!schedule || !scheduleElement) return;
+
+    scheduleElement
+      .querySelectorAll(".e-month-view .e-work-cells .e-date-header")
+      .forEach((dateHeader) => {
+        const cell = dateHeader.closest(".e-work-cells") as HTMLElement | null;
+        if (!cell) return;
+
+        const cellDetails = schedule.getCellDetails(cell);
+        if (!cellDetails?.startTime) {
+          appendMonthDayEventCount(dateHeader, 0, isRtl);
+          return;
+        }
+
+        const count =
+          eventCountByDay.get(visitDayKey(new Date(cellDetails.startTime))) ?? 0;
+        appendMonthDayEventCount(dateHeader, count, isRtl);
+      });
+  }, [currentView, eventCountByDay, isRtl, scheduledVisits, selectedDate, syncfusionLocale]);
+
+  const handleRenderCell = (args: RenderCellEventArgs) => {
+    if (currentView !== "Month") return;
+    if (args.elementType !== "monthDay" && args.elementType !== "monthCells") return;
+
+    const dateHeader =
+      args.elementType === "monthDay"
+        ? args.element
+        : args.element.querySelector(".e-date-header");
+
+    if (!dateHeader) return;
+
+    const count = eventCountByDay.get(visitDayKey(args.date)) ?? 0;
+    appendMonthDayEventCount(dateHeader, count, isRtl);
   };
 
   const handleActionBegin = (args: ActionEventArgs) => {
@@ -429,35 +541,22 @@ export function CalendarView({ preferences }: CalendarViewProps) {
       return;
     }
 
-    if (args.requestType !== "eventCreate") return;
-
-    const records = Array.isArray(args.data)
-      ? args.data
-      : args.data
-        ? [args.data]
-        : [];
-
-    assignMissingIds(records as Record<string, unknown>[]);
+    if (args.requestType === "eventCreate" || args.requestType === "eventRemove") {
+      args.cancel = true;
+    }
   };
 
   const handleActionComplete = (args: ActionEventArgs) => {
-    if (args.addedRecords?.length) {
-      setScheduledVisits((currentVisits) =>
-        upsertScheduledVisits(currentVisits, args.addedRecords as ScheduleVisit[]),
-      );
-    }
+    const changedRecords = (args.changedRecords ?? []) as ScheduleVisit[];
 
-    if (args.changedRecords?.length) {
-      setScheduledVisits((currentVisits) =>
-        upsertScheduledVisits(currentVisits, args.changedRecords as ScheduleVisit[]),
+    changedRecords.forEach((visit) => {
+      updateCalendarEvent.mutate(
+        scheduleVisitToUpdatePayload(visit, {
+          is_schedule_later: false,
+          is_any_time: Boolean(visit.IsAllDay),
+        }),
       );
-    }
-
-    if (args.deletedRecords?.length) {
-      setScheduledVisits((currentVisits) =>
-        removeScheduledVisits(currentVisits, args.deletedRecords as ScheduleVisit[]),
-      );
-    }
+    });
   };
 
   const handleNavigating = (args: NavigatingEventArgs) => {
@@ -469,6 +568,10 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     if (normalizedView) {
       setCurrentView(normalizedView);
     }
+
+    requestAnimationFrame(() => {
+      syncVisibleRange();
+    });
   };
 
   const resolveQuickInfoPopup = (element: HTMLElement): HTMLElement =>
@@ -552,6 +655,8 @@ export function CalendarView({ preferences }: CalendarViewProps) {
 
     if (renderedView === "Month") {
       scheduleMonthViewAppointmentRender(args.element, visit, formatAppointmentTime);
+    } else if (renderedView === "List") {
+      // Keep Syncfusion's default agenda row rendering for list view.
     } else {
       scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
     }
@@ -559,6 +664,20 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     if (visit.IsCompleted) {
       args.element.classList.add("calendar-event-completed");
     }
+
+    const matchedRule = matchEventColorRule(visit, sortedColorRules);
+    const colorTarget = resolveEventColorTarget(args.element, renderedView);
+    removePresetEventColorClasses(args.element);
+
+    if (matchedRule) {
+      args.element.classList.add("calendar-event-color-custom");
+      applyEventColorStyles(colorTarget, matchedRule.color);
+      return;
+    }
+
+    args.element.classList.remove("calendar-event-color-custom");
+    clearEventColorStyles(colorTarget);
+    args.element.classList.add("calendar-event-color-default");
   };
 
   const getContextMenuPosition = (args: CellClickEventArgs) => {
@@ -576,8 +695,8 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     }
 
     return {
-      left: Math.min(Math.max(left, 12), window.innerWidth - 328),
-      top: Math.min(Math.max(top, 12), window.innerHeight - 360),
+      left: Math.min(Math.max(left, 12), window.innerWidth - 246),
+      top: Math.min(Math.max(top, 12), window.innerHeight - 280),
     };
   };
 
@@ -592,8 +711,20 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     });
   };
 
-  const handleNodeDragStart = () => {
+  const handleNodeDragStart = (args: DragAndDropEventArgs) => {
     scheduleRef.current?.closeQuickInfoPopup();
+
+    const draggedId = Number(
+      (args.draggedNodeData?.Id as number | string | undefined) ??
+        (args.draggedNodeData?.id as number | string | undefined),
+    );
+    const visit = unscheduledVisits.find((item) => item.Id === draggedId);
+    if (!visit) return;
+
+    setDragPreview({
+      title: visit.Subject,
+      subtitle: visit.AssigneeName,
+    });
   };
 
   const handleNodeDragging = (args: DragAndDropEventArgs) => {
@@ -608,8 +739,64 @@ export function CalendarView({ preferences }: CalendarViewProps) {
     document.body.style.cursor = "";
   };
 
+  const isDropOverUnscheduledPanel = (args: DragEventArgs) => {
+    const target = args.target as HTMLElement | null;
+    const pointerEvent = args.event as MouseEvent | TouchEvent | undefined;
+
+    return (
+      Boolean(target?.closest(".calendar-unscheduled-panel")) ||
+      isPointerOverElement(unscheduledPanelRef.current, pointerEvent)
+    );
+  };
+
+  const handleEventDragStart = (args: DragEventArgs) => {
+    scheduleRef.current?.closeQuickInfoPopup();
+
+    const visit = args.data as ScheduleVisit | undefined;
+    if (!visit) return;
+
+    const subtitle =
+      visit.Assignees?.[0] ??
+      visit.RequesterName ??
+      formatDate(visit.StartTime, {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+
+    setDragPreview({
+      title: visit.Subject,
+      subtitle,
+    });
+  };
+
+  const handleEventDragging = (args: DragEventArgs) => {
+    setIsUnscheduledDropActive(isDropOverUnscheduledPanel(args));
+  };
+
+  const handleEventDragStop = (args: DragEventArgs) => {
+    setIsUnscheduledDropActive(false);
+    setDragPreview(null);
+
+    if (!isDropOverUnscheduledPanel(args)) return;
+
+    const scheduledVisit = args.data as ScheduleVisit | undefined;
+
+    if (!scheduledVisit?.Id) return;
+
+    args.cancel = true;
+
+    updateCalendarEvent.mutate(
+      scheduleVisitToUpdatePayload(scheduledVisit, {
+        is_schedule_later: true,
+        is_any_time: false,
+      }),
+    );
+  };
+
   const handleNodeDragStop = (args: DragAndDropEventArgs) => {
     args.cancel = true;
+    setDragPreview(null);
 
     const schedule = scheduleRef.current;
     const target = args.target as HTMLElement | null;
@@ -629,23 +816,35 @@ export function CalendarView({ preferences }: CalendarViewProps) {
 
     const cellDetails = schedule.getCellDetails(cell) as CellClickEventArgs;
     const isMonthDrop = schedule.currentView === "Month";
-    const startTime = new Date(cellDetails.startTime);
-    const endTime =
-      unscheduledVisit.IsAllDay || isMonthDrop
-        ? new Date(cellDetails.endTime)
-        : addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+    const isAllDayRowDrop = cell.classList.contains("e-all-day-cells");
+    let startTime = new Date(cellDetails.startTime);
+    let endTime: Date;
+    let isAllDay: boolean;
 
-    schedule.addEvent({
-      Id: unscheduledVisit.Id,
-      Subject: unscheduledVisit.Subject,
-      StartTime: startTime,
-      EndTime: endTime,
-      IsAllDay: unscheduledVisit.IsAllDay || isMonthDrop,
-      Description: unscheduledVisit.Description,
-    });
+    if (isMonthDrop) {
+      startTime = setTime(startOfDay(startTime), 9, 0);
+      endTime = addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+      isAllDay = false;
+    } else if (isAllDayRowDrop) {
+      endTime = new Date(cellDetails.endTime);
+      isAllDay = true;
+    } else {
+      endTime = addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+      isAllDay = false;
+    }
 
-    setUnscheduledVisits((currentVisits) =>
-      currentVisits.filter((visit) => visit.Id !== unscheduledVisit.Id),
+    const scheduledVisit = unscheduledVisitToScheduleVisit(
+      unscheduledVisit,
+      startTime,
+      endTime,
+      isAllDay,
+    );
+
+    updateCalendarEvent.mutate(
+      scheduleVisitToUpdatePayload(scheduledVisit, {
+        is_schedule_later: false,
+        is_any_time: isMonthDrop || isAllDay,
+      }),
     );
   };
 
@@ -863,29 +1062,43 @@ export function CalendarView({ preferences }: CalendarViewProps) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="h-8 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#111827] shadow-sm"
+            className="flex h-8 items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#111827] shadow-sm"
           >
+            <FiFilter className="h-4 w-4 shrink-0" aria-hidden />
             {formatMessage({ id: "calendar.toolbar.filter" })}
           </button>
           <button
             type="button"
-            className="h-8 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#111827] shadow-sm"
-            onClick={() => setShowUnscheduled((value) => !value)}
+            className="flex h-8 items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#111827] shadow-sm"
           >
-            {toggleLabel}
+            <FiMoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+            {formatMessage({ id: "calendar.toolbar.moreActions" })}
           </button>
           <button
             type="button"
-            className="h-8 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#111827] shadow-sm"
+            className="flex h-8 items-center gap-2 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-[#111827] shadow-sm"
+            onClick={() => setShowUnscheduled((value) => !value)}
           >
-            {formatMessage({ id: "calendar.toolbar.moreActions" })}
+            {showUnscheduled ? (
+              <FiEyeOff className="h-4 w-4 shrink-0" aria-hidden />
+            ) : (
+              <FiEye className="h-4 w-4 shrink-0" aria-hidden />
+            )}
+            {toggleLabel}
           </button>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 rounded-2xl bg-[#EEEEEE]">
         <div className="flex h-full min-h-[760px] gap-3">
-          <div className="calendar-schedule-host min-w-0 flex-1 rounded-2xl bg-white shadow-sm">
+          <div className="calendar-schedule-host relative min-w-0 flex-1 rounded-2xl bg-white shadow-sm">
+            {isCalendarLoading ? (
+              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-white/70">
+                <span className="text-sm text-[#6B7280]">
+                  {isRtl ? "جاري تحميل الأحداث..." : "Loading events..."}
+                </span>
+              </div>
+            ) : null}
             <ScheduleComponent
               key={`${syncfusionLocale}-${preferences.day_view_orientation}-${preferences.appointment_layout}`}
               ref={scheduleRef}
@@ -913,9 +1126,13 @@ export function CalendarView({ preferences }: CalendarViewProps) {
               eventRendered={handleEventRendered}
               actionBegin={handleActionBegin}
               actionComplete={handleActionComplete}
+              dragStart={handleEventDragStart}
+              drag={handleEventDragging}
+              dragStop={handleEventDragStop}
               navigating={handleNavigating}
               popupOpen={handlePopupOpen}
               cellClick={handleCellClick}
+              renderCell={handleRenderCell}
             >
               <ViewsDirective>
                 <ViewDirective option={dayViewOption} />
@@ -924,13 +1141,19 @@ export function CalendarView({ preferences }: CalendarViewProps) {
                   option="Month"
                   eventTemplate={renderMonthAppointmentTemplate}
                 />
+                <ViewDirective option="Agenda" displayName={isRtl ? "قائمة" : "List"} />
               </ViewsDirective>
               <Inject services={scheduleServices} />
             </ScheduleComponent>
           </div>
 
           {showUnscheduled ? (
-            <aside className="calendar-unscheduled-panel min-w-[312px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm">
+            <aside
+              ref={unscheduledPanelRef}
+              className={`calendar-unscheduled-panel min-w-[312px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm${
+                isUnscheduledDropActive ? " calendar-unscheduled-panel--drop-active" : ""
+              }`}
+            >
               <h2 className="flex h-11 items-center border-b border-[#E5E7EB] bg-[#F9FAFB] px-5 text-sm font-medium text-[#111827]">
                 {formatMessage({ id: "calendar.unscheduled.title" })}
               </h2>
@@ -951,8 +1174,8 @@ export function CalendarView({ preferences }: CalendarViewProps) {
                 {!unscheduledVisits.length ? (
                   <p className="mt-4 text-xs text-[#6B7280]">
                     {isRtl
-                      ? "تمت جدولة جميع الزيارات التجريبية."
-                      : "All mock visits are scheduled."}
+                      ? "لا توجد زيارات غير مجدولة."
+                      : "No unscheduled visits."}
                   </p>
                 ) : null}
               </div>
@@ -961,6 +1184,30 @@ export function CalendarView({ preferences }: CalendarViewProps) {
         </div>
       </div>
 
+      {dragPreview
+        ? createPortal(
+            <div
+              ref={dragPreviewElementRef}
+              className="calendar-event-drag-preview"
+              style={{ transform: "translate3d(-9999px, -9999px, 0)" }}
+              aria-hidden
+            >
+              <div className="calendar-event-drag-preview__card">
+                <div className="calendar-event-drag-preview__title">
+                  {dragPreview.title}
+                </div>
+                {dragPreview.subtitle ? (
+                  <div className="calendar-event-drag-preview__subtitle">
+                    <FiUser className="h-3 w-3 shrink-0" aria-hidden />
+                    <span className="truncate">{dragPreview.subtitle}</span>
+                  </div>
+                ) : null}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
       {contextMenu ? (
         <div
           ref={contextMenuRef}
@@ -968,7 +1215,7 @@ export function CalendarView({ preferences }: CalendarViewProps) {
           style={{ left: contextMenu.left, top: contextMenu.top }}
           role="menu"
         >
-          <div className="px-4 pb-3 pt-4 text-sm font-medium text-[#6B7280]">
+          <div className="px-4 pb-2 pt-3 text-[14px] font-medium text-[#6B7280]">
             {formatMessage(
               { id: "calendar.context.addToDate" },
               {

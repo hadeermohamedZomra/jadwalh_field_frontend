@@ -79,7 +79,7 @@ export function CalendarPage() {
     );
   }
 
-  return <CalendarView preferences={preferences} />;
+  return <CalendarView preferences={preferences} colorRules={parsed.colorRules} />;
 }
 
 export default CalendarPage;
