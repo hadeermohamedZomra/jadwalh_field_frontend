@@ -1,0 +1,389 @@
+import { useCallback } from "react";
+import type {
+  ScheduleComponent,
+  ActionEventArgs,
+  CellClickEventArgs,
+  DragEventArgs,
+  EventRenderedArgs,
+  NavigatingEventArgs,
+  RenderCellEventArgs,
+} from "@syncfusion/ej2-react-schedule";
+import type { PopupOpenEventArgs } from "@syncfusion/ej2-schedule";
+import type { DragAndDropEventArgs } from "@syncfusion/ej2-navigations";
+import type { IntlShape } from "react-intl";
+import {
+  scheduleVisitToUpdatePayload,
+  unscheduledVisitToScheduleVisit,
+} from "../utils/calendar-events-mapper";
+import {
+  clearEventColorClasses,
+  resolveEventColorTarget,
+  scheduleMonthViewAppointmentRender,
+  scheduleWeekDayViewAppointmentRender,
+} from "../utils/appointment-dom";
+import {
+  ensureQuickInfoArrow,
+  resolveQuickInfoPopup,
+  updateQuickInfoArrow,
+} from "../utils/quick-info-arrow";
+import { isDropOverUnscheduledPanel, isOverScheduleCell } from "../utils/drop-targets";
+import { getContextMenuPosition } from "../utils/context-menu-position";
+import { normalizeScheduleView } from "../utils/schedule-view";
+import { addMinutes, setTime, startOfDay, visitDayKey } from "../utils/date-helpers";
+import { appendMonthDayEventCount } from "../utils/month-day-badge";
+import { applyEventColorStyles, clearEventColorStyles, matchEventColorRule } from "../utils/color-rules";
+import type { ColorRule } from "@/modules/settings/components/calendar/types";
+import type { ScheduleVisit, UnscheduledVisit } from "../types";
+import type { ScheduleView } from "../utils/schedule-view";
+
+export interface ScheduleHandlersConfig {
+  scheduleRef: React.RefObject<ScheduleComponent | null>;
+  unscheduledPanelRef: React.RefObject<HTMLElement | null>;
+  currentView: ScheduleView;
+  setCurrentView: (view: ScheduleView) => void;
+  selectedDate: Date;
+  setSelectedDate: (date: Date) => void;
+  setDateRange: (range: { start_date: string; end_date: string }) => void;
+  setDragPreview: (preview: { title: string; subtitle?: string } | null) => void;
+  setIsUnscheduledDropActive: (active: boolean) => void;
+  setContextMenu: (menu: { date: Date; left: number; top: number } | null) => void;
+  unscheduledVisits: UnscheduledVisit[];
+  scheduledVisits: ScheduleVisit[];
+  eventCountByDay: Map<string, number>;
+  updateCalendarEvent: ReturnType<typeof import("@/services/calendar-events-service").useUpdateCalendarEvent>;
+  sortedColorRules: ColorRule[];
+  isRtl: boolean;
+  syncVisibleRange: () => void;
+  formatDate: IntlShape["formatDate"];
+  previousLabel: string;
+  nextLabel: string;
+}
+
+export function useScheduleHandlers({
+  scheduleRef,
+  unscheduledPanelRef,
+  currentView,
+  setCurrentView,
+  setSelectedDate,
+  setDragPreview,
+  setIsUnscheduledDropActive,
+  setContextMenu,
+  unscheduledVisits,
+  eventCountByDay,
+  updateCalendarEvent,
+  sortedColorRules,
+  isRtl,
+  syncVisibleRange,
+  formatDate,
+  previousLabel,
+  nextLabel,
+}: ScheduleHandlersConfig) {
+  const handleRenderCell = useCallback(
+    (args: RenderCellEventArgs) => {
+      if (currentView !== "Month") return;
+      if (args.elementType !== "monthDay" && args.elementType !== "monthCells") return;
+
+      const dateHeader =
+        args.elementType === "monthDay"
+          ? args.element
+          : args.element.querySelector(".e-date-header");
+
+      if (!dateHeader) return;
+
+      const count = eventCountByDay.get(visitDayKey(args.date)) ?? 0;
+      appendMonthDayEventCount(dateHeader, count, isRtl);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [currentView, isRtl],
+  );
+
+  const handleActionBegin = useCallback(
+    (args: ActionEventArgs) => {
+      if (args.requestType === "toolbarItemRendering") {
+        args.items?.forEach((item) => {
+          if (item.cssClass === "e-prev") {
+            item.tooltipText = previousLabel;
+            item.htmlAttributes = {
+              ...item.htmlAttributes,
+              "aria-label": previousLabel,
+            };
+          }
+
+          if (item.cssClass === "e-next") {
+            item.tooltipText = nextLabel;
+            item.htmlAttributes = {
+              ...item.htmlAttributes,
+              "aria-label": nextLabel,
+            };
+          }
+        });
+        return;
+      }
+
+      if (args.requestType === "eventCreate" || args.requestType === "eventRemove") {
+        args.cancel = true;
+      }
+    },
+    [previousLabel, nextLabel],
+  );
+
+  const handleActionComplete = useCallback(
+    (args: ActionEventArgs) => {
+      const changedRecords = (args.changedRecords ?? []) as ScheduleVisit[];
+
+      changedRecords.forEach((visit) => {
+        updateCalendarEvent.mutate(
+          scheduleVisitToUpdatePayload(visit, {
+            is_schedule_later: false,
+            is_any_time: Boolean(visit.IsAllDay),
+          }),
+        );
+      });
+    },
+    [updateCalendarEvent],
+  );
+
+  const handleNavigating = useCallback(
+    (args: NavigatingEventArgs) => {
+      if (args.currentDate) {
+        setSelectedDate(new Date(args.currentDate));
+      }
+
+      const normalizedView = normalizeScheduleView(args.currentView);
+      if (normalizedView) {
+        setCurrentView(normalizedView);
+      }
+
+      requestAnimationFrame(() => {
+        syncVisibleRange();
+      });
+    },
+    [setSelectedDate, setCurrentView, syncVisibleRange],
+  );
+
+  const handlePopupOpen = useCallback((args: PopupOpenEventArgs) => {
+    if (args.type !== "QuickInfo" || !args.element || !args.target) return;
+
+    const popup = resolveQuickInfoPopup(args.element as HTMLElement);
+    const target = args.target as HTMLElement;
+    ensureQuickInfoArrow(popup);
+
+    const positionArrow = () => updateQuickInfoArrow(popup, target);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        positionArrow();
+        window.setTimeout(positionArrow, 0);
+      });
+    });
+  }, []);
+
+  const handleEventRendered = useCallback(
+    (args: EventRenderedArgs) => {
+      const visit = args.data as ScheduleVisit | undefined;
+      if (!visit || !args.element) return;
+
+      const renderedView =
+        normalizeScheduleView(scheduleRef.current?.currentView as string | undefined) ??
+        currentView;
+
+      const formatAppointmentTime = (date: Date) =>
+        formatDate(date, { hour: "numeric", minute: "2-digit", hour12: true });
+
+      if (renderedView === "Month") {
+        scheduleMonthViewAppointmentRender(args.element, visit, formatAppointmentTime);
+      } else if (renderedView === "List") {
+        // Keep Syncfusion's default agenda row rendering for list view.
+      } else {
+        scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
+      }
+
+      if (visit.IsCompleted) {
+        args.element.classList.add("calendar-event-completed");
+      }
+
+      const matchedRule = matchEventColorRule(visit, sortedColorRules);
+      const colorTarget = resolveEventColorTarget(args.element, renderedView);
+      clearEventColorClasses(colorTarget);
+
+      if (matchedRule) {
+        colorTarget.classList.add("calendar-event-color-custom");
+        applyEventColorStyles(colorTarget, matchedRule.color);
+        return;
+      }
+
+      clearEventColorStyles(colorTarget);
+    },
+    [currentView, formatDate, scheduleRef, sortedColorRules],
+  );
+
+  const handleCellClick = useCallback(
+    (args: CellClickEventArgs) => {
+      args.cancel = true;
+
+      const position = getContextMenuPosition(args);
+      setContextMenu({
+        date: new Date(args.startTime),
+        left: position.left,
+        top: position.top,
+      });
+    },
+    [setContextMenu],
+  );
+
+  const handleNodeDragStart = useCallback(
+    (args: DragAndDropEventArgs) => {
+      scheduleRef.current?.closeQuickInfoPopup();
+
+      const draggedId = Number(
+        (args.draggedNodeData?.Id as number | string | undefined) ??
+          (args.draggedNodeData?.id as number | string | undefined),
+      );
+      const visit = unscheduledVisits.find((item) => item.Id === draggedId);
+      if (!visit) return;
+
+      setDragPreview({
+        title: visit.Subject,
+        subtitle: visit.AssigneeName,
+      });
+    },
+    [scheduleRef, unscheduledVisits, setDragPreview],
+  );
+
+  const handleNodeDragging = useCallback((args: DragAndDropEventArgs) => {
+    const target = args.target as HTMLElement | null;
+    const isOverSchedule = isOverScheduleCell(target);
+
+    if (!isOverSchedule) return;
+
+    args.dropIndicator = "e-drop-in";
+    document.body.style.cursor = "";
+  }, []);
+
+  const handleEventDragStart = useCallback(
+    (args: DragEventArgs) => {
+      scheduleRef.current?.closeQuickInfoPopup();
+
+      const visit = args.data as ScheduleVisit | undefined;
+      if (!visit) return;
+
+      const subtitle =
+        visit.Assignees?.[0] ??
+        visit.RequesterName ??
+        formatDate(visit.StartTime, {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+        });
+
+      setDragPreview({
+        title: visit.Subject,
+        subtitle,
+      });
+    },
+    [scheduleRef, formatDate, setDragPreview],
+  );
+
+  const handleEventDragging = useCallback(
+    (args: DragEventArgs) => {
+      setIsUnscheduledDropActive(isDropOverUnscheduledPanel(args, unscheduledPanelRef));
+    },
+    [setIsUnscheduledDropActive, unscheduledPanelRef],
+  );
+
+  const handleEventDragStop = useCallback(
+    (args: DragEventArgs) => {
+      setIsUnscheduledDropActive(false);
+      setDragPreview(null);
+
+      if (!isDropOverUnscheduledPanel(args, unscheduledPanelRef)) return;
+
+      const scheduledVisit = args.data as ScheduleVisit | undefined;
+
+      if (!scheduledVisit?.Id) return;
+
+      args.cancel = true;
+
+      updateCalendarEvent.mutate(
+        scheduleVisitToUpdatePayload(scheduledVisit, {
+          is_schedule_later: true,
+          is_any_time: false,
+        }),
+      );
+    },
+    [setIsUnscheduledDropActive, setDragPreview, unscheduledPanelRef, updateCalendarEvent],
+  );
+
+  const handleNodeDragStop = useCallback(
+    (args: DragAndDropEventArgs) => {
+      args.cancel = true;
+      setDragPreview(null);
+
+      const schedule = scheduleRef.current;
+      const target = args.target as HTMLElement | null;
+      const cell = target?.closest(".e-work-cells, .e-all-day-cells") as
+        | HTMLElement
+        | null;
+
+      if (!schedule || !cell) return;
+
+      const draggedId = Number(
+        (args.draggedNodeData.Id as number | string | undefined) ??
+          (args.draggedNodeData.id as number | string | undefined),
+      );
+      const unscheduledVisit = unscheduledVisits.find((visit) => visit.Id === draggedId);
+
+      if (!unscheduledVisit) return;
+
+      const cellDetails = schedule.getCellDetails(cell) as CellClickEventArgs;
+      const isMonthDrop = schedule.currentView === "Month";
+      const isAllDayRowDrop = cell.classList.contains("e-all-day-cells");
+      let startTime = new Date(cellDetails.startTime);
+      let endTime: Date;
+      let isAllDay: boolean;
+
+      if (isMonthDrop) {
+        startTime = setTime(startOfDay(startTime), 9, 0);
+        endTime = addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+        isAllDay = false;
+      } else if (isAllDayRowDrop) {
+        endTime = new Date(cellDetails.endTime);
+        isAllDay = true;
+      } else {
+        endTime = addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+        isAllDay = false;
+      }
+
+      const scheduledVisit = unscheduledVisitToScheduleVisit(
+        unscheduledVisit,
+        startTime,
+        endTime,
+        isAllDay,
+      );
+
+      updateCalendarEvent.mutate(
+        scheduleVisitToUpdatePayload(scheduledVisit, {
+          is_schedule_later: false,
+          is_any_time: isMonthDrop || isAllDay,
+        }),
+      );
+    },
+    [scheduleRef, unscheduledVisits, setDragPreview, updateCalendarEvent],
+  );
+
+  return {
+    handleRenderCell,
+    handleActionBegin,
+    handleActionComplete,
+    handleNavigating,
+    handlePopupOpen,
+    handleEventRendered,
+    handleCellClick,
+    handleNodeDragStart,
+    handleNodeDragging,
+    handleNodeDragStop,
+    handleEventDragStart,
+    handleEventDragging,
+    handleEventDragStop,
+  };
+}
