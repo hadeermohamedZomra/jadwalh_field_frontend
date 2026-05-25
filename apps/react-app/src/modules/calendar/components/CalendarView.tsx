@@ -46,7 +46,6 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
   const unscheduledPanelRef = useRef<HTMLElement | null>(null);
   const contextMenuRef = useRef<HTMLDivElement | null>(null);
   const dragPreviewElementRef = useRef<HTMLDivElement | null>(null);
-  const updateCalendarEvent = useUpdateCalendarEvent();
 
   const isRtl = locale.toLowerCase().startsWith("ar");
   const syncfusionLocale = isRtl ? "ar" : "en";
@@ -75,6 +74,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     unscheduledVisits,
     eventCountByDay,
     isLoading: isCalendarLoading,
+    updateCalendarEvent,
   } = useCalendarEvents(dateRange);
 
   const sortedColorRules = useMemo(

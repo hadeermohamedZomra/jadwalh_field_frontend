@@ -1,6 +1,5 @@
 import type { IconType } from "react-icons";
 import type { IntlShape } from "react-intl";
-import type { IntlShape } from "react-intl";
 
 interface ContextMenuAction {
   id: string;
