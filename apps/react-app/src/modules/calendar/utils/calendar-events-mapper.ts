@@ -5,18 +5,9 @@ import type {
   CalendarUpdatePayload,
 } from "@/services/calendar-events-service";
 import type {
-  CalendarEventColor,
   ScheduleVisit,
   UnscheduledVisit,
 } from "../types";
-
-export const STATUS_COLOR_MAP: Record<string, CalendarEventColor> = {
-  overdue: "orange",
-  upcoming: "blue",
-  completed: "green",
-  complete: "green",
-  "in progress": "yellow",
-};
 
 const COMPLETED_STATUS_KEY = 5;
 const DEFAULT_DURATION_MINUTES = 60;
@@ -124,21 +115,6 @@ function resolveAssignees(api: CalendarEventApi): {
   return { assigneeIds, assigneeNames };
 }
 
-function resolveStatusColor(
-  statusKey?: number | null,
-  statusValue?: string | null,
-): CalendarEventColor {
-  if (statusKey === COMPLETED_STATUS_KEY) {
-    return "green";
-  }
-
-  const normalized = String(statusValue ?? "")
-    .trim()
-    .toLowerCase();
-
-  return STATUS_COLOR_MAP[normalized] ?? "slate";
-}
-
 function resolveEventTimes(api: CalendarEventApi): {
   startTime: Date;
   endTime: Date;
@@ -190,7 +166,6 @@ export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {
     DetailsMessage: api.description ?? undefined,
     Location: api.location ?? undefined,
     IsCompleted: api.status_key === COMPLETED_STATUS_KEY,
-    Color: resolveStatusColor(api.status_key, api.status_value),
   };
 }
 

@@ -64,14 +64,28 @@ export function matchEventColorRule(
   return null;
 }
 
+function resolveDocumentDirection(element: HTMLElement): "ltr" | "rtl" {
+  if (typeof window === "undefined") return "ltr";
+
+  const direction = window.getComputedStyle(element).direction;
+  return direction === "rtl" ? "rtl" : "ltr";
+}
+
 export function applyEventColorStyles(element: HTMLElement, hex: string): void {
   const normalizedHex = normalizeHexColor(hex);
   const background = `color-mix(in srgb, ${normalizedHex} 12%, white)`;
+  const direction = resolveDocumentDirection(element);
+  const physicalStartProperty =
+    direction === "rtl" ? "border-right-color" : "border-left-color";
+  const physicalEndProperty =
+    direction === "rtl" ? "border-left-color" : "border-right-color";
 
   element.style.setProperty(EVENT_COLOR_BACKGROUND_VAR, background, "important");
   element.style.setProperty(EVENT_COLOR_BORDER_VAR, normalizedHex, "important");
   element.style.setProperty("background", background, "important");
   element.style.setProperty("border-inline-start-color", normalizedHex, "important");
+  element.style.setProperty(physicalStartProperty, normalizedHex, "important");
+  element.style.setProperty(physicalEndProperty, "transparent", "important");
 }
 
 export function clearEventColorStyles(element: HTMLElement): void {
@@ -79,4 +93,6 @@ export function clearEventColorStyles(element: HTMLElement): void {
   element.style.removeProperty(EVENT_COLOR_BORDER_VAR);
   element.style.removeProperty("background");
   element.style.removeProperty("border-inline-start-color");
+  element.style.removeProperty("border-left-color");
+  element.style.removeProperty("border-right-color");
 }
