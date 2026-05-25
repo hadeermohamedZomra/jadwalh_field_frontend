@@ -21,7 +21,7 @@ export function invoiceListCardServiceLine(
   return first || undefined;
 }
 
-/** Due date (regional format) or payment term when there is no due date. */
+/** Due date (regional format), or payment term alone when no concrete due date. */
 export function invoiceListCardDateLine(
   inv: InvoiceListItem,
   intl: IntlShape,
@@ -31,25 +31,26 @@ export function invoiceListCardDateLine(
   },
 ): string | undefined {
   const locale = options?.locale === "ar" ? "ar" : "en";
+  const term =
+    inv.paymentTerms?.trim() ||
+    inv.paymentTermLabel?.trim() ||
+    undefined;
+  if (term) {
+    return term;
+  }
+
   const dueRaw = inv.dueDate?.trim();
   if (dueRaw) {
     const iso = isIsoDateOnly(dueRaw) ? dueRaw : apiDateStringToIsoDate(dueRaw);
-    const display = iso
-      ? formatDateWithRegionalPattern(
-          new Date(`${iso}T00:00:00`),
-          options?.dateFormat,
-          locale,
-        )
-      : dueRaw;
-    return `${intl.formatMessage({ id: "invoices.dueLabel" })} ${display}`;
-  }
-
-  const term =
-    inv.paymentTermLabel?.trim() ||
-    inv.paymentTerms?.trim() ||
-    undefined;
-  if (term) {
-    return `${intl.formatMessage({ id: "invoices.listCard.paymentTerm" })} ${term}`;
+    if (iso) {
+      const display = formatDateWithRegionalPattern(
+        new Date(`${iso}T00:00:00`),
+        options?.dateFormat,
+        locale,
+      );
+      return `${intl.formatMessage({ id: "invoices.dueLabel" })} ${display}`;
+    }
+    return dueRaw;
   }
 
   return undefined;
