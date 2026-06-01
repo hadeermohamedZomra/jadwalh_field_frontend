@@ -20,6 +20,7 @@ import {
   resolveEventColorTarget,
   scheduleMonthViewAppointmentRender,
   scheduleWeekDayViewAppointmentRender,
+  scheduleCompletedEventBadgeSync,
 } from "../utils/appointment-dom";
 import {
   ensureQuickInfoArrow,
@@ -33,7 +34,11 @@ import { addMinutes, setTime, startOfDay, visitDayKey } from "../utils/date-help
 import { appendMonthDayEventCount } from "../utils/month-day-badge";
 import { applyEventColorStyles, clearEventColorStyles, matchEventColorRule } from "../utils/color-rules";
 import type { ColorRule } from "@/modules/settings/components/calendar/types";
-import type { ScheduleVisit, UnscheduledVisit } from "../types";
+import type {
+  CompletedAppointmentsStyle,
+  ScheduleVisit,
+  UnscheduledVisit,
+} from "../types";
 import type { ScheduleView } from "../utils/schedule-view";
 
 export interface ScheduleHandlersConfig {
@@ -57,6 +62,7 @@ export interface ScheduleHandlersConfig {
   formatDate: IntlShape["formatDate"];
   previousLabel: string;
   nextLabel: string;
+  completedAppointmentsStyle: CompletedAppointmentsStyle;
 }
 
 export function useScheduleHandlers({
@@ -77,6 +83,7 @@ export function useScheduleHandlers({
   formatDate,
   previousLabel,
   nextLabel,
+  completedAppointmentsStyle,
 }: ScheduleHandlersConfig) {
   const handleRenderCell = useCallback(
     (args: RenderCellEventArgs) => {
@@ -198,9 +205,20 @@ export function useScheduleHandlers({
         scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
       }
 
+      const showGreyCompletedBadge =
+        visit.IsCompleted && completedAppointmentsStyle === "grey_out";
+
       if (visit.IsCompleted) {
         args.element.classList.add("calendar-event-completed");
+      } else {
+        args.element.classList.remove("calendar-event-completed");
       }
+
+      scheduleCompletedEventBadgeSync(
+        args.element,
+        renderedView,
+        showGreyCompletedBadge,
+      );
 
       const matchedRule = matchEventColorRule(visit, sortedColorRules);
       const colorTarget = resolveEventColorTarget(args.element, renderedView);
@@ -208,13 +226,20 @@ export function useScheduleHandlers({
 
       if (matchedRule) {
         colorTarget.classList.add("calendar-event-color-custom");
-        applyEventColorStyles(colorTarget, matchedRule.color);
+        applyEventColorStyles(colorTarget, matchedRule.color, isRtl);
         return;
       }
 
       clearEventColorStyles(colorTarget);
     },
-    [currentView, formatDate, scheduleRef, sortedColorRules],
+    [
+      completedAppointmentsStyle,
+      currentView,
+      formatDate,
+      isRtl,
+      scheduleRef,
+      sortedColorRules,
+    ],
   );
 
   const handleCellClick = useCallback(

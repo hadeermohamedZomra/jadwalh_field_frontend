@@ -1,5 +1,7 @@
 import type { ScheduleView } from "./schedule-view";
-import type { ScheduleVisit } from "../types";
+import type { CompletedAppointmentsStyle, ScheduleVisit } from "../types";
+
+export const COMPLETED_EVENT_BADGE_CLASS = "calendar-event-completed-badge";
 
 export function formatEventCardSecondaryLine(
   formattedStartTime: string,
@@ -42,6 +44,67 @@ export function resolveEventColorTarget(
   }
 
   return element;
+}
+
+function resolveAppointmentElement(element: HTMLElement): HTMLElement {
+  return (
+    (element.classList.contains("e-appointment") ? element : null) ??
+    element.querySelector(".e-appointment") ??
+    element
+  ) as HTMLElement;
+}
+
+/** Outer appointment element — badge must not sit inside filtered/muted subtrees. */
+export function resolveCompletedBadgeHost(
+  element: HTMLElement,
+  _renderedView: ScheduleView,
+): HTMLElement {
+  return resolveAppointmentElement(element);
+}
+
+function createCompletedBadgeElement(): HTMLSpanElement {
+  const badge = document.createElement("span");
+  badge.className = COMPLETED_EVENT_BADGE_CLASS;
+  badge.setAttribute("aria-hidden", "true");
+  badge.setAttribute("title", "Completed");
+  badge.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="7.25" fill="#16A34A" stroke="#FFFFFF" stroke-width="1.25"/><path d="M5 8.15 7.1 10.25 11.05 6.3" fill="none" stroke="#FFFFFF" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  return badge;
+}
+
+/** Adds or removes the completed checkmark badge (grey-out mode only). */
+export function syncCompletedEventBadge(
+  element: HTMLElement,
+  renderedView: ScheduleView,
+  showBadge: boolean,
+): void {
+  const host = resolveCompletedBadgeHost(element, renderedView);
+  const existing = host.querySelector(`.${COMPLETED_EVENT_BADGE_CLASS}`);
+
+  if (!showBadge) {
+    existing?.remove();
+    return;
+  }
+
+  if (existing) return;
+
+  host.append(createCompletedBadgeElement());
+}
+
+/** Re-applies badge after Syncfusion/month render passes that replace appointment DOM. */
+export function scheduleCompletedEventBadgeSync(
+  element: HTMLElement,
+  renderedView: ScheduleView,
+  showBadge: boolean,
+): void {
+  const run = () => syncCompletedEventBadge(element, renderedView, showBadge);
+
+  run();
+  window.requestAnimationFrame(run);
+  window.setTimeout(run, 0);
+  window.setTimeout(run, 50);
+  window.setTimeout(run, 150);
+  window.setTimeout(run, 300);
 }
 
 export function renderMonthViewAppointment(

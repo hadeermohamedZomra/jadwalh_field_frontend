@@ -506,14 +506,155 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   .calendar-schedule.calendar-completed-strike .e-appointment.calendar-event-completed .e-subject,
   .calendar-schedule.calendar-completed-strike .e-appointment.calendar-event-completed .e-time,
   .calendar-schedule.calendar-completed-strike
+    .e-agenda-view
+    .e-appointment.calendar-event-completed
+    .e-subject,
+  .calendar-schedule.calendar-completed-strike
+    .e-agenda-view
+    .e-appointment.calendar-event-completed
+    .e-date-time,
+  .calendar-schedule.calendar-completed-strike
+    .e-agenda-view
+    .e-appointment.calendar-event-completed
+    .e-time,
+  .calendar-schedule.calendar-completed-strike
     .e-month-view
     .e-appointment.calendar-event-completed
     .calendar-month-appointment__line {
     text-decoration: line-through;
   }
 
-  .calendar-schedule.calendar-completed-grey .e-appointment.calendar-event-completed {
-    opacity: 0.45;
+  /* Mute completed body only — badge stays full success green on outer appointment */
+  .calendar-schedule.calendar-completed-grey
+    .e-month-view
+    .e-appointment.calendar-event-completed
+    .e-appointment-details {
+    filter: saturate(0.55) brightness(1.04);
+    opacity: 0.8;
+  }
+
+  .calendar-schedule.calendar-completed-grey
+    .e-day-view
+    .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey
+    .e-week-view
+    .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey
+    .e-timeline-view
+    .e-appointment.calendar-event-completed {
+    background-color: color-mix(
+      in srgb,
+      var(--calendar-event-bg, #f9fafb) 72%,
+      #e5e7eb
+    ) !important;
+    border-left-color: color-mix(
+      in srgb,
+      var(--calendar-event-border, #4f46e5) 55%,
+      #9ca3af
+    ) !important;
+    border-inline-start-color: color-mix(
+      in srgb,
+      var(--calendar-event-border, #4f46e5) 55%,
+      #9ca3af
+    ) !important;
+  }
+
+  .calendar-schedule.calendar-completed-grey
+    .e-day-view
+    .e-appointment.calendar-event-completed
+    .e-subject,
+  .calendar-schedule.calendar-completed-grey
+    .e-day-view
+    .e-appointment.calendar-event-completed
+    .e-time,
+  .calendar-schedule.calendar-completed-grey
+    .e-week-view
+    .e-appointment.calendar-event-completed
+    .e-subject,
+  .calendar-schedule.calendar-completed-grey
+    .e-week-view
+    .e-appointment.calendar-event-completed
+    .e-time,
+  .calendar-schedule.calendar-completed-grey
+    .e-timeline-view
+    .e-appointment.calendar-event-completed
+    .e-subject,
+  .calendar-schedule.calendar-completed-grey
+    .e-timeline-view
+    .e-appointment.calendar-event-completed
+    .e-time,
+  .calendar-schedule.calendar-completed-grey
+    .e-agenda-view
+    .e-appointment.calendar-event-completed
+    .e-subject,
+  .calendar-schedule.calendar-completed-grey
+    .e-agenda-view
+    .e-appointment.calendar-event-completed
+    .e-date-time,
+  .calendar-schedule.calendar-completed-grey
+    .e-agenda-view
+    .e-appointment.calendar-event-completed
+    .e-time {
+    color: #6b7280 !important;
+    opacity: 0.9;
+  }
+
+  .calendar-schedule.calendar-completed-grey .e-day-view .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey .e-week-view .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey .e-timeline-view .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey .e-agenda-view .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey .e-month-view .e-appointment.calendar-event-completed {
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  .calendar-schedule.calendar-completed-grey .calendar-event-completed-badge {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 3px;
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    line-height: 0;
+    pointer-events: none;
+    flex-shrink: 0;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+
+  .calendar-schedule.calendar-completed-grey .calendar-event-completed-badge svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+
+  .calendar-schedule.calendar-completed-grey .calendar-event-completed-badge svg circle {
+    fill: #16a34a;
+  }
+
+  .calendar-schedule.calendar-completed-grey
+    .e-month-view
+    .e-appointment.calendar-event-completed
+    .e-appointment-details {
+    padding-inline-end: 22px !important;
+  }
+
+  .calendar-schedule.calendar-completed-grey
+    .e-day-view
+    .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey
+    .e-week-view
+    .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey
+    .e-timeline-view
+    .e-appointment.calendar-event-completed,
+  .calendar-schedule.calendar-completed-grey
+    .e-agenda-view
+    .e-appointment.calendar-event-completed {
+    padding-inline-end: 22px !important;
   }
 
   .calendar-schedule .e-day-view .e-appointment,
@@ -523,6 +664,8 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     overflow: hidden !important;
     background: #f9fafb !important;
     border-inline-start: 3px solid #4f46e5 !important;
+    border-left: 3px solid var(--calendar-event-border, #4f46e5) !important;
+    border-right: 0 solid transparent !important;
     color: #111827 !important;
   }
 
@@ -536,15 +679,37 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     color: #111827 !important;
   }
 
-  .calendar-schedule .e-agenda-view .e-appointment[class*="calendar-event-color-"] {
+  .calendar-schedule.e-rtl .e-day-view .e-appointment,
+  .e-rtl .calendar-schedule .e-day-view .e-appointment,
+  [dir="rtl"] .calendar-schedule .e-day-view .e-appointment,
+  .calendar-schedule.e-rtl .e-week-view .e-appointment,
+  .e-rtl .calendar-schedule .e-week-view .e-appointment,
+  [dir="rtl"] .calendar-schedule .e-week-view .e-appointment,
+  .calendar-schedule.e-rtl .e-timeline-view .e-appointment,
+  .e-rtl .calendar-schedule .e-timeline-view .e-appointment,
+  [dir="rtl"] .calendar-schedule .e-timeline-view .e-appointment {
+    border-left: 0 solid transparent !important;
+    border-right: 3px solid var(--calendar-event-border, #4f46e5) !important;
+  }
+
+  .calendar-schedule .e-agenda-view .e-appointment {
     box-sizing: border-box !important;
+    border-left-width: 3px !important;
+    border-left-style: solid !important;
     border-left-color: var(--calendar-event-border, #4f46e5) !important;
+    border-right-width: 0 !important;
+    border-right-style: solid !important;
     border-right-color: transparent !important;
     color: #111827 !important;
   }
 
-  .calendar-schedule.e-rtl .e-agenda-view .e-appointment[class*="calendar-event-color-"] {
+  .calendar-schedule.e-rtl .e-agenda-view .e-appointment,
+  .e-rtl .calendar-schedule .e-agenda-view .e-appointment,
+  [dir="rtl"] .calendar-schedule .e-agenda-view .e-appointment {
+    border-left-width: 0 !important;
     border-left-color: transparent !important;
+    border-right-width: 3px !important;
+    border-right-style: solid !important;
     border-right-color: var(--calendar-event-border, #4f46e5) !important;
   }
 
@@ -621,6 +786,8 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     align-items: stretch !important;
     background: #f9fafb !important;
     border-inline-start: 3px solid #4f46e5 !important;
+    border-left: 3px solid var(--calendar-event-border, #4f46e5) !important;
+    border-right: 0 solid transparent !important;
     box-sizing: border-box !important;
     line-height: normal !important;
     overflow: hidden !important;
@@ -632,6 +799,38 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     padding-block: 4px !important;
     padding-inline: 10px 8px !important;
     width: 100% !important;
+  }
+
+  .calendar-schedule.e-rtl
+    .e-month-view
+    .e-appointment
+    .e-appointment-details,
+  .e-rtl
+    .calendar-schedule
+    .e-month-view
+    .e-appointment
+    .e-appointment-details,
+  [dir="rtl"]
+    .calendar-schedule
+    .e-month-view
+    .e-appointment
+    .e-appointment-details,
+  .calendar-schedule.e-rtl
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-appointment-details,
+  .e-rtl
+    .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-appointment-details,
+  [dir="rtl"]
+    .calendar-schedule
+    .e-month-view
+    .e-appointment.calendar-month-appointment
+    .e-appointment-details {
+    border-left: 0 solid transparent !important;
+    border-right: 3px solid var(--calendar-event-border, #4f46e5) !important;
   }
 
   .calendar-schedule .e-month-view .e-appointment .e-subject,

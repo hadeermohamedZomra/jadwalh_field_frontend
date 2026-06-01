@@ -128,6 +128,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     formatDate,
     previousLabel,
     nextLabel,
+    completedAppointmentsStyle: preferences.completed_appointments_style,
   });
 
   useDragPreviewTracker(dragPreview, dragPreviewElementRef);
