@@ -7,6 +7,7 @@ import type {
   CompanyFormData as CompanyProfileApiSavePayload,
   CompanyProfileTaxSummaryPayload,
 } from "@/services/types";
+import { getBackendValidationErrors } from "@/utils/form-errors";
 
 export function newTaxClientId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -140,13 +141,13 @@ export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
       return {
         client_id: newTaxClientId(),
         name: "",
-        rate_percent: "0.0",
+        rate_percent: "0",
         internal_description: "",
         is_default: index === 0,
       };
     }
     const o = item as Record<string, unknown>;
-    const rateRaw = o.rate_percent ?? o.rate ?? "0.0";
+    const rateRaw = o.rate_percent ?? o.rate ?? "0";
     const idRaw = o.id;
     const idNum =
       typeof idRaw === "number"
@@ -161,7 +162,7 @@ export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
       client_id: existingCid || newTaxClientId(),
       ...(id !== undefined ? { id } : {}),
       name: String(o.name ?? ""),
-      rate_percent: String(rateRaw),
+      rate_percent: formatTaxRatePercentStorage(String(rateRaw)),
       internal_description: String(
         o.internal_description ?? o.description ?? "",
       ),
@@ -360,13 +361,50 @@ export function parseTaxCatalogFromApiList(raw: unknown): {
 }
 
 function parseRatePercentString(ratePercent: string): number {
+  return normalizeTaxRatePercentInteger(ratePercent);
+}
+
+/** Parses a tax rate percent field (UI or API string). */
+export function parseTaxRatePercentInput(value: string): number {
   const n = Number.parseFloat(
-    String(ratePercent ?? "")
+    String(value ?? "")
       .replace("%", "")
       .replace(/,/g, "")
       .trim(),
   );
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export function isIntegerTaxRatePercent(value: number): boolean {
+  return Number.isFinite(value) && Number.isInteger(value);
+}
+
+export function normalizeTaxRatePercentInteger(value: string | number): number {
+  const n =
+    typeof value === "number"
+      ? value
+      : parseTaxRatePercentInput(String(value));
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n);
+}
+
+/** Stores tax rate in form state / API payload as a whole-number string. */
+export function formatTaxRatePercentStorage(value: string | number): string {
+  return String(normalizeTaxRatePercentInteger(value));
+}
+
+export function clampTaxRatePercentInput(raw: string): string {
+  const clamped = Math.min(100, Math.max(0, normalizeTaxRatePercentInteger(raw)));
+  return String(clamped);
+}
+
+export function formatTaxRatePercentDisplay(value: string | number): string {
+  return `${normalizeTaxRatePercentInteger(value)} %`;
+}
+
+export function isValidTaxRatePercentInput(value: string): boolean {
+  const n = parseTaxRatePercentInput(value);
+  return isIntegerTaxRatePercent(n) && n > 0 && n <= 100;
 }
 
 /** Sum of member single-tax rates for a group (settings list). */
@@ -386,7 +424,7 @@ export function combinedTaxGroupRatePercent(
     const rate = rates.find((r) => r.id != null && Number(r.id) === Number(taxId));
     if (rate) sum += parseRatePercentString(rate.rate_percent);
   }
-  return Math.round(sum * 10) / 10;
+  return Math.round(sum);
 }
 
 /**
@@ -471,3 +509,61 @@ export function mapCompanyProfileSaveToWirePayload(
     },
   };
 }
+
+export interface CompanyTaxFormFieldErrors {
+  name?: string;
+  rate?: string;
+  description?: string;
+  members?: string;
+}
+
+/** @deprecated Use `CompanyTaxFormFieldErrors` */
+export type InvoiceTaxFormFieldErrors = CompanyTaxFormFieldErrors;
+
+function firstBackendMessage(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
+
+/** Maps Laravel validation keys for company tax create/update to modal fields. */
+export function companyTaxFieldErrorsFromBackend(
+  error: unknown,
+): CompanyTaxFormFieldErrors {
+  const apiErrors = getBackendValidationErrors(error);
+  if (!apiErrors) return {};
+
+  const name = firstBackendMessage(apiErrors.name);
+  const rate =
+    firstBackendMessage(apiErrors.rate) ??
+    firstBackendMessage(apiErrors.rate_percent);
+  const description =
+    firstBackendMessage(apiErrors.internal_description) ??
+    firstBackendMessage(apiErrors.description);
+  const members =
+    firstBackendMessage(apiErrors.member_tax_ids) ??
+    firstBackendMessage(apiErrors.tax_rate_ids) ??
+    firstBackendMessage(apiErrors.member_tax_rate_ids);
+
+  return {
+    ...(name ? { name } : {}),
+    ...(rate ? { rate } : {}),
+    ...(description ? { description } : {}),
+    ...(members ? { members } : {}),
+  };
+}
+
+/** @deprecated Use `companyTaxFieldErrorsFromBackend` */
+export const invoiceTaxFieldErrorsFromBackend = companyTaxFieldErrorsFromBackend;
+
+export function hasCompanyTaxFieldErrors(
+  errors: CompanyTaxFormFieldErrors,
+): boolean {
+  return Boolean(
+    errors.name || errors.rate || errors.description || errors.members,
+  );
+}
+
+/** @deprecated Use `hasCompanyTaxFieldErrors` */
+export const hasInvoiceTaxFieldErrors = hasCompanyTaxFieldErrors;

@@ -34,8 +34,16 @@ export interface InvoiceListItem {
   propertyAddressId?: number;
   /** Display reference e.g. `#1024` */
   invoiceNumberDisplay: string;
-  /** Invoice subject / title from API (`subject`). */
+  /** Invoice subject / title from API (`subject` / `title`). */
   subject?: string;
+  /** API `issue_date` — display exactly as returned. */
+  issue_date?: string | null;
+  /** API `due_date` — display exactly as returned. */
+  due_date?: string | null;
+  /** API `payment_name`. */
+  payment_name?: string | null;
+  /** @deprecated Use `issue_date`. */
+  issueDate?: string | null;
   createdAt: string;
   totalAmount: number | null;
   /** Outstanding balance when API returns `balance`. */
@@ -44,7 +52,7 @@ export interface InvoiceListItem {
   balanceDisplay?: string;
   /** Client email on list row when API provides it. */
   clientEmail?: string;
-  /** Display value from list API `due_date` (date or payment term). */
+  /** @deprecated Use `due_date`. */
   dueDate?: string | null;
   /** @deprecated Prefer `paymentTerms`; list cards use `dueDate` only. */
   paymentTermLabel?: string | null;
@@ -64,6 +72,7 @@ export interface InvoiceListItem {
   invoiceBalanceAmount?: number | null;
   accountBalanceAmount?: number | null;
   viewedClientHubAt?: string | null;
+  /** @deprecated Use `payment_name`. */
   paymentTerms?: string | null;
   paidAt?: string | null;
   salesPerson?: string | null;

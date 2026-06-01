@@ -9,14 +9,14 @@ export function resolveTaxRatePercentFromTax(tax: unknown): number {
   if (tax == null || typeof tax !== "object") return 0;
   const o = tax as Record<string, unknown>;
   const raw = o.rate_percent ?? o.rate ?? o.ratePercent;
-  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.round(raw);
   const parsed = Number.parseFloat(
     String(raw ?? "")
       .replace("%", "")
       .replace(/,/g, "")
       .trim(),
   );
-  return Number.isFinite(parsed) ? parsed : 0;
+  return Number.isFinite(parsed) ? Math.round(parsed) : 0;
 }
 
 export function getTaxRatePercentFromList(

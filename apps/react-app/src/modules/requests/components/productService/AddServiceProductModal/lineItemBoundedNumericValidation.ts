@@ -1,4 +1,5 @@
 export const QTY_MAX = 999;
+export const LINE_DESCRIPTION_MAX = 500;
 export const UNIT_PRICE_MAX = 9999;
 export const UNIT_COST_MAX = 9999;
 export const MARKUP_PERCENT_MIN = -100;

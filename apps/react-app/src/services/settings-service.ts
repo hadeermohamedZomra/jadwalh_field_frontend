@@ -17,6 +17,7 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
 import {
+  formatTaxRatePercentStorage,
   mapCompanyProfileSaveToWirePayload,
   memberTaxIdsFromApiRecord,
   parseTaxCatalogFromApiList,
@@ -71,12 +72,16 @@ export function mapApiTaxRateToFormRow(
         ? Number.parseInt(idRaw, 10)
         : NaN;
   const id = Number.isFinite(idNum) ? idNum : undefined;
-  const rateRaw = inner.rate_percent ?? inner.rate ?? "0.0";
+  const rateRaw = inner.rate_percent ?? inner.rate ?? 0;
   return {
     client_id: clientId,
     ...(id !== undefined ? { id } : {}),
     name: String(inner.name ?? ""),
-    rate_percent: String(rateRaw),
+    rate_percent: formatTaxRatePercentStorage(
+      typeof rateRaw === "number" || typeof rateRaw === "string"
+        ? rateRaw
+        : 0,
+    ),
     internal_description: String(
       inner.internal_description ?? inner.description ?? "",
     ),
@@ -139,7 +144,7 @@ function taxRatePercentToApiRate(ratePercent: string): number {
     String(ratePercent ?? "").replace("%", "").trim(),
   );
   if (!Number.isFinite(n)) return 0;
-  return Math.round(n * 10) / 10;
+  return Math.round(n);
 }
 
 function combinedRateForMemberTaxIds(
@@ -154,7 +159,7 @@ function combinedRateForMemberTaxIds(
       if (Number.isFinite(n)) sum += n;
     }
   }
-  return Math.round(sum * 10) / 10;
+  return Math.round(sum);
 }
 
 type CompanyTaxWirePayload = Record<string, string | number | number[]>;
@@ -543,9 +548,10 @@ export type UpdateCompanyTaxVars = CompanyTaxSaveInput & {
   client_id: string;
 };
 
-export function useCreateCompanyTax() {
+export function useCreateCompanyTax(options?: { showErrorToast?: boolean }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const showErrorToast = options?.showErrorToast !== false;
   return useMutation({
     mutationFn: (vars: CreateCompanyTaxVars) =>
       settingsService.createCompanyTax(vars),
@@ -554,6 +560,7 @@ export function useCreateCompanyTax() {
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error: unknown) => {
+      if (!showErrorToast) return;
       toast.error(
         getBackendErrorMessage(error) ||
           intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
@@ -562,9 +569,10 @@ export function useCreateCompanyTax() {
   });
 }
 
-export function useUpdateCompanyTax() {
+export function useUpdateCompanyTax(options?: { showErrorToast?: boolean }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const showErrorToast = options?.showErrorToast !== false;
   return useMutation({
     mutationFn: (vars: UpdateCompanyTaxVars) => {
       const { id, ...input } = vars;
@@ -575,6 +583,7 @@ export function useUpdateCompanyTax() {
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error: unknown) => {
+      if (!showErrorToast) return;
       toast.error(
         getBackendErrorMessage(error) ||
           intl.formatMessage({ id: "settings.taxApiSaveFailed" }),

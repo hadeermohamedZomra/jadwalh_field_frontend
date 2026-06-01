@@ -320,15 +320,20 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     pickString(flat, ["email", "client_email", "clientEmail"]) ??
     (client?.email != null ? String(client.email).trim() : undefined);
 
+  const issue_date = pickString(flat, ["issue_date"]) ?? null;
+  const due_date = pickString(flat, ["due_date"]) ?? null;
+  const payment_name = pickString(flat, ["payment_name"]) ?? null;
+
   const issueDate =
+    issue_date ??
     pickString(flat, [
-      "issue_date",
       "issueDate",
       "issued_date",
       "issued_at",
       "created_at",
       "createdAt",
-    ]) ?? "";
+    ]) ??
+    "";
 
   const balanceRaw = flat.balance ?? flat.invoice_balance;
   const balanceDisplay =
@@ -346,16 +351,6 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ]) ?? balanceAmount;
 
   const subject = pickString(flat, ["subject", "title"]);
-
-  const dueDateRaw = pickString(flat, ["due_date", "dueDate", "due_at"]) ?? null;
-
-  const paymentTerms =
-    pickString(flat, [
-      "payment_name",
-      "paymentName",
-      "payment_terms",
-      "paymentTerms",
-    ]) ?? null;
 
   const subtotalAmount = pickNumeric(flat, ["sub_total", "subtotal"]);
   const discountAmount = pickNumeric(flat, [
@@ -407,12 +402,13 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     invoiceNumberDisplay: formatInvoiceNumberDisplay(flat, id),
     ...(subject ? { subject } : {}),
     createdAt: issueDate,
+    ...(issue_date ? { issue_date, issueDate: issue_date } : {}),
     totalAmount,
     ...(balanceAmount != null ? { balanceAmount } : {}),
     ...(balanceDisplay ? { balanceDisplay } : {}),
     ...(clientEmail ? { clientEmail } : {}),
-    ...(dueDateRaw ? { dueDate: dueDateRaw } : {}),
-    ...(paymentTerms ? { paymentTerms } : {}),
+    ...(due_date ? { due_date, dueDate: due_date } : {}),
+    ...(payment_name ? { payment_name, paymentTerms: payment_name } : {}),
     ...(subtotalAmount != null ? { subtotalAmount } : {}),
     ...(discountAmount != null ? { discountAmount } : {}),
     ...(vatAmount != null ? { vatAmount } : {}),

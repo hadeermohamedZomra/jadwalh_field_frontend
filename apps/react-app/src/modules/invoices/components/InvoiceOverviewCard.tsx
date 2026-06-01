@@ -25,12 +25,11 @@ const EM_DASH = "—";
 export function InvoiceOverviewCard({ invoice }: { invoice: InvoiceListItem }) {
   const intl = useIntl();
 
-  const issuedDate = invoice.createdAt?.trim() ?? "";
+  const issuedDate = invoice.issue_date?.trim() ?? "";
 
-  const paymentTerm =
-    invoice.paymentTerms?.trim() || invoice.paymentTermLabel?.trim() || "";
+  const paymentTerm = invoice.payment_name?.trim() ?? "";
 
-  const dueDate = invoice.dueDate?.trim() ?? "";
+  const dueDate = invoice.due_date?.trim() ?? "";
 
   return (
     <div className="w-full overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
