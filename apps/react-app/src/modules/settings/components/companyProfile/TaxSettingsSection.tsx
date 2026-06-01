@@ -25,10 +25,14 @@ import type {
   CompanyTaxRate,
 } from "../../types";
 import {
+  clampTaxRatePercentInput,
   companyTaxFieldErrorsFromBackend,
   findTaxRateForMemberRef,
+  formatTaxRatePercentDisplay,
   hasCompanyTaxFieldErrors,
+  isIntegerTaxRatePercent,
   newTaxClientId,
+  parseTaxRatePercentInput,
   resolveTaxGroupMemberClientIds,
   type CompanyTaxFormFieldErrors,
 } from "./taxFormNormalize";
@@ -44,35 +48,15 @@ type CompanyProfileFormData = CompanyFormData;
 const EMPTY_TAX_RATES: CompanyTaxRate[] = [];
 const EMPTY_TAX_GROUPS: CompanyTaxGroup[] = [];
 
-function parseTaxRatePercent(value: string): number {
-  const n = Number.parseFloat(String(value ?? "").replace("%", "").trim());
-  return Number.isFinite(n) ? n : NaN;
-}
-
-function formatRateDisplay(value: string): string {
-  const n = parseTaxRatePercent(value);
-  if (!Number.isFinite(n)) return "0.0 %";
-  const rounded = Math.round(n * 10) / 10;
-  return `${rounded} %`;
-}
-
-function clampRateInput(raw: string): string {
-  const n = Number.parseFloat(raw);
-  if (!Number.isFinite(n)) return "0.0";
-  const clamped = Math.min(100, Math.max(0, n));
-  const rounded = Math.round(clamped * 10) / 10;
-  return String(rounded);
-}
-
 function areAllSavedTaxRatesValid(rates: CompanyTaxRate[]): boolean {
   if (rates.length === 0) return true;
   return rates.every((r) => {
     const name = r.name?.trim() ?? "";
-    const rate = parseTaxRatePercent(r.rate_percent);
+    const rate = parseTaxRatePercentInput(r.rate_percent);
     return (
       name.length > 0 &&
       name.length <= 100 &&
-      Number.isFinite(rate) &&
+      isIntegerTaxRatePercent(rate) &&
       rate > 0 &&
       rate <= 100
     );
@@ -87,11 +71,11 @@ function sumRatesForMembers(
   for (const cid of memberIds) {
     const r = rates.find((x) => x.client_id === cid);
     if (r) {
-      const n = parseTaxRatePercent(r.rate_percent);
+      const n = parseTaxRatePercentInput(r.rate_percent);
       if (Number.isFinite(n)) sum += n;
     }
   }
-  return Math.round(sum * 10) / 10;
+  return Math.round(sum);
 }
 
 function isTaxClientInAnyGroup(
@@ -150,7 +134,7 @@ export function TaxSettingsSection() {
   const [singleModalOpen, setSingleModalOpen] = useState(false);
   const [singleEditIndex, setSingleEditIndex] = useState<number | null>(null);
   const [singleName, setSingleName] = useState("");
-  const [singleRate, setSingleRate] = useState("0.0");
+  const [singleRate, setSingleRate] = useState("0");
   const [singleDesc, setSingleDesc] = useState("");
   const [singleTouched, setSingleTouched] = useState(false);
   const [singleRateTouched, setSingleRateTouched] = useState(false);
@@ -220,7 +204,7 @@ export function TaxSettingsSection() {
 
   const resetSingleModal = () => {
     setSingleName("");
-    setSingleRate("0.0");
+    setSingleRate("0");
     setSingleDesc("");
     setSingleTouched(false);
     setSingleRateTouched(false);
@@ -255,7 +239,7 @@ export function TaxSettingsSection() {
     const row = getValues(`tax_rates.${index}`);
     setSingleEditIndex(index);
     setSingleName(row.name);
-    setSingleRate(row.rate_percent ?? "0.0");
+    setSingleRate(clampTaxRatePercentInput(row.rate_percent ?? "0"));
     setSingleDesc(row.internal_description ?? "");
     setSingleTouched(false);
     setSingleRateTouched(false);
@@ -321,10 +305,10 @@ export function TaxSettingsSection() {
 
   const singleRateError = useMemo(() => {
     if (!singleRateTouched) return null;
-    const n = parseTaxRatePercent(singleRate);
+    const n = parseTaxRatePercentInput(singleRate);
     if (!Number.isFinite(n))
       return formatMessage({ id: "settings.taxValidationRateRange" });
-    if (n <= 0 || n > 100)
+    if (!isIntegerTaxRatePercent(n) || n <= 0 || n > 100)
       return formatMessage({ id: "settings.taxValidationRateRange" });
     return null;
   }, [singleRateTouched, singleRate, formatMessage]);
@@ -356,8 +340,8 @@ export function TaxSettingsSection() {
 
   const groupCombinedRateDisplay = useMemo(() => {
     const sum = sumRatesForMembers(taxRatesForUi, groupMemberIds);
-    if (!Number.isFinite(sum)) return formatRateDisplay("0.0");
-    return formatRateDisplay(String(sum));
+    if (!Number.isFinite(sum)) return formatTaxRatePercentDisplay("0");
+    return formatTaxRatePercentDisplay(String(sum));
   }, [taxRatesForUi, groupMemberIds]);
 
   const resolvedSingleNameError =
@@ -377,13 +361,13 @@ export function TaxSettingsSection() {
     setSingleRateTouched(true);
     setSingleServerFieldErrors({});
     const nameOk = singleName.trim().length > 0 && singleName.trim().length <= 100;
-    const n = parseTaxRatePercent(singleRate);
-    const rateOk = Number.isFinite(n) && n > 0 && n <= 100;
+    const n = parseTaxRatePercentInput(singleRate);
+    const rateOk = isIntegerTaxRatePercent(n) && n > 0 && n <= 100;
     if (!nameOk || !rateOk) return;
 
     const trimmedName = singleName.trim().slice(0, 100);
     const trimmedDesc = singleDesc.trim().slice(0, 100);
-    const rateStr = clampRateInput(singleRate);
+    const rateStr = clampTaxRatePercentInput(singleRate);
     const list = getValues("tax_rates");
     const isFirst = false;
 
@@ -799,7 +783,7 @@ export function TaxSettingsSection() {
                     </div>
                     <div className="text-sm text-[#374151]">
                       {formatMessage({ id: "settings.taxRatePercent" })}:{" "}
-                      {formatRateDisplay(r.rate_percent ?? "0")}
+                      {formatTaxRatePercentDisplay(r.rate_percent ?? "0")}
                     </div>
                     {r.internal_description ? (
                       <div className="text-sm text-[#6B7280] break-words">
@@ -904,7 +888,7 @@ export function TaxSettingsSection() {
                       <ul className="list-none space-y-1 pl-0 text-xs text-[#6B7280]">
                         {members.map((m) => (
                           <li key={m.client_id}>
-                            {m.name} — {formatRateDisplay(m.rate_percent)}
+                            {m.name} — {formatTaxRatePercentDisplay(m.rate_percent)}
                           </li>
                         ))}
                       </ul>
@@ -990,7 +974,7 @@ export function TaxSettingsSection() {
               <SyncfusionInput
                 label={formatMessage({ id: "settings.taxRatePercent" })}
                 type="number"
-                htmlAttributes={{ min: "0", max: "100", step: "0.1" }}
+                htmlAttributes={{ min: "0", max: "100", step: "1" }}
                 value={singleRate}
                 change={(e: { value?: string }) => {
                   const v = e.value != null ? String(e.value) : "";
@@ -1139,7 +1123,7 @@ export function TaxSettingsSection() {
                         <span className="min-w-0 flex-1 break-words">
                           {t.name}{" "}
                           <span className="text-[#6B7280]">
-                            ({formatRateDisplay(t.rate_percent)})
+                            ({formatTaxRatePercentDisplay(t.rate_percent)})
                           </span>
                         </span>
                       </button>
@@ -1176,7 +1160,7 @@ export function TaxSettingsSection() {
                   if (!t) return null;
                   return (
                     <li key={cid}>
-                      {t.name} — {formatRateDisplay(t.rate_percent)}
+                      {t.name} — {formatTaxRatePercentDisplay(t.rate_percent)}
                     </li>
                   );
                 })}

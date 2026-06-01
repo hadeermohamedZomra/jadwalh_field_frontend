@@ -198,7 +198,7 @@ export function InvoiceFormFinancialSummaryCard({
       const name = t.name?.trim() || String(t.id);
       const rateLabel =
         rate > 0
-          ? ` (${formatNumber(rate, { maximumFractionDigits: 1 })}%)`
+          ? ` (${formatNumber(rate, { maximumFractionDigits: 0 })}%)`
           : "";
       opts.push({ value: String(t.id), text: `${name}${rateLabel}` });
     }
@@ -208,7 +208,7 @@ export function InvoiceFormFinancialSummaryCard({
       const name = g.name?.trim() || String(g.id);
       const rateLabel =
         rate > 0
-          ? ` (${formatNumber(rate, { maximumFractionDigits: 1 })}%)`
+          ? ` (${formatNumber(rate, { maximumFractionDigits: 0 })}%)`
           : "";
       opts.push({ value: String(g.id), text: `${name}${rateLabel}` });
     }
@@ -484,7 +484,7 @@ export function InvoiceFormFinancialSummaryCard({
                   <span>{item.name.trim() || String(item.id)}</span>
                   <span>
                     (
-                    {formatNumber(item.rate, { maximumFractionDigits: 1 })}
+                    {formatNumber(item.rate, { maximumFractionDigits: 0 })}
                     %)
                   </span>
                   <span className="tabular-nums">: {formatMoney(item.value)}</span>
@@ -496,7 +496,7 @@ export function InvoiceFormFinancialSummaryCard({
             <p className="text-sm text-[#6B7280]">
               {formatMessage({ id: "invoices.form.taxComputedLabel" })}
               {taxRatePercent > 0
-                ? ` (${formatNumber(taxRatePercent, { maximumFractionDigits: 1 })}%)`
+                ? ` (${formatNumber(taxRatePercent, { maximumFractionDigits: 0 })}%)`
                 : ""}
               : {formatMoney(taxComputed)}
             </p>

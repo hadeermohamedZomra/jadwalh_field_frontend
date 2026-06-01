@@ -10,8 +10,10 @@ import {
 } from "@jadwalh-field/ui";
 import { useCreateCompanyTax } from "@/services/settings-service";
 import {
+  formatTaxRatePercentStorage,
   hasInvoiceTaxFieldErrors,
   invoiceTaxFieldErrorsFromBackend,
+  isIntegerTaxRatePercent,
   isValidTaxRatePercentInput,
   newTaxClientId,
   parseTaxRatePercentInput,
@@ -63,7 +65,7 @@ export function AddInvoiceTaxModal({
     if (!trimmedRate) {
       return formatMessage({ id: "invoices.form.validation.taxRateRequired" });
     }
-    if (!Number.isFinite(rateNum) || rateNum <= 0 || rateNum > 100) {
+    if (!Number.isFinite(rateNum) || !isIntegerTaxRatePercent(rateNum) || rateNum <= 0 || rateNum > 100) {
       return formatMessage({ id: "invoices.form.validation.taxRateRange" });
     }
     return undefined;
@@ -102,7 +104,7 @@ export function AddInvoiceTaxModal({
       const created = await createTax.mutateAsync({
         client_id: newTaxClientId(),
         name: trimmedName,
-        rate_percent: String(rateNum),
+        rate_percent: formatTaxRatePercentStorage(rateNum),
         internal_description: description.trim(),
         is_default: isDefault,
       });
@@ -161,7 +163,7 @@ export function AddInvoiceTaxModal({
             label={formatMessage({ id: "invoices.form.taxRate" })}
             value={rate}
             type="number"
-            htmlAttributes={{ min: "0", max: "100", step: "0.1" }}
+            htmlAttributes={{ min: "0", max: "100", step: "1" }}
             change={(e: { value?: string }) => {
               setRate(e.value != null ? String(e.value) : "");
               setRateTouched(true);

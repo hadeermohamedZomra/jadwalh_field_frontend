@@ -141,13 +141,13 @@ export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
       return {
         client_id: newTaxClientId(),
         name: "",
-        rate_percent: "0.0",
+        rate_percent: "0",
         internal_description: "",
         is_default: index === 0,
       };
     }
     const o = item as Record<string, unknown>;
-    const rateRaw = o.rate_percent ?? o.rate ?? "0.0";
+    const rateRaw = o.rate_percent ?? o.rate ?? "0";
     const idRaw = o.id;
     const idNum =
       typeof idRaw === "number"
@@ -162,7 +162,7 @@ export function normalizeTaxRatesFromApi(raw: unknown): CompanyTaxRate[] {
       client_id: existingCid || newTaxClientId(),
       ...(id !== undefined ? { id } : {}),
       name: String(o.name ?? ""),
-      rate_percent: String(rateRaw),
+      rate_percent: formatTaxRatePercentStorage(String(rateRaw)),
       internal_description: String(
         o.internal_description ?? o.description ?? "",
       ),
@@ -361,13 +361,50 @@ export function parseTaxCatalogFromApiList(raw: unknown): {
 }
 
 function parseRatePercentString(ratePercent: string): number {
+  return normalizeTaxRatePercentInteger(ratePercent);
+}
+
+/** Parses a tax rate percent field (UI or API string). */
+export function parseTaxRatePercentInput(value: string): number {
   const n = Number.parseFloat(
-    String(ratePercent ?? "")
+    String(value ?? "")
       .replace("%", "")
       .replace(/,/g, "")
       .trim(),
   );
-  return Number.isFinite(n) ? n : 0;
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export function isIntegerTaxRatePercent(value: number): boolean {
+  return Number.isFinite(value) && Number.isInteger(value);
+}
+
+export function normalizeTaxRatePercentInteger(value: string | number): number {
+  const n =
+    typeof value === "number"
+      ? value
+      : parseTaxRatePercentInput(String(value));
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n);
+}
+
+/** Stores tax rate in form state / API payload as a whole-number string. */
+export function formatTaxRatePercentStorage(value: string | number): string {
+  return String(normalizeTaxRatePercentInteger(value));
+}
+
+export function clampTaxRatePercentInput(raw: string): string {
+  const clamped = Math.min(100, Math.max(0, normalizeTaxRatePercentInteger(raw)));
+  return String(clamped);
+}
+
+export function formatTaxRatePercentDisplay(value: string | number): string {
+  return `${normalizeTaxRatePercentInteger(value)} %`;
+}
+
+export function isValidTaxRatePercentInput(value: string): boolean {
+  const n = parseTaxRatePercentInput(value);
+  return isIntegerTaxRatePercent(n) && n > 0 && n <= 100;
 }
 
 /** Sum of member single-tax rates for a group (settings list). */
@@ -387,7 +424,7 @@ export function combinedTaxGroupRatePercent(
     const rate = rates.find((r) => r.id != null && Number(r.id) === Number(taxId));
     if (rate) sum += parseRatePercentString(rate.rate_percent);
   }
-  return Math.round(sum * 10) / 10;
+  return Math.round(sum);
 }
 
 /**
@@ -530,13 +567,3 @@ export function hasCompanyTaxFieldErrors(
 
 /** @deprecated Use `hasCompanyTaxFieldErrors` */
 export const hasInvoiceTaxFieldErrors = hasCompanyTaxFieldErrors;
-
-export function parseTaxRatePercentInput(value: string): number {
-  const n = Number.parseFloat(String(value ?? "").replace(/,/g, "").trim());
-  return Number.isFinite(n) ? n : NaN;
-}
-
-export function isValidTaxRatePercentInput(value: string): boolean {
-  const n = parseTaxRatePercentInput(value);
-  return Number.isFinite(n) && n > 0 && n <= 100;
-}
