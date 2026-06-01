@@ -23,7 +23,7 @@ import type {
   JobProductLineAttachment,
   JobProductLineItem,
 } from "@/modules/jobs/types";
-import { scopedModuleParams, type ModuleType } from "./moduleType";
+import type { ModuleType } from "./moduleType";
 
 function pickNum(v: unknown, fallback = 0): number {
   const n = Number(v);
@@ -323,10 +323,27 @@ function buildLineItemsQueryString(
   const params = new URLSearchParams({
     module,
     module_id: moduleId,
-    ...scopedModuleParams(module, moduleId),
     ...extraParams,
   });
   return params.toString();
+}
+
+function sanitizeLineItemCreatePayload(
+  payload: productServiceFormData | FormData,
+): productServiceFormData | FormData {
+  if (payload instanceof FormData) {
+    const sanitized = new FormData();
+    for (const [key, value] of payload.entries()) {
+      if (key !== "job_id" && key !== "service_request_id") {
+        sanitized.append(key, value);
+      }
+    }
+    return sanitized;
+  }
+  const rest = { ...payload } as Record<string, unknown>;
+  delete rest.job_id;
+  delete rest.service_request_id;
+  return rest as unknown as productServiceFormData;
 }
 
 export const globalService = {
@@ -402,9 +419,12 @@ export const globalService = {
   },
 
   async createProductService(
-    payload: productServiceFormData,
+    payload: productServiceFormData | FormData,
   ): Promise<unknown> {
-    const { data } = await instance.post(productsAndServicesUrl(), payload);
+    const { data } = await instance.post(
+      productsAndServicesUrl(),
+      sanitizeLineItemCreatePayload(payload),
+    );
     return data;
   },
 
