@@ -43,7 +43,7 @@ import {
 } from "@/services/product-service";
 import { productServiceShowToModalInitial } from "./jobLineToModalInitial";
 import { ProductServiceTabSkeleton } from "./productServiceSkeleton";
-import {  scopedModuleParams, type ModuleType } from "@/services/moduleType";
+import { type ModuleType } from "@/services/moduleType";
 
 type LineItemDeleteImageContext = {
   editingLineId: number | null;
@@ -336,8 +336,7 @@ export function JobProductServiceList({
 
 /**
  * Products / Services tab — Figma-aligned cards (name, qty × unit, total, attachments).
- * List: `GET .../member/line-items?module=...&module_id=...` (e.g. `module=job&job_id=...`,
- * `module=service_request&module_id=...`).
+ * List: `GET .../member/line-items?module=...&module_id=...`.
  */
 export function JobProductAndServiceTab({
   jobId,
@@ -661,7 +660,6 @@ export function JobProductAndServiceTab({
       <AddServiceProductModal
         isOpen={isAddProductServiceModalOpen}
         showCosts={showCosts}
-        catalogParams={scopedModuleParams(moduleType, jobId)}
         initialData={productModalInitial}
         closeModalOnSave={false}
         backendError={productModalBackendError ?? undefined}

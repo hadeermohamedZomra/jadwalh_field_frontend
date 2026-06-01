@@ -71,7 +71,6 @@ import {
   wrapFieldErrorsAsAxiosShape,
 } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
-import { MODULE, scopedModuleParams } from "@/services/moduleType";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import { ExtraFieldsSection } from "./components/addJob/ExtraFieldsSection";
 import { JobScheduleSection } from "./components/addJob/JobScheduleSection";
@@ -291,18 +290,9 @@ export function AddJobForm() {
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
   const requestPrefillId =
     !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
-  const jobCatalogParams =
-    isEditMode && jobId
-      ? scopedModuleParams(MODULE.JOB, jobId)
-      : requestPrefillId
-        ? scopedModuleParams(MODULE.SERVICE_REQUEST, requestPrefillId)
-        : undefined;
-  const { data: productCatalog = [] } = useGetProductServices(
-    jobCatalogParams,
-    {
-      useCatalogEndpoint: true,
-    },
-  );
+  const { data: productCatalog = [] } = useGetProductServices(undefined, {
+    useCatalogEndpoint: true,
+  });
   const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
   const { data: usersResponse } = useGetAllTeamMembers();
@@ -1329,7 +1319,6 @@ export function AddJobForm() {
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         showCosts={showCosts}
-        catalogParams={jobCatalogParams}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);

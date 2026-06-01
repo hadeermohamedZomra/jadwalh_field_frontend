@@ -2,7 +2,7 @@ import { JobProductAndServiceTab } from "@/modules/jobs/components/detail/JobPro
 
 /**
  * Request detail products / services — same UI and **same** `member/line-items` list as jobs,
- * with `module=service_request&module_id=...` (see `scopedModuleParams`).
+ * with `module=service_request&module_id=...`.
  */
 export function RequestProductAndServiceTab({
   requestId,

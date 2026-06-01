@@ -328,21 +328,29 @@ function buildLineItemsQueryString(
   return params.toString();
 }
 
+const LINE_ITEM_CREATE_STRIPPED_KEYS = new Set([
+  "job_id",
+  "service_request_id",
+  "item_type",
+  "is_private",
+]);
+
 function sanitizeLineItemCreatePayload(
   payload: productServiceFormData | FormData,
 ): productServiceFormData | FormData {
   if (payload instanceof FormData) {
     const sanitized = new FormData();
     for (const [key, value] of payload.entries()) {
-      if (key !== "job_id" && key !== "service_request_id") {
+      if (!LINE_ITEM_CREATE_STRIPPED_KEYS.has(key)) {
         sanitized.append(key, value);
       }
     }
     return sanitized;
   }
   const rest = { ...payload } as Record<string, unknown>;
-  delete rest.job_id;
-  delete rest.service_request_id;
+  for (const key of LINE_ITEM_CREATE_STRIPPED_KEYS) {
+    delete rest[key];
+  }
   return rest as unknown as productServiceFormData;
 }
 

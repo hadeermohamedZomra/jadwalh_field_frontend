@@ -1,3 +1,4 @@
+import type { ProductServicesCatalogQueryParams } from "@/services/product-service";
 import type {
   AddServiceProductCreateDraft,
   AddServiceProductSavePayload,
@@ -28,10 +29,7 @@ export interface AddServiceProductModalProps {
   onClose: () => void;
   onSave: (data: AddServiceProductSavePayload) => void;
   onCreateNewProduct?: (data: AddServiceProductCreateDraft) => void;
-  catalogParams?: {
-    service_request_id?: string;
-    job_id?: string;
-  };
+  catalogParams?: ProductServicesCatalogQueryParams;
   /** Controls visibility of the unit cost/markup dropdown; defaults to true. */
   showCosts?: boolean;
   /** When false, hides line image uploads (e.g. invoice form). Defaults to true. */

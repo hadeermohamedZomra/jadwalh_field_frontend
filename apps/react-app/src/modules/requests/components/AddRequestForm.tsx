@@ -109,7 +109,6 @@ import {
   parseTimeToMinutes,
 } from "@/utils/date";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
-import { MODULE, scopedModuleParams } from "@/services/moduleType";
 
 export type { AddRequestFormData };
 
@@ -318,16 +317,9 @@ export function AddRequestForm() {
   const navigate = useNavigate();
   const { requestId } = useParams<{ requestId: string }>();
   const isEditMode = !!requestId;
-  const requestCatalogParams =
-    isEditMode && requestId
-      ? scopedModuleParams(MODULE.SERVICE_REQUEST, requestId)
-      : undefined;
-  const { data: productCatalog = [] } = useGetProductServices(
-    requestCatalogParams,
-    {
-      useCatalogEndpoint: true,
-    },
-  );
+  const { data: productCatalog = [] } = useGetProductServices(undefined, {
+    useCatalogEndpoint: true,
+  });
   const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
 
@@ -1834,7 +1826,6 @@ export function AddRequestForm() {
       <AddServiceProductModal
         isOpen={isAddServiceModalOpen}
         showCosts={showCosts}
-        catalogParams={requestCatalogParams}
         onClose={() => {
           setIsAddServiceModalOpen(false);
           setEditingServiceItem(null);
