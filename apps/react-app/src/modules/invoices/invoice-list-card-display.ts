@@ -15,7 +15,7 @@ export function invoiceListCardServiceLine(
 export function invoiceListCardDateLine(
   inv: InvoiceListItem,
 ): string | undefined {
-  const dueRaw = inv.dueDate?.trim();
+  const dueRaw = inv.due_date?.trim() ?? inv.dueDate?.trim();
   return dueRaw || undefined;
 }
 /** Top-right balance e.g. `900.00 SAR` (API `balance` or computed). */

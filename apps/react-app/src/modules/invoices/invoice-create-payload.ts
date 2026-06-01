@@ -18,7 +18,7 @@ import {
   productLineTotal,
   roundMoney2,
 } from "@/modules/requests/components/addRequest/moneyRounding";
-import { QTY_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
+import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
 
 export type InvoiceItemTypeApi = "service" | "product" | "custom";
 export type InvoiceDiscountTypeApi = "1" | "2";
@@ -167,6 +167,7 @@ export type InvoiceCreateValidationKey =
   | "invoices.form.validation.taxDetailsRequired"
   | "invoices.form.validation.itemsRequired"
   | "invoices.form.validation.itemDescriptionRequired"
+  | "invoices.form.validation.itemDescriptionMaxLength"
   | "invoices.form.validation.itemQuantityRequired"
   | "invoices.form.validation.itemQuantityMax"
   | "invoices.form.validation.itemUnitPriceRequired";
@@ -233,10 +234,11 @@ function lineName(item: ProductServiceItem): string {
 }
 
 function lineDescription(item: ProductServiceItem): string {
-  const title = item.title?.trim() ?? "";
-  const desc = item.description?.trim() ?? "";
-  if (title && desc && title !== desc) return `${title} — ${desc}`;
-  return title || desc;
+  return item.description?.trim() ?? "";
+}
+
+function lineHasRequiredText(item: ProductServiceItem): boolean {
+  return Boolean(lineName(item) || lineDescription(item));
 }
 
 /** Line service date from UI state (`serviceDate`) or API hydrate (`service_date`). */
@@ -306,9 +308,15 @@ export function collectInvoiceProductValidationErrors(
 
   for (const item of items) {
     if (itemErrorKeys[item.id]) continue;
-    if (!lineDescription(item)) {
+    if (!lineHasRequiredText(item)) {
       itemErrorKeys[item.id] =
         "invoices.form.validation.itemDescriptionRequired";
+      continue;
+    }
+    const desc = lineDescription(item);
+    if (desc.length > LINE_DESCRIPTION_MAX) {
+      itemErrorKeys[item.id] =
+        "invoices.form.validation.itemDescriptionMaxLength";
       continue;
     }
     const qty = parseDecimal(item.qty);

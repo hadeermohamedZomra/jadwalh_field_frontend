@@ -153,6 +153,43 @@ export function InvoiceFormFinancialSummaryCard({
     invoiceBalance,
   } = financials;
 
+  const selectedTaxName = useMemo(() => {
+    if (effectiveTaxId <= 0) return undefined;
+    const rate = taxCatalog.rates.find((t) => Number(t.id) === effectiveTaxId);
+    if (rate?.name?.trim()) return rate.name.trim();
+    const group = taxCatalog.groups.find((g) => Number(g.id) === effectiveTaxId);
+    if (group?.name?.trim()) return group.name.trim();
+    if (
+      staleTaxSnapshot != null &&
+      Number(staleTaxSnapshot.id) === effectiveTaxId
+    ) {
+      return staleTaxSnapshot.label.trim() || undefined;
+    }
+    return undefined;
+  }, [effectiveTaxId, taxCatalog, staleTaxSnapshot]);
+
+  const taxGroupItems = useMemo(() => {
+    if (!showTaxSection || effectiveTaxId <= 0) return [];
+    const taxJson = buildInvoiceTaxJson({
+      selectedTaxId: effectiveTaxId,
+      catalog: taxCatalog,
+      savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+      taxRatePercent,
+      taxRateName: selectedTaxName,
+      totalTaxAmount: taxComputed,
+    });
+    if (taxJson?.is_group !== 1 || !taxJson.items?.length) return [];
+    return taxJson.items;
+  }, [
+    showTaxSection,
+    effectiveTaxId,
+    taxCatalog,
+    staleTaxSnapshot,
+    taxRatePercent,
+    selectedTaxName,
+    taxComputed,
+  ]);
+
   const taxSelectOptions = useMemo(() => {
     const opts: { value: string; text: string }[] = [];
     for (const t of taxCatalog.rates) {
@@ -440,6 +477,21 @@ export function InvoiceFormFinancialSummaryCard({
               />
             )}
           />
+          {taxGroupItems.length > 0 ? (
+            <ul className="m-0 list-none space-y-1 ps-0 text-sm text-[#6B7280]">
+              {taxGroupItems.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-baseline gap-x-1">
+                  <span>{item.name.trim() || String(item.id)}</span>
+                  <span>
+                    (
+                    {formatNumber(item.rate, { maximumFractionDigits: 1 })}
+                    %)
+                  </span>
+                  <span className="tabular-nums">: {formatMoney(item.value)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {showTaxSection && effectiveTaxId > 0 ? (
             <p className="text-sm text-[#6B7280]">
               {formatMessage({ id: "invoices.form.taxComputedLabel" })}

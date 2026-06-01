@@ -104,18 +104,14 @@ export function InvoiceFormDetailsCard({
 
   const { data: paymentTerms } = useGetPaymentTerms();
 
-  const paymentTermOptions = useMemo(() => {
-    const base = (paymentTerms ?? []).map((term) => ({
-      value: term.name.trim(),
-      text: term.name.trim(),
-    }));
-    const snap = stalePaymentTermSnapshot;
-    const snapLabel = snap?.label.trim() ?? "";
-    if (snapLabel && !base.some((o) => o.value === snapLabel)) {
-      return [{ value: snapLabel, text: snapLabel }, ...base];
-    }
-    return base;
-  }, [paymentTerms, stalePaymentTermSnapshot]);
+  const paymentTermOptions = useMemo(
+    () =>
+      (paymentTerms ?? []).map((term) => ({
+        value: term.name.trim(),
+        text: term.name.trim(),
+      })),
+    [paymentTerms],
+  );
 
   const openIssuedDateEditor = useCallback(
     (open: boolean) => {
@@ -523,13 +519,16 @@ export function InvoiceFormDetailsCard({
                     id: "addRequest.searchPlaceholder",
                   })}
                   error={!!errors.payment_terms}
-                  getSelectedText={(value) =>
-                    resolveInvoiceSelectDisplayLabel(
+                  getSelectedText={(value) => {
+                    const resolved = resolveInvoiceSelectDisplayLabel(
                       value,
                       paymentTermOptions,
                       stalePaymentTermSnapshot,
-                    )
-                  }
+                    );
+                    if (resolved) return resolved;
+                    const trimmed = value.trim();
+                    return trimmed || undefined;
+                  }}
                 />
               )}
             />

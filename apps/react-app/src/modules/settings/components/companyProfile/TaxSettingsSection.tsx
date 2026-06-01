@@ -25,15 +25,19 @@ import type {
   CompanyTaxRate,
 } from "../../types";
 import {
-  newTaxClientId,
+  companyTaxFieldErrorsFromBackend,
   findTaxRateForMemberRef,
+  hasCompanyTaxFieldErrors,
+  newTaxClientId,
   resolveTaxGroupMemberClientIds,
+  type CompanyTaxFormFieldErrors,
 } from "./taxFormNormalize";
 import {
   useCreateCompanyTax,
   useDeleteCompanyTax,
   useUpdateCompanyTax,
 } from "@/services/settings-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
 
 type CompanyProfileFormData = CompanyFormData;
 
@@ -55,7 +59,7 @@ function formatRateDisplay(value: string): string {
 function clampRateInput(raw: string): string {
   const n = Number.parseFloat(raw);
   if (!Number.isFinite(n)) return "0.0";
-  const clamped = Math.min(99.9, Math.max(0, n));
+  const clamped = Math.min(100, Math.max(0, n));
   const rounded = Math.round(clamped * 10) / 10;
   return String(rounded);
 }
@@ -70,7 +74,7 @@ function areAllSavedTaxRatesValid(rates: CompanyTaxRate[]): boolean {
       name.length <= 100 &&
       Number.isFinite(rate) &&
       rate > 0 &&
-      rate <= 99.9
+      rate <= 100
     );
   });
 }
@@ -119,8 +123,8 @@ export function TaxSettingsSection() {
     formState: { errors: formErrors },
   } = useFormContext<CompanyProfileFormData>();
 
-  const createTax = useCreateCompanyTax();
-  const updateTax = useUpdateCompanyTax();
+  const createTax = useCreateCompanyTax({ showErrorToast: false });
+  const updateTax = useUpdateCompanyTax({ showErrorToast: false });
   const deleteTax = useDeleteCompanyTax();
 
   const taxApiPending =
@@ -150,6 +154,8 @@ export function TaxSettingsSection() {
   const [singleDesc, setSingleDesc] = useState("");
   const [singleTouched, setSingleTouched] = useState(false);
   const [singleRateTouched, setSingleRateTouched] = useState(false);
+  const [singleServerFieldErrors, setSingleServerFieldErrors] =
+    useState<CompanyTaxFormFieldErrors>({});
 
   const [groupModalOpen, setGroupModalOpen] = useState(false);
   const [groupEditIndex, setGroupEditIndex] = useState<number | null>(null);
@@ -159,6 +165,8 @@ export function TaxSettingsSection() {
   const [groupTouched, setGroupTouched] = useState(false);
   const [groupMembersTouched, setGroupMembersTouched] = useState(false);
   const [groupSelectOpen, setGroupSelectOpen] = useState(false);
+  const [groupServerFieldErrors, setGroupServerFieldErrors] =
+    useState<CompanyTaxFormFieldErrors>({});
   const groupSelectRef = useRef<HTMLDivElement>(null);
 
   const [deleteSingleIndex, setDeleteSingleIndex] = useState<number | null>(
@@ -216,6 +224,7 @@ export function TaxSettingsSection() {
     setSingleDesc("");
     setSingleTouched(false);
     setSingleRateTouched(false);
+    setSingleServerFieldErrors({});
     setSingleEditIndex(null);
   };
 
@@ -225,6 +234,7 @@ export function TaxSettingsSection() {
     setGroupMemberIds([]);
     setGroupTouched(false);
     setGroupMembersTouched(false);
+    setGroupServerFieldErrors({});
     setGroupEditIndex(null);
     setGroupSelectOpen(false);
   };
@@ -314,10 +324,8 @@ export function TaxSettingsSection() {
     const n = parseTaxRatePercent(singleRate);
     if (!Number.isFinite(n))
       return formatMessage({ id: "settings.taxValidationRateRange" });
-    if (n <= 0 || n >= 100)
+    if (n <= 0 || n > 100)
       return formatMessage({ id: "settings.taxValidationRateRange" });
-    if (n > 99.9)
-      return formatMessage({ id: "settings.taxValidationGroupSumMax" });
     return null;
   }, [singleRateTouched, singleRate, formatMessage]);
 
@@ -341,7 +349,7 @@ export function TaxSettingsSection() {
   const groupSumError = useMemo(() => {
     if (!groupMembersTouched || groupMemberIds.length < 2) return null;
     const sum = sumRatesForMembers(taxRatesForUi, groupMemberIds);
-    if (sum > 99.9)
+    if (sum > 100)
       return formatMessage({ id: "settings.taxValidationGroupSumMax" });
     return null;
   }, [groupMembersTouched, groupMemberIds, taxRatesForUi, formatMessage]);
@@ -352,13 +360,25 @@ export function TaxSettingsSection() {
     return formatRateDisplay(String(sum));
   }, [taxRatesForUi, groupMemberIds]);
 
+  const resolvedSingleNameError =
+    singleServerFieldErrors.name ?? singleNameError;
+  const resolvedSingleRateError =
+    singleServerFieldErrors.rate ?? singleRateError;
+  const resolvedSingleDescError = singleServerFieldErrors.description ?? null;
+
+  const resolvedGroupNameError = groupServerFieldErrors.name ?? groupNameError;
+  const resolvedGroupMembersError =
+    groupServerFieldErrors.members ?? groupMembersError;
+  const resolvedGroupSumError = groupServerFieldErrors.rate ?? groupSumError;
+  const resolvedGroupDescError = groupServerFieldErrors.description ?? null;
+
   const handleSaveSingle = async () => {
     setSingleTouched(true);
     setSingleRateTouched(true);
+    setSingleServerFieldErrors({});
     const nameOk = singleName.trim().length > 0 && singleName.trim().length <= 100;
     const n = parseTaxRatePercent(singleRate);
-    const rateOk =
-      Number.isFinite(n) && n > 0 && n < 100 && n <= 99.9;
+    const rateOk = Number.isFinite(n) && n > 0 && n <= 100;
     if (!nameOk || !rateOk) return;
 
     const trimmedName = singleName.trim().slice(0, 100);
@@ -418,19 +438,27 @@ export function TaxSettingsSection() {
         );
       }
       closeSingleModal();
-    } catch {
-      /* mutation hook surfaces errors */
+    } catch (error) {
+      const fieldErrors = companyTaxFieldErrorsFromBackend(error);
+      setSingleServerFieldErrors(fieldErrors);
+      if (!hasCompanyTaxFieldErrors(fieldErrors)) {
+        toast.error(
+          getBackendErrorMessage(error) ||
+            formatMessage({ id: "settings.taxApiSaveFailed" }),
+        );
+      }
     }
   };
 
   const handleSaveGroup = async () => {
     setGroupTouched(true);
     setGroupMembersTouched(true);
+    setGroupServerFieldErrors({});
     const nameOk = groupName.trim().length > 0 && groupName.trim().length <= 100;
     const membersOk = groupMemberIds.length >= 2;
     const rates = getValues("tax_rates");
     const sum = sumRatesForMembers(rates, groupMemberIds);
-    const sumOk = sum <= 99.9;
+    const sumOk = sum <= 100;
     if (!nameOk || !membersOk || !sumOk) return;
 
     const trimmedName = groupName.trim().slice(0, 100);
@@ -509,8 +537,15 @@ export function TaxSettingsSection() {
         );
       }
       closeGroupModal();
-    } catch {
-      /* mutation hook surfaces errors */
+    } catch (error) {
+      const fieldErrors = companyTaxFieldErrorsFromBackend(error);
+      setGroupServerFieldErrors(fieldErrors);
+      if (!hasCompanyTaxFieldErrors(fieldErrors)) {
+        toast.error(
+          getBackendErrorMessage(error) ||
+            formatMessage({ id: "settings.taxApiSaveFailed" }),
+        );
+      }
     }
   };
 
@@ -595,6 +630,7 @@ export function TaxSettingsSection() {
         : [...prev, clientId],
     );
     setGroupMembersTouched(true);
+    setGroupServerFieldErrors((prev) => ({ ...prev, members: undefined, rate: undefined }));
   };
 
   const taxOptionsForMultiSelect = taxRatesForUi;
@@ -941,30 +977,32 @@ export function TaxSettingsSection() {
                 change={(e: { value?: string }) => {
                   setSingleName(e.value ?? "");
                   setSingleTouched(true);
+                  setSingleServerFieldErrors((prev) => ({ ...prev, name: undefined }));
                 }}
-                error={Boolean(singleNameError)}
+                error={Boolean(resolvedSingleNameError)}
                 floatLabelType="Never"
               />
-              {singleNameError ? (
-                <FieldErrorMessage message={singleNameError} className="mt-0.5" />
+              {resolvedSingleNameError ? (
+                <FieldErrorMessage message={resolvedSingleNameError} className="mt-0.5" />
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
               <SyncfusionInput
                 label={formatMessage({ id: "settings.taxRatePercent" })}
                 type="number"
-                htmlAttributes={{ min: "0", max: "99.9", step: "0.1" }}
+                htmlAttributes={{ min: "0", max: "100", step: "0.1" }}
                 value={singleRate}
                 change={(e: { value?: string }) => {
                   const v = e.value != null ? String(e.value) : "";
                   setSingleRate(v);
                   setSingleRateTouched(true);
+                  setSingleServerFieldErrors((prev) => ({ ...prev, rate: undefined }));
                 }}
-                error={Boolean(singleRateError)}
+                error={Boolean(resolvedSingleRateError)}
                 floatLabelType="Never"
               />
-              {singleRateError ? (
-                <FieldErrorMessage message={singleRateError} className="mt-0.5" />
+              {resolvedSingleRateError ? (
+                <FieldErrorMessage message={resolvedSingleRateError} className="mt-0.5" />
               ) : null}
             </div>
             <div className="flex flex-col gap-1">
@@ -977,11 +1015,22 @@ export function TaxSettingsSection() {
                 })}
                 value={singleDesc}
                 maxLength={100}
-                change={(e: { value?: string }) =>
-                  setSingleDesc(e.value ?? "")
-                }
+                change={(e: { value?: string }) => {
+                  setSingleDesc(e.value ?? "");
+                  setSingleServerFieldErrors((prev) => ({
+                    ...prev,
+                    description: undefined,
+                  }));
+                }}
+                error={Boolean(resolvedSingleDescError)}
                 floatLabelType="Never"
               />
+              {resolvedSingleDescError ? (
+                <FieldErrorMessage
+                  message={resolvedSingleDescError}
+                  className="mt-0.5"
+                />
+              ) : null}
             </div>
           </div>
         </Modal>
@@ -1026,12 +1075,13 @@ export function TaxSettingsSection() {
                 change={(e: { value?: string }) => {
                   setGroupName(e.value ?? "");
                   setGroupTouched(true);
+                  setGroupServerFieldErrors((prev) => ({ ...prev, name: undefined }));
                 }}
-                error={Boolean(groupNameError)}
+                error={Boolean(resolvedGroupNameError)}
                 floatLabelType="Never"
               />
-              {groupNameError ? (
-                <FieldErrorMessage message={groupNameError} className="mt-0.5" />
+              {resolvedGroupNameError ? (
+                <FieldErrorMessage message={resolvedGroupNameError} className="mt-0.5" />
               ) : null}
             </div>
 
@@ -1097,9 +1147,9 @@ export function TaxSettingsSection() {
                   })}
                 </div>
               ) : null}
-              {groupMembersError ? (
+              {resolvedGroupMembersError ? (
                 <FieldErrorMessage
-                  message={groupMembersError}
+                  message={resolvedGroupMembersError}
                   className="mt-0.5"
                 />
               ) : null}
@@ -1131,8 +1181,8 @@ export function TaxSettingsSection() {
                   );
                 })}
               </ul>
-              {groupSumError ? (
-                <FieldErrorMessage message={groupSumError} className="mt-0.5" />
+              {resolvedGroupSumError ? (
+                <FieldErrorMessage message={resolvedGroupSumError} className="mt-0.5" />
               ) : null}
             </div>
 
@@ -1146,11 +1196,22 @@ export function TaxSettingsSection() {
                 })}
                 value={groupDesc}
                 maxLength={100}
-                change={(e: { value?: string }) =>
-                  setGroupDesc(e.value ?? "")
-                }
+                change={(e: { value?: string }) => {
+                  setGroupDesc(e.value ?? "");
+                  setGroupServerFieldErrors((prev) => ({
+                    ...prev,
+                    description: undefined,
+                  }));
+                }}
+                error={Boolean(resolvedGroupDescError)}
                 floatLabelType="Never"
               />
+              {resolvedGroupDescError ? (
+                <FieldErrorMessage
+                  message={resolvedGroupDescError}
+                  className="mt-0.5"
+                />
+              ) : null}
             </div>
           </div>
         </Modal>

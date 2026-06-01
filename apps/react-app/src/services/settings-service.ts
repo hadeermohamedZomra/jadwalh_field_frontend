@@ -543,9 +543,10 @@ export type UpdateCompanyTaxVars = CompanyTaxSaveInput & {
   client_id: string;
 };
 
-export function useCreateCompanyTax() {
+export function useCreateCompanyTax(options?: { showErrorToast?: boolean }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const showErrorToast = options?.showErrorToast !== false;
   return useMutation({
     mutationFn: (vars: CreateCompanyTaxVars) =>
       settingsService.createCompanyTax(vars),
@@ -554,6 +555,7 @@ export function useCreateCompanyTax() {
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error: unknown) => {
+      if (!showErrorToast) return;
       toast.error(
         getBackendErrorMessage(error) ||
           intl.formatMessage({ id: "settings.taxApiSaveFailed" }),
@@ -562,9 +564,10 @@ export function useCreateCompanyTax() {
   });
 }
 
-export function useUpdateCompanyTax() {
+export function useUpdateCompanyTax(options?: { showErrorToast?: boolean }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const showErrorToast = options?.showErrorToast !== false;
   return useMutation({
     mutationFn: (vars: UpdateCompanyTaxVars) => {
       const { id, ...input } = vars;
@@ -575,6 +578,7 @@ export function useUpdateCompanyTax() {
       toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
     },
     onError: (error: unknown) => {
+      if (!showErrorToast) return;
       toast.error(
         getBackendErrorMessage(error) ||
           intl.formatMessage({ id: "settings.taxApiSaveFailed" }),

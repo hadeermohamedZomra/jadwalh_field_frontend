@@ -27,6 +27,22 @@ function isTruthyFlag(v: unknown): boolean {
   return v === true || v === 1 || v === "1";
 }
 
+/** Undo legacy save shape where description was `title — description`. */
+export function normalizeHydratedLineDescription(
+  title: string,
+  description: string,
+): string {
+  const t = title.trim();
+  const d = description.trim();
+  if (!d) return "";
+  if (t && d === t) return "";
+  if (t) {
+    const prefixed = `${t} — `;
+    if (d.startsWith(prefixed)) return d.slice(prefixed.length).trim();
+  }
+  return d;
+}
+
 /** Team member id for sales person (`user_id` / nested `sales_person`). */
 export function readInvoiceUserIdFromShowRaw(
   raw: Record<string, unknown>,
@@ -224,14 +240,17 @@ export function readInvoiceServiceItemsFromShowRaw(
         ? String(serviceDateRaw)
         : undefined;
 
+    const title = String(line.title ?? line.name ?? "");
+    const rawDescription = String(line.description ?? "");
+
     result.push({
       id: line.id != null ? String(line.id) : `inv-prod-${index}`,
       productId:
         line.product_id != null ? Number(line.product_id) : undefined,
       item_type: isCustom ? undefined : isService ? 2 : 1,
       is_private: isCustom,
-      title: String(line.title ?? line.name ?? ""),
-      description: String(line.description ?? ""),
+      title,
+      description: normalizeHydratedLineDescription(title, rawDescription),
       qty: Number(line.quantity ?? line.qty) || 0,
       unitPrice: coalesceUnitPriceFromApi(line.unit_price ?? line.unitPrice),
       unitCost: Number(line.unit_cost ?? line.unitCost) || 0,

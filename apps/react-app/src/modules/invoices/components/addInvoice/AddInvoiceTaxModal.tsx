@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
 import {
   FieldErrorMessage,
   Modal,
@@ -8,7 +9,14 @@ import {
   SyncfusionInput,
 } from "@jadwalh-field/ui";
 import { useCreateCompanyTax } from "@/services/settings-service";
-import { newTaxClientId } from "@/modules/settings/components/companyProfile/taxFormNormalize";
+import {
+  hasInvoiceTaxFieldErrors,
+  invoiceTaxFieldErrorsFromBackend,
+  isValidTaxRatePercentInput,
+  newTaxClientId,
+  parseTaxRatePercentInput,
+} from "@/modules/settings/components/companyProfile/taxFormNormalize";
+import { getBackendErrorMessage } from "@/utils/form-errors";
 
 export interface AddInvoiceTaxModalProps {
   isOpen: boolean;
@@ -23,37 +31,55 @@ export function AddInvoiceTaxModal({
 }: AddInvoiceTaxModalProps) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
-  const createTax = useCreateCompanyTax();
+  const createTax = useCreateCompanyTax({ showErrorToast: false });
 
   const [name, setName] = useState("");
   const [rate, setRate] = useState("");
   const [description, setDescription] = useState("");
   const [isDefault, setIsDefault] = useState(true);
-  const [touched, setTouched] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
+  const [rateTouched, setRateTouched] = useState(false);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    ReturnType<typeof invoiceTaxFieldErrorsFromBackend>
+  >({});
 
   const trimmedName = name.trim();
-  const rateNum = Number.parseFloat(rate.replace(/,/g, ""));
-  const rateValid =
-    Number.isFinite(rateNum) && rateNum >= 1 && rateNum <= 100;
+  const rateNum = parseTaxRatePercentInput(rate);
 
-  const nameError =
-    touched && !trimmedName
-      ? formatMessage({ id: "invoices.form.validation.taxNameRequired" })
-      : touched && trimmedName.length > 100
-        ? formatMessage({ id: "invoices.form.validation.taxNameMaxLength" })
-        : undefined;
+  const nameError = useMemo(() => {
+    if (!nameTouched) return undefined;
+    if (!trimmedName) {
+      return formatMessage({ id: "invoices.form.validation.taxNameRequired" });
+    }
+    if (trimmedName.length > 100) {
+      return formatMessage({ id: "invoices.form.validation.taxNameMaxLength" });
+    }
+    return undefined;
+  }, [nameTouched, trimmedName, formatMessage]);
 
-  const rateError =
-    touched && !rateValid
-      ? formatMessage({ id: "invoices.form.validation.taxRateRequired" })
-      : undefined;
+  const rateError = useMemo(() => {
+    if (!rateTouched) return undefined;
+    const trimmedRate = rate.trim();
+    if (!trimmedRate) {
+      return formatMessage({ id: "invoices.form.validation.taxRateRequired" });
+    }
+    if (!Number.isFinite(rateNum) || rateNum <= 0 || rateNum > 100) {
+      return formatMessage({ id: "invoices.form.validation.taxRateRange" });
+    }
+    return undefined;
+  }, [rateTouched, rate, rateNum, formatMessage]);
+
+  const resolvedNameError = serverFieldErrors.name ?? nameError;
+  const resolvedRateError = serverFieldErrors.rate ?? rateError;
 
   const reset = () => {
     setName("");
     setRate("");
     setDescription("");
     setIsDefault(true);
-    setTouched(false);
+    setNameTouched(false);
+    setRateTouched(false);
+    setServerFieldErrors({});
   };
 
   const handleClose = () => {
@@ -63,8 +89,13 @@ export function AddInvoiceTaxModal({
   };
 
   const handleSave = async () => {
-    setTouched(true);
-    if (!trimmedName || trimmedName.length > 100 || !rateValid) return;
+    setNameTouched(true);
+    setRateTouched(true);
+    setServerFieldErrors({});
+
+    const nameOk = trimmedName.length > 0 && trimmedName.length <= 100;
+    const rateOk = isValidTaxRatePercentInput(rate);
+    if (!nameOk || !rateOk) return;
     if (description.trim().length > 500) return;
 
     try {
@@ -85,8 +116,15 @@ export function AddInvoiceTaxModal({
       }
       onClose();
       reset();
-    } catch {
-      /* toast handled in mutation */
+    } catch (error) {
+      const fieldErrors = invoiceTaxFieldErrorsFromBackend(error);
+      setServerFieldErrors(fieldErrors);
+      if (!hasInvoiceTaxFieldErrors(fieldErrors)) {
+        toast.error(
+          getBackendErrorMessage(error) ||
+            formatMessage({ id: "settings.taxApiSaveFailed" }),
+        );
+      }
     }
   };
 
@@ -99,23 +137,42 @@ export function AddInvoiceTaxModal({
       closeButtonLabel={formatMessage({ id: "settings.cancel" })}
     >
       <div className="flex flex-col gap-4 p-1">
-        <SyncfusionInput
-          id="invoice-new-tax-name"
-          label={formatMessage({ id: "invoices.form.taxName" })}
-          value={name}
-          change={(e: { value?: string }) => setName((e as { value?: string })?.value ?? "")}
-          error={!!nameError}
-        />
-        {nameError ? <FieldErrorMessage message={nameError} /> : null}
+        <div className="flex flex-col gap-1">
+          <SyncfusionInput
+            id="invoice-new-tax-name"
+            label={formatMessage({ id: "invoices.form.taxName" })}
+            value={name}
+            maxLength={100}
+            change={(e: { value?: string }) => {
+              setName((e as { value?: string })?.value ?? "");
+              setNameTouched(true);
+              setServerFieldErrors((prev) => ({ ...prev, name: undefined }));
+            }}
+            error={Boolean(resolvedNameError)}
+          />
+          {resolvedNameError ? (
+            <FieldErrorMessage message={resolvedNameError} className="mt-0.5" />
+          ) : null}
+        </div>
 
-        <SyncfusionInput
-          id="invoice-new-tax-rate"
-          label={formatMessage({ id: "invoices.form.taxRate" })}
-          value={rate}
-          change={(e: { value?: string }) => setRate((e as { value?: string })?.value ?? "")}
-          error={!!rateError}
-        />
-        {rateError ? <FieldErrorMessage message={rateError} /> : null}
+        <div className="flex flex-col gap-1">
+          <SyncfusionInput
+            id="invoice-new-tax-rate"
+            label={formatMessage({ id: "invoices.form.taxRate" })}
+            value={rate}
+            type="number"
+            htmlAttributes={{ min: "0", max: "100", step: "0.1" }}
+            change={(e: { value?: string }) => {
+              setRate(e.value != null ? String(e.value) : "");
+              setRateTouched(true);
+              setServerFieldErrors((prev) => ({ ...prev, rate: undefined }));
+            }}
+            error={Boolean(resolvedRateError)}
+          />
+          {resolvedRateError ? (
+            <FieldErrorMessage message={resolvedRateError} className="mt-0.5" />
+          ) : null}
+        </div>
 
         <div className="flex flex-col gap-1">
           <label
@@ -127,11 +184,23 @@ export function AddInvoiceTaxModal({
           <textarea
             id="invoice-new-tax-desc"
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+              setServerFieldErrors((prev) => ({
+                ...prev,
+                description: undefined,
+              }));
+            }}
             maxLength={500}
             rows={3}
             className="w-full resize-y rounded-sm border border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-3 py-2 text-sm"
           />
+          {serverFieldErrors.description ? (
+            <FieldErrorMessage
+              message={serverFieldErrors.description}
+              className="mt-0.5"
+            />
+          ) : null}
         </div>
 
         <label className="flex cursor-pointer items-center gap-2 text-sm text-[#374151]">
@@ -145,10 +214,18 @@ export function AddInvoiceTaxModal({
         </label>
 
         <div className="flex justify-end gap-2 pt-2">
-          <SyncfusionButton variant="outline" onClick={handleClose} disabled={createTax.isPending}>
+          <SyncfusionButton
+            variant="outline"
+            onClick={handleClose}
+            disabled={createTax.isPending}
+          >
             {formatMessage({ id: "settings.cancel" })}
           </SyncfusionButton>
-          <SyncfusionButton variant="primary" onClick={() => void handleSave()} disabled={createTax.isPending}>
+          <SyncfusionButton
+            variant="primary"
+            onClick={() => void handleSave()}
+            disabled={createTax.isPending}
+          >
             {formatMessage({ id: "save" })}
           </SyncfusionButton>
         </div>

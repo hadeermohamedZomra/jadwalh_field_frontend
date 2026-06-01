@@ -49,14 +49,16 @@ export function parsePaymentTermSnapshotFromShowRaw(
     pickId(raw, ["payment_term_id", "payment_term_key", "paymentTermId"]) ??
     (nested ? pickId(nested, ["id"]) : null);
 
-  if (id == null) return null;
-
   const label =
     (nested?.name != null ? String(nested.name).trim() : "") ||
-    String(raw.payment_name ?? raw.paymentName ?? "").trim() ||
-    String(id);
+    String(raw.payment_name ?? raw.paymentName ?? "").trim();
 
-  return { id, label };
+  if (id == null) {
+    if (!label) return null;
+    return { id: 0, label };
+  }
+
+  return { id, label: label || String(id) };
 }
 
 /** Display label from GET invoice show (`payment_name`). */

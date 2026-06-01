@@ -7,6 +7,7 @@ import type {
   CompanyFormData as CompanyProfileApiSavePayload,
   CompanyProfileTaxSummaryPayload,
 } from "@/services/types";
+import { getBackendValidationErrors } from "@/utils/form-errors";
 
 export function newTaxClientId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -470,4 +471,72 @@ export function mapCompanyProfileSaveToWirePayload(
       default_tax_id: defaultTaxWireId(tax?.default_tax_id),
     },
   };
+}
+
+export interface CompanyTaxFormFieldErrors {
+  name?: string;
+  rate?: string;
+  description?: string;
+  members?: string;
+}
+
+/** @deprecated Use `CompanyTaxFormFieldErrors` */
+export type InvoiceTaxFormFieldErrors = CompanyTaxFormFieldErrors;
+
+function firstBackendMessage(
+  value: string | string[] | undefined,
+): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value;
+}
+
+/** Maps Laravel validation keys for company tax create/update to modal fields. */
+export function companyTaxFieldErrorsFromBackend(
+  error: unknown,
+): CompanyTaxFormFieldErrors {
+  const apiErrors = getBackendValidationErrors(error);
+  if (!apiErrors) return {};
+
+  const name = firstBackendMessage(apiErrors.name);
+  const rate =
+    firstBackendMessage(apiErrors.rate) ??
+    firstBackendMessage(apiErrors.rate_percent);
+  const description =
+    firstBackendMessage(apiErrors.internal_description) ??
+    firstBackendMessage(apiErrors.description);
+  const members =
+    firstBackendMessage(apiErrors.member_tax_ids) ??
+    firstBackendMessage(apiErrors.tax_rate_ids) ??
+    firstBackendMessage(apiErrors.member_tax_rate_ids);
+
+  return {
+    ...(name ? { name } : {}),
+    ...(rate ? { rate } : {}),
+    ...(description ? { description } : {}),
+    ...(members ? { members } : {}),
+  };
+}
+
+/** @deprecated Use `companyTaxFieldErrorsFromBackend` */
+export const invoiceTaxFieldErrorsFromBackend = companyTaxFieldErrorsFromBackend;
+
+export function hasCompanyTaxFieldErrors(
+  errors: CompanyTaxFormFieldErrors,
+): boolean {
+  return Boolean(
+    errors.name || errors.rate || errors.description || errors.members,
+  );
+}
+
+/** @deprecated Use `hasCompanyTaxFieldErrors` */
+export const hasInvoiceTaxFieldErrors = hasCompanyTaxFieldErrors;
+
+export function parseTaxRatePercentInput(value: string): number {
+  const n = Number.parseFloat(String(value ?? "").replace(/,/g, "").trim());
+  return Number.isFinite(n) ? n : NaN;
+}
+
+export function isValidTaxRatePercentInput(value: string): boolean {
+  const n = parseTaxRatePercentInput(value);
+  return Number.isFinite(n) && n > 0 && n <= 100;
 }
