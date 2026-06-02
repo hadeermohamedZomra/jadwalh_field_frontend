@@ -210,3 +210,49 @@ export function buildInvoiceTaxJson(input: {
 
   return null;
 }
+
+/** Group tax rows for invoice form UI (member name, rate %, allocated amount). */
+export function resolveInvoiceTaxGroupDisplayItems(input: {
+  selectedTaxId: number;
+  catalog: InvoiceTaxCatalog;
+  savedTaxJson?: InvoiceTaxJson | null;
+  taxRatePercent: number;
+  taxRateName?: string;
+  totalTaxAmount: number;
+}): InvoiceTaxJsonItem[] {
+  const { selectedTaxId, catalog } = input;
+  if (selectedTaxId <= 0) return [];
+
+  const group = findTaxGroup(catalog, selectedTaxId);
+  if (!group) return [];
+
+  const totalTaxAmount = Number.isFinite(input.totalTaxAmount)
+    ? Math.max(0, input.totalTaxAmount)
+    : 0;
+
+  const taxJson = buildInvoiceTaxJson({
+    selectedTaxId,
+    catalog,
+    savedTaxJson: input.savedTaxJson,
+    taxRatePercent: input.taxRatePercent,
+    taxRateName: input.taxRateName,
+    totalTaxAmount,
+  });
+
+  if (taxJson?.is_group === 1 && taxJson.items?.length) {
+    return taxJson.items;
+  }
+
+  const memberIds = resolveGroupMemberTaxIds(group, catalog.rates);
+  return memberIds
+    .map((id) =>
+      catalog.rates.find((r) => r.id != null && Number(r.id) === Number(id)),
+    )
+    .filter((r): r is CompanyTaxRate => r != null)
+    .map((r) => ({
+      id: Number(r.id),
+      name: r.name?.trim() || String(r.id),
+      rate: resolveTaxRatePercentFromTax(r),
+      value: 0,
+    }));
+}

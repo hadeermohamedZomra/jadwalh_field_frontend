@@ -213,10 +213,6 @@ function ArrivalWindowRadioGroup({
               ) : null}
             </span>
             <span className="min-w-0 flex flex-col gap-1">
-              <HiOutlineCheckCircle
-                className="h-[15px] w-[15px] shrink-0 text-[#0D2B46]"
-                aria-hidden
-              />
               <span className="block text-sm font-normal text-[#111827]">
                 {opt.title}
               </span>

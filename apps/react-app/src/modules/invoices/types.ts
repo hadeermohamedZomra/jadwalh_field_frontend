@@ -23,6 +23,8 @@ export interface InvoiceListItem {
   statusLabel: string;
   clientName: string;
   clientTitle?: string;
+  /** Client `title_key` from API — title prefix only when `!== 0`. */
+  clientTitleKey?: number;
   clientId?: number;
   companyName?: string;
   clientStatus: ClientStatus;

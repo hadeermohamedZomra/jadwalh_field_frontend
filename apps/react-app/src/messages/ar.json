@@ -815,7 +815,7 @@
   "settings.taxInternalDescriptionPlaceholder": "وصف نوع الضريبة",
   "settings.taxRemove": "حذف",
   "settings.taxDefaultRate": "الافتراضي",
-  "settings.taxDefaultRateHelper": "سيظهر معدل الضريبة الافتراضي على الفواتير وعروض الأسعار الجديدة.",
+  "settings.taxDefaultRateHelper": "سيظهر معدل الضريبة أو مجموعة الضرائب الافتراضية على الفواتير وعروض الأسعار الجديدة.",
   "settings.taxDefaultGroup": "مجموعة الضرائب الافتراضية",
   "settings.taxDefaultGroupHelper": "ستظهر مجموعة الضرائب الافتراضية على الفواتير وعروض الأسعار الجديدة.",
   "settings.taxValidationCompleteRatesFirst": "أكمل كل معدل ضريبة (الاسم ومعدل أكبر من 0) قبل إضافة ضريبة أو مجموعة جديدة.",

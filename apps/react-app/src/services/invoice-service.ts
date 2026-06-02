@@ -32,6 +32,7 @@ import { getBackendErrorMessage } from "@/utils/form-errors";
 import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
+import { queryClient } from "@/lib/query-client";
 
 const invoicesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/invoices`;
@@ -252,6 +253,42 @@ function mapInvoiceSalesPerson(
   );
 }
 
+function resolveInvoiceNestedClient(
+  flat: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  for (const key of ["client", "customer", "client_info"]) {
+    const v = flat[key];
+    if (v != null && typeof v === "object" && !Array.isArray(v)) {
+      return v as Record<string, unknown>;
+    }
+  }
+  return undefined;
+}
+
+function readInvoiceClientField(
+  client: Record<string, unknown> | undefined,
+  flat: Record<string, unknown>,
+  nestedKey: string,
+  flatKeys: string[],
+): unknown {
+  if (client && nestedKey in client) {
+    return client[nestedKey];
+  }
+  for (const fk of flatKeys) {
+    if (fk in flat) return flat[fk];
+  }
+  return undefined;
+}
+
+function parseInvoiceClientTitleKey(raw: unknown): number {
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.trunc(raw);
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.trunc(n) : 0;
+  }
+  return 0;
+}
+
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const flat = normalizeInvoiceListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
@@ -267,11 +304,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     status: flat.status,
   });
 
-  const clientRaw = flat.client;
-  const client =
-    clientRaw && typeof clientRaw === "object" && !Array.isArray(clientRaw)
-      ? (clientRaw as Record<string, unknown>)
-      : undefined;
+  const client = resolveInvoiceNestedClient(flat);
 
   const clientNameFromFlat = pickString(flat, [
     "client_name",
@@ -280,27 +313,45 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     "customerName",
   ]);
 
-  const clientName = (
-    clientNameFromFlat ??
-    formatServiceRequestClientDisplayName(
-      client as Parameters<typeof formatServiceRequestClientDisplayName>[0],
-    )
-  ).trim();
+  const clientNameFromNested = client
+    ? (
+        formatServiceRequestClientDisplayName(
+          client as Parameters<typeof formatServiceRequestClientDisplayName>[0],
+        ) || pickString(client, ["name"])
+      )?.trim()
+    : undefined;
 
-  const titleKeyRaw = client?.title_key;
-  const title_key =
-    typeof titleKeyRaw === "number" && Number.isFinite(titleKeyRaw)
-      ? titleKeyRaw
-      : Number(titleKeyRaw) || 0;
+  const clientName = (clientNameFromNested ?? clientNameFromFlat ?? "").trim();
+
+  const titleKeyRaw = readInvoiceClientField(client, flat, "title_key", [
+    "client_title_key",
+    "title_key",
+  ]);
+  const title_key = parseInvoiceClientTitleKey(titleKeyRaw);
+  const titleValueRaw = readInvoiceClientField(client, flat, "title_value", [
+    "client_title_value",
+    "title_value",
+  ]);
   const title_value =
-    client?.title_value != null ? String(client.title_value) : "";
+    titleValueRaw != null ? String(titleValueRaw).trim() : "";
   const clientTitle =
-    title_key !== 0 && title_value.trim() !== "" ? title_value : undefined;
+    title_key !== 0 && title_value !== "" ? title_value : undefined;
 
-  const clientStatusKey = Number(client?.status_key ?? 0) || 0;
-  const clientStatusLabel = String(client?.status_value ?? "").trim() || "—";
+  const clientStatusKeyRaw = readInvoiceClientField(client, flat, "status_key", [
+    "client_status_key",
+  ]);
+  const clientStatusKey = parseInvoiceClientTitleKey(clientStatusKeyRaw);
+  const clientStatusLabel =
+    String(
+      readInvoiceClientField(client, flat, "status_value", [
+        "client_status_value",
+      ]) ?? "",
+    ).trim() || "—";
 
-  const clientId = Number(client?.id ?? flat.client_id) || undefined;
+  const clientIdRaw = client?.id ?? flat.client_id ?? flat.customer_id;
+  const clientIdNum = Number(clientIdRaw);
+  const clientId =
+    Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : undefined;
 
   const address =
     flat.address ??
@@ -392,6 +443,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     statusLabel: invStatus.statusLabel,
     clientName,
     clientTitle,
+    clientTitleKey: title_key,
     clientId,
     companyName: companyName?.trim() || undefined,
     clientStatus: clientBadgeStatus(clientStatusKey, clientStatusLabel),
@@ -799,6 +851,7 @@ export function useSendInvoiceById(invoiceId: number | undefined, onSuccess?: ()
     mutationFn: () => sendInvoiceById(invoiceId),
     onSuccess: () => {
       toast.success(formatMessage({ id: "invoices.form.sendSuccess" }));
+      queryClient.invalidateQueries({ queryKey: ["invoices", "view", invoiceId] });
       onSuccess?.();
     },
     onError: (error: unknown) => {

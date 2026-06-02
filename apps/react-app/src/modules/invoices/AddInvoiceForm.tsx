@@ -1365,7 +1365,6 @@ export function AddInvoiceForm() {
       errors={errors}
       setValue={setValue}
       serviceSubtotal={serviceSubtotal}
-      isEditMode={isEditMode}
       staleTaxSnapshot={staleTaxSnapshot}
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
     />

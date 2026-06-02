@@ -11,6 +11,7 @@ import { toast } from "react-toastify";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
+  BlackTooltip,
   DeleteConfirmationModal,
   FieldErrorMessage,
   FormLabel,
@@ -18,6 +19,7 @@ import {
   SyncfusionButton,
   SyncfusionInput,
 } from "@jadwalh-field/ui";
+import { IoInformationCircle } from "react-icons/io5";
 import { useMediaQuery } from "usehooks-ts";
 import type {
   CompanyFormData,
@@ -93,6 +95,33 @@ function isDefaultTaxId(
     taxId != null &&
     defaultTaxId != null &&
     Number(taxId) === Number(defaultTaxId)
+  );
+}
+
+function DefaultTaxSectionHeader({
+  titleId,
+  helperId,
+  formatMessage,
+}: {
+  titleId: string;
+  helperId: string;
+  formatMessage: ReturnType<typeof useIntl>["formatMessage"];
+}) {
+  const helperText = formatMessage({ id: helperId });
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <p className="text-sm font-medium text-[#111827]">
+          {formatMessage({ id: titleId })}
+        </p>
+        <BlackTooltip text={helperText} side="top">
+          <IoInformationCircle
+            className="h-4 w-4 shrink-0 text-[#6B7280]"
+            aria-hidden
+          />
+        </BlackTooltip>
+      </div>
+    </div>
   );
 }
 
@@ -369,7 +398,7 @@ export function TaxSettingsSection() {
     const trimmedDesc = singleDesc.trim().slice(0, 100);
     const rateStr = clampTaxRatePercentInput(singleRate);
     const list = getValues("tax_rates");
-    const isFirst = false;
+    const isFirst = list.length === 0;
 
     try {
       if (singleEditIndex != null) {
@@ -411,15 +440,22 @@ export function TaxSettingsSection() {
           internal_description: trimmedDesc,
           is_default: isFirst,
         })) as CompanyTaxRate;
-        setValue(
-          "tax_rates",
-          [...list, { ...row, client_id }],
-          {
+        const merged: CompanyTaxRate = {
+          ...row,
+          client_id,
+          is_default: isFirst,
+        };
+        setValue("tax_rates", [...list, merged], {
+          shouldDirty: false,
+          shouldTouch: false,
+          shouldValidate: false,
+        });
+        if (isFirst && merged.id != null) {
+          setValue("default_tax_id", merged.id, {
             shouldDirty: false,
             shouldTouch: false,
-            shouldValidate: false,
-          },
-        );
+          });
+        }
       }
       closeSingleModal();
     } catch (error) {
@@ -533,8 +569,99 @@ export function TaxSettingsSection() {
     }
   };
 
-  const setDefaultTaxId = (id: number) => {
-    setValue("default_tax_id", id, { shouldDirty: true, shouldTouch: true });
+  const applyDefaultTaxLocally = useCallback(
+    (selectedId: number) => {
+      setValue("default_tax_id", selectedId, {
+        shouldDirty: false,
+        shouldTouch: false,
+      });
+      const rates = getValues("tax_rates") ?? EMPTY_TAX_RATES;
+      const groups = getValues("tax_groups") ?? EMPTY_TAX_GROUPS;
+      setValue(
+        "tax_rates",
+        rates.map((r) => ({
+          ...r,
+          is_default: r.id != null && r.id === selectedId,
+        })),
+        { shouldDirty: false, shouldTouch: false, shouldValidate: false },
+      );
+      setValue(
+        "tax_groups",
+        groups.map((g) => ({
+          ...g,
+          is_default: g.id != null && g.id === selectedId,
+        })),
+        { shouldDirty: false, shouldTouch: false, shouldValidate: false },
+      );
+    },
+    [getValues, setValue],
+  );
+
+  const handleDefaultRateChange = async (index: number) => {
+    const row = getValues(`tax_rates.${index}`);
+    if (
+      row?.id == null ||
+      isDefaultTaxId(row.id, defaultTaxId) ||
+      taxApiPending
+    ) {
+      return;
+    }
+    try {
+      await updateTax.mutateAsync({
+        id: row.id,
+        client_id: row.client_id,
+        name: row.name?.trim() ?? "",
+        rate_percent: row.rate_percent ?? "0",
+        internal_description: row.internal_description ?? "",
+        is_default: true,
+      });
+      applyDefaultTaxLocally(row.id);
+    } catch (error) {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          formatMessage({ id: "settings.taxApiSaveFailed" }),
+      );
+    }
+  };
+
+  const handleDefaultGroupChange = async (groupIndex: number) => {
+    const g = getValues(`tax_groups.${groupIndex}`);
+    const rates = getValues("tax_rates") ?? EMPTY_TAX_RATES;
+    if (
+      g?.id == null ||
+      isDefaultTaxId(g.id, defaultTaxId) ||
+      taxApiPending
+    ) {
+      return;
+    }
+    const memberClientIds = resolveTaxGroupMemberClientIds(g, rates);
+    const tax_rate_ids = memberClientIds
+      .map((cid) => rates.find((tr) => tr.client_id === cid)?.id)
+      .filter((x): x is number => typeof x === "number" && !Number.isNaN(x));
+    if (tax_rate_ids.length < 2) {
+      toast.error(
+        formatMessage({ id: "settings.taxValidationSelectTwoTaxes" }),
+      );
+      return;
+    }
+    try {
+      await updateTax.mutateAsync({
+        id: g.id,
+        client_id: g.client_id,
+        is_group: true,
+        rates,
+        name: g.name?.trim() ?? "",
+        internal_description: g.internal_description ?? "",
+        tax_rate_ids,
+        is_default: true,
+      });
+      applyDefaultTaxLocally(g.id);
+    } catch (error) {
+      toast.error(
+        getBackendErrorMessage(error) ||
+          formatMessage({ id: "settings.taxApiSaveFailed" }),
+      );
+    }
   };
 
   const pickNextDefaultTaxId = (
@@ -656,9 +783,9 @@ export function TaxSettingsSection() {
         </div>
       </div>
 
-      <div className="p-4 flex flex-col gap-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-          <div className="flex-1 min-w-0">
+      <div className="p-4 flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="min-w-0">
             <Controller
               name="tax_id_name"
               control={control}
@@ -685,7 +812,7 @@ export function TaxSettingsSection() {
               )}
             />
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0">
             <Controller
               name="tax_id"
               control={control}
@@ -717,14 +844,11 @@ export function TaxSettingsSection() {
           {formatMessage({ id: "settings.taxIdInvoiceHelper" })}
         </p>
 
-        <div className="flex flex-col gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3">
-          <p className="text-sm font-medium text-[#111827]">
-            {formatMessage({ id: "settings.taxDefaultRate" })}
-          </p>
-          <p className="text-xs text-[#6B7280] leading-relaxed">
-            {formatMessage({ id: "settings.taxDefaultRateHelper" })}
-          </p>
-        </div>
+        <DefaultTaxSectionHeader
+          titleId="settings.taxDefaultRate"
+          helperId="settings.taxDefaultRateHelper"
+          formatMessage={formatMessage}
+        />
 
         {watchRates.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-10 px-4 text-center">
@@ -768,7 +892,7 @@ export function TaxSettingsSection() {
                           r.id != null && defaultTaxId != null && defaultTaxId === r.id
                         }
                         onChange={() => {
-                          if (r.id != null) setDefaultTaxId(r.id);
+                          void handleDefaultRateChange(index);
                         }}
                         disabled={taxApiPending || r.id == null}
                         aria-label={formatMessage({
@@ -830,17 +954,6 @@ export function TaxSettingsSection() {
         {watchGroups.length > 0 ? (
           <>
             <hr className="border-[#E5E7EB]" />
-            <h3 className="text-sm font-medium text-[#111827]">
-              {formatMessage({ id: "settings.taxGroupSectionTitle" })}
-            </h3>
-            <div className="flex flex-col gap-2 rounded-lg border border-[#E5E7EB] bg-[#FAFAFA] p-3">
-              <p className="text-sm font-medium text-[#111827]">
-                {formatMessage({ id: "settings.taxDefaultGroup" })}
-              </p>
-              <p className="text-xs text-[#6B7280] leading-relaxed">
-                {formatMessage({ id: "settings.taxDefaultGroupHelper" })}
-              </p>
-            </div>
             <div className="flex flex-col gap-3">
               {watchGroups.map((g, gi) => {
                 const memberClientIds = resolveTaxGroupMemberClientIds(
@@ -868,11 +981,11 @@ export function TaxSettingsSection() {
                             defaultTaxId === g.id
                           }
                           onChange={() => {
-                            if (g.id != null) setDefaultTaxId(g.id);
+                            void handleDefaultGroupChange(gi);
                           }}
                           disabled={taxApiPending || g.id == null}
                           aria-label={formatMessage({
-                            id: "settings.taxDefaultGroup",
+                            id: "settings.taxDefaultRate",
                           })}
                         />
                       </label>

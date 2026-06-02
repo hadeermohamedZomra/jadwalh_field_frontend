@@ -11,6 +11,70 @@ function rawLastActiveOrDash(dateStr: string): string {
   return s === "" ? "—" : s;
 }
 
+function InvoiceFooter({
+  scheduleLine,
+  clientEmail,
+  invoiceNumber,
+}: {
+  scheduleLine?: string;
+  clientEmail?: string;
+  invoiceNumber?: string;
+}) {
+  const schedule = scheduleLine?.trim();
+  const email = clientEmail?.trim();
+  const invoiceNo = invoiceNumber?.trim();
+  if (!schedule && !email && !invoiceNo) return null;
+
+  const footerItemClass = "flex min-w-0 items-start gap-2";
+
+  return (
+    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
+      {schedule ? (
+        <div className={footerItemClass}>
+          <FiCalendar
+            className="mb-[2px] shrink-0 text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+            {schedule}
+          </span>
+        </div>
+      ) : null}
+      {email ? (
+        <div className={footerItemClass}>
+          <FiMail
+            className="mb-[2px] shrink-0 text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+            {email}
+          </span>
+        </div>
+      ) : null}
+      {invoiceNo ? (
+        <div
+          className={`${footerItemClass} [direction:ltr]!`}
+          style={{ direction: "ltr" }}
+        >
+          <span
+            className="mb-[2px] shrink-0 text-xs leading-[18px] text-gray-500"
+            aria-hidden
+          >
+            #
+          </span>
+          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+            {invoiceNo.replace(/^#+\s*/, "")}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function RequestOrJobFooter({
   addressFooterLabel,
   code,
@@ -125,17 +189,39 @@ export interface ListingItemCardJobProps extends ListingItemCardBase {
   clientStatus?: ClientStatus;
   addressFooterLabel?: string;
   code?: string;
-  /** Client email (invoice list). */
   clientEmail?: string;
   /** Property / address — shown in the card footer (prefer `addressFooterLabel`). */
   location?: string;
   relativeTime?: string;
 }
 
+/** Invoice list item: status + balance, client + property, schedule / email / number footer. */
+export interface ListingItemCardInvoiceProps extends ListingItemCardBase {
+  variant: "invoice";
+  clientName: string;
+  /** Client `title_key` — prefix shown only when `!== 0`. */
+  clientTitleKey?: number;
+  /** Client `title_value` paired with `clientTitleKey`. */
+  clientTitleValue?: string;
+  clientStatusKey?: number;
+  clientStatusLabel?: string;
+  clientStatus?: ClientStatus;
+  /** Concatenated property address (street, city, province). */
+  propertyLine?: string;
+  /** Payment term when no due date, or formatted due date. */
+  scheduleLine?: string;
+  clientEmail?: string;
+  /** e.g. `#1024` */
+  invoiceNumber?: string;
+  /** Top-right balance e.g. `1,072.00 SAR`. */
+  amountDisplay?: string;
+}
+
 export type ListingItemCardProps =
   | ListingItemCardClientProps
   | ListingItemCardRequestProps
-  | ListingItemCardJobProps;
+  | ListingItemCardJobProps
+  | ListingItemCardInvoiceProps;
 
 /**
  * Unified listing item card for clients and requests.
@@ -170,11 +256,21 @@ export function ListingItemCard(props: ListingItemCardProps) {
       `}
     >
       <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
-        <div className="shrink-0 min-w-0">
+        <div
+          className={`shrink-0 min-w-0 ${
+            variant === "invoice" ? "max-w-[60%]" : ""
+          }`}
+        >
           <StatusBadge
             status={status}
             label={statusLabel}
-            className={variant === "client" ? "justify-center" : ""}
+            className={
+              variant === "client"
+                ? "justify-center"
+                : variant === "invoice"
+                  ? "min-h-[24px] min-w-[55px] justify-center max-w-full truncate text-[11px] font-medium leading-4"
+                  : ""
+            }
           />
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-1 justify-end">
@@ -204,20 +300,30 @@ export function ListingItemCard(props: ListingItemCardProps) {
               })()}
             </span>
           )}
-          {variant === "job" &&
+          {(variant === "job" || variant === "invoice") &&
             (() => {
-              const job = props as ListingItemCardJobProps;
-              const amt = job.amountDisplay?.trim();
+              const row = props as
+                | ListingItemCardJobProps
+                | ListingItemCardInvoiceProps;
+              const amt = row.amountDisplay?.trim();
               if (!amt) return null;
               return (
                 <span
                   dir="ltr"
-                  className="min-w-0 max-w-[55%] shrink truncate text-end tabular-nums font-bold text-[#111827] [unicode-bidi:isolate]"
-                  style={{
-                    fontSize: 16,
-                    lineHeight: "24px",
-                    letterSpacing: 0,
-                  }}
+                  className={`min-w-0 shrink truncate text-end tabular-nums font-bold [unicode-bidi:isolate] ${
+                    variant === "invoice"
+                      ? "max-w-[40%] text-base text-gray-900"
+                      : "max-w-[55%] text-[#111827]"
+                  }`}
+                  style={
+                    variant === "invoice"
+                      ? { letterSpacing: "-0.02em", lineHeight: "22px" }
+                      : {
+                          fontSize: 16,
+                          lineHeight: "24px",
+                          letterSpacing: 0,
+                        }
+                  }
                 >
                   {amt}
                 </span>
@@ -279,6 +385,50 @@ export function ListingItemCard(props: ListingItemCardProps) {
               <span className="truncate">{props.addressLabel}</span>
             </span>
           </div>
+        </>
+      ) : variant === "invoice" ? (
+        <>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <h3
+                className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
+                style={{ letterSpacing: "-0.01em" }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clientId != null) {
+                    window.open(`/clients/${clientId}`, "_self");
+                  }
+                }}
+              >
+                {(() => {
+                  const inv = props as ListingItemCardInvoiceProps;
+                  const titleKey = inv.clientTitleKey ?? 0;
+                  const titleValue = inv.clientTitleValue?.trim() ?? "";
+                  const name = inv.clientName;
+                  return titleKey !== 0 && titleValue
+                    ? `${titleValue} ${name}`
+                    : name;
+                })()}
+              </h3>
+              {clientId != null ? (
+                <StatusBadge
+                  status={(clientStatus ?? "active") as StatusBadgeStatus}
+                  label={clientStatusLabel ?? ""}
+                  showCircleOnly
+                />
+              ) : null}
+            </div>
+            {(props as ListingItemCardInvoiceProps).propertyLine?.trim() ? (
+              <p className="truncate text-sm font-normal leading-5 text-gray-500">
+                {(props as ListingItemCardInvoiceProps).propertyLine}
+              </p>
+            ) : null}
+          </div>
+          <InvoiceFooter
+            scheduleLine={(props as ListingItemCardInvoiceProps).scheduleLine}
+            clientEmail={(props as ListingItemCardInvoiceProps).clientEmail}
+            invoiceNumber={(props as ListingItemCardInvoiceProps).invoiceNumber}
+          />
         </>
       ) : variant === "job" ? (
         <>
@@ -346,7 +496,9 @@ export function ListingItemCard(props: ListingItemCardProps) {
             addressFooterLabel={(() => {
               const job = props as ListingItemCardJobProps;
               return (
-                job.addressFooterLabel?.trim() || job.location?.trim() || undefined
+                job.addressFooterLabel?.trim() ||
+                job.location?.trim() ||
+                undefined
               );
             })()}
             code={(props as ListingItemCardJobProps).code}

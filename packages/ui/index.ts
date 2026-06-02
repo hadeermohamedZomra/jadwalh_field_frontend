@@ -70,6 +70,8 @@ export type {
   ListingItemCardProps,
   ListingItemCardClientProps,
   ListingItemCardRequestProps,
+  ListingItemCardJobProps,
+  ListingItemCardInvoiceProps,
 } from './ListingItemCard'
 export { SidePanel } from './SidePanel'
 export type { SidePanelProps } from './SidePanel'

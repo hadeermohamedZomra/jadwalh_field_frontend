@@ -37,10 +37,9 @@ import {
 } from "./invoice-list-filters";
 
 import {
-  formatInvoiceListBalanceRemain,
-  formatInvoiceListClientName,
-  invoiceListCardDateLine,
-  invoiceListCardServiceLine,
+  formatInvoiceListBalanceAmount,
+  invoiceListCardPropertyLine,
+  invoiceListCardScheduleLine,
 } from "./invoice-list-card-display";
 
 import { getProfileData } from "@/store/profile.slice";
@@ -69,6 +68,10 @@ export function InvoicesListPage() {
   const profileData = useSelector(getProfileData);
 
   const currencyCode = profileData?.currency ?? "";
+
+  const dateFormat = profileData?.regional_settings?.date_format;
+
+  const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
   const navigate = useNavigate();
 
@@ -413,23 +416,27 @@ export function InvoicesListPage() {
                 {invoices.map((inv) => (
                   <ListingItemCard
                     key={inv.id}
-                    variant="job"
-                    className="min-h-[180px]"
+                    variant="invoice"
+                    className="h-[146px] min-h-[146px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
                     status={inv.status}
                     statusLabel={inv.statusLabel}
-                    clientStatus={inv.clientStatus}
-                    clientStatusKey={inv.clientStatusKey}
-                    clientStatusLabel={inv.clientStatusLabel}
                     lastActiveAt=""
                     lastActiveLabel=""
                     clientId={inv.clientId}
-                    clientName={formatInvoiceListClientName(inv)}
-                    addressFooterLabel={inv.propertyLine?.trim() || undefined}
-                    title={invoiceListCardServiceLine(inv)}
-                    dateLine={invoiceListCardDateLine(inv)}
+                    clientStatus={inv.clientStatus}
+                    clientStatusLabel={inv.clientStatusLabel}
+                    clientName={inv.clientName}
+                    clientTitleKey={inv.clientTitleKey ?? 0}
+                    clientTitleValue={inv.clientTitle ?? ""}
+                    propertyLine={invoiceListCardPropertyLine(inv)}
+                    scheduleLine={invoiceListCardScheduleLine(
+                      inv,
+                      dateFormat,
+                      locale,
+                    )}
                     clientEmail={inv.clientEmail?.trim() || undefined}
-                    code={inv.invoiceNumberDisplay}
-                    amountDisplay={formatInvoiceListBalanceRemain(
+                    invoiceNumber={inv.invoiceNumberDisplay}
+                    amountDisplay={formatInvoiceListBalanceAmount(
                       inv,
                       intl,
                       currencyCode,

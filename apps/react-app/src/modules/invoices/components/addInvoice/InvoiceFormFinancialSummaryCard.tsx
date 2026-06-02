@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
   getTaxRatePercentFromCatalog,
-  invoiceTaxSectionShouldBeVisible,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
@@ -32,7 +31,7 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import { AddInvoiceTaxModal } from "./AddInvoiceTaxModal";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
-import { buildInvoiceTaxJson } from "@/modules/invoices/invoice-tax-details";
+import { buildInvoiceTaxJson, resolveInvoiceTaxGroupDisplayItems } from "@/modules/invoices/invoice-tax-details";
 
 function TaxSectionFieldError({
   errors,
@@ -55,7 +54,6 @@ export interface InvoiceFormFinancialSummaryCardProps {
   errors: FieldErrors<AddInvoiceFormData>;
   setValue: UseFormSetValue<AddInvoiceFormData>;
   serviceSubtotal: number;
-  isEditMode?: boolean;
   staleTaxSnapshot?: InvoiceSelectSnapshot | null;
   onTaxSelectionFromList?: () => void;
 }
@@ -64,12 +62,36 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function FinancialSummaryAmountRow({
+  label,
+  amount,
+  formatMoney,
+  labelClassName = "text-base font-normal text-[#374151]",
+  amountClassName = "text-base font-semibold text-[#111827]",
+}: {
+  label: ReactNode;
+  amount: number;
+  formatMoney: (amount: number) => string;
+  labelClassName?: string;
+  amountClassName?: string;
+}) {
+  return (
+    <div className="flex w-full items-baseline justify-between gap-8">
+      <span className={`min-w-0 shrink ${labelClassName}`}>{label}</span>
+      <span
+        className={`shrink-0 text-end tabular-nums ${amountClassName}`}
+      >
+        {formatMoney(amount)}
+      </span>
+    </div>
+  );
+}
+
 export function InvoiceFormFinancialSummaryCard({
   control,
   setValue,
   errors,
   serviceSubtotal,
-  isEditMode = false,
   staleTaxSnapshot = null,
   onTaxSelectionFromList,
 }: InvoiceFormFinancialSummaryCardProps) {
@@ -78,6 +100,8 @@ export function InvoiceFormFinancialSummaryCard({
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const profileData = useSelector(getProfileData);
   const currency = profileData?.currency;
+  const { locale } = useIntl();
+  const isRTL = locale === "ar";
 
   const showDiscount = useWatch({ control, name: "show_discount" });
   const discountType = useWatch({ control, name: "discount_type" }) ?? "0";
@@ -90,21 +114,11 @@ export function InvoiceFormFinancialSummaryCard({
     [taxCatalog],
   );
 
-  const showTaxSection = useMemo(
-    () =>
-      invoiceTaxSectionShouldBeVisible({
-        showTax: !!showTax,
-        selectedTaxId: Number(selectedTaxId),
-        taxCatalog,
-        isEditMode,
-      }),
-    [showTax, selectedTaxId, taxCatalog, isEditMode],
-  );
-
-  const effectiveTaxId =
-    Number(selectedTaxId) > 0
+  const effectiveTaxId = !showTax
+    ? 0
+    : Number(selectedTaxId) > 0
       ? Number(selectedTaxId)
-      : showTaxSection && defaultTaxId > 0
+      : defaultTaxId > 0
         ? defaultTaxId
         : 0;
 
@@ -131,7 +145,7 @@ export function InvoiceFormFinancialSummaryCard({
         showDiscount,
         discountType,
         discountAmount,
-        showTax: showTaxSection && effectiveTaxId > 0,
+        showTax: showTax && effectiveTaxId > 0,
         taxRatePercent,
       }),
     [
@@ -139,7 +153,7 @@ export function InvoiceFormFinancialSummaryCard({
       showDiscount,
       discountType,
       discountAmount,
-      showTaxSection,
+      showTax,
       effectiveTaxId,
       taxRatePercent,
     ],
@@ -169,8 +183,8 @@ export function InvoiceFormFinancialSummaryCard({
   }, [effectiveTaxId, taxCatalog, staleTaxSnapshot]);
 
   const taxGroupItems = useMemo(() => {
-    if (!showTaxSection || effectiveTaxId <= 0) return [];
-    const taxJson = buildInvoiceTaxJson({
+    if (!showTax || effectiveTaxId <= 0) return [];
+    return resolveInvoiceTaxGroupDisplayItems({
       selectedTaxId: effectiveTaxId,
       catalog: taxCatalog,
       savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
@@ -178,10 +192,8 @@ export function InvoiceFormFinancialSummaryCard({
       taxRateName: selectedTaxName,
       totalTaxAmount: taxComputed,
     });
-    if (taxJson?.is_group !== 1 || !taxJson.items?.length) return [];
-    return taxJson.items;
   }, [
-    showTaxSection,
+    showTax,
     effectiveTaxId,
     taxCatalog,
     staleTaxSnapshot,
@@ -222,27 +234,13 @@ export function InvoiceFormFinancialSummaryCard({
     }
   };
 
-  /** Keep form state aligned when section should show (catalog default or edit hydrate). */
-  useEffect(() => {
-    if (!showTaxSection) return;
-    if (!showTax) {
-      setValue("show_tax", true, { shouldDirty: false });
-    }
-    if (Number(selectedTaxId) <= 0 && defaultTaxId > 0) {
-      setValue("tax_amount", defaultTaxId, { shouldDirty: false });
-    }
-  }, [showTaxSection, showTax, selectedTaxId, defaultTaxId, setValue]);
-
   return (
     <div id="invoice-financial-summary" className="flex w-full flex-col gap-3">
-      <div className="flex w-full items-baseline justify-between gap-8">
-        <span className="min-w-0 shrink text-base font-normal text-[#374151]">
-          {formatMessage({ id: "invoices.detail.subtotal" })}
-        </span>
-        <span className="shrink-0 text-end text-base font-semibold tabular-nums text-[#111827]">
-          {formatMoney(subtotal)}
-        </span>
-      </div>
+      <FinancialSummaryAmountRow
+        label={formatMessage({ id: "invoices.detail.subtotal" })}
+        amount={subtotal}
+        formatMoney={formatMoney}
+      />
 
       {!showDiscount ? (
         <button
@@ -264,7 +262,7 @@ export function InvoiceFormFinancialSummaryCard({
             </span>
             <button
               type="button"
-              className="flex items-center gap-1 border-none bg-transparent p-0 text-sm text-[#6B7280] hover:text-[#111827]"
+              className="flex h-[16px] items-center gap-1 border-none bg-transparent p-0 text-sm text-[#6B7280] hover:text-[#111827]"
               onClick={() => {
                 setValue("show_discount", false, { shouldDirty: true });
                 setValue("discount_type", "0", { shouldDirty: true });
@@ -272,7 +270,7 @@ export function InvoiceFormFinancialSummaryCard({
               }}
             >
               <HiOutlineTrash className="size-4" aria-hidden />
-              {formatMessage({ id: "invoices.form.removeDiscount" })}
+              <span className={`text-sm leading-[16px] text-[#111827] ${!isRTL ? "pt-1" : ""}`}>{formatMessage({ id: "invoices.form.removeDiscount" })}</span>
             </button>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -368,20 +366,27 @@ export function InvoiceFormFinancialSummaryCard({
               />
             )}
           />
-          {showDiscount && Number(discountAmount) > 0 ? (
-            <p className="text-sm text-[#6B7280]">
-              {formatMessage({ id: "invoices.form.discountComputedLabel" })}
-              {discountType === "1"
-                ? ` (${formatNumber(Number(discountAmount), { maximumFractionDigits: 2 })}%)`
-                : ""}
-              : {formatMoney(discountValue)}
-            </p>
+          {showDiscount ? (
+            <FinancialSummaryAmountRow
+              label={
+                <>
+                  {formatMessage({ id: "invoices.form.discountComputedLabel" })}
+                  {discountType === "1" && Number(discountAmount) > 0
+                    ? ` (${formatNumber(Number(discountAmount), {
+                        maximumFractionDigits: 2,
+                      })}%)`
+                    : ""}
+                </>
+              }
+              amount={discountValue}
+              formatMoney={formatMoney}
+            />
           ) : null}
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-      {!showTaxSection ? (
+      {!showTax ? (
         <button
           type="button"
           className="w-fit border-none bg-transparent p-0 text-start text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
@@ -401,10 +406,11 @@ export function InvoiceFormFinancialSummaryCard({
               onClick={() => {
                 setValue("show_tax", false, { shouldDirty: true });
                 setValue("tax_amount", 0, { shouldDirty: true });
+                onTaxSelectionFromList?.();
               }}
             >
               <HiOutlineTrash className="size-4" aria-hidden />
-              {formatMessage({ id: "invoices.form.removeTax" })}
+              <span className={`text-sm leading-[16px] text-[#111827] ${!isRTL ? "pt-1" : ""}`}>{formatMessage({ id: "invoices.form.removeTax" })}</span>
             </button>
           </div>
           <Controller
@@ -412,7 +418,7 @@ export function InvoiceFormFinancialSummaryCard({
             control={control}
             rules={{
               validate: (v) => {
-                if (!showTaxSection) return true;
+                if (!showTax) return true;
                 const n = Number(v);
                 if (!Number.isFinite(n) || n <= 0) {
                   return formatMessage({
@@ -478,28 +484,43 @@ export function InvoiceFormFinancialSummaryCard({
             )}
           />
           {taxGroupItems.length > 0 ? (
-            <ul className="m-0 list-none space-y-1 ps-0 text-sm text-[#6B7280]">
+            <div className="flex flex-col gap-1 ps-3">
               {taxGroupItems.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-baseline gap-x-1">
-                  <span>{item.name.trim() || String(item.id)}</span>
-                  <span>
-                    (
-                    {formatNumber(item.rate, { maximumFractionDigits: 0 })}
-                    %)
-                  </span>
-                  <span className="tabular-nums">: {formatMoney(item.value)}</span>
-                </li>
+                <FinancialSummaryAmountRow
+                  key={item.id}
+                  label={
+                    <>
+                      {item.name.trim() || String(item.id)}
+                      {item.rate > 0
+                        ? ` (${formatNumber(item.rate, {
+                            maximumFractionDigits: 0,
+                          })}%)`
+                        : ""}
+                    </>
+                  }
+                  amount={item.value}
+                  formatMoney={formatMoney}
+                  labelClassName="text-sm font-normal text-[#6B7280]"
+                  amountClassName="text-sm font-medium text-[#374151]"
+                />
               ))}
-            </ul>
+            </div>
           ) : null}
-          {showTaxSection && effectiveTaxId > 0 ? (
-            <p className="text-sm text-[#6B7280]">
-              {formatMessage({ id: "invoices.form.taxComputedLabel" })}
-              {taxRatePercent > 0
-                ? ` (${formatNumber(taxRatePercent, { maximumFractionDigits: 0 })}%)`
-                : ""}
-              : {formatMoney(taxComputed)}
-            </p>
+          {showTax && effectiveTaxId > 0 ? (
+            <FinancialSummaryAmountRow
+              label={
+                <>
+                  {formatMessage({ id: "invoices.form.taxComputedLabel" })}
+                  {taxRatePercent > 0
+                    ? ` (${formatNumber(taxRatePercent, {
+                        maximumFractionDigits: 0,
+                      })}%)`
+                    : ""}
+                </>
+              }
+              amount={taxComputed}
+              formatMoney={formatMoney}
+            />
           ) : null}
           <TaxSectionFieldError errors={errors} />
         </div>
@@ -508,24 +529,20 @@ export function InvoiceFormFinancialSummaryCard({
 
       <div className="my-1 border-t border-[#E5E7EB]" />
 
-      <div className="flex w-full items-baseline justify-between gap-8">
-        <span className="min-w-0 shrink text-base font-semibold text-[#111827]">
-          {formatMessage({ id: "invoices.detail.total" })}
-        </span>
-        <span className="shrink-0 text-end text-base font-bold tabular-nums text-[#111827]">
-          {formatMoney(total)}
-        </span>
-      </div>
+      <FinancialSummaryAmountRow
+        label={formatMessage({ id: "invoices.detail.total" })}
+        amount={total}
+        formatMoney={formatMoney}
+        labelClassName="text-base font-semibold text-[#111827]"
+        amountClassName="text-base font-bold text-[#111827]"
+      />
 
       <div className="rounded-md bg-[#F3F4F6] px-4 py-3">
-        <div className="flex w-full items-baseline justify-between gap-8">
-          <span className="min-w-0 shrink text-base font-normal text-[#374151]">
-            {formatMessage({ id: "invoices.detail.invoiceBalance" })}
-          </span>
-          <span className="shrink-0 text-end text-base font-semibold tabular-nums text-[#111827]">
-            {formatMoney(invoiceBalance)}
-          </span>
-        </div>
+        <FinancialSummaryAmountRow
+          label={formatMessage({ id: "invoices.detail.invoiceBalance" })}
+          amount={invoiceBalance}
+          formatMoney={formatMoney}
+        />
       </div>
 
       <AddInvoiceTaxModal
