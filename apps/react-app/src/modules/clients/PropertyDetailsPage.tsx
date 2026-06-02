@@ -106,6 +106,19 @@ export function PropertyDetailsPage() {
     [addressData],
   );
 
+  const requestPrefill = useMemo(() => {
+    if (!property) return undefined;
+    const propertyDisplayText =
+      property.title?.trim() ||
+      [property.city, property.province].filter(Boolean).join(", ") ||
+      property.short_address?.trim() ||
+      undefined;
+    const clientName = property.client?.name?.trim() || undefined;
+    if (!clientName && !propertyDisplayText) return undefined;
+    return { clientName, propertyDisplayText };
+  }, [property]);
+  
+
   const contacts: Contact[] =
     addressData?.contacts?.map(mapApiContactToUi) ?? [];
 
@@ -306,7 +319,7 @@ export function PropertyDetailsPage() {
 
               {/* Left column */}
               <div className="min-w-0 flex-1">
-                <PropertyTabs />
+                <PropertyTabs requestPrefill={requestPrefill} />
               </div>
             </div>
 

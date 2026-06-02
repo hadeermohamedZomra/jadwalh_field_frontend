@@ -1,17 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useIntl } from "react-intl";
 
 import { useSelector } from "react-redux";
 
 import {
+  DeleteConfirmationModal,
   ListingItemCard,
   ListPagePrimaryActionButton,
 } from "@jadwalh-field/ui";
 
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { toast } from "react-toastify";
+
 import { InvoicesFilterToolbar } from "./components/InvoicesFilterToolbar";
+
+import { InvoiceListCardMenu } from "./components/InvoiceListCardMenu";
 
 import {
   InvoicesStatsRow,
@@ -20,9 +27,16 @@ import {
 
 import type { InvoiceListItem, InvoicesFilters } from "./types";
 
-import { useInfiniteInvoices, mergeInvoiceListStats } from "@/services";
+import {
+  useInfiniteInvoices,
+  mergeInvoiceListStats,
+  deleteInvoice,
+  sendInvoiceById,
+} from "@/services";
 
 import { useHasPermission } from "@/hooks/usePermission";
+
+import { getBackendErrorMessage } from "@/utils/form-errors";
 
 import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 
@@ -64,6 +78,7 @@ const SEARCH_PARAM_PAGE = "page";
 
 export function InvoicesListPage() {
   const intl = useIntl();
+  const isRTL = intl.locale.startsWith("ar");
 
   const profileData = useSelector(getProfileData);
 
@@ -74,8 +89,14 @@ export function InvoicesListPage() {
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const [deleteConfirmInvoiceId, setDeleteConfirmInvoiceId] = useState<
+    number | null
+  >(null);
+  const [sendingInvoiceId, setSendingInvoiceId] = useState<number | null>(null);
 
   const hasShow = useHasPermission("invoices.show");
 
@@ -329,6 +350,66 @@ export function InvoicesListPage() {
     navigate("/invoices/new");
   };
 
+  const deleteInvoiceMutation = useMutation({
+    mutationFn: (invoiceId: number) => deleteInvoice(invoiceId),
+    onSuccess: () => {
+      toast.success(intl.formatMessage({ id: "invoices.form.deleteSuccess" }));
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      setDeleteConfirmInvoiceId(null);
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
+    },
+  });
+
+  const sendInvoiceMutation = useMutation({
+    mutationFn: (invoiceId: number) => sendInvoiceById(invoiceId),
+    onMutate: (invoiceId) => {
+      setSendingInvoiceId(invoiceId);
+    },
+    onSuccess: (_data, invoiceId) => {
+      toast.success(intl.formatMessage({ id: "invoices.form.sendSuccess" }));
+      void queryClient.invalidateQueries({
+        queryKey: ["invoices", "view", invoiceId],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    },
+    onError: (error: unknown) => {
+      const msg = getBackendErrorMessage(error);
+      if (msg) toast.error(msg);
+    },
+    onSettled: () => {
+      setSendingInvoiceId(null);
+    },
+  });
+
+  const handleSendInvoice = useCallback(
+    (inv: InvoiceListItem) => {
+      sendInvoiceMutation.mutate(inv.id);
+    },
+    [sendInvoiceMutation],
+  );
+
+  const handleDeleteInvoice = useCallback((inv: InvoiceListItem) => {
+    setDeleteConfirmInvoiceId(inv.id);
+  }, []);
+
+  const handleOpenInNewTab = useCallback((inv: InvoiceListItem) => {
+    window.open(
+      `${window.location.origin}/invoices/${inv.id}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, []);
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (deleteConfirmInvoiceId == null) return;
+    deleteInvoiceMutation.mutate(deleteConfirmInvoiceId);
+  }, [deleteConfirmInvoiceId, deleteInvoiceMutation]);
+
+  const showCardMenu = hasStore || canOpenInvoice;
+
   if (isError) {
     return (
       <div className="relative flex flex-col gap-6 min-h-0 isolate mt-6 p-4">
@@ -417,7 +498,7 @@ export function InvoicesListPage() {
                   <ListingItemCard
                     key={inv.id}
                     variant="invoice"
-                    className="h-[146px] min-h-[146px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
+                    className="h-[148px] min-h-[148px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
                     status={inv.status}
                     statusLabel={inv.statusLabel}
                     lastActiveAt=""
@@ -441,6 +522,24 @@ export function InvoicesListPage() {
                       intl,
                       currencyCode,
                     )}
+                    actions={
+                      showCardMenu ? (
+                        <InvoiceListCardMenu
+                          invoice={inv}
+                          isRTL={isRTL}
+                          canSend
+                          canDelete={hasStore}
+                          canOpen={canOpenInvoice}
+                          onSend={handleSendInvoice}
+                          onDelete={handleDeleteInvoice}
+                          onOpenInNewTab={handleOpenInNewTab}
+                          isSending={
+                            sendingInvoiceId === inv.id &&
+                            sendInvoiceMutation.isPending
+                          }
+                        />
+                      ) : undefined
+                    }
                     onClick={
                       canOpenInvoice
                         ? () => handleInvoiceClick(inv)
@@ -461,6 +560,21 @@ export function InvoicesListPage() {
           )}
         </>
       )}
+      <DeleteConfirmationModal
+        isOpen={deleteConfirmInvoiceId != null}
+        title={intl.formatMessage({
+          id: "invoices.detail.deleteConfirmTitle",
+        })}
+        message={intl.formatMessage({
+          id: "invoices.detail.deleteConfirmMessage",
+        })}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setDeleteConfirmInvoiceId(null)}
+        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
+        confirmLabel={intl.formatMessage({
+          id: "client.details.deleteTag.yes",
+        })}
+      />
     </div>
   );
 }

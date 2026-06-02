@@ -6,6 +6,8 @@ import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsLi
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 import { PropertyVisitsTab } from "./PropertyVisitsTab";
 
+import type { ViewRequestsListPrefill } from "@/modules/requests/types";
+
 type PropertyTabId = "schedule" | "requests" | "quotes" | "jobs" | "invoices";
 
 const TAB_IDS: PropertyTabId[] = [
@@ -16,7 +18,11 @@ const TAB_IDS: PropertyTabId[] = [
   "invoices",
 ];
 
-export function PropertyTabs() {
+export function PropertyTabs({
+  requestPrefill,
+}: {
+  requestPrefill?: ViewRequestsListPrefill;
+} = {}) {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const { propertyId, clientId } = useParams<{
@@ -49,7 +55,10 @@ export function PropertyTabs() {
             ),
           };
         case "requests":
-          return { label: label("requests"), content: <ViewRequestsList /> };
+          return {
+            label: label("requests"),
+            content: <ViewRequestsList prefill={requestPrefill} />,
+          };
         case "quotes":
           return { label: label("quotes"), content: <>quotes</> };
         case "jobs":
@@ -60,7 +69,7 @@ export function PropertyTabs() {
     }
 
     return TAB_IDS.map(tabItemFor);
-  }, [intl]);
+  }, [intl, clientId, propertyId, requestPrefill]);
 
   const onTabChange = (index: number) => {
     const id = TAB_IDS[index];

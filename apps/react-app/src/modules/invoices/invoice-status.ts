@@ -2,6 +2,10 @@ import type {
   FilterMultiselectOption,
   StatusBadgeStatus,
 } from "@jadwalh-field/ui";
+import {
+  badgeForInvoiceListFilterStatusKey,
+  resolveInvoiceListFilterStatusKey,
+} from "./invoice-list-status";
 
 /** Invoice record `status_key` from GET `…/member/invoices/:id` (and list rows). */
 export const InvoiceRecordStatusKey = {
@@ -156,18 +160,20 @@ export function resolveInvoiceStatus(input: {
   status_value?: unknown;
   status?: unknown;
 }): { status: StatusBadgeStatus; statusKey: number; statusLabel: string } {
-  const statusKey = resolveStatusKeyFromApi(input);
+  const listStatusKey = resolveInvoiceListFilterStatusKey(input);
 
   const rawLabel =
     input.status_value != null && String(input.status_value).trim() !== ""
       ? String(input.status_value).trim()
-      : LABEL_BY_RECORD_KEY[statusKey] ?? "—";
+      : LABEL_BY_RECORD_KEY[listStatusKey] ??
+        LABEL_BY_RECORD_KEY[resolveStatusKeyFromApi(input)] ??
+        "—";
 
-  const badge = BADGE_BY_RECORD_KEY[statusKey] ?? "new";
+  const badge = badgeForInvoiceListFilterStatusKey(listStatusKey);
 
   return {
     status: badge,
-    statusKey,
+    statusKey: listStatusKey,
     statusLabel: rawLabel,
   };
 }

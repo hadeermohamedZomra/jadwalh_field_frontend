@@ -2,8 +2,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { useIntl } from "react-intl";
 import { useNavigate, useParams } from "react-router-dom";
-import { StatusBadge, FilterMultiselect } from "@jadwalh-field/ui";
-import type { Request } from "@/modules/requests/types";
+import { StatusBadge, FilterMultiselect, ListPagePrimaryActionButton } from "@jadwalh-field/ui";
+import type {
+  AddRequestFormLocationState,
+  Request,
+  ViewRequestsListPrefill,
+} from "@/modules/requests/types";
 import { useInfiniteServiceRequests } from "@/services";
 import { useHasPermission } from "@/hooks/usePermission";
 import { getEnumsData } from "@/store/enums.slice";
@@ -16,7 +20,11 @@ function formatPropertyLine(r: Request): string {
   return parts.length ? parts.join(", ") : (r.location ?? "");
 }
 
-export function ViewRequestsList() {
+export function ViewRequestsList({
+  prefill,
+}: {
+  prefill?: ViewRequestsListPrefill;
+} = {}) {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
   const { clientId, propertyId } = useParams<{
@@ -30,7 +38,7 @@ export function ViewRequestsList() {
   const [statusFilter, setStatusFilter] = useState<string>("");
 
   const hasIndex = useHasPermission("clients.service_requests.index");
-  //   const hasStore = useHasPermission("clients.service_requests.store");
+  const hasStore = useHasPermission("clients.service_requests.store");
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
   const canOpenRequest = hasShow || hasView;
@@ -93,6 +101,28 @@ export function ViewRequestsList() {
     navigate(`/requests/${r.id}`);
   };
 
+  const handleAddRequest = () => {
+    const params = new URLSearchParams();
+    params.set("client_id", String(clientIdNum));
+
+    const state: AddRequestFormLocationState = { clientId: clientIdNum };
+    if (prefill?.clientName?.trim()) {
+      state.clientName = prefill.clientName.trim();
+    }
+    if (
+      propertyId &&
+      Number.isFinite(propertyIdNum) &&
+      propertyIdNum > 0
+    ) {
+      params.set("property_id", String(propertyIdNum));
+      state.propertyId = propertyIdNum;
+      if (prefill?.propertyDisplayText?.trim()) {
+        state.propertyDisplayText = prefill.propertyDisplayText.trim();
+      }
+    }
+    navigate(`/requests/new?${params.toString()}`, { state });
+  };
+
   if (!Number.isFinite(clientIdNum) || clientIdNum <= 0) {
     return (
       <p className="text-sm text-[#6B7280] text-center py-4">
@@ -121,31 +151,13 @@ export function ViewRequestsList() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3 pb-1">
-        {/* {hasStore && (
-          <SyncfusionButton
-            variant="primary"
-            type="button"
-            onClick={() => {
-              // setProductModalInitial(null);
-              // setIsAddProductServiceModalOpen(true);
-            }}
-            className="inline-flex! items-center! gap-1.5! rounded-lg! px-3! py-1.5! text-[13px]! font-medium!"
-            style={{
-              backgroundColor: "#0A0A0A",
-              color: "#fff",
-              border: "none",
-              width: "fit-content",
-            }}
-          >
-            <span className="flex items-center gap-2">
-              <HiMiniPlus className="h-4 w-4 shrink-0 text-white" aria-hidden />
-              <span className="whitespace-nowrap">
-                {formatMessage({ id: "jobs.detail.addNew" })}
-              </span>
-            </span>
-          </SyncfusionButton>
-        )} */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-1">
+        {hasStore ? (
+          <ListPagePrimaryActionButton
+            label={formatMessage({ id: "client.details.requests.addRequest" })}
+            onClick={handleAddRequest}
+          />
+        ) : null}
 
         <div className="flex flex-wrap items-end gap-2 flex-1 min-w-0 justify-end sm:justify-start">
           <FilterMultiselect

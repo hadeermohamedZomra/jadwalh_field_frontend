@@ -215,6 +215,8 @@ export interface ListingItemCardInvoiceProps extends ListingItemCardBase {
   invoiceNumber?: string;
   /** Top-right balance e.g. `1,072.00 SAR`. */
   amountDisplay?: string;
+  /** Optional actions (e.g. three-dots menu). Shown on card hover. Clicks do not propagate to the card. */
+  actions?: ReactNode;
 }
 
 export type ListingItemCardProps =
@@ -248,7 +250,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
       role={onClick ? "button" : undefined}
       onClick={onClick}
       className={`
-        relative bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]
+        group relative bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.08)]
         w-full min-h-[140px]
         p-4 flex flex-col gap-2 text-left overflow-hidden
         ${onClick ? "cursor-pointer" : ""}
@@ -257,8 +259,8 @@ export function ListingItemCard(props: ListingItemCardProps) {
     >
       <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
         <div
-          className={`shrink-0 min-w-0 ${
-            variant === "invoice" ? "max-w-[60%]" : ""
+          className={`shrink min-w-0 ${
+            variant === "invoice" ? "max-w-[55%]" : ""
           }`}
         >
           <StatusBadge
@@ -310,11 +312,11 @@ export function ListingItemCard(props: ListingItemCardProps) {
               return (
                 <span
                   dir="ltr"
-                  className={`min-w-0 shrink truncate text-end tabular-nums font-bold [unicode-bidi:isolate] ${
+                  className={
                     variant === "invoice"
-                      ? "max-w-[40%] text-base text-gray-900"
-                      : "max-w-[55%] text-[#111827]"
-                  }`}
+                      ? "min-w-0 max-w-[45%] shrink truncate text-end tabular-nums text-base font-bold text-gray-900 [unicode-bidi:isolate] sm:max-w-none sm:shrink-0 sm:overflow-visible sm:whitespace-nowrap"
+                      : "min-w-0 max-w-[55%] shrink truncate text-end tabular-nums font-bold text-[#111827] [unicode-bidi:isolate]"
+                  }
                   style={
                     variant === "invoice"
                       ? { letterSpacing: "-0.02em", lineHeight: "22px" }
@@ -329,6 +331,18 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 </span>
               );
             })()}
+          {variant === "invoice" &&
+            (props as ListingItemCardInvoiceProps).actions != null && (
+              <div
+                className="relative z-10 shrink-0"
+                onClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+                role="presentation"
+              >
+                {(props as ListingItemCardInvoiceProps).actions}
+              </div>
+            )}
           {variant === "client" &&
             (props as ListingItemCardClientProps).actions != null && (
               <div

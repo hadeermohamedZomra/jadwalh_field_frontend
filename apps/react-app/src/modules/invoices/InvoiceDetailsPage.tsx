@@ -2,26 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
-import {
-  HiMiniArrowLeft,
-  HiMiniArrowRight,
-  HiOutlineChevronDown,
-  HiOutlineEllipsisHorizontal,
-  HiOutlinePencilSquare,
-} from "react-icons/hi2";
-import {
-  DeleteConfirmationModal,
-  DropdownMenu,
-  SidePanel,
-  SyncfusionButton,
-} from "@jadwalh-field/ui";
+import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
+import { DeleteConfirmationModal, SidePanel } from "@jadwalh-field/ui";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
-import { useDeleteInvoice, useViewInvoiceById, useSendInvoiceById } from "@/services/invoice-service";
+import { useDeleteInvoice, useViewInvoiceById } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { InvoiceDetailsSkeleton } from "./components/InvoiceDetailsSkeleton";
@@ -30,6 +19,7 @@ import { InvoiceContractDisclaimerCard } from "./components/InvoiceContractDiscl
 import { InvoiceProductServiceCard } from "./components/InvoiceProductServiceCard";
 import { InvoiceCustomFieldsCard } from "./components/InvoiceCustomFieldsCard";
 import { NoteCard } from "@/modules/requests/components/note/NoteCard";
+import { InvoiceDetailsHeaderActions } from "./components/InvoiceDetailsHeaderActions";
 
 type InvoiceLocationState = { invoice?: InvoiceListItem };
 
@@ -64,7 +54,6 @@ export function InvoiceDetailsPage() {
   const hasDestroy = useHasPermission("invoices.store");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const deleteInvoiceMutation = useDeleteInvoice();
-  const sendInvoiceMutation = useSendInvoiceById(numericId);
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -82,11 +71,6 @@ export function InvoiceDetailsPage() {
       onSettled: () => setShowDeleteConfirm(false),
     });
   }, [deleteInvoiceMutation, numericId]);
-
-  const handleSendInvoice = useCallback(() => {
-    if (!Number.isFinite(numericId) || numericId <= 0) return;
-    sendInvoiceMutation.mutate();
-  }, [sendInvoiceMutation, numericId]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -177,61 +161,15 @@ export function InvoiceDetailsPage() {
               ) : null}
             </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              {hasUpdate ? (
-                <SyncfusionButton variant="secondary" onClick={handleEdit}>
-                  <span className="flex items-center gap-2">
-                    <HiOutlinePencilSquare
-                      style={{ width: 16, height: 16, flexShrink: 0 }}
-                    />
-                    {intl.formatMessage({ id: "invoices.detail.edit" })}
-                  </span>
-                </SyncfusionButton>
-              ) : null}
-
-              <DropdownMenu
-                isRTL={isRTL}
-                width={200}
-                align="right"
-                trigger={
-                  <button
-                    type="button"
-                    className="flex h-[38px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-gray-50"
-                  >
-                    <HiOutlineEllipsisHorizontal className="h-4 w-4" />
-                    {intl.formatMessage({ id: "settings.more" })}
-                    <HiOutlineChevronDown className="h-4 w-4 opacity-70" />
-                  </button>
-                }
-              >
-                {(close) => (
-                  <div className="py-1">
-                    {hasDestroy ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowDeleteConfirm(true);
-                          close();
-                        }}
-                        className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"
-                      >
-                        {intl.formatMessage({ id: "invoices.detail.delete" })}
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleSendInvoice();
-                        close();
-                      }}
-                      className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"
-                    >
-                      {intl.formatMessage({ id: "invoices.detail.sendEmail" })}
-                    </button>
-                  </div>
-                )}
-              </DropdownMenu>
-            </div>
+            <InvoiceDetailsHeaderActions
+              invoice={invoice}
+              invoiceId={numericId}
+              isRTL={isRTL}
+              canUpdate={hasUpdate}
+              canDelete={hasDestroy}
+              onEdit={handleEdit}
+              onDelete={() => setShowDeleteConfirm(true)}
+            />
           </div>
         </div>
 

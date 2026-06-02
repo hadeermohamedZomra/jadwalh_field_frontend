@@ -86,3 +86,17 @@ export interface RequestDetail extends Request {
   notes?: Note[];
   isAssessmentCompleted: boolean;
 }
+
+/** Passed via React Router `location.state` when opening `/requests/new` from client/property views. */
+export type AddRequestFormLocationState = {
+  clientId: number;
+  propertyId?: number;
+  clientName?: string;
+  propertyDisplayText?: string;
+};
+
+/** Optional display labels passed from client/property detail pages into `ViewRequestsList`. */
+export type ViewRequestsListPrefill = Pick<
+  AddRequestFormLocationState,
+  "clientName" | "propertyDisplayText"
+>;

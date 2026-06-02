@@ -8,7 +8,7 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { useForm, type Path } from "react-hook-form";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -57,6 +57,7 @@ import {
   type CreateServiceRequestPayload,
 } from "@/services/request-service";
 import { ServiceRequestStatusEnum } from "@/modules/requests/service-request-status";
+import type { AddRequestFormLocationState } from "@/modules/requests/types";
 import type { ServiceRequestViewApi } from "@/services/types";
 import {
   setFormErrorsFromBackendDetailed,
@@ -85,6 +86,7 @@ import {
   productLineTotal,
   type AddRequestFormData,
 } from "./addRequest";
+import { parseAddRequestNavigationPrefill } from "./addRequest/navigationPrefill";
 import {
   getProductServiceItemFromMutationResponse,
   useCreateProductService as useCreateSettingsProductService,
@@ -315,8 +317,19 @@ export function AddRequestForm() {
 
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { requestId } = useParams<{ requestId: string }>();
   const isEditMode = !!requestId;
+  const createNavigationPrefillRef = useRef<
+    AddRequestFormLocationState | null | undefined
+  >(undefined);
+  if (createNavigationPrefillRef.current === undefined) {
+    createNavigationPrefillRef.current = isEditMode
+      ? null
+      : parseAddRequestNavigationPrefill(location.state, searchParams);
+  }
+  const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
@@ -373,11 +386,11 @@ export function AddRequestForm() {
   const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
     useState(false);
   const [selectedClientName, setSelectedClientName] = useState<string | null>(
-    null,
+    () => createNavigationPrefill?.clientName?.trim() ?? null,
   );
   const [selectedPropertyText, setSelectedPropertyText] = useState<
     string | null
-  >(null);
+  >(() => createNavigationPrefill?.propertyDisplayText?.trim() ?? null);
   /** Remount property SearchableSelect after add so trigger shows the new selection reliably. */
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
@@ -410,6 +423,7 @@ export function AddRequestForm() {
 
   const queryClient = useQueryClient();
   const editHydratedRef = useRef(false);
+  const propertySelectSyncedRef = useRef(false);
   const createRequestMutation = useCreateServiceRequest();
   const updateRequestMutation = useUpdateServiceRequest();
   const createCatalogProductMutation = useCreateSettingsProductService(
@@ -484,6 +498,13 @@ export function AddRequestForm() {
     defaultValues: {
       ...DEFAULT_VALUES,
       registered_at: formatRegisteredDate(locale === "ar" ? "ar" : "en"),
+      client_id: createNavigationPrefill?.clientId
+        ? String(createNavigationPrefill.clientId)
+        : "",
+      property_id:
+        createNavigationPrefill?.propertyId != null
+          ? String(createNavigationPrefill.propertyId)
+          : "",
     },
   });
 
@@ -537,6 +558,68 @@ export function AddRequestForm() {
       setSelectedPropertyText(null);
     }
   }, [clientId, setValue]);
+
+  useEffect(() => {
+    if (isEditMode || !createNavigationPrefill?.clientId) return;
+
+    if (clientId && /^\d+$/.test(clientId) && !selectedClientName) {
+      const clientNum = Number(clientId);
+      const row = clientsResponse?.clients?.find((c) => c.id === clientNum);
+      const label = row
+        ? formatServiceRequestClientDisplayName(row) ||
+          [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+          row.company_name ||
+          String(clientNum)
+        : null;
+      if (label?.trim()) setSelectedClientName(label);
+    }
+
+    if (
+      clientId &&
+      propertyId &&
+      /^\d+$/.test(propertyId) &&
+      !selectedPropertyText
+    ) {
+      const propNum = Number(propertyId);
+      const row = propertyPages?.addresses?.find((a) => a.id === propNum);
+      const fromList =
+        row &&
+        (row.title?.trim() ||
+          [row.city, row.province].filter(Boolean).join(", ") ||
+          null);
+      if (fromList) setSelectedPropertyText(fromList);
+    }
+  }, [
+    isEditMode,
+    createNavigationPrefill?.clientId,
+    clientId,
+    propertyId,
+    selectedClientName,
+    selectedPropertyText,
+    clientsResponse,
+    propertyPages,
+  ]);
+
+  useEffect(() => {
+    if (isEditMode || !propertyId || !/^\d+$/.test(propertyId)) return;
+    const option = propertyOptions.find((o) => o.value === propertyId);
+    if (!option) return;
+
+    const label =
+      option.text?.trim() || option.description?.trim() || undefined;
+    if (label && !selectedPropertyText) {
+      setSelectedPropertyText(label);
+    }
+    if (!propertySelectSyncedRef.current) {
+      propertySelectSyncedRef.current = true;
+      setPropertySelectResetKey((k) => k + 1);
+    }
+  }, [
+    isEditMode,
+    propertyId,
+    propertyOptions,
+    selectedPropertyText,
+  ]);
 
   useEffect(() => {
     if (clientId && propertyId && forceShowClientPropertySelects) {
