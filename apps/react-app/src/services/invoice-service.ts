@@ -421,6 +421,32 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const invoiceBalanceAmount =
     balanceAmount ?? pickNumeric(flat, ["balance", "invoice_balance"]);
 
+  const accountBalanceAmount = pickNumeric(flat, [
+    "account_balance",
+    "accountBalance",
+  ]);
+  const paidAt =
+    pickString(flat, ["paid_at", "paidAt", "payment_date", "paid_date"]) ??
+    null;
+  const confirmPaymentDateLabel =
+    pickString(flat, [
+      "confirm_payment_date",
+      "confirmPaymentDate",
+      "payment_date_label",
+    ]) ?? null;
+  const paymentConfirmAmount = pickNumeric(flat, [
+    "payment_confirm_amount",
+    "paymentConfirmAmount",
+    "amount_due",
+  ]);
+  const invoiceTotalRowAmount = pickNumeric(flat, [
+    "invoice_total",
+    "invoiceTotal",
+    "total_amount",
+    "total",
+    "grand_total",
+  ]);
+
   const salesPerson = mapInvoiceSalesPerson(flat);
 
   const clientMessage = pickString(flat, ["client_message", "clientMessage"]);
@@ -466,6 +492,11 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(vatAmount != null ? { vatAmount } : {}),
     ...(depositsAmount != null ? { depositsAmount } : {}),
     ...(invoiceBalanceAmount != null ? { invoiceBalanceAmount } : {}),
+    ...(accountBalanceAmount != null ? { accountBalanceAmount } : {}),
+    ...(paidAt ? { paidAt } : {}),
+    ...(confirmPaymentDateLabel ? { confirmPaymentDateLabel } : {}),
+    ...(paymentConfirmAmount != null ? { paymentConfirmAmount } : {}),
+    ...(invoiceTotalRowAmount != null ? { invoiceTotalRowAmount } : {}),
     ...(salesPerson ? { salesPerson } : {}),
     ...(clientMessage ? { clientMessage } : {}),
     ...(contractDisclaimerText ? { contractDisclaimerText } : {}),
