@@ -98,6 +98,17 @@ function isDefaultTaxId(
   );
 }
 
+function SectionTitleWithLine({ title }: { title: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <h3 className="m-0 shrink-0 text-sm font-medium text-[#111827]">
+        {title}
+      </h3>
+      <div className="h-[0.5px] min-w-0 flex-1 bg-[#3C3C434A]" aria-hidden />
+    </div>
+  );
+}
+
 function DefaultTaxSectionHeader({
   titleId,
   helperId,
@@ -952,8 +963,10 @@ export function TaxSettingsSection() {
         )}
 
         {watchGroups.length > 0 ? (
-          <>
-            <hr className="border-[#E5E7EB]" />
+          <div className="flex flex-col gap-3">
+            <SectionTitleWithLine
+              title={formatMessage({ id: "settings.taxGroupSectionTitle" })}
+            />
             <div className="flex flex-col gap-3">
               {watchGroups.map((g, gi) => {
                 const memberClientIds = resolveTaxGroupMemberClientIds(
@@ -1031,7 +1044,7 @@ export function TaxSettingsSection() {
                 );
               })}
             </div>
-          </>
+          </div>
         ) : null}
       </div>
 
