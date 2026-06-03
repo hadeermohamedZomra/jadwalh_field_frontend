@@ -37,6 +37,7 @@ interface CalendarScheduleSurfaceProps {
   formatDate: IntlShape["formatDate"];
   scheduleServices: (typeof Day | typeof Week | typeof Month | typeof Agenda | typeof Resize | typeof DragAndDrop | typeof TimelineViews)[];
   dayViewOption: string;
+  dayViewDisplayName: string;
   // Event handlers
   handleRenderCell: (args: RenderCellEventArgs) => void;
   handleActionBegin: (args: ActionEventArgs) => void;
@@ -63,6 +64,7 @@ export function CalendarScheduleSurface({
   formatDate,
   scheduleServices,
   dayViewOption,
+  dayViewDisplayName,
   handleRenderCell,
   handleActionBegin,
   handleActionComplete,
@@ -124,7 +126,7 @@ export function CalendarScheduleSurface({
         renderCell={handleRenderCell}
       >
         <ViewsDirective>
-          <ViewDirective option={dayViewOption} />
+          <ViewDirective option={dayViewOption} displayName={dayViewDisplayName} />
           <ViewDirective option="Week" />
           <ViewDirective option="Month" eventTemplate={monthAppointmentTemplate} />
           <ViewDirective option="Agenda" displayName={isRtl ? "قائمة" : "List"} />
