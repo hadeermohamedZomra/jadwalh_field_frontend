@@ -1,6 +1,55 @@
 import { InvoiceListFilterStatusId } from "./invoice-list-filters";
 import { resolveInvoiceListFilterStatusKey } from "./invoice-list-status";
 
+/**
+ * Backend action keys for POST `…/member/invoices/:id/action` (`{ action: number }`).
+ * Send invoice stays on POST `…/send`.
+ */
+export const InvoiceDetailActionKey = {
+  CloseWithPayment: 1,
+  CloseBadDebt: 2,
+  CloseWithoutPayment: 3,
+  CollectPayment: 4,
+  ReopenInvoice: 5,
+  UnmarkBadDebt: 6,
+} as const;
+
+export type InvoiceDetailActionKeyValue =
+  (typeof InvoiceDetailActionKey)[keyof typeof InvoiceDetailActionKey];
+
+export function getInvoiceActionSuccessMessageId(
+  action: InvoiceDetailActionKeyValue,
+): string {
+  switch (action) {
+    case InvoiceDetailActionKey.CloseWithPayment:
+    case InvoiceDetailActionKey.CloseBadDebt:
+    case InvoiceDetailActionKey.CloseWithoutPayment:
+      return "invoices.detail.closeSuccess";
+    case InvoiceDetailActionKey.CollectPayment:
+      return "invoices.detail.collectPaymentSuccess";
+    case InvoiceDetailActionKey.ReopenInvoice:
+    case InvoiceDetailActionKey.UnmarkBadDebt:
+      return "changedSuccessfully";
+    default:
+      return "changedSuccessfully";
+  }
+}
+
+export function getInvoiceActionKeyForPrimaryAction(
+  actionId: InvoiceDetailPrimaryActionId,
+): InvoiceDetailActionKeyValue | null {
+  switch (actionId) {
+    case "collect_payment":
+      return InvoiceDetailActionKey.CollectPayment;
+    case "reopen_invoice":
+      return InvoiceDetailActionKey.ReopenInvoice;
+    case "unmark_bad_debt":
+      return InvoiceDetailActionKey.UnmarkBadDebt;
+    default:
+      return null;
+  }
+}
+
 /** Detail header action groups (list-filter status ids 1–5). */
 export type InvoiceDetailActionGroup =
   | "draft"
@@ -18,12 +67,6 @@ export type InvoiceDetailPrimaryActionId =
 export interface InvoiceDetailPrimaryActionConfig {
   id: InvoiceDetailPrimaryActionId;
   labelKey: string;
-}
-
-const AWAITING_PAYMENT_TARGET_STATUS = InvoiceListFilterStatusId.AwaitingNotDue;
-
-export function getAwaitingPaymentStatusForReopen(): number {
-  return AWAITING_PAYMENT_TARGET_STATUS;
 }
 
 export function listFilterStatusKeyToDetailActionGroup(
@@ -91,12 +134,13 @@ export function getInvoiceDetailPrimaryAction(
 export function shouldShowSendInvoiceEmailInMoreMenu(
   group: InvoiceDetailActionGroup,
 ): boolean {
-  return group === "awaiting_payment" || group === "paid" || group === "bad_debt";
+  console.log("group", group);
+  return group === "awaiting_payment" || group === "paid" ;
 }
 
-/** Close invoice is hidden for paid and bad debt statuses. */
+/** Close invoice appears in the more menu for every known invoice status. */
 export function shouldShowCloseInvoiceInMoreMenu(
   group: InvoiceDetailActionGroup,
 ): boolean {
-  return group === "draft" || group === "awaiting_payment";
+  return group !== "unknown" && group !== "bad_debt";
 }

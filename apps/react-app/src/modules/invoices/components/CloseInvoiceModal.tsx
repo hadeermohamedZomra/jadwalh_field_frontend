@@ -5,7 +5,10 @@ import {
   HiXMark,
 } from "react-icons/hi2";
 import { Modal } from "@jadwalh-field/ui";
-import type { CloseInvoiceAction } from "@/services/invoice-service";
+import {
+  InvoiceDetailActionKey,
+  type InvoiceDetailActionKeyValue,
+} from "../invoice-detail-actions";
 
 type CloseOptionVariant = "with_payment" | "bad_debt" | "without_payment";
 
@@ -82,7 +85,7 @@ export interface CloseInvoiceModalProps {
   isOpen: boolean;
   isPending?: boolean;
   onClose: () => void;
-  onSelectAction: (action: CloseInvoiceAction) => void;
+  onSelectAction: (action: InvoiceDetailActionKeyValue) => void;
 }
 
 export function CloseInvoiceModal({
@@ -109,7 +112,7 @@ export function CloseInvoiceModal({
             id: "invoices.detail.closeWithPayment",
           })}
           disabled={isPending}
-          onClick={() => onSelectAction("with_payment")}
+          onClick={() => onSelectAction(InvoiceDetailActionKey.CloseWithPayment)}
         />
         <CloseOptionRow
           variant="bad_debt"
@@ -117,7 +120,7 @@ export function CloseInvoiceModal({
             id: "invoices.detail.closeAsBadDebt",
           })}
           disabled={isPending}
-          onClick={() => onSelectAction("bad_debt")}
+          onClick={() => onSelectAction(InvoiceDetailActionKey.CloseBadDebt)}
         />
         <CloseOptionRow
           variant="without_payment"
@@ -128,7 +131,7 @@ export function CloseInvoiceModal({
             id: "invoices.detail.closeWithoutPaymentHint",
           })}
           disabled={isPending}
-          onClick={() => onSelectAction("without_payment")}
+          onClick={() => onSelectAction(InvoiceDetailActionKey.CloseWithoutPayment)}
         />
       </div>
     </Modal>

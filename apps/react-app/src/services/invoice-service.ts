@@ -33,6 +33,10 @@ import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { queryClient } from "@/lib/query-client";
+import {
+  getInvoiceActionSuccessMessageId,
+  type InvoiceDetailActionKeyValue,
+} from "@/modules/invoices/invoice-detail-actions";
 
 const invoicesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/invoices`;
@@ -736,39 +740,15 @@ export async function sendInvoiceById(invoiceId: number | undefined): Promise<vo
   return data as unknown as void;
 }
 
-export async function updateInvoiceStatus(
-  invoiceId: number,
-  status: number,
-): Promise<unknown> {
-  const { data } = await instance.put<unknown>(
-    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/status`,
-    { status },
-    { headers: { Accept: "application/json" } },
-  );
-  return data;
-}
 
-/** Close-invoice modal actions — sent as `action` on POST `…/invoices/:id/close`. */
-export type CloseInvoiceAction =
-  | "with_payment"
-  | "bad_debt"
-  | "without_payment";
-
-export async function closeInvoiceByAction(
+export async function performInvoiceDetailAction(
   invoiceId: number,
-  action: CloseInvoiceAction,
+  action: InvoiceDetailActionKeyValue,
 ): Promise<void> {
   const { data } = await instance.post<unknown>(
-    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/close`,
+    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/action`,
     { action },
     { headers: { Accept: "application/json" } },
-  );
-  return data as unknown as void;
-}
-
-export async function collectInvoicePaymentById(invoiceId: number): Promise<void> {
-  const { data } = await instance.post<unknown>(
-    `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/collect-payment`,
   );
   return data as unknown as void;
 }
@@ -943,92 +923,26 @@ export interface InvoiceDetailActionMutationOptions {
   successMessageId?: string;
 }
 
-function useInvoiceDetailActionMutation(
+export function useInvoiceDetailAction(
   invoiceId: number | undefined,
-  mutationFn: (id: number) => Promise<unknown>,
-  successMessageId: string,
   options?: InvoiceDetailActionMutationOptions,
 ) {
   const { formatMessage } = useIntl();
   return useMutation({
-    mutationFn: () => {
+    mutationFn: (action: InvoiceDetailActionKeyValue) => {
       if (invoiceId == null || !Number.isFinite(invoiceId) || invoiceId <= 0) {
         return Promise.reject(new Error("Invalid invoice id"));
       }
-      return mutationFn(invoiceId);
+      return performInvoiceDetailAction(invoiceId, action);
     },
-    onSuccess: () => {
+    onSuccess: (_data, action) => {
       toast.success(
         formatMessage({
-          id: options?.successMessageId ?? successMessageId,
+          id:
+            options?.successMessageId ??
+            getInvoiceActionSuccessMessageId(action),
         }),
       );
-      invalidateInvoiceDetailQueries(invoiceId);
-      options?.onSuccess?.();
-    },
-    onError: (error: unknown) => {
-      const msg = getBackendErrorMessage(error);
-      if (msg) toast.error(msg);
-      options?.onError?.(error);
-    },
-  });
-}
-
-export function useCloseInvoiceAction(
-  invoiceId: number | undefined,
-  options?: InvoiceDetailActionMutationOptions,
-) {
-  const { formatMessage } = useIntl();
-  return useMutation({
-    mutationFn: (action: CloseInvoiceAction) => {
-      if (invoiceId == null || !Number.isFinite(invoiceId) || invoiceId <= 0) {
-        return Promise.reject(new Error("Invalid invoice id"));
-      }
-      return closeInvoiceByAction(invoiceId, action);
-    },
-    onSuccess: () => {
-      toast.success(
-        formatMessage({
-          id: options?.successMessageId ?? "invoices.detail.closeSuccess",
-        }),
-      );
-      invalidateInvoiceDetailQueries(invoiceId);
-      options?.onSuccess?.();
-    },
-    onError: (error: unknown) => {
-      const msg = getBackendErrorMessage(error);
-      if (msg) toast.error(msg);
-      options?.onError?.(error);
-    },
-  });
-}
-
-export function useCollectInvoicePaymentById(
-  invoiceId: number | undefined,
-  options?: InvoiceDetailActionMutationOptions,
-) {
-  return useInvoiceDetailActionMutation(
-    invoiceId,
-    collectInvoicePaymentById,
-    "invoices.detail.collectPaymentSuccess",
-    options,
-  );
-}
-
-export function useUpdateInvoiceStatusById(
-  invoiceId: number | undefined,
-  options?: InvoiceDetailActionMutationOptions,
-) {
-  const { formatMessage } = useIntl();
-  return useMutation({
-    mutationFn: (status: number) => {
-      if (invoiceId == null || !Number.isFinite(invoiceId) || invoiceId <= 0) {
-        return Promise.reject(new Error("Invalid invoice id"));
-      }
-      return updateInvoiceStatus(invoiceId, status);
-    },
-    onSuccess: () => {
-      toast.success(formatMessage({ id: "changedSuccessfully" }));
       invalidateInvoiceDetailQueries(invoiceId);
       options?.onSuccess?.();
     },

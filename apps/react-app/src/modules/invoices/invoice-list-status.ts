@@ -87,6 +87,23 @@ function isListFilterStatusId(key: number): boolean {
   );
 }
 
+/** Prefer localized status labels when they clearly identify list-filter status (1–5). */
+function resolveListFilterStatusIdFromLabel(
+  label: string,
+): number | null {
+  if (!label) return null;
+  if (isBadDebtLabel(label)) return InvoiceListFilterStatusId.BadDebt;
+  if (isDraftLabel(label)) return InvoiceListFilterStatusId.Draft;
+  if (isPaidLabel(label)) return InvoiceListFilterStatusId.Paid;
+  if (isAwaitingPaymentLabel(label)) {
+    if (label.includes("past due") || label.includes("متأخر")) {
+      return InvoiceListFilterStatusId.AwaitingPastDue;
+    }
+    return InvoiceListFilterStatusId.AwaitingNotDue;
+  }
+  return null;
+}
+
 function resolveStatusStringToListId(rawStatus: unknown): number | null {
   if (typeof rawStatus !== "string") return null;
   const normalized = rawStatus.trim().toLowerCase();
@@ -117,6 +134,9 @@ export function resolveInvoiceListFilterStatusKey(input: {
   const label = normalizeStatusLabel(
     input.status_value != null ? String(input.status_value) : undefined,
   );
+
+  const fromLabel = resolveListFilterStatusIdFromLabel(label);
+  if (fromLabel != null) return fromLabel;
 
   if (fromKey != null) {
     if (fromKey === InvoiceListFilterStatusId.BadDebt) {
@@ -153,18 +173,6 @@ export function resolveInvoiceListFilterStatusKey(input: {
   const fromNumericStatus = pickFiniteInt(input.status);
   if (fromNumericStatus != null && isListFilterStatusId(fromNumericStatus)) {
     return fromNumericStatus;
-  }
-
-  if (label) {
-    if (isBadDebtLabel(label)) return InvoiceListFilterStatusId.BadDebt;
-    if (isDraftLabel(label)) return InvoiceListFilterStatusId.Draft;
-    if (isPaidLabel(label)) return InvoiceListFilterStatusId.Paid;
-    if (isAwaitingPaymentLabel(label)) {
-      if (label.includes("past due") || label.includes("متأخر")) {
-        return InvoiceListFilterStatusId.AwaitingPastDue;
-      }
-      return InvoiceListFilterStatusId.AwaitingNotDue;
-    }
   }
 
   if (fromKey != null && fromKey > 0) return fromKey;

@@ -6,20 +6,18 @@ import {
 } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
 import {
-  useCloseInvoiceAction,
-  useCollectInvoicePaymentById,
+  useInvoiceDetailAction,
   useSendInvoiceById,
-  useUpdateInvoiceStatusById,
-  type CloseInvoiceAction,
 } from "@/services/invoice-service";
 import { CloseInvoiceModal } from "./CloseInvoiceModal";
 import type { InvoiceListItem } from "../types";
 import {
-  getAwaitingPaymentStatusForReopen,
+  getInvoiceActionKeyForPrimaryAction,
   getInvoiceDetailPrimaryAction,
   resolveInvoiceDetailActionGroup,
   shouldShowCloseInvoiceInMoreMenu,
   shouldShowSendInvoiceEmailInMoreMenu,
+  type InvoiceDetailActionKeyValue,
   type InvoiceDetailPrimaryActionId,
 } from "../invoice-detail-actions";
 
@@ -67,7 +65,11 @@ export function InvoiceDetailsHeaderActions({
   const [showCloseInvoiceModal, setShowCloseInvoiceModal] = useState(false);
 
   const actionGroup = useMemo(
-    () => resolveInvoiceDetailActionGroup(invoice.statusKey, invoice.statusLabel),
+    () =>
+      resolveInvoiceDetailActionGroup(
+        invoice.statusKey,
+        invoice.statusLabel,
+      ),
     [invoice.statusKey, invoice.statusLabel],
   );
   const primaryAction = useMemo(
@@ -78,50 +80,32 @@ export function InvoiceDetailsHeaderActions({
   const showCloseInvoiceInMore = shouldShowCloseInvoiceInMoreMenu(actionGroup);
 
   const sendInvoiceMutation = useSendInvoiceById(invoiceId);
-  const closeInvoiceMutation = useCloseInvoiceAction(invoiceId, {
+  const invoiceActionMutation = useInvoiceDetailAction(invoiceId, {
     onSuccess: () => setShowCloseInvoiceModal(false),
   });
-  const collectPaymentMutation = useCollectInvoicePaymentById(invoiceId);
-  const updateStatusMutation = useUpdateInvoiceStatusById(invoiceId);
-
-  const awaitingStatus = getAwaitingPaymentStatusForReopen();
 
   const isActionPending =
-    sendInvoiceMutation.isPending ||
-    closeInvoiceMutation.isPending ||
-    collectPaymentMutation.isPending ||
-    updateStatusMutation.isPending;
+    sendInvoiceMutation.isPending || invoiceActionMutation.isPending;
+
+  const runInvoiceAction = useCallback(
+    (action: InvoiceDetailActionKeyValue) => {
+      invoiceActionMutation.mutate(action);
+    },
+    [invoiceActionMutation],
+  );
 
   const handlePrimaryAction = useCallback(
     (actionId: InvoiceDetailPrimaryActionId) => {
-      switch (actionId) {
-        case "send_invoice":
-          sendInvoiceMutation.mutate();
-          break;
-        case "collect_payment":
-          collectPaymentMutation.mutate();
-          break;
-        case "reopen_invoice":
-        case "unmark_bad_debt":
-          updateStatusMutation.mutate(awaitingStatus);
-          break;
-        default:
-          break;
+      if (actionId === "send_invoice") {
+        sendInvoiceMutation.mutate();
+        return;
+      }
+      const actionKey = getInvoiceActionKeyForPrimaryAction(actionId);
+      if (actionKey != null) {
+        runInvoiceAction(actionKey);
       }
     },
-    [
-      awaitingStatus,
-      collectPaymentMutation,
-      sendInvoiceMutation,
-      updateStatusMutation,
-    ],
-  );
-
-  const handleCloseInvoiceAction = useCallback(
-    (action: CloseInvoiceAction) => {
-      closeInvoiceMutation.mutate(action);
-    },
-    [closeInvoiceMutation],
+    [runInvoiceAction, sendInvoiceMutation],
   );
 
   if (!canUpdate && !canDelete) return null;
@@ -201,9 +185,9 @@ export function InvoiceDetailsHeaderActions({
 
       <CloseInvoiceModal
         isOpen={showCloseInvoiceModal}
-        isPending={closeInvoiceMutation.isPending}
+        isPending={invoiceActionMutation.isPending}
         onClose={() => setShowCloseInvoiceModal(false)}
-        onSelectAction={handleCloseInvoiceAction}
+        onSelectAction={runInvoiceAction}
       />
     </>
   );
