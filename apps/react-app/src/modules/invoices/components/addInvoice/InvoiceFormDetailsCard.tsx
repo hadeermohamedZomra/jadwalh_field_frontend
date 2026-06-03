@@ -27,6 +27,8 @@ import {
 } from "@/modules/invoices/invoice-show-snapshots";
 import {
   isCustomDatePaymentTermFormValue,
+  isCustomDatePaymentTermId,
+  isCustomDatePaymentTermLabel,
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
 
@@ -67,6 +69,10 @@ export interface InvoiceFormDetailsCardProps {
   /** Work Settings default payment term id (residential / commercial). */
   effectiveDefaultPaymentTermId?: number | null;
   paymentTermCatalog?: WorkApiPaymentTerm[];
+  /** Payment term id from show API (edit hydrate). */
+  editPaymentTermId?: number | null;
+  /** Due date resolved from show/view API before form watch updates. */
+  prefillDueDate?: string;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -106,6 +112,8 @@ export function InvoiceFormDetailsCard({
   issuedDateAutoOpenKey,
   effectiveDefaultPaymentTermId = null,
   paymentTermCatalog = [],
+  editPaymentTermId = null,
+  prefillDueDate = "",
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -113,11 +121,37 @@ export function InvoiceFormDetailsCard({
   const issuedDateAutoOpenedRef = useRef(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
   const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
+  const dueDateValue = useWatch({ control, name: "due_date" }) ?? "";
 
-  const showCustomDueDate = useMemo(
-    () => isCustomDatePaymentTermFormValue(paymentTermsValue, paymentTermCatalog),
-    [paymentTermsValue, paymentTermCatalog],
-  );
+  const showCustomDueDate = useMemo(() => {
+    if (isCustomDatePaymentTermFormValue(paymentTermsValue, paymentTermCatalog)) {
+      return true;
+    }
+    if (
+      isEditMode &&
+      stalePaymentTermSnapshot?.label &&
+      isCustomDatePaymentTermLabel(stalePaymentTermSnapshot.label)
+    ) {
+      return true;
+    }
+    if (
+      isEditMode &&
+      isCustomDatePaymentTermId(editPaymentTermId, paymentTermCatalog)
+    ) {
+      return true;
+    }
+    if (dueDateValue.trim()) return true;
+    if (prefillDueDate.trim()) return true;
+    return false;
+  }, [
+    paymentTermsValue,
+    paymentTermCatalog,
+    dueDateValue,
+    isEditMode,
+    editPaymentTermId,
+    prefillDueDate,
+    stalePaymentTermSnapshot?.label,
+  ]);
 
   const showSavePaymentTermForClient = useMemo(
     () =>
@@ -704,6 +738,7 @@ export function InvoiceFormDetailsCard({
                 control={control}
                 render={({ field }) => (
                   <SyncfusionDatePicker
+                    key={`invoice-due-date-${field.value || prefillDueDate || "empty"}`}
                     id="invoice-due-date"
                     label={formatMessage({ id: "invoices.detail.dueDate" })}
                     value={field.value}

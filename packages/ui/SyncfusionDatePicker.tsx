@@ -1,4 +1,11 @@
-import { useCallback, useId, useRef, type MouseEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { DatePickerComponent } from "@syncfusion/ej2-react-calendars";
 import type { ChangedEventArgs } from "@syncfusion/ej2-react-calendars";
 import { FormLabel } from "./FormLabel";
@@ -77,6 +84,15 @@ export function SyncfusionDatePicker({
     const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     change?.(iso);
   }
+
+  // Syncfusion does not always refresh the input when `value` changes after mount.
+  useEffect(() => {
+    const instance = pickerRef.current;
+    if (!instance) return;
+    const nextValue = value ? new Date(value + "T00:00:00") : null;
+    instance.value = nextValue;
+    instance.dataBind();
+  }, [value]);
 
   const handleWrapperMouseDownCapture = useCallback(
     (e: MouseEvent<HTMLDivElement>) => {

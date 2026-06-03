@@ -597,13 +597,14 @@ export function buildCreateInvoicePayload(
     payload.payment_term_id = paymentTermId;
   }
 
+  const dueDate = isoDateOrUndefined(input.form.due_date);
   if (
     isCustomDatePaymentTermFormValue(
       paymentTermRaw,
       input.paymentTermCatalog,
-    )
+    ) ||
+    dueDate?.trim()
   ) {
-    const dueDate = isoDateOrUndefined(input.form.due_date);
     if (dueDate?.trim()) {
       payload.due_date = dueDate.trim();
     }

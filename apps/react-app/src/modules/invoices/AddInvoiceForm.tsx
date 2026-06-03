@@ -55,7 +55,7 @@ import {
   useGetProductServices,
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
-import { useCreateInvoice, useUpdateInvoice } from "@/services/invoice-service";
+import { useCreateInvoice, useUpdateInvoice, useViewInvoiceById } from "@/services/invoice-service";
 import {
   extractProductIndexFieldErrors,
   getBackendErrorMessage,
@@ -86,6 +86,9 @@ import {
   readInvoiceContractBlockFromShowRaw,
   readInvoiceDiscountAmountFromShowRaw,
   readInvoiceDiscountTypeFromShowRaw,
+  readInvoiceDueDateFromShowRaw,
+  readInvoiceIssueDateFromShowRaw,
+  resolveInvoiceDueDateForForm,
   readInvoiceServiceItemsFromShowRaw,
   readInvoiceShowDiscountFromShowRaw,
   readInvoiceShowTaxFromShowRaw,
@@ -198,6 +201,9 @@ export function AddInvoiceForm() {
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
   const location = useLocation();
+  const editInvoiceFromState = (
+    location.state as { invoice?: { due_date?: string | null; dueDate?: string | null } } | null
+  )?.invoice;
   const { invoiceId } = useParams<{ invoiceId?: string }>();
   const [searchParams] = useSearchParams();
   const isEditMode = Boolean(invoiceId) && /\/edit\/?$/.test(location.pathname);
@@ -411,6 +417,42 @@ export function AddInvoiceForm() {
       : undefined,
   );
 
+  const { data: invoiceFromView, isFetched: isViewInvoiceFetched } =
+    useViewInvoiceById(
+    isEditMode && Number.isFinite(numericId) && numericId > 0
+      ? numericId
+      : undefined,
+  );
+
+  const resolvedEditDueDate = useMemo(() => {
+    if (!isEditMode) return "";
+    return resolveInvoiceDueDateForForm({
+      showRaw: invoiceShowBundle?.raw,
+      viewDueDate:
+        invoiceFromView?.due_date ??
+        invoiceFromView?.dueDate ??
+        editInvoiceFromState?.due_date ??
+        editInvoiceFromState?.dueDate,
+    });
+  }, [
+    isEditMode,
+    invoiceShowBundle?.raw,
+    invoiceFromView,
+    editInvoiceFromState,
+  ]);
+
+  const editPaymentTermIdFromShow = useMemo(() => {
+    if (!isEditMode || !invoiceShowBundle?.raw) return null;
+    const raw = invoiceShowBundle.raw;
+    const snap = parsePaymentTermSnapshotFromShowRaw(raw);
+    const id =
+      snap?.id ??
+      (raw.payment_term_id != null
+        ? Number.parseInt(String(raw.payment_term_id), 10)
+        : null);
+    return id != null && Number.isFinite(id) && id > 0 ? id : null;
+  }, [isEditMode, invoiceShowBundle?.raw]);
+
   const editCustomFieldsRaw = invoiceShowBundle?.raw?.custom_fields;
 
   const initialInvoiceCustomFields = useMemo(
@@ -575,6 +617,13 @@ export function AddInvoiceForm() {
     }
   }, [clientId, addressId, forceShowClientPropertySelects]);
 
+  useEffect(() => {
+    if (!isEditMode || !resolvedEditDueDate) return;
+    if (getValues("due_date") !== resolvedEditDueDate) {
+      setValue("due_date", resolvedEditDueDate, { shouldDirty: false });
+    }
+  }, [isEditMode, resolvedEditDueDate, getValues, setValue]);
+
   const loadNextInvoiceNumber = async ({
     force = false,
     showErrorToast = false,
@@ -651,6 +700,16 @@ export function AddInvoiceForm() {
       return;
     }
     const raw = invoiceShowBundle.raw;
+    const dueDateFromShow = readInvoiceDueDateFromShowRaw(raw);
+    const dueDateFromNavigation =
+      editInvoiceFromState?.due_date ?? editInvoiceFromState?.dueDate;
+    if (
+      !dueDateFromShow &&
+      !dueDateFromNavigation &&
+      !isViewInvoiceFetched
+    ) {
+      return;
+    }
     const customFields = buildInitialCustomFieldFormValues(
       invoiceCustomFieldDefinitions,
       raw.custom_fields,
@@ -706,10 +765,8 @@ export function AddInvoiceForm() {
         "",
       ),
       job_id: raw.job_id != null ? String(raw.job_id) : "",
-      issued_date: String(
-        raw.issue_date ?? raw.issued_date ?? raw.issued_at ?? "",
-      ),
-      due_date: String(raw.due_date ?? ""),
+      issued_date: readInvoiceIssueDateFromShowRaw(raw),
+      due_date: resolvedEditDueDate || readInvoiceDueDateFromShowRaw(raw),
       user_id: readInvoiceUserIdFromShowRaw(raw),
       payment_terms:
         paymentTermName || (paymentSnap?.label ?? "").trim() || "",
@@ -782,6 +839,10 @@ export function AddInvoiceForm() {
   }, [
     isEditMode,
     invoiceShowBundle?.raw,
+    invoiceFromView,
+    editInvoiceFromState,
+    isViewInvoiceFetched,
+    resolvedEditDueDate,
     reset,
     invoiceCustomFieldDefinitions,
     customFieldsHydrationKey,
@@ -1506,6 +1567,8 @@ export function AddInvoiceForm() {
               }
               effectiveDefaultPaymentTermId={settingsDefaultPaymentTermId}
               paymentTermCatalog={mergedPaymentTermCatalog}
+              editPaymentTermId={editPaymentTermIdFromShow}
+              prefillDueDate={resolvedEditDueDate}
               salespersonOptions={salespersonOptions}
             />
 

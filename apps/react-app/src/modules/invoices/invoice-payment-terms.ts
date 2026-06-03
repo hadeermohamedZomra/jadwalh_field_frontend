@@ -43,9 +43,12 @@ export function isCustomDatePaymentTermLabel(name: string): boolean {
   const normalized = normalizeTermName(name);
   return (
     normalized === "custom date" ||
+    normalized === "custom due date" ||
     normalized.includes("custom date") ||
+    normalized.includes("custom due") ||
     normalized.includes("تاريخ مخصص") ||
-    normalized.includes("موعد مخصص")
+    normalized.includes("موعد مخصص") ||
+    normalized.includes("تاريخ استحقاق")
   );
 }
 
@@ -54,6 +57,15 @@ export function isCustomDatePaymentTerm(
 ): boolean {
   if (!term) return false;
   return isCustomDatePaymentTermLabel(term.name);
+}
+
+export function isCustomDatePaymentTermId(
+  termId: number | null | undefined,
+  catalog: ReadonlyArray<{ id: number; name: string }> | undefined,
+): boolean {
+  if (termId == null || termId <= 0 || !catalog?.length) return false;
+  const term = catalog.find((row) => row.id === termId);
+  return isCustomDatePaymentTerm(term);
 }
 
 export function findPaymentTermByFormValue(
