@@ -141,5 +141,5 @@ export function shouldShowSendInvoiceEmailInMoreMenu(
 export function shouldShowCloseInvoiceInMoreMenu(
   group: InvoiceDetailActionGroup,
 ): boolean {
-  return group !== "unknown" && group !== "bad_debt";
+  return group !== "unknown" && group !== "bad_debt" && group !== "paid";
 }
