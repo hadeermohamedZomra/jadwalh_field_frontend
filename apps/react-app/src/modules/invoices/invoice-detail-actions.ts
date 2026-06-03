@@ -2,14 +2,14 @@ import { InvoiceListFilterStatusId } from "./invoice-list-filters";
 import { resolveInvoiceListFilterStatusKey } from "./invoice-list-status";
 
 /**
- * Backend action keys for POST `…/member/invoices/:id/action` (`{ action: number }`).
+ * Backend `InvoiceActionEnum` for POST `…/member/invoices/{invoice}/action` (`{ action: number }`).
  * Send invoice stays on POST `…/send`.
  */
 export const InvoiceDetailActionKey = {
-  CloseWithPayment: 1,
-  CloseBadDebt: 2,
-  CloseWithoutPayment: 3,
-  CollectPayment: 4,
+  CollectPayment: 1,
+  CloseWithPayment: 2,
+  CloseBadDebt: 3,
+  CloseWithoutPayment: 4,
   ReopenInvoice: 5,
   UnmarkBadDebt: 6,
 } as const;
