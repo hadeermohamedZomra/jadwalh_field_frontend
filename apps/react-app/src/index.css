@@ -749,6 +749,13 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     display: none !important;
   }
 
+  .calendar-schedule .e-month-view .e-work-cells > .e-appointment,
+  .calendar-schedule .e-month-view .e-work-cells > .e-appointment.calendar-month-appointment {
+    width: calc(100% - 8px) !important;
+    max-width: calc(100% - 8px) !important;
+    min-width: 0 !important;
+  }
+
   .calendar-schedule .e-month-view .e-appointment,
   .calendar-schedule .e-month-view .e-appointment.calendar-month-appointment {
     background: transparent !important;

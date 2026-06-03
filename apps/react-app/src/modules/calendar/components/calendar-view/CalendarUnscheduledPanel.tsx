@@ -36,15 +36,15 @@ export function CalendarUnscheduledPanel({
   return (
     <aside
       ref={unscheduledPanelRef}
-      className={`calendar-unscheduled-panel min-w-[312px] shrink-0 overflow-hidden rounded-2xl bg-white shadow-sm${
+      className={`calendar-unscheduled-panel flex h-full max-h-full min-h-0 min-w-[312px] shrink-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm${
         isUnscheduledDropActive ? " calendar-unscheduled-panel--drop-active" : ""
       }`}
     >
-      <h2 className="flex h-11 items-center border-b border-[#E5E7EB] bg-[#F9FAFB] px-5 text-sm font-medium text-[#111827]">
+      <h2 className="flex h-11 shrink-0 items-center border-b border-[#E5E7EB] bg-[#F9FAFB] px-5 text-sm font-medium text-[#111827]">
         {formatMessage({ id: "calendar.unscheduled.title" })}
       </h2>
 
-      <div className="calendar-unscheduled-list p-3">
+      <div className="calendar-unscheduled-list min-h-0 flex-1 overflow-y-auto p-3">
         <TreeViewComponent
           locale={syncfusionLocale}
           enableRtl={isRtl}
