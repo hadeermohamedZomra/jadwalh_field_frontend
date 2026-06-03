@@ -134,7 +134,6 @@ export function getInvoiceDetailPrimaryAction(
 export function shouldShowSendInvoiceEmailInMoreMenu(
   group: InvoiceDetailActionGroup,
 ): boolean {
-  console.log("group", group);
   return group === "awaiting_payment" || group === "paid" ;
 }
 
