@@ -547,6 +547,8 @@
   "invoices.form.paymentTerms.net15": "صافي 15",
   "invoices.form.paymentTerms.net30": "صافي 30",
   "invoices.form.paymentTerms.net60": "صافي 60",
+  "invoices.form.paymentTerms.setAsClientDefault": "تعيين كافتراضي لهذا العميل",
+  "invoices.form.paymentTerms.manageHint":"يمكنك إدارة وإضافة شروط الدفع في <link>إعدادات العمل</link>.",
   "invoices.form.lineName": "الاسم",
   "invoices.form.quantity": "الكمية",
   "invoices.form.unitPrice": "سعر الوحدة",

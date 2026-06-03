@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
-import { StatusBadge } from "@jadwalh-field/ui";
+import { StatusBadge, BlackTooltip } from "@jadwalh-field/ui";
 import type { InvoiceListItem } from "../types";
 
 function OverviewRow({
@@ -31,6 +31,8 @@ export function InvoiceOverviewCard({ invoice }: { invoice: InvoiceListItem }) {
 
   const dueDate = invoice.due_date?.trim() ?? "";
 
+  const statusLabel = invoice.statusLabel?.trim() ?? "";
+
   return (
     <div className="w-full overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
       <div className="h-[46px] border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-2.5">
@@ -40,7 +42,13 @@ export function InvoiceOverviewCard({ invoice }: { invoice: InvoiceListItem }) {
       </div>
       <div className="px-4 py-2">
         <OverviewRow label={intl.formatMessage({ id: "requests.details.status" })}>
-          <StatusBadge status={invoice.status} label={invoice.statusLabel} />
+          <BlackTooltip text={statusLabel} className="block max-w-full min-w-0">
+            <StatusBadge
+              status={invoice.status}
+              label={statusLabel}
+              className="max-w-full min-w-0 overflow-hidden [&>span:last-child]:block [&>span:last-child]:min-w-0 [&>span:last-child]:truncate"
+            />
+          </BlackTooltip>
         </OverviewRow>
         <OverviewRow label={intl.formatMessage({ id: "invoices.detail.invoiceId" })}>
           {invoice.invoiceNumberDisplay || EM_DASH}

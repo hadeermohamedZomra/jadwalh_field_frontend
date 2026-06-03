@@ -99,12 +99,17 @@ import {
   parsePaymentTermSnapshotFromShowRaw,
   readPaymentTermNameFromShowRaw,
 } from "@/modules/invoices/invoice-show-snapshots";
-import { useGetWorkSettings } from "@/services/work-settings-service";
+import { useGetWorkSettings, useGetPaymentTerms } from "@/services/work-settings-service";
+import {
+  isCommercialClientFromApi,
+  resolveSettingsDefaultPaymentTermId,
+} from "@/modules/invoices/invoice-payment-terms";
 import {
   clientService,
   useAddPropertyAddress,
   useGetAllClients,
   useGetAllPropertyAddresses,
+  useGetClient,
 } from "@/services/client-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
@@ -166,8 +171,10 @@ function buildEmptyDefaults(): AddInvoiceFormData {
     job_id: "",
     invoice_number: "",
     issued_date: "",
+    due_date: "",
     user_id: "",
     payment_terms: "",
+    save_payment_term_for_client: false,
     custom_fields: {},
     contract_disclaimer: "",
     show_discount: false,
@@ -195,6 +202,7 @@ export function AddInvoiceForm() {
   const [searchParams] = useSearchParams();
   const isEditMode = Boolean(invoiceId) && /\/edit\/?$/.test(location.pathname);
   const { data: workSettings } = useGetWorkSettings();
+  const { data: paymentTermCatalog = [] } = useGetPaymentTerms();
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const taxRates = taxCatalog.rates;
   const [, setIssuedDatePickerOpen] = useState(false);
@@ -437,6 +445,7 @@ export function AddInvoiceForm() {
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
+  const { data: selectedClientDetail } = useGetClient(selectedClientIdNum);
   const { data: propertyPages, isPending: isPropertyAddressesPending } =
     useGetAllPropertyAddresses(selectedClientIdNum, undefined);
   const addPropertyMutation = useAddPropertyAddress();
@@ -444,6 +453,26 @@ export function AddInvoiceForm() {
   const propertyOptions = (propertyPages?.addresses ?? []).map(
     propertyAddressToSelectOption,
   );
+
+  const mergedPaymentTermCatalog = useMemo(() => {
+    const embedded = workSettings?.invoices?.payment_terms ?? [];
+    return embedded.length > 0 ? embedded : paymentTermCatalog;
+  }, [workSettings?.invoices?.payment_terms, paymentTermCatalog]);
+
+  const settingsDefaultPaymentTermId = useMemo(() => {
+    const clientRecord = selectedClientDetail as
+      | Record<string, unknown>
+      | undefined;
+    return resolveSettingsDefaultPaymentTermId(
+      workSettings?.invoices,
+      isCommercialClientFromApi(clientRecord),
+      mergedPaymentTermCatalog,
+    );
+  }, [
+    selectedClientDetail,
+    workSettings?.invoices,
+    mergedPaymentTermCatalog,
+  ]);
 
   const propertyAddressInList = useMemo(
     () =>
@@ -680,9 +709,11 @@ export function AddInvoiceForm() {
       issued_date: String(
         raw.issue_date ?? raw.issued_date ?? raw.issued_at ?? "",
       ),
+      due_date: String(raw.due_date ?? ""),
       user_id: readInvoiceUserIdFromShowRaw(raw),
       payment_terms:
         paymentTermName || (paymentSnap?.label ?? "").trim() || "",
+      save_payment_term_for_client: false,
       custom_fields: customFields,
       contract_disclaimer: String(raw.contract_disclaimer ?? ""),
       show_discount: readInvoiceShowDiscountFromShowRaw(raw),
@@ -836,9 +867,13 @@ export function AddInvoiceForm() {
     if (subject && !getValues("subject")?.trim()) {
       setValue("subject", subject.slice(0, 100));
     }
-    const terms = workSettings?.invoices?.payment_terms ?? [];
+    const terms = mergedPaymentTermCatalog;
     const defaultTermId =
-      workSettings?.invoices?.default_residential_term_id ?? terms[0]?.id;
+      resolveSettingsDefaultPaymentTermId(
+        workSettings?.invoices,
+        false,
+        mergedPaymentTermCatalog,
+      ) ?? terms[0]?.id;
     const defaultTerm =
       defaultTermId != null
         ? terms.find((t) => t.id === defaultTermId) ?? terms[0]
@@ -849,7 +884,7 @@ export function AddInvoiceForm() {
   }, [
     isEditMode,
     workSettings,
-    formatMessage,
+    mergedPaymentTermCatalog,
     getValues,
     setValue,
   ]);
@@ -946,6 +981,8 @@ export function AddInvoiceForm() {
           user_id: "user_id",
           issue_date: "issued_date",
           issued_date: "issued_date",
+          due_date: "due_date",
+          save_payment_term_for_client: "save_payment_term_for_client",
           payment_term_id: "payment_terms",
           payment_terms: "payment_terms",
           tax_amount: "tax_amount",
@@ -1043,7 +1080,7 @@ export function AddInvoiceForm() {
         saveIntent,
         ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
-        paymentTermCatalog: workSettings?.invoices?.payment_terms,
+        paymentTermCatalog: mergedPaymentTermCatalog,
         ...(isEditMode
           ? {
               originalPaymentTermId: editPaymentTermIdRef.current,
@@ -1467,6 +1504,8 @@ export function AddInvoiceForm() {
               onPaymentTermSelectionFromList={() =>
                 setStalePaymentTermSnapshot(null)
               }
+              effectiveDefaultPaymentTermId={settingsDefaultPaymentTermId}
+              paymentTermCatalog={mergedPaymentTermCatalog}
               salespersonOptions={salespersonOptions}
             />
 

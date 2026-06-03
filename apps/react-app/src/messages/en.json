@@ -547,6 +547,8 @@
   "invoices.form.paymentTerms.net15": "Net 15",
   "invoices.form.paymentTerms.net30": "Net 30",
   "invoices.form.paymentTerms.net60": "Net 60",
+  "invoices.form.paymentTerms.setAsClientDefault": "Set as default for this client",
+  "invoices.form.paymentTerms.manageHint": "You can manage and add payment terms in your <link>Work Settings</link>.",
   "invoices.form.lineName": "Name",
   "invoices.form.quantity": "Quantity",
   "invoices.form.unitPrice": "Unit price",
