@@ -37,6 +37,45 @@ function normalizeTermName(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** Built-in “Custom date” payment term — due date is entered manually on the invoice form. */
+export function isCustomDatePaymentTermLabel(name: string): boolean {
+  const normalized = normalizeTermName(name);
+  return (
+    normalized === "custom date" ||
+    normalized.includes("custom date") ||
+    normalized.includes("تاريخ مخصص") ||
+    normalized.includes("موعد مخصص")
+  );
+}
+
+export function isCustomDatePaymentTerm(
+  term: Pick<WorkApiPaymentTerm, "id" | "name"> | undefined,
+): boolean {
+  if (!term) return false;
+  return isCustomDatePaymentTermLabel(term.name);
+}
+
+export function findPaymentTermByFormValue(
+  formValue: string,
+  catalog: ReadonlyArray<{ id: number; name: string }> | undefined,
+): Pick<WorkApiPaymentTerm, "id" | "name"> | undefined {
+  const trimmed = formValue.trim();
+  if (!trimmed || !catalog?.length) return undefined;
+  const asId = Number.parseInt(trimmed, 10);
+  if (Number.isFinite(asId) && catalog.some((t) => t.id === asId)) {
+    return catalog.find((t) => t.id === asId);
+  }
+  return catalog.find((t) => t.name.trim() === trimmed);
+}
+
+export function isCustomDatePaymentTermFormValue(
+  formValue: string,
+  catalog: ReadonlyArray<{ id: number; name: string }> | undefined,
+): boolean {
+  if (isCustomDatePaymentTermLabel(formValue)) return true;
+  return isCustomDatePaymentTerm(findPaymentTermByFormValue(formValue, catalog));
+}
+
 /**
  * Computes invoice due date from issued/sent date and a payment term.
  * Supports built-in labels (Net 7, end of month, etc.) and `number_of_days` from API.

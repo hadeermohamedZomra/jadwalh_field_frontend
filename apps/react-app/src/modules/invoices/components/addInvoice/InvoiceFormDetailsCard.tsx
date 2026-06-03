@@ -22,6 +22,7 @@ import {
   type InvoiceSelectSnapshot,
   resolveInvoiceSelectDisplayLabel,
 } from "@/modules/invoices/invoice-show-snapshots";
+import { isCustomDatePaymentTermFormValue } from "@/modules/invoices/invoice-payment-terms";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
@@ -104,6 +105,11 @@ export function InvoiceFormDetailsCard({
 
   const { data: paymentTerms } = useGetPaymentTerms();
 
+  const showCustomDueDate = useMemo(
+    () => isCustomDatePaymentTermFormValue(paymentTermsValue, paymentTerms),
+    [paymentTermsValue, paymentTerms],
+  );
+
   const paymentTermOptions = useMemo(
     () =>
       (paymentTerms ?? []).map((term) => ({
@@ -131,13 +137,6 @@ export function InvoiceFormDetailsCard({
     issuedDateAutoOpenedRef.current = true;
     openIssuedDateEditor(true);
   }, [isEditMode, issuedDateValue, openIssuedDateEditor]);
-
-  useEffect(() => {
-    const term = paymentTerms?.find(
-      (t) => String(t.id) === String(paymentTermsValue),
-    );
-    if (!term) return;
-  }, [paymentTermsValue, issuedDateValue, paymentTerms, setValue]);
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard =
@@ -513,6 +512,12 @@ export function InvoiceFormDetailsCard({
                     if (paymentTermOptions.some((o) => o.value === value)) {
                       onPaymentTermSelectionFromList?.();
                     }
+                    if (
+                      !isCustomDatePaymentTermFormValue(value, paymentTerms)
+                    ) {
+                      setValue("due_date", "");
+                      clearErrors("due_date");
+                    }
                   }}
                   options={paymentTermOptions}
                   searchPlaceholder={formatMessage({
@@ -551,12 +556,15 @@ export function InvoiceFormDetailsCard({
                   <span className="text-sm font-medium text-[#374151]">
                     {formatMessage({ id: "invoices.form.issuedDate" })}
                   </span>
+                  <span className="text-sm font-medium text-[#374151]">
+                    {formatMessage({ id: "invoices.form.dateSent" })}
+                  </span>
                   <button
                     type="button"
-                    className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90"
+                    className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#0F172A] underline-offset-2 hover:opacity-90"
                     onClick={() => openIssuedDateEditor(true)}
                   >
-                    {formatMessage({ id: "invoices.form.dateSent" })}
+                    {formatMessage({ id: "update" })}
                   </button>
                 </>
               ) : null}
@@ -618,6 +626,28 @@ export function InvoiceFormDetailsCard({
             ) : null}
           </div>
         </div>
+
+        {showCustomDueDate ? (
+          <div className="flex w-full flex-col gap-4 md:flex-row md:gap-5">
+            <div className="w-full md:w-1/2 md:pe-2">
+              <Controller
+                name="due_date"
+                control={control}
+                render={({ field }) => (
+                  <SyncfusionDatePicker
+                    id="invoice-due-date"
+                    label={formatMessage({ id: "invoices.detail.dueDate" })}
+                    value={field.value}
+                    change={(iso) => field.onChange(iso)}
+                    placeholder={formatMessage({
+                      id: "invoices.form.dueDatePlaceholder",
+                    })}
+                  />
+                )}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

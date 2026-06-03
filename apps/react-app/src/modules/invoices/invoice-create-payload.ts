@@ -18,6 +18,7 @@ import {
   productLineTotal,
   roundMoney2,
 } from "@/modules/requests/components/addRequest/moneyRounding";
+import { isCustomDatePaymentTermFormValue } from "@/modules/invoices/invoice-payment-terms";
 import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
 
 export type InvoiceItemTypeApi = "service" | "product" | "custom";
@@ -87,6 +88,7 @@ export interface CreateInvoicePayload {
   user_id?: number;
   title?: string;
   issue_date?: string;
+  due_date?: string | null;
   payment_term_id?: number | null;
   sub_total?: number;
   discount_type?: number;
@@ -588,6 +590,18 @@ export function buildCreateInvoicePayload(
     }
   } else if (paymentTermId != null) {
     payload.payment_term_id = paymentTermId;
+  }
+
+  if (
+    isCustomDatePaymentTermFormValue(
+      paymentTermRaw,
+      input.paymentTermCatalog,
+    )
+  ) {
+    const dueDate = isoDateOrUndefined(input.form.due_date);
+    if (dueDate?.trim()) {
+      payload.due_date = dueDate.trim();
+    }
   }
 
   const clientMessage = (input.form.client_message ?? "").trim();

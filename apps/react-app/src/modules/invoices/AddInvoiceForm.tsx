@@ -166,6 +166,7 @@ function buildEmptyDefaults(): AddInvoiceFormData {
     job_id: "",
     invoice_number: "",
     issued_date: "",
+    due_date: "",
     user_id: "",
     payment_terms: "",
     custom_fields: {},
@@ -680,6 +681,7 @@ export function AddInvoiceForm() {
       issued_date: String(
         raw.issue_date ?? raw.issued_date ?? raw.issued_at ?? "",
       ),
+      due_date: String(raw.due_date ?? ""),
       user_id: readInvoiceUserIdFromShowRaw(raw),
       payment_terms:
         paymentTermName || (paymentSnap?.label ?? "").trim() || "",
@@ -946,6 +948,7 @@ export function AddInvoiceForm() {
           user_id: "user_id",
           issue_date: "issued_date",
           issued_date: "issued_date",
+          due_date: "due_date",
           payment_term_id: "payment_terms",
           payment_terms: "payment_terms",
           tax_amount: "tax_amount",

@@ -12,6 +12,8 @@ export interface AddInvoiceFormData {
   invoice_number: string;
   /** ISO date yyyy-mm-dd; empty uses sent/today date on save. */
   issued_date: string;
+  /** ISO date yyyy-mm-dd; used when payment term is “Custom date”. */
+  due_date: string;
   /** Team member id (sales person), same as jobs form `user_id`. */
   user_id: string;
   payment_terms: string;
