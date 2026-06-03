@@ -7,6 +7,45 @@ import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 
 type ProductLineSource = Partial<ProductServiceItem & AddServiceProductSavePayload>;
 
+function asApiRecord(value: unknown): Record<string, unknown> | null {
+  if (value != null && typeof value === "object" && !Array.isArray(value)) {
+    return value as Record<string, unknown>;
+  }
+  return null;
+}
+
+function pickNonEmptyString(
+  source: Record<string, unknown>,
+  keys: string[],
+): string {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
+/** Resolve display title from request/job/invoice product line API shapes. */
+export function resolveProductLineDisplayTitle(
+  raw: Record<string, unknown>,
+): string {
+  const directTitle = pickNonEmptyString(raw, ["title"]);
+  if (directTitle) return directTitle;
+
+  const nested =
+    asApiRecord(raw.product) ??
+    asApiRecord(raw.product_service) ??
+    asApiRecord(raw.service) ??
+    asApiRecord(raw.products_and_services);
+
+  if (nested) {
+    const nestedTitle = pickNonEmptyString(nested, ["name", "title"]);
+    if (nestedTitle) return nestedTitle;
+  }
+
+  return pickNonEmptyString(raw, ["name", "product_name"]);
+}
+
 type AppendProductLineToFormDataOptions = {
   extras?: Record<string, string>;
   flat?: boolean;

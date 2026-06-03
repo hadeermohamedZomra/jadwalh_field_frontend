@@ -135,6 +135,7 @@ export function useAddServiceProductModal({
       initialData?.lineId,
       initialData?.productId,
       initialData?.title,
+      initialData?.name,
       JSON.stringify(
         (initialData?.attachments ?? []).map((a) => ({
           url: a.url ?? "",
@@ -146,7 +147,7 @@ export function useAddServiceProductModal({
   );
 
   const editCatalogProductId = initialData?.productId ?? null;
-  const editLineTitle = (initialData?.title ?? "").trim();
+  const editLineTitle = (initialData?.title ?? initialData?.name ?? "").trim();
 
   const saveClickFormSnapshotRef = useRef<ProductServiceFormValues | null>(
     null,
@@ -623,7 +624,7 @@ export function useAddServiceProductModal({
       const pid =
         initialData.productId != null ? String(initialData.productId) : "";
       setSelectedNameValue(pid);
-      setTypedCatalogName(initialData.title ?? "");
+      setTypedCatalogName(initialData.title ?? initialData.name ?? "");
       lineHydratedCatalogIdRef.current = pid || null;
       lastAppliedCatalogItemIdRef.current = pid || null;
       setProductFiles(

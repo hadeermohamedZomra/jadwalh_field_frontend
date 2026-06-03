@@ -78,7 +78,12 @@ function listRowToProductServiceApi(row: ProductServiceListRowApi): ProductServi
     ...PRODUCT_LIST_DEFAULTS,
     ...r,
     id: r.id,
-    name: r.name,
+    name:
+      typeof r.name === "string" && r.name.trim()
+        ? r.name.trim()
+        : typeof (r as { title?: unknown }).title === "string"
+          ? (r as { title: string }).title.trim()
+          : "",
     description: r.description ?? PRODUCT_LIST_DEFAULTS.description,
     cost: hasExplicitCost ? Number(rawCost) || 0 : PRODUCT_LIST_DEFAULTS.cost,
     mark_up: r.mark_up ?? null,
@@ -127,7 +132,10 @@ function parseProductServicesListPayload(data: unknown): ProductServiceApi[] {
 function looksLikeProductServiceRecord(value: unknown): value is ProductServiceListRowApi {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
-  return Number.isFinite(Number(row.id)) && typeof row.name === "string";
+  return (
+    Number.isFinite(Number(row.id)) &&
+    (typeof row.name === "string" || typeof row.title === "string")
+  );
 }
 
 function extractProductServiceRecordFromResponse(data: unknown): ProductServiceListRowApi | null {

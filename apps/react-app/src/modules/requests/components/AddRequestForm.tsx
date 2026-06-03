@@ -102,6 +102,7 @@ import {
   applyProductLinePayload,
   resolveCatalogProductId,
   resolvePrivateName,
+  resolveProductLineDisplayTitle,
 } from "./productService/productLineSerialization";
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { useGetAllTeamMembers } from "@/services/team-service";
@@ -739,10 +740,28 @@ export function AddRequestForm() {
         const lineId = `line-${requestId}-${i}`;
         const attachments = mapRequestProductLineImageAttachments(p, lineId);
         const pid = p.product_id != null ? Number(p.product_id) : undefined;
+        const catalogProductId =
+          pid != null && Number.isFinite(pid) && pid > 0 ? pid : undefined;
+        const title = resolveProductLineDisplayTitle(p);
+        const privateName =
+          typeof p.name === "string" ? p.name.trim() : "";
+        const isPrivateLine =
+          catalogProductId == null &&
+          (toBoolean(p.is_private) || privateName !== "");
         return {
           id: lineId,
-          productId: Number.isFinite(pid) ? pid : undefined,
-          title: typeof p.title === "string" ? p.title : "",
+          productId: catalogProductId,
+          ...(isPrivateLine
+            ? {
+                name: privateName || title,
+                is_private: true as const,
+                item_type: resolvePrivateLineItemType(
+                  p.item_type ?? p.item_type_key,
+                  1,
+                ),
+              }
+            : {}),
+          title,
           description: typeof p.description === "string" ? p.description : "",
           qty: Number(p.quantity) || 0,
           unitPrice: Number(p.unit_price) || 0,
