@@ -17,6 +17,8 @@ export interface AddInvoiceFormData {
   /** Team member id (sales person), same as jobs form `user_id`. */
   user_id: string;
   payment_terms: string;
+  /** When true, save the selected payment term as this client's default. */
+  save_payment_term_for_client: boolean;
   custom_fields: CustomFieldsFormMap;
   contract_disclaimer: string;
   show_discount: boolean;

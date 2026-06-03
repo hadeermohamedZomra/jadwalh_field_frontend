@@ -1,4 +1,5 @@
 import type { WorkApiPaymentTerm } from "@/modules/settings/components/workSettings/paymentTermModel";
+import type { WorkSettingsApiInvoices } from "@/services/work-settings-service";
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
@@ -65,7 +66,10 @@ export function findPaymentTermByFormValue(
   if (Number.isFinite(asId) && catalog.some((t) => t.id === asId)) {
     return catalog.find((t) => t.id === asId);
   }
-  return catalog.find((t) => t.name.trim() === trimmed);
+  const exact = catalog.find((t) => t.name.trim() === trimmed);
+  if (exact) return exact;
+  const normalized = normalizeTermName(trimmed);
+  return catalog.find((t) => normalizeTermName(t.name) === normalized);
 }
 
 export function isCustomDatePaymentTermFormValue(
@@ -74,6 +78,112 @@ export function isCustomDatePaymentTermFormValue(
 ): boolean {
   if (isCustomDatePaymentTermLabel(formValue)) return true;
   return isCustomDatePaymentTerm(findPaymentTermByFormValue(formValue, catalog));
+}
+
+function isCommercialClientFlag(value: unknown): boolean {
+  return value === 1 || value === true || value === "1";
+}
+
+/** Work-settings default payment term for residential vs commercial clients. */
+export function resolveSettingsDefaultPaymentTermId(
+  invoicesSettings: WorkSettingsApiInvoices | undefined,
+  isCommercialClient: boolean,
+  catalogFallback?: ReadonlyArray<{ id: number; name: string }>,
+): number | null {
+  const embeddedTerms = invoicesSettings?.payment_terms ?? [];
+  const terms =
+    embeddedTerms.length > 0 ? embeddedTerms : (catalogFallback ?? []);
+  if (terms.length === 0) return null;
+
+  let configuredId = isCommercialClient
+    ? invoicesSettings?.default_commercial_term_id
+    : invoicesSettings?.default_residential_term_id;
+
+  if (
+    configuredId == null ||
+    configuredId <= 0 ||
+    !terms.some((term) => term.id === configuredId)
+  ) {
+    configuredId = terms[0]!.id;
+  }
+
+  return configuredId ?? null;
+}
+
+/** True when the form payment term differs from the Work Settings default. */
+export function shouldShowSavePaymentTermForClientOption(input: {
+  paymentTermsFormValue: string;
+  settingsDefaultPaymentTermId: number | null;
+  catalog?: ReadonlyArray<{ id: number; name: string }>;
+}): boolean {
+  const trimmed = input.paymentTermsFormValue.trim();
+  if (!trimmed || input.settingsDefaultPaymentTermId == null) return false;
+
+  const selected = findPaymentTermByFormValue(trimmed, input.catalog);
+  if (selected != null) {
+    return selected.id !== input.settingsDefaultPaymentTermId;
+  }
+
+  const defaultTerm = input.catalog?.find(
+    (term) => term.id === input.settingsDefaultPaymentTermId,
+  );
+  if (defaultTerm != null) {
+    return normalizeTermName(trimmed) !== normalizeTermName(defaultTerm.name);
+  }
+
+  return true;
+}
+
+/** Client-level payment term override when the API exposes it. */
+export function readClientPaymentTermIdFromApi(
+  client: Record<string, unknown> | null | undefined,
+): number | null {
+  if (client == null) return null;
+  for (const key of [
+    "payment_term_id",
+    "payment_term_key",
+    "default_payment_term_id",
+  ] as const) {
+    const raw = client[key];
+    if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+      return Math.trunc(raw);
+    }
+    if (typeof raw === "string" && raw.trim() !== "") {
+      const parsed = Number.parseInt(raw, 10);
+      if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+  }
+  const nested = client.payment_term;
+  if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+    const nestedId = (nested as Record<string, unknown>).id;
+    if (typeof nestedId === "number" && Number.isFinite(nestedId) && nestedId > 0) {
+      return Math.trunc(nestedId);
+    }
+  }
+  return null;
+}
+
+export function resolveEffectiveClientDefaultPaymentTermId(input: {
+  invoicesSettings: WorkSettingsApiInvoices | undefined;
+  isCommercialClient: boolean;
+  clientPaymentTermId?: number | null;
+  catalogFallback?: ReadonlyArray<{ id: number; name: string }>;
+}): number | null {
+  return (
+    input.clientPaymentTermId ??
+    resolveSettingsDefaultPaymentTermId(
+      input.invoicesSettings,
+      input.isCommercialClient,
+      input.catalogFallback,
+    )
+  );
+}
+
+export function isCommercialClientFromApi(
+  client: Record<string, unknown> | null | undefined,
+): boolean {
+  if (client == null) return false;
+  return isCommercialClientFlag(client.is_company ?? client.isCompany);
 }
 
 /**
@@ -111,7 +221,7 @@ export function computeDueDateFromPaymentTerm(
   const days =
     netMatch != null
       ? Number.parseInt(netMatch[1]!, 10)
-      : Number.isFinite(term.number_of_days)
+      : term.number_of_days != null && Number.isFinite(term.number_of_days)
         ? term.number_of_days
         : 0;
 

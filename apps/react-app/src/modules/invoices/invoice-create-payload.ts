@@ -18,7 +18,10 @@ import {
   productLineTotal,
   roundMoney2,
 } from "@/modules/requests/components/addRequest/moneyRounding";
-import { isCustomDatePaymentTermFormValue } from "@/modules/invoices/invoice-payment-terms";
+import {
+  findPaymentTermByFormValue,
+  isCustomDatePaymentTermFormValue,
+} from "@/modules/invoices/invoice-payment-terms";
 import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
 
 export type InvoiceItemTypeApi = "service" | "product" | "custom";
@@ -102,6 +105,8 @@ export interface CreateInvoicePayload {
   contract_disclaimer?: string;
   client_view?: ClientHubVisibilityApi;
   products: CreateInvoiceItemPayload[];
+  /** When true, save the selected payment term as this client's default. */
+  save_payment_term_for_client?: number;
   /** `true` when Send is clicked; `false` when Save is clicked. */
   is_send: number;
 }
@@ -194,10 +199,10 @@ export function resolvePaymentTermIdFromFormValue(
 ): number | null {
   const trimmed = (formValue ?? "").trim();
   if (!trimmed) return null;
+  const found = findPaymentTermByFormValue(trimmed, catalog);
+  if (found != null) return found.id;
   const asId = parsePositiveInt(trimmed);
   if (asId != null && catalog?.some((t) => t.id === asId)) return asId;
-  const byName = catalog?.find((t) => t.name.trim() === trimmed);
-  if (byName != null) return byName.id;
   return asId;
 }
 
@@ -602,6 +607,10 @@ export function buildCreateInvoicePayload(
     if (dueDate?.trim()) {
       payload.due_date = dueDate.trim();
     }
+  }
+
+  if (input.form.save_payment_term_for_client) {
+    payload.save_payment_term_for_client = 1;
   }
 
   const clientMessage = (input.form.client_message ?? "").trim();

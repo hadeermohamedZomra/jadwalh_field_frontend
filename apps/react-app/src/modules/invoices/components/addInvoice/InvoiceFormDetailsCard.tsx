@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
+import { Link } from "react-router-dom";
 import {
   Controller,
   useWatch,
   type Control,
   type FieldErrors,
+  type UseFormSetValue,
 } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import {
   FieldErrorMessage,
   SearchableSelect,
+  SyncfusionCheckbox,
   SyncfusionDatePicker,
   SyncfusionInput,
   type SearchableSelectOption,
@@ -17,12 +20,15 @@ import {
 import type { AddInvoiceFormData } from "./constants";
 import { SUBJECT_MAX_LENGTH } from "./constants";
 import { ClientPropertyCard } from "@/modules/requests/components/addRequest/ClientPropertyCard";
-import { useGetPaymentTerms } from "@/services/work-settings-service";
+import type { WorkApiPaymentTerm } from "@/modules/settings/components/workSettings/paymentTermModel";
 import {
   type InvoiceSelectSnapshot,
   resolveInvoiceSelectDisplayLabel,
 } from "@/modules/invoices/invoice-show-snapshots";
-import { isCustomDatePaymentTermFormValue } from "@/modules/invoices/invoice-payment-terms";
+import {
+  isCustomDatePaymentTermFormValue,
+  shouldShowSavePaymentTermForClientOption,
+} from "@/modules/invoices/invoice-payment-terms";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
@@ -40,7 +46,7 @@ export interface InvoiceFormDetailsCardProps {
   setClientSettingsMenuOpen: (v: boolean) => void;
   forceShowClientPropertySelects: boolean;
   setForceShowClientPropertySelects: (v: boolean) => void;
-  setValue: (name: keyof AddInvoiceFormData, value: string) => void;
+  setValue: UseFormSetValue<AddInvoiceFormData>;
   clearErrors: (name: keyof AddInvoiceFormData) => void;
   onOpenAddClientModal: () => void;
   onOpenAddPropertyModal: () => void;
@@ -58,6 +64,9 @@ export interface InvoiceFormDetailsCardProps {
   isEditMode?: boolean;
   /** Resets one-time auto-open when switching invoices. */
   issuedDateAutoOpenKey?: string | number;
+  /** Work Settings default payment term id (residential / commercial). */
+  effectiveDefaultPaymentTermId?: number | null;
+  paymentTermCatalog?: WorkApiPaymentTerm[];
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -95,6 +104,8 @@ export function InvoiceFormDetailsCard({
   salespersonOptions,
   isEditMode = false,
   issuedDateAutoOpenKey,
+  effectiveDefaultPaymentTermId = null,
+  paymentTermCatalog = [],
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -103,20 +114,32 @@ export function InvoiceFormDetailsCard({
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
   const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
 
-  const { data: paymentTerms } = useGetPaymentTerms();
-
   const showCustomDueDate = useMemo(
-    () => isCustomDatePaymentTermFormValue(paymentTermsValue, paymentTerms),
-    [paymentTermsValue, paymentTerms],
+    () => isCustomDatePaymentTermFormValue(paymentTermsValue, paymentTermCatalog),
+    [paymentTermsValue, paymentTermCatalog],
+  );
+
+  const showSavePaymentTermForClient = useMemo(
+    () =>
+      shouldShowSavePaymentTermForClientOption({
+        paymentTermsFormValue: paymentTermsValue,
+        settingsDefaultPaymentTermId: effectiveDefaultPaymentTermId,
+        catalog: paymentTermCatalog,
+      }),
+    [
+      paymentTermsValue,
+      effectiveDefaultPaymentTermId,
+      paymentTermCatalog,
+    ],
   );
 
   const paymentTermOptions = useMemo(
     () =>
-      (paymentTerms ?? []).map((term) => ({
+      paymentTermCatalog.map((term) => ({
         value: term.name.trim(),
         text: term.name.trim(),
       })),
-    [paymentTerms],
+    [paymentTermCatalog],
   );
 
   const openIssuedDateEditor = useCallback(
@@ -137,6 +160,12 @@ export function InvoiceFormDetailsCard({
     issuedDateAutoOpenedRef.current = true;
     openIssuedDateEditor(true);
   }, [isEditMode, issuedDateValue, openIssuedDateEditor]);
+
+  useEffect(() => {
+    if (!showSavePaymentTermForClient) {
+      setValue("save_payment_term_for_client", false);
+    }
+  }, [showSavePaymentTermForClient, setValue]);
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard =
@@ -509,11 +538,15 @@ export function InvoiceFormDetailsCard({
                   value={field.value}
                   onChange={(value) => {
                     field.onChange(value);
+                    setValue("save_payment_term_for_client", false);
                     if (paymentTermOptions.some((o) => o.value === value)) {
                       onPaymentTermSelectionFromList?.();
                     }
                     if (
-                      !isCustomDatePaymentTermFormValue(value, paymentTerms)
+                      !isCustomDatePaymentTermFormValue(
+                        value,
+                        paymentTermCatalog,
+                      )
                     ) {
                       setValue("due_date", "");
                       clearErrors("due_date");
@@ -548,8 +581,44 @@ export function InvoiceFormDetailsCard({
                 />
               )}
             />
+            {showSavePaymentTermForClient ? (
+              <div className="mt-3 flex flex-col gap-2">
+                <Controller
+                  name="save_payment_term_for_client"
+                  control={control}
+                  render={({ field }) => (
+                    <SyncfusionCheckbox
+                      id="invoice-save-payment-term-for-client"
+                      checked={Boolean(field.value)}
+                      enableRtl={isRtl}
+                      label={formatMessage({
+                        id: "invoices.form.paymentTerms.setAsClientDefault",
+                      })}
+                      change={(checked) => field.onChange(checked)}
+                    />
+                  )}
+                />
+                <p className="text-xs leading-relaxed text-[#6B7280]">
+                  <FormattedMessage
+                    id="invoices.form.paymentTerms.manageHint"
+                    values={{
+                      link: (chunks) => (
+                        <Link
+                          to="/settings/work-settings"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-[#4F46E5] underline underline-offset-2 hover:opacity-90"
+                        >
+                          {chunks}
+                        </Link>
+                      ),
+                    }}
+                  />
+                </p>
+              </div>
+            ) : null}
           </div>
-          <div className={`flex flex-col md:flex-1 ${issuedDateEditorOpen ? "" : " justify-center"}`}>
+          <div className={`flex flex-col md:flex-1 ${issuedDateEditorOpen ? "" : "pt-8"}`}>
             <div className="flex flex-wrap gap-x-2 gap-y-1">
               {!issuedDateEditorOpen ? (
                 <>
@@ -564,7 +633,7 @@ export function InvoiceFormDetailsCard({
                     className="cursor-pointer border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#0F172A] underline-offset-2 hover:opacity-90"
                     onClick={() => openIssuedDateEditor(true)}
                   >
-                    {formatMessage({ id: "update" })}
+                    {formatMessage({ id: "edit" })}
                   </button>
                 </>
               ) : null}
