@@ -261,3 +261,126 @@ export function readInvoiceServiceItemsFromShowRaw(
   }
   return result;
 }
+
+function formatLocalIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/** Normalizes API date strings to `yyyy-MM-dd` for SyncfusionDatePicker. */
+export function normalizeInvoiceFormDateFromApi(raw: unknown): string {
+  if (raw == null) return "";
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    const fromEpoch = new Date(raw);
+    if (!Number.isNaN(fromEpoch.getTime())) return formatLocalIsoDate(fromEpoch);
+  }
+
+  const s = String(raw).trim();
+  if (!s) return "";
+
+  const isoDay = s.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(isoDay)) return isoDay;
+
+  const dmyMatch = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
+  if (dmyMatch) {
+    const day = dmyMatch[1]!.padStart(2, "0");
+    const month = dmyMatch[2]!.padStart(2, "0");
+    const year = dmyMatch[3]!;
+    return `${year}-${month}-${day}`;
+  }
+
+  const ymdMatch = s.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})$/);
+  if (ymdMatch) {
+    const year = ymdMatch[1]!;
+    const month = ymdMatch[2]!.padStart(2, "0");
+    const day = ymdMatch[3]!.padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  const parsed = new Date(s.includes("T") ? s : `${s}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return formatLocalIsoDate(parsed);
+}
+
+function pickDateField(
+  raw: Record<string, unknown>,
+  keys: readonly string[],
+): string {
+  for (const key of keys) {
+    const value = raw[key];
+    if (value == null || String(value).trim() === "") continue;
+    const normalized = normalizeInvoiceFormDateFromApi(value);
+    if (normalized) return normalized;
+  }
+  return "";
+}
+
+const DUE_DATE_KEYS = [
+  "due_date",
+  "dueDate",
+  "payment_due_date",
+  "paymentDueDate",
+  "due_at",
+  "dueAt",
+  "custom_due_date",
+  "customDueDate",
+] as const;
+
+export function readInvoiceDueDateFromShowRaw(
+  raw: Record<string, unknown>,
+): string {
+  const direct = pickDateField(raw, DUE_DATE_KEYS);
+  if (direct) return direct;
+
+  for (const nestKey of ["invoice", "data", "attributes"] as const) {
+    const nested = raw[nestKey];
+    if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+      const fromNested = pickDateField(
+        nested as Record<string, unknown>,
+        DUE_DATE_KEYS,
+      );
+      if (fromNested) return fromNested;
+    }
+  }
+
+  const paymentTerm =
+    asRecord(raw.payment_term) ??
+    asRecord(raw.paymentTerm) ??
+    asRecord(raw.payment_terms);
+  if (paymentTerm) {
+    const fromTerm = pickDateField(paymentTerm, DUE_DATE_KEYS);
+    if (fromTerm) return fromTerm;
+  }
+
+  return "";
+}
+
+export function resolveInvoiceDueDateForForm(input: {
+  showRaw?: Record<string, unknown> | null;
+  viewDueDate?: string | null;
+}): string {
+  const fromShow = input.showRaw
+    ? readInvoiceDueDateFromShowRaw(input.showRaw)
+    : "";
+  if (fromShow) return fromShow;
+  return normalizeInvoiceFormDateFromApi(input.viewDueDate);
+}
+
+export function readInvoiceIssueDateFromShowRaw(
+  raw: Record<string, unknown>,
+): string {
+  for (const key of [
+    "issue_date",
+    "issued_date",
+    "issued_at",
+    "issueDate",
+  ] as const) {
+    const value = raw[key];
+    if (value != null && String(value).trim() !== "") {
+      return normalizeInvoiceFormDateFromApi(value);
+    }
+  }
+  return "";
+}

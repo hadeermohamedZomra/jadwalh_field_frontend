@@ -376,7 +376,13 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     (client?.email != null ? String(client.email).trim() : undefined);
 
   const issue_date = pickString(flat, ["issue_date"]) ?? null;
-  const due_date = pickString(flat, ["due_date"]) ?? null;
+  const due_date =
+    pickString(flat, [
+      "due_date",
+      "dueDate",
+      "payment_due_date",
+      "paymentDueDate",
+    ]) ?? null;
   const payment_name = pickString(flat, ["payment_name"]) ?? null;
 
   const issueDate =
