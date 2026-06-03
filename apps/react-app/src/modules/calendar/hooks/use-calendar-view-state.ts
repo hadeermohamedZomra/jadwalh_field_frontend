@@ -29,7 +29,7 @@ export function useCalendarViewState(
   const [dateRange, setDateRange] = useState<CalendarVisibleRange>(() =>
     buildVisibleRange("Month", initialDate),
   );
-  const [showUnscheduled, setShowUnscheduled] = useState(true);
+  const [showUnscheduled, setShowUnscheduled] = useState(false);
   const [isUnscheduledDropActive, setIsUnscheduledDropActive] = useState(false);
   const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
   const [contextMenu, setContextMenu] = useState<CalendarContextMenuState | null>(null);

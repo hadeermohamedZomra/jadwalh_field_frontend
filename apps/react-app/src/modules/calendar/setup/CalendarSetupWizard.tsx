@@ -179,7 +179,7 @@ export function CalendarSetupWizard({
         </div>
 
         <div>
-          <h1 className="text-[32px] font-semibold leading-10 text-[#111827]">
+          <h1 className="text-[24px] font-semibold leading-8 text-[#111827]">
             {formatMessage({ id: "calendar.setup.title" })}
           </h1>
           <p className="mt-2 text-[15px] leading-6 text-[#6B7280]">
@@ -223,11 +223,6 @@ export function CalendarSetupWizard({
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-sm font-semibold text-[#111827]">
                         {formatMessage({ id: option.titleId })}
-                        {option.default ? (
-                          <span className="ms-2 text-xs font-medium text-[#6B7280]">
-                            {formatMessage({ id: "calendar.setup.default" })}
-                          </span>
-                        ) : null}
                       </span>
                       {active ? (
                         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#DBEADC] text-[#2E7D32]">

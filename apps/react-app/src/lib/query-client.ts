@@ -7,7 +7,7 @@ export const queryClient = new QueryClient({
       staleTime: 0,
       gcTime: 0,
       refetchOnMount: 'always',
-      refetchOnWindowFocus: true,
+      refetchOnWindowFocus: false,
       refetchOnReconnect: true,
       retry: 1,
     },

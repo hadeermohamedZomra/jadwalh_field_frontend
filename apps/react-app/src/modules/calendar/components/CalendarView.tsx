@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { useScheduleLayoutRefresh } from "../hooks/use-schedule-layout-refresh";
 import { useIntl } from "react-intl";
 import {
   Day,
@@ -130,6 +131,11 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     nextLabel,
     completedAppointmentsStyle: preferences.completed_appointments_style,
   });
+
+  useScheduleLayoutRefresh(
+    scheduleRef,
+    `${showUnscheduled}-${isCalendarLoading}`,
+  );
 
   useDragPreviewTracker(dragPreview, dragPreviewElementRef);
   useContextMenu(contextMenu, contextMenuRef, () => setContextMenu(null));
