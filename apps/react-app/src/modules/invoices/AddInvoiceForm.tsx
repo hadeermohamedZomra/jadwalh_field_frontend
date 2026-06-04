@@ -106,6 +106,7 @@ import { useGetWorkSettings, useGetPaymentTerms } from "@/services/work-settings
 import {
   isCommercialClientFromApi,
   isCommercialClientFromListItem,
+  isInvoiceCustomDatePaymentTermSelected,
   readClientDefaultPaymentTermIdFromListItem,
   readClientPaymentTermIdFromApi,
   resolvePaymentTermNameForClientChange,
@@ -590,6 +591,7 @@ export function AddInvoiceForm() {
   const editHydratedRef = useRef(false);
   const editPaymentTermIdRef = useRef<number | null>(null);
   const editPaymentTermNameRef = useRef<string>("");
+  const editHydratedClientIdRef = useRef<string | null>(null);
   const lastAutoPaymentTermClientIdRef = useRef<string | null>(null);
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
 
@@ -613,6 +615,7 @@ export function AddInvoiceForm() {
     editHydratedRef.current = false;
     editPaymentTermIdRef.current = null;
     editPaymentTermNameRef.current = "";
+    editHydratedClientIdRef.current = null;
     lastAutoPaymentTermClientIdRef.current = null;
     customFieldsHydrationKeyRef.current = null;
     setNotes([]);
@@ -639,10 +642,31 @@ export function AddInvoiceForm() {
 
   useEffect(() => {
     if (!isEditMode || !resolvedEditDueDate) return;
+    const paymentTerms = getValues("payment_terms");
+    const isCustomDueDate = isInvoiceCustomDatePaymentTermSelected({
+      paymentTermsFormValue: paymentTerms,
+      catalog: mergedPaymentTermCatalog,
+      stalePaymentTermLabel: stalePaymentTermSnapshot?.label,
+      editPaymentTermId: editPaymentTermIdFromShow,
+    });
+    if (!isCustomDueDate) {
+      if (getValues("due_date")) {
+        setValue("due_date", "", { shouldDirty: false });
+      }
+      return;
+    }
     if (getValues("due_date") !== resolvedEditDueDate) {
       setValue("due_date", resolvedEditDueDate, { shouldDirty: false });
     }
-  }, [isEditMode, resolvedEditDueDate, getValues, setValue]);
+  }, [
+    isEditMode,
+    resolvedEditDueDate,
+    mergedPaymentTermCatalog,
+    stalePaymentTermSnapshot?.label,
+    editPaymentTermIdFromShow,
+    getValues,
+    setValue,
+  ]);
 
   const loadNextInvoiceNumber = async ({
     force = false,
@@ -763,6 +787,14 @@ export function AddInvoiceForm() {
         : null;
     const paymentTermName = readPaymentTermNameFromShowRaw(raw);
     editPaymentTermNameRef.current = paymentTermName;
+    const hydratedPaymentTermLabel =
+      paymentTermName || (paymentSnap?.label ?? "").trim() || "";
+    const hydrateCustomDueDate = isInvoiceCustomDatePaymentTermSelected({
+      paymentTermsFormValue: hydratedPaymentTermLabel,
+      catalog: mergedPaymentTermCatalog,
+      stalePaymentTermLabel: paymentSnap?.label ?? null,
+      editPaymentTermId: hydratedPaymentTermId,
+    });
 
     reset({
       subject: readInvoiceSubjectFromShowRaw(raw),
@@ -786,10 +818,11 @@ export function AddInvoiceForm() {
       ),
       job_id: raw.job_id != null ? String(raw.job_id) : "",
       issued_date: readInvoiceIssueDateFromShowRaw(raw),
-      due_date: resolvedEditDueDate || readInvoiceDueDateFromShowRaw(raw),
+      due_date: hydrateCustomDueDate
+        ? resolvedEditDueDate || readInvoiceDueDateFromShowRaw(raw)
+        : "",
       user_id: readInvoiceUserIdFromShowRaw(raw),
-      payment_terms:
-        paymentTermName || (paymentSnap?.label ?? "").trim() || "",
+      payment_terms: hydratedPaymentTermLabel,
       set_payment_term_as_default: false,
       custom_fields: customFields,
       contract_disclaimer: String(raw.contract_disclaimer ?? ""),
@@ -864,6 +897,7 @@ export function AddInvoiceForm() {
             ? String(client.id)
             : "";
     if (hydratedClientId) {
+      editHydratedClientIdRef.current = hydratedClientId;
       lastAutoPaymentTermClientIdRef.current = hydratedClientId;
     }
 
@@ -875,6 +909,7 @@ export function AddInvoiceForm() {
     editInvoiceFromState,
     isViewInvoiceFetched,
     resolvedEditDueDate,
+    mergedPaymentTermCatalog,
     reset,
     invoiceCustomFieldDefinitions,
     customFieldsHydrationKey,
@@ -1023,12 +1058,17 @@ export function AddInvoiceForm() {
 
   useEffect(() => {
     if (!clientId) {
-      if (lastAutoPaymentTermClientIdRef.current !== null) {
+      if (!isEditMode && lastAutoPaymentTermClientIdRef.current !== null) {
         lastAutoPaymentTermClientIdRef.current = null;
         if (mergedPaymentTermCatalog.length > 0) {
           applyDefaultPaymentTermForClient(null);
         }
       }
+      return;
+    }
+
+    // Edit: keep payment term from show API until the user picks a different client.
+    if (isEditMode && clientId === editHydratedClientIdRef.current) {
       return;
     }
 
@@ -1057,6 +1097,7 @@ export function AddInvoiceForm() {
     applyDefaultPaymentTermForClient(clientId);
     lastAutoPaymentTermClientIdRef.current = clientId;
   }, [
+    isEditMode,
     clientId,
     mergedPaymentTermCatalog,
     clientsResponse?.clients,
@@ -1258,6 +1299,8 @@ export function AddInvoiceForm() {
         ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
         paymentTermCatalog: mergedPaymentTermCatalog,
+        stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
+        editPaymentTermId: isEditMode ? editPaymentTermIdRef.current : null,
         canSetPaymentTermAsDefault: shouldShowSavePaymentTermForClientOption({
           paymentTermsFormValue: formData.payment_terms,
           settingsDefaultPaymentTermId,
@@ -1705,7 +1748,6 @@ export function AddInvoiceForm() {
               clientDefaultPaymentTermId={clientDefaultPaymentTermId}
               paymentTermCatalog={mergedPaymentTermCatalog}
               editPaymentTermId={editPaymentTermIdFromShow}
-              prefillDueDate={resolvedEditDueDate}
               salespersonOptions={salespersonOptions}
             />
 

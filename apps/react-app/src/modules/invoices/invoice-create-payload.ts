@@ -20,7 +20,6 @@ import {
 } from "@/modules/requests/components/addRequest/moneyRounding";
 import {
   findPaymentTermByFormValue,
-  isCustomDatePaymentTermFormValue,
   isInvoiceCustomDatePaymentTermSelected,
 } from "@/modules/invoices/invoice-payment-terms";
 import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
@@ -640,15 +639,15 @@ export function buildCreateInvoicePayload(
 
   const dueDate = isoDateOrUndefined(input.form.due_date);
   if (
-    isCustomDatePaymentTermFormValue(
-      paymentTermRaw,
-      input.paymentTermCatalog,
-    ) ||
+    isInvoiceCustomDatePaymentTermSelected({
+      paymentTermsFormValue: paymentTermRaw,
+      catalog: input.paymentTermCatalog,
+      stalePaymentTermLabel: input.stalePaymentTermLabel,
+      editPaymentTermId: input.editPaymentTermId,
+    }) &&
     dueDate?.trim()
   ) {
-    if (dueDate?.trim()) {
-      payload.due_date = dueDate.trim();
-    }
+    payload.due_date = dueDate.trim();
   }
 
   const clientMessage = (input.form.client_message ?? "").trim();

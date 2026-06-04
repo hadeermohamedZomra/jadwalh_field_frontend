@@ -26,9 +26,6 @@ import {
   resolveInvoiceSelectDisplayLabel,
 } from "@/modules/invoices/invoice-show-snapshots";
 import {
-  isCustomDatePaymentTermFormValue,
-  isCustomDatePaymentTermId,
-  isCustomDatePaymentTermLabel,
   isInvoiceCustomDatePaymentTermSelected,
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
@@ -74,8 +71,6 @@ export interface InvoiceFormDetailsCardProps {
   paymentTermCatalog?: WorkApiPaymentTerm[];
   /** Payment term id from show API (edit hydrate). */
   editPaymentTermId?: number | null;
-  /** Due date resolved from show/view API before form watch updates. */
-  prefillDueDate?: string;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -117,7 +112,6 @@ export function InvoiceFormDetailsCard({
   clientDefaultPaymentTermId = null,
   paymentTermCatalog = [],
   editPaymentTermId = null,
-  prefillDueDate = "",
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -125,37 +119,22 @@ export function InvoiceFormDetailsCard({
   const issuedDateAutoOpenedRef = useRef(false);
   const issuedDateValue = useWatch({ control, name: "issued_date" }) ?? "";
   const paymentTermsValue = useWatch({ control, name: "payment_terms" }) ?? "";
-  const dueDateValue = useWatch({ control, name: "due_date" }) ?? "";
 
-  const showCustomDueDate = useMemo(() => {
-    if (isCustomDatePaymentTermFormValue(paymentTermsValue, paymentTermCatalog)) {
-      return true;
-    }
-    if (
-      isEditMode &&
-      stalePaymentTermSnapshot?.label &&
-      isCustomDatePaymentTermLabel(stalePaymentTermSnapshot.label)
-    ) {
-      return true;
-    }
-    if (
-      isEditMode &&
-      isCustomDatePaymentTermId(editPaymentTermId, paymentTermCatalog)
-    ) {
-      return true;
-    }
-    if (dueDateValue.trim()) return true;
-    if (prefillDueDate.trim()) return true;
-    return false;
-  }, [
-    paymentTermsValue,
-    paymentTermCatalog,
-    dueDateValue,
-    isEditMode,
-    editPaymentTermId,
-    prefillDueDate,
-    stalePaymentTermSnapshot?.label,
-  ]);
+  const showCustomDueDate = useMemo(
+    () =>
+      isInvoiceCustomDatePaymentTermSelected({
+        paymentTermsFormValue: paymentTermsValue,
+        catalog: paymentTermCatalog,
+        stalePaymentTermLabel: stalePaymentTermSnapshot?.label,
+        editPaymentTermId,
+      }),
+    [
+      paymentTermsValue,
+      paymentTermCatalog,
+      editPaymentTermId,
+      stalePaymentTermSnapshot?.label,
+    ],
+  );
 
   const showSavePaymentTermForClient = useMemo(
     () =>
@@ -206,6 +185,13 @@ export function InvoiceFormDetailsCard({
       setValue("set_payment_term_as_default", false);
     }
   }, [showSavePaymentTermForClient, setValue]);
+
+  useEffect(() => {
+    if (!showCustomDueDate) {
+      setValue("due_date", "");
+      clearErrors("due_date");
+    }
+  }, [showCustomDueDate, setValue, clearErrors]);
 
   const hasClientAndProperty = Boolean(clientId && addressId);
   const showClientPropertyCard =
@@ -583,10 +569,10 @@ export function InvoiceFormDetailsCard({
                       onPaymentTermSelectionFromList?.();
                     }
                     if (
-                      !isCustomDatePaymentTermFormValue(
-                        value,
-                        paymentTermCatalog,
-                      )
+                      !isInvoiceCustomDatePaymentTermSelected({
+                        paymentTermsFormValue: value,
+                        catalog: paymentTermCatalog,
+                      })
                     ) {
                       setValue("due_date", "");
                       clearErrors("due_date");
@@ -763,7 +749,7 @@ export function InvoiceFormDetailsCard({
                 }}
                 render={({ field }) => (
                   <SyncfusionDatePicker
-                    key={`invoice-due-date-${field.value || prefillDueDate || "empty"}`}
+                    key={`invoice-due-date-${field.value || "empty"}`}
                     id="invoice-due-date"
                     label={formatMessage({ id: "invoices.detail.dueDate" })}
                     value={field.value}
