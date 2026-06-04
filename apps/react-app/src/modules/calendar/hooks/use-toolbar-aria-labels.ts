@@ -7,10 +7,12 @@ export function useToolbarAriaLabels(
     previousLabel,
     nextLabel,
     syncfusionLocale,
+    layoutDependency,
   }: {
     previousLabel: string;
     nextLabel: string;
     syncfusionLocale: string;
+    layoutDependency?: unknown;
   },
 ) {
   useEffect(() => {
@@ -22,5 +24,5 @@ export function useToolbarAriaLabels(
     previousButton?.setAttribute("aria-label", previousLabel);
     nextButton?.setAttribute("title", nextLabel);
     nextButton?.setAttribute("aria-label", nextLabel);
-  }, [previousLabel, nextLabel, syncfusionLocale, scheduleRef]);
+  }, [previousLabel, nextLabel, syncfusionLocale, scheduleRef, layoutDependency]);
 }

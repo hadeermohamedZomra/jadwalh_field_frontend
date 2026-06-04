@@ -27,6 +27,7 @@ import { useScheduleHandlers } from "../hooks/use-schedule-handlers";
 import { useDragPreviewTracker } from "../hooks/use-drag-preview-tracker";
 import { useContextMenu } from "../hooks/use-context-menu";
 import { useToolbarAriaLabels } from "../hooks/use-toolbar-aria-labels";
+import { useCalendarTodayButton } from "../hooks/use-calendar-today-button";
 import { useMonthDayBadges } from "../hooks/use-month-day-badges";
 import { toSyncfusionView } from "../utils/schedule-view";
 import { addDays, addMinutes } from "../utils/date-helpers";
@@ -139,7 +140,22 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
 
   useDragPreviewTracker(dragPreview, dragPreviewElementRef);
   useContextMenu(contextMenu, contextMenuRef, () => setContextMenu(null));
-  useToolbarAriaLabels(scheduleRef, { previousLabel, nextLabel, syncfusionLocale });
+  const toolbarLayoutKey = `${syncfusionLocale}-${preferences.day_view_orientation}-${showUnscheduled}-${isCalendarLoading}`;
+
+  useToolbarAriaLabels(scheduleRef, {
+    previousLabel,
+    nextLabel,
+    syncfusionLocale,
+    layoutDependency: toolbarLayoutKey,
+  });
+
+  useCalendarTodayButton(scheduleRef, {
+    setCurrentView,
+    setSelectedDate,
+    dayViewOrientation: preferences.day_view_orientation,
+    syncVisibleRange,
+    layoutDependency: toolbarLayoutKey,
+  });
   useMonthDayBadges(scheduleRef, {
     currentView,
     eventCountByDay,
@@ -240,6 +256,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
             formatDate={formatDate}
             scheduleServices={scheduleServices}
             dayViewOption={dayViewOption}
+            dayViewDisplayName={formatMessage({ id: "calendar.view.day" })}
             handleRenderCell={handlers.handleRenderCell}
             handleActionBegin={handlers.handleActionBegin}
             handleActionComplete={handlers.handleActionComplete}
