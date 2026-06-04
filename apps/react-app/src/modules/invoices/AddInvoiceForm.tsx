@@ -1332,11 +1332,25 @@ export function AddInvoiceForm() {
       taxRateName: selectedTax?.name,
       savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
       taxCatalog,
+      paymentTermCatalog: mergedPaymentTermCatalog,
+      stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
+      editPaymentTermId: editPaymentTermIdFromShow,
     });
 
     if (validationKey) {
       if (isInvoiceProductValidationKey(validationKey)) {
         applyProductValidation(serviceItems);
+        return;
+      }
+
+      if (validationKey === "invoices.form.validation.dueDateRequired") {
+        setError("due_date", {
+          type: "manual",
+          message: formatMessage({ id: validationKey }),
+        });
+        scrollToFirstFieldError({
+          due_date: { type: "manual", message: formatMessage({ id: validationKey }) },
+        });
         return;
       }
 

@@ -29,6 +29,7 @@ import {
   isCustomDatePaymentTermFormValue,
   isCustomDatePaymentTermId,
   isCustomDatePaymentTermLabel,
+  isInvoiceCustomDatePaymentTermSelected,
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
 
@@ -742,16 +743,49 @@ export function InvoiceFormDetailsCard({
               <Controller
                 name="due_date"
                 control={control}
+                rules={{
+                  validate: (value) => {
+                    if (
+                      !isInvoiceCustomDatePaymentTermSelected({
+                        paymentTermsFormValue: paymentTermsValue,
+                        catalog: paymentTermCatalog,
+                        stalePaymentTermLabel: stalePaymentTermSnapshot?.label,
+                        editPaymentTermId,
+                      })
+                    ) {
+                      return true;
+                    }
+                    if ((value ?? "").trim()) return true;
+                    return formatMessage({
+                      id: "invoices.form.validation.dueDateRequired",
+                    });
+                  },
+                }}
                 render={({ field }) => (
                   <SyncfusionDatePicker
                     key={`invoice-due-date-${field.value || prefillDueDate || "empty"}`}
                     id="invoice-due-date"
                     label={formatMessage({ id: "invoices.detail.dueDate" })}
                     value={field.value}
-                    change={(iso) => field.onChange(iso)}
+                    change={(iso) => {
+                      field.onChange(iso);
+                      if (iso.trim()) clearErrors("due_date");
+                    }}
                     placeholder={formatMessage({
                       id: "invoices.form.dueDatePlaceholder",
                     })}
+                    error={!!errors.due_date}
+                  />
+                )}
+              />
+              <ErrorMessage
+                errors={errors}
+                name="due_date"
+                render={({ message }) => (
+                  <FieldErrorMessage
+                    message={message}
+                    className="mt-0"
+                    fieldName="due_date"
                   />
                 )}
               />

@@ -92,6 +92,28 @@ export function isCustomDatePaymentTermFormValue(
   return isCustomDatePaymentTerm(findPaymentTermByFormValue(formValue, catalog));
 }
 
+/** True when the invoice form should treat the payment term as “Custom date”. */
+export function isInvoiceCustomDatePaymentTermSelected(input: {
+  paymentTermsFormValue: string;
+  catalog?: ReadonlyArray<{ id: number; name: string }>;
+  stalePaymentTermLabel?: string | null;
+  editPaymentTermId?: number | null;
+}): boolean {
+  if (
+    isCustomDatePaymentTermFormValue(
+      input.paymentTermsFormValue,
+      input.catalog,
+    )
+  ) {
+    return true;
+  }
+  const staleLabel = input.stalePaymentTermLabel?.trim();
+  if (staleLabel && isCustomDatePaymentTermLabel(staleLabel)) {
+    return true;
+  }
+  return isCustomDatePaymentTermId(input.editPaymentTermId, input.catalog);
+}
+
 function isCommercialClientFlag(value: unknown): boolean {
   return value === 1 || value === true || value === "1";
 }

@@ -21,6 +21,7 @@ import {
 import {
   findPaymentTermByFormValue,
   isCustomDatePaymentTermFormValue,
+  isInvoiceCustomDatePaymentTermSelected,
 } from "@/modules/invoices/invoice-payment-terms";
 import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
 
@@ -160,6 +161,10 @@ export interface BuildCreateInvoiceInput {
   originalPaymentTermName?: string | null;
   /** Resolves `payment_terms` form value (term name) to `payment_term_id`. */
   paymentTermCatalog?: ReadonlyArray<{ id: number; name: string }>;
+  /** Edit: saved payment term label when it is no longer in settings. */
+  stalePaymentTermLabel?: string | null;
+  /** Edit: payment term id from show API. */
+  editPaymentTermId?: number | null;
   /** When false, `set_payment_term_as_default` is always sent as `0`. */
   canSetPaymentTermAsDefault?: boolean;
 }
@@ -379,6 +384,17 @@ export function validateInvoiceCreateInput(
   }
   if (options?.issuedDatePickerOpen && !(input.form.issued_date ?? "").trim()) {
     return "invoices.form.validation.issuedDateRequired";
+  }
+  if (
+    isInvoiceCustomDatePaymentTermSelected({
+      paymentTermsFormValue: (input.form.payment_terms ?? "").trim(),
+      catalog: input.paymentTermCatalog,
+      stalePaymentTermLabel: input.stalePaymentTermLabel,
+      editPaymentTermId: input.editPaymentTermId,
+    }) &&
+    !(input.form.due_date ?? "").trim()
+  ) {
+    return "invoices.form.validation.dueDateRequired";
   }
   if (input.form.show_discount) {
     if (input.form.discount_type !== "1" && input.form.discount_type !== "2") {
