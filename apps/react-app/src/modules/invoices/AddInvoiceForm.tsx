@@ -105,9 +105,10 @@ import {
 import { useGetWorkSettings, useGetPaymentTerms } from "@/services/work-settings-service";
 import {
   isCommercialClientFromApi,
+  isCommercialClientFromListItem,
   readClientDefaultPaymentTermIdFromListItem,
   readClientPaymentTermIdFromApi,
-  resolveInvoiceDefaultPaymentTermId,
+  resolvePaymentTermNameForClientChange,
   resolveSettingsDefaultPaymentTermId,
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
@@ -497,7 +498,8 @@ export function AddInvoiceForm() {
     return clientsResponse?.clients?.find((c) => c.id === selectedClientIdNum);
   }, [clientsResponse?.clients, selectedClientIdNum]);
 
-  const { data: selectedClientDetail } = useGetClient(selectedClientIdNum);
+  const { data: selectedClientDetail, isFetched: isClientDetailFetched } =
+    useGetClient(selectedClientIdNum);
   const { data: propertyPages, isPending: isPropertyAddressesPending } =
     useGetAllPropertyAddresses(selectedClientIdNum, undefined);
   const addPropertyMutation = useAddPropertyAddress();
@@ -853,6 +855,18 @@ export function AddInvoiceForm() {
     );
     if (parsedHub) setClientView(parsedHub);
 
+    const hydratedClientId =
+      raw.customer_id != null
+        ? String(raw.customer_id)
+        : raw.client_id != null
+          ? String(raw.client_id)
+          : client?.id != null
+            ? String(client.id)
+            : "";
+    if (hydratedClientId) {
+      lastAutoPaymentTermClientIdRef.current = hydratedClientId;
+    }
+
     editHydratedRef.current = true;
   }, [
     isEditMode,
@@ -963,28 +977,23 @@ export function AddInvoiceForm() {
           ? readClientDefaultPaymentTermIdFromListItem(listClient)
           : null;
 
-      const commercial = isCommercialClientFromApi(
-        (listClient as unknown as Record<string, unknown> | undefined) ??
-          clientRecord,
-      );
+      const commercial =
+        forClientId != null &&
+        clientRecord != null &&
+        String(clientRecord.id ?? "") === forClientId
+          ? isCommercialClientFromApi(clientRecord)
+          : isCommercialClientFromListItem(listClient) ||
+            isCommercialClientFromApi(clientRecord);
 
-      const defaultTermId =
-        resolveInvoiceDefaultPaymentTermId({
-          clientDefaultPaymentTermId: forClientId
-            ? clientDefaultFromList
-            : null,
-          invoicesSettings: workSettings?.invoices,
-          isCommercialClient: commercial,
-          catalog: terms,
-        }) ?? terms[0]?.id ?? null;
+      const paymentTermName = resolvePaymentTermNameForClientChange({
+        clientDefaultPaymentTermId: forClientId ? clientDefaultFromList : null,
+        invoicesSettings: workSettings?.invoices,
+        isCommercialClient: commercial,
+        catalog: terms,
+      });
 
-      const defaultTerm =
-        defaultTermId != null
-          ? terms.find((t) => t.id === defaultTermId) ?? terms[0]
-          : terms[0];
-
-      if (defaultTerm?.name) {
-        setValue("payment_terms", defaultTerm.name.trim());
+      if (paymentTermName) {
+        setValue("payment_terms", paymentTermName);
         setValue("set_payment_term_as_default", false);
         setStalePaymentTermSnapshot(null);
       }
@@ -1013,8 +1022,6 @@ export function AddInvoiceForm() {
   ]);
 
   useEffect(() => {
-    if (isEditMode) return;
-
     if (!clientId) {
       if (lastAutoPaymentTermClientIdRef.current !== null) {
         lastAutoPaymentTermClientIdRef.current = null;
@@ -1025,7 +1032,6 @@ export function AddInvoiceForm() {
       return;
     }
 
-    if (lastAutoPaymentTermClientIdRef.current === clientId) return;
     if (mergedPaymentTermCatalog.length === 0) return;
 
     const listClient = clientsResponse?.clients?.find(
@@ -1033,13 +1039,30 @@ export function AddInvoiceForm() {
     );
     if (!listClient) return;
 
+    const clientDefaultFromList =
+      readClientDefaultPaymentTermIdFromListItem(listClient);
+    const clientDetailMatches =
+      selectedClientDetail?.id != null &&
+      selectedClientDetail.id === selectedClientIdNum;
+    if (
+      clientDefaultFromList == null &&
+      selectedClientIdNum != null &&
+      (!isClientDetailFetched || !clientDetailMatches)
+    ) {
+      return;
+    }
+
+    if (lastAutoPaymentTermClientIdRef.current === clientId) return;
+
     applyDefaultPaymentTermForClient(clientId);
     lastAutoPaymentTermClientIdRef.current = clientId;
   }, [
-    isEditMode,
     clientId,
     mergedPaymentTermCatalog,
     clientsResponse?.clients,
+    selectedClientIdNum,
+    isClientDetailFetched,
+    selectedClientDetail?.id,
     applyDefaultPaymentTermForClient,
   ]);
 

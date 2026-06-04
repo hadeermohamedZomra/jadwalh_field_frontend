@@ -124,10 +124,13 @@ export function resolveSettingsDefaultPaymentTermId(
 
 /** Reads `default_payment_term_id` from GET …/member/clients/list row. */
 export function readClientDefaultPaymentTermIdFromListItem(
-  client: { default_payment_term_id?: number | null } | null | undefined,
+  client: {
+    default_payment_term_id?: number | null;
+    defaultPaymentTermId?: number | null;
+  } | null | undefined,
 ): number | null {
   if (client == null) return null;
-  const raw = client.default_payment_term_id;
+  const raw = client.default_payment_term_id ?? client.defaultPaymentTermId;
   if (raw == null) return null;
   if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
     return Math.trunc(raw);
@@ -137,6 +140,34 @@ export function readClientDefaultPaymentTermIdFromListItem(
     if (Number.isFinite(parsed) && parsed > 0) return parsed;
   }
   return null;
+}
+
+export function isCommercialClientFromListItem(
+  client: {
+    is_company?: number | boolean;
+    isCompany?: number | boolean;
+    company_name?: string | null;
+  } | null | undefined,
+): boolean {
+  if (client == null) return false;
+  if (isCommercialClientFromApi(client as Record<string, unknown>)) return true;
+  return Boolean(client.company_name?.trim());
+}
+
+/**
+ * Payment term **name** for the invoice form after client selection:
+ * client `default_payment_term_id` when set and in catalog, else Work Settings default.
+ */
+export function resolvePaymentTermNameForClientChange(input: {
+  clientDefaultPaymentTermId?: number | null;
+  invoicesSettings: WorkSettingsApiInvoices | undefined;
+  isCommercialClient: boolean;
+  catalog: ReadonlyArray<{ id: number; name: string }>;
+}): string | null {
+  const termId = resolveInvoiceDefaultPaymentTermId(input);
+  if (termId == null) return null;
+  const term = input.catalog.find((row) => row.id === termId);
+  return term?.name.trim() || null;
 }
 
 /**
