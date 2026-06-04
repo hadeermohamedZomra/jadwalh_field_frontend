@@ -105,8 +105,8 @@ export interface CreateInvoicePayload {
   contract_disclaimer?: string;
   client_view?: ClientHubVisibilityApi;
   products: CreateInvoiceItemPayload[];
-  /** When true, save the selected payment term as this client's default. */
-  save_payment_term_for_client?: number;
+  /** `1` to save the selected payment term as this client's default; `0` otherwise. */
+  set_payment_term_as_default: number;
   /** `true` when Send is clicked; `false` when Save is clicked. */
   is_send: number;
 }
@@ -160,6 +160,27 @@ export interface BuildCreateInvoiceInput {
   originalPaymentTermName?: string | null;
   /** Resolves `payment_terms` form value (term name) to `payment_term_id`. */
   paymentTermCatalog?: ReadonlyArray<{ id: number; name: string }>;
+  /** When false, `set_payment_term_as_default` is always sent as `0`. */
+  canSetPaymentTermAsDefault?: boolean;
+}
+
+/** Maps form checkbox values to API flag `0` | `1` (avoids truthy `"0"` / `"false"` bugs). */
+export function coerceFormBooleanToFlag(value: unknown): 0 | 1 {
+  if (value === true || value === 1) return 1;
+  if (value === false || value === 0 || value == null) return 0;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (
+      normalized === "1" ||
+      normalized === "true" ||
+      normalized === "yes" ||
+      normalized === "on"
+    ) {
+      return 1;
+    }
+    return 0;
+  }
+  return 0;
 }
 
 export type InvoiceCreateValidationKey =
@@ -530,6 +551,10 @@ export function buildCreateInvoicePayload(
     total: financials.totalAmount,
     balance: financials.balance,
     is_send: input.saveIntent === "sent" ? 1 : 0,
+    set_payment_term_as_default:
+      input.canSetPaymentTermAsDefault === false
+        ? 0
+        : coerceFormBooleanToFlag(input.form.set_payment_term_as_default),
     client_view: clientViewVisibilityToApiPayload(
       input.clientView ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
     ),
@@ -608,10 +633,6 @@ export function buildCreateInvoicePayload(
     if (dueDate?.trim()) {
       payload.due_date = dueDate.trim();
     }
-  }
-
-  if (input.form.save_payment_term_for_client) {
-    payload.save_payment_term_for_client = 1;
   }
 
   const clientMessage = (input.form.client_message ?? "").trim();

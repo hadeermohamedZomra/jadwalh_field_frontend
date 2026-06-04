@@ -142,10 +142,9 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   appendIfPresent(formData, "title", payload.title);
   appendIfPresent(formData, "issue_date", payload.issue_date);
   appendIfPresent(formData, "due_date", payload.due_date);
-  appendIfPresent(
-    formData,
-    "save_payment_term_for_client",
-    payload.save_payment_term_for_client,
+  formData.append(
+    "set_payment_term_as_default",
+    String(payload.set_payment_term_as_default),
   );
   if (isEdit && Object.prototype.hasOwnProperty.call(payload, "payment_term_id")) {
     if (payload.payment_term_id === null) {

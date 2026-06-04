@@ -583,6 +583,8 @@ export interface ClientListItemApi {
   updatedAt?: string | null;
   title_key?: number;
   title_value?: string;
+  /** Client override; when null, invoice form uses Work Settings default. */
+  default_payment_term_id?: number | null;
 }
 
 export interface ClientsListMeta {

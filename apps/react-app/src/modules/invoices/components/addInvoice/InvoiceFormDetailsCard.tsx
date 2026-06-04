@@ -68,6 +68,8 @@ export interface InvoiceFormDetailsCardProps {
   issuedDateAutoOpenKey?: string | number;
   /** Work Settings default payment term id (residential / commercial). */
   effectiveDefaultPaymentTermId?: number | null;
+  /** Client-level payment term override from GET client. */
+  clientDefaultPaymentTermId?: number | null;
   paymentTermCatalog?: WorkApiPaymentTerm[];
   /** Payment term id from show API (edit hydrate). */
   editPaymentTermId?: number | null;
@@ -111,6 +113,7 @@ export function InvoiceFormDetailsCard({
   isEditMode = false,
   issuedDateAutoOpenKey,
   effectiveDefaultPaymentTermId = null,
+  clientDefaultPaymentTermId = null,
   paymentTermCatalog = [],
   editPaymentTermId = null,
   prefillDueDate = "",
@@ -158,11 +161,13 @@ export function InvoiceFormDetailsCard({
       shouldShowSavePaymentTermForClientOption({
         paymentTermsFormValue: paymentTermsValue,
         settingsDefaultPaymentTermId: effectiveDefaultPaymentTermId,
+        clientDefaultPaymentTermId,
         catalog: paymentTermCatalog,
       }),
     [
       paymentTermsValue,
       effectiveDefaultPaymentTermId,
+      clientDefaultPaymentTermId,
       paymentTermCatalog,
     ],
   );
@@ -197,7 +202,7 @@ export function InvoiceFormDetailsCard({
 
   useEffect(() => {
     if (!showSavePaymentTermForClient) {
-      setValue("save_payment_term_for_client", false);
+      setValue("set_payment_term_as_default", false);
     }
   }, [showSavePaymentTermForClient, setValue]);
 
@@ -572,7 +577,7 @@ export function InvoiceFormDetailsCard({
                   value={field.value}
                   onChange={(value) => {
                     field.onChange(value);
-                    setValue("save_payment_term_for_client", false);
+                    setValue("set_payment_term_as_default", false);
                     if (paymentTermOptions.some((o) => o.value === value)) {
                       onPaymentTermSelectionFromList?.();
                     }
@@ -618,17 +623,18 @@ export function InvoiceFormDetailsCard({
             {showSavePaymentTermForClient ? (
               <div className="mt-3 flex flex-col gap-2">
                 <Controller
-                  name="save_payment_term_for_client"
+                  name="set_payment_term_as_default"
                   control={control}
+                  shouldUnregister
                   render={({ field }) => (
                     <SyncfusionCheckbox
                       id="invoice-save-payment-term-for-client"
-                      checked={Boolean(field.value)}
+                      checked={field.value === true}
                       enableRtl={isRtl}
                       label={formatMessage({
                         id: "invoices.form.paymentTerms.setAsClientDefault",
                       })}
-                      change={(checked) => field.onChange(checked)}
+                      change={(checked) => field.onChange(checked === true)}
                     />
                   )}
                 />

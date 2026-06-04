@@ -18,7 +18,7 @@ export interface AddInvoiceFormData {
   user_id: string;
   payment_terms: string;
   /** When true, save the selected payment term as this client's default. */
-  save_payment_term_for_client: boolean;
+  set_payment_term_as_default: boolean;
   custom_fields: CustomFieldsFormMap;
   contract_disclaimer: string;
   show_discount: boolean;

@@ -122,25 +122,74 @@ export function resolveSettingsDefaultPaymentTermId(
   return configuredId ?? null;
 }
 
-/** True when the form payment term differs from the Work Settings default. */
+/** Reads `default_payment_term_id` from GET …/member/clients/list row. */
+export function readClientDefaultPaymentTermIdFromListItem(
+  client: { default_payment_term_id?: number | null } | null | undefined,
+): number | null {
+  if (client == null) return null;
+  const raw = client.default_payment_term_id;
+  if (raw == null) return null;
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) {
+    return Math.trunc(raw);
+  }
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return null;
+}
+
+/**
+ * Default payment term for a new invoice: client override when present in catalog,
+ * otherwise Work Settings default (residential / commercial).
+ */
+export function resolveInvoiceDefaultPaymentTermId(input: {
+  clientDefaultPaymentTermId?: number | null;
+  invoicesSettings: WorkSettingsApiInvoices | undefined;
+  isCommercialClient: boolean;
+  catalog: ReadonlyArray<{ id: number; name: string }>;
+}): number | null {
+  const clientTermId = input.clientDefaultPaymentTermId;
+  if (
+    clientTermId != null &&
+    clientTermId > 0 &&
+    input.catalog.some((term) => term.id === clientTermId)
+  ) {
+    return clientTermId;
+  }
+  return resolveSettingsDefaultPaymentTermId(
+    input.invoicesSettings,
+    input.isCommercialClient,
+    input.catalog,
+  );
+}
+
+/**
+ * True when “Set as default for this client” should be shown.
+ * Hidden when the selected term is the Work Settings default, already the
+ * client default, or not in the payment-terms catalog.
+ */
 export function shouldShowSavePaymentTermForClientOption(input: {
   paymentTermsFormValue: string;
   settingsDefaultPaymentTermId: number | null;
+  clientDefaultPaymentTermId?: number | null;
   catalog?: ReadonlyArray<{ id: number; name: string }>;
 }): boolean {
   const trimmed = input.paymentTermsFormValue.trim();
   if (!trimmed || input.settingsDefaultPaymentTermId == null) return false;
 
   const selected = findPaymentTermByFormValue(trimmed, input.catalog);
-  if (selected != null) {
-    return selected.id !== input.settingsDefaultPaymentTermId;
-  }
+  if (selected == null) return false;
 
-  const defaultTerm = input.catalog?.find(
-    (term) => term.id === input.settingsDefaultPaymentTermId,
-  );
-  if (defaultTerm != null) {
-    return normalizeTermName(trimmed) !== normalizeTermName(defaultTerm.name);
+  if (selected.id === input.settingsDefaultPaymentTermId) return false;
+
+  const clientDefaultId = input.clientDefaultPaymentTermId;
+  if (
+    clientDefaultId != null &&
+    clientDefaultId > 0 &&
+    selected.id === clientDefaultId
+  ) {
+    return false;
   }
 
   return true;
