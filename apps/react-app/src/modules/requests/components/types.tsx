@@ -81,6 +81,8 @@ export interface RequestNoteImage {
     removeProductImage?: boolean;
     /** Invoice add/edit form only: service date for the line (yyyy-mm-dd). */
     serviceDate?: string;
+    /** Invoice lines copied from a job visit (sent as `visit_id` on save). */
+    visitId?: number;
   }
   
   export interface ProductServiceFormData {

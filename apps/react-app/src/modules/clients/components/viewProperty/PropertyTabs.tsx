@@ -62,7 +62,10 @@ export function PropertyTabs({
         case "quotes":
           return { label: label("quotes"), content: <>quotes</> };
         case "jobs":
-          return { label: label("jobs"), content: <ViewJobsList /> };
+          return {
+            label: label("jobs"),
+            content: <ViewJobsList prefill={requestPrefill} />,
+          };
         case "invoices":
           return { label: label("invoices"), content: <>invoices</> };
       }

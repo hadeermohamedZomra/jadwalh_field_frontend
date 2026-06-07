@@ -270,6 +270,11 @@ export function ClientDetailsPage() {
   }));
   const notes = (clientData?.notes ?? []).map(mapNoteApiToNote);
 
+  const jobsPrefill = useMemo(() => {
+    const clientName = client?.name?.trim();
+    return clientName ? { clientName } : undefined;
+  }, [client?.name]);
+
   const addContactMutation = useAddContactInClient(undefined, () => {
     setIsAddContactOpen(false);
     setEditingContactId(null);
@@ -473,7 +478,7 @@ export function ClientDetailsPage() {
               {client && numericClientId && (
                 <ClientInfoCard client={client} clientId={numericClientId} />
               )}
-              <ClientTabs />
+              <ClientTabs jobsPrefill={jobsPrefill} />
             </div>
 
             {/* Right column */}

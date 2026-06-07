@@ -139,6 +139,8 @@ import {
 } from "./clientHubVisibility";
 import type { AddInvoiceFormData } from "./components/addInvoice/constants";
 import { InvoiceFormDetailsCard } from "./components/addInvoice/InvoiceFormDetailsCard";
+import { SelectJobsToInvoiceModal } from "./components/addInvoice/SelectJobsToInvoiceModal";
+import { useInvoiceJobSelectionFlow } from "./hooks/useInvoiceJobSelectionFlow";
 import { InvoiceFormExtraSectionsCard } from "./components/addInvoice/InvoiceFormExtraSectionsCard";
 import { InvoiceExtraFieldsSection } from "./components/addInvoice/InvoiceExtraFieldsSection";
 import { InvoiceFormFinancialSummaryCard } from "./components/addInvoice/InvoiceFormFinancialSummaryCard";
@@ -979,6 +981,7 @@ export function AddInvoiceForm() {
 
   useEffect(() => {
     if (isEditMode) return;
+    if (searchParams.get("from_job") === "1") return;
     const jobFromQuery =
       searchParams.get("job_id") ?? searchParams.get("jobId");
     if (jobFromQuery?.trim()) {
@@ -1105,6 +1108,126 @@ export function AddInvoiceForm() {
     isClientDetailFetched,
     selectedClientDetail?.id,
     applyDefaultPaymentTermForClient,
+  ]);
+
+  const getClientDisplayName = useCallback(
+    (id: number) => {
+      const client = clientsResponse?.clients?.find((c) => c.id === id);
+      if (!client) return null;
+      const parts = [client.first_name, client.last_name]
+        .map((part) => (part != null ? String(part).trim() : ""))
+        .filter(Boolean);
+      const fullName = parts.join(" ").trim();
+      return fullName || client.company_name?.trim() || null;
+    },
+    [clientsResponse?.clients],
+  );
+
+  const {
+    jobsModalOpen,
+    setJobsModalOpen,
+    jobsModalClientName,
+    jobsModalJobs,
+    jobsModalLoading,
+    jobsModalApplying,
+    jobsModalInitialIds,
+    linkedJobs,
+    applySelectedJobs,
+    handleClientSelectedForJobs,
+    handleFromJobViewPrefill,
+    syncLinkedJobsToForm,
+  } = useInvoiceJobSelectionFlow({
+    isEditMode,
+    setValue,
+    setSelectedClientName,
+    setSelectedPropertyText,
+    setServiceItems,
+    applyDefaultPaymentTermForClient,
+    getClientDisplayName,
+    propertyPages,
+    setForceShowClientPropertySelects: setForceShowClientPropertySelects,
+  });
+
+  useEffect(() => {
+    if (isEditMode) return;
+    if (searchParams.get("from_job") !== "1") return;
+
+    const clientFromQuery = searchParams.get("client_id");
+    if (!clientFromQuery?.trim() || !/^\d+$/.test(clientFromQuery.trim())) {
+      return;
+    }
+
+    const jobFromQuery =
+      searchParams.get("job_id") ?? searchParams.get("jobId");
+    const addressFromQuery =
+      searchParams.get("address_id") ?? searchParams.get("property_id");
+
+    handleFromJobViewPrefill({
+      clientId: Number(clientFromQuery.trim()),
+      addressId:
+        addressFromQuery?.trim() && /^\d+$/.test(addressFromQuery.trim())
+          ? Number(addressFromQuery.trim())
+          : undefined,
+      jobId:
+        jobFromQuery?.trim() && /^\d+$/.test(jobFromQuery.trim())
+          ? Number(jobFromQuery.trim())
+          : undefined,
+    });
+  }, [handleFromJobViewPrefill, isEditMode, searchParams]);
+
+  useEffect(() => {
+    if (isEditMode || linkedJobs.length > 0) return;
+    const raw = getValues("job_id")?.trim();
+    if (!raw) return;
+    const ids = raw
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => /^\d+$/.test(part));
+    if (ids.length === 0) return;
+    syncLinkedJobsToForm(
+      ids.map((id) => ({
+        id: Number(id),
+        jobNumber: id,
+      })),
+    );
+  }, [getValues, isEditMode, linkedJobs.length, syncLinkedJobsToForm]);
+
+  useEffect(() => {
+    if (isEditMode || !clientId || !/^\d+$/.test(clientId)) return;
+    if (clientId === editHydratedClientIdRef.current) return;
+
+    const listClient = clientsResponse?.clients?.find(
+      (c) => String(c.id) === clientId,
+    );
+    if (!listClient) return;
+
+    const clientDefaultFromList =
+      readClientDefaultPaymentTermIdFromListItem(listClient);
+    const clientDetailMatches =
+      selectedClientDetail?.id != null &&
+      selectedClientDetail.id === selectedClientIdNum;
+    if (
+      clientDefaultFromList == null &&
+      selectedClientIdNum != null &&
+      (!isClientDetailFetched || !clientDetailMatches)
+    ) {
+      return;
+    }
+
+    const displayName = getClientDisplayName(Number(clientId));
+    handleClientSelectedForJobs(
+      Number(clientId),
+      displayName ?? undefined,
+    );
+  }, [
+    isEditMode,
+    clientId,
+    clientsResponse?.clients,
+    selectedClientIdNum,
+    isClientDetailFetched,
+    selectedClientDetail?.id,
+    getClientDisplayName,
+    handleClientSelectedForJobs,
   ]);
 
   const scrollContainer = () => formScrollRef.current;
@@ -1749,6 +1872,8 @@ export function AddInvoiceForm() {
               paymentTermCatalog={mergedPaymentTermCatalog}
               editPaymentTermId={editPaymentTermIdFromShow}
               salespersonOptions={salespersonOptions}
+              linkedJobs={linkedJobs}
+              onClearLinkedJobs={() => syncLinkedJobsToForm([])}
             />
 
             <InvoiceExtraFieldsSection
@@ -1810,6 +1935,19 @@ export function AddInvoiceForm() {
           </form>
         </div>
       </div>
+
+      <SelectJobsToInvoiceModal
+        isOpen={jobsModalOpen}
+        clientName={jobsModalClientName}
+        jobs={jobsModalJobs}
+        isLoading={jobsModalLoading}
+        isApplying={jobsModalApplying}
+        initialSelectedJobIds={jobsModalInitialIds}
+        onClose={() => setJobsModalOpen(false)}
+        onContinue={(selected) => {
+          void applySelectedJobs(selected);
+        }}
+      />
 
       <AddClientModal
         isOpen={isAddClientModalOpen}

@@ -137,6 +137,11 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   formData.append("client_id", String(payload.client_id));
   formData.append("address_id", String(payload.address_id));
   appendIfPresent(formData, "job_id", payload.job_id);
+  if (payload.job_ids?.length) {
+    payload.job_ids.forEach((id, index) => {
+      formData.append(`job_ids[${index}]`, String(id));
+    });
+  }
   appendIfPresent(formData, "user_id", payload.user_id);
   appendIfPresent(formData, "number", payload.number);
   appendIfPresent(formData, "title", payload.title);

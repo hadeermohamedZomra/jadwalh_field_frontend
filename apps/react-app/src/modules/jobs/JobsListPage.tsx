@@ -18,6 +18,7 @@ const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
 const SEARCH_PARAM_STATUS = "status";
 const SEARCH_PARAM_JOB_TYPE = "type";
+const SEARCH_PARAM_INVOICE = "invoice";
 const SEARCH_PARAM_PAGE = "page";
 
 /** Min trimmed length before `search` is sent to `GET …/member/jobs` (1 = first letter). */
@@ -107,6 +108,9 @@ export function JobsListPage() {
     [intl],
   );
 
+  const invoiceFilterRaw = searchParams.get(SEARCH_PARAM_INVOICE) ?? "";
+  const invoiceFilterNum = Number(invoiceFilterRaw);
+
   const filters: JobsListFilters = useMemo(
     () => ({
       search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
@@ -114,8 +118,9 @@ export function JobsListPage() {
       // Single `status` in the URL; if legacy links had multiple, use the first.
       status: searchParams.getAll(SEARCH_PARAM_STATUS).filter(Boolean)[0] ?? "",
       jobType: searchParams.get(SEARCH_PARAM_JOB_TYPE) ?? "",
+      invoice: invoiceFilterRaw,
     }),
-    [searchParams],
+    [searchParams, invoiceFilterRaw],
   );
 
   /** Sent to `GET …/member/jobs` via `jobsListQueryParams` (incl. `date` when set). */
@@ -132,8 +137,18 @@ export function JobsListPage() {
         ? [filters.jobType].filter((t) => t !== "")
         : undefined,
       date: filters.date?.trim() || undefined,
+      invoice:
+        Number.isFinite(invoiceFilterNum) && invoiceFilterNum > 0
+          ? invoiceFilterNum
+          : undefined,
     }),
-    [filters.search, filters.status, filters.jobType, filters.date],
+    [
+      filters.search,
+      filters.status,
+      filters.jobType,
+      filters.date,
+      invoiceFilterNum,
+    ],
   );
 
   const {

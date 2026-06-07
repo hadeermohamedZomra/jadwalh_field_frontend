@@ -88,6 +88,7 @@ export interface CreateInvoicePayload {
   client_id: number;
   address_id: number;
   job_id?: number | null;
+  job_ids?: number[];
   user_id?: number;
   title?: string;
   issue_date?: string;
@@ -593,7 +594,20 @@ export function buildCreateInvoicePayload(
   }
 
   const jobId = parseOptionalPositiveInt(input.form.job_id);
-  if (jobId != null) payload.job_id = jobId;
+  const jobIdsFromForm = (input.form.job_id ?? "")
+    .split(",")
+    .map((s) => parseOptionalPositiveInt(s.trim()))
+    .filter((id): id is number => id != null);
+  const jobIds =
+    jobIdsFromForm.length > 0
+      ? jobIdsFromForm
+      : jobId != null
+        ? [jobId]
+        : [];
+  if (jobIds.length > 0) {
+    payload.job_id = jobIds[0];
+    if (jobIds.length > 1) payload.job_ids = jobIds;
+  }
 
   const userId = parseOptionalPositiveInt(input.form.user_id);
   if (userId != null) payload.user_id = userId;
