@@ -14,6 +14,8 @@ import type {
   ClientViewApi,
   ClientsListResponse,
   AllClientsListResponse,
+  ClientDetailedListResponse,
+  ClientDetailedListItemApi,
   CreateLeadSourceDto,
   EditClientDto,
   LeadSourceApi,
@@ -139,6 +141,14 @@ export const clientService = {
         params: built,
         paramsSerializer: serializeClientsListQuery,
       },
+    );
+    return data;
+  },
+
+  async getClientsDetailedList(search: string) {
+    const { data } = await instance.get<ClientDetailedListResponse>(
+      `${clientsUrl()}/detailed-list`,
+      { params: { search } },
     );
     return data;
   },
@@ -635,6 +645,15 @@ export function useGetAllClients(params?: GetClientsParams) {
     queryKey: ["clients", params],
     queryFn: () => clientService.getClientsList(params),
     enabled: !!getAuthTenant(),
+  });
+}
+
+/** Calls the detailed-list endpoint only when a non-empty search string is provided. */
+export function useGetClientsDetailedList(search: string) {
+  return useQuery({
+    queryKey: ["clients", "detailed-list", search],
+    queryFn: () => clientService.getClientsDetailedList(search),
+    enabled: !!getAuthTenant() && search.trim().length > 0,
   });
 }
 

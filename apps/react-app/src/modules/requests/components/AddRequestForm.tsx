@@ -524,9 +524,7 @@ export function AddRequestForm() {
       ...(createNavigationPrefill?.schedulePrefill
         ? {
             schedule_later: createNavigationPrefill.schedulePrefill.isUnscheduled,
-            schedule_anytime:
-              !createNavigationPrefill.schedulePrefill.isUnscheduled &&
-              createNavigationPrefill.schedulePrefill.isAnytime,
+            schedule_anytime: createNavigationPrefill.schedulePrefill.isAnytime,
             start_date: createNavigationPrefill.schedulePrefill.isUnscheduled
               ? ""
               : createNavigationPrefill.schedulePrefill.startDate,

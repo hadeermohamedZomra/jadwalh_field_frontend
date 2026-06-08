@@ -8,24 +8,42 @@ import { SlotHighlight } from "./SlotHighlight";
 import { ClientChooserModal } from "./ClientChooserModal";
 import { AddClientModal } from "@/modules/requests/components/AddClientModal";
 import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
-import { useAddPropertyAddress } from "@/services/client-service";
-import { useQueryClient } from "@tanstack/react-query";
+import { clientService, useAddPropertyAddress } from "@/services/client-service";
 import type { ScheduleComponent } from "@syncfusion/ej2-react-schedule";
 import type { PropertyAddress } from "@/modules/clients/types";
 import type { QuickCreateTriggerState } from "./types";
 import { slotScheduleFromDragDrop } from "./hooks/useQuickCreateState";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const POPOVER_WIDTH = 420;
 const VIEWPORT_MARGIN = 8;
 
-/** Initial horizontal clamp — vertical will be corrected after render. */
-function initialPosition(left: number, top: number): { x: number; y: number } {
+interface PopoverPosition {
+  x: number;
+  y: number;
+}
+
+function samePosition(a: PopoverPosition, b: PopoverPosition): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+function clampPosition(
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+): PopoverPosition {
   const vw = window.innerWidth;
+  const vh = window.innerHeight;
   return {
-    x: Math.max(VIEWPORT_MARGIN, Math.min(left, vw - POPOVER_WIDTH - VIEWPORT_MARGIN)),
-    y: Math.max(VIEWPORT_MARGIN, top),
+    x: Math.max(VIEWPORT_MARGIN, Math.min(left, vw - width - VIEWPORT_MARGIN)),
+    y: Math.max(VIEWPORT_MARGIN, Math.min(top, vh - height - VIEWPORT_MARGIN)),
   };
+}
+
+/** Initial horizontal clamp — vertical will be corrected after render. */
+function initialPosition(left: number, top: number): PopoverPosition {
+  return clampPosition(left, top, POPOVER_WIDTH, 0);
 }
 
 interface QuickCreatePopoverProps {
@@ -42,7 +60,6 @@ export function QuickCreatePopover({
   currentView,
 }: QuickCreatePopoverProps) {
   const { formatMessage } = useIntl();
-  const queryClient = useQueryClient();
 
   // ── Modal states ────────────────────────────────────────────────────────────
   const [chooserOpen, setChooserOpen] = useState(false);
@@ -63,23 +80,48 @@ export function QuickCreatePopover({
     initialPosition(trigger.anchorLeft, trigger.anchorTop),
   );
 
-  // After first render measure the real height and shift up if clipped.
+  const clampCurrentPosition = useCallback(() => {
+    const el = popoverRef.current;
+    if (!el) return;
+
+    setPosition((prev) => {
+      const next = clampPosition(prev.x, prev.y, el.offsetWidth, el.offsetHeight);
+      return samePosition(prev, next) ? prev : next;
+    });
+  }, []);
+
+  // When a new slot opens the popover, place it at the slot and correct for
+  // the measured height before paint.
   useLayoutEffect(() => {
     const el = popoverRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
-    const vh = window.innerHeight;
-    const vw = window.innerWidth;
-    let { x, y } = position;
-    if (y + rect.height > vh - VIEWPORT_MARGIN) {
-      y = Math.max(VIEWPORT_MARGIN, vh - rect.height - VIEWPORT_MARGIN);
-    }
-    if (x + rect.width > vw - VIEWPORT_MARGIN) {
-      x = Math.max(VIEWPORT_MARGIN, vw - rect.width - VIEWPORT_MARGIN);
-    }
-    setPosition((prev) => (prev.x === x && prev.y === y ? prev : { x, y }));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+
+    const next = clampPosition(
+      trigger.anchorLeft,
+      trigger.anchorTop,
+      el.offsetWidth,
+      el.offsetHeight,
+    );
+    setPosition((prev) => (samePosition(prev, next) ? prev : next));
   }, [trigger.anchorLeft, trigger.anchorTop]);
+
+  // Keep the popover within the viewport as optional fields, assignments, and
+  // line items change its height after it has opened.
+  useLayoutEffect(() => {
+    const el = popoverRef.current;
+    if (!el) return;
+
+    clampCurrentPosition();
+
+    const observer = new ResizeObserver(clampCurrentPosition);
+    observer.observe(el);
+    window.addEventListener("resize", clampCurrentPosition);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", clampCurrentPosition);
+    };
+  }, [clampCurrentPosition]);
 
   // ── Drag ───────────────────────────────────────────────────────────────────
   const [isDragging, setIsDragging] = useState(false);
@@ -160,12 +202,11 @@ export function QuickCreatePopover({
 
   /**
    * User selected an existing client in the chooser.
-   * Store the client, close the chooser, open AddPropertyModal.
+   * Store the client in the ref only — do NOT update form state yet.
+   * The form state is only updated once the user also saves a property.
    */
   const handleChooserSelectClient = (clientId: number, clientName: string) => {
     pendingClientRef.current = { id: clientId, name: clientName };
-    // Pre-set the client so AddPropertyModal knows which client to use.
-    setClientAddress(String(clientId), "", clientName, "");
     setChooserOpen(false);
     setAddPropertyOpen(true);
   };
@@ -205,9 +246,9 @@ export function QuickCreatePopover({
         propertyDisplayText,
       );
     } else {
-      // No address yet — store the client and open AddPropertyModal.
+      // No address yet — store the client in the ref only and open AddPropertyModal.
+      // Form state is only updated once the user saves a property.
       pendingClientRef.current = { id: clientId, name: clientName };
-      setClientAddress(String(clientId), "", clientName, "");
       setAddPropertyOpen(true);
     }
   };
@@ -233,12 +274,27 @@ export function QuickCreatePopover({
         dto: address,
       });
 
-      // Extract the new address ID from the API response.
-      // Handles both flat ({ id: 123 }) and wrapped ({ data: { id: 123 } }) shapes.
+      // Try to extract the new address ID from the mutation response.
+      // Handles flat ({ id }) and wrapped ({ data: { id } }) shapes.
       const raw = responseData as Record<string, unknown> | null;
-      const newId: number | undefined =
+      let newId: number | undefined =
         (raw?.id as number | undefined) ??
         ((raw?.data as Record<string, unknown> | undefined)?.id as number | undefined);
+
+      // Fallback: if the response didn't expose the id, re-fetch the client's
+      // address list and take the entry with the highest id (most recently added).
+      if (newId == null) {
+        try {
+          const list = await clientService.getAllPropertyAddresses(clientIdNum);
+          const addrs = (list?.addresses ?? []) as Array<{ id: number }>;
+          newId = addrs.reduce<number | undefined>(
+            (max, a) => (max == null || a.id > max ? a.id : max),
+            undefined,
+          );
+        } catch {
+          // Ignore fetch errors — modal still closes, property id will be empty.
+        }
+      }
 
       setClientAddress(
         String(clientIdNum),
@@ -246,9 +302,7 @@ export function QuickCreatePopover({
         clientName,
         addrText,
       );
-      queryClient.invalidateQueries({
-        queryKey: ["property-addresses", "all", clientIdNum],
-      });
+      // useAddPropertyAddress already invalidates ["property-addresses"] on success.
       pendingClientRef.current = null;
       setAddPropertyOpen(false);
     } catch {
@@ -411,17 +465,17 @@ export function QuickCreatePopover({
       )}
 
       {/* 3. Add Property: opened after client is chosen/created */}
-      {addPropertyOpen && state.clientId && (
+      {addPropertyOpen && pendingClientRef.current?.id && (
         <AddPropertyModal
           isOpen={addPropertyOpen}
           onClose={() => {
             if (addPropertyMutation.isPending) return;
+            // User closed without saving a property — discard the pending client entirely.
             pendingClientRef.current = null;
+            setClientAddress("", "", "", "");
             setAddPropertyOpen(false);
           }}
-          clientId={
-            pendingClientRef.current?.id ?? Number(state.clientId) ?? undefined
-          }
+          clientId={pendingClientRef.current.id}
           onSave={handlePropertySave}
           isSubmitting={addPropertyMutation.isPending}
         />
