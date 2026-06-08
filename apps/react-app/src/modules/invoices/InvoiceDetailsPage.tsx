@@ -3,7 +3,7 @@ import { useIntl } from "react-intl";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
-import { DeleteConfirmationModal, SidePanel } from "@jadwalh-field/ui";
+import { SidePanel } from "@jadwalh-field/ui";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
@@ -20,6 +20,7 @@ import { InvoiceProductServiceCard } from "./components/InvoiceProductServiceCar
 import { InvoiceCustomFieldsCard } from "./components/InvoiceCustomFieldsCard";
 import { NoteCard } from "@/modules/requests/components/note/NoteCard";
 import { InvoiceDetailsHeaderActions } from "./components/InvoiceDetailsHeaderActions";
+import { InvoiceDeleteConfirmationModal } from "./components/InvoiceDeleteConfirmationModal";
 
 type InvoiceLocationState = { invoice?: InvoiceListItem };
 
@@ -219,20 +220,12 @@ export function InvoiceDetailsPage() {
         </div>
       </div>
 
-      <DeleteConfirmationModal
+      <InvoiceDeleteConfirmationModal
         isOpen={showDeleteConfirm}
-        title={intl.formatMessage({
-          id: "invoices.detail.deleteConfirmTitle",
-        })}
-        message={intl.formatMessage({
-          id: "invoices.detail.deleteConfirmMessage",
-        })}
+        invoiceId={Number.isFinite(numericId) && numericId > 0 ? numericId : null}
         onConfirm={handleDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
-        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
-        confirmLabel={intl.formatMessage({
-          id: "client.details.deleteTag.yes",
-        })}
+        confirmDisabled={deleteInvoiceMutation.isPending}
       />
     </div>
   );

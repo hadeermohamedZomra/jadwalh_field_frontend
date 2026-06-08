@@ -16,6 +16,8 @@ export interface ClientPropertyCardProps {
   onViewProfile: () => void;
   /** Clears only the property, shows client + property selects (legacy “change property”). */
   onEdit: () => void;
+  /** When true, hide “Edit client / property” from the settings menu. */
+  hidePropertyEdit?: boolean;
   statusKey?: number;
 }
 
@@ -28,6 +30,7 @@ export function ClientPropertyCard({
   onMenuClose,
   onViewProfile,
   onEdit,
+  hidePropertyEdit = false,
   statusKey,
 }: ClientPropertyCardProps) {
   const { formatMessage } = useIntl();
@@ -83,7 +86,7 @@ export function ClientPropertyCard({
                 <HiOutlineEye className="h-4 w-4" />
                 {formatMessage({ id: "addRequest.viewProfile" })}
               </button>
-              {statusKey !== 3 && statusKey !== 2 && (
+              {statusKey !== 3 && statusKey !== 2 && !hidePropertyEdit && (
                 <button
                   type="button"
                   className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"

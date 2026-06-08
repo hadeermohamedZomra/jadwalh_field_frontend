@@ -7,6 +7,7 @@ import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsLi
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ClientVisitsTab } from "./ClientVisitsTab";
+import type { ViewRequestsListPrefill } from "@/modules/requests/types";
 
 type ClientTabId =
   | "schedule"
@@ -24,7 +25,11 @@ const BASE_TAB_IDS: ClientTabId[] = [
   "invoices",
 ];
 
-export function ClientTabs() {
+export function ClientTabs({
+  jobsPrefill,
+}: {
+  jobsPrefill?: ViewRequestsListPrefill;
+} = {}) {
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const hasAddressesIndex = useHasPermission("clients.addresses.index");
@@ -75,7 +80,10 @@ export function ClientTabs() {
         case "quotes":
           return { label: label("quotes"), content: <>quotes</> };
         case "jobs":
-          return { label: label("jobs"), content: <ViewJobsList /> };
+          return {
+            label: label("jobs"),
+            content: <ViewJobsList prefill={jobsPrefill} />,
+          };
         case "invoices":
           return { label: label("invoices"), content: <>invoices</> };
         case "properties":
@@ -87,7 +95,7 @@ export function ClientTabs() {
     }
 
     return tabIds.map(tabItemFor);
-  }, [clientId, intl, tabIds]);
+  }, [clientId, intl, tabIds, jobsPrefill]);
 
   const onTabChange = (index: number) => {
     const id = tabIds[index];

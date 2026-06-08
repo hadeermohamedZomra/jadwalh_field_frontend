@@ -28,7 +28,6 @@ import {
 } from "./request-service";
 import { parseMemberPaginatedList } from "./member-list-parse";
 import { serializeVisitsListQueryParams } from "@/utils/visits-list-query";
-import { mapDummyRawToJobProductLineItems } from "./job-products-dummy";
 import {
   JOB_FORM_DEFAULT_VALUES,
   type AddJobFormData,
@@ -59,9 +58,6 @@ import {
   type CustomFieldRenderDefinition,
   type CustomFieldsFormMap,
 } from "@/modules/customFields/form/customFieldFormValues";
-
-/** `false` = call GET `.../member/jobs/:jobId/products-services`. `true` = static dummy list for UI. */
-const USE_DUMMY_JOB_PRODUCTS = true;
 
 const jobsListUrl = () => `${getApiBase()}/${getAuthTenant()}/member/jobs`;
 
@@ -612,6 +608,8 @@ export interface GetJobsParams {
   status?: number[];
   /** Job type filter values (e.g. one-off vs recurring); sent as `type=…` (see `jobsListQueryParams`). */
   type?: string[];
+  /** Narrow member jobs list to an invoice (delete confirmation deep link). */
+  invoice?: number;
   /** Narrow member jobs list to a client (same query param as service-requests). */
   client?: number;
   address?: number;
@@ -778,6 +776,9 @@ function jobsListQueryParams(params?: GetJobsParams): URLSearchParams {
   if (p.date) sp.set("date", p.date);
   if (p.client != null && Number.isFinite(p.client)) {
     sp.set("client", String(p.client));
+  }
+  if (p.invoice != null && Number.isFinite(p.invoice)) {
+    sp.set("invoice", String(p.invoice));
   }
   if (p.address != null && Number.isFinite(p.address)) {
     sp.set("address", String(p.address));
@@ -1538,14 +1539,14 @@ function mapJobProductLineFromApi(
 
 export async function getJobProductsServices(
   jobId: string,
+  options?: { visitId?: number },
 ): Promise<JobProductLineItem[]> {
-  if (USE_DUMMY_JOB_PRODUCTS) {
-    void jobId;
-    return Promise.resolve(mapDummyRawToJobProductLineItems());
-  }
-  const { data: body } = await instance.get<unknown>(
-    jobProductsServicesUrl(jobId),
-  );
+  const visitId = options?.visitId;
+  const url =
+    visitId != null && visitId > 0
+      ? `${jobProductsServicesUrl(jobId)}?visit_id=${encodeURIComponent(String(visitId))}`
+      : jobProductsServicesUrl(jobId);
+  const { data: body } = await instance.get<unknown>(url);
   const rows = extractJobProductLineRows(body);
   return rows.map((row, i) => mapJobProductLineFromApi(row, i));
 }

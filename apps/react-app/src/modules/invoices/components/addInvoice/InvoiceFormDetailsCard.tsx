@@ -29,6 +29,8 @@ import {
   isInvoiceCustomDatePaymentTermSelected,
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
+import { InvoiceLinkedJobsField } from "./InvoiceLinkedJobsField";
+import { InvoiceLinkedJobAddressesField } from "./InvoiceLinkedJobAddressesField";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
@@ -71,6 +73,14 @@ export interface InvoiceFormDetailsCardProps {
   paymentTermCatalog?: WorkApiPaymentTerm[];
   /** Payment term id from show API (edit hydrate). */
   editPaymentTermId?: number | null;
+  linkedJobs?: {
+    id: number;
+    jobNumber: string;
+    visitId?: number;
+    addressId?: number;
+    addressLine?: string;
+  }[];
+  onClearLinkedJobs?: () => void;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -112,6 +122,8 @@ export function InvoiceFormDetailsCard({
   clientDefaultPaymentTermId = null,
   paymentTermCatalog = [],
   editPaymentTermId = null,
+  linkedJobs = [],
+  onClearLinkedJobs,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -193,9 +205,21 @@ export function InvoiceFormDetailsCard({
     }
   }, [showCustomDueDate, setValue, clearErrors]);
 
-  const hasClientAndProperty = Boolean(clientId && addressId);
+  const hasLinkedJobs = linkedJobs.length > 0;
+  const linkedJobAddressLine =
+    linkedJobs.map((job) => job.addressLine?.trim()).find(Boolean) ?? "";
+
+  const hasClientAndProperty = Boolean(
+    clientId &&
+      (addressId || selectedPropertyText?.trim() || linkedJobAddressLine),
+  );
   const showClientPropertyCard =
-    hasClientAndProperty && !forceShowClientPropertySelects;
+    !hasLinkedJobs &&
+    hasClientAndProperty &&
+    !forceShowClientPropertySelects;
+  const showClientSelect = !showClientPropertyCard;
+  const showPropertySelect = !showClientPropertyCard && !hasLinkedJobs;
+  const showLinkedJobAddresses = hasLinkedJobs;
 
   const clientDisplayText =
     selectedClientName ??
@@ -204,7 +228,9 @@ export function InvoiceFormDetailsCard({
   const propertyDisplayText =
     selectedPropertyText ??
     propertyOptions.find((o) => o.value === addressId)?.text ??
-    addressId;
+    (linkedJobAddressLine || addressId);
+  const propertyLineSkeleton =
+    showClientPropertyLineSkeleton && !linkedJobAddressLine;
 
   return (
     <div
@@ -263,7 +289,7 @@ export function InvoiceFormDetailsCard({
                 <ClientPropertyCard
                   clientDisplayText={clientDisplayText}
                   propertyDisplayText={propertyDisplayText}
-                  propertyLineSkeleton={showClientPropertyLineSkeleton}
+                  propertyLineSkeleton={propertyLineSkeleton}
                   menuOpen={clientSettingsMenuOpen}
                   onMenuToggle={() =>
                     setClientSettingsMenuOpen(!clientSettingsMenuOpen)
@@ -304,129 +330,162 @@ export function InvoiceFormDetailsCard({
               </div>
             ) : (
               <>
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="client_id"
-                    control={control}
-                    rules={{
-                      required: formatMessage({
-                        id: "invoices.form.validation.customerRequired",
-                      }),
-                    }}
-                    render={({ field }) => (
-                      <SearchableSelect
-                        id="invoice-client"
-                        label={formatMessage({ id: "addRequest.clientName" })}
-                        placeholder={formatMessage({
-                          id: "invoices.form.selectClient",
-                        })}
-                        value={field.value}
-                        onChange={(value) => {
-                          field.onChange(value);
-                          setSelectedClientName(
-                            clientOptions.find((o) => o.value === value)
-                              ?.text ?? null,
-                          );
-                        }}
-                        options={clientOptions}
-                        searchPlaceholder={formatMessage({
-                          id: "addRequest.searchPlaceholder",
-                        })}
-                        addNewLabel={formatMessage({
-                          id: "addRequest.addNewClient",
-                        })}
-                        onAddNew={() => {
-                          onOpenAddClientModal();
-                          clearErrors("client_id");
-                          clearErrors("address_id");
-                        }}
-                        error={!!errors.client_id}
-                        getSelectedText={(value) =>
-                          value === clientId && selectedClientName
-                            ? selectedClientName
-                            : undefined
-                        }
-                      />
-                    )}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="client_id"
-                    render={({ message }) => (
-                      <FieldErrorMessage
-                        message={message}
-                        className="mt-1"
-                        fieldName="client_id"
-                      />
-                    )}
-                  />
-                </div>
-                <div className="w-full md:flex-1">
-                  <Controller
-                    name="address_id"
-                    control={control}
-                    rules={{
-                      required: formatMessage({
-                        id: "invoices.form.validation.propertyRequired",
-                      }),
-                    }}
-                    render={({ field }) => (
-                      <SearchableSelect
-                        key={`invoice-property-${propertySelectResetKey}`}
-                        id="invoice-property"
-                        label={formatMessage({
-                          id: "addRequest.selectProperty",
-                        })}
-                        placeholder={formatMessage({
-                          id: "addRequest.propertyList",
-                        })}
-                        value={field.value}
-                        disabled={!clientId}
-                        onChange={(value) => {
-                          field.onChange(value);
-                          setSelectedPropertyText(
-                            propertyOptions.find((o) => o.value === value)
-                              ?.text ?? null,
-                          );
-                        }}
-                        options={propertyOptions}
-                        searchPlaceholder={formatMessage({
-                          id: "addRequest.searchPlaceholder",
-                        })}
-                        addNewLabel={formatMessage({
-                          id: "addRequest.addNewProperty",
-                        })}
-                        onAddNew={() => {
-                          if (selectedClientIdNum != null) {
-                            onOpenAddPropertyModal();
+                {showClientSelect ? (
+                  <div className="w-full md:flex-1">
+                    <Controller
+                      name="client_id"
+                      control={control}
+                      rules={{
+                        required: formatMessage({
+                          id: "invoices.form.validation.customerRequired",
+                        }),
+                      }}
+                      render={({ field }) => (
+                        <SearchableSelect
+                          id="invoice-client"
+                          label={formatMessage({ id: "addRequest.clientName" })}
+                          placeholder={formatMessage({
+                            id: "invoices.form.selectClient",
+                          })}
+                          value={field.value}
+                          onChange={(value) => {
+                            if (value !== field.value) {
+                              onClearLinkedJobs?.();
+                              setValue("address_id", "");
+                              clearErrors("address_id");
+                              setSelectedPropertyText(null);
+                            }
+                            field.onChange(value);
+                            setSelectedClientName(
+                              clientOptions.find((o) => o.value === value)
+                                ?.text ?? null,
+                            );
+                          }}
+                          options={clientOptions}
+                          searchPlaceholder={formatMessage({
+                            id: "addRequest.searchPlaceholder",
+                          })}
+                          addNewLabel={formatMessage({
+                            id: "addRequest.addNewClient",
+                          })}
+                          onAddNew={() => {
+                            onOpenAddClientModal();
+                            clearErrors("client_id");
+                            clearErrors("address_id");
+                          }}
+                          error={!!errors.client_id}
+                          getSelectedText={(value) =>
+                            value === clientId && selectedClientName
+                              ? selectedClientName
+                              : undefined
                           }
-                        }}
-                        error={!!errors.address_id}
-                        getSelectedText={(value) =>
-                          propertyOptions.find((o) => o.value === value)
-                            ?.text ??
-                          (value && selectedPropertyText
-                            ? selectedPropertyText
-                            : undefined)
-                        }
-                      />
-                    )}
-                  />
-                  <ErrorMessage
-                    errors={errors}
-                    name="address_id"
-                    render={({ message }) => (
-                      <FieldErrorMessage
-                        message={message}
-                        className="mt-1"
-                        fieldName="address_id"
-                      />
-                    )}
-                  />
-                </div>
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="client_id"
+                      render={({ message }) => (
+                        <FieldErrorMessage
+                          message={message}
+                          className="mt-1"
+                          fieldName="client_id"
+                        />
+                      )}
+                    />
+                  </div>
+                ) : null}
+                {showLinkedJobAddresses ? (
+                  <div className="w-full md:flex-1">
+                    <InvoiceLinkedJobAddressesField
+                      jobs={linkedJobs}
+                      propertyOptions={propertyOptions}
+                      control={control}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="address_id"
+                      render={({ message }) => (
+                        <FieldErrorMessage
+                          message={message}
+                          className="mt-1"
+                          fieldName="address_id"
+                        />
+                      )}
+                    />
+                  </div>
+                ) : null}
+                {showPropertySelect ? (
+                  <div className="w-full md:flex-1">
+                    <Controller
+                      name="address_id"
+                      control={control}
+                      rules={{
+                        required: formatMessage({
+                          id: "invoices.form.validation.propertyRequired",
+                        }),
+                      }}
+                      render={({ field }) => (
+                        <SearchableSelect
+                          key={`invoice-property-${propertySelectResetKey}`}
+                          id="invoice-property"
+                          label={formatMessage({
+                            id: "addRequest.selectProperty",
+                          })}
+                          placeholder={formatMessage({
+                            id: "addRequest.propertyList",
+                          })}
+                          value={field.value}
+                          disabled={!clientId}
+                          onChange={(value) => {
+                            field.onChange(value);
+                            setSelectedPropertyText(
+                              propertyOptions.find((o) => o.value === value)
+                                ?.text ?? null,
+                            );
+                          }}
+                          options={propertyOptions}
+                          searchPlaceholder={formatMessage({
+                            id: "addRequest.searchPlaceholder",
+                          })}
+                          addNewLabel={formatMessage({
+                            id: "addRequest.addNewProperty",
+                          })}
+                          onAddNew={() => {
+                            if (selectedClientIdNum != null) {
+                              onOpenAddPropertyModal();
+                            }
+                          }}
+                          error={!!errors.address_id}
+                          getSelectedText={(value) =>
+                            propertyOptions.find((o) => o.value === value)
+                              ?.text ??
+                            (value && selectedPropertyText
+                              ? selectedPropertyText
+                              : undefined)
+                          }
+                        />
+                      )}
+                    />
+                    <ErrorMessage
+                      errors={errors}
+                      name="address_id"
+                      render={({ message }) => (
+                        <FieldErrorMessage
+                          message={message}
+                          className="mt-1"
+                          fieldName="address_id"
+                        />
+                      )}
+                    />
+                  </div>
+                ) : null}
               </>
             )}
           </div>
+          {!isEditMode && linkedJobs.length > 0 ? (
+            <InvoiceLinkedJobsField jobs={linkedJobs} control={control} />
+          ) : null}
         </div>
 
         <div className="flex w-full flex-col gap-4 md:flex-row md:gap-5">

@@ -78,6 +78,7 @@ import {
   JOB_FORM_DEFAULT_VALUES,
   type AddJobFormData,
 } from "./components/addJob/constants";
+import { parseAddJobNavigationPrefill } from "./components/addJob/navigationPrefill";
 import {
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
@@ -288,6 +289,16 @@ export function AddJobForm() {
   const { jobId } = useParams<{ jobId?: string }>();
   const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
   const isEditMode = Boolean(jobId) && /\/edit\/?$/.test(location.pathname);
+  const createNavigationPrefillRef = useRef<
+    ReturnType<typeof parseAddJobNavigationPrefill> | null | undefined
+  >(undefined);
+  if (createNavigationPrefillRef.current === undefined) {
+    createNavigationPrefillRef.current =
+      isEditMode || requestIdFromQuery !== ""
+        ? null
+        : parseAddJobNavigationPrefill(location.state, searchParams);
+  }
+  const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
   const requestPrefillId =
     !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
@@ -377,35 +388,14 @@ export function AddJobForm() {
   const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
     useState(false);
   const [selectedClientName, setSelectedClientName] = useState<string | null>(
-    null,
+    () => createNavigationPrefill?.clientName?.trim() ?? null,
   );
   const [selectedPropertyText, setSelectedPropertyText] = useState<
     string | null
-  >(null);
+  >(() => createNavigationPrefill?.propertyDisplayText?.trim() ?? null);
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
-  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>(() => {
-    if (isEditMode) return [];
-    const navState = location.state as Record<string, unknown> | null;
-    const prefill = Array.isArray(navState?.lineItemsPrefill)
-      ? (navState!.lineItemsPrefill as Array<{
-          catalogId: string;
-          title: string;
-          description?: string;
-          unitPrice?: number;
-          type: "service" | "product";
-        }>)
-      : [];
-    return prefill.map((li, i) => ({
-      id: `prefill-${i}-${Date.now()}`,
-      productId: li.catalogId ? Number(li.catalogId) || undefined : undefined,
-      title: li.title,
-      description: li.description ?? "",
-      qty: 1,
-      unitPrice: li.unitPrice ?? 0,
-      unitCost: 0,
-      markupPercent: 0,
-    }));
-  });
+  const propertySelectSyncedRef = useRef(false);
+  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<ProductServiceItem | null>(null);
@@ -492,51 +482,16 @@ export function AddJobForm() {
   } = useForm<AddJobFormData>({
     mode: "onSubmit",
     reValidateMode: "onChange",
-    defaultValues: (() => {
-      if (isEditMode) return JOB_FORM_DEFAULT_VALUES;
-      const navState = location.state as Record<string, unknown> | null;
-      if (!navState) return JOB_FORM_DEFAULT_VALUES;
-      const schedule = navState.schedulePrefill as
-        | {
-            isUnscheduled: boolean;
-            isAnytime: boolean;
-            startDate: string;
-            endDate: string;
-            startTime: string;
-            endTime: string;
-          }
-        | undefined;
-      return {
-        ...JOB_FORM_DEFAULT_VALUES,
-        ...(typeof navState.clientId === "number" && navState.clientId > 0
-          ? { client_id: String(navState.clientId) }
-          : {}),
-        ...(typeof navState.propertyId === "number" && navState.propertyId > 0
-          ? { address_id: String(navState.propertyId) }
-          : {}),
-        ...(typeof navState.titlePrefill === "string" && navState.titlePrefill
-          ? { name: navState.titlePrefill }
-          : {}),
-        ...(typeof navState.instructionsPrefill === "string" && navState.instructionsPrefill
-          ? { visit_instructions: navState.instructionsPrefill }
-          : {}),
-        ...(Array.isArray(navState.assignedUserIds) && navState.assignedUserIds.length > 0
-          ? { visit_user_ids: navState.assignedUserIds as string[] }
-          : {}),
-        ...(schedule
-          ? {
-              visit_is_schedule_later: schedule.isUnscheduled,
-              visit_is_any_time: !schedule.isUnscheduled && schedule.isAnytime,
-              visit_start_date: schedule.isUnscheduled ? JOB_FORM_DEFAULT_VALUES.visit_start_date : schedule.startDate,
-              visit_end_date: schedule.isUnscheduled ? "" : schedule.endDate,
-              visit_start_time:
-                schedule.isUnscheduled || schedule.isAnytime ? JOB_FORM_DEFAULT_VALUES.visit_start_time : schedule.startTime,
-              visit_end_time:
-                schedule.isUnscheduled || schedule.isAnytime ? JOB_FORM_DEFAULT_VALUES.visit_end_time : schedule.endTime,
-            }
-          : {}),
-      };
-    })(),
+    defaultValues: {
+      ...JOB_FORM_DEFAULT_VALUES,
+      client_id: createNavigationPrefill?.clientId
+        ? String(createNavigationPrefill.clientId)
+        : "",
+      address_id:
+        createNavigationPrefill?.propertyId != null
+          ? String(createNavigationPrefill.propertyId)
+          : "",
+    },
   });
   const customFieldsHydrationKey = useMemo(() => {
     const ids = visibleJobCustomFieldDefinitions
@@ -731,6 +686,74 @@ export function AddJobForm() {
       setSelectedPropertyText(null);
     }
   }, [clientId, setValue]);
+
+  useEffect(() => {
+    if (isEditMode || requestPrefillId || !createNavigationPrefill?.clientId) {
+      return;
+    }
+
+    if (clientId && /^\d+$/.test(clientId) && !selectedClientName) {
+      const clientNum = Number(clientId);
+      const row = clientsResponse?.clients?.find((c) => c.id === clientNum);
+      const label = row
+        ? formatServiceRequestClientDisplayName(row) ||
+          [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+          row.company_name ||
+          String(clientNum)
+        : null;
+      if (label?.trim()) setSelectedClientName(label);
+    }
+
+    if (
+      clientId &&
+      addressId &&
+      /^\d+$/.test(addressId) &&
+      !selectedPropertyText
+    ) {
+      const propNum = Number(addressId);
+      const row = propertyPages?.addresses?.find((a) => a.id === propNum);
+      const fromList =
+        row &&
+        (row.title?.trim() ||
+          [row.city, row.province].filter(Boolean).join(", ") ||
+          null);
+      if (fromList) setSelectedPropertyText(fromList);
+    }
+  }, [
+    addressId,
+    clientId,
+    clientsResponse,
+    createNavigationPrefill?.clientId,
+    isEditMode,
+    propertyPages,
+    requestPrefillId,
+    selectedClientName,
+    selectedPropertyText,
+  ]);
+
+  useEffect(() => {
+    if (isEditMode || requestPrefillId || !addressId || !/^\d+$/.test(addressId)) {
+      return;
+    }
+    const option = propertyOptions.find((o) => o.value === addressId);
+    if (!option) return;
+
+    const label =
+      option.text?.trim() || option.description?.trim() || undefined;
+    if (label && !selectedPropertyText) {
+      setSelectedPropertyText(label);
+    }
+    if (!propertySelectSyncedRef.current) {
+      propertySelectSyncedRef.current = true;
+      setPropertySelectResetKey((k) => k + 1);
+    }
+  }, [
+    addressId,
+    isEditMode,
+    propertyOptions,
+    requestPrefillId,
+    selectedPropertyText,
+  ]);
 
   useEffect(() => {
     if (clientId && addressId && forceShowClientPropertySelects) {

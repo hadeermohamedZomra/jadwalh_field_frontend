@@ -38,6 +38,7 @@ import {
 } from "@/modules/jobs/components/detail/JobDetailsCards";
 import {
   HiOutlineChevronDown,
+  HiOutlineDocumentPlus,
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
 import { ViewCustomFields } from "../customFields/ViewCustomFields";
@@ -393,6 +394,26 @@ export function JobDetailPage() {
                         void handleOpenCloseJobModal();
                       }}
                       disabled={isVisitsCountFetching}
+                    />
+                    <MenuRow
+                      icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
+                      label={intl.formatMessage({
+                        id: "jobs.detail.actionCreateInvoice",
+                      })}
+                      onClick={() => {
+                        close();
+                        if (!job?.clientId || !jobId) return;
+                        const addressId = jobBundle?.raw?.address?.id;
+                        const params = new URLSearchParams({
+                          from_job: "1",
+                          client_id: String(job.clientId),
+                          job_id: String(jobId),
+                        });
+                        if (addressId != null && addressId > 0) {
+                          params.set("address_id", String(addressId));
+                        }
+                        navigate(`/invoices/new?${params.toString()}`);
+                      }}
                     />
                     <MenuRow
                       label={intl.formatMessage({

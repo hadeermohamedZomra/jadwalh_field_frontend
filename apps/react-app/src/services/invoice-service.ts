@@ -37,6 +37,10 @@ import {
   getInvoiceActionSuccessMessageId,
   type InvoiceDetailActionKeyValue,
 } from "@/modules/invoices/invoice-detail-actions";
+import {
+  extractInvoiceDeleteImpact,
+  type InvoiceDeleteImpact,
+} from "@/modules/invoices/utils/invoiceDeleteImpact";
 
 const invoicesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/invoices`;
@@ -737,6 +741,47 @@ export async function updateInvoice(
 export async function deleteInvoice(invoiceId: number): Promise<void> {
   const { data } = await instance.delete<{ data: unknown }>(`${invoicesListUrl()}/${invoiceId}`);
   return data as unknown as void;
+}
+
+/** GET `…/invoices/:id/activities` — linked jobs count for delete confirmation. */
+export async function fetchInvoiceDeleteCheck(
+  invoiceId: number,
+): Promise<InvoiceDeleteImpact | null> {
+  try {
+    const { data } = await instance.get<unknown>(
+      `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/activities`,
+      { headers: { Accept: "application/json" } },
+    );
+    let payload: unknown = data;
+    if (
+      payload != null &&
+      typeof payload === "object" &&
+      "data" in payload &&
+      (payload as { data: unknown }).data != null
+    ) {
+      payload = (payload as { data: unknown }).data;
+    }
+    return extractInvoiceDeleteImpact(payload);
+  } catch {
+    return null;
+  }
+}
+
+export function useGetInvoiceDeleteCheck(
+  invoiceId: number | null | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled =
+    options?.enabled !== false &&
+    invoiceId != null &&
+    Number.isFinite(invoiceId) &&
+    invoiceId > 0;
+
+  return useQuery({
+    queryKey: ["invoices", "delete-check", invoiceId],
+    queryFn: () => fetchInvoiceDeleteCheck(invoiceId!),
+    enabled,
+  });
 }
 
 export async function sendInvoiceById(invoiceId: number | undefined): Promise<void> {

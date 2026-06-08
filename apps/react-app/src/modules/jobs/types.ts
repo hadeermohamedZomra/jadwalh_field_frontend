@@ -50,6 +50,8 @@ export interface JobsListFilters extends Omit<RequestsFilters, "status"> {
   jobType?: string;
   /** One `service_request_status_enum` id as a string; empty = no status filter (all). */
   status?: string;
+  /** Invoice id from URL (`?invoice=`) — deep link from invoice delete confirmation. */
+  invoice?: string;
 }
 
 /** Attachment on a job line item (product/service row). */

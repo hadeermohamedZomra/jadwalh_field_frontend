@@ -5,7 +5,6 @@ import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 
 import {
-  DeleteConfirmationModal,
   ListingItemCard,
   ListPagePrimaryActionButton,
 } from "@jadwalh-field/ui";
@@ -19,6 +18,7 @@ import { toast } from "react-toastify";
 import { InvoicesFilterToolbar } from "./components/InvoicesFilterToolbar";
 
 import { InvoiceListCardMenu } from "./components/InvoiceListCardMenu";
+import { InvoiceDeleteConfirmationModal } from "./components/InvoiceDeleteConfirmationModal";
 
 import {
   InvoicesStatsRow,
@@ -560,20 +560,12 @@ export function InvoicesListPage() {
           )}
         </>
       )}
-      <DeleteConfirmationModal
+      <InvoiceDeleteConfirmationModal
         isOpen={deleteConfirmInvoiceId != null}
-        title={intl.formatMessage({
-          id: "invoices.detail.deleteConfirmTitle",
-        })}
-        message={intl.formatMessage({
-          id: "invoices.detail.deleteConfirmMessage",
-        })}
+        invoiceId={deleteConfirmInvoiceId}
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteConfirmInvoiceId(null)}
-        cancelLabel={intl.formatMessage({ id: "client.details.deleteTag.no" })}
-        confirmLabel={intl.formatMessage({
-          id: "client.details.deleteTag.yes",
-        })}
+        confirmDisabled={deleteInvoiceMutation.isPending}
       />
     </div>
   );
