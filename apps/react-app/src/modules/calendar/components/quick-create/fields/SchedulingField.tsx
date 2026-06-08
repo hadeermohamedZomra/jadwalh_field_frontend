@@ -20,7 +20,6 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
     if (checked) {
       onChange({
         isUnscheduled: true,
-        isAnytime: false,
         startDate: "",
         endDate: "",
         startTime: "",
@@ -59,7 +58,7 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
           change={handleScheduleLaterChange}
           label={formatMessage({ id: "calendar.quickCreate.scheduleLater" })}
         />
-        {!schedule.isUnscheduled && hasDate && (
+        {(schedule.isUnscheduled || hasDate) && (
           <SyncfusionCheckbox
             id="qc-anytime"
             checked={schedule.isAnytime}

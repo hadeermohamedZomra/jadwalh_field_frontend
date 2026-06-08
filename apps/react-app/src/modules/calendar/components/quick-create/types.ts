@@ -55,10 +55,10 @@ export interface QuickCreateTriggerState {
   anchorTop: number;
 }
 
-/** Default is NOT unscheduled — Schedule later starts unchecked, date is empty */
+/** Default for toolbar open: both Schedule Later and Anytime are checked, no date. */
 export const DEFAULT_SCHEDULE: QuickCreateSchedule = {
-  isUnscheduled: false,
-  isAnytime: false,
+  isUnscheduled: true,
+  isAnytime: true,
   startDate: "",
   endDate: "",
   startTime: "",

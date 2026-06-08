@@ -67,6 +67,8 @@ export interface CreateServiceRequestPayload {
   /** Alias some APIs validate as `address_id`. */
   address_id: number;
   has_assessment: 0 | 1;
+  /** Duration in hours for the assessment visit. Sent when is_any_time or is_schedule_later is true. */
+  duration_in_hours?: number;
   is_schedule_later: 0 | 1;
   is_any_time: 0 | 1;
   is_send_email_for_users: 0 | 1;

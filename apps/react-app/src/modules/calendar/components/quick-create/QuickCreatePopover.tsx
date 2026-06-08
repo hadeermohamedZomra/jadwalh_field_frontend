@@ -356,7 +356,7 @@ export function QuickCreatePopover({
           type="button"
           onClick={() => handleSave(state)}
           disabled={isSaving}
-          className="rounded-md bg-[#4F46E5] px-5 py-2 text-sm font-medium text-white hover:bg-[#4338CA] disabled:opacity-60 transition-colors"
+          className="app-btn-focus-ring-primary rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50 transition-opacity"
         >
           {isSaving
             ? formatMessage({ id: "loading" })
