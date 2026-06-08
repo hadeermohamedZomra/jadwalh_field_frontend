@@ -7,6 +7,7 @@ import {
 import { isScheduleView, type ScheduleView } from "../utils/schedule-view";
 import type { CalendarVisibleRange } from "../types";
 import type { ScheduleComponent } from "@syncfusion/ej2-react-schedule";
+import type { QuickCreateTriggerState } from "../components/quick-create";
 
 export interface DragPreview {
   title: string;
@@ -132,6 +133,12 @@ export function useCalendarViewState(
   const [isUnscheduledDropActive, setIsUnscheduledDropActive] = useState(false);
   const [dragPreview, setDragPreview] = useState<DragPreview | null>(null);
   const [contextMenu, setContextMenu] = useState<CalendarContextMenuState | null>(null);
+  const [quickCreate, setQuickCreate] = useState<QuickCreateTriggerState>({
+    isOpen: false,
+    slot: null,
+    anchorLeft: 0,
+    anchorTop: 0,
+  });
 
   useEffect(() => {
     writeCalendarSetup({
@@ -152,6 +159,17 @@ export function useCalendarViewState(
     setShowUnscheduled((prev) => !prev);
   }, []);
 
+  const openQuickCreate = useCallback(
+    (trigger: Omit<QuickCreateTriggerState, "isOpen">) => {
+      setQuickCreate({ isOpen: true, ...trigger });
+    },
+    [],
+  );
+
+  const closeQuickCreate = useCallback(() => {
+    setQuickCreate((prev) => ({ ...prev, isOpen: false }));
+  }, []);
+
   return {
     currentView,
     setCurrentView,
@@ -168,5 +186,8 @@ export function useCalendarViewState(
     contextMenu,
     setContextMenu,
     syncVisibleRange,
+    quickCreate,
+    openQuickCreate,
+    closeQuickCreate,
   };
 }

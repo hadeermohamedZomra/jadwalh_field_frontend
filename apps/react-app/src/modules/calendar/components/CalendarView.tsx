@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useScheduleLayoutRefresh } from "../hooks/use-schedule-layout-refresh";
 import { useIntl } from "react-intl";
 import {
@@ -36,6 +36,7 @@ import { CalendarScheduleSurface } from "./calendar-view/CalendarScheduleSurface
 import { CalendarUnscheduledPanel } from "./calendar-view/CalendarUnscheduledPanel";
 import { CalendarDragPreviewPortal } from "./calendar-view/CalendarDragPreviewPortal";
 import { CalendarCellContextMenu } from "./calendar-view/CalendarCellContextMenu";
+import { QuickCreatePopover } from "./quick-create";
 
 interface CalendarViewProps {
   preferences: CalendarPreferences;
@@ -69,7 +70,52 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     contextMenu,
     setContextMenu,
     syncVisibleRange,
+    quickCreate,
+    openQuickCreate,
+    closeQuickCreate,
   } = useCalendarViewState(scheduleRef);
+
+  // Each time openQuickCreate is called we increment this counter so the
+  // QuickCreatePopover unmounts and remounts, resetting its internal form state.
+  const quickCreateKeyRef = useRef(0);
+
+  // Close the quick-create popup whenever the calendar view changes.
+  useEffect(() => {
+    if (quickCreate.isOpen) closeQuickCreate();
+    // We intentionally only react to view changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentView]);
+
+  const handleCellClickQuickCreate = useCallback(
+    (
+      date: Date,
+      startTime: string | undefined,
+      endTime: string | undefined,
+      calendarView: string,
+      left: number,
+      top: number,
+    ) => {
+      quickCreateKeyRef.current += 1;
+      openQuickCreate({
+        slot: { date, startTime, endTime, calendarView },
+        anchorLeft: left,
+        anchorTop: top,
+      });
+    },
+    [openQuickCreate],
+  );
+
+  const handleAddButtonClick = useCallback(
+    (anchorLeft: number, anchorTop: number) => {
+      quickCreateKeyRef.current += 1;
+      openQuickCreate({
+        slot: null,
+        anchorLeft,
+        anchorTop,
+      });
+    },
+    [openQuickCreate],
+  );
 
   const {
     scheduledVisits,
@@ -120,6 +166,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     setDragPreview,
     setIsUnscheduledDropActive,
     setContextMenu,
+    onCellClickQuickCreate: handleCellClickQuickCreate,
     unscheduledVisits,
     scheduledVisits,
     eventCountByDay,
@@ -240,6 +287,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         showUnscheduled={showUnscheduled}
         toggleUnscheduled={toggleUnscheduled}
         toggleLabel={toggleLabel}
+        onAddClick={handleAddButtonClick}
       />
 
       <div className="min-h-0 flex-1 rounded-2xl bg-[#EEEEEE]">
@@ -297,6 +345,16 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         formatMessage={formatMessage}
         contextMenuActions={contextMenuActions}
       />
+
+      {quickCreate.isOpen && (
+        <QuickCreatePopover
+          key={quickCreateKeyRef.current}
+          trigger={quickCreate}
+          onClose={closeQuickCreate}
+          scheduleRef={scheduleRef}
+          currentView={currentView}
+        />
+      )}
     </div>
   );
 }

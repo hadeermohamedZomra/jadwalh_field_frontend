@@ -470,7 +470,51 @@ export function AddJobForm() {
   } = useForm<AddJobFormData>({
     mode: "onSubmit",
     reValidateMode: "onChange",
-    defaultValues: JOB_FORM_DEFAULT_VALUES,
+    defaultValues: (() => {
+      if (isEditMode) return JOB_FORM_DEFAULT_VALUES;
+      const navState = location.state as Record<string, unknown> | null;
+      if (!navState) return JOB_FORM_DEFAULT_VALUES;
+      const schedule = navState.schedulePrefill as
+        | {
+            isUnscheduled: boolean;
+            isAnytime: boolean;
+            startDate: string;
+            endDate: string;
+            startTime: string;
+            endTime: string;
+          }
+        | undefined;
+      return {
+        ...JOB_FORM_DEFAULT_VALUES,
+        ...(typeof navState.clientId === "number" && navState.clientId > 0
+          ? { client_id: String(navState.clientId) }
+          : {}),
+        ...(typeof navState.propertyId === "number" && navState.propertyId > 0
+          ? { address_id: String(navState.propertyId) }
+          : {}),
+        ...(typeof navState.titlePrefill === "string" && navState.titlePrefill
+          ? { name: navState.titlePrefill }
+          : {}),
+        ...(typeof navState.instructionsPrefill === "string" && navState.instructionsPrefill
+          ? { visit_instructions: navState.instructionsPrefill }
+          : {}),
+        ...(Array.isArray(navState.assignedUserIds) && navState.assignedUserIds.length > 0
+          ? { visit_user_ids: navState.assignedUserIds as string[] }
+          : {}),
+        ...(schedule
+          ? {
+              visit_is_schedule_later: schedule.isUnscheduled,
+              visit_is_any_time: !schedule.isUnscheduled && schedule.isAnytime,
+              visit_start_date: schedule.isUnscheduled ? JOB_FORM_DEFAULT_VALUES.visit_start_date : schedule.startDate,
+              visit_end_date: schedule.isUnscheduled ? "" : schedule.endDate,
+              visit_start_time:
+                schedule.isUnscheduled || schedule.isAnytime ? JOB_FORM_DEFAULT_VALUES.visit_start_time : schedule.startTime,
+              visit_end_time:
+                schedule.isUnscheduled || schedule.isAnytime ? JOB_FORM_DEFAULT_VALUES.visit_end_time : schedule.endTime,
+            }
+          : {}),
+      };
+    })(),
   });
   const customFieldsHydrationKey = useMemo(() => {
     const ids = visibleJobCustomFieldDefinitions

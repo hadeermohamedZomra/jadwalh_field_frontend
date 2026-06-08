@@ -506,6 +506,33 @@ export function AddRequestForm() {
         createNavigationPrefill?.propertyId != null
           ? String(createNavigationPrefill.propertyId)
           : "",
+      title: createNavigationPrefill?.titlePrefill ?? "",
+      instructions: createNavigationPrefill?.instructionsPrefill ?? "",
+      assigned_team_member_ids: createNavigationPrefill?.assignedUserIds ?? [],
+      ...(createNavigationPrefill?.schedulePrefill
+        ? {
+            schedule_later: createNavigationPrefill.schedulePrefill.isUnscheduled,
+            schedule_anytime:
+              !createNavigationPrefill.schedulePrefill.isUnscheduled &&
+              createNavigationPrefill.schedulePrefill.isAnytime,
+            start_date: createNavigationPrefill.schedulePrefill.isUnscheduled
+              ? ""
+              : createNavigationPrefill.schedulePrefill.startDate,
+            end_date: createNavigationPrefill.schedulePrefill.isUnscheduled
+              ? ""
+              : createNavigationPrefill.schedulePrefill.endDate,
+            start_time:
+              createNavigationPrefill.schedulePrefill.isUnscheduled ||
+              createNavigationPrefill.schedulePrefill.isAnytime
+                ? ""
+                : createNavigationPrefill.schedulePrefill.startTime,
+            end_time:
+              createNavigationPrefill.schedulePrefill.isUnscheduled ||
+              createNavigationPrefill.schedulePrefill.isAnytime
+                ? ""
+                : createNavigationPrefill.schedulePrefill.endTime,
+          }
+        : {}),
     },
   });
 

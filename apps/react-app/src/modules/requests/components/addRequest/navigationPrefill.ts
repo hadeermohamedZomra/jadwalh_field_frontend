@@ -33,5 +33,18 @@ export function parseAddRequestNavigationPrefill(
     ...(fromState?.propertyDisplayText?.trim()
       ? { propertyDisplayText: fromState.propertyDisplayText.trim() }
       : {}),
+    ...(fromState?.titlePrefill?.trim()
+      ? { titlePrefill: fromState.titlePrefill.trim() }
+      : {}),
+    ...(fromState?.instructionsPrefill?.trim()
+      ? { instructionsPrefill: fromState.instructionsPrefill.trim() }
+      : {}),
+    ...(Array.isArray(fromState?.assignedUserIds) && fromState.assignedUserIds.length > 0
+      ? { assignedUserIds: fromState.assignedUserIds }
+      : {}),
+    ...(fromState?.schedulePrefill ? { schedulePrefill: fromState.schedulePrefill } : {}),
+    ...(Array.isArray(fromState?.lineItemsPrefill) && fromState.lineItemsPrefill.length > 0
+      ? { lineItemsPrefill: fromState.lineItemsPrefill }
+      : {}),
   };
 }

@@ -93,6 +93,26 @@ export type AddRequestFormLocationState = {
   propertyId?: number;
   clientName?: string;
   propertyDisplayText?: string;
+  /** Optional quick-create popup prefill fields */
+  titlePrefill?: string;
+  instructionsPrefill?: string;
+  assignedUserIds?: string[];
+  schedulePrefill?: {
+    isUnscheduled: boolean;
+    isAnytime: boolean;
+    startDate: string;
+    endDate: string;
+    startTime: string;
+    endTime: string;
+    durationHours: number;
+  };
+  lineItemsPrefill?: Array<{
+    catalogId: string;
+    title: string;
+    description?: string;
+    unitPrice?: number;
+    type: "service" | "product";
+  }>;
 };
 
 /** Optional display labels passed from client/property detail pages into `ViewRequestsList`. */

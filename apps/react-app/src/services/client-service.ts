@@ -42,6 +42,7 @@ import { parseMemberPaginatedList } from "./member-list-parse";
 
 const clientsUrl = () => `${getApiBase()}/${getAuthTenant()}/member/clients`;
 const clientUrl = () => `${getApiBase()}/${getAuthTenant()}/member`;
+const addressesSearchUrl = () => `${getApiBase()}/${getAuthTenant()}/member/addresses/search`;
 const leadSourcesUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/lead-source`;
 const LEAD_SOURCES_QUERY_KEY = ["client-lead-sources"] as const;
@@ -382,6 +383,17 @@ export const clientService = {
       `${clientsUrl()}/${clientId}/addresses/list`,
       { params: { search } },
     );
+    return data;
+  },
+
+  /**
+   * Global address search across all clients.
+   * Endpoint: GET {{url}}/:tenant/member/addresses/search?search=<query>
+   */
+  async searchAddresses(search: string) {
+    const { data } = await instance.get<unknown>(addressesSearchUrl(), {
+      params: { search },
+    });
     return data;
   },
 
@@ -1318,6 +1330,45 @@ export function useGetAllPropertyAddresses(
     queryKey: ["property-addresses", "all", clientId, search],
     queryFn: () => clientService.getAllPropertyAddresses(clientId!, search),
     enabled: !!clientId && !!getAuthTenant(),
+  });
+}
+
+export interface AddressSearchResult {
+  id: number;
+  /** Human-readable address label (e.g. title or concatenated street/city/province). */
+  title?: string | null;
+  street?: string | null;
+  city?: string | null;
+  province?: string | null;
+  short_address?: string | null;
+  client?: {
+    id: number;
+    first_name?: string | null;
+    last_name?: string | null;
+    company_name?: string | null;
+  } | null;
+}
+
+function normalizeAddressSearchResults(raw: unknown): AddressSearchResult[] {
+  if (Array.isArray(raw)) return raw as AddressSearchResult[];
+  const r = raw as Record<string, unknown> | null;
+  if (!r) return [];
+  if (Array.isArray(r.data)) return r.data as AddressSearchResult[];
+  if (Array.isArray((r.data as Record<string, unknown> | undefined)?.data))
+    return (r.data as Record<string, unknown>).data as AddressSearchResult[];
+  return [];
+}
+
+export function useSearchAddresses(search: string) {
+  const trimmed = search.trim();
+  return useQuery({
+    queryKey: ["addresses", "search", trimmed],
+    queryFn: async () => {
+      const raw = await clientService.searchAddresses(trimmed);
+      return normalizeAddressSearchResults(raw);
+    },
+    enabled: trimmed.length >= 1 && !!getAuthTenant(),
+    staleTime: 10_000,
   });
 }
 
