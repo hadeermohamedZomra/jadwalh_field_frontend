@@ -87,12 +87,32 @@ export interface RequestDetail extends Request {
   isAssessmentCompleted: boolean;
 }
 
-/** Passed via React Router `location.state` when opening `/requests/new` from client/property views. */
+/** Passed via React Router `location.state` when opening `/requests/new` from client/property views or the quick-create popup. */
 export type AddRequestFormLocationState = {
-  clientId: number;
+  clientId?: number;
   propertyId?: number;
   clientName?: string;
   propertyDisplayText?: string;
+  /** Optional quick-create popup prefill fields */
+  titlePrefill?: string;
+  instructionsPrefill?: string;
+  assignedUserIds?: string[];
+  schedulePrefill?: {
+    isUnscheduled: boolean;
+    isAnytime: boolean;
+    startDate: string;
+    endDate: string;
+    startTime: string;
+    endTime: string;
+    durationHours: number;
+  };
+  lineItemsPrefill?: Array<{
+    catalogId: string;
+    title: string;
+    description?: string;
+    unitPrice?: number;
+    type: "service" | "product";
+  }>;
 };
 
 /** Optional display labels passed from client/property detail pages into `ViewRequestsList`. */

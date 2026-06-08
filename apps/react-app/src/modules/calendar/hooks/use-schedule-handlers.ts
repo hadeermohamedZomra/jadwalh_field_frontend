@@ -52,6 +52,7 @@ export interface ScheduleHandlersConfig {
   setDragPreview: (preview: { title: string; subtitle?: string } | null) => void;
   setIsUnscheduledDropActive: (active: boolean) => void;
   setContextMenu: (menu: { date: Date; left: number; top: number } | null) => void;
+  onCellClickQuickCreate?: (date: Date, startTime: string | undefined, endTime: string | undefined, calendarView: string, left: number, top: number) => void;
   unscheduledVisits: UnscheduledVisit[];
   scheduledVisits: ScheduleVisit[];
   eventCountByDay: Map<string, number>;
@@ -74,6 +75,7 @@ export function useScheduleHandlers({
   setDragPreview,
   setIsUnscheduledDropActive,
   setContextMenu,
+  onCellClickQuickCreate,
   unscheduledVisits,
   eventCountByDay,
   updateCalendarEvent,
@@ -247,13 +249,43 @@ export function useScheduleHandlers({
       args.cancel = true;
 
       const position = getContextMenuPosition(args);
-      setContextMenu({
-        date: new Date(args.startTime),
-        left: position.left,
-        top: position.top,
-      });
+      const clickedDate = new Date(args.startTime);
+
+      if (onCellClickQuickCreate) {
+        const isMonth = currentView === "Month";
+        let startTimeStr: string | undefined;
+        let endTimeStr: string | undefined;
+
+        if (!isMonth && !args.isAllDay) {
+          const pad = (n: number) => String(n).padStart(2, "0");
+          startTimeStr = `${pad(clickedDate.getHours())}:${pad(clickedDate.getMinutes())}`;
+          const rawEnd = (args as unknown as { endTime?: Date }).endTime;
+          if (rawEnd) {
+            const endDate = new Date(rawEnd);
+            endTimeStr = `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+          } else {
+            const endDate = addMinutes(clickedDate, 60);
+            endTimeStr = `${pad(endDate.getHours())}:${pad(endDate.getMinutes())}`;
+          }
+        }
+
+        onCellClickQuickCreate(
+          clickedDate,
+          startTimeStr,
+          endTimeStr,
+          currentView,
+          position.left,
+          position.top,
+        );
+      } else {
+        setContextMenu({
+          date: clickedDate,
+          left: position.left,
+          top: position.top,
+        });
+      }
     },
-    [setContextMenu],
+    [currentView, onCellClickQuickCreate, setContextMenu],
   );
 
   const handleNodeDragStart = useCallback(
