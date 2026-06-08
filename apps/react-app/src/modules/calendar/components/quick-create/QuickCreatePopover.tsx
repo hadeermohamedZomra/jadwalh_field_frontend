@@ -145,12 +145,13 @@ export function QuickCreatePopover({
     useQuickCreateSubmit(handleSaveSuccess);
 
   const tabs = [
-    { label: formatMessage({ id: "calendar.quickCreate.tabRequest" }) },
-    { label: formatMessage({ id: "calendar.quickCreate.tabJob" }) },
+    { label: formatMessage({ id: "calendar.quickCreate.tabRequest" }), disabled: false },
+    { label: formatMessage({ id: "calendar.quickCreate.tabJob" }), disabled: true },
   ];
 
-  const activeTab = state.mode === "request" ? 0 : 1;
-  const handleTabChange = (idx: number) => setMode(idx === 1 ? "job" : "request");
+  // Job tab is disabled; always stay on request mode.
+  const activeTab = 0;
+  const handleTabChange = (idx: number) => { if (idx === 0) setMode("request"); };
 
   // ── Chooser / create flow ──────────────────────────────────────────────────
 
@@ -307,9 +308,12 @@ export function QuickCreatePopover({
             <button
               key={tab.label}
               type="button"
+              disabled={tab.disabled}
               onClick={() => handleTabChange(i)}
               className={`shrink-0 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                activeTab === i
+                tab.disabled
+                  ? "cursor-not-allowed border-transparent text-[#D1D5DB]"
+                  : activeTab === i
                   ? "border-[#4F46E5] text-[#4F46E5]"
                   : "border-transparent text-[#6B7280] hover:text-label"
               }`}
