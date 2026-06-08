@@ -395,7 +395,18 @@ export function AddRequestForm() {
   /** Remount property SearchableSelect after add so trigger shows the new selection reliably. */
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
-  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>(() =>
+    (createNavigationPrefill?.lineItemsPrefill ?? []).map((li, i) => ({
+      id: `prefill-${i}-${Date.now()}`,
+      productId: li.catalogId ? Number(li.catalogId) || undefined : undefined,
+      title: li.title,
+      description: li.description ?? "",
+      qty: 1,
+      unitPrice: li.unitPrice ?? 0,
+      unitCost: 0,
+      markupPercent: 0,
+    }))
+  );
   /** Same append order as `buildSubmitFormData` — used in upload progress callback. */
   const multipartFileSlotsRef = useRef<{ id: string; size: number }[]>([]);
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
@@ -508,6 +519,7 @@ export function AddRequestForm() {
           : "",
       title: createNavigationPrefill?.titlePrefill ?? "",
       instructions: createNavigationPrefill?.instructionsPrefill ?? "",
+      has_assessment: !!createNavigationPrefill?.instructionsPrefill,
       assigned_team_member_ids: createNavigationPrefill?.assignedUserIds ?? [],
       ...(createNavigationPrefill?.schedulePrefill
         ? {

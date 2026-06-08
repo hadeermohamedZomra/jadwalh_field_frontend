@@ -87,9 +87,9 @@ export interface RequestDetail extends Request {
   isAssessmentCompleted: boolean;
 }
 
-/** Passed via React Router `location.state` when opening `/requests/new` from client/property views. */
+/** Passed via React Router `location.state` when opening `/requests/new` from client/property views or the quick-create popup. */
 export type AddRequestFormLocationState = {
-  clientId: number;
+  clientId?: number;
   propertyId?: number;
   clientName?: string;
   propertyDisplayText?: string;

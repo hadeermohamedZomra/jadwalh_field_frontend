@@ -23,8 +23,8 @@ interface QuickCreateFormBodyProps {
   onAssignChange: (ids: string[]) => void;
   onScheduleChange: (patch: Partial<QuickCreateSchedule>) => void;
   onScheduleReset: () => void;
-  onOpenAddClient: () => void;
-  onOpenAddProperty: () => void;
+  /** Opens the client chooser popup (always). */
+  onOpenChooser: () => void;
 }
 
 export function QuickCreateFormBody({
@@ -39,10 +39,19 @@ export function QuickCreateFormBody({
   onAssignChange,
   onScheduleChange,
   onScheduleReset,
-  onOpenAddClient,
-  onOpenAddProperty,
+  onOpenChooser,
 }: QuickCreateFormBodyProps) {
   const { formatMessage } = useIntl();
+
+  const missingClient = validationError && !state.clientId;
+  const missingAddress = validationError && state.clientId && !state.propertyId;
+  const hasFieldError = missingClient || missingAddress;
+
+  const errorMessage = missingClient
+    ? formatMessage({ id: "calendar.quickCreate.clientAddressRequired" })
+    : missingAddress
+    ? formatMessage({ id: "calendar.quickCreate.addressMissing" })
+    : undefined;
 
   return (
     <div className="flex flex-col gap-4 p-4">
@@ -54,14 +63,11 @@ export function QuickCreateFormBody({
           clientName={state.clientName}
           propertyText={state.propertyText}
           onChange={onClientChange}
-          onOpenAddClient={onOpenAddClient}
-          onOpenAddProperty={onOpenAddProperty}
-          error={validationError && !state.clientId}
+          onOpenChooser={onOpenChooser}
+          error={Boolean(hasFieldError)}
         />
-        {validationError && !state.clientId && (
-          <p className="mt-1 text-xs text-red-600">
-            {formatMessage({ id: "calendar.quickCreate.clientRequired" })}
-          </p>
+        {errorMessage && (
+          <p className="mt-1 text-xs text-red-600">{errorMessage}</p>
         )}
       </div>
 
@@ -73,7 +79,7 @@ export function QuickCreateFormBody({
           onChange={(e) => onTitleChange(e.target.value)}
           maxLength={100}
           placeholder={formatMessage({ id: "calendar.quickCreate.titlePlaceholder" })}
-          className="h-[38px] w-full rounded border border-[#D1D5DB] bg-[#F3F4F6] px-3 text-sm text-[#111827] placeholder-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
+          className="h-[38px] w-full rounded border border-[#D1D5DB] bg-[#F3F4F6] px-3 text-sm text-foreground placeholder-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
         />
       </div>
 

@@ -119,7 +119,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
 
   const handleSave = useCallback(
     async (state: QuickCreateFormState) => {
-      if (!state.clientId) {
+      if (!state.clientId || !state.propertyId) {
         setValidationError(true);
         return;
       }
@@ -161,6 +161,12 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
 
   const handleMoreOptions = useCallback(
     (state: QuickCreateFormState) => {
+      if (!state.clientId || !state.propertyId) {
+        setValidationError(true);
+        return;
+      }
+      setValidationError(false);
+
       const prefillState: Record<string, unknown> = {
         clientId: state.clientId ? Number(state.clientId) : undefined,
         propertyId: state.propertyId ? Number(state.propertyId) : undefined,

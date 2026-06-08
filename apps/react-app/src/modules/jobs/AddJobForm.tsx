@@ -383,7 +383,29 @@ export function AddJobForm() {
     string | null
   >(null);
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
-  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>(() => {
+    if (isEditMode) return [];
+    const navState = location.state as Record<string, unknown> | null;
+    const prefill = Array.isArray(navState?.lineItemsPrefill)
+      ? (navState!.lineItemsPrefill as Array<{
+          catalogId: string;
+          title: string;
+          description?: string;
+          unitPrice?: number;
+          type: "service" | "product";
+        }>)
+      : [];
+    return prefill.map((li, i) => ({
+      id: `prefill-${i}-${Date.now()}`,
+      productId: li.catalogId ? Number(li.catalogId) || undefined : undefined,
+      title: li.title,
+      description: li.description ?? "",
+      qty: 1,
+      unitPrice: li.unitPrice ?? 0,
+      unitCost: 0,
+      markupPercent: 0,
+    }));
+  });
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<ProductServiceItem | null>(null);

@@ -5,6 +5,7 @@ import { useQuickCreateState } from "./hooks/useQuickCreateState";
 import { useQuickCreateSubmit } from "./hooks/useQuickCreateSubmit";
 import { QuickCreateFormBody } from "./QuickCreateFormBody";
 import { SlotHighlight } from "./SlotHighlight";
+import { ClientChooserModal } from "./ClientChooserModal";
 import { AddClientModal } from "@/modules/requests/components/AddClientModal";
 import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
 import { useAddPropertyAddress } from "@/services/client-service";
@@ -42,8 +43,18 @@ export function QuickCreatePopover({
 }: QuickCreatePopoverProps) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
+
+  // ── Modal states ────────────────────────────────────────────────────────────
+  const [chooserOpen, setChooserOpen] = useState(false);
   const [addClientOpen, setAddClientOpen] = useState(false);
   const [addPropertyOpen, setAddPropertyOpen] = useState(false);
+
+  /**
+   * Holds the client chosen in the chooser (or just-created via AddClientModal)
+   * while we wait for the user to also pick/create an address.
+   */
+  const pendingClientRef = useRef<{ id: number; name: string } | null>(null);
+
   const addPropertyMutation = useAddPropertyAddress();
 
   // ── Positioning ────────────────────────────────────────────────────────────
@@ -75,7 +86,6 @@ export function QuickCreatePopover({
   const dragOffsetRef = useRef<{ x: number; y: number } | null>(null);
 
   const handleHeaderMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    // Don't swallow clicks on the close button
     if ((e.target as HTMLElement).closest("button")) return;
     e.preventDefault();
     const rect = popoverRef.current?.getBoundingClientRect();
@@ -110,6 +120,7 @@ export function QuickCreatePopover({
     };
   }, []);
 
+  // ── Form state ─────────────────────────────────────────────────────────────
   const {
     state,
     setMode,
@@ -141,14 +152,36 @@ export function QuickCreatePopover({
   const activeTab = state.mode === "request" ? 0 : 1;
   const handleTabChange = (idx: number) => setMode(idx === 1 ? "job" : "request");
 
-  const handleOpenAddProperty = () => {
-    if (!state.clientId) {
-      setAddClientOpen(true);
-    } else {
-      setAddPropertyOpen(true);
-    }
+  // ── Chooser / create flow ──────────────────────────────────────────────────
+
+  /** User clicked "Create Client or Address" in the search dropdown. */
+  const handleOpenChooser = () => setChooserOpen(true);
+
+  /**
+   * User selected an existing client in the chooser.
+   * Store the client, close the chooser, open AddPropertyModal.
+   */
+  const handleChooserSelectClient = (clientId: number, clientName: string) => {
+    pendingClientRef.current = { id: clientId, name: clientName };
+    // Pre-set the client so AddPropertyModal knows which client to use.
+    setClientAddress(String(clientId), "", clientName, "");
+    setChooserOpen(false);
+    setAddPropertyOpen(true);
   };
 
+  /**
+   * User clicked "+ Create new client" in the chooser.
+   * Close the chooser and open AddClientModal.
+   */
+  const handleChooserCreateNew = () => {
+    setChooserOpen(false);
+    setAddClientOpen(true);
+  };
+
+  /**
+   * AddClientModal succeeded.
+   * Chain into AddPropertyModal for the newly created client.
+   */
   const handleClientCreated = ({
     clientId,
     clientName,
@@ -161,45 +194,68 @@ export function QuickCreatePopover({
     propertyDisplayText?: string;
   }) => {
     setAddClientOpen(false);
+
     if (propertyId && propertyDisplayText) {
-      setClientAddress(String(clientId), String(propertyId), clientName, propertyDisplayText);
+      // The add-client API returned an address automatically — use it directly.
+      setClientAddress(
+        String(clientId),
+        String(propertyId),
+        clientName,
+        propertyDisplayText,
+      );
     } else {
+      // No address yet — store the client and open AddPropertyModal.
+      pendingClientRef.current = { id: clientId, name: clientName };
       setClientAddress(String(clientId), "", clientName, "");
       setAddPropertyOpen(true);
     }
   };
 
+  /**
+   * AddPropertyModal saved.
+   * Awaits the mutation directly (more reliable in React Query v5 than per-call onSuccess)
+   * then writes the API-returned address id + text back into form state.
+   */
   const handlePropertySave = async (address: PropertyAddress) => {
-    if (!state.clientId) return;
-    await addPropertyMutation.mutateAsync(
-      { clientId: Number(state.clientId), dto: address },
-      {
-        onSuccess: (data: unknown) => {
-          const raw = data as Record<string, unknown> | null;
-          const newId =
-            (raw?.id as number | string | undefined) ??
-            ((raw?.data as Record<string, unknown> | undefined)?.id as
-              | number
-              | string
-              | undefined);
-          const addrText =
-            address.title ||
-            [address.street, address.city, address.province].filter(Boolean).join(", ");
-          setClientAddress(
-            state.clientId,
-            newId != null ? String(newId) : "",
-            state.clientName,
-            addrText,
-          );
-          queryClient.invalidateQueries({
-            queryKey: ["property-addresses", "all", Number(state.clientId)],
-          });
-          setAddPropertyOpen(false);
-        },
-      },
-    );
+    const pending = pendingClientRef.current;
+    const clientIdNum = pending?.id ?? (state.clientId ? Number(state.clientId) : 0);
+    if (!clientIdNum) return;
+
+    const addrText =
+      address.title?.trim() ||
+      [address.street, address.city, address.province].filter(Boolean).join(", ");
+    const clientName = pending?.name ?? state.clientName;
+
+    try {
+      const responseData = await addPropertyMutation.mutateAsync({
+        clientId: clientIdNum,
+        dto: address,
+      });
+
+      // Extract the new address ID from the API response.
+      // Handles both flat ({ id: 123 }) and wrapped ({ data: { id: 123 } }) shapes.
+      const raw = responseData as Record<string, unknown> | null;
+      const newId: number | undefined =
+        (raw?.id as number | undefined) ??
+        ((raw?.data as Record<string, unknown> | undefined)?.id as number | undefined);
+
+      setClientAddress(
+        String(clientIdNum),
+        newId != null ? String(newId) : "",
+        clientName,
+        addrText,
+      );
+      queryClient.invalidateQueries({
+        queryKey: ["property-addresses", "all", clientIdNum],
+      });
+      pendingClientRef.current = null;
+      setAddPropertyOpen(false);
+    } catch {
+      // Errors are surfaced via the useAddPropertyAddress mutation's toast handler.
+    }
   };
 
+  // ── Popover JSX ────────────────────────────────────────────────────────────
   const popover = (
     <div
       ref={popoverRef}
@@ -221,7 +277,6 @@ export function QuickCreatePopover({
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
-        {/* Drag grip dots */}
         <div className="flex flex-col gap-0.5 opacity-40">
           <div className="flex gap-0.5">
             {[0, 1, 2, 3].map((i) => (
@@ -265,7 +320,7 @@ export function QuickCreatePopover({
         </div>
       </div>
 
-      {/* Scrollable form body — flex-1 so it fills remaining space inside the capped popover */}
+      {/* Scrollable form body */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         <QuickCreateFormBody
           state={state}
@@ -279,8 +334,7 @@ export function QuickCreatePopover({
           onAssignChange={setAssignedUserIds}
           onScheduleChange={setSchedule}
           onScheduleReset={resetSchedule}
-          onOpenAddClient={() => setAddClientOpen(true)}
-          onOpenAddProperty={handleOpenAddProperty}
+          onOpenChooser={handleOpenChooser}
         />
       </div>
 
@@ -335,6 +389,15 @@ export function QuickCreatePopover({
         />
       )}
 
+      {/* 1. Chooser: always opens first when user clicks "Create Client or Address" */}
+      <ClientChooserModal
+        isOpen={chooserOpen}
+        onClose={() => setChooserOpen(false)}
+        onSelectClient={handleChooserSelectClient}
+        onCreateNewClient={handleChooserCreateNew}
+      />
+
+      {/* 2. Add Client: opened from chooser when user wants to create a new client */}
       {addClientOpen && (
         <AddClientModal
           isOpen={addClientOpen}
@@ -343,14 +406,18 @@ export function QuickCreatePopover({
         />
       )}
 
+      {/* 3. Add Property: opened after client is chosen/created */}
       {addPropertyOpen && state.clientId && (
         <AddPropertyModal
           isOpen={addPropertyOpen}
           onClose={() => {
             if (addPropertyMutation.isPending) return;
+            pendingClientRef.current = null;
             setAddPropertyOpen(false);
           }}
-          clientId={Number(state.clientId)}
+          clientId={
+            pendingClientRef.current?.id ?? Number(state.clientId) ?? undefined
+          }
           onSave={handlePropertySave}
           isSubmitting={addPropertyMutation.isPending}
         />

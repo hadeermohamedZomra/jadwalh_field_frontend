@@ -4,6 +4,8 @@ export function parseAddRequestNavigationPrefill(
   locationState: unknown,
   searchParams: URLSearchParams,
 ): AddRequestFormLocationState | null {
+  if (!locationState && !searchParams.get("client_id")) return null;
+
   const fromState = locationState as AddRequestFormLocationState | null;
   const clientFromQuery = Number(searchParams.get("client_id"));
   const propertyFromQuery = Number(searchParams.get("property_id"));
@@ -14,18 +16,24 @@ export function parseAddRequestNavigationPrefill(
       ? clientFromQuery
       : undefined);
 
-  if (clientId == null || !Number.isFinite(clientId) || clientId <= 0) {
-    return null;
-  }
-
   const propertyId =
     fromState?.propertyId ??
     (Number.isFinite(propertyFromQuery) && propertyFromQuery > 0
       ? propertyFromQuery
       : undefined);
 
+  const hasAnyPrefill =
+    clientId != null ||
+    fromState?.titlePrefill?.trim() ||
+    fromState?.instructionsPrefill?.trim() ||
+    (Array.isArray(fromState?.assignedUserIds) && fromState.assignedUserIds.length > 0) ||
+    fromState?.schedulePrefill ||
+    (Array.isArray(fromState?.lineItemsPrefill) && fromState.lineItemsPrefill.length > 0);
+
+  if (!hasAnyPrefill) return null;
+
   return {
-    clientId,
+    ...(clientId != null ? { clientId } : {}),
     ...(propertyId != null ? { propertyId } : {}),
     ...(fromState?.clientName?.trim()
       ? { clientName: fromState.clientName.trim() }
