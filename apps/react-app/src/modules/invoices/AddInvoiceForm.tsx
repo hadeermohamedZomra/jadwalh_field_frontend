@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import {
@@ -55,7 +62,11 @@ import {
   useGetProductServices,
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
-import { useCreateInvoice, useUpdateInvoice, useViewInvoiceById } from "@/services/invoice-service";
+import {
+  useCreateInvoice,
+  useUpdateInvoice,
+  useViewInvoiceById,
+} from "@/services/invoice-service";
 import {
   extractProductIndexFieldErrors,
   getBackendErrorMessage,
@@ -102,7 +113,10 @@ import {
   parsePaymentTermSnapshotFromShowRaw,
   readPaymentTermNameFromShowRaw,
 } from "@/modules/invoices/invoice-show-snapshots";
-import { useGetWorkSettings, useGetPaymentTerms } from "@/services/work-settings-service";
+import {
+  useGetWorkSettings,
+  useGetPaymentTerms,
+} from "@/services/work-settings-service";
 import {
   isCommercialClientFromApi,
   isCommercialClientFromListItem,
@@ -210,7 +224,9 @@ export function AddInvoiceForm() {
   const navigate = useNavigate();
   const location = useLocation();
   const editInvoiceFromState = (
-    location.state as { invoice?: { due_date?: string | null; dueDate?: string | null } } | null
+    location.state as {
+      invoice?: { due_date?: string | null; dueDate?: string | null };
+    } | null
   )?.invoice;
   const { invoiceId } = useParams<{ invoiceId?: string }>();
   const [searchParams] = useSearchParams();
@@ -262,9 +278,9 @@ export function AddInvoiceForm() {
     useState(false);
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const [clientViewOpen, setClientViewOpen] = useState(false);
-  const [clientView, setClientView] = useState<ClientViewVisibility>(
-    () => ({ ...DEFAULT_CLIENT_VIEW_VISIBILITY }),
-  );
+  const [clientView, setClientView] = useState<ClientViewVisibility>(() => ({
+    ...DEFAULT_CLIENT_VIEW_VISIBILITY,
+  }));
   const [notes, setNotes] = useState<RequestNote[]>([]);
   const [noteModalBackendError, setNoteModalBackendError] =
     useState<unknown>(null);
@@ -427,10 +443,10 @@ export function AddInvoiceForm() {
 
   const { data: invoiceFromView, isFetched: isViewInvoiceFetched } =
     useViewInvoiceById(
-    isEditMode && Number.isFinite(numericId) && numericId > 0
-      ? numericId
-      : undefined,
-  );
+      isEditMode && Number.isFinite(numericId) && numericId > 0
+        ? numericId
+        : undefined,
+    );
 
   const resolvedEditDueDate = useMemo(() => {
     if (!isEditMode) return "";
@@ -749,11 +765,7 @@ export function AddInvoiceForm() {
     const dueDateFromShow = readInvoiceDueDateFromShowRaw(raw);
     const dueDateFromNavigation =
       editInvoiceFromState?.due_date ?? editInvoiceFromState?.dueDate;
-    if (
-      !dueDateFromShow &&
-      !dueDateFromNavigation &&
-      !isViewInvoiceFetched
-    ) {
+    if (!dueDateFromShow && !dueDateFromNavigation && !isViewInvoiceFetched) {
       return;
     }
     const customFields = buildInitialCustomFieldFormValues(
@@ -885,9 +897,7 @@ export function AddInvoiceForm() {
 
     setServiceItems(readInvoiceServiceItemsFromShowRaw(raw));
 
-    const parsedHub = parseClientHubVisibilityFromRaw(
-      raw.client_view,
-    );
+    const parsedHub = parseClientHubVisibilityFromRaw(raw.client_view);
     if (parsedHub) setClientView(parsedHub);
 
     const hydratedClientId =
@@ -1123,6 +1133,15 @@ export function AddInvoiceForm() {
     [clientsResponse?.clients],
   );
 
+  const formatVisitProductTitle = useCallback(
+    (serviceDate: string) =>
+      formatMessage(
+        { id: "invoices.selectJobs.visitProductTitle" },
+        { date: serviceDate },
+      ),
+    [formatMessage],
+  );
+
   const {
     jobsModalOpen,
     setJobsModalOpen,
@@ -1136,6 +1155,9 @@ export function AddInvoiceForm() {
     handleClientSelectedForJobs,
     handleFromJobViewPrefill,
     syncLinkedJobsToForm,
+    resetFormForClientChange,
+    clearLinkedJobs,
+    resolveLinkedJobsFromJobIds,
   } = useInvoiceJobSelectionFlow({
     isEditMode,
     setValue,
@@ -1144,6 +1166,7 @@ export function AddInvoiceForm() {
     setServiceItems,
     applyDefaultPaymentTermForClient,
     getClientDisplayName,
+    formatVisitProductTitle,
     propertyPages,
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });
@@ -1184,13 +1207,14 @@ export function AddInvoiceForm() {
       .map((part) => part.trim())
       .filter((part) => /^\d+$/.test(part));
     if (ids.length === 0) return;
-    syncLinkedJobsToForm(
-      ids.map((id) => ({
-        id: Number(id),
-        jobNumber: id,
-      })),
-    );
-  }, [getValues, isEditMode, linkedJobs.length, syncLinkedJobsToForm]);
+    syncLinkedJobsToForm(resolveLinkedJobsFromJobIds(ids.map(Number)));
+  }, [
+    getValues,
+    isEditMode,
+    linkedJobs.length,
+    resolveLinkedJobsFromJobIds,
+    syncLinkedJobsToForm,
+  ]);
 
   useEffect(() => {
     if (isEditMode || !clientId || !/^\d+$/.test(clientId)) return;
@@ -1215,10 +1239,7 @@ export function AddInvoiceForm() {
     }
 
     const displayName = getClientDisplayName(Number(clientId));
-    handleClientSelectedForJobs(
-      Number(clientId),
-      displayName ?? undefined,
-    );
+    handleClientSelectedForJobs(Number(clientId), displayName ?? undefined);
   }, [
     isEditMode,
     clientId,
@@ -1453,7 +1474,8 @@ export function AddInvoiceForm() {
       notes,
       isEdit: isEditMode,
       customFieldDefinitions: invoiceCustomFieldDefinitions,
-      customFieldValues: getValues("custom_fields") ?? formData.custom_fields ?? {},
+      customFieldValues:
+        getValues("custom_fields") ?? formData.custom_fields ?? {},
     });
 
     if (isEditMode && invoiceId) {
@@ -1515,7 +1537,10 @@ export function AddInvoiceForm() {
           message: formatMessage({ id: validationKey }),
         });
         scrollToFirstFieldError({
-          due_date: { type: "manual", message: formatMessage({ id: validationKey }) },
+          due_date: {
+            type: "manual",
+            message: formatMessage({ id: validationKey }),
+          },
         });
         return;
       }
@@ -1558,7 +1583,9 @@ export function AddInvoiceForm() {
           taxRatePercent: retryTaxPercent,
           taxRateName: retryTax?.name,
           savedTaxJson:
-            nextTaxId !== currentTaxId ? null : staleTaxSnapshot?.savedTaxJson ?? null,
+            nextTaxId !== currentTaxId
+              ? null
+              : (staleTaxSnapshot?.savedTaxJson ?? null),
           taxCatalog,
         });
 
@@ -1873,7 +1900,8 @@ export function AddInvoiceForm() {
               editPaymentTermId={editPaymentTermIdFromShow}
               salespersonOptions={salespersonOptions}
               linkedJobs={linkedJobs}
-              onClearLinkedJobs={() => syncLinkedJobsToForm([])}
+              onClientChangeReset={resetFormForClientChange}
+              onClearLinkedJobs={clearLinkedJobs}
             />
 
             <InvoiceExtraFieldsSection

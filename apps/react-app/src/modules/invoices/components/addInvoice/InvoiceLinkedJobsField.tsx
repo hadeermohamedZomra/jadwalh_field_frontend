@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useIntl } from "react-intl";
 import { Link } from "react-router-dom";
 import type { Control } from "react-hook-form";
@@ -28,10 +29,19 @@ export function InvoiceLinkedJobsField({
 }: InvoiceLinkedJobsFieldProps) {
   const intl = useIntl();
 
-  if (jobs.length === 0) return null;
+  const uniqueJobs = useMemo(() => {
+    const seen = new Set<number>();
+    return jobs.filter((job) => {
+      if (seen.has(job.id)) return false;
+      seen.add(job.id);
+      return true;
+    });
+  }, [jobs]);
+
+  if (uniqueJobs.length === 0) return null;
 
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full flex-col gap-1 mt-5">
       <label
         htmlFor="invoice-linked-jobs"
         className="text-sm font-medium text-[#374151]"
@@ -49,15 +59,17 @@ export function InvoiceLinkedJobsField({
               className="flex w-full flex-wrap items-center gap-x-0 gap-y-1 text-sm text-[#111827]"
               aria-readonly
             >
-              {jobs.map((job, index) => {
+              {uniqueJobs.map((job, index) => {
                 const label = formatJobNumberLabel(intl, job.jobNumber);
                 return (
-                  <span key={`${job.id}-${job.visitId ?? "job"}`}>
+                  <span key={String(job.id)}>
                     {index > 0 ? (
                       <span className="text-[#6B7280]">, </span>
                     ) : null}
                     <Link
                       to={`/jobs/${job.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="font-medium text-[#2563EB] underline hover:text-[#1D4ED8]"
                     >
                       {label}

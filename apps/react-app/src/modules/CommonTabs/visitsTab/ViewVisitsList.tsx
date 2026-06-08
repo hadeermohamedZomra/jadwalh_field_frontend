@@ -10,6 +10,7 @@ import {
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
+import { useSearchParams } from "react-router-dom";
 import {
   DeleteConfirmationModal,
   ListPagePrimaryActionButton,
@@ -32,6 +33,7 @@ import {
   type JobDetailApiResponse,
   useGetVisitShow,
 } from "@/services/jobs-service";
+import { isJobClosedFromDetail } from "@/modules/jobs/components/detail/jobDetailHeaderActions";
 import { IoInformationCircle } from "react-icons/io5";
 import { EditAllVisitsScheduleModal } from "./EditAllVisitsScheduleModal";
 import {
@@ -161,17 +163,8 @@ export function ViewVisitsList({
     },
   );
 
-  function isClosedJob(
-    statusKey: number | undefined,
-    statusLabel: string | undefined,
-  ): boolean {
-    if (statusKey === 5) return true;
-    const normalized = (statusLabel ?? "").trim().toLowerCase();
-    if (!normalized) return false;
-    return normalized.includes("closed") || normalized.includes("مغلق");
-  }
-
-  const isJobClosed = isClosedJob(
+  const isJobClosed = isJobClosedFromDetail(
+    jobDetailRaw as Record<string, unknown> | undefined,
     jobDetailRaw?.status_key ?? undefined,
     jobDetailRaw?.status_value ?? undefined,
   );
@@ -308,6 +301,21 @@ export function ViewVisitsList({
     setEditingVisitJobId(null);
     setActiveVisit(createEmptyVisit());
   }, []);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get("addVisit") !== "1") return;
+    openAddModal();
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete("addVisit");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [openAddModal, searchParams, setSearchParams]);
 
   const closeModal = useCallback(() => {
     setActiveVisit(null);

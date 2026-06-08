@@ -30,7 +30,7 @@ import {
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
 import { InvoiceLinkedJobsField } from "./InvoiceLinkedJobsField";
-import { InvoiceLinkedJobAddressesField } from "./InvoiceLinkedJobAddressesField";
+import { collectLinkedJobAddressLines } from "@/modules/invoices/utils/invoiceJobSelection";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
@@ -80,6 +80,9 @@ export interface InvoiceFormDetailsCardProps {
     addressId?: number;
     addressLine?: string;
   }[];
+  /** Clears job-linked state and line items when the user picks a different client. */
+  onClientChangeReset?: () => void;
+  /** Clears linked jobs when the user edits client/property from the card. */
   onClearLinkedJobs?: () => void;
 }
 
@@ -123,6 +126,7 @@ export function InvoiceFormDetailsCard({
   paymentTermCatalog = [],
   editPaymentTermId = null,
   linkedJobs = [],
+  onClientChangeReset,
   onClearLinkedJobs,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
@@ -206,31 +210,34 @@ export function InvoiceFormDetailsCard({
   }, [showCustomDueDate, setValue, clearErrors]);
 
   const hasLinkedJobs = linkedJobs.length > 0;
-  const linkedJobAddressLine =
-    linkedJobs.map((job) => job.addressLine?.trim()).find(Boolean) ?? "";
+  const linkedJobAddressLines = useMemo(
+    () => collectLinkedJobAddressLines(linkedJobs, propertyOptions),
+    [linkedJobs, propertyOptions],
+  );
+  const linkedJobAddressesDisplay = linkedJobAddressLines.join(" · ");
 
   const hasClientAndProperty = Boolean(
     clientId &&
-      (addressId || selectedPropertyText?.trim() || linkedJobAddressLine),
+      (addressId ||
+        selectedPropertyText?.trim() ||
+        linkedJobAddressesDisplay),
   );
   const showClientPropertyCard =
-    !hasLinkedJobs &&
-    hasClientAndProperty &&
-    !forceShowClientPropertySelects;
+    hasClientAndProperty && !forceShowClientPropertySelects;
   const showClientSelect = !showClientPropertyCard;
-  const showPropertySelect = !showClientPropertyCard && !hasLinkedJobs;
-  const showLinkedJobAddresses = hasLinkedJobs;
+  const showPropertySelect = !showClientPropertyCard;
 
   const clientDisplayText =
     selectedClientName ??
     clientOptions.find((o) => o.value === clientId)?.text ??
     clientId;
-  const propertyDisplayText =
-    selectedPropertyText ??
-    propertyOptions.find((o) => o.value === addressId)?.text ??
-    (linkedJobAddressLine || addressId);
+  const propertyDisplayText = hasLinkedJobs
+    ? linkedJobAddressesDisplay || selectedPropertyText || addressId
+    : selectedPropertyText ??
+      propertyOptions.find((o) => o.value === addressId)?.text ??
+      addressId;
   const propertyLineSkeleton =
-    showClientPropertyLineSkeleton && !linkedJobAddressLine;
+    showClientPropertyLineSkeleton && !linkedJobAddressesDisplay;
 
   return (
     <div
@@ -289,7 +296,16 @@ export function InvoiceFormDetailsCard({
                 <ClientPropertyCard
                   clientDisplayText={clientDisplayText}
                   propertyDisplayText={propertyDisplayText}
+                  propertyDisplayLines={
+                    hasLinkedJobs && linkedJobAddressLines.length > 0
+                      ? linkedJobAddressLines
+                      : undefined
+                  }
                   propertyLineSkeleton={propertyLineSkeleton}
+                  propertyMultiline={
+                    hasLinkedJobs && linkedJobAddressLines.length > 0
+                  }
+                  hidePropertyEdit={hasLinkedJobs}
                   menuOpen={clientSettingsMenuOpen}
                   onMenuToggle={() =>
                     setClientSettingsMenuOpen(!clientSettingsMenuOpen)
@@ -299,11 +315,32 @@ export function InvoiceFormDetailsCard({
                     if (clientId) onViewClientInNewTab(clientId);
                   }}
                   onEdit={() => {
+                    if (hasLinkedJobs) {
+                      onClearLinkedJobs?.();
+                    }
                     setValue("address_id", "");
                     clearErrors("address_id");
                     setSelectedPropertyText(null);
                     setForceShowClientPropertySelects(true);
                   }}
+                />
+                <Controller
+                  name="address_id"
+                  control={control}
+                  rules={{
+                    validate: (value) => {
+                      if (typeof value === "string" && value.trim()) {
+                        return true;
+                      }
+                      if (linkedJobAddressesDisplay) return true;
+                      return formatMessage({
+                        id: "invoices.form.validation.propertyRequired",
+                      });
+                    },
+                  }}
+                  render={({ field }) => (
+                    <input type="hidden" {...field} value={field.value ?? ""} />
+                  )}
                 />
                 <ErrorMessage
                   errors={errors}
@@ -350,10 +387,7 @@ export function InvoiceFormDetailsCard({
                           value={field.value}
                           onChange={(value) => {
                             if (value !== field.value) {
-                              onClearLinkedJobs?.();
-                              setValue("address_id", "");
-                              clearErrors("address_id");
-                              setSelectedPropertyText(null);
+                              onClientChangeReset?.();
                             }
                             field.onChange(value);
                             setSelectedClientName(
@@ -390,26 +424,6 @@ export function InvoiceFormDetailsCard({
                           message={message}
                           className="mt-1"
                           fieldName="client_id"
-                        />
-                      )}
-                    />
-                  </div>
-                ) : null}
-                {showLinkedJobAddresses ? (
-                  <div className="w-full md:flex-1">
-                    <InvoiceLinkedJobAddressesField
-                      jobs={linkedJobs}
-                      propertyOptions={propertyOptions}
-                      control={control}
-                    />
-                    <ErrorMessage
-                      errors={errors}
-                      name="address_id"
-                      render={({ message }) => (
-                        <FieldErrorMessage
-                          message={message}
-                          className="mt-1"
-                          fieldName="address_id"
                         />
                       )}
                     />
@@ -483,9 +497,6 @@ export function InvoiceFormDetailsCard({
               </>
             )}
           </div>
-          {!isEditMode && linkedJobs.length > 0 ? (
-            <InvoiceLinkedJobsField jobs={linkedJobs} control={control} />
-          ) : null}
         </div>
 
         <div className="flex w-full flex-col gap-4 md:flex-row md:gap-5">
@@ -566,6 +577,9 @@ export function InvoiceFormDetailsCard({
                 );
               }}
             />
+            {!isEditMode && linkedJobs.length > 0 ? (
+              <InvoiceLinkedJobsField jobs={linkedJobs} control={control} />
+            ) : null}
           </div>
 
           <div className="w-full md:flex-1">

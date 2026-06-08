@@ -15,6 +15,8 @@ export interface Job {
   firstVisitDate?: string | null;
   /** True when job is recurring (vs one-off) */
   isRecurring?: boolean;
+  /** From job view API `is_closed` when present (1/true = closed). */
+  isClosed?: boolean;
   jobId: string;
   createdAt: string;
   updatedAt: string;

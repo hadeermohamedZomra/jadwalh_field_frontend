@@ -397,6 +397,12 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
 
   if (!isEdit) {
     appendJobVisitToFormData(formData, data);
+    if (data.visit_job_type === "2") {
+      formData.append(
+        "billing_type",
+        data.visit_billing_type === "2" ? "2" : "1",
+      );
+    }
   }
 
   appendCustomFieldsToFormData(
@@ -868,6 +874,31 @@ export interface JobDetailApiResponse {
   updated_at?: string | null;
   description?: string | null;
   job_value?: string | null;
+  /** 1 = open, 0 = closed (legacy; prefer `is_closed` on view). */
+  is_open?: number | boolean | null;
+  is_open_job?: number | boolean | null;
+  /** 1 / true = closed, 0 / false = open — returned by GET member/jobs/view/:id. */
+  is_closed?: number | boolean | null;
+  /** Recurring jobs: `1` = visit based, `2` = fixed price (top-level on job, not under `visit`). */
+  billing_type?: number | string | null;
+}
+
+/** Parses API boolean flags sent as 0/1 or true/false. */
+export function parseJobApiBool(
+  value: number | boolean | string | null | undefined,
+): boolean {
+  if (typeof value === "boolean") return value;
+  if (value === 1 || value === "1") return true;
+  if (value === 0 || value === "0") return false;
+  return Boolean(value);
+}
+
+/** Reads `is_closed` from the job view response when the backend sends it. */
+export function readJobIsClosedFromViewResponse(
+  raw: JobDetailApiResponse | undefined | null,
+): boolean | undefined {
+  if (raw?.is_closed == null) return undefined;
+  return parseJobApiBool(raw.is_closed);
 }
 
 function buildJobDetailClientName(
@@ -1149,7 +1180,18 @@ function mapVisitRecordToFormPartial(
     pickString(src, ["end_time", "endTime"]) ||
     pickString(rec, ["end_time", "endTime"]);
 
+  const billingTypeKey =
+    pickNum(rec["billing_type"]) ??
+    pickNum(rec["billing_type_key"]) ??
+    pickNum(src["billing_type"]) ??
+    pickNum(src["billing_type_key"]);
+
   if (!visit && !startDate && !endDate && !startTime && !endTime) {
+    if (billingTypeKey != null) {
+      return {
+        visit_billing_type: billingTypeKey === 2 ? "2" : "1",
+      };
+    }
     return {};
   }
 
@@ -1244,6 +1286,9 @@ function mapVisitRecordToFormPartial(
     rec["reminder"];
   const visit_team_reminder = mapApiTeamReminderToForm(reminderRaw);
 
+  const visit_billing_type: "1" | "2" =
+    billingTypeKey === 2 ? "2" : "1";
+
   return {
     ...(startDate != null && startDate !== ""
       ? { visit_start_date: startDate }
@@ -1267,6 +1312,7 @@ function mapVisitRecordToFormPartial(
     visit_user_ids: userIds,
     visit_is_send_email_for_users,
     visit_team_reminder,
+    visit_billing_type,
   };
 }
 
@@ -1415,6 +1461,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     totalCost: null,
     firstVisitDate: null,
     isRecurring: undefined,
+    isClosed: readJobIsClosedFromViewResponse(raw),
     clientId: client?.id ?? undefined,
     clientImageUrl: undefined,
     scheduleAssessments: undefined,

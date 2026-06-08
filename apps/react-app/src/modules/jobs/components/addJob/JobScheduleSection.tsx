@@ -38,6 +38,7 @@ import { useScheduleFieldEffects } from "./schedule/useScheduleFieldEffects";
 import { RepeatTypeSelect } from "./schedule/RepeatTypeSelect";
 import { DateTimeScheduleFields } from "./schedule/DateTimeScheduleFields";
 import { RecurrenceEndFields } from "./schedule/RecurrenceEndFields";
+import { JobBillingTypeSection } from "./JobBillingTypeSection";
 
 const SCHEDULE_FIELD_PAIR_W = "w-full max-w-full";
 
@@ -191,7 +192,7 @@ export function JobScheduleSection({
 
   useScheduleFieldEffects({
     endConditionDisabled,
-    getValues: (name) => getValues(name as keyof AddJobFormData),
+    getValues: (name) => getValues(name as keyof AddJobFormData) as string | undefined,
     setValue: (name, value, options) =>
       setValue(name as keyof AddJobFormData, value as never, options),
     clearErrors: (name) => clearErrors(name as never),
@@ -448,7 +449,7 @@ export function JobScheduleSection({
           idPrefix="job-visit"
           formatMessage={formatMessage}
           getValues={() => getValues()}
-          getValueByName={(name) => getValues(name)}
+          getValueByName={(name) => getValues(name) as string | undefined}
           setValue={(name, value) =>
             setValue(name, value as never, { shouldDirty: true })
           }
@@ -627,6 +628,8 @@ export function JobScheduleSection({
           />
         </div>
 
+
+
         {/* Assign to */}
         <div className="flex flex-col gap-1" ref={teamRef}>
           <h3 className="text-lg font-medium leading-7 text-[var(--color-text-primary)]">
@@ -740,6 +743,12 @@ export function JobScheduleSection({
             </div>
           )}
         </div>
+
+        {jobType === "2" ? (
+          <div className="-mx-6 border-t border-[#E5E7EB] px-6 pt-5">
+            <JobBillingTypeSection control={control} errors={errors} />
+          </div>
+        ) : null}
 
         {showEmailReminder && (
           <div className="flex flex-col gap-3">

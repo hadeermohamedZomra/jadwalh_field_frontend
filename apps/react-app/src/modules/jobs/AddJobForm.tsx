@@ -951,6 +951,7 @@ export function AddJobForm() {
           "visit.instructions": "visit_instructions",
           "visit.is_send_email_for_users": "visit_is_send_email_for_users",
           "visit.reminder": "visit_team_reminder",
+          billing_type: "visit_billing_type",
         },
       });
 

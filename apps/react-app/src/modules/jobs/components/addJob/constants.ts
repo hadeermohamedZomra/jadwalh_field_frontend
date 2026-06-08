@@ -53,6 +53,8 @@ export interface AddJobFormData {
   visit_is_send_email_for_users: boolean;
   /** Reminder id from `TEAM_REMINDER_OPTIONS` (`0..6`) or legacy string value. */
   visit_team_reminder: string | number;
+  /** Recurring only: `1` = visit based, `2` = fixed price (maps to top-level `billing_type`). */
+  visit_billing_type: "1" | "2";
   custom_fields: CustomFieldsFormMap;
 }
 
@@ -92,6 +94,7 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   visit_user_ids: [],
   visit_is_send_email_for_users: false,
   visit_team_reminder: "none",
+  visit_billing_type: "1",
   custom_fields: {},
 };
 

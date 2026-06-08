@@ -3,13 +3,20 @@ import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 /** Billing option for recurring jobs (from API). */
 export type InvoiceJobBillingType = "visit_based" | "fixed_price" | "unknown";
 
-/** Visit row when all completed visits are already invoiced (recurring / visit-based). */
+/** Visit row in recurring visit-based job selection. */
 export interface InvoiceSelectableJobPendingVisit {
   id: number;
   statusKey?: number;
   statusLabel?: string;
+  /** @deprecated Prefer `scheduledDate`. */
   date?: string | null;
+  scheduledDate?: string | null;
+  completedDate?: string | null;
   subtotal?: number | null;
+  /** When false, visit title shows “No line items to invoice”. */
+  hasLineItems?: boolean;
+  isCompleted?: boolean;
+  isInvoiced?: boolean;
   /** Resolved badge variant when `statusKey` is a visit status. */
   status?: StatusBadgeStatus;
 }
@@ -35,7 +42,6 @@ export interface InvoiceSelectableJob {
   addressId?: number;
   completedVisitsCount?: number;
   notInvoicedCompletedVisitsCount?: number;
-  /** When all completed visits are invoiced — first not-completed visit to pick. */
   pendingVisit?: InvoiceSelectableJobPendingVisit | null;
   /** Completed not-invoiced visits (recurring / visit-based). */
   selectableVisits?: InvoiceSelectableJobPendingVisit[];

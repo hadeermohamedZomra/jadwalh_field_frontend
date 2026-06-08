@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
 import {
   HiMiniArrowLeft,
   HiMiniArrowRight,
-  HiOutlinePencilSquare,
 } from "react-icons/hi2";
 import { IoIosInformationCircle } from "react-icons/io";
 import {
@@ -38,14 +37,25 @@ import {
 } from "@/modules/jobs/components/detail/JobDetailsCards";
 import {
   HiOutlineChevronDown,
-  HiOutlineDocumentPlus,
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
 import { ViewCustomFields } from "../customFields/ViewCustomFields";
+import { JobsStatusEnum } from "./jobs-list-filters";
+import {
+  JOB_DETAIL_HEADER_MAIN_LABEL,
+  JOB_DETAIL_HEADER_MORE_LABEL,
+  jobDetailHeaderMainActionId,
+  jobDetailHeaderMoreActionIds,
+  readJobIsOpenFromDetailRaw,
+  resolveJobDetailHeaderActionGroup,
+  type JobDetailHeaderMainActionId,
+  type JobDetailHeaderMoreActionId,
+} from "./components/detail/jobDetailHeaderActions";
 
 export function JobDetailPage() {
   const navigate = useNavigate();
   const { jobId } = useParams<{ jobId: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const { setHideSidebar } = useLayout();
@@ -75,7 +85,6 @@ export function JobDetailPage() {
   const pastVisits = Number(visitsCount?.past ?? 0);
   const futureVisits = Number(visitsCount?.future ?? 0);
   const hasNoIncompleteVisits = pastVisits <= 0 && totalVisits <= 0;
-  const isJobClosed = isClosedJob(job?.statusKey, job?.statusLabel);
 
   const handleBack = useCallback(() => {
     window.scrollTo({
@@ -186,6 +195,110 @@ export function JobDetailPage() {
       },
     );
   }, [closeJobAction, hasNoIncompleteVisits, intl, jobId, openCloseJob]);
+
+  const handleCreateInvoice = useCallback(() => {
+    if (!job?.clientId || !jobId) return;
+    const addressId = jobBundle?.raw?.address?.id;
+    const params = new URLSearchParams({
+      from_job: "1",
+      client_id: String(job.clientId),
+      job_id: String(jobId),
+    });
+    if (addressId != null && addressId > 0) {
+      params.set("address_id", String(addressId));
+    }
+    navigate(`/invoices/new?${params.toString()}`);
+  }, [job?.clientId, jobBundle?.raw?.address?.id, jobId, navigate]);
+
+  const handleScheduleVisit = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.set("tab", "schedule");
+    next.set("addVisit", "1");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const handleEditJob = useCallback(() => {
+    if (jobId) navigate(`/jobs/${jobId}/edit`);
+  }, [jobId, navigate]);
+
+  const handleReopenArchivedJob = useCallback(() => {
+    updateJobStatus();
+  }, [updateJobStatus]);
+
+  const jobIsOpen =
+    job?.isClosed !== undefined
+      ? !job.isClosed
+      : readJobIsOpenFromDetailRaw(
+          jobBundle?.raw as Record<string, unknown> | undefined,
+          job?.statusKey,
+          job?.statusLabel,
+        );
+  const headerActionGroup = resolveJobDetailHeaderActionGroup(job?.statusKey);
+  const mainActionId = jobDetailHeaderMainActionId(headerActionGroup);
+  const moreActionIds = jobDetailHeaderMoreActionIds(headerActionGroup, {
+    jobIsOpen,
+  });
+
+  const runMainHeaderAction = useCallback(
+    (actionId: JobDetailHeaderMainActionId) => {
+      switch (actionId) {
+        case "reopenJob":
+          if (job?.statusKey === JobsStatusEnum.Archived) {
+            handleReopenArchivedJob();
+          } else {
+            handleReopenJob();
+          }
+          break;
+        case "createInvoice":
+          handleCreateInvoice();
+          break;
+        case "scheduleVisit":
+          handleScheduleVisit();
+          break;
+        default:
+          break;
+      }
+    },
+    [
+      handleCreateInvoice,
+      handleReopenArchivedJob,
+      handleReopenJob,
+      handleScheduleVisit,
+      job?.statusKey,
+    ],
+  );
+
+  const runMoreHeaderAction = useCallback(
+    (actionId: JobDetailHeaderMoreActionId, closeMenu: () => void) => {
+      closeMenu();
+      switch (actionId) {
+        case "createInvoice":
+          handleCreateInvoice();
+          break;
+        case "closeJob":
+          void handleOpenCloseJobModal();
+          break;
+        case "reopenJob":
+          handleReopenJob();
+          break;
+        case "edit":
+          handleEditJob();
+          break;
+        case "delete":
+          void handleOpenDeleteConfirm();
+          break;
+        default:
+          break;
+      }
+    },
+    [
+      handleCreateInvoice,
+      handleEditJob,
+      handleOpenCloseJobModal,
+      handleOpenDeleteConfirm,
+      handleReopenJob,
+    ],
+  );
 
   useEffect(() => {
     setHideSidebar(true);
@@ -329,186 +442,54 @@ export function JobDetailPage() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <SyncfusionButton
-                variant="secondary"
-                onClick={() => jobId && navigate(`/jobs/${jobId}/edit`)}
-              >
-                <span className="flex items-center gap-2">
-                  <HiOutlinePencilSquare
-                    style={{ width: 16, height: 16, flexShrink: 0 }}
-                  />
-                  {intl.formatMessage({ id: "edit" })}
-                </span>
-              </SyncfusionButton>
+              {mainActionId ? (
+                <SyncfusionButton
+                  variant="primary"
+                  onClick={() => runMainHeaderAction(mainActionId)}
+                >
+                  {intl.formatMessage({
+                    id: JOB_DETAIL_HEADER_MAIN_LABEL[mainActionId],
+                  })}
+                </SyncfusionButton>
+              ) : null}
 
-              <DropdownMenu
-                isRTL={isRTL}
-                width={160}
-                align="right"
-                trigger={
-                  <button
-                    type="button"
-                    className="flex items-center gap-1.5 px-3 h-[38px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
-                  >
-                    <HiOutlineEllipsisHorizontal className="w-4 h-4" />
-                    {intl.formatMessage({ id: "settings.more" })}
-                    <HiOutlineChevronDown className="w-4 h-4 opacity-70" />
-                  </button>
-                }
-              >
-                {(close) => (
-                  <div className="py-1">
-                    <MenuRow
-                      label={
-                        job.statusKey !== 8
-                          ? intl.formatMessage({
-                              id: "requests.details.archive",
-                            })
-                          : intl.formatMessage({
-                              id: "client.list.unarchive",
-                            })
-                      }
-                      onClick={() => {
-                        if (job.statusKey !== 8) {
-                          setShowArchiveConfirm(true);
-                          close();
-                        } else {
-                          updateJobStatus();
-                        }
-                      }}
-                    />
-                    <MenuRow
-                      label={
-                        isJobClosed
-                          ? intl.formatMessage({ id: "jobs.detail.reopenJob" })
-                          : intl.formatMessage({
-                              id: "jobs.detail.actionCloseJob",
-                            })
-                      }
-                      onClick={() => {
-                        close();
-                        if (isJobClosed) {
-                          handleReopenJob();
-                          return;
-                        }
-                        void handleOpenCloseJobModal();
-                      }}
-                      disabled={isVisitsCountFetching}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCreateInvoice",
-                      })}
-                      onClick={() => {
-                        close();
-                        if (!job?.clientId || !jobId) return;
-                        const addressId = jobBundle?.raw?.address?.id;
-                        const params = new URLSearchParams({
-                          from_job: "1",
-                          client_id: String(job.clientId),
-                          job_id: String(jobId),
-                        });
-                        if (addressId != null && addressId > 0) {
-                          params.set("address_id", String(addressId));
-                        }
-                        navigate(`/invoices/new?${params.toString()}`);
-                      }}
-                    />
-                    <MenuRow
-                      label={intl.formatMessage({
-                        id: "requests.details.delete",
-                      })}
-                      onClick={() => {
-                        close();
-                        void handleOpenDeleteConfirm();
-                      }}
-                      disabled={isVisitsCountFetching}
-                    />
-                    {/* <MenuRow
-                      icon={<HiOutlineXMark className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCloseJob",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-
-                    <MenuRow
-                      icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCreateSimilar",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    /> */}
-                    {/* <MenuRow
-                      icon={<HiOutlineSquare2Stack className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCreateSimilar",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineDocumentPlus className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCreateInvoice",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlinePencil className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionCollectSignature",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    /> */}
-                    {/* <MenuRow
-                      icon={<HiOutlineAtSymbol className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionEmailCosts",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlineArrowDownTray className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionDownloadPdf",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }}
-                    />
-                    <MenuRow
-                      icon={<HiOutlinePrinter className="w-4 h-4" />}
-                      label={intl.formatMessage({
-                        id: "jobs.detail.actionPrint",
-                      })}
-                      onClick={() => {
-                        close();
-                        toastSoon("jobs.detail.actionComingSoon");
-                      }} */}
-                    {/* /> */}
-                  </div>
-                )}
-              </DropdownMenu>
+              {moreActionIds.length > 0 ? (
+                <DropdownMenu
+                  isRTL={isRTL}
+                  width={200}
+                  align="right"
+                  trigger={
+                    <button
+                      type="button"
+                      className="flex items-center gap-1.5 px-3 h-[38px] text-sm font-medium border border-[#D1D5DB] rounded-lg bg-white text-label hover:bg-gray-50 cursor-pointer transition-colors"
+                    >
+                      <HiOutlineEllipsisHorizontal className="w-4 h-4" />
+                      {intl.formatMessage({ id: "settings.more" })}
+                      <HiOutlineChevronDown className="w-4 h-4 opacity-70" />
+                    </button>
+                  }
+                >
+                  {(close) => (
+                    <div className="py-1">
+                      {moreActionIds.map((actionId) => (
+                        <MenuRow
+                          key={actionId}
+                          icon={undefined}
+                          label={intl.formatMessage({
+                            id: JOB_DETAIL_HEADER_MORE_LABEL[actionId],
+                          })}
+                          onClick={() => runMoreHeaderAction(actionId, close)}
+                          disabled={
+                            (actionId === "closeJob" ||
+                              actionId === "delete") &&
+                            isVisitsCountFetching
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </DropdownMenu>
+              ) : null}
             </div>
           </div>
         </div>
@@ -598,16 +579,6 @@ export function JobDetailPage() {
       />
     </div>
   );
-}
-
-function isClosedJob(
-  statusKey: number | undefined,
-  statusLabel: string | undefined,
-): boolean {
-  if (statusKey === 5) return true;
-  const normalized = (statusLabel ?? "").trim().toLowerCase();
-  if (!normalized) return false;
-  return normalized.includes("closed") || normalized.includes("مغلق");
 }
 
 function MenuRow({
