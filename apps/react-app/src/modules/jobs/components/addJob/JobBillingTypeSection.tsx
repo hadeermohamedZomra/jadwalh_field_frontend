@@ -20,23 +20,29 @@ const BILLING_TYPE_OPTIONS = [
 ];
 
 export interface JobBillingTypeSectionProps {
+  containerWidth: string;
   control: Control<AddJobFormData>;
   errors: FieldErrors<AddJobFormData>;
 }
 
-/** Recurring jobs: billing setup (visit-based vs fixed-price). */
+/** Recurring jobs: standalone billing setup (visit-based vs fixed-price). */
 export function JobBillingTypeSection({
+  containerWidth,
   control,
   errors,
 }: JobBillingTypeSectionProps) {
   const { formatMessage } = useIntl();
 
   return (
-    <div>
-      <h3 className="mb-4 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
-        {formatMessage({ id: "jobs.form.billingSetup" })}
-      </h3>
-      <div className="flex flex-col gap-3">
+    <div
+      className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
+    >
+      <div className="flex items-center gap-4 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6">
+        <h2 className="py-3 text-lg font-medium leading-7 text-[var(--color-text-primary)]">
+          {formatMessage({ id: "jobs.form.billingSetup" })}
+        </h2>
+      </div>
+      <div className="flex flex-col gap-3 p-6">
         <p className="text-sm font-medium text-[#374151]">
           {formatMessage({ id: "jobs.form.billingType" })}
         </p>
@@ -54,7 +60,7 @@ export function JobBillingTypeSection({
                     <RadioButtonComponent
                       name="visit_billing_type"
                       value={option.value}
-                      checked={field.value === option.value}
+                      checked={String(field.value ?? "") === option.value}
                       change={() => field.onChange(option.value)}
                     />
                   </div>
@@ -62,9 +68,6 @@ export function JobBillingTypeSection({
                     <span className="text-sm font-medium text-[#111827]">
                       {formatMessage({ id: option.labelKey })}
                     </span>
-                    {/* <span className="mt-0.5 text-xs text-[#6B7280]">
-                      {formatMessage({ id: option.descriptionKey })}
-                    </span> */}
                   </div>
                 </label>
               ))}

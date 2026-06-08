@@ -38,7 +38,6 @@ import { useScheduleFieldEffects } from "./schedule/useScheduleFieldEffects";
 import { RepeatTypeSelect } from "./schedule/RepeatTypeSelect";
 import { DateTimeScheduleFields } from "./schedule/DateTimeScheduleFields";
 import { RecurrenceEndFields } from "./schedule/RecurrenceEndFields";
-import { JobBillingTypeSection } from "./JobBillingTypeSection";
 
 const SCHEDULE_FIELD_PAIR_W = "w-full max-w-full";
 
@@ -743,12 +742,6 @@ export function JobScheduleSection({
             </div>
           )}
         </div>
-
-        {jobType === "2" ? (
-          <div className="-mx-6 border-t border-[#E5E7EB] px-6 pt-5">
-            <JobBillingTypeSection control={control} errors={errors} />
-          </div>
-        ) : null}
 
         {showEmailReminder && (
           <div className="flex flex-col gap-3">
