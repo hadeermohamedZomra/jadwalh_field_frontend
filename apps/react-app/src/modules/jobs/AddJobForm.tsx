@@ -74,6 +74,7 @@ import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import { ExtraFieldsSection } from "./components/addJob/ExtraFieldsSection";
 import { JobScheduleSection } from "./components/addJob/JobScheduleSection";
+import { JobBillingTypeSection } from "./components/addJob/JobBillingTypeSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
   type AddJobFormData,
@@ -546,6 +547,8 @@ export function AddJobForm() {
 
   const clientId = watch("client_id");
   const addressId = watch("address_id");
+  const visitJobType = watch("visit_job_type");
+  const isRecurringJob = visitJobType === "2";
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
@@ -951,6 +954,8 @@ export function AddJobForm() {
           "visit.instructions": "visit_instructions",
           "visit.is_send_email_for_users": "visit_is_send_email_for_users",
           "visit.reminder": "visit_team_reminder",
+          billing_type: "visit_billing_type",
+          billing_type_key: "visit_billing_type",
         },
       });
 
@@ -1320,6 +1325,14 @@ export function AddJobForm() {
                 watch={watch}
                 scheduleFormSubmitted={scheduleFormSubmitted}
                 teamMembers={jobScheduleTeamMembers}
+              />
+            ) : null}
+
+            {isRecurringJob ? (
+              <JobBillingTypeSection
+                containerWidth={containerWidth}
+                control={control}
+                errors={errors}
               />
             ) : null}
 

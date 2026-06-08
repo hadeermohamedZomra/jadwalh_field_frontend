@@ -191,7 +191,7 @@ export function JobScheduleSection({
 
   useScheduleFieldEffects({
     endConditionDisabled,
-    getValues: (name) => getValues(name as keyof AddJobFormData),
+    getValues: (name) => getValues(name as keyof AddJobFormData) as string | undefined,
     setValue: (name, value, options) =>
       setValue(name as keyof AddJobFormData, value as never, options),
     clearErrors: (name) => clearErrors(name as never),
@@ -448,7 +448,7 @@ export function JobScheduleSection({
           idPrefix="job-visit"
           formatMessage={formatMessage}
           getValues={() => getValues()}
-          getValueByName={(name) => getValues(name)}
+          getValueByName={(name) => getValues(name) as string | undefined}
           setValue={(name, value) =>
             setValue(name, value as never, { shouldDirty: true })
           }
@@ -626,6 +626,8 @@ export function JobScheduleSection({
             )}
           />
         </div>
+
+
 
         {/* Assign to */}
         <div className="flex flex-col gap-1" ref={teamRef}>

@@ -5,6 +5,7 @@ import type {
 } from "@/modules/invoices/types/invoice-selectable-job";
 import { resolveJobStatus } from "@/modules/requests/service-request-status";
 import { visitBadgeStatus } from "@/modules/CommonTabs/visitsTab/visitListUtils";
+import { VisitsStatusEnum } from "@/modules/jobs/jobs-list-filters";
 
 function pickString(raw: Record<string, unknown>, keys: string[]): string {
   for (const key of keys) {
@@ -74,16 +75,52 @@ function mapPendingVisit(raw: unknown): InvoiceSelectableJobPendingVisit | null 
   const statusKey = pickNum(o, ["status_key", "visit_status_key"], 0) || undefined;
   const statusLabel =
     pickString(o, ["status_value", "status_label", "status"]) || undefined;
+  const scheduledDate =
+    pickString(o, [
+      "scheduled_date",
+      "visit_date",
+      "start_date",
+      "date",
+    ]) || null;
+  const completedDate =
+    pickString(o, [
+      "completed_date",
+      "completed_at",
+      "completed_on",
+      "finished_date",
+    ]) || null;
+  const productsCount = pickNum(
+    o,
+    ["products_count", "line_items_count", "items_count"],
+    -1,
+  );
+  let hasLineItems: boolean | undefined;
+  if (pickBool(o, ["has_line_items", "has_products", "has_products_services"])) {
+    hasLineItems = true;
+  } else if (productsCount === 0) {
+    hasLineItems = false;
+  } else if (productsCount > 0) {
+    hasLineItems = true;
+  }
+  const subtotal = pickNum(o, ["subtotal", "total", "amount", "line_total"], 0);
+  if (hasLineItems == null && subtotal > 0) {
+    hasLineItems = true;
+  }
+
   return {
     id,
     statusKey,
     statusLabel,
     status: visitBadgeStatus(statusKey),
-    date:
-      pickString(o, ["date", "visit_date", "scheduled_date", "start_date"]) ||
-      null,
-    subtotal:
-      pickNum(o, ["subtotal", "total", "amount", "line_total"], 0) || null,
+    date: scheduledDate,
+    scheduledDate,
+    completedDate,
+    hasLineItems,
+    isCompleted:
+      pickBool(o, ["is_completed", "completed"]) ||
+      statusKey === VisitsStatusEnum.Completed,
+    isInvoiced: pickBool(o, ["is_invoiced", "invoiced"]),
+    subtotal: subtotal || null,
   };
 }
 

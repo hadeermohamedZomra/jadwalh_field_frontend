@@ -398,6 +398,12 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
   if (!isEdit) {
     appendJobVisitToFormData(formData, data);
   }
+  if (data.visit_job_type === "2") {
+    formData.append(
+      "billing_type",
+      data.visit_billing_type === "2" ? "2" : "1",
+    );
+  }
 
   appendCustomFieldsToFormData(
     formData,
@@ -868,6 +874,35 @@ export interface JobDetailApiResponse {
   updated_at?: string | null;
   description?: string | null;
   job_value?: string | null;
+  /** 1 = open, 0 = closed (legacy; prefer `is_closed` on view). */
+  is_open?: number | boolean | null;
+  is_open_job?: number | boolean | null;
+  /** 1 / true = closed, 0 / false = open — returned by GET member/jobs/view/:id. */
+  is_closed?: number | boolean | null;
+  /** Recurring jobs: `1` = visit based, `2` = fixed price (top-level on job, not under `visit`). */
+  billing_type?: number | string | null;
+  billing_type_key?: number | null;
+  billing_type_value?: string | null;
+  /** 1 = one-off, 2 = recurring (job view). */
+  type_key?: number | null;
+}
+
+/** Parses API boolean flags sent as 0/1 or true/false. */
+export function parseJobApiBool(
+  value: number | boolean | string | null | undefined,
+): boolean {
+  if (typeof value === "boolean") return value;
+  if (value === 1 || value === "1") return true;
+  if (value === 0 || value === "0") return false;
+  return Boolean(value);
+}
+
+/** Reads `is_closed` from the job view response when the backend sends it. */
+export function readJobIsClosedFromViewResponse(
+  raw: JobDetailApiResponse | undefined | null,
+): boolean | undefined {
+  if (raw?.is_closed == null) return undefined;
+  return parseJobApiBool(raw.is_closed);
 }
 
 function buildJobDetailClientName(
@@ -923,6 +958,48 @@ function pickNum(v: unknown, fallback?: number): number | undefined {
   const n = Number(v);
   if (Number.isFinite(n)) return n;
   return fallback !== undefined ? fallback : undefined;
+}
+
+/** Maps job view `billing_type_key` / `billing_type_value` to form `visit_billing_type`. */
+function mapJobBillingTypeToFormValue(
+  rec: Record<string, unknown>,
+  visit?: Record<string, unknown> | null,
+): "1" | "2" | undefined {
+  const src = visit ?? {};
+  const key =
+    pickNum(rec["billing_type_key"]) ??
+    pickNum(src["billing_type_key"]) ??
+    pickNum(rec["billing_type"]) ??
+    pickNum(src["billing_type"]);
+  if (key === 2) return "2";
+  if (key === 1) return "1";
+
+  const label = (
+    pickString(rec, ["billing_type_value"]) ||
+    pickString(src, ["billing_type_value"]) ||
+    pickString(rec, ["billing_type"]) ||
+    pickString(src, ["billing_type"]) ||
+    ""
+  ).toLowerCase();
+  if (label.includes("fixed")) return "2";
+  if (label.includes("visit")) return "1";
+  return undefined;
+}
+
+function mapJobTypeToFormValue(
+  rec: Record<string, unknown>,
+  visit: Record<string, unknown> | null,
+): "1" | "2" | undefined {
+  const src = visit ?? {};
+  const key =
+    pickNum(rec["type_key"]) ??
+    pickNum(src["job_type"]) ??
+    pickNum(src["job_type_key"]) ??
+    pickNum(rec["job_type"]) ??
+    pickNum(rec["job_type_key"]);
+  if (key === 2) return "2";
+  if (key === 1) return "1";
+  return undefined;
 }
 
 function extractJobAssigneeUserId(
@@ -1149,7 +1226,18 @@ function mapVisitRecordToFormPartial(
     pickString(src, ["end_time", "endTime"]) ||
     pickString(rec, ["end_time", "endTime"]);
 
+  const billingTypeFormValue = mapJobBillingTypeToFormValue(rec, visit);
+  const jobTypeFormValue = mapJobTypeToFormValue(rec, visit);
+
   if (!visit && !startDate && !endDate && !startTime && !endTime) {
+    if (billingTypeFormValue != null || jobTypeFormValue != null) {
+      return {
+        ...(jobTypeFormValue != null ? { visit_job_type: jobTypeFormValue } : {}),
+        ...(billingTypeFormValue != null
+          ? { visit_billing_type: billingTypeFormValue }
+          : {}),
+      };
+    }
     return {};
   }
 
@@ -1161,12 +1249,14 @@ function mapVisitRecordToFormPartial(
   );
 
   const jtNum =
+    pickNum(rec["type_key"]) ??
     pickNum(src["job_type"]) ??
     pickNum(src["job_type_key"]) ??
     pickNum(src["jobType"]) ??
     pickNum(rec["job_type"]) ??
     pickNum(rec["job_type_key"]);
-  const visit_job_type: "1" | "2" = jtNum === 2 ? "2" : "1";
+  const visit_job_type: "1" | "2" =
+    jobTypeFormValue ?? (jtNum === 2 ? "2" : "1");
 
   const repeatTypeRaw =
     src["repeat_type"] ??
@@ -1244,6 +1334,8 @@ function mapVisitRecordToFormPartial(
     rec["reminder"];
   const visit_team_reminder = mapApiTeamReminderToForm(reminderRaw);
 
+  const visit_billing_type: "1" | "2" = billingTypeFormValue ?? "1";
+
   return {
     ...(startDate != null && startDate !== ""
       ? { visit_start_date: startDate }
@@ -1267,6 +1359,7 @@ function mapVisitRecordToFormPartial(
     visit_user_ids: userIds,
     visit_is_send_email_for_users,
     visit_team_reminder,
+    visit_billing_type,
   };
 }
 
@@ -1331,6 +1424,9 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
       : undefined;
 
   const visit = extractVisitRecord(rec);
+  const visitPartial = mapVisitRecordToFormPartial(rec, visit);
+  const billingFromJobRoot = mapJobBillingTypeToFormValue(rec, visit);
+  const jobTypeFromJobRoot = mapJobTypeToFormValue(rec, visit);
 
   return {
     form: {
@@ -1340,7 +1436,13 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
       address_id: addressId != null ? String(addressId) : "",
       number: numberDigits || "",
       user_id: userId != null ? String(userId) : "",
-      ...mapVisitRecordToFormPartial(rec, visit),
+      ...visitPartial,
+      ...(jobTypeFromJobRoot != null
+        ? { visit_job_type: jobTypeFromJobRoot }
+        : {}),
+      ...(billingFromJobRoot != null
+        ? { visit_billing_type: billingFromJobRoot }
+        : {}),
     },
     notes,
     serviceItems,
@@ -1415,6 +1517,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     totalCost: null,
     firstVisitDate: null,
     isRecurring: undefined,
+    isClosed: readJobIsClosedFromViewResponse(raw),
     clientId: client?.id ?? undefined,
     clientImageUrl: undefined,
     scheduleAssessments: undefined,
