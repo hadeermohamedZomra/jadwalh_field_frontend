@@ -743,25 +743,16 @@ export async function deleteInvoice(invoiceId: number): Promise<void> {
   return data as unknown as void;
 }
 
-/** GET `…/invoices/:id/jobs` — linked jobs count for delete confirmation. */
+/** GET `…/invoices/:id/jobs` — linked jobs for delete confirmation. */
 export async function fetchInvoiceDeleteCheck(
   invoiceId: number,
 ): Promise<InvoiceDeleteImpact | null> {
   try {
-    const { data } = await instance.get<unknown>(
+    const { data } = await instance.get<{ data: { id: number; number: number }[] }>(
       `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/jobs`,
       { headers: { Accept: "application/json" } },
     );
-    let payload: unknown = data;
-    if (
-      payload != null &&
-      typeof payload === "object" &&
-      "data" in payload &&
-      (payload as { data: unknown }).data != null
-    ) {
-      payload = (payload as { data: unknown }).data;
-    }
-    return extractInvoiceDeleteImpact(payload);
+    return extractInvoiceDeleteImpact(data);
   } catch {
     return null;
   }

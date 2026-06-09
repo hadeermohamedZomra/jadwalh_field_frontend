@@ -1,6 +1,13 @@
+/** Linked job row from GET `…/invoices/:id/jobs` (delete confirmation). */
+export type InvoiceDeleteLinkedJob = {
+  id: number;
+  number: number | string;
+};
+
 /** Delete-confirmation impact for invoices (linked jobs count). */
 export type InvoiceDeleteImpact = {
   linkedJobsCount?: number;
+  linkedJobs?: InvoiceDeleteLinkedJob[];
 };
 
 const NESTED_KEYS = [
@@ -23,6 +30,47 @@ function toPositiveCount(v: unknown): number | undefined {
   }
   if (Array.isArray(v) && v.length > 0) return v.length;
   return undefined;
+}
+
+function parseLinkedJobsArray(raw: unknown[]): InvoiceDeleteLinkedJob[] {
+  const jobs: InvoiceDeleteLinkedJob[] = [];
+  for (const item of raw) {
+    if (item == null || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const id = Number(row.id);
+    if (!Number.isFinite(id) || id <= 0) continue;
+    const numberRaw = row.number;
+    let number: number | string = id;
+    if (typeof numberRaw === "number" && Number.isFinite(numberRaw)) {
+      number = numberRaw;
+    } else if (typeof numberRaw === "string" && numberRaw.trim() !== "") {
+      number = numberRaw.trim();
+    }
+    jobs.push({ id, number });
+  }
+  return jobs;
+}
+
+function impactFromLinkedJobsArray(raw: unknown[]): InvoiceDeleteImpact | null {
+  const linkedJobs = parseLinkedJobsArray(raw);
+  if (linkedJobs.length === 0) return null;
+  return { linkedJobsCount: linkedJobs.length, linkedJobs };
+}
+
+/** `#123` label for a linked job row in delete confirmation. */
+export function formatInvoiceDeleteLinkedJobNumber(
+  job: InvoiceDeleteLinkedJob,
+): string {
+  const num = String(job.number).trim().replace(/^#+/, "");
+  return `#${num || job.id}`;
+}
+
+/** Comma-separated `#` job numbers for delete confirmation copy. */
+export function formatInvoiceDeleteLinkedJobNumbers(
+  jobs: InvoiceDeleteLinkedJob[] | undefined,
+): string {
+  if (!jobs?.length) return "";
+  return jobs.map(formatInvoiceDeleteLinkedJobNumber).join(", ");
 }
 
 function pickLinkedJobsCount(obj: Record<string, unknown>): number | undefined {
@@ -57,8 +105,17 @@ function pickDeleteImpactObject(
 export function extractInvoiceDeleteImpact(
   raw: unknown,
 ): InvoiceDeleteImpact | null {
+  if (Array.isArray(raw)) {
+    return impactFromLinkedJobsArray(raw);
+  }
+
   if (raw == null || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
+
+  if (Array.isArray(o.data)) {
+    const fromDataArray = impactFromLinkedJobsArray(o.data);
+    if (fromDataArray) return fromDataArray;
+  }
 
   let best: InvoiceDeleteImpact | null = null;
 

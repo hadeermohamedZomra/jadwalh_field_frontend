@@ -489,7 +489,6 @@
   "invoices.detail.deleteConfirmBulletBalance": "سيتم إزالة إجمالي قيمتها من رصيد العميل الخاص بك.",
   "invoices.detail.deleteConfirmBulletReports": "سيتم إزالتها من التقارير، مما قد يتسبب في خلل ببياناتك المحاسبية.",
   "invoices.detail.deleteConfirmBulletLinkedJobsPrefix": "ستظل الوظائف/المهام المرتبطة بها مؤرشفة:",
-  "invoices.detail.deleteConfirmLinkedJobsCount": "{count, plural, one {مهمة واحدة} two {مهمتان} few {# مهام} many {# مهمة} other {# مهمة}}",
   "invoices.detail.deleteConfirmBulletReminder": "لن يتم إنشاء تذكير جديد بالفاتورة.",
   "invoices.detail.deleteConfirmCancel": "إلغاء",
   "invoices.detail.deleteConfirmConfirm": "حذف الفاتورة",

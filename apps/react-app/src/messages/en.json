@@ -485,7 +485,6 @@
   "invoices.detail.deleteConfirmBulletBalance": "Its total will be removed from your client's balance.",
   "invoices.detail.deleteConfirmBulletReports": "It will be removed from reports, which could skew your accounting.",
   "invoices.detail.deleteConfirmBulletLinkedJobsPrefix": "Associated jobs will remain archived:",
-  "invoices.detail.deleteConfirmLinkedJobsCount": "{count, plural, one {# job} other {# jobs}}",
   "invoices.detail.deleteConfirmBulletReminder": "A new invoice reminder won't be created.",
   "invoices.detail.deleteConfirmCancel": "Cancel",
   "invoices.detail.deleteConfirmConfirm": "Delete Invoice",

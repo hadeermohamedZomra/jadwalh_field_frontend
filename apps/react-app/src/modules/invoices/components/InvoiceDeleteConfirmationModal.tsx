@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { useIntl } from "react-intl";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { DeleteConfirmationModal } from "@jadwalh-field/ui";
 import { useGetInvoiceDeleteCheck } from "@/services/invoice-service";
+import { formatInvoiceDeleteLinkedJobNumber } from "@/modules/invoices/utils/invoiceDeleteImpact";
 
 export interface InvoiceDeleteConfirmationModalProps {
   invoiceId: number | null;
@@ -20,7 +21,6 @@ export function InvoiceDeleteConfirmationModal({
   confirmDisabled = false,
 }: InvoiceDeleteConfirmationModalProps) {
   const intl = useIntl();
-  const navigate = useNavigate();
 
   const numericId =
     invoiceId != null && Number.isFinite(invoiceId) && invoiceId > 0
@@ -32,36 +32,16 @@ export function InvoiceDeleteConfirmationModal({
       enabled: isOpen && numericId != null,
     });
 
-  const linkedJobsCount = deleteCheck?.linkedJobsCount ?? 0;
-  const showLinkedJobsLine = !isDeleteCheckPending && linkedJobsCount > 0;
-
-  const jobsFilterHref = useMemo(() => {
-    if (numericId == null) return "/jobs";
-    const params = new URLSearchParams();
-    params.set("invoice", String(numericId));
-    return `/jobs?${params.toString()}`;
-  }, [numericId]);
-
-  const handleJobsCountClick = () => {
-    onClose();
-    navigate(jobsFilterHref);
-  };
-
-  const jobsCountLabel = intl.formatMessage(
-    { id: "invoices.detail.deleteConfirmLinkedJobsCount" },
-    { count: linkedJobsCount },
+  const linkedJobs = useMemo(
+    () => deleteCheck?.linkedJobs ?? [],
+    [deleteCheck?.linkedJobs],
   );
+  const showLinkedJobsLine = !isDeleteCheckPending && linkedJobs.length > 0;
 
   const bulletItems = [
     intl.formatMessage({ id: "invoices.detail.deleteConfirmBulletBalance" }),
     intl.formatMessage({ id: "invoices.detail.deleteConfirmBulletReports" }),
-    ...(showLinkedJobsLine
-      ? [
-          intl.formatMessage(
-            { id: "invoices.detail.deleteConfirmBulletLinkedJobsPrefix" },
-          ),
-        ]
-      : []),
+    ...(showLinkedJobsLine ? ["linked-jobs"] : []),
     intl.formatMessage({ id: "invoices.detail.deleteConfirmBulletReminder" }),
   ];
 
@@ -87,22 +67,30 @@ export function InvoiceDeleteConfirmationModal({
           {intl.formatMessage({ id: "invoices.detail.deleteConfirmIntro" })}
         </p>
         <ul className="m-0 list-disc space-y-2 ps-5 text-sm text-[#374151]">
-          {bulletItems.map((text, index) => {
-            const isLinkedJobsLine =
-              showLinkedJobsLine && index === bulletItems.length - 2;
-            if (!isLinkedJobsLine) {
+          {bulletItems.map((text) => {
+            if (text !== "linked-jobs") {
               return <li key={text}>{text}</li>;
             }
             return (
               <li key="linked-jobs">
-                {text}{" "}
-                <button
-                  type="button"
-                  onClick={handleJobsCountClick}
-                  className="cursor-pointer border-none bg-transparent p-0 text-sm font-semibold text-[#2563EB] underline hover:text-[#1D4ED8]"
-                >
-                  {jobsCountLabel}
-                </button>
+                {intl.formatMessage({
+                  id: "invoices.detail.deleteConfirmBulletLinkedJobsPrefix",
+                })}{" "}
+                {linkedJobs.map((job, jobIndex) => (
+                  <Fragment key={job.id}>
+                    {jobIndex > 0 ? (
+                      <span className="text-[#374151]">, </span>
+                    ) : null}
+                    <Link
+                      to={`/jobs/${job.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-semibold text-[#2563EB] underline hover:text-[#1D4ED8]"
+                    >
+                      {formatInvoiceDeleteLinkedJobNumber(job)}
+                    </Link>
+                  </Fragment>
+                ))}
               </li>
             );
           })}
