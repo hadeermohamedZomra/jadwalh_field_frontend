@@ -396,7 +396,18 @@ export function AddJobForm() {
   >(() => createNavigationPrefill?.propertyDisplayText?.trim() ?? null);
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const propertySelectSyncedRef = useRef(false);
-  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>(() =>
+    (createNavigationPrefill?.lineItemsPrefill ?? []).map((li, i) => ({
+      id: `prefill-${i}-${Date.now()}`,
+      productId: li.catalogId ? Number(li.catalogId) || undefined : undefined,
+      title: li.title,
+      description: li.description ?? "",
+      qty: 1,
+      unitPrice: li.unitPrice ?? 0,
+      unitCost: 0,
+      markupPercent: 0,
+    }))
+  );
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<ProductServiceItem | null>(null);
@@ -492,6 +503,33 @@ export function AddJobForm() {
         createNavigationPrefill?.propertyId != null
           ? String(createNavigationPrefill.propertyId)
           : "",
+      name: createNavigationPrefill?.titlePrefill ?? "",
+      visit_instructions: createNavigationPrefill?.instructionsPrefill ?? "",
+      visit_user_ids: createNavigationPrefill?.assignedUserIds ?? [],
+      ...(createNavigationPrefill?.schedulePrefill
+        ? {
+            visit_is_schedule_later:
+              createNavigationPrefill.schedulePrefill.isUnscheduled,
+            visit_is_any_time:
+              createNavigationPrefill.schedulePrefill.isAnytime,
+            visit_start_date: createNavigationPrefill.schedulePrefill.isUnscheduled
+              ? ""
+              : createNavigationPrefill.schedulePrefill.startDate,
+            visit_end_date: createNavigationPrefill.schedulePrefill.isUnscheduled
+              ? ""
+              : createNavigationPrefill.schedulePrefill.endDate,
+            visit_start_time:
+              createNavigationPrefill.schedulePrefill.isUnscheduled ||
+              createNavigationPrefill.schedulePrefill.isAnytime
+                ? ""
+                : createNavigationPrefill.schedulePrefill.startTime,
+            visit_end_time:
+              createNavigationPrefill.schedulePrefill.isUnscheduled ||
+              createNavigationPrefill.schedulePrefill.isAnytime
+                ? ""
+                : createNavigationPrefill.schedulePrefill.endTime,
+          }
+        : {}),
     },
   });
   const customFieldsHydrationKey = useMemo(() => {

@@ -188,12 +188,13 @@ export function QuickCreatePopover({
 
   const tabs = [
     { label: formatMessage({ id: "calendar.quickCreate.tabRequest" }), disabled: false },
-    { label: formatMessage({ id: "calendar.quickCreate.tabJob" }), disabled: true },
+    { label: formatMessage({ id: "calendar.quickCreate.tabJob" }), disabled: false },
   ];
 
-  // Job tab is disabled; always stay on request mode.
-  const activeTab = 0;
-  const handleTabChange = (idx: number) => { if (idx === 0) setMode("request"); };
+  const activeTab = state.mode === "job" ? 1 : 0;
+  const handleTabChange = (idx: number) => {
+    setMode(idx === 1 ? "job" : "request");
+  };
 
   // ── Chooser / create flow ──────────────────────────────────────────────────
 
