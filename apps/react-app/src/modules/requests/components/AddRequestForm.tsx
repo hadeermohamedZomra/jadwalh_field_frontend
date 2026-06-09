@@ -8,7 +8,12 @@ import {
 } from "react";
 import { useIntl } from "react-intl";
 import { useForm, type Path } from "react-hook-form";
-import { useNavigate, useParams, useLocation, useSearchParams } from "react-router-dom";
+import {
+  useNavigate,
+  useParams,
+  useLocation,
+  useSearchParams,
+} from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -196,7 +201,8 @@ function distributeUploadProgress(
 }
 
 function pickAttachmentSize(value: unknown): string | number | undefined {
-  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "number")
+    return Number.isFinite(value) ? value : undefined;
   if (typeof value === "string") return value.trim() !== "" ? value : undefined;
   return undefined;
 }
@@ -230,7 +236,9 @@ function mapRequestProductLineImageAttachments(
   if (fromImageUrl) return [{ ...fromImageUrl, id: `${lineId}-image` }];
 
   const imageFile =
-    raw.image_file && typeof raw.image_file === "object" && !Array.isArray(raw.image_file)
+    raw.image_file &&
+    typeof raw.image_file === "object" &&
+    !Array.isArray(raw.image_file)
       ? (raw.image_file as Record<string, unknown>)
       : null;
   if (imageFile) {
@@ -338,7 +346,8 @@ export function AddRequestForm() {
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
   });
-  const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
+  const { data: productsServicesSettings } =
+    useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
 
   const { data: usersResponse } = useGetAllTeamMembers();
@@ -409,7 +418,7 @@ export function AddRequestForm() {
       unitPrice: li.unitPrice ?? 0,
       unitCost: 0,
       markupPercent: 0,
-    }))
+    })),
   );
   /** Same append order as `buildSubmitFormData` — used in upload progress callback. */
   const multipartFileSlotsRef = useRef<{ id: string; size: number }[]>([]);
@@ -527,7 +536,8 @@ export function AddRequestForm() {
       assigned_team_member_ids: createNavigationPrefill?.assignedUserIds ?? [],
       ...(createNavigationPrefill?.schedulePrefill
         ? {
-            schedule_later: createNavigationPrefill.schedulePrefill.isUnscheduled,
+            schedule_later:
+              createNavigationPrefill.schedulePrefill.isUnscheduled,
             schedule_anytime:
               !createNavigationPrefill.schedulePrefill.isUnscheduled &&
               createNavigationPrefill.schedulePrefill.isAnytime,
@@ -580,8 +590,7 @@ export function AddRequestForm() {
   const propertyIdInList = useMemo(
     () =>
       Boolean(
-        propertyId &&
-          propertyOptions.some((o) => o.value === propertyId),
+        propertyId && propertyOptions.some((o) => o.value === propertyId),
       ),
     [propertyId, propertyOptions],
   );
@@ -589,9 +598,9 @@ export function AddRequestForm() {
   const showClientPropertyLineSkeleton =
     Boolean(
       clientId &&
-        propertyId &&
-        !forceShowClientPropertySelects &&
-        selectedClientIdNum != null,
+      propertyId &&
+      !forceShowClientPropertySelects &&
+      selectedClientIdNum != null,
     ) &&
     !propertyIdInList &&
     isPropertyAddressesPending;
@@ -658,12 +667,7 @@ export function AddRequestForm() {
       propertySelectSyncedRef.current = true;
       setPropertySelectResetKey((k) => k + 1);
     }
-  }, [
-    isEditMode,
-    propertyId,
-    propertyOptions,
-    selectedPropertyText,
-  ]);
+  }, [isEditMode, propertyId, propertyOptions, selectedPropertyText]);
 
   useEffect(() => {
     if (clientId && propertyId && forceShowClientPropertySelects) {
@@ -774,8 +778,7 @@ export function AddRequestForm() {
         const catalogProductId =
           pid != null && Number.isFinite(pid) && pid > 0 ? pid : undefined;
         const title = resolveProductLineDisplayTitle(p);
-        const privateName =
-          typeof p.name === "string" ? p.name.trim() : "";
+        const privateName = typeof p.name === "string" ? p.name.trim() : "";
         const isPrivateLine =
           catalogProductId == null &&
           (toBoolean(p.is_private) || privateName !== "");
@@ -1117,8 +1120,7 @@ export function AddRequestForm() {
               url.length > 0 &&
               !url.startsWith("blob:"),
           );
-        const catalogProductId =
-          resolveCatalogProductId(item) ?? 0;
+        const catalogProductId = resolveCatalogProductId(item) ?? 0;
         const privateName = resolvePrivateName(item);
         const isPrivate = item.is_private === true && privateName !== "";
         // Same as notes: do not send remote URLs as `attachments` in JSON (API expects files).
@@ -1238,7 +1240,10 @@ export function AddRequestForm() {
             Number.isFinite(serviceRequestId) ? serviceRequestId : 0,
           ),
         },
-        total: productLineTotal(Number(item.qty) || 0, Number(item.unitPrice) || 0),
+        total: productLineTotal(
+          Number(item.qty) || 0,
+          Number(item.unitPrice) || 0,
+        ),
       });
     });
 
@@ -1703,7 +1708,10 @@ export function AddRequestForm() {
         ),
       );
     } else {
-      setServiceItems((prev) => [...prev, applyProductLinePayload(null, payload)]);
+      setServiceItems((prev) => [
+        ...prev,
+        applyProductLinePayload(null, payload),
+      ]);
     }
     setIsAddServiceModalOpen(false);
     setEditingServiceItem(null);
@@ -1713,7 +1721,9 @@ export function AddRequestForm() {
     applyServiceItemPayload(payload, editingServiceItem);
   };
 
-  const handleStartCreateCatalogProduct = (draft: AddServiceProductCreateDraft) => {
+  const handleStartCreateCatalogProduct = (
+    draft: AddServiceProductCreateDraft,
+  ) => {
     setCreateCatalogProductApiErrors(null);
     setPendingCreatedProductFlow({
       draft,
@@ -1784,131 +1794,131 @@ export function AddRequestForm() {
             className="flex w-full max-w-full flex-col items-center gap-5"
             onSubmit={handleSubmit(onSubmit)}
           >
-          <RequestDetailsSection
-            containerWidth={containerWidth}
-            control={control}
-            statusKey={showData?.status}
-            errors={errors}
-            clientId={clientId}
-            propertyId={propertyId}
-            clientOptions={clientOptions}
-            propertyOptions={propertyOptions}
-            selectedClientName={selectedClientName}
-            selectedPropertyText={selectedPropertyText}
-            setSelectedClientName={setSelectedClientName}
-            setSelectedPropertyText={setSelectedPropertyText}
-            clientSettingsMenuOpen={clientSettingsMenuOpen}
-            setClientSettingsMenuOpen={setClientSettingsMenuOpen}
-            forceShowClientPropertySelects={forceShowClientPropertySelects}
-            setForceShowClientPropertySelects={
-              setForceShowClientPropertySelects
-            }
-            setValue={setValue}
-            clearErrors={clearErrors}
-            onOpenAddClientModal={() => {
-              setIsAddClientModalOpen(true);
-              clearErrors("client_id");
-              clearErrors("property_id");
-            }}
-            onOpenAddPropertyModal={() => {
-              setIsAddPropertyModalOpen(true);
-              clearErrors("property_id");
-            }}
-            onViewClientProfile={(id) => {
-              const url = new URL(`/clients/${id}`, window.location.origin);
-              window.open(url.href, "_blank", "noopener,noreferrer");
-            }}
-            selectedClientIdNum={selectedClientIdNum ?? null}
-            registeredAt={registeredAt}
-            propertySelectResetKey={propertySelectResetKey}
-            showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
-          />
-
-          <OverviewSection
-            containerWidth={containerWidth}
-            control={control}
-            errors={errors}
-            overviewFiles={overviewFiles}
-            onOverviewFilesChange={(files) => {
-              const prev = overviewFilesRef.current;
-              if (isEditMode) {
-                const nextIds = new Set(files.map((f) => f.id));
-                const removedServer = prev.filter(
-                  (f) => !nextIds.has(f.id) && f.file == null,
-                );
-                if (removedServer.length > 0) {
-                  setOverviewDeletedAttachmentIds((d) => [
-                    ...new Set([
-                      ...d,
-                      ...removedServer.map((f) => String(f.id)),
-                    ]),
-                  ]);
-                }
+            <RequestDetailsSection
+              containerWidth={containerWidth}
+              control={control}
+              statusKey={showData?.status}
+              errors={errors}
+              clientId={clientId}
+              propertyId={propertyId}
+              clientOptions={clientOptions}
+              propertyOptions={propertyOptions}
+              selectedClientName={selectedClientName}
+              selectedPropertyText={selectedPropertyText}
+              setSelectedClientName={setSelectedClientName}
+              setSelectedPropertyText={setSelectedPropertyText}
+              clientSettingsMenuOpen={clientSettingsMenuOpen}
+              setClientSettingsMenuOpen={setClientSettingsMenuOpen}
+              forceShowClientPropertySelects={forceShowClientPropertySelects}
+              setForceShowClientPropertySelects={
+                setForceShowClientPropertySelects
               }
-              setOverviewFiles(files);
-              clearErrors("attachments");
-            }}
-            maxImages={MAX_IMAGES}
-          />
+              setValue={setValue}
+              clearErrors={clearErrors}
+              onOpenAddClientModal={() => {
+                setIsAddClientModalOpen(true);
+                clearErrors("client_id");
+                clearErrors("property_id");
+              }}
+              onOpenAddPropertyModal={() => {
+                setIsAddPropertyModalOpen(true);
+                clearErrors("property_id");
+              }}
+              onViewClientProfile={(id) => {
+                const url = new URL(`/clients/${id}`, window.location.origin);
+                window.open(url.href, "_blank", "noopener,noreferrer");
+              }}
+              selectedClientIdNum={selectedClientIdNum ?? null}
+              registeredAt={registeredAt}
+              propertySelectResetKey={propertySelectResetKey}
+              showClientPropertyLineSkeleton={showClientPropertyLineSkeleton}
+            />
 
-          <OnSiteAssessmentSection
-            containerWidth={containerWidth}
-            control={control}
-            errors={errors}
-            setValue={setValue}
-            clearErrors={clearErrors}
-            trigger={trigger}
-            getValues={getValues}
-            scheduleFormSubmitted={isSubmitted}
-            scheduleLater={scheduleLater}
-            scheduleAnytime={scheduleAnytime}
-            teamMembers={teamMembers ?? []}
-            assignedTeamMemberIds={assignedTeamMemberIds}
-            teamDropdownOpen={teamDropdownOpen}
-            setTeamDropdownOpen={setTeamDropdownOpen}
-            watch={watch}
-          />
+            <OverviewSection
+              containerWidth={containerWidth}
+              control={control}
+              errors={errors}
+              overviewFiles={overviewFiles}
+              onOverviewFilesChange={(files) => {
+                const prev = overviewFilesRef.current;
+                if (isEditMode) {
+                  const nextIds = new Set(files.map((f) => f.id));
+                  const removedServer = prev.filter(
+                    (f) => !nextIds.has(f.id) && f.file == null,
+                  );
+                  if (removedServer.length > 0) {
+                    setOverviewDeletedAttachmentIds((d) => [
+                      ...new Set([
+                        ...d,
+                        ...removedServer.map((f) => String(f.id)),
+                      ]),
+                    ]);
+                  }
+                }
+                setOverviewFiles(files);
+                clearErrors("attachments");
+              }}
+              maxImages={MAX_IMAGES}
+            />
 
-          <ProductServiceSection
-            containerWidth={containerWidth}
-            serviceItems={serviceItems}
-            setServiceItems={setServiceItems}
-            editingServiceItem={editingServiceItem}
-            setEditingServiceItem={setEditingServiceItem}
-            isAddServiceModalOpen={isAddServiceModalOpen}
-            setIsAddServiceModalOpen={setIsAddServiceModalOpen}
-            formatCurrency={formatCurrency}
-            isSubmitting={isSaving}
-            onBeforeOpenAddModal={() => {}}
-            getServiceLineHeadline={getServiceLineHeadline}
-            serviceItemErrors={productErrorsByItemId}
-            onRemoveServiceItem={(item) => {
-              setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
-              setProductErrorsByItemId((prev) => {
-                const next = { ...prev };
-                delete next[item.id];
-                return next;
-              });
-              setProductModalFieldErrorsByItemId((prev) => {
-                const next = { ...prev };
-                delete next[item.id];
-                return next;
-              });
-            }}
-          />
+            <OnSiteAssessmentSection
+              containerWidth={containerWidth}
+              control={control}
+              errors={errors}
+              setValue={setValue}
+              clearErrors={clearErrors}
+              trigger={trigger}
+              getValues={getValues}
+              scheduleFormSubmitted={isSubmitted}
+              scheduleLater={scheduleLater}
+              scheduleAnytime={scheduleAnytime}
+              teamMembers={teamMembers ?? []}
+              assignedTeamMemberIds={assignedTeamMemberIds}
+              teamDropdownOpen={teamDropdownOpen}
+              setTeamDropdownOpen={setTeamDropdownOpen}
+              watch={watch}
+            />
 
-          <NotesSection
-            containerWidth={containerWidth}
-            notes={notes}
-            onAddNote={() => {
-              setNoteModalBackendError(null);
-              setEditNote(null);
-              setIsNoteModalOpen(true);
-            }}
-            onEditNote={handleNoteEdit}
-            onDeleteNote={handleNoteDelete}
-          />
-        </form>
+            <ProductServiceSection
+              containerWidth={containerWidth}
+              serviceItems={serviceItems}
+              setServiceItems={setServiceItems}
+              editingServiceItem={editingServiceItem}
+              setEditingServiceItem={setEditingServiceItem}
+              isAddServiceModalOpen={isAddServiceModalOpen}
+              setIsAddServiceModalOpen={setIsAddServiceModalOpen}
+              formatCurrency={formatCurrency}
+              isSubmitting={isSaving}
+              onBeforeOpenAddModal={() => {}}
+              getServiceLineHeadline={getServiceLineHeadline}
+              serviceItemErrors={productErrorsByItemId}
+              onRemoveServiceItem={(item) => {
+                setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
+                setProductErrorsByItemId((prev) => {
+                  const next = { ...prev };
+                  delete next[item.id];
+                  return next;
+                });
+                setProductModalFieldErrorsByItemId((prev) => {
+                  const next = { ...prev };
+                  delete next[item.id];
+                  return next;
+                });
+              }}
+            />
+
+            <NotesSection
+              containerWidth={containerWidth}
+              notes={notes}
+              onAddNote={() => {
+                setNoteModalBackendError(null);
+                setEditNote(null);
+                setIsNoteModalOpen(true);
+              }}
+              onEditNote={handleNoteEdit}
+              onDeleteNote={handleNoteDelete}
+            />
+          </form>
         </div>
       </div>
       <AddClientModal

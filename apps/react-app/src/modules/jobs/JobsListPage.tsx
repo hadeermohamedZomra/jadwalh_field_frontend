@@ -24,7 +24,10 @@ const SEARCH_PARAM_PAGE = "page";
 /** Min trimmed length before `search` is sent to `GET …/member/jobs` (1 = first letter). */
 const MIN_SEARCH_LENGTH = 1;
 
-function formatJobListTotalAmount(job: Job, intl: IntlShape): string | undefined {
+function formatJobListTotalAmount(
+  job: Job,
+  intl: IntlShape,
+): string | undefined {
   if (job.totalCost == null || !Number.isFinite(Number(job.totalCost))) {
     return undefined;
   }
