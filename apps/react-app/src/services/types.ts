@@ -632,6 +632,30 @@ export interface AllClientsListResponse {
   meta: ClientsListMeta;
   stats: ClientsListStats;
 }
+
+/** Row returned by GET .../member/clients/detailed-list — contains full contact + address data inline. */
+export interface ClientDetailedListItemApi {
+  id: number;
+  title_key?: number | null;
+  title_value?: string | null;
+  first_name: string;
+  last_name: string;
+  company_name: string | null;
+  is_company?: number | boolean;
+  email?: string | null;
+  /** Composed phone string some API versions return directly. */
+  phone?: string | null;
+  phone_country_code?: string | null;
+  phone_national_number?: string | null;
+  status_key?: number;
+  status_value?: string;
+  number_of_addresses?: number;
+  addresses?: PropertyAddressApi[];
+}
+
+export interface ClientDetailedListResponse {
+  clients: ClientDetailedListItemApi[];
+}
 // Clients
 export interface ClientCommunicationSettingsApi {
   outstanding_quote_follow_ups: number;

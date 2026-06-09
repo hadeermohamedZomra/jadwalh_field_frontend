@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import { Modal, StatusBadge } from "@jadwalh-field/ui";
-import { useGetAllClients, useGetClient } from "@/services/client-service";
+import { useGetClientsDetailedList } from "@/services/client-service";
 import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
-import type { ClientListItemApi } from "@/services/types";
+import type { ClientDetailedListItemApi } from "@/services/types";
 
 export interface ClientChooserModalProps {
   isOpen: boolean;
@@ -12,32 +12,33 @@ export interface ClientChooserModalProps {
   onCreateNewClient: () => void;
 }
 
-function getClientDisplayName(client: ClientListItemApi): string {
-  const title = client.title_value?.trim() ?? "";
+function getClientDisplayName(client: ClientDetailedListItemApi): string {
+  // title_key === 0 means "no title" — skip it
+  const title = client.title_key ? (client.title_value?.trim() ?? "") : "";
   const personal = [client.first_name, client.last_name].filter(Boolean).join(" ").trim();
   const full = [title, personal].filter(Boolean).join(" ").trim();
   return full || client.company_name?.trim() || String(client.id);
 }
 
-interface EnrichedClientRowProps {
-  client: ClientListItemApi;
+interface ClientRowProps {
+  client: ClientDetailedListItemApi;
   onSelect: (clientId: number, clientName: string) => void;
 }
 
-function EnrichedClientRow({ client, onSelect }: EnrichedClientRowProps) {
-  const { data: detail } = useGetClient(client.id);
-
+function ClientRow({ client, onSelect }: ClientRowProps) {
   const name = getClientDisplayName(client);
   const status = clientBadgeStatus(client.status_key, client.status_value);
-  const addressCount = client.number_of_addresses ?? 0;
+  const addressCount = client.number_of_addresses ?? client.addresses?.length ?? 0;
 
-  const email = detail?.email?.trim() || undefined;
+  const email = client.email?.trim() || undefined;
   const phone =
-    detail?.phone_national_number?.trim()
-      ? `${detail.phone_country_code ?? ""}${detail.phone_national_number}`.trim()
-      : undefined;
+    client.phone?.trim() ||
+    (client.phone_national_number?.trim()
+      ? `${client.phone_country_code ?? ""}${client.phone_national_number}`.trim()
+      : undefined) ||
+    undefined;
 
-  const firstAddress = detail?.addresses?.[0];
+  const firstAddress = client.addresses?.[0];
   const singleAddressText = firstAddress
     ? (firstAddress.title?.trim() ||
         [firstAddress.street, firstAddress.city, firstAddress.province]
@@ -49,7 +50,7 @@ function EnrichedClientRow({ client, onSelect }: EnrichedClientRowProps) {
     addressCount > 1
       ? `${addressCount} properties`
       : addressCount === 1
-      ? (singleAddressText ?? "1 property")
+      ? singleAddressText   // show actual address name; omit row if text unavailable
       : undefined;
 
   return (
@@ -100,19 +101,10 @@ export function ClientChooserModal({
     }
   }, [isOpen]);
 
-  const { data, isFetching } = useGetAllClients(
-    debouncedSearch ? { search: debouncedSearch } : undefined,
-  );
-
+  // Only fires when debouncedSearch is non-empty (hook is disabled otherwise).
+  const { data, isFetching } = useGetClientsDetailedList(debouncedSearch);
   const clients = data?.clients ?? [];
-
-  const handleSelectClient = (clientId: number, clientName: string) => {
-    onSelectClient(clientId, clientName);
-  };
-
-  const handleCreateNew = () => {
-    onCreateNewClient();
-  };
+  const hasSearch = debouncedSearch.length > 0;
 
   return (
     <Modal
@@ -136,23 +128,23 @@ export function ClientChooserModal({
 
         {/* Client list */}
         <div className="max-h-72 overflow-y-auto border-t border-[#F3F4F6]">
-          {isFetching && clients.length === 0 && (
+          {hasSearch && isFetching && clients.length === 0 && (
             <div className="px-4 py-3 text-sm text-label">
               {formatMessage({ id: "calendar.quickCreate.loadingClients" })}
             </div>
           )}
 
-          {!isFetching && clients.length === 0 && (
+          {hasSearch && !isFetching && clients.length === 0 && (
             <div className="px-4 py-3 text-sm text-label">
               {formatMessage({ id: "calendar.quickCreate.noClientsFound" })}
             </div>
           )}
 
           {clients.map((client) => (
-            <EnrichedClientRow
+            <ClientRow
               key={client.id}
               client={client}
-              onSelect={handleSelectClient}
+              onSelect={onSelectClient}
             />
           ))}
         </div>
@@ -161,7 +153,7 @@ export function ClientChooserModal({
         <div className="border-t border-[#E5E7EB]">
           <button
             type="button"
-            onClick={handleCreateNew}
+            onClick={onCreateNewClient}
             className="flex w-full items-center gap-1.5 px-4 py-3 text-sm font-medium text-[#4F46E5] hover:bg-[#EEF2FF] transition-colors"
           >
             <span className="text-base leading-none">+</span>

@@ -125,8 +125,12 @@ function resolveEventTimes(api: CalendarEventApi): {
 
   if (!api.start_time) {
     const startTime = buildWallClockDate(startDate, "00:00");
-    const endTime = buildWallClockDate(endDate, "23:59");
-    return { startTime, endTime, isAllDay: true };
+    // Syncfusion requires all-day EndTime to be midnight of the *next* day,
+    // not 23:59 of the same day, otherwise the event is silently dropped from
+    // the all-day band in Week/Day views.
+    const endDay = buildWallClockDate(endDate, "00:00");
+    endDay.setDate(endDay.getDate() + 1);
+    return { startTime, endTime: endDay, isAllDay: true };
   }
 
   const startTime = buildWallClockDate(startDate, api.start_time);
@@ -155,7 +159,7 @@ export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {
   return {
     Id: api.module_id,
     Module: api.module,
-    Subject: api.title,
+    Subject: api.title ?? "",
     StartTime: startTime,
     EndTime: endTime,
     IsAllDay: isAllDay,
@@ -173,7 +177,7 @@ export function apiEventToUnscheduledVisit(api: CalendarEventApi): UnscheduledVi
   return {
     Id: api.module_id,
     Module: api.module,
-    Subject: api.title,
+    Subject: api.title ?? "",
     DurationInMinutes: resolveDurationInMinutes(api),
     IsAllDay: !api.start_time,
     Description: api.description ?? undefined,
@@ -203,12 +207,19 @@ export function scheduleVisitToUpdatePayload(
     };
   }
 
+  // All-day EndTime is stored as midnight of the next day so that Syncfusion
+  // renders it correctly. When writing back to the API we subtract 1ms to
+  // recover the correct calendar end-date (e.g. Jun-05 00:00 → Jun-04).
+  const endDateForApi = visit.IsAllDay
+    ? formatDateKey(new Date(visit.EndTime.getTime() - 1))
+    : formatDateKey(visit.EndTime);
+
   return {
     module: visit.Module,
     module_id: visit.Id,
     start_date: formatDateKey(visit.StartTime),
     start_time: visit.IsAllDay ? null : formatTimeKey(visit.StartTime),
-    end_date: formatDateKey(visit.EndTime),
+    end_date: endDateForApi,
     end_time: visit.IsAllDay ? null : formatTimeKey(visit.EndTime),
     is_schedule_later: false,
     is_any_time: options.is_any_time,

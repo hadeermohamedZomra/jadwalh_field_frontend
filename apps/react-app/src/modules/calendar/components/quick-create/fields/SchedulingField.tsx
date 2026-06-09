@@ -20,6 +20,7 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
     if (checked) {
       onChange({
         isUnscheduled: true,
+        isAnytime: true,
         startDate: "",
         endDate: "",
         startTime: "",
@@ -35,7 +36,12 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
     if (checked) {
       onChange({ isAnytime: true, startTime: "", endTime: "" });
     } else {
-      onChange({ isAnytime: false, startTime: "09:00", endTime: "10:00" });
+      onChange({
+        isUnscheduled: false,
+        isAnytime: false,
+        startTime: "09:00",
+        endTime: "10:00",
+      });
     }
   };
 
@@ -50,7 +56,7 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Row 1: Schedule-later toggle + Anytime toggle (when date is set) */}
+      {/* Row 1: Schedule-later toggle + Anytime toggle */}
       <div className="flex flex-wrap gap-4">
         <SyncfusionCheckbox
           id="qc-schedule-later"
@@ -58,14 +64,12 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
           change={handleScheduleLaterChange}
           label={formatMessage({ id: "calendar.quickCreate.scheduleLater" })}
         />
-        {(schedule.isUnscheduled || hasDate) && (
-          <SyncfusionCheckbox
-            id="qc-anytime"
-            checked={schedule.isAnytime}
-            change={handleAnytimeChange}
-            label={formatMessage({ id: "calendar.quickCreate.anytime" })}
-          />
-        )}
+        <SyncfusionCheckbox
+          id="qc-anytime"
+          checked={schedule.isAnytime}
+          change={handleAnytimeChange}
+          label={formatMessage({ id: "calendar.quickCreate.anytime" })}
+        />
       </div>
 
       {/* Row 2: Date picker (single) — always shown when not "schedule later" */}
@@ -99,8 +103,8 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
         </div>
       )}
 
-      {/* Row 3: Time pickers — only when date is set and NOT anytime */}
-      {!schedule.isUnscheduled && hasDate && !schedule.isAnytime && (
+      {/* Row 3: Time pickers — shown for specific-time scheduling, even before date is chosen */}
+      {!schedule.isUnscheduled && !schedule.isAnytime && (
         <div className="flex gap-2">
           <div className="flex-1 min-w-0">
             <SyncfusionTimePicker

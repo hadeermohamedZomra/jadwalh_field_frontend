@@ -536,11 +536,8 @@ export function AddRequestForm() {
       assigned_team_member_ids: createNavigationPrefill?.assignedUserIds ?? [],
       ...(createNavigationPrefill?.schedulePrefill
         ? {
-            schedule_later:
-              createNavigationPrefill.schedulePrefill.isUnscheduled,
-            schedule_anytime:
-              !createNavigationPrefill.schedulePrefill.isUnscheduled &&
-              createNavigationPrefill.schedulePrefill.isAnytime,
+            schedule_later: createNavigationPrefill.schedulePrefill.isUnscheduled,
+            schedule_anytime: createNavigationPrefill.schedulePrefill.isAnytime,
             start_date: createNavigationPrefill.schedulePrefill.isUnscheduled
               ? ""
               : createNavigationPrefill.schedulePrefill.startDate,

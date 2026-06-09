@@ -79,7 +79,7 @@ function buildJobFormDataFromState(state: QuickCreateFormState): FormData {
     visit_instructions: state.instructions || "",
     visit_user_ids: state.assignedUserIds,
     visit_is_schedule_later: schedule.isUnscheduled,
-    visit_is_any_time: !schedule.isUnscheduled && schedule.isAnytime,
+    visit_is_any_time: schedule.isAnytime,
     visit_start_date: schedule.isUnscheduled ? "" : (schedule.startDate ?? ""),
     visit_end_date: schedule.isUnscheduled ? "" : (schedule.endDate ?? ""),
     visit_start_time:
