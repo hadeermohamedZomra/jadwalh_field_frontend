@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useIntl } from "react-intl";
+import { useIntl, type IntlShape } from "react-intl";
 import {
   ListPagePrimaryActionButton,
   ListingItemCard,
@@ -24,56 +24,16 @@ const SEARCH_PARAM_PAGE = "page";
 /** Min trimmed length before `search` is sent to `GET …/member/jobs` (1 = first letter). */
 const MIN_SEARCH_LENGTH = 1;
 
-/** Fallback cost when API omits `totalCost` (deterministic placeholder). */
-// function formatJobPriceSarPlaceholder(id: string, intl: IntlShape): string {
-//   let h = 0;
-//   for (let i = 0; i < id.length; i++) {
-//     h = (Math.imul(31, h) + id.charCodeAt(i)) | 0;
-//   }
-//   const cents = 50_000 + (Math.abs(h) % 9_950_000);
-//   const amount = cents / 100;
-//   const n = intl.formatNumber(amount, {
-//     minimumFractionDigits: 2,
-//     maximumFractionDigits: 2,
-//   });
-//   return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
-// }
-
-// function formatTotalCostForJob(r: Job, intl: IntlShape): string {
-//   if (r.totalCost != null && Number.isFinite(Number(r.totalCost))) {
-//     const n = intl.formatNumber(Number(r.totalCost), {
-//       minimumFractionDigits: 2,
-//       maximumFractionDigits: 2,
-//     });
-//     return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
-//   }
-//   return formatJobPriceSarPlaceholder(r.id.toString(), intl);
-// }
-
-// /** Calendar row: first incomplete visit, else upcoming hint, else created date (matches design). */
-// function scheduleLineForJob(job: Job, intl: IntlShape): string {
-//   if (job.firstVisitDate) {
-//     const d = new Date(job.firstVisitDate);
-//     if (!Number.isNaN(d.getTime())) {
-//       return intl.formatDate(d, {
-//         year: "numeric",
-//         month: "long",
-//         day: "numeric",
-//       });
-//     }
-//     return job.firstVisitDate;
-//   }
-//   if (job.statusKey === ServiceRequestStatusEnum.Upcoming) {
-//     return intl.formatMessage({ id: "jobs.scheduleNext30Days" });
-//   }
-//   const d = new Date(job.createdAt);
-//   if (Number.isNaN(d.getTime())) return "—";
-//   return intl.formatDate(d, {
-//     year: "numeric",
-//     month: "long",
-//     day: "numeric",
-//   });
-// }
+function formatJobListTotalAmount(job: Job, intl: IntlShape): string | undefined {
+  if (job.totalCost == null || !Number.isFinite(Number(job.totalCost))) {
+    return undefined;
+  }
+  const formatted = intl.formatNumber(Number(job.totalCost), {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${formatted} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+}
 
 export function JobsListPage() {
   const intl = useIntl();
@@ -388,6 +348,7 @@ export function JobsListPage() {
                   className="h-[146px] min-h-[146px]"
                   status={job.status}
                   statusLabel={job.statusLabel}
+                  amountDisplay={formatJobListTotalAmount(job, intl)}
                   clientStatus={job.clientStatus}
                   clientStatusKey={job.clientStatusKey}
                   clientStatusLabel={job.clientStatusLabel}

@@ -1,56 +1,55 @@
-import type { StatusBadgeStatus } from "@jadwalh-field/ui";
-
-/** Billing option for recurring jobs (from API). */
-export type InvoiceJobBillingType = "visit_based" | "fixed_price" | "unknown";
-
-/** Visit row in recurring visit-based job selection. */
-export interface InvoiceSelectableJobPendingVisit {
-  id: number;
-  statusKey?: number;
-  statusLabel?: string;
-  /** @deprecated Prefer `scheduledDate`. */
-  date?: string | null;
-  scheduledDate?: string | null;
-  completedDate?: string | null;
-  subtotal?: number | null;
-  /** When false, visit title shows “No line items to invoice”. */
-  hasLineItems?: boolean;
-  isCompleted?: boolean;
-  isInvoiced?: boolean;
-  /** Resolved badge variant when `statusKey` is a visit status. */
-  status?: StatusBadgeStatus;
+/** GET `…/member/invoices/jobs` — job row (used as returned by the API). */
+export interface InvoiceClientJobAddress {
+  street?: string | null;
+  city?: string | null;
+  province?: string | null;
 }
 
-/** Job row in the “Select jobs to invoice” modal. */
-export interface InvoiceSelectableJob {
+export interface InvoiceClientJobVisit {
   id: number;
-  jobNumber: string;
-  title: string;
-  statusKey: number;
-  statusLabel: string;
-  /** Resolved badge variant for `StatusBadge` (e.g. `overdue` for Late). */
-  status: StatusBadgeStatus;
-  addressLine: string;
-  /** Job total from API. */
-  subtotal: number;
-  /** max(0, job total − sum of created invoices). */
-  uninvoiced: number;
-  isOpen: boolean;
-  isRecurring: boolean;
-  billingType: InvoiceJobBillingType;
-  clientId?: number;
-  addressId?: number;
-  completedVisitsCount?: number;
-  notInvoicedCompletedVisitsCount?: number;
-  pendingVisit?: InvoiceSelectableJobPendingVisit | null;
-  /** Completed not-invoiced visits (recurring / visit-based). */
-  selectableVisits?: InvoiceSelectableJobPendingVisit[];
+  title?: string | null;
+  status_key?: number | null;
+  status_value?: string | null;
+  start_date?: string | null;
+  completed_at?: string | null;
+  total?: number | null;
+  line_items_count?: number | null;
+  products_count?: number | null;
 }
+
+export interface InvoiceClientJob {
+  id: number;
+  title?: string | null;
+  status_key: number;
+  status_value?: string | null;
+  number?: number | string | null;
+  type_key?: number | null;
+  type_value?: string | null;
+  billing_type_key?: number | null;
+  billing_type_value?: string | null;
+  total?: number | null;
+  un_invoiced?: number | null;
+  address?: InvoiceClientJobAddress | null;
+  visits?: InvoiceClientJobVisit[] | null;
+}
+
+/** Job (+ optional visit) chosen in the modal Continue action. */
+export type InvoiceClientJobSelection = InvoiceClientJob & {
+  selectedVisit?: InvoiceClientJobVisit;
+};
 
 export type SelectedInvoiceJobLink = {
   id: number;
   jobNumber: string;
   visitId?: number;
-  addressId?: number;
   addressLine?: string;
 };
+
+/** @deprecated Use {@link InvoiceClientJob}. */
+export type InvoiceSelectableJob = InvoiceClientJob;
+
+/** @deprecated Use {@link InvoiceClientJobVisit}. */
+export type InvoiceSelectableJobPendingVisit = InvoiceClientJobVisit;
+
+/** @deprecated Use {@link InvoiceClientJobSelection}. */
+export type InvoiceSelectableJobWithVisit = InvoiceClientJobSelection;

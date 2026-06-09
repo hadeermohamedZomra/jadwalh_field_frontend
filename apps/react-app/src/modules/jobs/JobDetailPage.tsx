@@ -204,11 +204,15 @@ export function JobDetailPage() {
       client_id: String(job.clientId),
       job_id: String(jobId),
     });
+    const clientName = job.clientName?.trim();
+    if (clientName) {
+      params.set("client_name", clientName);
+    }
     if (addressId != null && addressId > 0) {
       params.set("address_id", String(addressId));
     }
     navigate(`/invoices/new?${params.toString()}`);
-  }, [job?.clientId, jobBundle?.raw?.address?.id, jobId, navigate]);
+  }, [job?.clientId, job?.clientName, jobBundle?.raw?.address?.id, jobId, navigate]);
 
   const handleScheduleVisit = useCallback(() => {
     const next = new URLSearchParams(searchParams);

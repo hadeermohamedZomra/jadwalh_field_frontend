@@ -18,6 +18,8 @@ export interface ClientPropertyCardProps {
   onEdit: () => void;
   /** When true, hide “Edit client / property” from the settings menu. */
   hidePropertyEdit?: boolean;
+  /** When true with hidePropertyEdit, show “Edit client” only (invoice linked jobs). */
+  clientOnlyEdit?: boolean;
   /** Allow multiple property lines to wrap instead of truncating (linked job addresses). */
   propertyMultiline?: boolean;
   /** When set, each address renders on its own line (linked jobs). */
@@ -35,6 +37,7 @@ export function ClientPropertyCard({
   onViewProfile,
   onEdit,
   hidePropertyEdit = false,
+  clientOnlyEdit = false,
   propertyMultiline = false,
   propertyDisplayLines,
   statusKey,
@@ -113,19 +116,23 @@ export function ClientPropertyCard({
                 <HiOutlineEye className="h-4 w-4" />
                 {formatMessage({ id: "addRequest.viewProfile" })}
               </button>
-              {statusKey !== 3 && statusKey !== 2 && !hidePropertyEdit && (
-                <button
-                  type="button"
-                  className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
-                  onClick={() => {
-                    onEdit();
-                    onMenuClose();
-                  }}
-                >
-                  <HiOutlinePencil className="h-4 w-4" />
-                  {formatMessage({ id: "jobs.form.editClientProperty" })}
-                </button>
-              )}
+              {statusKey !== 3 &&
+                statusKey !== 2 &&
+                (!hidePropertyEdit || clientOnlyEdit) && (
+                  <button
+                    type="button"
+                    className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-[16px] text-[#111827] hover:bg-[#F3F4F6]"
+                    onClick={() => {
+                      onEdit();
+                      onMenuClose();
+                    }}
+                  >
+                    <HiOutlinePencil className="h-4 w-4" />
+                    {formatMessage({
+                      id: "jobs.form.editClientProperty",
+                    })}
+                  </button>
+                )}
             </div>
           </>
         )}

@@ -82,8 +82,8 @@ export interface InvoiceFormDetailsCardProps {
   }[];
   /** Clears job-linked state and line items when the user picks a different client. */
   onClientChangeReset?: () => void;
-  /** Clears linked jobs when the user edits client/property from the card. */
-  onClearLinkedJobs?: () => void;
+  /** Card “Edit” — reset client/property, jobs, and products. */
+  onEditClientProperty?: () => void;
 }
 
 /** Form value: digits only (no `#`; prefix is visual). */
@@ -127,7 +127,7 @@ export function InvoiceFormDetailsCard({
   editPaymentTermId = null,
   linkedJobs = [],
   onClientChangeReset,
-  onClearLinkedJobs,
+  onEditClientProperty,
 }: InvoiceFormDetailsCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
@@ -216,14 +216,13 @@ export function InvoiceFormDetailsCard({
   );
   const linkedJobAddressesDisplay = linkedJobAddressLines.join(" · ");
 
-  const hasClientAndProperty = Boolean(
-    clientId &&
-      (addressId ||
-        selectedPropertyText?.trim() ||
-        linkedJobAddressesDisplay),
-  );
+  const hasClientOnForm = Boolean(clientId?.trim());
+  const hasPropertyOnForm =
+    Boolean(addressId?.trim()) || Boolean(selectedPropertyText?.trim());
   const showClientPropertyCard =
-    hasClientAndProperty && !forceShowClientPropertySelects;
+    hasClientOnForm &&
+    !forceShowClientPropertySelects &&
+    (hasLinkedJobs || hasPropertyOnForm);
   const showClientSelect = !showClientPropertyCard;
   const showPropertySelect = !showClientPropertyCard;
 
@@ -233,9 +232,9 @@ export function InvoiceFormDetailsCard({
     clientId;
   const propertyDisplayText = hasLinkedJobs
     ? linkedJobAddressesDisplay || selectedPropertyText || addressId
-    : selectedPropertyText ??
+    : (selectedPropertyText ??
       propertyOptions.find((o) => o.value === addressId)?.text ??
-      addressId;
+      addressId);
   const propertyLineSkeleton =
     showClientPropertyLineSkeleton && !linkedJobAddressesDisplay;
 
@@ -306,6 +305,7 @@ export function InvoiceFormDetailsCard({
                     hasLinkedJobs && linkedJobAddressLines.length > 0
                   }
                   hidePropertyEdit={hasLinkedJobs}
+                  clientOnlyEdit={hasLinkedJobs}
                   menuOpen={clientSettingsMenuOpen}
                   onMenuToggle={() =>
                     setClientSettingsMenuOpen(!clientSettingsMenuOpen)
@@ -315,13 +315,7 @@ export function InvoiceFormDetailsCard({
                     if (clientId) onViewClientInNewTab(clientId);
                   }}
                   onEdit={() => {
-                    if (hasLinkedJobs) {
-                      onClearLinkedJobs?.();
-                    }
-                    setValue("address_id", "");
-                    clearErrors("address_id");
-                    setSelectedPropertyText(null);
-                    setForceShowClientPropertySelects(true);
+                    onEditClientProperty?.();
                   }}
                 />
                 <Controller
@@ -718,7 +712,9 @@ export function InvoiceFormDetailsCard({
               </div>
             ) : null}
           </div>
-          <div className={`flex flex-col md:flex-1 ${issuedDateEditorOpen ? "" : "pt-8"}`}>
+          <div
+            className={`flex flex-col md:flex-1 ${issuedDateEditorOpen ? "" : "pt-8"}`}
+          >
             <div className="flex flex-wrap gap-x-2 gap-y-1">
               {!issuedDateEditorOpen ? (
                 <>

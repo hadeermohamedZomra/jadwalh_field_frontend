@@ -273,8 +273,10 @@ export function TeamAssignField({
                 label={formatMessage({ id: "addRequest.teamReminder" })}
                 placeholder={formatMessage({ id: "addRequest.teamReminder.none" })}
                 value={field.value}
-                change={(e: { value?: string }) =>
-                  field.onChange((e as { value?: string })?.value ?? "none")
+                change={(e: { value?: string | number }) =>
+                  field.onChange(
+                    (e as { value?: string | number })?.value ?? 0,
+                  )
                 }
                 dataSource={TEAM_REMINDER_OPTIONS.map((opt) => ({
                   value: opt.value,

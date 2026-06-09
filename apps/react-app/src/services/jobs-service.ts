@@ -146,7 +146,8 @@ export function mapJobTeamReminderToApi(value: string | number): number {
   return m[value] ?? 0;
 }
 
-function mapApiTeamReminderToForm(raw: unknown): number {
+/** Maps show/create API reminder (0–6 or legacy slug) to form select value. */
+export function mapApiTeamReminderToForm(raw: unknown): number {
   const legacy: Record<string, number> = {
     none: 0,
     at_start: 1,
@@ -670,6 +671,7 @@ function mapJobExtraFields(
     "total_cost",
     "grand_total",
     "total",
+    "total_amount",
     "amount",
   ]);
   const firstVisitDate =
@@ -1650,6 +1652,11 @@ export async function getJobProductsServices(
       ? `${jobProductsServicesUrl(jobId)}?visit_id=${encodeURIComponent(String(visitId))}`
       : jobProductsServicesUrl(jobId);
   const { data: body } = await instance.get<unknown>(url);
+  return parseJobProductsServicesBody(body);
+}
+
+/** Parses `GET …/jobs/:id/products-services` (or grouped invoice jobs/products rows). */
+export function parseJobProductsServicesBody(body: unknown): JobProductLineItem[] {
   const rows = extractJobProductLineRows(body);
   return rows.map((row, i) => mapJobProductLineFromApi(row, i));
 }

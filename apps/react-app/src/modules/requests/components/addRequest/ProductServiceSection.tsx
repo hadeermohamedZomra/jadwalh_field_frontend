@@ -262,14 +262,14 @@ export function ProductServiceSection({
                     {formatCurrency(serviceSubtotal)}
                   </span>
                 </div>
-                <div className="mt-2 flex items-center justify-between text-[16px]">
+                {/* <div className="mt-2 flex items-center justify-between text-[16px]">
                   <span className="font-light text-[#374151]">
                     {formatMessage({ id: "addRequest.addServiceProduct.vat" })}
                   </span>
                   <span className="font-medium text-[var(--color-text-primary)]">
                     {formatCurrency(serviceVat)}
                   </span>
-                </div>
+                </div> */}
                 <div className="mt-3 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[16px]">
                   <span className="font-semibold text-[#374151]">
                     {formatMessage({ id: "addRequest.addServiceProduct.total" })}

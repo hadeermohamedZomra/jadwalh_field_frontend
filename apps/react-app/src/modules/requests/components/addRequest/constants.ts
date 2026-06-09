@@ -34,7 +34,7 @@ export interface AddRequestFormData {
   schedule_anytime: boolean;
   assigned_team_member_ids: string[];
   email_team_when_assigned: boolean;
-  team_reminder: string;
+  team_reminder: string | number;
   has_assessment: boolean;
 }
 
@@ -54,7 +54,7 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   schedule_anytime: true,
   assigned_team_member_ids: [],
   email_team_when_assigned: false,
-  team_reminder: "none",
+  team_reminder: 0,
   has_assessment: false,
 };
 

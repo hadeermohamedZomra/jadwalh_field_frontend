@@ -3,15 +3,16 @@ import {
   StatusBadge,
   SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
-import type { InvoiceSelectableJobPendingVisit } from "@/modules/invoices/types/invoice-selectable-job";
+import type { InvoiceClientJobVisit } from "@/modules/invoices/types/invoice-selectable-job";
 import {
   visitHasLineItems,
   visitRowStatusLabelKey,
 } from "@/modules/invoices/utils/invoiceJobSelection";
+import { visitBadgeStatus } from "@/modules/CommonTabs/visitsTab/visitListUtils";
 import { formatCurrency } from "@/modules/requests/components/addRequest";
 
 export interface RecurringJobVisitInlineRowProps {
-  visit: InvoiceSelectableJobPendingVisit;
+  visit: InvoiceClientJobVisit;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }
@@ -42,11 +43,9 @@ export function RecurringJobVisitInlineRow({
   const statusLabel = intl.formatMessage({
     id: visitRowStatusLabelKey(visit),
   });
-  const scheduledLabel = formatVisitDateLabel(
-    intl,
-    visit.scheduledDate ?? visit.date,
-  );
-  const completedLabel = formatVisitDateLabel(intl, visit.completedDate);
+  const scheduledLabel = formatVisitDateLabel(intl, visit.start_date);
+  const completedLabel = formatVisitDateLabel(intl, visit.completed_at);
+  const visitStatus = visitBadgeStatus(visit.status_key ?? undefined);
 
   return (
     <tr
@@ -68,7 +67,7 @@ export function RecurringJobVisitInlineRow({
       <td className="py-2.5 pe-3">
         {hasLineItems ? (
           <StatusBadge
-            status={visit.status ?? "converted"}
+            status={visitStatus}
             label={statusLabel}
             className="shrink-0"
           />
@@ -81,27 +80,49 @@ export function RecurringJobVisitInlineRow({
         )}
       </td>
       <td className="max-w-[200px] py-2.5 pe-3 text-[#374151]">
-        <div className="flex min-w-0 flex-col gap-0.5">
+        {hasLineItems ? (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-xs text-[#6B7280]">
+              {intl.formatMessage(
+                { id: "invoices.selectJobs.visitScheduledLabel" },
+                { date: scheduledLabel },
+              )}
+            </span>
+            {visit.completed_at?.trim() ? (
+              <span className="text-xs text-[#6B7280]">
+                {intl.formatMessage(
+                  { id: "invoices.selectJobs.visitCompletedLabel" },
+                  { date: completedLabel },
+                )}
+              </span>
+            ) : null}
+          </div>
+        ) : (
           <span className="text-xs text-[#6B7280]">
             {intl.formatMessage(
               { id: "invoices.selectJobs.visitScheduledLabel" },
               { date: scheduledLabel },
             )}
           </span>
-          {visit.completedDate?.trim() ? (
-            <span className="text-xs text-[#6B7280]">
-              {intl.formatMessage(
-                { id: "invoices.selectJobs.visitCompletedLabel" },
-                { date: completedLabel },
-              )}
-            </span>
-          ) : null}
-        </div>
+        )}
       </td>
-      <td className="max-w-[160px] py-2.5 pe-3 text-[#9CA3AF]">—</td>
+      <td className="max-w-[160px] py-2.5 pe-3 text-[#374151]">
+        {hasLineItems ? (
+          "—"
+        ) : visit.completed_at?.trim() ? (
+          <span className="text-xs text-[#6B7280]">
+            {intl.formatMessage(
+              { id: "invoices.selectJobs.visitCompletedLabel" },
+              { date: completedLabel },
+            )}
+          </span>
+        ) : (
+          "—"
+        )}
+      </td>
       <td className="py-2.5 pe-3 text-end tabular-nums text-[#111827]">—</td>
       <td className="py-2.5 text-end tabular-nums text-[#111827]">
-        {visit.subtotal != null ? formatCurrency(visit.subtotal) : "—"}
+        {visit.total != null ? formatCurrency(visit.total) : "—"}
       </td>
     </tr>
   );

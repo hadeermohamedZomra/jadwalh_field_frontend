@@ -268,7 +268,7 @@ export function ClientForm() {
     data: addressCustomFieldsData,
     isPending: isAddressCustomFieldsPending,
   } = useGetCustomFieldsByModule("address");
-  const { data: leadSourcesData } = useGetLeadSources();
+  const { data: leadSourcesData } = useGetLeadSources(hasLeadSourceIndex);
   const leadSources = useMemo(
     () =>
       Array.isArray(leadSourcesData) ? leadSourcesData : EMPTY_LEAD_SOURCES,

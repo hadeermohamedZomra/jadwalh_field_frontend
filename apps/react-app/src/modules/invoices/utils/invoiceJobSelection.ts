@@ -1,21 +1,12 @@
 import type {
-  InvoiceSelectableJob,
-  InvoiceSelectableJobPendingVisit,
+  InvoiceClientJob,
+  InvoiceClientJobSelection,
+  InvoiceClientJobVisit,
   SelectedInvoiceJobLink,
 } from "@/modules/invoices/types/invoice-selectable-job";
 import type { SearchableSelectOption } from "@jadwalh-field/ui";
-import {
-  JobsStatusEnum,
-  VisitsStatusEnum,
-} from "@/modules/jobs/jobs-list-filters";
+import { JobsStatusEnum } from "@/modules/jobs/jobs-list-filters";
 
-function parseJobNumberSortValue(jobNumber: string): number {
-  const digits = jobNumber.replace(/\D/g, "");
-  const n = Number.parseInt(digits, 10);
-  return Number.isFinite(n) ? n : 0;
-}
-
-/** Status bucket order for jobs popup (Requires Invoicing first). */
 const JOB_STATUS_SORT_RANK: Record<number, number> = {
   [JobsStatusEnum["Requires Invoices"]]: 0,
   [JobsStatusEnum.Late]: 1,
@@ -25,138 +16,140 @@ const JOB_STATUS_SORT_RANK: Record<number, number> = {
   [JobsStatusEnum["Action Required"]]: 4,
 };
 
-function visitScheduledSortKey(visit: InvoiceSelectableJobPendingVisit): string {
-  return visit.scheduledDate?.trim() || visit.date?.trim() || "";
+export function formatClientJobNumber(job: InvoiceClientJob): string {
+  const raw = job.number;
+  if (raw != null && String(raw).trim() !== "") {
+    return String(raw).replace(/^#+\s*/, "").trim();
+  }
+  return String(job.id);
 }
 
-export function sortJobsForInvoiceSelectionModal(
-  jobs: InvoiceSelectableJob[],
-): InvoiceSelectableJob[] {
-  return [...jobs].sort((a, b) => {
-    const rankA = JOB_STATUS_SORT_RANK[a.statusKey] ?? 99;
-    const rankB = JOB_STATUS_SORT_RANK[b.statusKey] ?? 99;
-    if (rankA !== rankB) return rankA - rankB;
-    return (
-      parseJobNumberSortValue(a.jobNumber) -
-      parseJobNumberSortValue(b.jobNumber)
-    );
-  });
+export function formatClientJobAddress(
+  address: InvoiceClientJob["address"],
+): string {
+  if (!address || typeof address !== "object") return "";
+  const parts = [address.city, address.province, address.street]
+    .map((x) => (x != null ? String(x).trim() : ""))
+    .filter(Boolean);
+  return parts.join(", ");
 }
 
-export function isJobArchived(job: InvoiceSelectableJob): boolean {
-  return job.statusKey === JobsStatusEnum.Archived;
+export function isVisitBasedRecurringJob(job: InvoiceClientJob): boolean {
+  return job.type_key === 2 && job.billing_type_key === 1;
 }
 
-/** Job status is not Archived. */
-export function shouldShowJobInInvoiceSelectionModal(
-  job: InvoiceSelectableJob,
-): boolean {
-  return !isJobArchived(job);
-}
-
-export function displayUninvoicedAmount(job: InvoiceSelectableJob): number {
-  return Math.max(0, job.uninvoiced);
-}
-
-export function isVisitBasedRecurringJob(job: InvoiceSelectableJob): boolean {
-  return job.isRecurring && job.billingType === "visit_based";
-}
-
-export function isFixedPriceRecurringJob(job: InvoiceSelectableJob): boolean {
-  return job.isRecurring && job.billingType === "fixed_price";
-}
-
-/** One-off or recurring fixed-price — select job row directly (no visit expand). */
-export function isDirectSelectJob(job: InvoiceSelectableJob): boolean {
+export function isDirectSelectJob(job: InvoiceClientJob): boolean {
   return !isVisitBasedRecurringJob(job);
 }
 
+export function isJobArchived(job: InvoiceClientJob): boolean {
+  return job.status_key === JobsStatusEnum.Archived;
+}
+
+export function shouldShowJobInInvoiceSelectionModal(job: InvoiceClientJob): boolean {
+  return !isJobArchived(job);
+}
+
+export function sortJobsForInvoiceSelectionModal(
+  jobs: InvoiceClientJob[],
+): InvoiceClientJob[] {
+  return [...jobs].sort((a, b) => {
+    const rankA = JOB_STATUS_SORT_RANK[a.status_key] ?? 99;
+    const rankB = JOB_STATUS_SORT_RANK[b.status_key] ?? 99;
+    if (rankA !== rankB) return rankA - rankB;
+    const numA = Number.parseInt(formatClientJobNumber(a).replace(/\D/g, ""), 10) || 0;
+    const numB = Number.parseInt(formatClientJobNumber(b).replace(/\D/g, ""), 10) || 0;
+    return numA - numB;
+  });
+}
+
 export function filterJobsForInvoiceSelectionModal(
-  jobs: InvoiceSelectableJob[],
-): InvoiceSelectableJob[] {
+  jobs: InvoiceClientJob[],
+): InvoiceClientJob[] {
   return sortJobsForInvoiceSelectionModal(
     jobs.filter(shouldShowJobInInvoiceSelectionModal),
   );
 }
 
 export function uninvoicedColumnLabelKey(
-  job: InvoiceSelectableJob,
+  job: InvoiceClientJob,
 ):
   | "invoices.selectJobs.completedVisitsZero"
   | "invoices.selectJobs.notInvoicedVisitsCount"
   | null {
   if (!isVisitBasedRecurringJob(job)) return null;
-  const completed = job.completedVisitsCount ?? 0;
-  if (completed <= 0) return "invoices.selectJobs.completedVisitsZero";
-  const notInvoiced = job.notInvoicedCompletedVisitsCount ?? 0;
-  if (notInvoiced > 0) return "invoices.selectJobs.notInvoicedVisitsCount";
-  return "invoices.selectJobs.completedVisitsZero";
+  const count = job.un_invoiced ?? job.visits?.length ?? 0;
+  if (count <= 0) return "invoices.selectJobs.completedVisitsZero";
+  return "invoices.selectJobs.notInvoicedVisitsCount";
 }
 
-/** Visit-based recurring with completed, not-invoiced visits — expand on parent select. */
-export function recurringJobCanExpandVisits(job: InvoiceSelectableJob): boolean {
+export function recurringJobCanExpandVisits(job: InvoiceClientJob): boolean {
   if (!isVisitBasedRecurringJob(job)) return false;
-  return (job.notInvoicedCompletedVisitsCount ?? 0) > 0;
+  return (job.visits?.length ?? 0) > 0;
 }
 
-function isCompletedNotInvoicedVisit(
-  visit: InvoiceSelectableJobPendingVisit,
-): boolean {
-  if (visit.isInvoiced === true) return false;
-  if (visit.statusKey === VisitsStatusEnum.Completed) return true;
-  return visit.isCompleted === true;
-}
-
-/** Completed, not-invoiced visits sorted by scheduled date ascending. */
 export function getRecurringJobSelectableVisits(
-  job: InvoiceSelectableJob,
-): InvoiceSelectableJobPendingVisit[] {
-  if (!isVisitBasedRecurringJob(job) || !recurringJobCanExpandVisits(job)) {
-    return [];
-  }
-  return (job.selectableVisits ?? [])
-    .filter(isCompletedNotInvoicedVisit)
-    .sort((a, b) =>
-      visitScheduledSortKey(a).localeCompare(visitScheduledSortKey(b)),
-    );
+  job: InvoiceClientJob,
+): InvoiceClientJobVisit[] {
+  if (!recurringJobCanExpandVisits(job)) return [];
+  return job.visits ?? [];
 }
 
-/** Sum `subtotal` for visits whose ids are in `selectedVisitIds`. */
-export function sumSelectedVisitSubtotals(
-  visits: InvoiceSelectableJobPendingVisit[],
+export function sumSelectedVisitTotals(
+  visits: InvoiceClientJobVisit[],
   selectedVisitIds: Set<number> | undefined,
 ): number {
   if (!selectedVisitIds?.size) return 0;
   return visits.reduce((sum, visit) => {
     if (!selectedVisitIds.has(visit.id)) return sum;
-    const amount = visit.subtotal;
+    const amount = visit.total;
     return sum + (typeof amount === "number" && Number.isFinite(amount) ? amount : 0);
   }, 0);
 }
 
-/** Subtotal on parent row — sum of selected visits for visit-based; job total otherwise. */
 export function recurringJobRowSubtotal(
-  job: InvoiceSelectableJob,
-  selectableVisits: InvoiceSelectableJobPendingVisit[],
+  job: InvoiceClientJob,
+  selectableVisits: InvoiceClientJobVisit[],
   selectedVisitIdsByJob: Map<number, Set<number>>,
+  selectedJobIds?: Set<number>,
 ): number {
-  if (isVisitBasedRecurringJob(job)) {
-    return sumSelectedVisitSubtotals(
+  if (recurringJobUsesVisitPicker(job)) {
+    return sumSelectedVisitTotals(
       selectableVisits,
       selectedVisitIdsByJob.get(job.id),
     );
   }
-  return job.subtotal;
+  if (selectedJobIds?.has(job.id)) {
+    return job.total ?? 0;
+  }
+  return job.total ?? 0;
 }
 
-export function visitHasLineItems(
-  visit: InvoiceSelectableJobPendingVisit,
-): boolean {
-  return visit.hasLineItems !== false;
+export function visitHasLineItems(visit: InvoiceClientJobVisit): boolean {
+  return (visit.line_items_count ?? visit.products_count ?? 0) > 0;
+}
+
+export function recurringJobHasInvoiceableVisits(job: InvoiceClientJob): boolean {
+  return getRecurringJobSelectableVisits(job).some(visitHasLineItems);
+}
+
+/** Visit-based recurring job where the user must pick invoiceable visits. */
+export function recurringJobUsesVisitPicker(job: InvoiceClientJob): boolean {
+  return recurringJobCanExpandVisits(job) && recurringJobHasInvoiceableVisits(job);
+}
+
+/** @deprecated Use {@link recurringJobUsesVisitPicker}. */
+export function jobRequiresVisitSelection(job: InvoiceClientJob): boolean {
+  return recurringJobUsesVisitPicker(job);
+}
+
+/** Job row can be selected directly (no visits, or only non-invoiceable visits). */
+export function isInvoiceDirectSelectJob(job: InvoiceClientJob): boolean {
+  return !recurringJobUsesVisitPicker(job);
 }
 
 export function visitRowStatusLabelKey(
-  visit: InvoiceSelectableJobPendingVisit,
+  visit: InvoiceClientJobVisit,
 ): "invoices.selectJobs.visitStatusCompleted" | "invoices.selectJobs.visitStatusNoLineItems" {
   if (!visitHasLineItems(visit)) {
     return "invoices.selectJobs.visitStatusNoLineItems";
@@ -165,17 +158,16 @@ export function visitRowStatusLabelKey(
 }
 
 export function jobMatchesInitialSelection(
-  job: InvoiceSelectableJob,
+  job: InvoiceClientJob,
   initialJobId: number,
 ): boolean {
   if (job.id === initialJobId) return true;
-  const jobNumberValue = parseJobNumberSortValue(job.jobNumber);
-  if (jobNumberValue > 0 && jobNumberValue === initialJobId) return true;
-  return false;
+  const num = Number.parseInt(formatClientJobNumber(job).replace(/\D/g, ""), 10);
+  return Number.isFinite(num) && num > 0 && num === initialJobId;
 }
 
 export function resolveInitialSelectedJobIds(
-  jobs: InvoiceSelectableJob[],
+  jobs: InvoiceClientJob[],
   initialJobIds: number[],
 ): number[] {
   const resolved: number[] = [];
@@ -186,8 +178,36 @@ export function resolveInitialSelectedJobIds(
   return [...new Set(resolved)];
 }
 
+/** Build continue payload from modal checkbox state. Visits take priority over job-only rows. */
+export function buildInvoiceJobSelectionsFromModalState(
+  jobs: InvoiceClientJob[],
+  selectedJobIds: Set<number>,
+  selectedVisitIdsByJob: Map<number, Set<number>>,
+): InvoiceClientJobSelection[] {
+  const result: InvoiceClientJobSelection[] = [];
+
+  for (const job of jobs) {
+    const visits = getRecurringJobSelectableVisits(job);
+    const selectedVisitIds = selectedVisitIdsByJob.get(job.id);
+
+    if (selectedVisitIds?.size) {
+      for (const visit of visits) {
+        if (!selectedVisitIds.has(visit.id)) continue;
+        result.push({ ...job, selectedVisit: visit });
+      }
+      continue;
+    }
+
+    if (selectedJobIds.has(job.id)) {
+      result.push(job);
+    }
+  }
+
+  return result;
+}
+
 export function buildInitialJobSelection(
-  jobs: InvoiceSelectableJob[],
+  jobs: InvoiceClientJob[],
   initialSelectedJobIds: number[],
 ): {
   selectedJobIds: Set<number>;
@@ -202,27 +222,24 @@ export function buildInitialJobSelection(
     const job = jobs.find((row) => jobMatchesInitialSelection(row, initialId));
     if (!job) continue;
 
-    if (recurringJobCanExpandVisits(job)) {
+    if (recurringJobUsesVisitPicker(job)) {
       expandedRecurringJobIds.add(job.id);
-    } else if (isDirectSelectJob(job)) {
+    } else {
       selectedJobIds.add(job.id);
+      if (recurringJobCanExpandVisits(job)) {
+        expandedRecurringJobIds.add(job.id);
+      }
     }
   }
 
   return { selectedJobIds, expandedRecurringJobIds, selectedVisitIdsByJob };
 }
 
-export function toSelectedJobLink(
-  job: Pick<
-    InvoiceSelectableJob,
-    "id" | "jobNumber" | "addressId" | "addressLine"
-  >,
-): SelectedInvoiceJobLink {
+export function toSelectedJobLink(job: InvoiceClientJob): SelectedInvoiceJobLink {
   return {
     id: job.id,
-    jobNumber: job.jobNumber,
-    addressId: job.addressId,
-    addressLine: job.addressLine?.trim() || undefined,
+    jobNumber: formatClientJobNumber(job),
+    addressLine: formatClientJobAddress(job.address) || undefined,
   };
 }
 
@@ -232,16 +249,32 @@ export function resolveJobAddressLine(
 ): string {
   const line = job.addressLine?.trim();
   if (line) return line;
-  if (job.addressId != null) {
-    const option = propertyOptions.find(
-      (o) => o.value === String(job.addressId),
-    );
-    return option?.text?.trim() || option?.description?.trim() || "";
-  }
-  return "";
+  const option = propertyOptions.find((o) => o.value === String(job.id));
+  return option?.text?.trim() || option?.description?.trim() || "";
 }
 
-/** Unique property lines from linked jobs (preserves order). */
+export function collectLinkedJobAddressLinesFromSelections(
+  selected: InvoiceClientJobSelection[],
+): string[] {
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  for (const job of selected) {
+    const address = formatClientJobAddress(job.address).trim();
+    if (!address) continue;
+    const key = address.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lines.push(address);
+  }
+  return lines;
+}
+
+export function formatLinkedJobAddressDisplayFromSelections(
+  selected: InvoiceClientJobSelection[],
+): string {
+  return collectLinkedJobAddressLinesFromSelections(selected).join(" · ");
+}
+
 export function collectLinkedJobAddressLines(
   jobs: SelectedInvoiceJobLink[],
   propertyOptions: SearchableSelectOption[],
@@ -251,10 +284,7 @@ export function collectLinkedJobAddressLines(
   for (const job of jobs) {
     const address = resolveJobAddressLine(job, propertyOptions).trim();
     if (!address) continue;
-    const key =
-      job.addressId != null
-        ? `${job.addressId}::${address.toLowerCase()}`
-        : address.toLowerCase();
+    const key = address.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
     lines.push(address);
@@ -270,12 +300,12 @@ export function formatLinkedJobAddressDisplay(
 }
 
 export function buildSelectedJobLinksFromJobs(
-  selected: InvoiceSelectableJob[],
+  selected: InvoiceClientJobSelection[],
 ): SelectedInvoiceJobLink[] {
   const links: SelectedInvoiceJobLink[] = [];
   const seenKeys = new Set<string>();
   for (const job of selected) {
-    const visitId = job.pendingVisit?.id;
+    const visitId = job.selectedVisit?.id;
     const key =
       visitId != null && visitId > 0 ? `${job.id}:${visitId}` : String(job.id);
     if (seenKeys.has(key)) continue;
@@ -290,7 +320,7 @@ export function buildSelectedJobLinksFromJobs(
 
 export function resolveLinkedJobsFromCatalog(
   jobIds: number[],
-  catalog: InvoiceSelectableJob[],
+  catalog: InvoiceClientJob[],
 ): SelectedInvoiceJobLink[] {
   const links: SelectedInvoiceJobLink[] = [];
   const seenJobIds = new Set<number>();
@@ -302,9 +332,7 @@ export function resolveLinkedJobsFromCatalog(
     if (seenJobIds.has(id)) continue;
     seenJobIds.add(id);
     links.push(
-      job
-        ? toSelectedJobLink(job)
-        : { id, jobNumber: String(jobId) },
+      job ? toSelectedJobLink(job) : { id, jobNumber: String(jobId) },
     );
   }
   return links;

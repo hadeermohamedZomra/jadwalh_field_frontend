@@ -107,6 +107,10 @@ import {
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
+  mapApiTeamReminderToForm,
+  mapJobTeamReminderToApi,
+} from "@/services/jobs-service";
+import {
   apiDateStringToIsoDate,
   formatDateWithRegionalPattern,
   parseTimeToMinutes,
@@ -690,20 +694,6 @@ export function AddRequestForm() {
     }
   }, [isEditMode, setValue, locale, formatRegisteredDate]);
 
-  /** Map API reminder number to form team_reminder value */
-  const mapApiReminderToForm = (n: number): string => {
-    const map: Record<number, string> = {
-      0: "none",
-      1: "at_start",
-      2: "30_min",
-      3: "1_hr",
-      4: "2_hr",
-      5: "5_hr",
-      6: "24_hr",
-    };
-    return map[n] ?? "none";
-  };
-
   useEffect(() => {
     if (!isEditMode || !requestId || !showData || editHydratedRef.current) {
       return;
@@ -748,8 +738,10 @@ export function AddRequestForm() {
     );
     setValue(
       "team_reminder",
-      mapApiReminderToForm(
-        Number(d.assessments?.reminder_key ?? d.assessments?.reminder ?? 0),
+      mapApiTeamReminderToForm(
+        d.assessments?.reminder_key ??
+          d.assessments?.reminder ??
+          (d as { reminder?: unknown }).reminder,
       ),
     );
     setNotes(
@@ -998,19 +990,7 @@ export function AddRequestForm() {
   const handleSaveClick = (e: unknown) =>
     handleSubmit(onSubmit)(e as React.BaseSyntheticEvent);
 
-  const mapReminderToApi = (value: string): number => {
-    debugger;
-    const map: Record<string, number> = {
-      none: 0,
-      at_start: 1,
-      "30_min": 2,
-      "1_hr": 3,
-      "2_hr": 4,
-      "5_hr": 5,
-      "24_hr": 6,
-    };
-    return map[value] ?? 0;
-  };
+  const mapReminderToApi = mapJobTeamReminderToApi;
 
   const formatDateForApi = (val: string | Date | undefined): string => {
     if (val == null || val === "") return "";
@@ -1039,8 +1019,7 @@ export function AddRequestForm() {
       .map((id) => Number(id))
       .filter((n) => !Number.isNaN(n));
 
-    const teamReminder = data.team_reminder ?? "none";
-    const reminderNum = mapReminderToApi(teamReminder);
+    const reminderNum = mapReminderToApi(data.team_reminder ?? 0);
 
     const overviewNonBlobUrls = overviewFiles
       .map((f) => f.url)
@@ -1077,9 +1056,9 @@ export function AddRequestForm() {
       is_send_email_for_users: data.email_team_when_assigned ? 1 : 0,
       assigned_team_member_ids: userIds,
       user_ids: userIds,
-      team_reminder: teamReminder,
+      team_reminder: String(reminderNum),
       has_assessment: data.has_assessment ? 1 : 0,
-      reminder: Number(teamReminder),
+      reminder: reminderNum,
       notes: notes.map((n) => {
         const text = n.content?.trim() ?? "";
         const nonBlobUrls = (n.attachments ?? [])

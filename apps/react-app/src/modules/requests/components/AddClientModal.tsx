@@ -80,7 +80,9 @@ export function AddClientModal({
   const canManageCustomLeadSources =
     hasLeadSourceUpdate || hasLeadSourceDestroy;
 
-  const { data: leadSourcesData } = useGetLeadSources();
+  const { data: leadSourcesData } = useGetLeadSources(
+    isOpen && hasLeadSourceIndex,
+  );
   const { data: clientCustomFieldsData } = useGetCustomFieldsByModule("client");
   const addClientMutation = useAddClient();
   const validateClientMutation = useValidateClient();

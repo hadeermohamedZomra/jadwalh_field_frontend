@@ -1,14 +1,23 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Modal, StatusBadge, SyncfusionCheckbox } from "@jadwalh-field/ui";
-import type { InvoiceSelectableJob } from "@/modules/invoices/types/invoice-selectable-job";
+import type {
+  InvoiceClientJob,
+  InvoiceClientJobSelection,
+} from "@/modules/invoices/types/invoice-selectable-job";
 import {
   buildInitialJobSelection,
-  displayUninvoicedAmount,
+  buildInvoiceJobSelectionsFromModalState,
+  formatClientJobAddress,
+  formatClientJobNumber,
   getRecurringJobSelectableVisits,
+  recurringJobCanExpandVisits,
+  recurringJobHasInvoiceableVisits,
   recurringJobRowSubtotal,
+  recurringJobUsesVisitPicker,
   uninvoicedColumnLabelKey,
 } from "@/modules/invoices/utils/invoiceJobSelection";
+import { resolveJobStatus } from "@/modules/requests/service-request-status";
 import { formatCurrency } from "@/modules/requests/components/addRequest";
 import { RecurringJobVisitInlineRow } from "./RecurringJobVisitInlineRow";
 import { SelectJobsToInvoiceModalSkeleton } from "./SelectJobsToInvoiceModalSkeleton";
@@ -16,12 +25,15 @@ import { SelectJobsToInvoiceModalSkeleton } from "./SelectJobsToInvoiceModalSkel
 export interface SelectJobsToInvoiceModalProps {
   isOpen: boolean;
   clientName: string;
-  jobs: InvoiceSelectableJob[];
+  jobs: InvoiceClientJob[];
   isLoading?: boolean;
   isApplying?: boolean;
   initialSelectedJobIds?: number[];
+  /** Footer Cancel — navigate back to the page the user came from. */
+  onCancel: () => void;
+  /** Modal X / backdrop — close without navigating away. */
   onClose: () => void;
-  onContinue: (selected: InvoiceSelectableJob[]) => void;
+  onContinue: (selected: InvoiceClientJobSelection[]) => void;
 }
 
 function cloneVisitSelection(
@@ -41,6 +53,7 @@ export function SelectJobsToInvoiceModal({
   isLoading = false,
   isApplying = false,
   initialSelectedJobIds = [],
+  onCancel,
   onClose,
   onContinue,
 }: SelectJobsToInvoiceModalProps) {
@@ -87,14 +100,13 @@ export function SelectJobsToInvoiceModal({
   const isVisitChecked = (jobId: number, visitId: number) =>
     selectedVisitIdsByJob.get(jobId)?.has(visitId) ?? false;
 
-  const isRecurringJobRowChecked = (job: InvoiceSelectableJob) =>
+  const isRecurringJobRowChecked = (job: InvoiceClientJob) =>
     expandedRecurringJobIds.has(job.id);
 
-  const toggleJob = (job: InvoiceSelectableJob, checked: boolean) => {
+  const toggleJob = (job: InvoiceClientJob, checked: boolean) => {
     initialSelectionSyncedRef.current = true;
-    const visits = getRecurringJobSelectableVisits(job);
 
-    if (visits.length > 0) {
+    if (recurringJobUsesVisitPicker(job)) {
       setExpandedRecurringJobIds((prev) => {
         const next = new Set(prev);
         if (checked) next.add(job.id);
@@ -117,10 +129,26 @@ export function SelectJobsToInvoiceModal({
       else next.delete(job.id);
       return next;
     });
+
+    if (recurringJobCanExpandVisits(job)) {
+      setExpandedRecurringJobIds((prev) => {
+        const next = new Set(prev);
+        if (checked) next.add(job.id);
+        else next.delete(job.id);
+        return next;
+      });
+      if (!checked) {
+        setSelectedVisitIdsByJob((prev) => {
+          const next = cloneVisitSelection(prev);
+          next.delete(job.id);
+          return next;
+        });
+      }
+    }
   };
 
   const toggleVisit = (
-    job: InvoiceSelectableJob,
+    job: InvoiceClientJob,
     visitId: number,
     checked: boolean,
   ) => {
@@ -136,27 +164,15 @@ export function SelectJobsToInvoiceModal({
     });
   };
 
-  const selectedJobs = useMemo(() => {
-    const result: InvoiceSelectableJob[] = [];
-
-    for (const job of jobs) {
-      const visits = getRecurringJobSelectableVisits(job);
-      if (visits.length === 0) {
-        if (selectedJobIds.has(job.id)) result.push(job);
-        continue;
-      }
-
-      const selectedVisitIds = selectedVisitIdsByJob.get(job.id);
-      if (!selectedVisitIds?.size) continue;
-
-      for (const visit of visits) {
-        if (!selectedVisitIds.has(visit.id)) continue;
-        result.push({ ...job, pendingVisit: visit });
-      }
-    }
-
-    return result;
-  }, [jobs, selectedJobIds, selectedVisitIdsByJob]);
+  const selectedJobs = useMemo(
+    () =>
+      buildInvoiceJobSelectionsFromModalState(
+        jobs,
+        selectedJobIds,
+        selectedVisitIdsByJob,
+      ),
+    [jobs, selectedJobIds, selectedVisitIdsByJob],
+  );
 
   const selectedJobsRef = useRef(selectedJobs);
   selectedJobsRef.current = selectedJobs;
@@ -166,17 +182,13 @@ export function SelectJobsToInvoiceModal({
   const continueDisabled = isLoading || isApplying;
 
   const handleContinue = () => {
-    if (selectedJobs.length === 0) {
-      onClose();
-      return;
-    }
     if (continueDisabled) {
       return;
     }
     onContinueRef.current(selectedJobsRef.current);
   };
 
-  const renderUninvoicedCell = (job: InvoiceSelectableJob) => {
+  const renderUninvoicedCell = (job: InvoiceClientJob) => {
     const labelKey = uninvoicedColumnLabelKey(job);
     if (labelKey) {
       if (labelKey === "invoices.selectJobs.completedVisitsZero") {
@@ -184,14 +196,14 @@ export function SelectJobsToInvoiceModal({
       }
       return intl.formatMessage(
         { id: labelKey },
-        { count: job.notInvoicedCompletedVisitsCount ?? 0 },
+        { count: job.un_invoiced ?? job.visits?.length ?? 0 },
       );
     }
-    return formatCurrency(displayUninvoicedAmount(job));
+    return formatCurrency(job.un_invoiced ?? 0);
   };
 
-  const renderTitleCell = (job: InvoiceSelectableJob) => {
-    const num = job.jobNumber.trim();
+  const renderTitleCell = (job: InvoiceClientJob) => {
+    const num = formatClientJobNumber(job);
     const prefix = num.startsWith("#") ? num : `#${num}`;
     const name = job.title?.trim() || "";
     return (
@@ -276,7 +288,7 @@ export function SelectJobsToInvoiceModal({
           <>
             <button
               type="button"
-              onClick={onClose}
+              onClick={onCancel}
               disabled={isApplying}
               className="rounded-md border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -343,15 +355,23 @@ export function SelectJobsToInvoiceModal({
                   {jobs.map((job) => {
                     const selectableVisits =
                       getRecurringJobSelectableVisits(job);
-                    const isRecurringWithVisits = selectableVisits.length > 0;
+                    const usesVisitPicker = recurringJobUsesVisitPicker(job);
                     const showVisitRows =
-                      isRecurringWithVisits &&
-                      expandedRecurringJobIds.has(job.id);
+                      selectableVisits.length > 0 &&
+                      (expandedRecurringJobIds.has(job.id) ||
+                        (!recurringJobHasInvoiceableVisits(job) &&
+                          selectedJobIds.has(job.id)));
                     const displaySubtotal = recurringJobRowSubtotal(
                       job,
                       selectableVisits,
                       selectedVisitIdsByJob,
+                      selectedJobIds,
                     );
+                    const jobStatus = resolveJobStatus({
+                      status_key: job.status_key,
+                      status_value: job.status_value ?? undefined,
+                    });
+                    const addressLine = formatClientJobAddress(job.address);
 
                     return (
                       <Fragment key={job.id}>
@@ -359,18 +379,18 @@ export function SelectJobsToInvoiceModal({
                           <td className="py-3 pe-2">
                             <SyncfusionCheckbox
                               checked={
-                                isRecurringWithVisits
+                                usesVisitPicker
                                   ? isRecurringJobRowChecked(job)
                                   : selectedJobIds.has(job.id)
                               }
                               change={(checked) => toggleJob(job, checked)}
-                              aria-label={job.title}
+                              aria-label={job.title?.trim() || formatClientJobNumber(job)}
                             />
                           </td>
                           <td className="py-3 pe-3">
                             <StatusBadge
-                              status={job.status}
-                              label={job.statusLabel}
+                              status={jobStatus.status}
+                              label={jobStatus.statusLabel}
                               className="shrink-0"
                             />
                           </td>
@@ -378,7 +398,7 @@ export function SelectJobsToInvoiceModal({
                             {renderTitleCell(job)}
                           </td>
                           <td className="max-w-[160px] py-3 pe-3 text-[#374151]">
-                            {job.addressLine || "—"}
+                            {addressLine || "—"}
                           </td>
                           <td className="py-3 pe-3 text-end tabular-nums text-[#111827]">
                             {renderUninvoicedCell(job)}

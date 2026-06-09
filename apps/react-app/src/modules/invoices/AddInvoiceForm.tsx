@@ -987,7 +987,9 @@ export function AddInvoiceForm() {
 
   const formScrollRef = useBoundedScrollRootRef(formMainVisible);
 
-  const handleBack = () => navigate("/invoices");
+  const handleBack = useCallback(() => {
+    navigate("/invoices");
+  }, [navigate]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -1142,9 +1144,17 @@ export function AddInvoiceForm() {
     [formatMessage],
   );
 
+  const resolveJobsModalCancelPath = useCallback(() => {
+    const jobFromQuery =
+      searchParams.get("job_id") ?? searchParams.get("jobId");
+    if (jobFromQuery?.trim() && /^\d+$/.test(jobFromQuery.trim())) {
+      return `/jobs/${jobFromQuery.trim()}`;
+    }
+    return "/invoices";
+  }, [searchParams]);
+
   const {
     jobsModalOpen,
-    setJobsModalOpen,
     jobsModalClientName,
     jobsModalJobs,
     jobsModalLoading,
@@ -1156,8 +1166,9 @@ export function AddInvoiceForm() {
     handleFromJobViewPrefill,
     syncLinkedJobsToForm,
     resetFormForClientChange,
-    clearLinkedJobs,
+    resetClientPropertyForEdit,
     resolveLinkedJobsFromJobIds,
+    cancelJobsModal,
   } = useInvoiceJobSelectionFlow({
     isEditMode,
     setValue,
@@ -1170,6 +1181,44 @@ export function AddInvoiceForm() {
     propertyPages,
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });
+
+  const handleClientChangeReset = useCallback(() => {
+    resetFormForClientChange();
+  }, [resetFormForClientChange]);
+
+  const handleJobsModalDismiss = useCallback(() => {
+    cancelJobsModal();
+  }, [cancelJobsModal]);
+
+  const handleJobsModalCancel = useCallback(() => {
+    cancelJobsModal();
+    navigate(resolveJobsModalCancelPath());
+  }, [cancelJobsModal, navigate, resolveJobsModalCancelPath]);
+
+  const handleEditClientProperty = useCallback(() => {
+    resetClientPropertyForEdit();
+    setPropertySelectResetKey((key) => key + 1);
+    clearErrors("client_id");
+    clearErrors("address_id");
+  }, [clearErrors, resetClientPropertyForEdit]);
+
+  const resolvedJobsModalClientName = useMemo(() => {
+    if (jobsModalClientName.trim()) return jobsModalClientName.trim();
+    if (selectedClientName?.trim()) return selectedClientName.trim();
+    if (selectedClientIdNum != null) {
+      const fromList = getClientDisplayName(selectedClientIdNum);
+      if (fromList?.trim()) return fromList.trim();
+    }
+    const fromOptions = clientOptions.find((o) => o.value === clientId)?.text;
+    return fromOptions?.trim() || "";
+  }, [
+    clientId,
+    clientOptions,
+    getClientDisplayName,
+    jobsModalClientName,
+    selectedClientIdNum,
+    selectedClientName,
+  ]);
 
   useEffect(() => {
     if (isEditMode) return;
@@ -1184,9 +1233,11 @@ export function AddInvoiceForm() {
       searchParams.get("job_id") ?? searchParams.get("jobId");
     const addressFromQuery =
       searchParams.get("address_id") ?? searchParams.get("property_id");
+    const clientNameFromQuery = searchParams.get("client_name");
 
     handleFromJobViewPrefill({
       clientId: Number(clientFromQuery.trim()),
+      clientName: clientNameFromQuery?.trim() || undefined,
       addressId:
         addressFromQuery?.trim() && /^\d+$/.test(addressFromQuery.trim())
           ? Number(addressFromQuery.trim())
@@ -1900,8 +1951,8 @@ export function AddInvoiceForm() {
               editPaymentTermId={editPaymentTermIdFromShow}
               salespersonOptions={salespersonOptions}
               linkedJobs={linkedJobs}
-              onClientChangeReset={resetFormForClientChange}
-              onClearLinkedJobs={clearLinkedJobs}
+              onClientChangeReset={handleClientChangeReset}
+              onEditClientProperty={handleEditClientProperty}
             />
 
             <InvoiceExtraFieldsSection
@@ -1966,12 +2017,13 @@ export function AddInvoiceForm() {
 
       <SelectJobsToInvoiceModal
         isOpen={jobsModalOpen}
-        clientName={jobsModalClientName}
+        clientName={resolvedJobsModalClientName}
         jobs={jobsModalJobs}
         isLoading={jobsModalLoading}
         isApplying={jobsModalApplying}
         initialSelectedJobIds={jobsModalInitialIds}
-        onClose={() => setJobsModalOpen(false)}
+        onCancel={handleJobsModalCancel}
+        onClose={handleJobsModalDismiss}
         onContinue={(selected) => {
           void applySelectedJobs(selected);
         }}

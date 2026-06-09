@@ -89,7 +89,7 @@ export function OnSiteAssessmentSection({
                 setValue("instructions", "");
                 setValue("assigned_team_member_ids", []);
                 setValue("email_team_when_assigned", false);
-                setValue("team_reminder", "none");
+                setValue("team_reminder", 0);
                 clearErrors([
                   "start_date",
                   "end_date",

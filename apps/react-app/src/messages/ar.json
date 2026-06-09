@@ -576,6 +576,7 @@
   "invoices.selectJobs.visitCompletedLabel": "مكتمل: {date}",
   "invoices.selectJobs.visitProductTitle": "زيارة في {date}",
   "invoices.form.linkedJobs": "أوامر العمل",
+  "invoices.form.editClient": "تعديل العميل",
   "invoices.form.linkedJobsPlaceholder": "لم يتم اختيار أوامر عمل",
   "invoices.form.linkedJobLabel": "امر عمل #{number}",
   "invoices.form.linkedJobAddressesEmpty": "لا يوجد عنوان عقار لأوامر العمل المحددة",

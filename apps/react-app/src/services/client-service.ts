@@ -824,11 +824,11 @@ export function useUnarchiveClient(
   });
 }
 
-export function useGetLeadSources() {
+export function useGetLeadSources(enabled = true) {
   return useQuery({
     queryKey: LEAD_SOURCES_QUERY_KEY,
     queryFn: () => clientService.getLeadSources(),
-    enabled: !!getAuthTenant(),
+    enabled: enabled && !!getAuthTenant(),
   });
 }
 

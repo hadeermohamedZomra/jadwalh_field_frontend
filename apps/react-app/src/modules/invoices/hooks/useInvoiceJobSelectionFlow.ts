@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import type { UseFormSetValue } from "react-hook-form";
 import type { AddInvoiceFormData } from "@/modules/invoices/components/addInvoice/constants";
 import type {
-  InvoiceSelectableJob,
+  InvoiceClientJob,
+  InvoiceClientJobSelection,
   SelectedInvoiceJobLink,
 } from "@/modules/invoices/types/invoice-selectable-job";
 import {
@@ -15,6 +16,7 @@ import {
   resolveInitialSelectedJobIds,
   buildSelectedJobLinksFromJobs,
   formatLinkedJobAddressDisplay,
+  formatLinkedJobAddressDisplayFromSelections,
   resolveLinkedJobsFromCatalog,
 } from "@/modules/invoices/utils/invoiceJobSelection";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
@@ -51,7 +53,7 @@ export function useInvoiceJobSelectionFlow({
 }: UseInvoiceJobSelectionFlowOptions) {
   const [jobsModalOpen, setJobsModalOpen] = useState(false);
   const [jobsModalClientName, setJobsModalClientName] = useState("");
-  const [jobsModalJobs, setJobsModalJobs] = useState<InvoiceSelectableJob[]>(
+  const [jobsModalJobs, setJobsModalJobs] = useState<InvoiceClientJob[]>(
     [],
   );
   const [jobsModalLoading, setJobsModalLoading] = useState(false);
@@ -61,7 +63,10 @@ export function useInvoiceJobSelectionFlow({
 
   const promptedClientIdsRef = useRef<Set<number>>(new Set());
   const fromJobPrefillHandledRef = useRef(false);
-  const clientJobsCatalogRef = useRef<InvoiceSelectableJob[]>([]);
+  const clientJobsCatalogRef = useRef<InvoiceClientJob[]>([]);
+  const jobsModalClientIdRef = useRef<number | null>(null);
+  const jobsModalTriggerRef = useRef<InvoiceJobSelectionTrigger | null>(null);
+  const jobsModalSourceJobIdRef = useRef<number | null>(null);
 
   const syncLinkedJobsToForm = useCallback(
     (jobs: SelectedInvoiceJobLink[]) => {
@@ -95,6 +100,29 @@ export function useInvoiceJobSelectionFlow({
     syncLinkedJobsToForm,
   ]);
 
+  /** Card “Edit” — clear client/property, linked jobs, and product lines; show empty selects. */
+  const resetClientPropertyForEdit = useCallback(() => {
+    promptedClientIdsRef.current.clear();
+    syncLinkedJobsToForm([]);
+    setValue("client_id", "");
+    setValue("address_id", "");
+    setValue("job_id", "");
+    setSelectedClientName(null);
+    setSelectedPropertyText(null);
+    setServiceItems([]);
+    setForceShowClientPropertySelects?.(true);
+    setJobsModalOpen(false);
+    setJobsModalJobs([]);
+    setJobsModalInitialIds([]);
+  }, [
+    setForceShowClientPropertySelects,
+    setSelectedClientName,
+    setSelectedPropertyText,
+    setServiceItems,
+    setValue,
+    syncLinkedJobsToForm,
+  ]);
+
   const applyClientPropertyPrefill = useCallback(
     (
       clientId: number,
@@ -104,30 +132,41 @@ export function useInvoiceJobSelectionFlow({
     ) => {
       setValue("client_id", String(clientId));
       const name = clientName ?? getClientDisplayName(clientId);
-      if (name?.trim()) setSelectedClientName(name.trim());
-
-      const addressLabel = addressLine?.trim() || null;
+      if (name?.trim()) {
+        const trimmedName = name.trim();
+        setSelectedClientName(trimmedName);
+        setJobsModalClientName((prev) => (prev.trim() ? prev : trimmedName));
+      }
 
       if (addressId != null && addressId > 0) {
         setValue("address_id", String(addressId));
+      } else {
+        setValue("address_id", "");
       }
 
-      if (addressLabel) {
-        setSelectedPropertyText(addressLabel);
-      } else if (addressId != null && addressId > 0) {
-        const row = propertyPages?.addresses?.find(
-          (a) =>
-            a != null &&
-            typeof a === "object" &&
-            Number((a as { id?: unknown }).id) === addressId,
-        );
-        if (row && typeof row === "object") {
-          const label = propertyAddressToSelectOption(
-            row as Parameters<typeof propertyAddressToSelectOption>[0],
+      if (addressLine === null) {
+        setSelectedPropertyText(null);
+      } else {
+        const addressLabel = addressLine?.trim() || null;
+        if (addressLabel) {
+          setSelectedPropertyText(addressLabel);
+        } else if (addressId != null && addressId > 0) {
+          const row = propertyPages?.addresses?.find(
+            (a) =>
+              a != null &&
+              typeof a === "object" &&
+              Number((a as { id?: unknown }).id) === addressId,
           );
-          setSelectedPropertyText(
-            label.text?.trim() || label.description?.trim() || null,
-          );
+          if (row && typeof row === "object") {
+            const label = propertyAddressToSelectOption(
+              row as Parameters<typeof propertyAddressToSelectOption>[0],
+            );
+            setSelectedPropertyText(
+              label.text?.trim() || label.description?.trim() || null,
+            );
+          }
+        } else if (addressLine !== undefined) {
+          setSelectedPropertyText(null);
         }
       }
 
@@ -144,8 +183,9 @@ export function useInvoiceJobSelectionFlow({
   );
 
   const loadProductsForSelectedJobs = useCallback(
-    async (jobs: InvoiceSelectableJob[]) => {
+    async (jobs: InvoiceClientJobSelection[]) => {
       const lines = await fetchInvoiceSelectedJobsProducts(jobs, {
+        clientId: jobsModalClientIdRef.current ?? undefined,
         formatVisitProductTitle,
       });
       setServiceItems((prev) => {
@@ -159,7 +199,7 @@ export function useInvoiceJobSelectionFlow({
   );
 
   const buildLinkedJobLinks = useCallback(
-    (selected: InvoiceSelectableJob[]) => buildSelectedJobLinksFromJobs(selected),
+    (selected: InvoiceClientJobSelection[]) => buildSelectedJobLinksFromJobs(selected),
     [],
   );
 
@@ -168,11 +208,30 @@ export function useInvoiceJobSelectionFlow({
   }, []);
 
   const applySelectedJobs = useCallback(
-    async (selected: InvoiceSelectableJob[]) => {
+    async (selected: InvoiceClientJobSelection[]) => {
       setJobsModalApplying(true);
       try {
+        const clientId = jobsModalClientIdRef.current;
+        const trigger = jobsModalTriggerRef.current;
+        const clientName =
+          jobsModalClientName || (clientId != null ? getClientDisplayName(clientId) : null);
+
         if (selected.length === 0) {
+          syncLinkedJobsToForm([]);
+          setServiceItems([]);
+          setForceShowClientPropertySelects?.(true);
+          if (trigger === "from_job_view" && clientId != null) {
+            promptedClientIdsRef.current.add(clientId);
+            applyClientPropertyPrefill(
+              clientId,
+              undefined,
+              clientName,
+              null,
+            );
+            applyDefaultPaymentTermForClient(String(clientId));
+          }
           setJobsModalOpen(false);
+          jobsModalTriggerRef.current = null;
           return;
         }
 
@@ -187,19 +246,18 @@ export function useInvoiceJobSelectionFlow({
               row as Parameters<typeof propertyAddressToSelectOption>[0],
             ),
           );
-        const allJobAddressesDisplay = formatLinkedJobAddressDisplay(
-          links,
-          propertySelectOptions,
-        );
+        const allJobAddressesDisplay =
+          formatLinkedJobAddressDisplay(links, propertySelectOptions) ||
+          formatLinkedJobAddressDisplayFromSelections(selected);
 
         const first = selected[0];
-        if (first.clientId) {
-          promptedClientIdsRef.current.add(first.clientId);
+        if (clientId != null && first) {
+          promptedClientIdsRef.current.add(clientId);
           applyClientPropertyPrefill(
-            first.clientId,
-            first.addressId,
-            jobsModalClientName || getClientDisplayName(first.clientId),
-            allJobAddressesDisplay || first.addressLine,
+            clientId,
+            undefined,
+            clientName,
+            allJobAddressesDisplay || null,
           );
         }
 
@@ -207,6 +265,7 @@ export function useInvoiceJobSelectionFlow({
         setForceShowClientPropertySelects?.(false);
         await loadProductsForSelectedJobs(selected);
         setJobsModalOpen(false);
+        jobsModalTriggerRef.current = null;
       } finally {
         setJobsModalApplying(false);
       }
@@ -236,8 +295,16 @@ export function useInvoiceJobSelectionFlow({
     ) => {
       if (isEditMode) return;
 
+      jobsModalClientIdRef.current = clientId;
+      jobsModalTriggerRef.current = trigger;
+      jobsModalSourceJobIdRef.current = options?.initialJobId ?? null;
+
       if (trigger === "client_change") {
-        if (promptedClientIdsRef.current.has(clientId)) return;
+        if (promptedClientIdsRef.current.has(clientId)) {
+          jobsModalTriggerRef.current = null;
+          jobsModalSourceJobIdRef.current = null;
+          return;
+        }
         promptedClientIdsRef.current.add(clientId);
       }
 
@@ -254,17 +321,21 @@ export function useInvoiceJobSelectionFlow({
       setJobsModalOpen(true);
 
       if (trigger === "from_job_view") {
+        setForceShowClientPropertySelects?.(true);
         promptedClientIdsRef.current.add(clientId);
         applyClientPropertyPrefill(
           clientId,
-          options?.addressId,
+          undefined,
           options?.clientName,
+          null,
         );
         applyDefaultPaymentTermForClient(String(clientId));
       }
 
       try {
-        const raw = await fetchInvoiceClientJobs(clientId);
+        const raw = await fetchInvoiceClientJobs(clientId, {
+          jobId: options?.initialJobId,
+        });
         clientJobsCatalogRef.current = raw;
         let jobs = filterJobsForInvoiceSelectionModal(raw);
 
@@ -296,24 +367,14 @@ export function useInvoiceJobSelectionFlow({
             ? resolveInitialSelectedJobIds(jobs, [options.initialJobId])
             : [],
         );
-
-        if (trigger === "from_job_view" && options?.initialJobId != null) {
-          const sourceJob =
-            jobs.find((job) =>
-              jobMatchesInitialSelection(job, options.initialJobId!),
-            ) ??
-            raw.find((job) =>
-              jobMatchesInitialSelection(job, options.initialJobId!),
-            );
-          if (sourceJob) {
-            applyClientPropertyPrefill(
-              clientId,
-              options?.addressId ?? sourceJob.addressId,
-              options?.clientName,
-            );
-            applyDefaultPaymentTermForClient(String(clientId));
-          }
-        }
+        setJobsModalClientName((prev) => {
+          if (prev.trim()) return prev;
+          return (
+            options?.clientName?.trim() ||
+            getClientDisplayName(clientId) ||
+            prev
+          );
+        });
       } finally {
         setJobsModalLoading(false);
       }
@@ -351,8 +412,9 @@ export function useInvoiceJobSelectionFlow({
           promptedClientIdsRef.current.add(params.clientId);
           applyClientPropertyPrefill(
             params.clientId,
-            params.addressId,
+            undefined,
             params.clientName,
+            null,
           );
           applyDefaultPaymentTermForClient(String(params.clientId));
           if (params.jobId != null) {
@@ -382,6 +444,12 @@ export function useInvoiceJobSelectionFlow({
     );
   }, [setServiceItems, syncLinkedJobsToForm]);
 
+  const cancelJobsModal = useCallback(() => {
+    setJobsModalOpen(false);
+    jobsModalTriggerRef.current = null;
+    jobsModalSourceJobIdRef.current = null;
+  }, []);
+
   return {
     jobsModalOpen,
     setJobsModalOpen,
@@ -396,7 +464,9 @@ export function useInvoiceJobSelectionFlow({
     handleFromJobViewPrefill,
     syncLinkedJobsToForm,
     resetFormForClientChange,
+    resetClientPropertyForEdit,
     clearLinkedJobs,
     resolveLinkedJobsFromJobIds,
+    cancelJobsModal,
   };
 }
