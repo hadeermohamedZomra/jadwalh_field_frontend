@@ -36,24 +36,6 @@ interface WizardStep {
 
 const STEPS: WizardStep[] = [
   {
-    id: "appointment_layout",
-    titleId: "calendar.setup.appointmentLayout",
-    descriptionId: "calendar.setup.appointmentLayoutDescription",
-    options: [
-      {
-        value: "stacked",
-        titleId: "calendar.setup.stacked",
-        descriptionId: "calendar.setup.stackedDescription",
-        default: true,
-      },
-      {
-        value: "nested",
-        titleId: "calendar.setup.nested",
-        descriptionId: "calendar.setup.nestedDescription",
-      },
-    ],
-  },
-  {
     id: "completed_appointments_style",
     titleId: "calendar.setup.completedAppointments",
     descriptionId: "calendar.setup.completedAppointmentsDescription",

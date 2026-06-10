@@ -141,11 +141,37 @@ function resolveEventTimes(api: CalendarEventApi): {
   return { startTime, endTime, isAllDay: false };
 }
 
+function parseDurationInHours(raw: number | string | null | undefined): number | null {
+  if (raw == null) return null;
+  const hours = typeof raw === "string" ? Number(raw.trim()) : raw;
+  if (!Number.isFinite(hours) || hours <= 0) return null;
+  return hours;
+}
+
 function resolveDurationInMinutes(api: CalendarEventApi): number {
+  const durationHours = parseDurationInHours(api.duration_in_hours);
+  if (durationHours != null) {
+    return Math.max(1, Math.round(durationHours * 60));
+  }
+
   if (api.start_time && api.end_time) {
     const { startTime, endTime } = resolveEventTimes(api);
     const durationMs = endTime.getTime() - startTime.getTime();
     return Math.max(1, Math.round(durationMs / (60 * 1000)));
+  }
+
+  return DEFAULT_DURATION_MINUTES;
+}
+
+export function resolveUnscheduledDropDurationMinutes(
+  durationInMinutes: number | null | undefined,
+): number {
+  if (
+    durationInMinutes != null &&
+    Number.isFinite(durationInMinutes) &&
+    durationInMinutes > 0
+  ) {
+    return Math.round(durationInMinutes);
   }
 
   return DEFAULT_DURATION_MINUTES;
@@ -188,6 +214,31 @@ export function apiEventToUnscheduledVisit(api: CalendarEventApi): UnscheduledVi
 export interface ScheduleVisitUpdateOptions {
   is_schedule_later: boolean;
   is_any_time: boolean;
+  duration_in_hours?: number;
+}
+
+function visitDurationInHours(visit: ScheduleVisit): number {
+  if (!visit.IsAllDay) {
+    const durationMs = visit.EndTime.getTime() - visit.StartTime.getTime();
+    if (durationMs > 0) {
+      const minutes = Math.max(1, Math.round(durationMs / (60 * 1000)));
+      return minutes / 60;
+    }
+  }
+
+  return DEFAULT_DURATION_MINUTES / 60;
+}
+
+function resolvePayloadDurationInHours(
+  visit: ScheduleVisit,
+  options: ScheduleVisitUpdateOptions,
+): number {
+  const override = parseDurationInHours(options.duration_in_hours);
+  if (override != null) {
+    return override;
+  }
+
+  return visitDurationInHours(visit);
 }
 
 export function scheduleVisitToUpdatePayload(
@@ -204,6 +255,7 @@ export function scheduleVisitToUpdatePayload(
       end_time: null,
       is_schedule_later: true,
       is_any_time: false,
+      duration_in_hours: resolvePayloadDurationInHours(visit, options),
     };
   }
 
@@ -214,7 +266,7 @@ export function scheduleVisitToUpdatePayload(
     ? formatDateKey(new Date(visit.EndTime.getTime() - 1))
     : formatDateKey(visit.EndTime);
 
-  return {
+  const payload: CalendarUpdatePayload = {
     module: visit.Module,
     module_id: visit.Id,
     start_date: formatDateKey(visit.StartTime),
@@ -224,6 +276,12 @@ export function scheduleVisitToUpdatePayload(
     is_schedule_later: false,
     is_any_time: options.is_any_time,
   };
+
+  if (options.is_any_time) {
+    payload.duration_in_hours = resolvePayloadDurationInHours(visit, options);
+  }
+
+  return payload;
 }
 
 export function unscheduledVisitToScheduleVisit(

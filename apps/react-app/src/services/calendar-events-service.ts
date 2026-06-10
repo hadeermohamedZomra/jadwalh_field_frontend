@@ -44,6 +44,8 @@ export interface CalendarEventApi {
   description?: string | null;
   assignees?: CalendarEventAssigneeApi[];
   is_schedule_later?: boolean;
+  /** Duration in hours for unscheduled / anytime events. */
+  duration_in_hours?: number | null;
 }
 
 export interface CalendarEventsMeta {
@@ -73,6 +75,8 @@ export interface CalendarUpdatePayload {
   end_time: string | null;
   is_schedule_later: boolean;
   is_any_time: boolean;
+  /** Required when `is_any_time` or `is_schedule_later` is true. */
+  duration_in_hours?: number;
 }
 
 export interface GetCalendarEventsParams {
