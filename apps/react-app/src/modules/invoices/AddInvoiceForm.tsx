@@ -1135,15 +1135,6 @@ export function AddInvoiceForm() {
     [clientsResponse?.clients],
   );
 
-  const formatVisitProductTitle = useCallback(
-    (serviceDate: string) =>
-      formatMessage(
-        { id: "invoices.selectJobs.visitProductTitle" },
-        { date: serviceDate },
-      ),
-    [formatMessage],
-  );
-
   const resolveJobsModalCancelPath = useCallback(() => {
     const jobFromQuery =
       searchParams.get("job_id") ?? searchParams.get("jobId");
@@ -1177,7 +1168,6 @@ export function AddInvoiceForm() {
     setServiceItems,
     applyDefaultPaymentTermForClient,
     getClientDisplayName,
-    formatVisitProductTitle,
     propertyPages,
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });

@@ -277,6 +277,7 @@
   "jobs.addressCountNone": "No address",
   "jobs.assigneeCount": "{count}",
   "jobs.detail.pageTitle": "Job details",
+  "jobs.detail.edit": "Edit",
   "jobs.detail.notFound": "Job not found",
   "jobs.detail.moreActions": "More actions",
   "jobs.detail.actionComingSoon": "This action is not available yet.",

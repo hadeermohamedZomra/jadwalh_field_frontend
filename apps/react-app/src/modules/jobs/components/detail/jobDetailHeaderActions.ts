@@ -192,6 +192,6 @@ export const JOB_DETAIL_HEADER_MORE_LABEL: Record<
   createInvoice: "jobs.detail.actionCreateInvoice",
   closeJob: "jobs.detail.actionCloseJob",
   reopenJob: "jobs.detail.reopenJob",
-  edit: "edit",
+  edit: "jobs.detail.edit",
   delete: "requests.details.delete",
 };

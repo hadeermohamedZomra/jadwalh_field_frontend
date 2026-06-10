@@ -1,6 +1,76 @@
 import type { JobProductLineItem } from "@/modules/jobs/types";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
 
+function parseInvoiceLineItemAmount(value: unknown): number {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number.parseFloat(value.trim());
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  return 0;
+}
+
+function normalizeInvoiceLineItemServiceDate(
+  value: unknown,
+): string | undefined {
+  if (value == null) return undefined;
+  const raw = String(value).trim();
+  if (!raw) return undefined;
+  return visitServiceDateFromSelection(raw, raw);
+}
+
+function unwrapInvoiceLineItemsRows(body: unknown): unknown[] {
+  if (Array.isArray(body)) return body;
+  if (
+    body != null &&
+    typeof body === "object" &&
+    Array.isArray((body as { data?: unknown }).data)
+  ) {
+    return (body as { data: unknown[] }).data;
+  }
+  return [];
+}
+
+/** Maps POST `…/invoices/line-items` `{ data: [...] }` rows to invoice form lines. */
+export function mapInvoiceLineItemsApiResponseToServiceItems(
+  body: unknown,
+): ProductServiceItem[] {
+  return unwrapInvoiceLineItemsRows(body)
+    .map((row, index) => {
+      if (row == null || typeof row !== "object") return null;
+      const line = row as Record<string, unknown>;
+      const name = String(line.name ?? line.title ?? "").trim();
+      if (!name) return null;
+
+      const qtyRaw = line.quantity ?? line.qty;
+      const qty =
+        typeof qtyRaw === "number" && Number.isFinite(qtyRaw)
+          ? qtyRaw
+          : Number.parseFloat(String(qtyRaw ?? "1")) || 1;
+
+      const serviceDate = normalizeInvoiceLineItemServiceDate(
+        line.service_date ?? line.serviceDate,
+      );
+
+      const item: ProductServiceItem = {
+        id: `invoice-job-line-${index}`,
+        title: name,
+        name,
+        description: "",
+        qty,
+        unitPrice: parseInvoiceLineItemAmount(line.unit_price ?? line.unitPrice),
+        attachments: [],
+      };
+
+      if (serviceDate) {
+        item.serviceDate = serviceDate;
+      }
+
+      return item;
+    })
+    .filter((item): item is ProductServiceItem => item != null);
+}
+
 export function mapJobProductsToInvoiceServiceItems(
   lines: JobProductLineItem[],
   jobId: number,

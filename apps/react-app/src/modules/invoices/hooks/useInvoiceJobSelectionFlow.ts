@@ -34,7 +34,6 @@ export interface UseInvoiceJobSelectionFlowOptions {
   setServiceItems: React.Dispatch<React.SetStateAction<ProductServiceItem[]>>;
   applyDefaultPaymentTermForClient: (clientId: string | null) => void;
   getClientDisplayName: (clientId: number) => string | null;
-  formatVisitProductTitle?: (serviceDate: string) => string;
   propertyPages?: { addresses?: unknown[] };
   setForceShowClientPropertySelects?: (value: boolean) => void;
 }
@@ -47,7 +46,6 @@ export function useInvoiceJobSelectionFlow({
   setServiceItems,
   applyDefaultPaymentTermForClient,
   getClientDisplayName,
-  formatVisitProductTitle,
   propertyPages,
   setForceShowClientPropertySelects,
 }: UseInvoiceJobSelectionFlowOptions) {
@@ -186,7 +184,6 @@ export function useInvoiceJobSelectionFlow({
     async (jobs: InvoiceClientJobSelection[]) => {
       const lines = await fetchInvoiceSelectedJobsProducts(jobs, {
         clientId: jobsModalClientIdRef.current ?? undefined,
-        formatVisitProductTitle,
       });
       setServiceItems((prev) => {
         const withoutJobLines = prev.filter(
@@ -195,7 +192,7 @@ export function useInvoiceJobSelectionFlow({
         return [...withoutJobLines, ...lines];
       });
     },
-    [formatVisitProductTitle, setServiceItems],
+    [setServiceItems],
   );
 
   const buildLinkedJobLinks = useCallback(
