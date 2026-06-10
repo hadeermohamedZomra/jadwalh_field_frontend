@@ -41,6 +41,7 @@ export interface ScheduleVisit {
   Subject: string;
   StartTime: Date;
   EndTime: Date;
+  DurationInMinutes: number;
   IsAllDay?: boolean;
   Description?: string;
   Assignees?: string[];

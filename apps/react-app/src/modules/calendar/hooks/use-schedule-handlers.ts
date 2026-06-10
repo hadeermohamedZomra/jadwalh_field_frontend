@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type {
   ScheduleComponent,
   ActionEventArgs,
@@ -89,6 +89,12 @@ export function useScheduleHandlers({
   nextLabel,
   completedAppointmentsStyle,
 }: ScheduleHandlersConfig) {
+  const draggedEventRef = useRef<{
+    Id: number;
+    wasAllDay: boolean;
+    durationMinutes: number;
+  } | null>(null);
+
   const handleRenderCell = useCallback(
     (args: RenderCellEventArgs) => {
       if (currentView !== "Month") return;
@@ -334,6 +340,12 @@ export function useScheduleHandlers({
       const visit = args.data as ScheduleVisit | undefined;
       if (!visit) return;
 
+      draggedEventRef.current = {
+        Id: visit.Id,
+        wasAllDay: Boolean(visit.IsAllDay),
+        durationMinutes: resolveUnscheduledDropDurationMinutes(visit.DurationInMinutes),
+      };
+
       const subtitle =
         visit.Assignees?.[0] ??
         visit.RequesterName ??
@@ -364,22 +376,60 @@ export function useScheduleHandlers({
       setIsUnscheduledDropActive(false);
       setDragPreview(null);
 
-      if (!isDropOverUnscheduledPanel(args, unscheduledPanelRef)) return;
+      const draggedEvent = draggedEventRef.current;
+      draggedEventRef.current = null;
+
+      if (isDropOverUnscheduledPanel(args, unscheduledPanelRef)) {
+        const scheduledVisit = args.data as ScheduleVisit | undefined;
+
+        if (!scheduledVisit?.Id) return;
+
+        args.cancel = true;
+
+        updateCalendarEvent.mutate(
+          scheduleVisitToUpdatePayload(scheduledVisit, {
+            is_schedule_later: true,
+            is_any_time: true,
+          }),
+        );
+        return;
+      }
+
+      const schedule = scheduleRef.current;
+      const target = args.target as HTMLElement | null;
+      const cell = target?.closest(".e-work-cells") as HTMLElement | null;
+
+      if (!schedule || !cell || !draggedEvent?.wasAllDay) return;
 
       const scheduledVisit = args.data as ScheduleVisit | undefined;
-
-      if (!scheduledVisit?.Id) return;
+      if (!scheduledVisit?.Id || scheduledVisit.Id !== draggedEvent.Id) return;
 
       args.cancel = true;
 
+      const cellDetails = schedule.getCellDetails(cell) as CellClickEventArgs;
+      const startTime = new Date(cellDetails.startTime);
+      const endTime = addMinutes(startTime, draggedEvent.durationMinutes);
+      const updatedVisit: ScheduleVisit = {
+        ...scheduledVisit,
+        StartTime: startTime,
+        EndTime: endTime,
+        IsAllDay: false,
+      };
+
       updateCalendarEvent.mutate(
-        scheduleVisitToUpdatePayload(scheduledVisit, {
-          is_schedule_later: true,
+        scheduleVisitToUpdatePayload(updatedVisit, {
+          is_schedule_later: false,
           is_any_time: false,
         }),
       );
     },
-    [setIsUnscheduledDropActive, setDragPreview, unscheduledPanelRef, updateCalendarEvent],
+    [
+      scheduleRef,
+      setIsUnscheduledDropActive,
+      setDragPreview,
+      unscheduledPanelRef,
+      updateCalendarEvent,
+    ],
   );
 
   const handleNodeDragStop = useCallback(

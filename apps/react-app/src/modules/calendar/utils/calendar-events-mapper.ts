@@ -204,6 +204,7 @@ export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {
     Subject: resolveEventSubject(api.title),
     StartTime: startTime,
     EndTime: endTime,
+    DurationInMinutes: resolveDurationInMinutes(api),
     IsAllDay: isAllDay,
     Description: api.description ?? undefined,
     Assignees: assigneeNames,
@@ -270,7 +271,7 @@ export function scheduleVisitToUpdatePayload(
       end_date: null,
       end_time: null,
       is_schedule_later: true,
-      is_any_time: false,
+      is_any_time: options.is_any_time,
       duration_in_hours: resolvePayloadDurationInHours(visit, options),
     };
   }
@@ -312,6 +313,7 @@ export function unscheduledVisitToScheduleVisit(
     Subject: visit.Subject,
     StartTime: startTime,
     EndTime: endTime,
+    DurationInMinutes: visit.DurationInMinutes,
     IsAllDay: isAllDay,
     Description: visit.Description,
     Assignees: visit.AssigneeName ? [visit.AssigneeName] : [],
