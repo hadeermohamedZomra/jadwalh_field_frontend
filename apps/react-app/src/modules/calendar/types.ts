@@ -65,3 +65,31 @@ export interface CalendarVisibleRange {
   start_date: string;
   end_date: string;
 }
+
+export type CalendarEventTypeFilter = "visit" | "service_request";
+
+export type CalendarEventStatusFilter =
+  | "completed"
+  | "overdue"
+  | "upcoming"
+  | "today";
+
+export interface CalendarAppliedFilters {
+  types: CalendarEventTypeFilter[];
+  statuses: CalendarEventStatusFilter[];
+  userIds: number[];
+}
+
+export const EMPTY_CALENDAR_FILTERS: CalendarAppliedFilters = {
+  types: [],
+  statuses: [],
+  userIds: [],
+};
+
+export function countActiveCalendarFilters(filters: CalendarAppliedFilters): number {
+  return filters.types.length + filters.statuses.length + filters.userIds.length;
+}
+
+export function hasActiveCalendarFilters(filters: CalendarAppliedFilters): boolean {
+  return countActiveCalendarFilters(filters) > 0;
+}

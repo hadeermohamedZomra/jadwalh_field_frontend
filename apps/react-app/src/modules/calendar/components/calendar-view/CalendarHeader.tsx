@@ -1,12 +1,20 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { FiFilter, FiMoreHorizontal, FiEye, FiEyeOff, FiPlus } from "react-icons/fi";
 import type { IntlShape } from "react-intl";
+import {
+  countActiveCalendarFilters,
+  type CalendarAppliedFilters,
+} from "../../types";
+import { CalendarFilterPopover } from "./CalendarFilterPopover";
 
 interface CalendarHeaderProps {
   formatMessage: IntlShape["formatMessage"];
   showUnscheduled: boolean;
   toggleUnscheduled: () => void;
   toggleLabel: string;
+  appliedFilters: CalendarAppliedFilters;
+  onApplyFilters: (filters: CalendarAppliedFilters) => void;
+  onClearFilters: () => void;
   onAddClick?: (anchorLeft: number, anchorTop: number) => void;
 }
 
@@ -15,9 +23,16 @@ export function CalendarHeader({
   showUnscheduled,
   toggleUnscheduled,
   toggleLabel,
+  appliedFilters,
+  onApplyFilters,
+  onClearFilters,
   onAddClick,
 }: CalendarHeaderProps) {
   const addButtonRef = useRef<HTMLButtonElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+
+  const activeFilterCount = countActiveCalendarFilters(appliedFilters);
 
   const handleAddClick = () => {
     if (!onAddClick) return;
@@ -25,6 +40,10 @@ export function CalendarHeader({
     const left = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
     const top = rect ? rect.bottom : 80;
     onAddClick(left, top);
+  };
+
+  const toggleFilter = () => {
+    setIsFilterOpen((open) => !open);
   };
 
   return (
@@ -52,14 +71,37 @@ export function CalendarHeader({
 
         {/* Filter */}
         <button
+          ref={filterButtonRef}
           type="button"
-          className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-foreground shadow-sm hover:bg-[#F9FAFB] transition-colors"
+          aria-expanded={isFilterOpen}
+          aria-haspopup="dialog"
+          onClick={toggleFilter}
+          className={`relative flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium shadow-sm transition-colors ${
+            activeFilterCount > 0
+              ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
+              : "border-[#D1D5DB] bg-white text-foreground hover:bg-[#F9FAFB]"
+          }`}
         >
           <FiFilter className="h-4 w-4 shrink-0" aria-hidden />
           <span className="hidden md:inline">
             {formatMessage({ id: "calendar.toolbar.filter" })}
           </span>
+          {activeFilterCount > 0 ? (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1D4ED8] px-1 text-[10px] font-semibold leading-none text-white">
+              {activeFilterCount}
+            </span>
+          ) : null}
         </button>
+
+        <CalendarFilterPopover
+          isOpen={isFilterOpen}
+          anchorRef={filterButtonRef}
+          appliedFilters={appliedFilters}
+          formatMessage={formatMessage}
+          onClose={() => setIsFilterOpen(false)}
+          onApply={onApplyFilters}
+          onClear={onClearFilters}
+        />
 
         {/* More Actions */}
         <button
