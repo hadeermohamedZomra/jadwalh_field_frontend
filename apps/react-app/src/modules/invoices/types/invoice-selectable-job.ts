@@ -1,5 +1,6 @@
 /** GET `…/member/invoices/jobs` — job row (used as returned by the API). */
 export interface InvoiceClientJobAddress {
+  id?: number | null;
   street?: string | null;
   city?: string | null;
   province?: string | null;
@@ -28,7 +29,11 @@ export interface InvoiceClientJob {
   billing_type_key?: number | null;
   billing_type_value?: string | null;
   total?: number | null;
+  /** May be null for visit-based recurring jobs; use `visits` when absent. */
   un_invoiced?: number | null;
+  /** Derived from `address.id` after normalization; not sent at job root by the API. */
+  address_id?: number | null;
+  /** Property / service address nested on each job row. */
   address?: InvoiceClientJobAddress | null;
   visits?: InvoiceClientJobVisit[] | null;
 }
@@ -42,6 +47,7 @@ export type SelectedInvoiceJobLink = {
   id: number;
   jobNumber: string;
   visitId?: number;
+  addressId?: number;
   addressLine?: string;
 };
 

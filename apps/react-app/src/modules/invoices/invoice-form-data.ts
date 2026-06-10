@@ -11,6 +11,7 @@ import type {
 import { appendNoteRelatedLinksToFormData } from "@/modules/requests/components/note/noteRelatedLinks";
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import type { ClientHubVisibilityApi } from "@/modules/invoices/clientHubVisibility";
+import type { InvoiceJobsWithVisitsPayload } from "@/services/invoice-jobs-service";
 
 function appendIfPresent(
   formData: FormData,
@@ -80,6 +81,26 @@ function appendInvoiceProductToFormData(
   }
 }
 
+function appendJobsWithVisitsToFormData(
+  formData: FormData,
+  jobsWithVisits: InvoiceJobsWithVisitsPayload[] | null | undefined,
+): void {
+  if (jobsWithVisits == null || jobsWithVisits.length === 0) {
+    formData.append("jobs_with_visits", "");
+    return;
+  }
+
+  jobsWithVisits.forEach((row, index) => {
+    formData.append(`jobs_with_visits[${index}][job_id]`, String(row.job_id));
+    row.visit_ids?.forEach((visitId, visitIndex) => {
+      formData.append(
+        `jobs_with_visits[${index}][visit_ids][${visitIndex}]`,
+        String(visitId),
+      );
+    });
+  });
+}
+
 export function appendInvoiceNotesToFormData(
   formData: FormData,
   notes: RequestNote[],
@@ -135,13 +156,10 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   const formData = new FormData();
 
   formData.append("client_id", String(payload.client_id));
-  formData.append("address_id", String(payload.address_id));
-  appendIfPresent(formData, "job_id", payload.job_id);
-  if (payload.job_ids?.length) {
-    payload.job_ids.forEach((id, index) => {
-      formData.append(`job_ids[${index}]`, String(id));
-    });
-  }
+  payload.address_ids.forEach((id, index) => {
+    formData.append(`address_ids[${index}]`, String(id));
+  });
+  appendJobsWithVisitsToFormData(formData, payload.jobs_with_visits);
   appendIfPresent(formData, "user_id", payload.user_id);
   appendIfPresent(formData, "number", payload.number);
   appendIfPresent(formData, "title", payload.title);

@@ -30,16 +30,25 @@ import {
   shouldShowSavePaymentTermForClientOption,
 } from "@/modules/invoices/invoice-payment-terms";
 import { InvoiceLinkedJobsField } from "./InvoiceLinkedJobsField";
-import { collectLinkedJobAddressLines } from "@/modules/invoices/utils/invoiceJobSelection";
+import { resolveInvoiceLinkedAddressDisplayLines } from "@/modules/invoices/utils/invoiceJobSelection";
+import type { InvoiceClientJob } from "@/modules/invoices/types/invoice-selectable-job";
+import type { PropertyAddressApi } from "@/services/types";
+import {
+  normalizeInvoiceAddressIds,
+  resolveAddressNamesFromPropertyOptions,
+  resolvePropertyAddressLineFromOptions,
+  validateInvoiceAddressIdsRequired,
+} from "@/modules/invoices/utils/invoiceAddressIds";
 
 export interface InvoiceFormDetailsCardProps {
   containerWidth: string;
   control: Control<AddInvoiceFormData>;
   errors: FieldErrors<AddInvoiceFormData>;
   clientId: string;
-  addressId: string;
+  addressIds: string[];
   clientOptions: { value: string; text: string }[];
   propertyOptions: SearchableSelectOption[];
+  propertyAddresses?: PropertyAddressApi[];
   selectedClientName: string | null;
   selectedPropertyText: string | null;
   setSelectedClientName: (v: string | null) => void;
@@ -80,6 +89,9 @@ export interface InvoiceFormDetailsCardProps {
     addressId?: number;
     addressLine?: string;
   }[];
+  /** Address lines captured when jobs were selected (source of truth for card). */
+  linkedJobAddressLines?: string[];
+  clientJobsCatalog?: InvoiceClientJob[];
   /** Clears job-linked state and line items when the user picks a different client. */
   onClientChangeReset?: () => void;
   /** Card “Edit” — reset client/property, jobs, and products. */
@@ -96,9 +108,10 @@ export function InvoiceFormDetailsCard({
   control,
   errors,
   clientId,
-  addressId,
+  addressIds,
   clientOptions,
   propertyOptions,
+  propertyAddresses = [],
   selectedClientName,
   selectedPropertyText,
   setSelectedClientName,
@@ -106,7 +119,6 @@ export function InvoiceFormDetailsCard({
   clientSettingsMenuOpen,
   setClientSettingsMenuOpen,
   forceShowClientPropertySelects,
-  setForceShowClientPropertySelects,
   setValue,
   clearErrors,
   onOpenAddClientModal,
@@ -126,6 +138,8 @@ export function InvoiceFormDetailsCard({
   paymentTermCatalog = [],
   editPaymentTermId = null,
   linkedJobs = [],
+  linkedJobAddressLines: linkedJobAddressLinesProp = [],
+  clientJobsCatalog = [],
   onClientChangeReset,
   onEditClientProperty,
 }: InvoiceFormDetailsCardProps) {
@@ -210,15 +224,66 @@ export function InvoiceFormDetailsCard({
   }, [showCustomDueDate, setValue, clearErrors]);
 
   const hasLinkedJobs = linkedJobs.length > 0;
-  const linkedJobAddressLines = useMemo(
-    () => collectLinkedJobAddressLines(linkedJobs, propertyOptions),
-    [linkedJobs, propertyOptions],
+  const normalizedAddressIds = useMemo(
+    () => normalizeInvoiceAddressIds(addressIds),
+    [addressIds],
   );
+  const linkedJobAddressLines = useMemo(() => {
+    if (linkedJobAddressLinesProp.length > 0) {
+      return linkedJobAddressLinesProp;
+    }
+
+    const fromJobs = resolveInvoiceLinkedAddressDisplayLines(
+      normalizedAddressIds,
+      linkedJobs,
+      propertyOptions,
+      clientJobsCatalog,
+    );
+    if (fromJobs.length > 0) return fromJobs;
+
+    const fallbackText = selectedPropertyText?.trim();
+    if (!fallbackText) return [];
+
+    return fallbackText
+      .split("·")
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }, [
+    clientJobsCatalog,
+    linkedJobAddressLinesProp,
+    linkedJobs,
+    normalizedAddressIds,
+    propertyOptions,
+    selectedPropertyText,
+  ]);
   const linkedJobAddressesDisplay = linkedJobAddressLines.join(" · ");
 
+  const propertyNamesFromOptions = useMemo(
+    () =>
+      resolveAddressNamesFromPropertyOptions(
+        normalizedAddressIds,
+        propertyOptions,
+        propertyAddresses,
+      ),
+    [normalizedAddressIds, propertyOptions, propertyAddresses],
+  );
+
+  const cardPropertyLines = useMemo(() => {
+    if (hasLinkedJobs && linkedJobAddressLines.length > 0) {
+      return linkedJobAddressLines;
+    }
+    return propertyNamesFromOptions;
+  }, [hasLinkedJobs, linkedJobAddressLines, propertyNamesFromOptions]);
+
+  const cardPropertyDisplayText =
+    cardPropertyLines.length > 1
+      ? cardPropertyLines.join(" · ")
+      : (cardPropertyLines[0] ?? "");
+
   const hasClientOnForm = Boolean(clientId?.trim());
+  const primaryAddressId = normalizedAddressIds[0] ?? "";
   const hasPropertyOnForm =
-    Boolean(addressId?.trim()) || Boolean(selectedPropertyText?.trim());
+    normalizedAddressIds.length > 0 || Boolean(selectedPropertyText?.trim());
   const showClientPropertyCard =
     hasClientOnForm &&
     !forceShowClientPropertySelects &&
@@ -231,12 +296,21 @@ export function InvoiceFormDetailsCard({
     clientOptions.find((o) => o.value === clientId)?.text ??
     clientId;
   const propertyDisplayText = hasLinkedJobs
-    ? linkedJobAddressesDisplay || selectedPropertyText || addressId
-    : (selectedPropertyText ??
-      propertyOptions.find((o) => o.value === addressId)?.text ??
-      addressId);
+    ? linkedJobAddressesDisplay ||
+      cardPropertyDisplayText ||
+      selectedPropertyText ||
+      primaryAddressId
+    : (cardPropertyDisplayText ||
+      selectedPropertyText ||
+      resolvePropertyAddressLineFromOptions(
+        Number(primaryAddressId),
+        propertyOptions,
+      ) ||
+      primaryAddressId);
   const propertyLineSkeleton =
-    showClientPropertyLineSkeleton && !linkedJobAddressesDisplay;
+    showClientPropertyLineSkeleton &&
+    !cardPropertyDisplayText &&
+    !linkedJobAddressesDisplay;
 
   return (
     <div
@@ -296,14 +370,10 @@ export function InvoiceFormDetailsCard({
                   clientDisplayText={clientDisplayText}
                   propertyDisplayText={propertyDisplayText}
                   propertyDisplayLines={
-                    hasLinkedJobs && linkedJobAddressLines.length > 0
-                      ? linkedJobAddressLines
-                      : undefined
+                    cardPropertyLines.length > 0 ? cardPropertyLines : undefined
                   }
                   propertyLineSkeleton={propertyLineSkeleton}
-                  propertyMultiline={
-                    hasLinkedJobs && linkedJobAddressLines.length > 0
-                  }
+                  propertyMultiline={cardPropertyLines.length > 1}
                   hidePropertyEdit={hasLinkedJobs}
                   clientOnlyEdit={hasLinkedJobs}
                   menuOpen={clientSettingsMenuOpen}
@@ -319,21 +389,26 @@ export function InvoiceFormDetailsCard({
                   }}
                 />
                 <Controller
-                  name="address_id"
+                  name="address_ids"
                   control={control}
                   rules={{
-                    validate: (value) => {
-                      if (typeof value === "string" && value.trim()) {
-                        return true;
-                      }
-                      if (linkedJobAddressesDisplay) return true;
-                      return formatMessage({
-                        id: "invoices.form.validation.propertyRequired",
-                      });
-                    },
+                    validate: (value) =>
+                      validateInvoiceAddressIdsRequired(
+                        value,
+                        formatMessage({
+                          id: "invoices.form.validation.propertyRequired",
+                        }),
+                      ),
                   }}
-                  render={({ field }) => (
-                    <input type="hidden" {...field} value={field.value ?? ""} />
+                  render={({ field: { ref, onBlur, value, name } }) => (
+                    <input
+                      type="hidden"
+                      ref={ref}
+                      name={name}
+                      onBlur={onBlur}
+                      value={Array.isArray(value) ? value.join(",") : ""}
+                      readOnly
+                    />
                   )}
                 />
                 <ErrorMessage
@@ -349,12 +424,12 @@ export function InvoiceFormDetailsCard({
                 />
                 <ErrorMessage
                   errors={errors}
-                  name="address_id"
+                  name="address_ids"
                   render={({ message }) => (
                     <FieldErrorMessage
                       message={message}
                       className="mt-0"
-                      fieldName="address_id"
+                      fieldName="address_ids"
                     />
                   )}
                 />
@@ -399,7 +474,7 @@ export function InvoiceFormDetailsCard({
                           onAddNew={() => {
                             onOpenAddClientModal();
                             clearErrors("client_id");
-                            clearErrors("address_id");
+                            clearErrors("address_ids");
                           }}
                           error={!!errors.client_id}
                           getSelectedText={(value) =>
@@ -426,12 +501,16 @@ export function InvoiceFormDetailsCard({
                 {showPropertySelect ? (
                   <div className="w-full md:flex-1">
                     <Controller
-                      name="address_id"
+                      name="address_ids"
                       control={control}
                       rules={{
-                        required: formatMessage({
-                          id: "invoices.form.validation.propertyRequired",
-                        }),
+                        validate: (value) =>
+                          validateInvoiceAddressIdsRequired(
+                            value,
+                            formatMessage({
+                              id: "invoices.form.validation.propertyRequired",
+                            }),
+                          ),
                       }}
                       render={({ field }) => (
                         <SearchableSelect
@@ -443,13 +522,17 @@ export function InvoiceFormDetailsCard({
                           placeholder={formatMessage({
                             id: "addRequest.propertyList",
                           })}
-                          value={field.value}
+                          value={normalizeInvoiceAddressIds(field.value)[0] ?? ""}
                           disabled={!clientId}
                           onChange={(value) => {
-                            field.onChange(value);
+                            field.onChange(value ? [value] : []);
+                            const option = propertyOptions.find(
+                              (o) => o.value === value,
+                            );
                             setSelectedPropertyText(
-                              propertyOptions.find((o) => o.value === value)
-                                ?.text ?? null,
+                              option?.description?.trim() ||
+                                option?.text?.trim() ||
+                                null,
                             );
                           }}
                           options={propertyOptions}
@@ -464,7 +547,7 @@ export function InvoiceFormDetailsCard({
                               onOpenAddPropertyModal();
                             }
                           }}
-                          error={!!errors.address_id}
+                          error={!!errors.address_ids}
                           getSelectedText={(value) =>
                             propertyOptions.find((o) => o.value === value)
                               ?.text ??
@@ -477,12 +560,12 @@ export function InvoiceFormDetailsCard({
                     />
                     <ErrorMessage
                       errors={errors}
-                      name="address_id"
+                      name="address_ids"
                       render={({ message }) => (
                         <FieldErrorMessage
                           message={message}
                           className="mt-1"
-                          fieldName="address_id"
+                          fieldName="address_ids"
                         />
                       )}
                     />

@@ -88,6 +88,7 @@ import {
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
 import { buildInvoiceFormData } from "@/modules/invoices/invoice-form-data";
+import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-jobs-service";
 import {
   getTaxRatePercentForInvoiceCatalog,
   resolveDefaultTaxIdFromCatalog,
@@ -133,6 +134,7 @@ import {
   useGetAllClients,
   useGetAllPropertyAddresses,
   useGetClient,
+  useGetProfileData,
 } from "@/services/client-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
@@ -158,7 +160,13 @@ import { useInvoiceJobSelectionFlow } from "./hooks/useInvoiceJobSelectionFlow";
 import { InvoiceFormExtraSectionsCard } from "./components/addInvoice/InvoiceFormExtraSectionsCard";
 import { InvoiceExtraFieldsSection } from "./components/addInvoice/InvoiceExtraFieldsSection";
 import { InvoiceFormFinancialSummaryCard } from "./components/addInvoice/InvoiceFormFinancialSummaryCard";
-import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
+import { normalizeDateToApiYmd } from "@/utils/date";
+import { propertyAddressToSelectOption, formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
+import {
+  normalizeInvoiceAddressIds,
+  normalizeInvoiceAddressIdsFromApi,
+  resolveAddressNamesFromPropertyOptions,
+} from "@/modules/invoices/utils/invoiceAddressIds";
 import { NotesSection } from "@/modules/requests/components/addRequest/NotesSection";
 import { HiOutlineEye } from "react-icons/hi";
 
@@ -192,7 +200,7 @@ function buildEmptyDefaults(): AddInvoiceFormData {
   return {
     subject: "",
     client_id: "",
-    address_id: "",
+    address_ids: [],
     job_id: "",
     invoice_number: "",
     issued_date: "",
@@ -507,7 +515,11 @@ export function AddInvoiceForm() {
   });
 
   const clientId = watch("client_id");
-  const addressId = watch("address_id");
+  const addressIds = watch("address_ids");
+  const normalizedAddressIds = useMemo(
+    () => normalizeInvoiceAddressIds(addressIds),
+    [addressIds],
+  );
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
@@ -521,6 +533,8 @@ export function AddInvoiceForm() {
     useGetClient(selectedClientIdNum);
   const { data: propertyPages, isPending: isPropertyAddressesPending } =
     useGetAllPropertyAddresses(selectedClientIdNum, undefined);
+  const { data: profileData } = useGetProfileData();
+  const profileDateFormat = profileData?.regional_settings?.date_format;
   const addPropertyMutation = useAddPropertyAddress();
 
   const propertyOptions = (propertyPages?.addresses ?? []).map(
@@ -555,14 +569,17 @@ export function AddInvoiceForm() {
 
   const propertyAddressInList = useMemo(
     () =>
-      Boolean(addressId && propertyOptions.some((o) => o.value === addressId)),
-    [addressId, propertyOptions],
+      normalizedAddressIds.length > 0 &&
+      normalizedAddressIds.every((id) =>
+        propertyOptions.some((o) => o.value === id),
+      ),
+    [normalizedAddressIds, propertyOptions],
   );
 
   const showClientPropertyLineSkeleton =
     Boolean(
       clientId &&
-      addressId &&
+      normalizedAddressIds.length > 0 &&
       !forceShowClientPropertySelects &&
       selectedClientIdNum != null,
     ) &&
@@ -647,16 +664,16 @@ export function AddInvoiceForm() {
 
   useEffect(() => {
     if (!clientId) {
-      setValue("address_id", "");
+      setValue("address_ids", []);
       setSelectedPropertyText(null);
     }
   }, [clientId, setValue]);
 
   useEffect(() => {
-    if (clientId && addressId && forceShowClientPropertySelects) {
+    if (clientId && normalizedAddressIds.length > 0 && forceShowClientPropertySelects) {
       setForceShowClientPropertySelects(false);
     }
-  }, [clientId, addressId, forceShowClientPropertySelects]);
+  }, [clientId, normalizedAddressIds.length, forceShowClientPropertySelects]);
 
   useEffect(() => {
     if (!isEditMode || !resolvedEditDueDate) return;
@@ -820,12 +837,9 @@ export function AddInvoiceForm() {
             : client?.id != null
               ? String(client.id)
               : "",
-      address_id:
-        raw.address_id != null
-          ? String(raw.address_id)
-          : address?.id != null
-            ? String(address.id)
-            : "",
+      address_ids: normalizeInvoiceAddressIdsFromApi(
+        raw.address_ids ?? raw.addresses ?? address?.id,
+      ),
       invoice_number: String(raw.number ?? raw.invoice_number ?? "").replace(
         /\D/g,
         "",
@@ -862,13 +876,7 @@ export function AddInvoiceForm() {
       : null;
     setSelectedClientName(clientName);
 
-    const addressLabel =
-      address != null
-        ? String(
-            address.title ?? address.name ?? address.short_address ?? "",
-          ).trim() || null
-        : null;
-    setSelectedPropertyText(addressLabel);
+    setSelectedPropertyText(null);
     setForceShowClientPropertySelects(false);
 
     const notesRaw = raw.notes;
@@ -926,6 +934,17 @@ export function AddInvoiceForm() {
     invoiceCustomFieldDefinitions,
     customFieldsHydrationKey,
   ]);
+
+  useEffect(() => {
+    if (!isEditMode || normalizedAddressIds.length === 0) return;
+    const names = resolveAddressNamesFromPropertyOptions(
+      normalizedAddressIds,
+      propertyOptions,
+      propertyPages?.addresses ?? [],
+    );
+    if (names.length === 0) return;
+    setSelectedPropertyText(names.join(" · "));
+  }, [isEditMode, normalizedAddressIds, propertyOptions, propertyPages?.addresses]);
 
   useEffect(() => {
     if (!isEditMode || !invoiceShowBundle?.raw) {
@@ -1152,6 +1171,10 @@ export function AddInvoiceForm() {
     jobsModalApplying,
     jobsModalInitialIds,
     linkedJobs,
+    linkedJobAddressLines,
+    invoiceJobSelections,
+    displayJobs,
+    clientJobsCatalog,
     applySelectedJobs,
     handleClientSelectedForJobs,
     handleFromJobViewPrefill,
@@ -1189,7 +1212,7 @@ export function AddInvoiceForm() {
     resetClientPropertyForEdit();
     setPropertySelectResetKey((key) => key + 1);
     clearErrors("client_id");
-    clearErrors("address_id");
+    clearErrors("address_ids");
   }, [clearErrors, resetClientPropertyForEdit]);
 
   const resolvedJobsModalClientName = useMemo(() => {
@@ -1222,7 +1245,7 @@ export function AddInvoiceForm() {
     const jobFromQuery =
       searchParams.get("job_id") ?? searchParams.get("jobId");
     const addressFromQuery =
-      searchParams.get("address_id") ?? searchParams.get("property_id");
+      searchParams.get("address_ids") ?? searchParams.get("property_id");
     const clientNameFromQuery = searchParams.get("client_name");
 
     handleFromJobViewPrefill({
@@ -1379,7 +1402,8 @@ export function AddInvoiceForm() {
           number: "invoice_number",
           invoice_number: "invoice_number",
           client_id: "client_id",
-          address_id: "address_id",
+          address_id: "address_ids",
+          address_ids: "address_ids",
           job_id: "job_id",
           user_id: "user_id",
           issue_date: "issued_date",
@@ -1492,6 +1516,10 @@ export function AddInvoiceForm() {
           clientDefaultPaymentTermId,
           catalog: mergedPaymentTermCatalog,
         }),
+        jobsWithVisits: buildJobsWithVisitsFromDisplayAndSelections(
+          displayJobs,
+          invoiceJobSelections,
+        ),
         ...(isEditMode
           ? {
               originalPaymentTermId: editPaymentTermIdRef.current,
@@ -1569,6 +1597,20 @@ export function AddInvoiceForm() {
     if (validationKey) {
       if (isInvoiceProductValidationKey(validationKey)) {
         applyProductValidation(serviceItems);
+        return;
+      }
+
+      if (validationKey === "invoices.form.validation.propertyRequired") {
+        setError("address_ids", {
+          type: "manual",
+          message: formatMessage({ id: validationKey }),
+        });
+        scrollToFirstFieldError({
+          address_ids: {
+            type: "manual",
+            message: formatMessage({ id: validationKey }),
+          },
+        });
         return;
       }
 
@@ -1677,7 +1719,7 @@ export function AddInvoiceForm() {
     setValue("client_id", String(result.clientId));
     setSelectedClientName(result.clientName);
     if (result.propertyId != null) {
-      setValue("address_id", String(result.propertyId));
+      setValue("address_ids", [String(result.propertyId)]);
       setSelectedPropertyText(result.propertyDisplayText ?? null);
     } else {
       clientService
@@ -1685,14 +1727,9 @@ export function AddInvoiceForm() {
         .then((res) => {
           const first = res?.data?.[0];
           if (first) {
-            setValue("address_id", String(first.id));
+            setValue("address_ids", [String(first.id)]);
             setSelectedPropertyText(
-              first.short_address ||
-                (first.city && first.province
-                  ? `${first.city}, ${first.province}`
-                  : "") ||
-                first.title ||
-                null,
+              formatPropertyAddressCardLine(first) || first.title?.trim() || null,
             );
           }
         })
@@ -1723,16 +1760,16 @@ export function AddInvoiceForm() {
             idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
           }
           let displayText: string | null =
-            data.short_address ||
-            (data.city && data.province
-              ? `${data.city}, ${data.province}`
-              : "") ||
-            data.title ||
-            null;
+            formatPropertyAddressCardLine(data) || data.title?.trim() || null;
           if (idNum != null) {
             const match = fresh.addresses?.find((a) => a.id === idNum);
-            if (match?.title) displayText = match.title;
-            setValue("address_id", String(idNum), {
+            if (match) {
+              displayText =
+                formatPropertyAddressCardLine(match) ||
+                match.title?.trim() ||
+                displayText;
+            }
+            setValue("address_ids", [String(idNum)], {
               shouldDirty: true,
               shouldTouch: true,
             });
@@ -1799,8 +1836,11 @@ export function AddInvoiceForm() {
   };
 
   const handleServiceDateChange = (lineId: string, isoDate: string) => {
+    const normalized = normalizeDateToApiYmd(isoDate) ?? "";
     setServiceItems((prev) =>
-      prev.map((i) => (i.id === lineId ? { ...i, serviceDate: isoDate } : i)),
+      prev.map((i) =>
+        i.id === lineId ? { ...i, serviceDate: normalized || undefined } : i,
+      ),
     );
   };
 
@@ -1899,8 +1939,9 @@ export function AddInvoiceForm() {
               errors={errors}
               clientOptions={clientOptions}
               clientId={clientId}
-              addressId={addressId}
+              addressIds={normalizedAddressIds}
               propertyOptions={propertyOptions}
+              propertyAddresses={propertyPages?.addresses ?? []}
               selectedClientName={selectedClientName}
               selectedPropertyText={selectedPropertyText}
               setSelectedClientName={setSelectedClientName}
@@ -1916,11 +1957,11 @@ export function AddInvoiceForm() {
               onOpenAddClientModal={() => {
                 setIsAddClientModalOpen(true);
                 clearErrors("client_id");
-                clearErrors("address_id");
+                clearErrors("address_ids");
               }}
               onOpenAddPropertyModal={() => {
                 setIsAddPropertyModalOpen(true);
-                clearErrors("address_id");
+                clearErrors("address_ids");
               }}
               onViewClientInNewTab={(id) => {
                 window.open(`/clients/${id}`, "_blank", "noopener,noreferrer");
@@ -1941,6 +1982,8 @@ export function AddInvoiceForm() {
               editPaymentTermId={editPaymentTermIdFromShow}
               salespersonOptions={salespersonOptions}
               linkedJobs={linkedJobs}
+              linkedJobAddressLines={linkedJobAddressLines}
+              clientJobsCatalog={clientJobsCatalog}
               onClientChangeReset={handleClientChangeReset}
               onEditClientProperty={handleEditClientProperty}
             />
@@ -1969,6 +2012,7 @@ export function AddInvoiceForm() {
               sectionHeaderTrailing={productSectionHeaderTrailing}
               showServiceDatePerLine
               onServiceDateChange={handleServiceDateChange}
+              profileDateFormat={profileDateFormat}
               onRemoveServiceItem={(item) => {
                 setServiceItems((prev) => prev.filter((i) => i.id !== item.id));
                 setProductModalFieldErrorsByItemId((prev) => {
@@ -2014,8 +2058,8 @@ export function AddInvoiceForm() {
         initialSelectedJobIds={jobsModalInitialIds}
         onCancel={handleJobsModalCancel}
         onClose={handleJobsModalDismiss}
-        onContinue={(selected) => {
-          void applySelectedJobs(selected);
+        onContinue={(payload) => {
+          void applySelectedJobs(payload);
         }}
       />
 

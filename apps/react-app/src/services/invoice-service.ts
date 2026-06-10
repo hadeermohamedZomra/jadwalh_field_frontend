@@ -28,6 +28,7 @@ import type {
   InvoiceCreatedRecord,
 } from "@/modules/invoices/invoice-create-payload";
 import { unwrapCreatedInvoice } from "@/modules/invoices/invoice-create-payload";
+import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
@@ -178,25 +179,43 @@ function normalizeInvoiceListRow(
   return raw;
 }
 
-function buildPropertyLine(addr: unknown): string {
+function formatInvoiceAddressLine(addr: unknown): string {
   if (typeof addr === "string") return addr.trim();
   if (addr == null || typeof addr !== "object") return "";
   const a = addr as Record<string, unknown>;
-  const parts = [a.street, a.city, a.province]
-    .map((x) => (x != null ? String(x).trim() : ""))
-    .filter(Boolean);
-  if (parts.length) return parts.join(", ");
-  const short = a.short_address ?? a.shortAddress ?? a.location;
-  return short != null ? String(short).trim() : "";
+  const read = (key: string): string | undefined => {
+    const v = a[key];
+    if (v == null) return undefined;
+    const s = String(v).trim();
+    return s || undefined;
+  };
+  return (
+    formatPropertyAddressCardLine({
+      city: read("city") ?? "",
+      province: read("province") ?? "",
+      street: read("street") ?? "",
+      short_address:
+        read("short_address") ?? read("shortAddress") ?? read("location"),
+      title: read("title") ?? "",
+    }) || ""
+  );
 }
 
 function resolvePropertyLine(flat: Record<string, unknown>): string {
+  const addresses = flat.addresses;
+  if (Array.isArray(addresses) && addresses.length > 0) {
+    const lines = addresses
+      .map((row) => formatInvoiceAddressLine(row))
+      .filter(Boolean);
+    if (lines.length > 0) return lines.join("-");
+  }
+
   const address =
     flat.address ??
     flat.property ??
     flat.service_address ??
     flat.billing_address;
-  return buildPropertyLine(address);
+  return formatInvoiceAddressLine(address);
 }
 
 function pickPropertyAddressId(addr: unknown): number | undefined {

@@ -6,6 +6,11 @@ import type {
 } from "@/modules/invoices/types/invoice-selectable-job";
 import type { SearchableSelectOption } from "@jadwalh-field/ui";
 import { JobsStatusEnum } from "@/modules/jobs/jobs-list-filters";
+import {
+  readInvoiceJobAddressId,
+  resolvePropertyAddressLineFromOptions,
+  normalizeInvoiceAddressIds,
+} from "@/modules/invoices/utils/invoiceAddressIds";
 
 const JOB_STATUS_SORT_RANK: Record<number, number> = {
   [JobsStatusEnum["Requires Invoices"]]: 0,
@@ -78,7 +83,10 @@ export function uninvoicedColumnLabelKey(
   | "invoices.selectJobs.notInvoicedVisitsCount"
   | null {
   if (!isVisitBasedRecurringJob(job)) return null;
-  const count = job.un_invoiced ?? job.visits?.length ?? 0;
+  const invoiceableVisits = getRecurringJobSelectableVisits(job).filter(
+    visitHasLineItems,
+  ).length;
+  const count = job.un_invoiced ?? invoiceableVisits;
   if (count <= 0) return "invoices.selectJobs.completedVisitsZero";
   return "invoices.selectJobs.notInvoicedVisitsCount";
 }
@@ -190,6 +198,16 @@ export function buildInvoiceJobSelectionsFromModalState(
     const visits = getRecurringJobSelectableVisits(job);
     const selectedVisitIds = selectedVisitIdsByJob.get(job.id);
 
+    if (recurringJobUsesVisitPicker(job)) {
+      if (selectedVisitIds?.size) {
+        for (const visit of visits) {
+          if (!selectedVisitIds.has(visit.id)) continue;
+          result.push({ ...job, selectedVisit: visit });
+        }
+      }
+      continue;
+    }
+
     if (selectedVisitIds?.size) {
       for (const visit of visits) {
         if (!selectedVisitIds.has(visit.id)) continue;
@@ -201,6 +219,31 @@ export function buildInvoiceJobSelectionsFromModalState(
     if (selectedJobIds.has(job.id)) {
       result.push(job);
     }
+  }
+
+  return result;
+}
+
+/** Jobs to show on the invoice form (checked, expanded, or with selected visits). */
+export function buildInvoiceJobDisplaySelectionsFromModalState(
+  jobs: InvoiceClientJob[],
+  selectedJobIds: Set<number>,
+  expandedRecurringJobIds: Set<number>,
+  selectedVisitIdsByJob: Map<number, Set<number>>,
+): InvoiceClientJob[] {
+  const included = new Set<number>();
+  const result: InvoiceClientJob[] = [];
+
+  const pushJob = (job: InvoiceClientJob) => {
+    if (included.has(job.id)) return;
+    included.add(job.id);
+    result.push(job);
+  };
+
+  for (const job of jobs) {
+    if (selectedJobIds.has(job.id)) pushJob(job);
+    if (expandedRecurringJobIds.has(job.id)) pushJob(job);
+    if ((selectedVisitIdsByJob.get(job.id)?.size ?? 0) > 0) pushJob(job);
   }
 
   return result;
@@ -236,9 +279,11 @@ export function buildInitialJobSelection(
 }
 
 export function toSelectedJobLink(job: InvoiceClientJob): SelectedInvoiceJobLink {
+  const addressId = readInvoiceJobAddressId(job);
   return {
     id: job.id,
     jobNumber: formatClientJobNumber(job),
+    ...(addressId != null ? { addressId } : {}),
     addressLine: formatClientJobAddress(job.address) || undefined,
   };
 }
@@ -249,47 +294,135 @@ export function resolveJobAddressLine(
 ): string {
   const line = job.addressLine?.trim();
   if (line) return line;
-  const option = propertyOptions.find((o) => o.value === String(job.id));
-  return option?.text?.trim() || option?.description?.trim() || "";
+  return resolvePropertyAddressLineFromOptions(job.addressId, propertyOptions);
+}
+
+export function collectLinkedJobAddressLinesFromJobs(
+  jobs: InvoiceClientJob[],
+  propertyOptions: SearchableSelectOption[] = [],
+): string[] {
+  const seenAddressIds = new Set<number>();
+  const lines: string[] = [];
+
+  for (const job of jobs) {
+    const addressId = readInvoiceJobAddressId(job);
+    if (addressId != null && seenAddressIds.has(addressId)) continue;
+
+    let address = formatClientJobAddress(job.address).trim();
+    if (!address) {
+      address = resolvePropertyAddressLineFromOptions(addressId, propertyOptions);
+    }
+    if (!address) continue;
+
+    if (addressId != null) seenAddressIds.add(addressId);
+    lines.push(address);
+  }
+
+  return lines;
 }
 
 export function collectLinkedJobAddressLinesFromSelections(
   selected: InvoiceClientJobSelection[],
+  propertyOptions: SearchableSelectOption[] = [],
 ): string[] {
-  const seen = new Set<string>();
+  const seenAddressIds = new Set<number>();
   const lines: string[] = [];
+
   for (const job of selected) {
-    const address = formatClientJobAddress(job.address).trim();
+    const addressId = readInvoiceJobAddressId(job);
+    if (addressId != null && seenAddressIds.has(addressId)) continue;
+
+    let address = formatClientJobAddress(job.address).trim();
+    if (!address) {
+      address = resolvePropertyAddressLineFromOptions(addressId, propertyOptions);
+    }
     if (!address) continue;
-    const key = address.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+
+    if (addressId != null) seenAddressIds.add(addressId);
     lines.push(address);
   }
+
   return lines;
 }
 
 export function formatLinkedJobAddressDisplayFromSelections(
   selected: InvoiceClientJobSelection[],
+  propertyOptions: SearchableSelectOption[] = [],
 ): string {
-  return collectLinkedJobAddressLinesFromSelections(selected).join(" · ");
+  return collectLinkedJobAddressLinesFromSelections(
+    selected,
+    propertyOptions,
+  ).join(" · ");
 }
 
 export function collectLinkedJobAddressLines(
   jobs: SelectedInvoiceJobLink[],
   propertyOptions: SearchableSelectOption[],
 ): string[] {
-  const seen = new Set<string>();
+  const seenAddressIds = new Set<number>();
   const lines: string[] = [];
+
   for (const job of jobs) {
+    const addressId = job.addressId;
+    if (addressId != null && addressId > 0 && seenAddressIds.has(addressId)) {
+      continue;
+    }
+
     const address = resolveJobAddressLine(job, propertyOptions).trim();
     if (!address) continue;
-    const key = address.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+
+    if (addressId != null && addressId > 0) seenAddressIds.add(addressId);
     lines.push(address);
   }
+
   return lines;
+}
+
+/** Card display lines — ordered by `address_ids`, resolved from job API `address` data. */
+export function resolveInvoiceLinkedAddressDisplayLines(
+  addressIds: string[],
+  linkedJobs: SelectedInvoiceJobLink[],
+  propertyOptions: SearchableSelectOption[],
+  jobCatalog: InvoiceClientJob[] = [],
+): string[] {
+  const lineById = new Map<number, string>();
+
+  const registerLine = (id: number | null | undefined, line: string) => {
+    const trimmed = line.trim();
+    if (id == null || id <= 0 || !trimmed) return;
+    if (!lineById.has(id)) lineById.set(id, trimmed);
+  };
+
+  for (const link of linkedJobs) {
+    const catalogJob = jobCatalog.find((row) => row.id === link.id);
+    const id =
+      link.addressId ??
+      (catalogJob ? readInvoiceJobAddressId(catalogJob) : null);
+    registerLine(
+      id,
+      resolveJobAddressLine(link, propertyOptions) ||
+        (catalogJob ? formatClientJobAddress(catalogJob.address).trim() : ""),
+    );
+  }
+
+  const seenIds = new Set<number>();
+  const lines: string[] = [];
+
+  for (const rawId of normalizeInvoiceAddressIds(addressIds)) {
+    const id = Number(rawId);
+    if (seenIds.has(id)) continue;
+    seenIds.add(id);
+
+    const line =
+      lineById.get(id) ??
+      resolvePropertyAddressLineFromOptions(id, propertyOptions);
+    if (!line) continue;
+    lines.push(line);
+  }
+
+  if (lines.length > 0) return lines;
+
+  return collectLinkedJobAddressLines(linkedJobs, propertyOptions);
 }
 
 export function formatLinkedJobAddressDisplay(
@@ -297,6 +430,19 @@ export function formatLinkedJobAddressDisplay(
   propertyOptions: SearchableSelectOption[],
 ): string {
   return collectLinkedJobAddressLines(jobs, propertyOptions).join(" · ");
+}
+
+export function buildLinkedJobLinksFromJobs(
+  jobs: InvoiceClientJob[],
+): SelectedInvoiceJobLink[] {
+  const links: SelectedInvoiceJobLink[] = [];
+  const seenJobIds = new Set<number>();
+  for (const job of jobs) {
+    if (seenJobIds.has(job.id)) continue;
+    seenJobIds.add(job.id);
+    links.push(toSelectedJobLink(job));
+  }
+  return links;
 }
 
 export function buildSelectedJobLinksFromJobs(

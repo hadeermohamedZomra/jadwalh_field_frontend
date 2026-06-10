@@ -7,6 +7,7 @@ import type {
 } from "@/modules/invoices/types/invoice-selectable-job";
 import {
   buildInitialJobSelection,
+  buildInvoiceJobDisplaySelectionsFromModalState,
   buildInvoiceJobSelectionsFromModalState,
   formatClientJobAddress,
   formatClientJobNumber,
@@ -22,6 +23,13 @@ import { formatCurrency } from "@/modules/requests/components/addRequest";
 import { RecurringJobVisitInlineRow } from "./RecurringJobVisitInlineRow";
 import { SelectJobsToInvoiceModalSkeleton } from "./SelectJobsToInvoiceModalSkeleton";
 
+export type InvoiceJobsModalContinuePayload = {
+  /** Rows that will be invoiced (visits / direct jobs). */
+  selected: InvoiceClientJobSelection[];
+  /** Checked or expanded jobs — used for job # and address on the form. */
+  displayJobs: InvoiceClientJob[];
+};
+
 export interface SelectJobsToInvoiceModalProps {
   isOpen: boolean;
   clientName: string;
@@ -33,7 +41,7 @@ export interface SelectJobsToInvoiceModalProps {
   onCancel: () => void;
   /** Modal X / backdrop — close without navigating away. */
   onClose: () => void;
-  onContinue: (selected: InvoiceClientJobSelection[]) => void;
+  onContinue: (payload: InvoiceJobsModalContinuePayload) => void;
 }
 
 function cloneVisitSelection(
@@ -174,8 +182,21 @@ export function SelectJobsToInvoiceModal({
     [jobs, selectedJobIds, selectedVisitIdsByJob],
   );
 
+  const displayJobs = useMemo(
+    () =>
+      buildInvoiceJobDisplaySelectionsFromModalState(
+        jobs,
+        selectedJobIds,
+        expandedRecurringJobIds,
+        selectedVisitIdsByJob,
+      ),
+    [jobs, selectedJobIds, expandedRecurringJobIds, selectedVisitIdsByJob],
+  );
+
   const selectedJobsRef = useRef(selectedJobs);
   selectedJobsRef.current = selectedJobs;
+  const displayJobsRef = useRef(displayJobs);
+  displayJobsRef.current = displayJobs;
   const onContinueRef = useRef(onContinue);
   onContinueRef.current = onContinue;
 
@@ -185,7 +206,10 @@ export function SelectJobsToInvoiceModal({
     if (continueDisabled) {
       return;
     }
-    onContinueRef.current(selectedJobsRef.current);
+    onContinueRef.current({
+      selected: selectedJobsRef.current,
+      displayJobs: displayJobsRef.current,
+    });
   };
 
   const renderUninvoicedCell = (job: InvoiceClientJob) => {
@@ -412,6 +436,8 @@ export function SelectJobsToInvoiceModal({
                               <RecurringJobVisitInlineRow
                                 key={`${job.id}-visit-${visit.id}`}
                                 visit={visit}
+                                jobNumber={formatClientJobNumber(job)}
+                                addressLine={addressLine}
                                 checked={isVisitChecked(job.id, visit.id)}
                                 onCheckedChange={(checked) =>
                                   toggleVisit(job, visit.id, checked)

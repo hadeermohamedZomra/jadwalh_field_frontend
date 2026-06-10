@@ -62,6 +62,42 @@ function toDayjsDisplayPattern(pattern: string): string {
     .replace(/\bd\b(?!d)/gi, 'D')
 }
 
+export function toSyncfusionDatePickerFormat(
+  pattern: string | undefined,
+): string {
+  const trimmed = pattern?.trim();
+  if (!trimmed) return "dd/MM/yyyy";
+  if (backendDateFormatPatternSet.has(trimmed)) {
+    return trimmed.replace(/\bYYYY\b/g, "yyyy").replace(/\bDD\b/g, "dd");
+  }
+  return trimmed;
+}
+
+/**
+ * Formats an ISO calendar day (`yyyy-mm-dd`) with the company regional pattern.
+ */
+export function formatIsoDateWithRegionalPattern(
+  isoDate: string,
+  pattern: string | undefined,
+  locale: "en" | "ar" = "en",
+): string {
+  const iso = apiDateStringToIsoDate(isoDate);
+  if (!iso) return isoDate.trim();
+  const d = new Date(`${iso}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate.trim();
+  return formatDateWithRegionalPattern(d, pattern, locale);
+}
+
+/**
+ * Normalizes any parseable date string to API `Y-m-d` (`yyyy-mm-dd`).
+ */
+export function normalizeDateToApiYmd(
+  value: string | null | undefined,
+): string | undefined {
+  const iso = apiDateStringToIsoDate(value);
+  return iso || undefined;
+}
+
 /**
  * Format a date with the company's regional pattern from the API
  * (see {@link BACKEND_DATE_FORMAT_PATTERNS}; also accepts Syncfusion-style `dd/MM/yyyy`).

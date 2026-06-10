@@ -1,5 +1,6 @@
 import type { JobProductLineItem } from "@/modules/jobs/types";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
+import { normalizeDateToApiYmd } from "@/utils/date";
 
 function parseInvoiceLineItemAmount(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -14,9 +15,7 @@ function normalizeInvoiceLineItemServiceDate(
   value: unknown,
 ): string | undefined {
   if (value == null) return undefined;
-  const raw = String(value).trim();
-  if (!raw) return undefined;
-  return visitServiceDateFromSelection(raw, raw);
+  return normalizeDateToApiYmd(String(value));
 }
 
 function unwrapInvoiceLineItemsRows(body: unknown): unknown[] {

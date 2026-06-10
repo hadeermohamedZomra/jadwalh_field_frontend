@@ -61,9 +61,9 @@ export function ClientPropertyCard({
           />
         ) : propertyDisplayLines && propertyDisplayLines.length > 0 ? (
           <div className="flex flex-col gap-0.5">
-            {propertyDisplayLines.map((line) => (
+            {propertyDisplayLines.map((line, index) => (
               <p
-                key={line}
+                key={`${index}-${line}`}
                 className="text-[14px] text-[#374151] whitespace-normal break-words"
               >
                 {line}

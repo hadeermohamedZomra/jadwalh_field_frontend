@@ -3,6 +3,7 @@ import type { InvoiceTaxJson } from "@/modules/invoices/invoice-create-payload";
 import { resolveTaxRatePercentFromTax } from "@/modules/invoices/invoice-financial-summary";
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
+import { normalizeDateToApiYmd } from "@/utils/date";
 import { coalesceUnitPriceFromApi } from "@/utils/coalesce-unit-price";
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -235,10 +236,9 @@ export function readInvoiceServiceItemsFromShowRaw(
       itemTypeRaw === "service" || itemTypeRaw === 2 || itemTypeRaw === "2";
 
     const serviceDateRaw = line.service_date ?? line.serviceDate;
-    const serviceDate =
-      serviceDateRaw != null && String(serviceDateRaw).trim() !== ""
-        ? String(serviceDateRaw)
-        : undefined;
+    const serviceDate = normalizeDateToApiYmd(
+      serviceDateRaw != null ? String(serviceDateRaw) : undefined,
+    );
 
     const title = String(line.title ?? line.name ?? "");
     const rawDescription = String(line.description ?? "");

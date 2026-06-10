@@ -39,7 +39,7 @@ const ROUTE_SCROLL_CONTAINER_SELECTOR =
 const INVOICE_FORM_FIELD_SCROLL_ORDER = [
   "subject",
   "client_id",
-  "address_id",
+  "address_ids",
   "invoice_number",
   "user_id",
   "payment_terms",
@@ -55,7 +55,7 @@ const INVOICE_FORM_FIELD_SCROLL_ORDER = [
 const INVOICE_FIELD_ELEMENT_IDS: Record<string, string> = {
   subject: "invoice-subject",
   client_id: "invoice-client",
-  address_id: "invoice-property",
+  address_ids: "invoice-property",
   invoice_number: "invoice-number",
   user_id: "invoice-salesperson",
   payment_terms: "invoice-payment-terms",

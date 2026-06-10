@@ -6,8 +6,9 @@ export type InvoiceDiscountType = "0" | "1" | "2";
 export interface AddInvoiceFormData {
   subject: string;
   client_id: string;
-  address_id: string;
-  /** Optional link to a job (sent as `job_id`). */
+  /** Client property ids — one when picked from dropdown; unique ids from linked jobs. */
+  address_ids: string[];
+  /** Linked jobs from the jobs popup (form-only; sent as `jobs_with_visits`). */
   job_id: string;
   invoice_number: string;
   /** ISO date yyyy-mm-dd; empty uses sent/today date on save. */

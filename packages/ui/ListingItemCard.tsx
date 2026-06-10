@@ -433,7 +433,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
               ) : null}
             </div>
             {(props as ListingItemCardInvoiceProps).propertyLine?.trim() ? (
-              <p className="truncate text-sm font-normal leading-5 text-gray-500">
+              <p className="min-w-0 truncate text-[12px] leading-[18px] text-[#374151]">
                 {(props as ListingItemCardInvoiceProps).propertyLine}
               </p>
             ) : null}

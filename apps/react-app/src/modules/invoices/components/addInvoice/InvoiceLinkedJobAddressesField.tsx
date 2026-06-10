@@ -6,6 +6,7 @@ import type { SearchableSelectOption } from "@jadwalh-field/ui";
 import type { AddInvoiceFormData } from "./constants";
 import type { SelectedInvoiceJobLink } from "@/modules/invoices/types/invoice-selectable-job";
 import { formatLinkedJobAddressDisplay } from "@/modules/invoices/utils/invoiceJobSelection";
+import { validateInvoiceAddressIdsRequired } from "@/modules/invoices/utils/invoiceAddressIds";
 
 export {
   collectLinkedJobAddressLines,
@@ -43,15 +44,19 @@ export function InvoiceLinkedJobAddressesField({
         {intl.formatMessage({ id: "invoices.form.propertyLabel" })}
       </label>
       <Controller
-        name="address_id"
+        name="address_ids"
         control={control}
         rules={{
-          required: intl.formatMessage({
-            id: "invoices.form.validation.propertyRequired",
-          }),
+          validate: (value) =>
+            validateInvoiceAddressIdsRequired(
+              value,
+              intl.formatMessage({
+                id: "invoices.form.validation.propertyRequired",
+              }),
+            ),
         }}
-        render={({ field }) => (
-          <input type="hidden" {...field} value={field.value ?? ""} />
+        render={({ field: { ref, name, onBlur } }) => (
+          <input type="hidden" ref={ref} name={name} onBlur={onBlur} />
         )}
       />
       <div

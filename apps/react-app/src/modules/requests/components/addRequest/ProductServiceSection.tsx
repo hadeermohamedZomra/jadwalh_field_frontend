@@ -12,6 +12,11 @@ import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
 import { ServiceItemCard } from "./ServiceItemCard";
 import { productLineTotal, roundMoney2 } from "./moneyRounding";
+import {
+  formatIsoDateWithRegionalPattern,
+  normalizeDateToApiYmd,
+  toSyncfusionDatePickerFormat,
+} from "@/utils/date";
 
 export interface ProductServiceSectionProps {
   containerWidth: string;
@@ -41,18 +46,20 @@ export interface ProductServiceSectionProps {
   /** Invoice form: show service date below each line (link opens date picker). */
   showServiceDatePerLine?: boolean;
   onServiceDateChange?: (lineId: string, isoDate: string) => void;
+  /** Company profile `regional_settings.date_format` for display. */
+  profileDateFormat?: string;
   /** Optional content on the right of the section title row (e.g. invoice client view). */
   sectionHeaderTrailing?: ReactNode;
   /** Invoice form: hide product image / attachment hints on line cards. */
   hideLineCardMedia?: boolean;
 }
 
-function formatServiceDateLinkLabel(iso: string, locale: string): string {
-  const s = iso.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const d = new Date(`${s}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return s;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(d);
+function formatServiceDateLinkLabel(
+  iso: string,
+  locale: "en" | "ar",
+  profileDateFormat?: string,
+): string {
+  return formatIsoDateWithRegionalPattern(iso, profileDateFormat, locale);
 }
 
 export function ProductServiceSection({
@@ -72,11 +79,14 @@ export function ProductServiceSection({
   replaceFooter,
   showServiceDatePerLine = false,
   onServiceDateChange,
+  profileDateFormat,
   sectionHeaderTrailing,
   hideLineCardMedia = false,
 }: ProductServiceSectionProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
+  const displayLocale: "en" | "ar" = isRtl ? "ar" : "en";
+  const datePickerFormat = toSyncfusionDatePickerFormat(profileDateFormat);
 
   const [serviceDateExpandedByLineId, setServiceDateExpandedByLineId] = useState<
     Record<string, boolean>
@@ -169,7 +179,11 @@ export function ProductServiceSection({
               const expanded = serviceDateExpandedByLineId[item.id] === true;
               const hasServiceDate = Boolean(item.serviceDate?.trim());
               const linkLabel = hasServiceDate
-                ? formatServiceDateLinkLabel(item.serviceDate!, locale)
+                ? formatServiceDateLinkLabel(
+                    item.serviceDate!,
+                    displayLocale,
+                    profileDateFormat,
+                  )
                 : formatMessage({ id: "invoices.form.addServiceDate" });
 
               return (
@@ -214,9 +228,13 @@ export function ProductServiceSection({
                             label={formatMessage({
                               id: "invoices.form.serviceDateLabel",
                             })}
-                            value={item.serviceDate ?? ""}
+                            value={normalizeDateToApiYmd(item.serviceDate) ?? ""}
+                            format={datePickerFormat}
                             change={(iso) => {
-                              onServiceDateChange(item.id, iso);
+                              onServiceDateChange(
+                                item.id,
+                                normalizeDateToApiYmd(iso) ?? "",
+                              );
                               setServiceDateExpandedByLineId((prev) => {
                                 const next = { ...prev };
                                 delete next[item.id];

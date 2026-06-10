@@ -13,6 +13,8 @@ import { formatCurrency } from "@/modules/requests/components/addRequest";
 
 export interface RecurringJobVisitInlineRowProps {
   visit: InvoiceClientJobVisit;
+  jobNumber: string;
+  addressLine?: string;
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
 }
@@ -32,9 +34,16 @@ function formatVisitDateLabel(
   });
 }
 
+function formatJobNumberLabel(jobNumber: string): string {
+  const num = jobNumber.trim().replace(/^#+/, "");
+  return num.startsWith("#") ? num : `#${num}`;
+}
+
 /** Selectable visit sub-row below a recurring job in the jobs-to-invoice table. */
 export function RecurringJobVisitInlineRow({
   visit,
+  jobNumber,
+  addressLine = "",
   checked,
   onCheckedChange,
 }: RecurringJobVisitInlineRowProps) {
@@ -44,8 +53,8 @@ export function RecurringJobVisitInlineRow({
     id: visitRowStatusLabelKey(visit),
   });
   const scheduledLabel = formatVisitDateLabel(intl, visit.start_date);
-  const completedLabel = formatVisitDateLabel(intl, visit.completed_at);
   const visitStatus = visitBadgeStatus(visit.status_key ?? undefined);
+  const jobNumberLabel = formatJobNumberLabel(jobNumber);
 
   return (
     <tr
@@ -80,45 +89,22 @@ export function RecurringJobVisitInlineRow({
         )}
       </td>
       <td className="max-w-[200px] py-2.5 pe-3 text-[#374151]">
-        {hasLineItems ? (
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-xs text-[#6B7280]">
-              {intl.formatMessage(
-                { id: "invoices.selectJobs.visitScheduledLabel" },
-                { date: scheduledLabel },
-              )}
-            </span>
-            {visit.completed_at?.trim() ? (
-              <span className="text-xs text-[#6B7280]">
-                {intl.formatMessage(
-                  { id: "invoices.selectJobs.visitCompletedLabel" },
-                  { date: completedLabel },
-                )}
-              </span>
-            ) : null}
-          </div>
-        ) : (
+        <div className="flex flex-col gap-0.5 ps-5">
+          <span className="text-xs font-medium tabular-nums text-[#111827]">
+            {jobNumberLabel}
+          </span>
           <span className="text-xs text-[#6B7280]">
             {intl.formatMessage(
               { id: "invoices.selectJobs.visitScheduledLabel" },
               { date: scheduledLabel },
             )}
           </span>
-        )}
+        </div>
       </td>
       <td className="max-w-[160px] py-2.5 pe-3 text-[#374151]">
-        {hasLineItems ? (
-          "—"
-        ) : visit.completed_at?.trim() ? (
-          <span className="text-xs text-[#6B7280]">
-            {intl.formatMessage(
-              { id: "invoices.selectJobs.visitCompletedLabel" },
-              { date: completedLabel },
-            )}
-          </span>
-        ) : (
-          "—"
-        )}
+        <span className="ps-5 text-xs whitespace-normal break-words">
+          {addressLine.trim() || "—"}
+        </span>
       </td>
       <td className="py-2.5 pe-3 text-end tabular-nums text-[#111827]">—</td>
       <td className="py-2.5 text-end tabular-nums text-[#111827]">

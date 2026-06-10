@@ -6,6 +6,7 @@ import {
   type ClientViewVisibility,
 } from "@/modules/invoices/clientHubVisibility";
 import type { ProductServiceItem } from "@/modules/requests/components/types";
+import { normalizeDateToApiYmd } from "@/utils/date";
 import {
   computeInvoiceFinancialSummary,
   taxCatalogHasExplicitDefault,
@@ -23,6 +24,8 @@ import {
   isInvoiceCustomDatePaymentTermSelected,
 } from "@/modules/invoices/invoice-payment-terms";
 import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
+import { parseInvoiceAddressIdsAsNumbers } from "@/modules/invoices/utils/invoiceAddressIds";
+import type { InvoiceJobsWithVisitsPayload } from "@/services/invoice-jobs-service";
 
 export type InvoiceItemTypeApi = "service" | "product" | "custom";
 export type InvoiceDiscountTypeApi = "1" | "2";
@@ -86,9 +89,9 @@ export interface CreateInvoiceItemPayload {
 export interface CreateInvoicePayload {
   number?: number;
   client_id: number;
-  address_id: number;
-  job_id?: number | null;
-  job_ids?: number[];
+  address_ids: number[];
+  /** Linked jobs / visits from the jobs selection modal; `null` when none selected. */
+  jobs_with_visits?: InvoiceJobsWithVisitsPayload[] | null;
   user_id?: number;
   title?: string;
   issue_date?: string;
@@ -167,6 +170,8 @@ export interface BuildCreateInvoiceInput {
   editPaymentTermId?: number | null;
   /** When false, `set_payment_term_as_default` is always sent as `0`. */
   canSetPaymentTermAsDefault?: boolean;
+  /** Linked jobs / visits from the jobs popup; `null` when none selected. */
+  jobsWithVisits?: InvoiceJobsWithVisitsPayload[] | null;
 }
 
 /** Maps form checkbox values to API flag `0` | `1` (avoids truthy `"0"` / `"false"` bugs). */
@@ -282,8 +287,7 @@ export function readInvoiceLineServiceDate(
     item.serviceDate ??
     (item as ProductServiceItem & { service_date?: string }).service_date;
   if (raw == null) return undefined;
-  const trimmed = String(raw).trim();
-  return trimmed === "" ? undefined : trimmed;
+  return normalizeDateToApiYmd(String(raw));
 }
 
 export function mapServiceItemToInvoiceItem(
@@ -379,7 +383,7 @@ export function validateInvoiceCreateInput(
   if (parsePositiveInt(input.form.client_id) == null) {
     return "invoices.form.validation.customerRequired";
   }
-  if (parsePositiveInt(input.form.address_id) == null) {
+  if (parseInvoiceAddressIdsAsNumbers(input.form.address_ids).length === 0) {
     return "invoices.form.validation.propertyRequired";
   }
   if (options?.issuedDatePickerOpen && !(input.form.issued_date ?? "").trim()) {
@@ -539,9 +543,9 @@ export function buildCreateInvoicePayload(
     throw new Error("client_id is required");
   }
 
-  const addressId = parsePositiveInt(input.form.address_id);
-  if (addressId == null) {
-    throw new Error("address_id is required");
+  const addressIds = parseInvoiceAddressIdsAsNumbers(input.form.address_ids);
+  if (addressIds.length === 0) {
+    throw new Error("address_ids is required");
   }
 
   const financials = computeFinancials(input);
@@ -559,7 +563,7 @@ export function buildCreateInvoicePayload(
 
   const payload: CreateInvoicePayload = {
     client_id: clientId,
-    address_id: addressId,
+    address_ids: addressIds,
     products: input.products.map((item: ProductServiceItem) =>
       mapServiceItemToInvoiceItem(item, mapOptions),
     ),
@@ -593,21 +597,10 @@ export function buildCreateInvoicePayload(
     payload.total_tax = financials.taxAmount;
   }
 
-  const jobId = parseOptionalPositiveInt(input.form.job_id);
-  const jobIdsFromForm = (input.form.job_id ?? "")
-    .split(",")
-    .map((s) => parseOptionalPositiveInt(s.trim()))
-    .filter((id): id is number => id != null);
-  const jobIds =
-    jobIdsFromForm.length > 0
-      ? jobIdsFromForm
-      : jobId != null
-        ? [jobId]
-        : [];
-  if (jobIds.length > 0) {
-    payload.job_id = jobIds[0];
-    if (jobIds.length > 1) payload.job_ids = jobIds;
-  }
+  payload.jobs_with_visits =
+    input.jobsWithVisits != null && input.jobsWithVisits.length > 0
+      ? input.jobsWithVisits
+      : null;
 
   const userId = parseOptionalPositiveInt(input.form.user_id);
   if (userId != null) payload.user_id = userId;
