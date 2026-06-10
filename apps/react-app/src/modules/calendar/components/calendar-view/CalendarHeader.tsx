@@ -153,7 +153,7 @@ export function CalendarHeader({
             {formatMessage({ id: "calendar.toolbar.filter" })}
           </span>
           {activeFilterCount > 0 ? (
-            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1D4ED8] px-1 text-[10px] font-semibold leading-none text-white">
+            <span className="grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full bg-[#4F46E5] px-1 text-[10px] font-semibold leading-none text-white tabular-nums">
               {activeFilterCount}
             </span>
           ) : null}
@@ -199,7 +199,7 @@ export function CalendarHeader({
                 className="fixed z-[220] w-[235px] overflow-hidden rounded-lg border border-[#D1D5DB] bg-white py-1 shadow-lg"
                 style={{ top: menuPosition.top, left: menuPosition.left }}
               >
-                <div className="px-4 pb-2 pt-3 text-sm text-[#6B7280]">
+                <div className="px-4 pb-2 pt-3 text-[14px] text-[#6B7280]">
                   {formatMessage({ id: "calendar.toolbar.createNew" })}
                 </div>
                 {CREATE_MENU_OPTIONS.map((option) => {
@@ -213,7 +213,7 @@ export function CalendarHeader({
                       onClick={() => handleCreateOptionClick(option.mode)}
                       className={calendarToolbarButtonClass.menuItem}
                     >
-                      <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                      <Icon className="h-[20px] w-[20px] shrink-0" aria-hidden />
                       <span>{formatMessage({ id: option.labelId })}</span>
                     </button>
                   );
