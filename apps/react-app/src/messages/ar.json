@@ -30,6 +30,7 @@
   "calendar.toolbar.today": "اليوم",
   "calendar.toolbar.filter": "تصفية",
   "calendar.toolbar.moreActions": "المزيد",
+  "calendar.toolbar.createNew": "إنشاء جديد...",
   "calendar.toolbar.prevRange": "السابق",
   "calendar.toolbar.nextRange": "التالي",
   "calendar.toolbar.dateRangeAria": "النطاق الزمني الحالي",

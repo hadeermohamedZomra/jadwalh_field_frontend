@@ -1,4 +1,5 @@
 import type { ScheduleVisit } from "../../../types";
+import { hasEventSubject } from "../../../utils/calendar-events-mapper";
 import { formatEventCardSecondaryLine } from "../../../utils/appointment-dom";
 import type { IntlShape } from "react-intl";
 
@@ -11,11 +12,14 @@ export function createMonthAppointmentTemplate(
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
+      numberingSystem: "latn",
     });
 
     return (
       <div className="calendar-month-appointment__content">
-        <div className="calendar-month-appointment__line">{visit.Subject}</div>
+        {hasEventSubject(visit.Subject) ? (
+          <div className="calendar-month-appointment__line">{visit.Subject.trim()}</div>
+        ) : null}
         <div className="calendar-month-appointment__line">
           {formatEventCardSecondaryLine(timeLabel, visit.RequesterName)}
         </div>

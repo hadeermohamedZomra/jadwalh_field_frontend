@@ -15,6 +15,7 @@ import {
   useGetBusinessHours,
 } from "@/services/settings-service";
 import { dayjs } from "@/utils/date";
+import { getDisplayLocale } from "@jadwalh-field/utils";
 import { useMediaQuery } from "usehooks-ts";
 import { useSelector } from "react-redux";
 import { getPermissions } from "@/store/profile.slice";
@@ -50,7 +51,6 @@ const defaultBusinessHours: BusinessHours = {
 
 export function BusinessHoursTab() {
   const intl = useIntl();
-  const isRTL = intl.locale === "ar";
   const permissions = useSelector(getPermissions);
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -80,12 +80,13 @@ export function BusinessHoursTab() {
     if (day.start && day.end) {
       const startDate = dayjs(`1970-01-01T${day.start}`).toDate();
       const endDate = dayjs(`1970-01-01T${day.end}`).toDate();
-      const start = startDate.toLocaleTimeString(isRTL ? "ar-EG" : "en-US", {
+      const timeLocale = getDisplayLocale(intl.locale);
+      const start = startDate.toLocaleTimeString(timeLocale, {
         hour: "2-digit",
         minute: "2-digit",
         hour12: true,
       });
-      const end = endDate.toLocaleTimeString(isRTL ? "ar-EG" : "en-US", {
+      const end = endDate.toLocaleTimeString(timeLocale, {
         hour: "2-digit",
         minute: "2-digit",
         hour12: true,

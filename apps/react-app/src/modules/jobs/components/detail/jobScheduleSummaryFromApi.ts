@@ -5,6 +5,7 @@ import {
   type JobEndAfterUnitKey,
   type JobRepeatTypeKey,
 } from "../addJob/jobScheduleHelpers";
+import { getDisplayLocale } from "@jadwalh-field/utils";
 
 function pickString(
   obj: Record<string, unknown> | null | undefined,
@@ -210,7 +211,7 @@ export function formatYmdForScheduleSummary(
 ): string {
   const d = parseYmdToDate(ymd);
   if (!d) return ymd;
-  return new Intl.DateTimeFormat(locale, {
+  return new Intl.DateTimeFormat(getDisplayLocale(locale), {
     day: "numeric",
     month: "short",
     year: "numeric",

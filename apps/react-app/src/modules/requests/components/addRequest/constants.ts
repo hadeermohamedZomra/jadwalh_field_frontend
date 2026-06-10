@@ -1,3 +1,5 @@
+import { getDisplayLocale } from "@jadwalh-field/utils";
+
 export const MAX_IMAGES = 3;
 export const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
 
@@ -58,13 +60,8 @@ export const DEFAULT_VALUES: AddRequestFormData = {
   has_assessment: false,
 };
 
-/** BCP 47 tags: avoid `ar-US` — it often keeps Latin month names; `ar-SA` matches typical Arabic Gregorian formatting. */
-function registeredDateLocaleTag(locale: "en" | "ar"): string {
-  return locale === "ar" ? "ar-SA" : "en-US";
-}
-
 export function formatRegisteredDate(locale: "en" | "ar" = "en"): string {
-  return new Date().toLocaleDateString(registeredDateLocaleTag(locale), {
+  return new Date().toLocaleDateString(getDisplayLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",

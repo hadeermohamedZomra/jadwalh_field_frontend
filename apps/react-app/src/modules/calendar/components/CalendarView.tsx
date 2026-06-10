@@ -108,11 +108,16 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     [openQuickCreate],
   );
 
-  const handleAddButtonClick = useCallback(
-    (anchorLeft: number, anchorTop: number) => {
+  const handleCreateClick = useCallback(
+    (
+      mode: "request" | "job",
+      anchorLeft: number,
+      anchorTop: number,
+    ) => {
       quickCreateKeyRef.current += 1;
       openQuickCreate({
         slot: null,
+        initialMode: mode,
         anchorLeft,
         anchorTop,
       });
@@ -293,7 +298,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         appliedFilters={appliedFilters}
         onApplyFilters={applyFilters}
         onClearFilters={clearFilters}
-        onAddClick={handleAddButtonClick}
+        onCreateClick={handleCreateClick}
       />
 
       <div className="min-h-0 flex-1 rounded-2xl bg-[#EEEEEE]">

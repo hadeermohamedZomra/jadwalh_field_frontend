@@ -42,7 +42,7 @@ function buildEventsQueryParams(
   }
 
   if (filters.userIds.length > 0) {
-    params.users = filters.userIds;
+    params.user_ids = filters.userIds;
   }
 
   return params;

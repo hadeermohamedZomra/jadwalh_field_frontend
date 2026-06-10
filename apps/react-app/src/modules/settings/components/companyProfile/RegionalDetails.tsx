@@ -7,7 +7,7 @@ import { FieldErrorMessage } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
 import { useCountries } from "@/services/auth-service";
 import { useGetTimezone, useGetEnums } from "@/services/global-service";
-import { getTimezoneForRegion } from "@jadwalh-field/utils";
+import { getTimezoneForRegion, toLatinDigits } from "@jadwalh-field/utils";
 
 
 
@@ -131,7 +131,7 @@ export function RegionalDetails({
                     ? Object.entries(enums.date_format_enums).map(
                         ([text, value]) => ({
                           value: value as string,
-                          text: text as string,
+                          text: toLatinDigits(text),
                         }),
                       )
                     : []
@@ -170,7 +170,7 @@ export function RegionalDetails({
                     ? Object.entries(enums.time_format_enums).map(
                         ([text, value]) => ({
                           value: value as string,
-                          text: text as string,
+                          text: toLatinDigits(text),
                         }),
                       )
                     : []

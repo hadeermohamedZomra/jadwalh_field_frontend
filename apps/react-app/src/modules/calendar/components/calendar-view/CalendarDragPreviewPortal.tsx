@@ -20,9 +20,11 @@ export function CalendarDragPreviewPortal({
       aria-hidden
     >
       <div className="calendar-event-drag-preview__card">
-        <div className="calendar-event-drag-preview__title">
-          {dragPreview.title}
-        </div>
+        {dragPreview.title.trim() ? (
+          <div className="calendar-event-drag-preview__title">
+            {dragPreview.title}
+          </div>
+        ) : null}
         {dragPreview.subtitle ? (
           <div className="calendar-event-drag-preview__subtitle">
             <FiUser className="h-3 w-3 shrink-0" aria-hidden />

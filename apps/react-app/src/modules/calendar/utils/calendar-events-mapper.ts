@@ -37,10 +37,26 @@ function buildWallClockDate(dateStr: string, timeStr: string): Date {
   return new Date(year, month - 1, day, hours, minutes, 0, 0);
 }
 
+export function resolveEventSubject(title: string | null | undefined): string {
+  const normalized = String(title ?? "").trim();
+  if (!normalized || normalized === "0") return "";
+  if (normalized.toLowerCase() === "no title") return "";
+  return normalized;
+}
+
+export function hasEventSubject(subject: string | null | undefined): boolean {
+  return resolveEventSubject(subject).length > 0;
+}
+
 function buildClientName(client?: CalendarEventClientApi | null): string | undefined {
   if (!client) return undefined;
 
-  const name = [client.title_value, client.first_name, client.last_name]
+  const titlePart =
+    Number(client.title_key) !== 0
+      ? String(client.title_value ?? "").trim()
+      : "";
+
+  const name = [titlePart, client.first_name, client.last_name]
     .filter((part) => Boolean(part && String(part).trim()))
     .join(" ")
     .trim();
@@ -185,9 +201,10 @@ export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {
   return {
     Id: api.module_id,
     Module: api.module,
-    Subject: api.title ?? "",
+    Subject: resolveEventSubject(api.title),
     StartTime: startTime,
     EndTime: endTime,
+    DurationInMinutes: resolveDurationInMinutes(api),
     IsAllDay: isAllDay,
     Description: api.description ?? undefined,
     Assignees: assigneeNames,
@@ -203,7 +220,7 @@ export function apiEventToUnscheduledVisit(api: CalendarEventApi): UnscheduledVi
   return {
     Id: api.module_id,
     Module: api.module,
-    Subject: api.title ?? "",
+    Subject: resolveEventSubject(api.title),
     DurationInMinutes: resolveDurationInMinutes(api),
     IsAllDay: !api.start_time,
     Description: api.description ?? undefined,
@@ -254,7 +271,7 @@ export function scheduleVisitToUpdatePayload(
       end_date: null,
       end_time: null,
       is_schedule_later: true,
-      is_any_time: false,
+      is_any_time: options.is_any_time,
       duration_in_hours: resolvePayloadDurationInHours(visit, options),
     };
   }
@@ -296,6 +313,7 @@ export function unscheduledVisitToScheduleVisit(
     Subject: visit.Subject,
     StartTime: startTime,
     EndTime: endTime,
+    DurationInMinutes: visit.DurationInMinutes,
     IsAllDay: isAllDay,
     Description: visit.Description,
     Assignees: visit.AssigneeName ? [visit.AssigneeName] : [],

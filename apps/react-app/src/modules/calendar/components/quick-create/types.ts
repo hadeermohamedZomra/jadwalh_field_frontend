@@ -28,6 +28,8 @@ export interface QuickCreateFormState {
   clientName: string;
   propertyText: string;
   title: string;
+  /** Job number digits only (Job tab). Maps to top-level `number` on create. */
+  jobNumber: string;
   instructions: string;
   showInstructions: boolean;
   lineItems: QuickCreateLineItem[];
@@ -50,6 +52,8 @@ export interface QuickCreateSlot {
 export interface QuickCreateTriggerState {
   isOpen: boolean;
   slot: QuickCreateSlot | null;
+  /** Pre-select Request or Job tab when opening from toolbar */
+  initialMode?: QuickCreateMode;
   /** Viewport position to anchor the initial popover placement */
   anchorLeft: number;
   anchorTop: number;
@@ -73,6 +77,7 @@ export const DEFAULT_FORM_STATE: QuickCreateFormState = {
   clientName: "",
   propertyText: "",
   title: "",
+  jobNumber: "",
   instructions: "",
   showInstructions: false,
   lineItems: [],

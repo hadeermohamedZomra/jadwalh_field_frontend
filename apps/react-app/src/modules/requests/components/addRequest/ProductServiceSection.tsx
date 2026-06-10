@@ -10,10 +10,10 @@ import {
 } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
+import { getDisplayLocale } from "@jadwalh-field/utils";
 import { ServiceItemCard } from "./ServiceItemCard";
 import { productLineTotal, roundMoney2 } from "./moneyRounding";
 import {
-  formatIsoDateWithRegionalPattern,
   normalizeDateToApiYmd,
   toSyncfusionDatePickerFormat,
 } from "@/utils/date";
@@ -54,12 +54,14 @@ export interface ProductServiceSectionProps {
   hideLineCardMedia?: boolean;
 }
 
-function formatServiceDateLinkLabel(
-  iso: string,
-  locale: "en" | "ar",
-  profileDateFormat?: string,
-): string {
-  return formatIsoDateWithRegionalPattern(iso, profileDateFormat, locale);
+  function formatServiceDateLinkLabel(iso: string, locale: string): string {
+  const s = iso.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(`${s}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return s;
+  return new Intl.DateTimeFormat(getDisplayLocale(locale), {
+    dateStyle: "medium",
+  }).format(d);
 }
 
 export function ProductServiceSection({
@@ -182,7 +184,6 @@ export function ProductServiceSection({
                 ? formatServiceDateLinkLabel(
                     item.serviceDate!,
                     displayLocale,
-                    profileDateFormat,
                   )
                 : formatMessage({ id: "invoices.form.addServiceDate" });
 

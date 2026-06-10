@@ -49,6 +49,8 @@ export interface AddJobFormData {
   visit_end_after_unit: string;
 
   visit_instructions: string;
+  /** Maps to `visit[duration_in_hours]` when set (e.g. calendar quick create). */
+  visit_duration_in_hours: string;
   visit_user_ids: string[];
   visit_is_send_email_for_users: boolean;
   /** Reminder id from `TEAM_REMINDER_OPTIONS` (`0..6`) or legacy string value. */
@@ -91,6 +93,7 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   visit_end_after_unit: "",
 
   visit_instructions: "",
+  visit_duration_in_hours: "",
   visit_user_ids: [],
   visit_is_send_email_for_users: false,
   visit_team_reminder: "none",

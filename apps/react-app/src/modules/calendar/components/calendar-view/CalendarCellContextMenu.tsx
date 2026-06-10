@@ -40,6 +40,7 @@ export function CalendarCellContextMenu({
             date: formatDate(contextMenu.date, {
               month: "long",
               day: "numeric",
+              numberingSystem: "latn",
             }),
           },
         )}

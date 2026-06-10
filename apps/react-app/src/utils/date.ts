@@ -6,8 +6,10 @@ import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'
+import updateLocale from 'dayjs/plugin/updateLocale'
 import 'dayjs/locale/en'
 import 'dayjs/locale/ar'
+import { getDisplayLocale } from '@jadwalh-field/utils'
 
 // Extend dayjs with plugins
 dayjs.extend(relativeTime)
@@ -17,6 +19,14 @@ dayjs.extend(isSameOrBefore)
 dayjs.extend(isSameOrAfter)
 dayjs.extend(utc)
 dayjs.extend(timezone)
+dayjs.extend(updateLocale)
+
+// Keep Latin (Western) digits in Arabic dates: dayjs' `ar` locale converts
+// 0-9 to ٠-٩ via `postformat`. Override it so numerals stay English while
+// month/day names remain localized. (Comma is still localized to `،`.)
+dayjs.updateLocale('ar', {
+  postformat: (str: string) => str.replace(/,/g, '،'),
+})
 
 // Set default locale
 dayjs.locale('en')
@@ -110,7 +120,7 @@ export function formatDateWithRegionalPattern(
 ): string {
   const trimmed = pattern?.trim()
   if (!trimmed) {
-    return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+    return date.toLocaleDateString(getDisplayLocale(locale), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -118,7 +128,7 @@ export function formatDateWithRegionalPattern(
   }
   const d = dayjs(date)
   if (!d.isValid()) {
-    return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+    return date.toLocaleDateString(getDisplayLocale(locale), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -127,7 +137,7 @@ export function formatDateWithRegionalPattern(
   try {
     return d.locale(locale).format(toDayjsDisplayPattern(trimmed))
   } catch {
-    return date.toLocaleDateString(locale === 'ar' ? 'ar-SA' : 'en-US', {
+    return date.toLocaleDateString(getDisplayLocale(locale), {
       year: 'numeric',
       month: 'short',
       day: 'numeric',

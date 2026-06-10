@@ -4,11 +4,14 @@ import { InstructionsField } from "./fields/InstructionsField";
 import { LineItemsField } from "./fields/LineItemsField";
 import { AssignField } from "./fields/AssignField";
 import { SchedulingField } from "./fields/SchedulingField";
+import { JobNumberField } from "./fields/JobNumberField";
 import type { QuickCreateFormState, QuickCreateLineItem, QuickCreateSchedule } from "./types";
 
 interface QuickCreateFormBodyProps {
   state: QuickCreateFormState;
   validationError: boolean;
+  jobNumberError?: boolean;
+  jobNumberErrorMessage?: string;
   onClientChange: (
     clientId: string,
     propertyId: string,
@@ -16,6 +19,7 @@ interface QuickCreateFormBodyProps {
     propertyText: string,
   ) => void;
   onTitleChange: (value: string) => void;
+  onJobNumberChange: (value: string) => void;
   onToggleInstructions: () => void;
   onInstructionsChange: (value: string) => void;
   onAddLineItem: (item: QuickCreateLineItem) => void;
@@ -30,8 +34,11 @@ interface QuickCreateFormBodyProps {
 export function QuickCreateFormBody({
   state,
   validationError,
+  jobNumberError = false,
+  jobNumberErrorMessage,
   onClientChange,
   onTitleChange,
+  onJobNumberChange,
   onToggleInstructions,
   onInstructionsChange,
   onAddLineItem,
@@ -82,6 +89,15 @@ export function QuickCreateFormBody({
           className="h-[38px] w-full rounded border border-[#D1D5DB] bg-[#F3F4F6] px-3 text-sm text-foreground placeholder-[#9CA3AF] focus:border-[#4F46E5] focus:outline-none focus:ring-1 focus:ring-[#4F46E5]"
         />
       </div>
+
+      {state.mode === "job" ? (
+        <JobNumberField
+          value={state.jobNumber}
+          onChange={onJobNumberChange}
+          error={jobNumberError}
+          errorMessage={jobNumberErrorMessage}
+        />
+      ) : null}
 
       {/* Instructions */}
       <InstructionsField

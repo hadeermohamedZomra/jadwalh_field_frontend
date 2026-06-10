@@ -7,6 +7,7 @@ import {
 import { isScheduleView, type ScheduleView } from "../utils/schedule-view";
 import {
   EMPTY_CALENDAR_FILTERS,
+  CALENDAR_EVENT_STATUS_FILTERS,
   type CalendarAppliedFilters,
   type CalendarEventStatusFilter,
   type CalendarEventTypeFilter,
@@ -49,11 +50,32 @@ const VALID_EVENT_TYPES = new Set<CalendarEventTypeFilter>([
   "service_request",
 ]);
 const VALID_EVENT_STATUSES = new Set<CalendarEventStatusFilter>([
-  "completed",
-  "overdue",
-  "upcoming",
-  "today",
+  CALENDAR_EVENT_STATUS_FILTERS.completed,
+  CALENDAR_EVENT_STATUS_FILTERS.overdue,
+  CALENDAR_EVENT_STATUS_FILTERS.upcoming,
+  CALENDAR_EVENT_STATUS_FILTERS.today,
 ]);
+
+const STATUS_SLUG_TO_ID: Record<string, CalendarEventStatusFilter> = {
+  completed: CALENDAR_EVENT_STATUS_FILTERS.completed,
+  overdue: CALENDAR_EVENT_STATUS_FILTERS.overdue,
+  upcoming: CALENDAR_EVENT_STATUS_FILTERS.upcoming,
+  today: CALENDAR_EVENT_STATUS_FILTERS.today,
+};
+
+function parseStatusFilterValue(value: unknown): CalendarEventStatusFilter | null {
+  if (typeof value === "number" && VALID_EVENT_STATUSES.has(value)) {
+    return value;
+  }
+
+  const numeric = Number(value);
+  if (Number.isFinite(numeric) && VALID_EVENT_STATUSES.has(numeric as CalendarEventStatusFilter)) {
+    return numeric as CalendarEventStatusFilter;
+  }
+
+  const slug = String(value).trim();
+  return STATUS_SLUG_TO_ID[slug] ?? null;
+}
 
 function parseStoredFilters(raw: unknown): CalendarAppliedFilters {
   if (raw == null || typeof raw !== "object" || Array.isArray(raw)) {
@@ -72,10 +94,8 @@ function parseStoredFilters(raw: unknown): CalendarAppliedFilters {
 
   const statuses = Array.isArray(record.statuses)
     ? record.statuses
-        .map((value) => String(value).trim())
-        .filter((value): value is CalendarEventStatusFilter =>
-          VALID_EVENT_STATUSES.has(value as CalendarEventStatusFilter),
-        )
+        .map((value) => parseStatusFilterValue(value))
+        .filter((value): value is CalendarEventStatusFilter => value != null)
     : [];
 
   const userIds = Array.isArray(record.userIds)

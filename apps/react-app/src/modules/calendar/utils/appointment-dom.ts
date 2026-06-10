@@ -1,5 +1,6 @@
 import type { ScheduleView } from "./schedule-view";
-import type { CompletedAppointmentsStyle, ScheduleVisit } from "../types";
+import type { ScheduleVisit } from "../types";
+import { hasEventSubject } from "./calendar-events-mapper";
 
 export const COMPLETED_EVENT_BADGE_CLASS = "calendar-event-completed-badge";
 
@@ -126,16 +127,19 @@ export function renderMonthViewAppointment(
   const content = document.createElement("div");
   content.className = "calendar-month-appointment__content";
 
-  const title = document.createElement("div");
-  title.className = "calendar-month-appointment__line";
-  title.textContent = visit.Subject;
-
   const time = document.createElement("div");
   time.className = "calendar-month-appointment__line";
   const timeLabel = formatAppointmentTime(visit.StartTime);
   time.textContent = formatEventCardSecondaryLine(timeLabel, visit.RequesterName);
 
-  content.append(title, time);
+  if (hasEventSubject(visit.Subject)) {
+    const title = document.createElement("div");
+    title.className = "calendar-month-appointment__line";
+    title.textContent = visit.Subject.trim();
+    content.append(title);
+  }
+
+  content.append(time);
 
   details.append(content);
 }
@@ -165,7 +169,11 @@ export function renderWeekDayViewAppointment(
   const timeElement = element.querySelector(".e-time");
 
   if (subjectElement) {
-    subjectElement.textContent = visit.Subject;
+    const displaySubject = hasEventSubject(visit.Subject)
+      ? visit.Subject.trim()
+      : "";
+    subjectElement.textContent = displaySubject;
+    (subjectElement as HTMLElement).style.display = displaySubject ? "" : "none";
   }
 
   if (!timeElement) return;

@@ -31,6 +31,7 @@ function formatVisitDateLabel(
     year: "numeric",
     month: "short",
     day: "numeric",
+    numberingSystem: "latn",
   });
 }
 

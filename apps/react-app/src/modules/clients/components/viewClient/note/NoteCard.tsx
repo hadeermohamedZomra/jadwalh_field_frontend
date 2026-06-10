@@ -42,6 +42,7 @@ export function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    numberingSystem: "latn",
   });
   const showActions = onEdit != null || onDelete != null;
 
