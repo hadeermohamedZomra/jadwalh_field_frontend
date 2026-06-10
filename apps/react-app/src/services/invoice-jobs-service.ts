@@ -22,10 +22,14 @@ export type FetchInvoiceClientJobsOptions = {
   jobId?: number;
 };
 
-export type InvoiceSelectedJobProductsRequestItem = {
+export type InvoiceLineItemsSelection = {
   job_id: number;
-  visit_id?: number;
-  visits?: number[];
+  visit_ids?: number[];
+};
+
+export type InvoiceLineItemsRequest = {
+  client_id: number;
+  selections: InvoiceLineItemsSelection[];
 };
 
 export type FetchInvoiceSelectedJobsProductsOptions = {
@@ -51,9 +55,10 @@ function pickPositiveInt(value: unknown): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-export function buildInvoiceSelectedJobsProductsPayload(
+/** Groups modal selections into POST `…/invoices/line-items` payload rows. */
+export function buildInvoiceLineItemsSelectionsPayload(
   jobs: InvoiceClientJobSelection[],
-): InvoiceSelectedJobProductsRequestItem[] {
+): InvoiceLineItemsSelection[] {
   const grouped = new Map<number, Set<number>>();
 
   for (const job of jobs) {
@@ -70,14 +75,11 @@ export function buildInvoiceSelectedJobsProductsPayload(
   }
 
   return [...grouped.entries()].map(([jobId, visitIds]) => {
-    const visits = [...visitIds];
-    if (visits.length === 0) {
+    const ids = [...visitIds];
+    if (ids.length === 0) {
       return { job_id: jobId };
     }
-    if (visits.length === 1) {
-      return { job_id: jobId, visit_id: visits[0], visits };
-    }
-    return { job_id: jobId, visits };
+    return { job_id: jobId, visit_ids: ids };
   });
 }
 
@@ -292,26 +294,23 @@ function addPlaceholdersForMissingSelections(
   return result;
 }
 
-/** POST `…/member/invoices/jobs/products` — products for all selected jobs / visits. */
+/** POST `…/member/invoices/line-items` — line items for selected jobs / visits. */
 export async function fetchInvoiceSelectedJobsProducts(
   jobs: InvoiceClientJobSelection[],
   options?: FetchInvoiceSelectedJobsProductsOptions,
 ): Promise<ProductServiceItem[]> {
   if (jobs.length === 0) return [];
 
-  const payload: {
-    client_id?: number;
-    jobs: InvoiceSelectedJobProductsRequestItem[];
-  } = {
-    jobs: buildInvoiceSelectedJobsProductsPayload(jobs),
+  const clientId = options?.clientId;
+  if (clientId == null || clientId <= 0) return [];
+
+  const payload: InvoiceLineItemsRequest = {
+    client_id: clientId,
+    selections: buildInvoiceLineItemsSelectionsPayload(jobs),
   };
 
-  if (options?.clientId != null && options.clientId > 0) {
-    payload.client_id = options.clientId;
-  }
-
   const { data } = await instance.post<unknown>(
-    `${invoicesListUrl()}/jobs/products`,
+    `${invoicesListUrl()}/line-items`,
     payload,
     { headers: { Accept: "application/json" } },
   );
