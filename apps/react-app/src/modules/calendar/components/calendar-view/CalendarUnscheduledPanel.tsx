@@ -36,7 +36,7 @@ export function CalendarUnscheduledPanel({
   return (
     <aside
       ref={unscheduledPanelRef}
-      className={`calendar-unscheduled-panel flex h-full max-h-full min-h-0 min-w-[312px] shrink-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm${
+      className={`calendar-unscheduled-panel flex h-full max-h-full min-h-0 w-1/2 min-w-0 shrink-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm md:w-auto md:min-w-[312px]${
         isUnscheduledDropActive ? " calendar-unscheduled-panel--drop-active" : ""
       }`}
     >
