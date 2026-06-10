@@ -10,6 +10,7 @@ import {
 } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
+import { getDisplayLocale } from "@jadwalh-field/utils";
 import { ServiceItemCard } from "./ServiceItemCard";
 import { productLineTotal, roundMoney2 } from "./moneyRounding";
 
@@ -52,7 +53,9 @@ function formatServiceDateLinkLabel(iso: string, locale: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const d = new Date(`${s}T12:00:00`);
   if (Number.isNaN(d.getTime())) return s;
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(d);
+  return new Intl.DateTimeFormat(getDisplayLocale(locale), {
+    dateStyle: "medium",
+  }).format(d);
 }
 
 export function ProductServiceSection({

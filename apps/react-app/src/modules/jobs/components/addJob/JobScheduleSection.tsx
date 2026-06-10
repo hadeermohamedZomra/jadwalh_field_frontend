@@ -29,6 +29,7 @@ import {
 import type { JobRepeatTypeKey } from "./jobScheduleHelpers";
 import { CustomRepeatScheduleModal } from "./CustomRepeatScheduleModal";
 import { getProfileData } from "@/store/profile.slice";
+import { getDisplayLocale } from "@jadwalh-field/utils";
 import { useSelector } from "react-redux";
 import { calculateVisitSchedule, VISIT_REPEAT_TYPE_API } from "@/lib/visit-scheduler";
 import { getLocalTodayYmd } from "./schedule/date";
@@ -87,7 +88,8 @@ export function JobScheduleSection({
 }: JobScheduleSectionProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale === "ar";
-  const locTag = isRtl ? "ar-SA" : "en-US";
+  // Localized month/day names, but always Latin (English) digits.
+  const locTag = getDisplayLocale(locale);
   const profile = useSelector(getProfileData);
 
   const scheduleLater = watch("visit_is_schedule_later");

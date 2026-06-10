@@ -89,7 +89,7 @@ export interface GetCalendarEventsParams {
   end_date: string;
   type?: CalendarEventTypeFilter[];
   status?: CalendarEventStatusFilter[];
-  users?: number[];
+  user_ids?: number[];
 }
 
 export const calendarEventsQueryKey = (params?: GetCalendarEventsParams) =>

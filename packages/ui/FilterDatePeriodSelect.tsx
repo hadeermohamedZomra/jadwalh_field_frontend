@@ -4,6 +4,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 import { FiChevronDown, FiX } from "react-icons/fi";
 import { useIntl } from "react-intl";
 import { FilterDatePicker } from "./FilterDatePicker";
+import { getDisplayLocale } from "@jadwalh-field/utils";
 import type { FilterSelectOption } from "./FilterSelect";
 import { isInsideSyncfusionDatePickerPopup } from "./syncfusionDatePickerPopup";
 import {
@@ -47,7 +48,7 @@ function formatIsoForDisplay(iso: string, locale: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso.trim())) return iso;
   const d = new Date(`${iso.trim()}T00:00:00`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString(locale, {
+  return d.toLocaleDateString(getDisplayLocale(locale), {
     year: "numeric",
     month: "short",
     day: "numeric",

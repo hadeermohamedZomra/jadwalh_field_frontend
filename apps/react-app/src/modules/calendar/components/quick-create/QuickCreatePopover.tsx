@@ -205,7 +205,7 @@ export function QuickCreatePopover({
 
   const tabs = [
     { label: formatMessage({ id: "calendar.quickCreate.tabRequest" }), disabled: false },
-    { label: formatMessage({ id: "calendar.quickCreate.tabJob" }), disabled: false },
+    { label: formatMessage({ id: "sidebar.jobs" }), disabled: false },
   ];
 
   const activeTab = state.mode === "job" ? 1 : 0;

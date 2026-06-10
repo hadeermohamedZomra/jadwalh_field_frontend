@@ -11,7 +11,7 @@ function buildCalendarEventsQueryParams(params) {
 
   for (const type of params.type ?? []) {
     const value = String(type).trim();
-    if (value) sp.append("type[]", value);
+    if (value) sp.append("types[]", value);
   }
 
   for (const status of params.status ?? []) {
@@ -20,9 +20,9 @@ function buildCalendarEventsQueryParams(params) {
     }
   }
 
-  for (const userId of params.users ?? []) {
+  for (const userId of params.user_ids ?? []) {
     if (Number.isFinite(userId)) {
-      sp.append("users[]", String(userId));
+      sp.append("user_ids[]", String(userId));
     }
   }
 
@@ -34,12 +34,12 @@ const query = buildCalendarEventsQueryParams({
   end_date: "2026-06-30",
   type: ["visit", "service_request"],
   status: [5, 1, 2],
-  users: [1, 2],
+  user_ids: [1, 2],
 });
 
 assert.equal(
   query.toString(),
-  "start_date=2026-06-01&end_date=2026-06-30&type%5B%5D=visit&type%5B%5D=service_request&status%5B%5D=5&status%5B%5D=1&status%5B%5D=2&users%5B%5D=1&users%5B%5D=2",
+  "start_date=2026-06-01&end_date=2026-06-30&types%5B%5D=visit&types%5B%5D=service_request&status%5B%5D=5&status%5B%5D=1&status%5B%5D=2&user_ids%5B%5D=1&user_ids%5B%5D=2",
 );
 
 const dateOnly = buildCalendarEventsQueryParams({

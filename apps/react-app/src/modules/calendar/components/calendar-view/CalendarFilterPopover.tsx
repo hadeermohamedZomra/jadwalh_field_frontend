@@ -18,7 +18,7 @@ const TYPE_OPTIONS: Array<{
   labelId: string;
 }> = [
   { value: "service_request", labelId: "calendar.filter.type.requests" },
-  { value: "visit", labelId: "calendar.filter.type.jobs" },
+  { value: "visit", labelId: "sidebar.jobs" },
 ];
 
 const STATUS_OPTIONS: Array<{

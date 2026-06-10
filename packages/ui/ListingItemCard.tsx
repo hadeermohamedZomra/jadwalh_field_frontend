@@ -3,7 +3,11 @@ import { FiCalendar, FiMapPin, FiMail } from "react-icons/fi";
 import { MdOutlineNumbers } from "react-icons/md";
 import { StatusBadge } from "./StatusBadge";
 import type { StatusBadgeStatus } from "./StatusBadge";
-import type { ClientStatus } from "@/modules/clients/types";
+
+// `ClientStatus` mirrors the client status union, which is structurally the
+// same as `StatusBadgeStatus`. Aliasing it locally keeps this shared `ui`
+// package free of app-specific (`@/...`) imports that don't resolve in every app.
+type ClientStatus = StatusBadgeStatus;
 
 /** Show API date/time strings as returned (no locale formatting). */
 function rawLastActiveOrDash(dateStr: string): string {

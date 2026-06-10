@@ -6,6 +6,7 @@ import isSameOrBefore from 'dayjs/plugin/isSameOrBefore'
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter'
 import utc from 'dayjs/plugin/utc'
 import timezone from 'dayjs/plugin/timezone'
+import updateLocale from 'dayjs/plugin/updateLocale'
 import 'dayjs/locale/en'
 import 'dayjs/locale/ar'
 
@@ -17,6 +18,14 @@ dayjs.extend(isSameOrBefore)
 dayjs.extend(isSameOrAfter)
 dayjs.extend(utc)
 dayjs.extend(timezone)
+dayjs.extend(updateLocale)
+
+// Keep Latin (Western) digits in Arabic dates: dayjs' `ar` locale converts
+// 0-9 to ٠-٩ via `postformat`. Override it so numerals stay English while
+// month/day names remain localized. (Comma is still localized to `،`.)
+dayjs.updateLocale('ar', {
+  postformat: (str: string) => str.replace(/,/g, '،'),
+})
 
 // Set default locale
 dayjs.locale('en')

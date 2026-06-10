@@ -89,8 +89,9 @@ export function SyncfusionDatePicker({
   useEffect(() => {
     const instance = pickerRef.current;
     if (!instance) return;
-    const nextValue = value ? new Date(value + "T00:00:00") : null;
-    instance.value = nextValue;
+    // Syncfusion types `value` as non-nullable `Date`, but assigning `null`
+    // is the supported way to clear the selection at runtime.
+    instance.value = (value ? new Date(value + "T00:00:00") : null) as Date;
     instance.dataBind();
   }, [value]);
 
@@ -102,7 +103,11 @@ export function SyncfusionDatePicker({
       const instance = pickerRef.current;
       if (!instance || instance.enabled === false) return;
 
-      const container = instance.inputWrapper?.container;
+      // `inputWrapper` is a protected member on the Syncfusion component but is
+      // populated and safe to read at runtime for hit-testing the input area.
+      const container = (
+        instance as unknown as { inputWrapper?: { container?: HTMLElement } }
+      ).inputWrapper?.container;
       if (!container || !container.contains(target)) return;
 
       instance.focusIn();

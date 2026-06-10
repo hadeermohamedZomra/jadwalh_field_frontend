@@ -950,6 +950,10 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 
   .calendar-schedule .e-quick-popup-wrapper {
     position: relative;
+    /* Sit above completed-event checkmark badges (z-index: 12), which are
+       absolutely positioned siblings inside the schedule. Without this the
+       green badges of nearby appointments paint on top of the popup. */
+    z-index: 1000 !important;
     width: 306px !important;
     min-width: 306px !important;
     max-width: min(306px, calc(100vw - 24px)) !important;

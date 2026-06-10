@@ -1,6 +1,6 @@
 import type { GetCalendarEventsParams } from "./calendar-events-service";
 
-/** Query string: `type[]=visit&type[]=service_request&status[]=5&users[]=1` */
+/** Query string: `types[]=visit&types[]=service_request&status[]=5&user_ids[]=1` */
 export function buildCalendarEventsQueryParams(
   params: GetCalendarEventsParams,
 ): URLSearchParams {
@@ -10,7 +10,7 @@ export function buildCalendarEventsQueryParams(
 
   for (const type of params.type ?? []) {
     const value = String(type).trim();
-    if (value) sp.append("type[]", value);
+    if (value) sp.append("types[]", value);
   }
 
   for (const status of params.status ?? []) {
@@ -19,9 +19,9 @@ export function buildCalendarEventsQueryParams(
     }
   }
 
-  for (const userId of params.users ?? []) {
+  for (const userId of params.user_ids ?? []) {
     if (Number.isFinite(userId)) {
-      sp.append("users[]", String(userId));
+      sp.append("user_ids[]", String(userId));
     }
   }
 

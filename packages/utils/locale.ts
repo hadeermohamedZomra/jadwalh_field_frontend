@@ -1,3 +1,45 @@
+/**
+ * Numbering system that always renders Western/Latin digits (0-9).
+ * Used to force English numerals in dates/calendars even under Arabic locale.
+ */
+export const LATIN_NUMBERING_SYSTEM = "latn" as const
+
+/**
+ * BCP-47 locale tag for `Intl` date/number formatting that keeps localized
+ * month/day names but always renders Latin digits (0-9).
+ *
+ * Accepts any locale string (e.g. "ar", "ar-SA", "ar-EG", "en", "en-US").
+ * Arabic locales become `ar-u-nu-latn` (Arabic names + Latin digits); everything
+ * else falls back to `en-US`. Use everywhere we call
+ * `Intl.DateTimeFormat` / `toLocaleDateString` / `toLocaleTimeString` / react-intl
+ * `formatDate` so numerals stay English in all cases.
+ */
+export function getDisplayLocale(locale: string | null | undefined): string {
+  const isAr =
+    typeof locale === "string" && locale.toLowerCase().startsWith("ar")
+  return isAr ? "ar-u-nu-latn" : "en-US"
+}
+
+/** Arabic-Indic (٠-٩) and Extended Arabic-Indic / Persian (۰-۹) digit ranges. */
+const NON_LATIN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g
+
+/**
+ * Convert any Arabic-Indic (٠-٩) or Extended/Persian (۰-۹) digits in a string to
+ * Latin 0-9, leaving all other characters (Arabic letters, separators) untouched.
+ *
+ * Use for server-provided strings (e.g. date/time format example labels) that
+ * may arrive with localized numerals but should always show English digits.
+ */
+export function toLatinDigits(input: string | null | undefined): string {
+  if (input == null) return ""
+  return String(input).replace(NON_LATIN_DIGITS, (ch) => {
+    const code = ch.charCodeAt(0)
+    // Arabic-Indic block starts at 0x0660, Extended (Persian) at 0x06F0.
+    const base = code <= 0x0669 ? 0x0660 : 0x06f0
+    return String(code - base)
+  })
+}
+
 /** ISO 3166-1 alpha-2 → phone dial code */
 const REGION_TO_DIAL_CODE: Record<string, string> = {
   SA: "+966", EG: "+20",  AE: "+971", KW: "+965", JO: "+962",

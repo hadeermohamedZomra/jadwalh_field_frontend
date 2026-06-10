@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FiFilter, FiMoreHorizontal, FiEye, FiEyeOff, FiTool, FiBriefcase } from "react-icons/fi";
+import { FiFilter, FiMoreHorizontal, FiEye, FiEyeOff, FiBriefcase } from "react-icons/fi";
+import { HiOutlineWrenchScrewdriver } from "react-icons/hi2";
 import type { IconType } from "react-icons";
 import type { IntlShape } from "react-intl";
 import {
@@ -36,7 +37,7 @@ const CREATE_MENU_OPTIONS: Array<{
   labelId: string;
   icon: IconType;
 }> = [
-  { mode: "job", labelId: "calendar.quickCreate.tabJob", icon: FiTool },
+  { mode: "job", labelId: "sidebar.jobs", icon: HiOutlineWrenchScrewdriver },
   { mode: "request", labelId: "calendar.quickCreate.tabRequest", icon: FiBriefcase },
 ];
 
