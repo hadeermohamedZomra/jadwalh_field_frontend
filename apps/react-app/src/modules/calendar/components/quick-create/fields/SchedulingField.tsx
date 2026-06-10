@@ -109,6 +109,7 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
           <div className="flex-1 min-w-0">
             <SyncfusionTimePicker
               id="qc-start-time"
+              format="hh:mm a"
               placeholder={formatMessage({ id: "addRequest.startTime" })}
               value={schedule.startTime}
               change={(value) => onChange({ startTime: value ?? "" })}
@@ -117,6 +118,7 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
           <div className="flex-1 min-w-0">
             <SyncfusionTimePicker
               id="qc-end-time"
+              format="hh:mm a"
               placeholder={formatMessage({ id: "addRequest.endTime" })}
               value={schedule.endTime}
               change={(value) => onChange({ endTime: value ?? "" })}

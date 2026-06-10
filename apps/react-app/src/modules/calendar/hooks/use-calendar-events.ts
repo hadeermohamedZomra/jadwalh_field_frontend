@@ -8,7 +8,13 @@ import {
   apiEventToUnscheduledVisit,
 } from "../utils/calendar-events-mapper";
 import { buildEventCountByDay } from "../utils/month-day-badge";
-import type { CalendarVisibleRange, ScheduleVisit, UnscheduledVisit } from "../types";
+import type {
+  CalendarAppliedFilters,
+  CalendarVisibleRange,
+  ScheduleVisit,
+  UnscheduledVisit,
+} from "../types";
+import type { GetCalendarEventsParams } from "@/services/calendar-events-service";
 
 export interface CalendarEventsData {
   scheduledVisits: ScheduleVisit[];
@@ -18,13 +24,44 @@ export interface CalendarEventsData {
   updateCalendarEvent: ReturnType<typeof useUpdateCalendarEvent>;
 }
 
-export function useCalendarEvents(dateRange: CalendarVisibleRange): CalendarEventsData {
+function buildEventsQueryParams(
+  dateRange: CalendarVisibleRange,
+  filters: CalendarAppliedFilters,
+): GetCalendarEventsParams {
+  const params: GetCalendarEventsParams = {
+    start_date: dateRange.start_date,
+    end_date: dateRange.end_date,
+  };
+
+  if (filters.types.length > 0) {
+    params.type = filters.types;
+  }
+
+  if (filters.statuses.length > 0) {
+    params.status = filters.statuses;
+  }
+
+  if (filters.userIds.length > 0) {
+    params.users = filters.userIds;
+  }
+
+  return params;
+}
+
+export function useCalendarEvents(
+  dateRange: CalendarVisibleRange,
+  appliedFilters: CalendarAppliedFilters,
+): CalendarEventsData {
   const updateCalendarEvent = useUpdateCalendarEvent();
+  const queryParams = useMemo(
+    () => buildEventsQueryParams(dateRange, appliedFilters),
+    [dateRange, appliedFilters],
+  );
   const {
     data: calendarEventsData,
     isLoading: isCalendarEventsLoading,
     isFetching: isCalendarEventsFetching,
-  } = useGetCalendarEvents(dateRange);
+  } = useGetCalendarEvents(queryParams);
 
   const scheduledVisits = useMemo(
     () => (calendarEventsData?.events ?? []).map(apiEventToScheduleVisit),

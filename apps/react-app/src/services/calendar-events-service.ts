@@ -6,6 +6,11 @@ import {
 } from "@tanstack/react-query";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { getAuthTenant } from "@jadwalh-field/utils";
+import type {
+  CalendarEventStatusFilter,
+  CalendarEventTypeFilter,
+} from "@/modules/calendar/types";
+import { buildCalendarEventsQueryParams } from "./calendar-events-query-params";
 
 export interface CalendarEventClientApi {
   id: number;
@@ -44,6 +49,8 @@ export interface CalendarEventApi {
   description?: string | null;
   assignees?: CalendarEventAssigneeApi[];
   is_schedule_later?: boolean;
+  /** Duration in hours for unscheduled / anytime events. */
+  duration_in_hours?: number | null;
 }
 
 export interface CalendarEventsMeta {
@@ -73,11 +80,16 @@ export interface CalendarUpdatePayload {
   end_time: string | null;
   is_schedule_later: boolean;
   is_any_time: boolean;
+  /** Required when `is_any_time` or `is_schedule_later` is true. */
+  duration_in_hours?: number;
 }
 
 export interface GetCalendarEventsParams {
   start_date: string;
   end_date: string;
+  type?: CalendarEventTypeFilter[];
+  status?: CalendarEventStatusFilter[];
+  users?: number[];
 }
 
 export const calendarEventsQueryKey = (params?: GetCalendarEventsParams) =>
@@ -143,9 +155,10 @@ function unwrapEventsMeta(body: unknown): CalendarEventsMeta | undefined {
 export async function getCalendarEvents(
   params: GetCalendarEventsParams,
 ): Promise<CalendarEventsData & { meta?: CalendarEventsMeta }> {
-  const { data } = await instance.get<CalendarEventsResponse>(getCalendarEventsUrl(), {
-    params,
-  });
+  const query = buildCalendarEventsQueryParams(params);
+  const { data } = await instance.get<CalendarEventsResponse>(
+    `${getCalendarEventsUrl()}?${query.toString()}`,
+  );
 
   const eventsData = unwrapEventsBody(data);
   const meta = unwrapEventsMeta(data);

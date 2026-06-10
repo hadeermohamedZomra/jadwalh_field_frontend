@@ -12,6 +12,7 @@ import type { PopupOpenEventArgs } from "@syncfusion/ej2-schedule";
 import type { DragAndDropEventArgs } from "@syncfusion/ej2-navigations";
 import type { IntlShape } from "react-intl";
 import {
+  resolveUnscheduledDropDurationMinutes,
   scheduleVisitToUpdatePayload,
   unscheduledVisitToScheduleVisit,
 } from "../utils/calendar-events-mapper";
@@ -395,19 +396,22 @@ export function useScheduleHandlers({
       const cellDetails = schedule.getCellDetails(cell) as CellClickEventArgs;
       const isMonthDrop = schedule.currentView === "Month";
       const isAllDayRowDrop = cell.classList.contains("e-all-day-cells");
+      const durationMinutes = resolveUnscheduledDropDurationMinutes(
+        unscheduledVisit.DurationInMinutes,
+      );
       let startTime = new Date(cellDetails.startTime);
       let endTime: Date;
       let isAllDay: boolean;
 
       if (isMonthDrop) {
         startTime = setTime(startOfDay(startTime), 9, 0);
-        endTime = addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+        endTime = addMinutes(startTime, durationMinutes);
         isAllDay = false;
       } else if (isAllDayRowDrop) {
         endTime = new Date(cellDetails.endTime);
         isAllDay = true;
       } else {
-        endTime = addMinutes(startTime, unscheduledVisit.DurationInMinutes);
+        endTime = addMinutes(startTime, durationMinutes);
         isAllDay = false;
       }
 
@@ -418,10 +422,13 @@ export function useScheduleHandlers({
         isAllDay,
       );
 
+      const isAnyTime = isMonthDrop || isAllDay;
+
       updateCalendarEvent.mutate(
         scheduleVisitToUpdatePayload(scheduledVisit, {
           is_schedule_later: false,
-          is_any_time: isMonthDrop || isAllDay,
+          is_any_time: isAnyTime,
+          duration_in_hours: isAnyTime ? durationMinutes / 60 : undefined,
         }),
       );
     },

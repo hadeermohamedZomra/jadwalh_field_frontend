@@ -56,17 +56,16 @@ test.describe('calendar setup wizard', () => {
     await page.goto('/calendar')
 
     await expect(page.getByText('Customize your schedule')).toBeVisible()
-    await page.getByRole('button', { name: /nested/i }).click()
+    await page.getByRole('button', { name: /grey out/i }).click()
 
     expect(calendarRequests).toEqual([])
     await expect.poll(() => readCalendarPreferences(page)).toBeNull()
 
-    await expect(page.getByRole('button', { name: /nested/i })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: /grey out/i })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
 
-    await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /finish/i }).click()
@@ -74,7 +73,7 @@ test.describe('calendar setup wizard', () => {
     await expect.poll(() => readCalendarPreferences(page)).toMatchObject({
       ...DEFAULT_PREFERENCES,
       setup_completed: true,
-      appointment_layout: 'nested',
+      completed_appointments_style: 'grey_out',
     })
     expect(calendarRequests).toEqual([])
   })
@@ -116,7 +115,6 @@ test.describe('calendar setup wizard', () => {
     await injectAuthStorage(page)
     await page.goto('/calendar')
 
-    await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /continue/i }).click()
     await page.getByRole('button', { name: /finish/i }).click()

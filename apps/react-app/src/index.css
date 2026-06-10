@@ -599,19 +599,32 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     opacity: 0.9;
   }
 
+  /* Time-grid and month views: keep Syncfusion's own absolute positioning.
+     Forcing `position: relative` pushed completed events out of place — in
+     Month view they took normal-flow space *and* their inline `top`, doubling
+     the vertical gap, and in Day/Week view it offset them from their real time
+     slot which broke drag-and-drop accuracy. The appointment is already
+     absolutely positioned, so the badge still has a positioned ancestor. */
   .calendar-schedule.calendar-completed-grey .e-day-view .e-appointment.calendar-event-completed,
   .calendar-schedule.calendar-completed-grey .e-week-view .e-appointment.calendar-event-completed,
   .calendar-schedule.calendar-completed-grey .e-timeline-view .e-appointment.calendar-event-completed,
-  .calendar-schedule.calendar-completed-grey .e-agenda-view .e-appointment.calendar-event-completed,
   .calendar-schedule.calendar-completed-grey .e-month-view .e-appointment.calendar-event-completed {
+    overflow: visible !important;
+  }
+
+  /* Agenda/List rows are laid out in normal flow (no inline `top`), so they
+     still need an explicit positioning context for the completed badge. */
+  .calendar-schedule.calendar-completed-grey .e-agenda-view .e-appointment.calendar-event-completed {
     position: relative !important;
     overflow: visible !important;
   }
 
   .calendar-schedule.calendar-completed-grey .calendar-event-completed-badge {
     position: absolute;
-    top: 3px;
-    inset-inline-end: 3px;
+    /* Offset from the corner so the check mark isn't flush against the edge.
+       `inset-inline-end` keeps it on the right in LTR and the left in RTL. */
+    top: 6px;
+    inset-inline-end: 8px;
     z-index: 12;
     display: inline-flex;
     align-items: center;
@@ -764,8 +777,11 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     box-shadow: none !important;
     box-sizing: border-box !important;
     color: #111827 !important;
-    height: 48px !important;
-    min-height: 48px !important;
+    /* 32px visible card + 6px gap. Syncfusion derives the vertical stride
+       between stacked month events from this box height, so the extra 6px
+       renders as spacing below each event. */
+    height: 38px !important;
+    min-height: 38px !important;
     padding-block: 0 !important;
     padding-inline: 4px !important;
   }
@@ -789,22 +805,25 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     .e-appointment.calendar-month-appointment
     .e-appointment-details {
     display: flex !important;
-    flex: 1 1 auto !important;
+    flex: 0 0 auto !important;
+    align-self: flex-start !important;
     align-items: stretch !important;
     background: #f9fafb !important;
+    border-block: 0 !important;
     border-inline-start: 3px solid #4f46e5 !important;
     border-left: 3px solid var(--calendar-event-border, #4f46e5) !important;
     border-right: 0 solid transparent !important;
+    border-radius: 0 !important;
     box-sizing: border-box !important;
     line-height: normal !important;
     overflow: hidden !important;
     flex-direction: column !important;
     justify-content: center !important;
-    gap: 2px !important;
-    height: calc(100% - 6px) !important;
+    gap: 1px !important;
+    height: 32px !important;
     margin-block-end: 6px !important;
-    padding-block: 4px !important;
-    padding-inline: 10px 8px !important;
+    padding-block: 3px !important;
+    padding-inline: 8px 7px !important;
     width: 100% !important;
   }
 
@@ -892,7 +911,7 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     flex: 1 1 auto;
     flex-direction: column;
     justify-content: center;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
     height: 100%;
     width: 100%;
@@ -901,11 +920,17 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   .calendar-month-appointment__line {
     overflow: hidden;
     color: #111827;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.2;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .calendar-month-appointment__line + .calendar-month-appointment__line {
+    color: #4b5563;
+    font-size: 10px;
+    font-weight: 400;
   }
 
   .calendar-schedule-host {

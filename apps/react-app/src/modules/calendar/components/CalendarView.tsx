@@ -73,6 +73,9 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     quickCreate,
     openQuickCreate,
     closeQuickCreate,
+    appliedFilters,
+    applyFilters,
+    clearFilters,
   } = useCalendarViewState(scheduleRef);
 
   // Each time openQuickCreate is called we increment this counter so the
@@ -123,7 +126,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     eventCountByDay,
     isLoading: isCalendarLoading,
     updateCalendarEvent,
-  } = useCalendarEvents(dateRange);
+  } = useCalendarEvents(dateRange, appliedFilters);
 
   const sortedColorRules = useMemo(
     () => [...colorRules].sort((a, b) => a.sort_order - b.sort_order),
@@ -287,6 +290,9 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
         showUnscheduled={showUnscheduled}
         toggleUnscheduled={toggleUnscheduled}
         toggleLabel={toggleLabel}
+        appliedFilters={appliedFilters}
+        onApplyFilters={applyFilters}
+        onClearFilters={clearFilters}
         onAddClick={handleAddButtonClick}
       />
 

@@ -19,8 +19,6 @@ import {
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { AssignColorsModal } from "./AssignColorsModal";
 import {
-  AppointmentNestedThumb,
-  AppointmentStackedThumb,
   CompletedGrayedThumb,
   CompletedStrikethroughThumb,
   DayOrientationHorizontalThumb,
@@ -362,53 +360,6 @@ export default function CalendarTab() {
       >
         <div className="divide-y divide-[#E5E7EB] bg-white">
           <div className="pb-6">
-            <VisualRadioSubsection
-              title={intl.formatMessage({
-                id: "settings.calendar.appointmentLayout",
-              })}
-              description={intl.formatMessage({
-                id: "settings.calendar.appointmentLayoutDescription",
-              })}
-            >
-              <VisualRadioRow
-                isRTL={isRTL}
-                ariaLabel={intl.formatMessage({
-                  id: "settings.calendar.appointmentLayout",
-                })}
-              >
-                <VisualRadioOption
-                  name="appointment_layout"
-                  value="stacked"
-                  selected={settings.appointment_layout === "stacked"}
-                  onSelect={() =>
-                    savePersonalSettings({
-                      appointment_layout: "stacked",
-                    })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.layoutStacked",
-                  })}
-                  illustration={<AppointmentStackedThumb />}
-                />
-                <VisualRadioOption
-                  name="appointment_layout"
-                  value="nested"
-                  selected={settings.appointment_layout === "nested"}
-                  onSelect={() =>
-                    savePersonalSettings({
-                      appointment_layout: "nested",
-                    })
-                  }
-                  label={intl.formatMessage({
-                    id: "settings.calendar.layoutNested",
-                  })}
-                  illustration={<AppointmentNestedThumb />}
-                />
-              </VisualRadioRow>
-            </VisualRadioSubsection>
-          </div>
-
-          <div className="py-6">
             <VisualRadioSubsection
               title={intl.formatMessage({
                 id: "settings.calendar.completedStyling",
