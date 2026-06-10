@@ -10,7 +10,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { getAuthTenant } from "@jadwalh-field/utils";
+import { getAuthTenant, getDisplayLocale } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
 import type {
@@ -290,7 +290,7 @@ function formatDate(date?: string, locale = "en"): string | undefined {
   if (!date) return undefined;
   const d = new Date(date);
   if (isNaN(d.getTime())) return date;
-  return d.toLocaleDateString(locale, {
+  return d.toLocaleDateString(getDisplayLocale(locale), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -301,7 +301,7 @@ function formatTime(time?: string, locale = "en"): string | undefined {
   if (!time) return undefined;
   const d = new Date(`1970-01-01T${time}`);
   if (isNaN(d.getTime())) return time;
-  return d.toLocaleTimeString(locale, {
+  return d.toLocaleTimeString(getDisplayLocale(locale), {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
@@ -713,10 +713,16 @@ export const requestService = {
    */
   async createServiceRequest(
     payload: CreateServiceRequestPayload | FormData,
-    options?: { onUploadProgress?: (percent: number) => void },
+    options?: {
+      onUploadProgress?: (percent: number) => void;
+      fromCalendar?: boolean;
+    },
   ): Promise<{ data: unknown }> {
+    const url = options?.fromCalendar
+      ? `${serviceRequestsUrl()}?calendar=true`
+      : serviceRequestsUrl();
     const { data } = await instance.post<{ data: unknown }>(
-      serviceRequestsUrl(),
+      url,
       payload,
       {
         onUploadProgress: options?.onUploadProgress
@@ -831,10 +837,16 @@ export function useCreateServiceRequest() {
     mutationFn: ({
       payload,
       onUploadProgress,
+      fromCalendar,
     }: {
       payload: CreateServiceRequestPayload | FormData;
       onUploadProgress?: (percent: number) => void;
-    }) => requestService.createServiceRequest(payload, { onUploadProgress }),
+      fromCalendar?: boolean;
+    }) =>
+      requestService.createServiceRequest(payload, {
+        onUploadProgress,
+        fromCalendar,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["service-requests"] });
     },

@@ -12,6 +12,7 @@ import type { PopupOpenEventArgs } from "@syncfusion/ej2-schedule";
 import type { DragAndDropEventArgs } from "@syncfusion/ej2-navigations";
 import type { IntlShape } from "react-intl";
 import {
+  hasEventSubject,
   resolveUnscheduledDropDurationMinutes,
   scheduleVisitToUpdatePayload,
   unscheduledVisitToScheduleVisit,
@@ -172,6 +173,11 @@ export function useScheduleHandlers({
   );
 
   const handlePopupOpen = useCallback((args: PopupOpenEventArgs) => {
+    if (args.type === "Editor") {
+      args.cancel = true;
+      return;
+    }
+
     if (args.type !== "QuickInfo" || !args.element || !args.target) return;
 
     const popup = resolveQuickInfoPopup(args.element as HTMLElement);
@@ -198,12 +204,15 @@ export function useScheduleHandlers({
         currentView;
 
       const formatAppointmentTime = (date: Date) =>
-        formatDate(date, { hour: "numeric", minute: "2-digit", hour12: true });
+        formatDate(date, {
+          hour: "numeric",
+          minute: "2-digit",
+          hour12: true,
+          numberingSystem: "latn",
+        });
 
       if (renderedView === "Month") {
         scheduleMonthViewAppointmentRender(args.element, visit, formatAppointmentTime);
-      } else if (renderedView === "List") {
-        // Keep Syncfusion's default agenda row rendering for list view.
       } else {
         scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
       }
@@ -301,7 +310,7 @@ export function useScheduleHandlers({
       if (!visit) return;
 
       setDragPreview({
-        title: visit.Subject,
+        title: hasEventSubject(visit.Subject) ? visit.Subject.trim() : "",
         subtitle: visit.AssigneeName,
       });
     },
@@ -332,10 +341,11 @@ export function useScheduleHandlers({
           hour: "numeric",
           minute: "2-digit",
           hour12: true,
+          numberingSystem: "latn",
         });
 
       setDragPreview({
-        title: visit.Subject,
+        title: hasEventSubject(visit.Subject) ? visit.Subject.trim() : "",
         subtitle,
       });
     },

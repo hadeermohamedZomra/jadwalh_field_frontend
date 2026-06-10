@@ -66,13 +66,22 @@ export interface CalendarVisibleRange {
   end_date: string;
 }
 
+import { VisitsStatusEnum } from "@/modules/jobs/jobs-list-filters";
+
 export type CalendarEventTypeFilter = "visit" | "service_request";
 
 export type CalendarEventStatusFilter =
-  | "completed"
-  | "overdue"
-  | "upcoming"
-  | "today";
+  | typeof VisitsStatusEnum.Overdue
+  | typeof VisitsStatusEnum.Today
+  | typeof VisitsStatusEnum.Upcoming
+  | typeof VisitsStatusEnum.Completed;
+
+export const CALENDAR_EVENT_STATUS_FILTERS = {
+  completed: VisitsStatusEnum.Completed,
+  overdue: VisitsStatusEnum.Overdue,
+  upcoming: VisitsStatusEnum.Upcoming,
+  today: VisitsStatusEnum.Today,
+} as const satisfies Record<string, CalendarEventStatusFilter>;
 
 export interface CalendarAppliedFilters {
   types: CalendarEventTypeFilter[];

@@ -1,10 +1,17 @@
-import { useRef, useState } from "react";
-import { FiFilter, FiMoreHorizontal, FiEye, FiEyeOff, FiPlus } from "react-icons/fi";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { FiFilter, FiMoreHorizontal, FiEye, FiEyeOff, FiTool, FiBriefcase } from "react-icons/fi";
+import type { IconType } from "react-icons";
 import type { IntlShape } from "react-intl";
 import {
   countActiveCalendarFilters,
   type CalendarAppliedFilters,
 } from "../../types";
+import type { QuickCreateMode } from "../quick-create/types";
+import {
+  CalendarToolbarButton,
+  calendarToolbarButtonClass,
+} from "./CalendarToolbarButton";
 import { CalendarFilterPopover } from "./CalendarFilterPopover";
 
 interface CalendarHeaderProps {
@@ -15,8 +22,23 @@ interface CalendarHeaderProps {
   appliedFilters: CalendarAppliedFilters;
   onApplyFilters: (filters: CalendarAppliedFilters) => void;
   onClearFilters: () => void;
-  onAddClick?: (anchorLeft: number, anchorTop: number) => void;
+  onCreateClick?: (
+    mode: QuickCreateMode,
+    anchorLeft: number,
+    anchorTop: number,
+  ) => void;
 }
+
+const CREATE_MENU_WIDTH = 235;
+
+const CREATE_MENU_OPTIONS: Array<{
+  mode: QuickCreateMode;
+  labelId: string;
+  icon: IconType;
+}> = [
+  { mode: "job", labelId: "calendar.quickCreate.tabJob", icon: FiTool },
+  { mode: "request", labelId: "calendar.quickCreate.tabRequest", icon: FiBriefcase },
+];
 
 export function CalendarHeader({
   formatMessage,
@@ -26,25 +48,89 @@ export function CalendarHeader({
   appliedFilters,
   onApplyFilters,
   onClearFilters,
-  onAddClick,
+  onCreateClick,
 }: CalendarHeaderProps) {
-  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const moreActionsButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isCreateMenuOpen, setIsCreateMenuOpen] = useState(false);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
 
   const activeFilterCount = countActiveCalendarFilters(appliedFilters);
-
-  const handleAddClick = () => {
-    if (!onAddClick) return;
-    const rect = addButtonRef.current?.getBoundingClientRect();
-    const left = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    const top = rect ? rect.bottom : 80;
-    onAddClick(left, top);
-  };
 
   const toggleFilter = () => {
     setIsFilterOpen((open) => !open);
   };
+
+  const closeCreateMenu = () => {
+    setIsCreateMenuOpen(false);
+  };
+
+  const toggleCreateMenu = () => {
+    setIsCreateMenuOpen((open) => !open);
+  };
+
+  const handleCreateOptionClick = (mode: QuickCreateMode) => {
+    if (!onCreateClick) return;
+    const rect = moreActionsButtonRef.current?.getBoundingClientRect();
+    const left = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const top = rect ? rect.bottom : 80;
+    closeCreateMenu();
+    onCreateClick(mode, left, top);
+  };
+
+  useEffect(() => {
+    if (!isCreateMenuOpen) return;
+
+    const updatePosition = () => {
+      const anchor = moreActionsButtonRef.current;
+      if (!anchor) return;
+
+      const rect = anchor.getBoundingClientRect();
+      const menuWidth = CREATE_MENU_WIDTH;
+      const margin = 8;
+      let left = rect.right - menuWidth;
+      left = Math.max(margin, Math.min(left, window.innerWidth - menuWidth - margin));
+
+      setMenuPosition({
+        top: rect.bottom + margin,
+        left,
+      });
+    };
+
+    updatePosition();
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+
+    return () => {
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [isCreateMenuOpen]);
+
+  useEffect(() => {
+    if (!isCreateMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target)) return;
+      if (moreActionsButtonRef.current?.contains(target)) return;
+      closeCreateMenu();
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeCreateMenu();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isCreateMenuOpen]);
 
   return (
     <div className="mb-4 flex items-center justify-between gap-2">
@@ -53,34 +139,13 @@ export function CalendarHeader({
       </h1>
 
       <div className="flex items-center gap-2">
-        {/* Add button */}
-        {onAddClick && (
-          <button
-            ref={addButtonRef}
-            type="button"
-            onClick={handleAddClick}
-            aria-label={formatMessage({ id: "calendar.quickCreate.addButton" })}
-            className="app-btn-focus-ring-primary flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm hover:opacity-90 transition-opacity"
-          >
-            <FiPlus className="h-4 w-4 shrink-0" aria-hidden />
-            <span className="hidden sm:inline">
-              {formatMessage({ id: "calendar.quickCreate.addButton" })}
-            </span>
-          </button>
-        )}
-
-        {/* Filter */}
-        <button
+        <CalendarToolbarButton
           ref={filterButtonRef}
-          type="button"
+          variant={activeFilterCount > 0 ? "activeFilter" : "default"}
           aria-expanded={isFilterOpen}
           aria-haspopup="dialog"
           onClick={toggleFilter}
-          className={`relative flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium shadow-sm transition-colors ${
-            activeFilterCount > 0
-              ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
-              : "border-[#D1D5DB] bg-white text-foreground hover:bg-[#F9FAFB]"
-          }`}
+          className="relative"
         >
           <FiFilter className="h-4 w-4 shrink-0" aria-hidden />
           <span className="hidden md:inline">
@@ -91,7 +156,7 @@ export function CalendarHeader({
               {activeFilterCount}
             </span>
           ) : null}
-        </button>
+        </CalendarToolbarButton>
 
         <CalendarFilterPopover
           isOpen={isFilterOpen}
@@ -103,30 +168,68 @@ export function CalendarHeader({
           onClear={onClearFilters}
         />
 
-        {/* More Actions */}
-        <button
-          type="button"
-          className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-foreground shadow-sm hover:bg-[#F9FAFB] transition-colors"
-        >
-          <FiMoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
-          <span className="hidden md:inline">
-            {formatMessage({ id: "calendar.toolbar.moreActions" })}
-          </span>
-        </button>
+        {onCreateClick ? (
+          <CalendarToolbarButton
+            ref={moreActionsButtonRef}
+            aria-expanded={isCreateMenuOpen}
+            aria-haspopup="menu"
+            onClick={toggleCreateMenu}
+          >
+            <FiMoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="hidden md:inline">
+              {formatMessage({ id: "calendar.toolbar.moreActions" })}
+            </span>
+          </CalendarToolbarButton>
+        ) : (
+          <CalendarToolbarButton>
+            <FiMoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="hidden md:inline">
+              {formatMessage({ id: "calendar.toolbar.moreActions" })}
+            </span>
+          </CalendarToolbarButton>
+        )}
 
-        {/* Toggle Unscheduled */}
-        <button
-          type="button"
-          onClick={toggleUnscheduled}
-          className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 text-xs font-medium text-foreground shadow-sm hover:bg-[#F9FAFB] transition-colors"
-        >
+        {isCreateMenuOpen && onCreateClick
+          ? createPortal(
+              <div
+                ref={menuRef}
+                role="menu"
+                aria-label={formatMessage({ id: "calendar.toolbar.createNew" })}
+                className="fixed z-[220] w-[235px] overflow-hidden rounded-lg border border-[#D1D5DB] bg-white py-1 shadow-lg"
+                style={{ top: menuPosition.top, left: menuPosition.left }}
+              >
+                <div className="px-4 pb-2 pt-3 text-sm text-[#6B7280]">
+                  {formatMessage({ id: "calendar.toolbar.createNew" })}
+                </div>
+                {CREATE_MENU_OPTIONS.map((option) => {
+                  const Icon = option.icon;
+
+                  return (
+                    <button
+                      key={option.mode}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleCreateOptionClick(option.mode)}
+                      className={calendarToolbarButtonClass.menuItem}
+                    >
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden />
+                      <span>{formatMessage({ id: option.labelId })}</span>
+                    </button>
+                  );
+                })}
+              </div>,
+              document.body,
+            )
+          : null}
+
+        <CalendarToolbarButton onClick={toggleUnscheduled}>
           {showUnscheduled ? (
             <FiEyeOff className="h-4 w-4 shrink-0" aria-hidden />
           ) : (
             <FiEye className="h-4 w-4 shrink-0" aria-hidden />
           )}
           <span className="hidden lg:inline">{toggleLabel}</span>
-        </button>
+        </CalendarToolbarButton>
       </div>
     </div>
   );

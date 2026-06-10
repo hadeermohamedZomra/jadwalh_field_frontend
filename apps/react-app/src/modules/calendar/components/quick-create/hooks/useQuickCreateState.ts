@@ -78,9 +78,13 @@ export function slotScheduleFromDragDrop(
   };
 }
 
-export function useQuickCreateState(initialSlot: QuickCreateSlot | null) {
+export function useQuickCreateState(
+  initialSlot: QuickCreateSlot | null,
+  initialMode: QuickCreateMode = "request",
+) {
   const [state, setState] = useState<QuickCreateFormState>(() => ({
     ...DEFAULT_FORM_STATE,
+    mode: initialMode,
     schedule: scheduleFromSlot(initialSlot),
   }));
 
@@ -97,6 +101,10 @@ export function useQuickCreateState(initialSlot: QuickCreateSlot | null) {
 
   const setTitle = useCallback((title: string) => {
     setState((prev) => ({ ...prev, title }));
+  }, []);
+
+  const setJobNumber = useCallback((jobNumber: string) => {
+    setState((prev) => ({ ...prev, jobNumber }));
   }, []);
 
   const toggleInstructions = useCallback(() => {
@@ -144,9 +152,10 @@ export function useQuickCreateState(initialSlot: QuickCreateSlot | null) {
   }, []);
 
   const reset = useCallback(
-    (slot: QuickCreateSlot | null = null) => {
+    (slot: QuickCreateSlot | null = null, mode: QuickCreateMode = "request") => {
       setState({
         ...DEFAULT_FORM_STATE,
+        mode,
         schedule: scheduleFromSlot(slot),
       });
     },
@@ -158,6 +167,7 @@ export function useQuickCreateState(initialSlot: QuickCreateSlot | null) {
     setMode,
     setClientAddress,
     setTitle,
+    setJobNumber,
     toggleInstructions,
     setInstructions,
     addLineItem,

@@ -14,6 +14,7 @@ import type { PropertyAddress } from "@/modules/clients/types";
 import type { QuickCreateTriggerState } from "./types";
 import { slotScheduleFromDragDrop } from "./hooks/useQuickCreateState";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { fetchNextJobNumber } from "@/services/jobs-service";
 
 const POPOVER_WIDTH = 420;
 const VIEWPORT_MARGIN = 8;
@@ -168,6 +169,7 @@ export function QuickCreatePopover({
     setMode,
     setClientAddress,
     setTitle,
+    setJobNumber,
     toggleInstructions,
     setInstructions,
     addLineItem,
@@ -176,15 +178,30 @@ export function QuickCreatePopover({
     setSchedule,
     resetSchedule,
     reset,
-  } = useQuickCreateState(trigger.slot);
+  } = useQuickCreateState(trigger.slot, trigger.initialMode ?? "request");
 
   const handleSaveSuccess = () => {
     reset(null);
     onClose();
   };
 
-  const { isSaving, validationError, handleSave, handleMoreOptions } =
+  const { isSaving, validationError, jobNumberError, jobNumberErrorMessage, handleSave, handleMoreOptions } =
     useQuickCreateSubmit(handleSaveSuccess);
+
+  useEffect(() => {
+    if (state.mode !== "job" || state.jobNumber.trim() !== "") return;
+
+    let cancelled = false;
+    void fetchNextJobNumber()
+      .then((next) => {
+        if (!cancelled) setJobNumber(next);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.mode, state.jobNumber, setJobNumber]);
 
   const tabs = [
     { label: formatMessage({ id: "calendar.quickCreate.tabRequest" }), disabled: false },
@@ -384,8 +401,11 @@ export function QuickCreatePopover({
         <QuickCreateFormBody
           state={state}
           validationError={validationError}
+          jobNumberError={jobNumberError}
+          jobNumberErrorMessage={jobNumberErrorMessage}
           onClientChange={setClientAddress}
           onTitleChange={setTitle}
+          onJobNumberChange={setJobNumber}
           onToggleInstructions={toggleInstructions}
           onInstructionsChange={setInstructions}
           onAddLineItem={addLineItem}

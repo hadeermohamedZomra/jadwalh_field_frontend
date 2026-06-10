@@ -73,10 +73,12 @@ function buildJobFormDataFromState(state: QuickCreateFormState): FormData {
   const formData: Partial<AddJobFormData> = {
     ...JOB_FORM_DEFAULT_VALUES,
     name: state.title || "",
+    number: state.jobNumber.replace(/\D/g, ""),
     client_id: state.clientId,
     address_id: state.propertyId,
     user_id: "",
     visit_instructions: state.instructions || "",
+    visit_duration_in_hours: String(schedule.durationHours),
     visit_user_ids: state.assignedUserIds,
     visit_is_schedule_later: schedule.isUnscheduled,
     visit_is_any_time: schedule.isAnytime,
@@ -109,6 +111,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
   const { formatMessage } = useIntl();
   const [isSaving, setIsSaving] = useState(false);
   const [validationError, setValidationError] = useState(false);
+  const [jobNumberError, setJobNumberError] = useState(false);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const createRequestMutation = useCreateServiceRequest();
@@ -120,11 +123,17 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
 
   const handleSave = useCallback(
     async (state: QuickCreateFormState) => {
-      if (!state.clientId || !state.propertyId) {
-        setValidationError(true);
+      const missingClientOrAddress = !state.clientId || !state.propertyId;
+      const jobDigits = state.jobNumber.replace(/\D/g, "");
+      const missingJobNumber = state.mode === "job" && jobDigits === "";
+
+      if (missingClientOrAddress || missingJobNumber) {
+        setValidationError(missingClientOrAddress);
+        setJobNumberError(missingJobNumber);
         return;
       }
       setValidationError(false);
+      setJobNumberError(false);
       setIsSaving(true);
 
       try {
@@ -132,7 +141,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
           const payload = buildRequestPayload(state);
           await new Promise<void>((resolve, reject) => {
             createRequestMutation.mutate(
-              { payload },
+              { payload, fromCalendar: true },
               {
                 onSuccess: () => resolve(),
                 onError: (err) => reject(err),
@@ -142,7 +151,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
           toast.success(formatMessage({ id: "calendar.quickCreate.requestSaved" }));
         } else {
           const formData = buildJobFormDataFromState(state);
-          await createJob(formData);
+          await createJob(formData, { fromCalendar: true });
           queryClient.invalidateQueries({ queryKey: ["jobs"] });
           toast.success(formatMessage({ id: "calendar.quickCreate.jobSaved" }));
         }
@@ -162,11 +171,17 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
 
   const handleMoreOptions = useCallback(
     (state: QuickCreateFormState) => {
-      if (!state.clientId || !state.propertyId) {
-        setValidationError(true);
+      const missingClientOrAddress = !state.clientId || !state.propertyId;
+      const jobDigits = state.jobNumber.replace(/\D/g, "");
+      const missingJobNumber = state.mode === "job" && jobDigits === "";
+
+      if (missingClientOrAddress || missingJobNumber) {
+        setValidationError(missingClientOrAddress);
+        setJobNumberError(missingJobNumber);
         return;
       }
       setValidationError(false);
+      setJobNumberError(false);
 
       const prefillState: Record<string, unknown> = {
         clientId: state.clientId ? Number(state.clientId) : undefined,
@@ -174,6 +189,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
         clientName: state.clientName || undefined,
         propertyDisplayText: state.propertyText || undefined,
         titlePrefill: state.title || undefined,
+        jobNumberPrefill: state.mode === "job" ? jobDigits : undefined,
         instructionsPrefill: state.instructions || undefined,
         assignedUserIds: state.assignedUserIds,
         schedulePrefill: state.schedule,
@@ -198,6 +214,10 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
   return {
     isSaving,
     validationError,
+    jobNumberError,
+    jobNumberErrorMessage: jobNumberError
+      ? formatMessage({ id: "jobs.form.validation.jobNumberRequired" })
+      : undefined,
     handleSave,
     handleMoreOptions,
   };

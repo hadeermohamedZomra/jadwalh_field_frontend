@@ -95,6 +95,7 @@ export type AddRequestFormLocationState = {
   propertyDisplayText?: string;
   /** Optional quick-create popup prefill fields */
   titlePrefill?: string;
+  jobNumberPrefill?: string;
   instructionsPrefill?: string;
   assignedUserIds?: string[];
   schedulePrefill?: {

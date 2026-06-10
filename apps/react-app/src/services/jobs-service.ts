@@ -215,6 +215,10 @@ function appendJobVisitToFormData(formData: FormData, data: AddJobFormData) {
     "instructions",
     data.visit_instructions?.trim() ?? "",
   );
+  const durationHours = data.visit_duration_in_hours?.trim() ?? "";
+  if (durationHours !== "") {
+    visitAppendFormField(formData, "duration_in_hours", durationHours);
+  }
   visitAppendFormField(
     formData,
     "is_send_email_for_users",
@@ -421,8 +425,14 @@ export function buildCreateJobFormData(
   return buildJobFormData(input);
 }
 
-export async function createJob(formData: FormData): Promise<unknown> {
-  const { data } = await instance.post<unknown>(jobsListUrl(), formData, {
+export async function createJob(
+  formData: FormData,
+  options?: { fromCalendar?: boolean },
+): Promise<unknown> {
+  const url = options?.fromCalendar
+    ? `${jobsListUrl()}?calendar=true`
+    : jobsListUrl();
+  const { data } = await instance.post<unknown>(url, formData, {
     headers: { Accept: "application/json" },
   });
   return data;

@@ -44,6 +44,7 @@
   "calendar.toolbar.today": "Today",
   "calendar.toolbar.filter": "Filter",
   "calendar.toolbar.moreActions": "More actions",
+  "calendar.toolbar.createNew": "Create New...",
   "calendar.toolbar.prevRange": "Previous",
   "calendar.toolbar.nextRange": "Next",
   "calendar.toolbar.dateRangeAria": "Current date range",

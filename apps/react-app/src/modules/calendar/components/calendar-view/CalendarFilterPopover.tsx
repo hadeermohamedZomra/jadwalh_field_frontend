@@ -7,6 +7,7 @@ import { useGetAllTeamMembers } from "@/services/team-service";
 import type { User } from "@/services/types";
 import {
   EMPTY_CALENDAR_FILTERS,
+  CALENDAR_EVENT_STATUS_FILTERS,
   type CalendarAppliedFilters,
   type CalendarEventStatusFilter,
   type CalendarEventTypeFilter,
@@ -24,10 +25,22 @@ const STATUS_OPTIONS: Array<{
   value: CalendarEventStatusFilter;
   labelId: string;
 }> = [
-  { value: "completed", labelId: "calendar.filter.status.completed" },
-  { value: "overdue", labelId: "calendar.filter.status.overdue" },
-  { value: "upcoming", labelId: "calendar.filter.status.upcoming" },
-  { value: "today", labelId: "calendar.filter.status.today" },
+  {
+    value: CALENDAR_EVENT_STATUS_FILTERS.completed,
+    labelId: "calendar.filter.status.completed",
+  },
+  {
+    value: CALENDAR_EVENT_STATUS_FILTERS.overdue,
+    labelId: "calendar.filter.status.overdue",
+  },
+  {
+    value: CALENDAR_EVENT_STATUS_FILTERS.upcoming,
+    labelId: "calendar.filter.status.upcoming",
+  },
+  {
+    value: CALENDAR_EVENT_STATUS_FILTERS.today,
+    labelId: "calendar.filter.status.today",
+  },
 ];
 
 function getUserDisplayName(user: User): string {
@@ -83,7 +96,7 @@ export function CalendarFilterPopover({
       if (!anchor) return;
 
       const rect = anchor.getBoundingClientRect();
-      const panelWidth = 320;
+      const panelWidth = 288;
       const margin = 8;
       let left = rect.right - panelWidth;
       left = Math.max(margin, Math.min(left, window.innerWidth - panelWidth - margin));
@@ -181,7 +194,7 @@ export function CalendarFilterPopover({
       role="dialog"
       aria-modal="true"
       aria-label={formatMessage({ id: "calendar.filter.title" })}
-      className="fixed z-[220] w-[320px] overflow-hidden rounded-lg border border-[#D1D5DB] bg-white shadow-lg"
+      className="fixed z-[220] w-[288px] overflow-hidden rounded-lg border border-[#D1D5DB] bg-white shadow-lg"
       style={{ top: position.top, left: position.left }}
     >
       <header className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-3">

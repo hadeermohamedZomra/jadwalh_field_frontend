@@ -504,6 +504,7 @@ export function AddJobForm() {
           ? String(createNavigationPrefill.propertyId)
           : "",
       name: createNavigationPrefill?.titlePrefill ?? "",
+      number: createNavigationPrefill?.jobNumberPrefill ?? "",
       visit_instructions: createNavigationPrefill?.instructionsPrefill ?? "",
       visit_user_ids: createNavigationPrefill?.assignedUserIds ?? [],
       ...(createNavigationPrefill?.schedulePrefill

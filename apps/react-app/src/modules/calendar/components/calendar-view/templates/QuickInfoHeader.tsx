@@ -1,5 +1,6 @@
 import { FiEdit, FiInfo } from "react-icons/fi";
 import type { ScheduleVisit } from "../../../types";
+import { hasEventSubject } from "../../../utils/calendar-events-mapper";
 
 function parseScheduleVisitFromQuickInfo(
   data: Record<string, unknown>,
@@ -12,7 +13,9 @@ export function QuickInfoHeader(data: Record<string, unknown>): JSX.Element {
 
   return (
     <div className="calendar-quick-info-header">
-      <div className="calendar-quick-info-header__title">{visit.Subject}</div>
+      {hasEventSubject(visit.Subject) ? (
+        <div className="calendar-quick-info-header__title">{visit.Subject.trim()}</div>
+      ) : null}
       <div className="calendar-quick-info-header__actions">
         <button
           type="button"
