@@ -197,7 +197,7 @@ export function CalendarFilterPopover({
       className="fixed z-[220] w-[288px] overflow-hidden rounded-lg border border-[#D1D5DB] bg-white shadow-lg"
       style={{ top: position.top, left: position.left }}
     >
-      <header className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-3">
+      <header className="flex h-12 items-center justify-between border-b border-[#E5E7EB] px-4">
         <h2 className="text-sm font-semibold text-[#111827]">
           {formatMessage({ id: "calendar.filter.title" })}
         </h2>
@@ -207,13 +207,13 @@ export function CalendarFilterPopover({
           aria-label={formatMessage({ id: "calendar.filter.close" })}
           className="flex h-7 w-7 items-center justify-center rounded-md text-[#6B7280] transition hover:bg-[#F3F4F6] hover:text-[#111827]"
         >
-          <HiXMark className="h-4 w-4" aria-hidden />
+          <HiXMark className="h-[14px] w-[14px]" aria-hidden />
         </button>
       </header>
 
       <div className="max-h-[min(70vh,520px)] overflow-y-auto px-4 py-4">
         <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+          <h3 className="text-sm font-medium text-[#111827]">
             {formatMessage({ id: "calendar.filter.assignedTo" })}
           </h3>
           {sortedMembers.length > 0 ? (
@@ -226,10 +226,10 @@ export function CalendarFilterPopover({
                     type="button"
                     aria-pressed={selected}
                     onClick={() => toggleUser(member.id)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                    className={`rounded px-3 py-1.5 text-xs font-medium transition ${
                       selected
-                        ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]"
-                        : "border-[#E5E7EB] bg-[#F9FAFB] text-[#374151] hover:border-[#D1D5DB]"
+                        ? "bg-[#E0E7FF] text-[#4F46E5]"
+                        : "bg-[#F3F4F6] text-[#374151] hover:bg-[#E5E7EB]"
                     }`}
                   >
                     {getUserDisplayName(member)}
@@ -245,7 +245,7 @@ export function CalendarFilterPopover({
         </section>
 
         <section className="mt-5 border-t border-[#E5E7EB] pt-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+          <h3 className="text-sm font-medium text-[#111827]">
             {formatMessage({ id: "calendar.filter.typesToShow" })}
           </h3>
           <div className="mt-3 flex flex-col gap-2">
@@ -261,7 +261,7 @@ export function CalendarFilterPopover({
         </section>
 
         <section className="mt-5 border-t border-[#E5E7EB] pt-5">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#6B7280]">
+          <h3 className="text-sm font-medium text-[#111827]">
             {formatMessage({ id: "calendar.filter.statusToShow" })}
           </h3>
           <div className="mt-3 flex flex-col gap-2">
