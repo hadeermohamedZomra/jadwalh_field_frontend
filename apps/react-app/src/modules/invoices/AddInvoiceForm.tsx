@@ -63,7 +63,6 @@ import {
 import {
   useCreateInvoice,
   useUpdateInvoice,
-  useViewInvoiceById,
 } from "@/services/invoice-service";
 import {
   extractProductIndexFieldErrors,
@@ -452,29 +451,14 @@ export function AddInvoiceForm() {
       : undefined,
   );
 
-  const { data: invoiceFromView, isFetched: isViewInvoiceFetched } =
-    useViewInvoiceById(
-      isEditMode && Number.isFinite(numericId) && numericId > 0
-        ? numericId
-        : undefined,
-    );
-
   const resolvedEditDueDate = useMemo(() => {
     if (!isEditMode) return "";
     return resolveInvoiceDueDateForForm({
       showRaw: invoiceShowBundle?.raw,
       viewDueDate:
-        invoiceFromView?.due_date ??
-        invoiceFromView?.dueDate ??
-        editInvoiceFromState?.due_date ??
-        editInvoiceFromState?.dueDate,
+        editInvoiceFromState?.due_date ?? editInvoiceFromState?.dueDate,
     });
-  }, [
-    isEditMode,
-    invoiceShowBundle?.raw,
-    invoiceFromView,
-    editInvoiceFromState,
-  ]);
+  }, [isEditMode, invoiceShowBundle?.raw, editInvoiceFromState]);
 
   const editPaymentTermIdFromShow = useMemo(() => {
     if (!isEditMode || !invoiceShowBundle?.raw) return null;
@@ -773,12 +757,6 @@ export function AddInvoiceForm() {
       return;
     }
     const raw = invoiceShowBundle.raw;
-    const dueDateFromShow = readInvoiceDueDateFromShowRaw(raw);
-    const dueDateFromNavigation =
-      editInvoiceFromState?.due_date ?? editInvoiceFromState?.dueDate;
-    if (!dueDateFromShow && !dueDateFromNavigation && !isViewInvoiceFetched) {
-      return;
-    }
     const customFields = buildInitialCustomFieldFormValues(
       invoiceCustomFieldDefinitions,
       raw.custom_fields,
@@ -926,9 +904,7 @@ export function AddInvoiceForm() {
   }, [
     isEditMode,
     invoiceShowBundle?.raw,
-    invoiceFromView,
     editInvoiceFromState,
-    isViewInvoiceFetched,
     resolvedEditDueDate,
     mergedPaymentTermCatalog,
     reset,

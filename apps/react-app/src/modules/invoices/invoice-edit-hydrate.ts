@@ -359,6 +359,7 @@ export function readInvoiceDueDateFromShowRaw(
 
 export function resolveInvoiceDueDateForForm(input: {
   showRaw?: Record<string, unknown> | null;
+  /** Optional fallback (e.g. due date passed via router state from invoice detail). */
   viewDueDate?: string | null;
 }): string {
   const fromShow = input.showRaw
