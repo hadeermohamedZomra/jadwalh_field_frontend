@@ -509,7 +509,7 @@ export function InvoicesListPage() {
                     clientName={inv.clientName}
                     clientTitleKey={inv.clientTitleKey ?? 0}
                     clientTitleValue={inv.clientTitle ?? ""}
-                    propertyLine={invoiceListCardPropertyLine(inv)}
+                    propertyLine={invoiceListCardPropertyLine(inv, intl)}
                     scheduleLine={invoiceListCardScheduleLine(
                       inv,
                       dateFormat,

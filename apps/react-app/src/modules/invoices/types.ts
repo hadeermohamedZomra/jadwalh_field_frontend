@@ -30,8 +30,10 @@ export interface InvoiceListItem {
   clientStatus: ClientStatus;
   clientStatusKey: number;
   clientStatusLabel: string;
-  /** Street, city, province (or API `short_address` / `location`). */
+  /** Street, city, province (or API `short_address` / `title`). */
   propertyLine: string;
+  /** Individual formatted address lines from API `addresses[]`. */
+  addressLines?: string[];
   /** Client property / service address id when the API includes it on `address` / `property`. */
   propertyAddressId?: number;
   /** Display reference e.g. `#1024` */

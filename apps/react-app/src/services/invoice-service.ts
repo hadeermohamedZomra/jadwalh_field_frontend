@@ -201,13 +201,13 @@ function formatInvoiceAddressLine(addr: unknown): string {
   );
 }
 
-function resolvePropertyLine(flat: Record<string, unknown>): string {
+function resolveInvoiceAddressLines(flat: Record<string, unknown>): string[] {
   const addresses = flat.addresses;
   if (Array.isArray(addresses) && addresses.length > 0) {
     const lines = addresses
       .map((row) => formatInvoiceAddressLine(row))
       .filter(Boolean);
-    if (lines.length > 0) return lines.join("-");
+    if (lines.length > 0) return lines;
   }
 
   const address =
@@ -215,7 +215,13 @@ function resolvePropertyLine(flat: Record<string, unknown>): string {
     flat.property ??
     flat.service_address ??
     flat.billing_address;
-  return formatInvoiceAddressLine(address);
+  const single = formatInvoiceAddressLine(address);
+  return single ? [single] : [];
+}
+
+function resolvePropertyLine(flat: Record<string, unknown>): string {
+  const lines = resolveInvoiceAddressLines(flat);
+  return lines[0] ?? "";
 }
 
 function pickPropertyAddressId(addr: unknown): number | undefined {
@@ -386,6 +392,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     flat.service_address ??
     flat.billing_address;
   const propertyLine = resolvePropertyLine(flat);
+  const addressLines = resolveInvoiceAddressLines(flat);
   const propertyAddressId = pickPropertyAddressId(address);
 
   const companyName =
@@ -509,6 +516,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     clientStatusKey,
     clientStatusLabel,
     propertyLine,
+    ...(addressLines.length > 0 ? { addressLines } : {}),
     ...(propertyAddressId != null ? { propertyAddressId } : {}),
     invoiceNumberDisplay: formatInvoiceNumberDisplay(flat, id),
     ...(subject ? { subject } : {}),

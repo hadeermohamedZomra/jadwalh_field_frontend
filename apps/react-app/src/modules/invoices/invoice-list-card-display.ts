@@ -5,12 +5,29 @@ import {
 } from "@/utils/date";
 import type { IntlShape } from "react-intl";
 
-/** Concatenated property line for the card body. */
+/** List card property line — one address, or a count when multiple. */
 export function invoiceListCardPropertyLine(
   inv: InvoiceListItem,
+  intl: IntlShape,
 ): string | undefined {
+  const lines = inv.addressLines?.map((line) => line.trim()).filter(Boolean) ?? [];
+  if (lines.length > 1) {
+    return intl.formatMessage(
+      { id: "jobs.addressCountMany" },
+      { count: lines.length },
+    );
+  }
+  if (lines.length === 1) return lines[0];
   const line = inv.propertyLine?.trim();
   return line || undefined;
+}
+
+/** Detail view — each address on its own line (no joining). */
+export function invoiceDetailAddressLines(inv: InvoiceListItem): string[] {
+  const lines = inv.addressLines?.map((line) => line.trim()).filter(Boolean) ?? [];
+  if (lines.length > 0) return lines;
+  const single = inv.propertyLine?.trim();
+  return single ? [single] : [];
 }
 
 /**
@@ -99,7 +116,7 @@ export function formatInvoiceListClientName(inv: InvoiceListItem): string {
 export function invoiceListCardServiceLine(
   inv: InvoiceListItem,
 ): string | undefined {
-  return invoiceListCardPropertyLine(inv);
+  return inv.propertyLine?.trim() || undefined;
 }
 
 /** @deprecated Use {@link invoiceListCardScheduleLine}. */

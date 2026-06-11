@@ -41,6 +41,8 @@ type RequestClientCardModel = {
   clientTitle?: string;
   clientImageUrl?: string;
   location?: string;
+  /** Multiple property lines — each rendered on its own row. */
+  locationLines?: string[];
   /** Matches `Request.clientId` (string id from API / list mapping). */
   clientId?: string | number;
 };
@@ -106,11 +108,22 @@ export function RequestClientCard({ object = {} }: RequestClientCardProps) {
             showCircleOnly
           />
         </div>
-        {object.location && (
+        {object.locationLines && object.locationLines.length > 0 ? (
+          <div className="mt-0.5 flex flex-col gap-0.5">
+            {object.locationLines.map((line, index) => (
+              <p
+                key={`${index}-${line}`}
+                className="text-sm font-medium text-[#111827] whitespace-normal break-words"
+              >
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : object.location ? (
           <p className="text-sm font-medium text-[#111827] truncate mt-0.5">
             {object.location}
           </p>
-        )}
+        ) : null}
       </div>
 
       {/* More options */}

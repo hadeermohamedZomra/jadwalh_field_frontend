@@ -13,6 +13,7 @@ import {
 import { useDeleteInvoice, useViewInvoiceById } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
+import { invoiceDetailAddressLines } from "./invoice-list-card-display";
 import { InvoiceDetailsSkeleton } from "./components/InvoiceDetailsSkeleton";
 import { InvoiceOverviewCard } from "./components/InvoiceOverviewCard";
 import { InvoiceContractDisclaimerCard } from "./components/InvoiceContractDisclaimerCard";
@@ -186,7 +187,7 @@ export function InvoiceDetailsPage() {
                   clientId: invoice.clientId,
                   clientStatus: invoice.clientStatus,
                   clientStatusLabel: invoice.clientStatusLabel,
-                  location: invoice.propertyLine || undefined,
+                  locationLines: invoiceDetailAddressLines(invoice),
                 }}
               />
               <InvoiceContractDisclaimerCard invoice={invoice} />
