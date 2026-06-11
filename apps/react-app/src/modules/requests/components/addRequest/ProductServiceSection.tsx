@@ -197,6 +197,14 @@ export function ProductServiceSection({
                     isSubmitting={isSubmitting}
                     showImage={!hideLineCardMedia}
                     showAttachments={!hideLineCardMedia}
+                    serviceDateLabel={
+                      showDateBelow && hasServiceDate
+                        ? formatMessage(
+                            { id: "invoices.detail.serviceDate" },
+                            { date: linkLabel },
+                          )
+                        : undefined
+                    }
                     onEdit={() => {
                       onBeforeOpenAddModal?.();
                       setEditingServiceItem(item);

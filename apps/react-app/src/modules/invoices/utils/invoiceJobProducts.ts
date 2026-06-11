@@ -15,7 +15,24 @@ function normalizeInvoiceLineItemServiceDate(
   value: unknown,
 ): string | undefined {
   if (value == null) return undefined;
-  return normalizeDateToApiYmd(String(value));
+  const s = String(value).trim();
+  if (!s) return undefined;
+
+  const slashDmy = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if (slashDmy) {
+    const day = slashDmy[1].padStart(2, "0");
+    const month = slashDmy[2].padStart(2, "0");
+    const year = slashDmy[3];
+    return `${year}-${month}-${day}`;
+  }
+
+  return normalizeDateToApiYmd(s);
+}
+
+function readInvoiceLineItemDescription(line: Record<string, unknown>): string {
+  const raw = line.description;
+  if (raw == null) return "";
+  return String(raw).trim();
 }
 
 function unwrapInvoiceLineItemsRows(body: unknown): unknown[] {
@@ -55,7 +72,7 @@ export function mapInvoiceLineItemsApiResponseToServiceItems(
         id: `invoice-job-line-${index}`,
         title: name,
         name,
-        description: "",
+        description: readInvoiceLineItemDescription(line),
         qty,
         unitPrice: parseInvoiceLineItemAmount(line.unit_price ?? line.unitPrice),
         attachments: [],
@@ -86,7 +103,7 @@ export function mapJobProductsToInvoiceServiceItems(
     productId: line.productId > 0 ? line.productId : undefined,
     title: line.name?.trim() || "",
     name: line.name?.trim() || "",
-    description: "",
+    description: line.description?.trim() || "",
     qty: line.quantity,
     unitPrice: line.unitPrice,
     unitCost: line.unitCost,

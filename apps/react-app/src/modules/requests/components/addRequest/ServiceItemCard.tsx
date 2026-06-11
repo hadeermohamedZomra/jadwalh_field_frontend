@@ -34,6 +34,8 @@ export interface ServiceItemCardProps {
   showActionsMenu?: boolean;
   /** When false, hides the attachment count row (e.g. invoice form). */
   showAttachments?: boolean;
+  /** Optional service date line (e.g. invoice form job lines). */
+  serviceDateLabel?: string;
 }
 
 export function ServiceItemCard({
@@ -47,6 +49,7 @@ export function ServiceItemCard({
   showImage = true,
   showActionsMenu = true,
   showAttachments = true,
+  serviceDateLabel,
 }: ServiceItemCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
@@ -91,6 +94,11 @@ export function ServiceItemCard({
             className="mt-1 line-clamp-2 text-[12px] leading-[18px] font-normal text-[#374151]"
           >
             {item.description}
+          </p>
+        ) : null}
+        {serviceDateLabel?.trim() ? (
+          <p className="mt-1 text-[12px] leading-[18px] font-normal text-[#374151]">
+            {serviceDateLabel}
           </p>
         ) : null}
         {/**
