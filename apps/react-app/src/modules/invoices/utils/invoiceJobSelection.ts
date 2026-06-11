@@ -39,12 +39,48 @@ export function formatClientJobAddress(
   return parts.join(", ");
 }
 
+export function isOneOffInvoiceJob(job: InvoiceClientJob): boolean {
+  const typeValue =
+    job.type_value?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
+  if (
+    typeValue === "one off" ||
+    typeValue === "one-off" ||
+    typeValue.includes("one off") ||
+    typeValue.includes("one-off")
+  ) {
+    return true;
+  }
+  const typeKey = parseInvoiceJobTypeKey(job.type_key);
+  return typeKey === 1;
+}
+
+function parseInvoiceJobTypeKey(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.trunc(n);
+}
+
 export function isVisitBasedRecurringJob(job: InvoiceClientJob): boolean {
-  return job.type_key === 2 && job.billing_type_key === 1;
+  if (isOneOffInvoiceJob(job)) return false;
+  return (
+    parseInvoiceJobTypeKey(job.type_key) === 2 &&
+    parseInvoiceJobTypeKey(job.billing_type_key) === 1
+  );
 }
 
 export function isDirectSelectJob(job: InvoiceClientJob): boolean {
   return !isVisitBasedRecurringJob(job);
+}
+
+function readInvoiceJobBackendTotal(job: InvoiceClientJob): number {
+  const total = job.total as unknown;
+  if (typeof total === "number" && Number.isFinite(total)) return total;
+  if (typeof total === "string" && total.trim() !== "") {
+    const parsed = Number.parseFloat(total.trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
 }
 
 export function isJobArchived(job: InvoiceClientJob): boolean {
@@ -121,16 +157,20 @@ export function recurringJobRowSubtotal(
   selectedVisitIdsByJob: Map<number, Set<number>>,
   selectedJobIds?: Set<number>,
 ): number {
+  // One-off: always show backend total — never derive from selected visits or products.
+  if (isOneOffInvoiceJob(job)) {
+    return readInvoiceJobBackendTotal(job);
+  }
+
   if (recurringJobUsesVisitPicker(job)) {
     return sumSelectedVisitTotals(
       selectableVisits,
       selectedVisitIdsByJob.get(job.id),
     );
   }
-  if (selectedJobIds?.has(job.id)) {
-    return job.total ?? 0;
-  }
-  return job.total ?? 0;
+
+  if (!selectedJobIds?.has(job.id)) return 0;
+  return readInvoiceJobBackendTotal(job);
 }
 
 export function visitHasLineItems(visit: InvoiceClientJobVisit): boolean {
@@ -143,6 +183,7 @@ export function recurringJobHasInvoiceableVisits(job: InvoiceClientJob): boolean
 
 /** Visit-based recurring job where the user must pick invoiceable visits. */
 export function recurringJobUsesVisitPicker(job: InvoiceClientJob): boolean {
+  if (isOneOffInvoiceJob(job)) return false;
   return recurringJobCanExpandVisits(job) && recurringJobHasInvoiceableVisits(job);
 }
 
