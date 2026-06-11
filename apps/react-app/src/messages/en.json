@@ -381,6 +381,7 @@
   "jobs.form.selectRecurrenceEndDate": "Select date",
   "jobs.form.visitInstructions": "Visit instructions",
   "jobs.form.billingSetup": "Billing setup",
+  "jobs.form.remindToInvoiceOnClose": "Remind me to invoice when I close the job",
   "jobs.form.billingType": "Billing type",
   "jobs.form.billingTypeVisitBased": "Visit based",
   "jobs.form.billingTypeVisitBasedDescription": "Visits will be listed as a billable item and grouped on one invoice.",

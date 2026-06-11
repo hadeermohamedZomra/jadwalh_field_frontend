@@ -57,6 +57,8 @@ export interface AddJobFormData {
   visit_team_reminder: string | number;
   /** Recurring only: `1` = visit based, `2` = fixed price (maps to top-level `billing_type`). */
   visit_billing_type: "1" | "2";
+  /** One-off only: maps to top-level `remind_to_invoice_on_close`. */
+  remind_to_invoice_on_close: boolean;
   custom_fields: CustomFieldsFormMap;
 }
 
@@ -98,6 +100,7 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   visit_is_send_email_for_users: false,
   visit_team_reminder: "none",
   visit_billing_type: "1",
+  remind_to_invoice_on_close: true,
   custom_fields: {},
 };
 

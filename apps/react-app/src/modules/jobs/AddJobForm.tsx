@@ -75,6 +75,7 @@ import { JobDetailsSection } from "./components/addJob/JobDetailsSection";
 import { ExtraFieldsSection } from "./components/addJob/ExtraFieldsSection";
 import { JobScheduleSection } from "./components/addJob/JobScheduleSection";
 import { JobBillingTypeSection } from "./components/addJob/JobBillingTypeSection";
+import { JobOneOffBillingSection } from "./components/addJob/JobOneOffBillingSection";
 import {
   JOB_FORM_DEFAULT_VALUES,
   type AddJobFormData,
@@ -1373,7 +1374,12 @@ export function AddJobForm() {
                 control={control}
                 errors={errors}
               />
-            ) : null}
+            ) : (
+              <JobOneOffBillingSection
+                containerWidth={containerWidth}
+                control={control}
+              />
+            )}
 
             <ProductServiceSection
               containerWidth={containerWidth}

@@ -384,6 +384,7 @@
   "jobs.form.selectRecurrenceEndDate": "اختر التاريخ",
   "jobs.form.visitInstructions": "تعليمات الزيارة",
   "jobs.form.billingSetup": "ادارة الفواتير",
+  "jobs.form.remindToInvoiceOnClose": "ذكّرني بإصدار فاتورة عند إغلاق المهمة",
   "jobs.form.billingType": "نوع الفوترة",
   "jobs.form.billingTypeVisitBased": "لكل زيارة",
   "jobs.form.billingTypeVisitBasedDescription": "ستُدرج الزيارات كبند قابل للفوترة وتُجمَّع في فاتورة واحدة.",

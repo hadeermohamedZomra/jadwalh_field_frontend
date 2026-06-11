@@ -409,6 +409,12 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
       data.visit_billing_type === "2" ? "2" : "1",
     );
   }
+  if (data.visit_job_type === "1") {
+    formData.append(
+      "remind_to_invoice_on_close",
+      data.remind_to_invoice_on_close ? "1" : "0",
+    );
+  }
 
   appendCustomFieldsToFormData(
     formData,
@@ -1455,6 +1461,9 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
       ...(billingFromJobRoot != null
         ? { visit_billing_type: billingFromJobRoot }
         : {}),
+      remind_to_invoice_on_close: truthyVisitFlag(
+        rec["remind_to_invoice_on_close"],
+      ),
     },
     notes,
     serviceItems,
