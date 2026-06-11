@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { flushSync } from "react-dom";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import {
@@ -78,6 +77,8 @@ import type { NoteApi } from "@/services/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
+  isInvoiceTaxSectionActive,
+  withEffectiveInvoiceTaxFlags,
   collectInvoiceProductValidationErrors,
   validateInvoiceCreateInput,
   type InvoiceCreateValidationKey,
@@ -87,7 +88,6 @@ import { buildInvoiceFormData } from "@/modules/invoices/invoice-form-data";
 import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-jobs-service";
 import {
   getTaxRatePercentForInvoiceCatalog,
-  invoiceTaxCatalogHasOptions,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
@@ -253,7 +253,7 @@ export function AddInvoiceForm() {
   const [taxSectionError, setTaxSectionError] = useState<string | null>(null);
   const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
   /** User explicitly removed tax via trash — skip tax validation and payload. */
-  const [taxSectionOptedOut, setTaxSectionOptedOut] = useState(false);
+  const [taxSectionOptedOut, setTaxSectionOptedOut] = useState(true);
   const noteObjectUrlsRef = useRef<string[]>([]);
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
@@ -496,12 +496,17 @@ export function AddInvoiceForm() {
     clearErrors,
     trigger,
     getFieldState,
+    register,
     formState: { errors },
   } = useForm<AddInvoiceFormData>({
     mode: "onSubmit",
     reValidateMode: "onChange",
     defaultValues: emptyDefaults,
   });
+
+  useEffect(() => {
+    register("show_tax");
+  }, [register]);
 
   const clientId = watch("client_id");
   const addressIds = watch("address_ids");
@@ -1189,7 +1194,7 @@ export function AddInvoiceForm() {
     setValue("show_tax", false, { shouldDirty: true });
     setValue("tax_amount", 0, { shouldDirty: true });
     setIsTaxSectionOpen(false);
-    setTaxSectionOptedOut(false);
+    setTaxSectionOptedOut(true);
     setTaxSectionError(null);
     setStaleTaxSnapshot(null);
     clearErrors(["tax_amount", "discount_type", "discount_amount"]);
@@ -1418,80 +1423,85 @@ export function AddInvoiceForm() {
         | "invoices.form.validation.taxDetailsRequired" = "invoices.form.validation.taxRequired",
     ) => {
       const message = formatMessage({ id: validationKey });
-      flushSync(() => {
-        setIsTaxSectionOpen(false);
-        setTaxSectionError(message);
-      });
-      setValue("show_tax", false, { shouldDirty: true });
+      if (isTaxSectionOpen) {
+        setIsTaxSectionOpen(true);
+        setValue("show_tax", true, { shouldDirty: true });
+      } else {
+        setValue("show_tax", false, { shouldDirty: true });
+      }
+      setTaxSectionError(message);
       setError("tax_amount", {
         type: "manual",
         message,
       });
       scrollToFinancialSummary();
     },
-    [formatMessage, setError, setValue],
+    [formatMessage, isTaxSectionOpen, setError, setValue],
   );
 
   const validateTaxBeforeSubmit = useCallback(async (): Promise<boolean> => {
-    if (taxSectionOptedOut || !invoiceTaxCatalogHasOptions(taxCatalog)) {
+    if (
+      !isInvoiceTaxSectionActive({
+        isTaxSectionOpen,
+        taxSectionOptedOut,
+      })
+    ) {
       clearTaxSectionError();
+      setValue("show_tax", false, { shouldDirty: true });
+      setValue("tax_amount", 0, { shouldDirty: true });
       return true;
     }
 
     const taxId = Math.trunc(Number(getValues("tax_amount"))) || 0;
     if (taxId <= 0) {
-      setTaxSectionValidationError();
+      setIsTaxSectionOpen(true);
+      setValue("show_tax", true, { shouldDirty: true });
+      const message = formatMessage({
+        id: "invoices.form.validation.taxRequired",
+      });
+      setTaxSectionError(message);
+      setError("tax_amount", { type: "manual", message });
+      scrollToFinancialSummary();
       return false;
     }
 
-    flushSync(() => {
+    if (!isTaxSectionOpen) {
       setIsTaxSectionOpen(true);
-    });
+    }
     setValue("show_tax", true, { shouldDirty: true });
+    clearTaxSectionError();
+
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    });
 
     const taxFieldValid = await trigger("tax_amount");
     if (!taxFieldValid) {
       const taxErrorMessage = getFieldState("tax_amount").error?.message;
-      flushSync(() => {
-        setIsTaxSectionOpen(false);
-        if (taxErrorMessage != null && String(taxErrorMessage).trim() !== "") {
-          setTaxSectionError(String(taxErrorMessage));
-        } else {
-          setTaxSectionError(
-            formatMessage({ id: "invoices.form.validation.taxRequired" }),
-          );
-        }
-      });
-      setValue("show_tax", false, { shouldDirty: true });
       const message =
         taxErrorMessage != null && String(taxErrorMessage).trim() !== ""
           ? String(taxErrorMessage)
           : formatMessage({ id: "invoices.form.validation.taxRequired" });
-      setError("tax_amount", {
-        type: "manual",
-        message,
-      });
+      setIsTaxSectionOpen(true);
+      setValue("show_tax", true, { shouldDirty: true });
+      setTaxSectionError(message);
+      setError("tax_amount", { type: "manual", message });
       scrollToFinancialSummary();
       return false;
     }
 
     clearTaxSectionError();
-    if (taxId > 0) {
-      setIsTaxSectionOpen(true);
-      setValue("show_tax", true, { shouldDirty: true });
-    }
     return true;
   }, [
     clearTaxSectionError,
+    formatMessage,
     getFieldState,
     getValues,
+    isTaxSectionOpen,
     setError,
-    setTaxSectionValidationError,
     setValue,
-    taxCatalog,
     taxSectionOptedOut,
     trigger,
-    formatMessage,
   ]);
 
   const isInvoiceTaxApiField = (key: string) =>
@@ -1617,24 +1627,28 @@ export function AddInvoiceForm() {
     saveIntent: InvoiceSaveIntent,
   ) => {
     saveIntentRef.current = saveIntent;
+    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
+      isTaxSectionOpen,
+      taxSectionOptedOut,
+    });
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
-      Number(formData.tax_amount),
+      Number(effectiveForm.tax_amount),
       staleTaxSnapshot,
     );
-    const selectedTaxId = Number(formData.tax_amount);
+    const selectedTaxId = Number(effectiveForm.tax_amount);
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
       (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
         ? { name: staleTaxSnapshot.label }
         : undefined);
 
-    const issueDateIso = formData.issued_date.trim() || undefined;
+    const issueDateIso = effectiveForm.issued_date.trim() || undefined;
 
     let invoicePayload;
     try {
       invoicePayload = buildCreateInvoicePayload({
-        form: formData,
+        form: effectiveForm,
         products: serviceItems,
         taxRatePercent,
         taxRateName: selectedTax?.name,
@@ -1648,7 +1662,7 @@ export function AddInvoiceForm() {
         stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
         editPaymentTermId: isEditMode ? editPaymentTermIdRef.current : null,
         canSetPaymentTermAsDefault: shouldShowSavePaymentTermForClientOption({
-          paymentTermsFormValue: formData.payment_terms,
+          paymentTermsFormValue: effectiveForm.payment_terms,
           settingsDefaultPaymentTermId,
           clientDefaultPaymentTermId,
           catalog: mergedPaymentTermCatalog,
@@ -1709,12 +1723,16 @@ export function AddInvoiceForm() {
       return;
     }
 
+    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
+      isTaxSectionOpen,
+      taxSectionOptedOut,
+    });
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
-      Number(formData.tax_amount),
+      Number(effectiveForm.tax_amount),
       staleTaxSnapshot,
     );
-    const selectedTaxId = Number(formData.tax_amount);
+    const selectedTaxId = Number(effectiveForm.tax_amount);
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
       (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
@@ -1722,7 +1740,7 @@ export function AddInvoiceForm() {
         : undefined);
 
     const validationKey = validateInvoiceCreateInput({
-      form: formData,
+      form: effectiveForm,
       products: serviceItems,
       taxRatePercent,
       taxRateName: selectedTax?.name,
@@ -1807,13 +1825,17 @@ export function AddInvoiceForm() {
         }
         if (fieldErrors.tax_amount) {
           const taxMessage = fieldErrors.tax_amount.message;
-          flushSync(() => {
-            setIsTaxSectionOpen(false);
-            if (taxMessage != null && String(taxMessage).trim() !== "") {
-              setTaxSectionError(String(taxMessage));
-            }
-          });
-          setValue("show_tax", false, { shouldDirty: true });
+          if (taxMessage != null && String(taxMessage).trim() !== "") {
+            setTaxSectionError(String(taxMessage));
+            setError("tax_amount", {
+              type: "manual",
+              message: String(taxMessage),
+            });
+          }
+          if (isInvoiceTaxSectionActive({ isTaxSectionOpen, taxSectionOptedOut })) {
+            setIsTaxSectionOpen(true);
+            setValue("show_tax", true, { shouldDirty: true });
+          }
           scrollToFinancialSummary();
           return;
         }
@@ -1987,7 +2009,7 @@ export function AddInvoiceForm() {
       serviceSubtotal={serviceSubtotal}
       staleTaxSnapshot={staleTaxSnapshot}
       isTaxSectionOpen={isTaxSectionOpen}
-      taxValidationActive={!taxSectionOptedOut}
+      taxValidationActive={isTaxSectionOpen}
       onOpenTaxSection={openTaxSection}
       onCloseTaxSection={closeTaxSection}
       taxSectionError={taxSectionError}

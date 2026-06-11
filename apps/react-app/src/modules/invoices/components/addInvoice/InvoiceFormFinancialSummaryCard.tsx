@@ -119,11 +119,19 @@ export function InvoiceFormFinancialSummaryCard({
 
   const taxFieldErrorMessage =
     liveErrors.tax_amount?.message ?? errors.tax_amount?.message;
-  const showInlineTaxError =
-    isTaxSectionOpen &&
-    taxSectionError == null &&
-    taxFieldErrorMessage != null &&
-    String(taxFieldErrorMessage).trim() !== "";
+
+  const resolvedTaxErrorMessage = useMemo(() => {
+    if (taxSectionError != null && String(taxSectionError).trim() !== "") {
+      return String(taxSectionError);
+    }
+    if (
+      taxFieldErrorMessage != null &&
+      String(taxFieldErrorMessage).trim() !== ""
+    ) {
+      return String(taxFieldErrorMessage);
+    }
+    return null;
+  }, [taxSectionError, taxFieldErrorMessage]);
 
   const effectiveTaxId =
     isTaxSectionOpen && Number(selectedTaxId) > 0 ? Number(selectedTaxId) : 0;
@@ -400,8 +408,8 @@ export function InvoiceFormFinancialSummaryCard({
           </button>
         ) : null}
 
-        {!isTaxSectionOpen && taxSectionError ? (
-          <InvoiceTaxSectionError message={taxSectionError} />
+        {!isTaxSectionOpen && resolvedTaxErrorMessage ? (
+          <InvoiceTaxSectionError message={resolvedTaxErrorMessage} />
         ) : null}
 
         <div className={isTaxSectionOpen ? "flex flex-col gap-2" : "hidden"}>
@@ -480,7 +488,7 @@ export function InvoiceFormFinancialSummaryCard({
                   id: "invoices.form.createTaxType",
                 })}
                 onAddNew={() => setTaxModalOpen(true)}
-                error={Boolean(taxSectionError) || showInlineTaxError}
+                error={Boolean(resolvedTaxErrorMessage)}
                 getSelectedText={(value) =>
                   resolveInvoiceTaxSelectDisplayLabel(
                     value,
@@ -532,8 +540,8 @@ export function InvoiceFormFinancialSummaryCard({
               formatMoney={formatMoney}
             />
           ) : null}
-          {showInlineTaxError ? (
-            <InvoiceTaxSectionError message={String(taxFieldErrorMessage)} />
+          {isTaxSectionOpen && resolvedTaxErrorMessage ? (
+            <InvoiceTaxSectionError message={resolvedTaxErrorMessage} />
           ) : null}
         </div>
       </div>

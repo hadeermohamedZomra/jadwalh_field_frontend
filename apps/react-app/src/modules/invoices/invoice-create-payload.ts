@@ -190,6 +190,36 @@ function resolveInvoiceProductsSubtotal(input: BuildCreateInvoiceInput): number 
   );
 }
 
+/** True when the tax input is visible (not the “Add tax” link). */
+export function isInvoiceTaxSectionActive(options: {
+  isTaxSectionOpen: boolean;
+  taxSectionOptedOut?: boolean;
+}): boolean {
+  return options.isTaxSectionOpen && options.taxSectionOptedOut !== true;
+}
+
+/**
+ * Maps UI tax section state to form flags used for validation and API payload.
+ * Closed → no tax validation, no tax fields in payload.
+ * Open → validate tax and send `tax_details` + `total_tax`.
+ */
+export function withEffectiveInvoiceTaxFlags(
+  form: AddInvoiceFormData,
+  options: { isTaxSectionOpen: boolean; taxSectionOptedOut?: boolean },
+): AddInvoiceFormData {
+  if (!isInvoiceTaxSectionActive(options)) {
+    return {
+      ...form,
+      show_tax: false,
+      tax_amount: 0,
+    };
+  }
+  return {
+    ...form,
+    show_tax: true,
+  };
+}
+
 /** Maps form checkbox values to API flag `0` | `1` (avoids truthy `"0"` / `"false"` bugs). */
 export function coerceFormBooleanToFlag(value: unknown): 0 | 1 {
   if (value === true || value === 1) return 1;
@@ -442,7 +472,7 @@ export function validateInvoiceCreateInput(
   return null;
 }
 
-/** Validates tax when the user opened the tax section (`show_tax`). */
+/** Validates tax only when the tax input section is open (`show_tax`). */
 export function validateInvoiceTaxDetailsForSave(
   input: BuildCreateInvoiceInput,
 ): InvoiceCreateValidationKey | null {
@@ -596,9 +626,7 @@ export function buildCreateInvoicePayload(
 
   if (includeTaxDetails) {
     payload.tax_details = financials.taxDetails;
-    if (financials.taxAmount > 0) {
-      payload.total_tax = financials.taxAmount;
-    }
+    payload.total_tax = financials.taxAmount;
   }
 
   payload.jobs_with_visits =
