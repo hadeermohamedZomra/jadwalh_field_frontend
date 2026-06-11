@@ -34,6 +34,7 @@ import { resolveInvoiceLinkedAddressDisplayLines } from "@/modules/invoices/util
 import type { InvoiceClientJob } from "@/modules/invoices/types/invoice-selectable-job";
 import type { PropertyAddressApi } from "@/services/types";
 import {
+  hasValidInvoiceClientId,
   normalizeInvoiceAddressIds,
   resolveAddressNamesFromPropertyOptions,
   resolvePropertyAddressLineFromOptions,
@@ -387,6 +388,28 @@ export function InvoiceFormDetailsCard({
                   onEdit={() => {
                     onEditClientProperty?.();
                   }}
+                />
+                <Controller
+                  name="client_id"
+                  control={control}
+                  rules={{
+                    validate: (value) =>
+                      hasValidInvoiceClientId(value)
+                        ? true
+                        : formatMessage({
+                            id: "invoices.form.validation.customerRequired",
+                          }),
+                  }}
+                  render={({ field: { ref, onBlur, value, name } }) => (
+                    <input
+                      type="hidden"
+                      ref={ref}
+                      name={name}
+                      onBlur={onBlur}
+                      value={value ?? ""}
+                      readOnly
+                    />
+                  )}
                 />
                 <Controller
                   name="address_ids"

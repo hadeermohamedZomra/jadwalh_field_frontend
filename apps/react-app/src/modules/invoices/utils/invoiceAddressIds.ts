@@ -90,6 +90,15 @@ export function validateInvoiceAddressIdsRequired(
   return hasInvoiceAddressIds(value) ? true : message;
 }
 
+export function hasValidInvoiceClientId(
+  value: string | null | undefined,
+): boolean {
+  const trimmed = (value ?? "").trim();
+  if (!/^\d+$/.test(trimmed)) return false;
+  const id = Number.parseInt(trimmed, 10);
+  return Number.isFinite(id) && id > 0;
+}
+
 export function readInvoiceJobAddressId(job: InvoiceClientJob): number | null {
   const nestedId = job.address?.id;
   if (nestedId != null) {

@@ -472,10 +472,14 @@ export function validateInvoiceCreateInput(
   return null;
 }
 
+export type InvoiceTaxValidationKey =
+  | "invoices.form.validation.taxRequired"
+  | "invoices.form.validation.taxDetailsRequired";
+
 /** Validates tax only when the tax input section is open (`show_tax`). */
 export function validateInvoiceTaxDetailsForSave(
   input: BuildCreateInvoiceInput,
-): InvoiceCreateValidationKey | null {
+): InvoiceTaxValidationKey | null {
   if (!input.form.show_tax) {
     return null;
   }
@@ -513,7 +517,33 @@ export function validateInvoiceTaxDetailsForSave(
     return "invoices.form.validation.taxDetailsRequired";
   }
 
+  if (
+    lineSubtotal > 0 &&
+    (input.taxRatePercent ?? 0) > 0 &&
+    summary.taxAmount <= 0
+  ) {
+    return "invoices.form.validation.taxDetailsRequired";
+  }
+
   return null;
+}
+
+/**
+ * Validates tax when the tax UI section is open — blocks save before the API
+ * when `total_tax` / `tax_details` would be missing or invalid.
+ */
+export function validateInvoiceTaxSectionForSave(
+  input: BuildCreateInvoiceInput,
+  options: { taxSectionActive: boolean },
+): InvoiceTaxValidationKey | null {
+  if (!options.taxSectionActive) {
+    return null;
+  }
+
+  return validateInvoiceTaxDetailsForSave({
+    ...input,
+    form: { ...input.form, show_tax: true },
+  });
 }
 
 function computeFinancials(input: BuildCreateInvoiceInput): {
