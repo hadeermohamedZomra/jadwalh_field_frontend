@@ -1224,10 +1224,6 @@ export function AddInvoiceForm() {
     resetTaxAndDiscountFields();
   }, [resetFormForClientChange, resetTaxAndDiscountFields]);
 
-  const handleJobsModalDismiss = useCallback(() => {
-    cancelJobsModal();
-  }, [cancelJobsModal]);
-
   const handleJobsModalCancel = useCallback(() => {
     cancelJobsModal();
     navigate(resolveJobsModalCancelPath());
@@ -2203,7 +2199,7 @@ export function AddInvoiceForm() {
         isApplying={jobsModalApplying}
         initialSelectedJobIds={jobsModalInitialIds}
         onCancel={handleJobsModalCancel}
-        onClose={handleJobsModalDismiss}
+        onClose={handleJobsModalCancel}
         onContinue={(payload) => {
           void applySelectedJobs(payload);
         }}

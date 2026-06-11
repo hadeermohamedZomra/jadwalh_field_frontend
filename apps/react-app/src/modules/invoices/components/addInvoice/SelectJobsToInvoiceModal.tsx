@@ -37,9 +37,8 @@ export interface SelectJobsToInvoiceModalProps {
   isLoading?: boolean;
   isApplying?: boolean;
   initialSelectedJobIds?: number[];
-  /** Footer Cancel — navigate back to the page the user came from. */
+  /** Footer Cancel and modal X / backdrop — navigate back to the source page. */
   onCancel: () => void;
-  /** Modal X / backdrop — close without navigating away. */
   onClose: () => void;
   onContinue: (payload: InvoiceJobsModalContinuePayload) => void;
 }
