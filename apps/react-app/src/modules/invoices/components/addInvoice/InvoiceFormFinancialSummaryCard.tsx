@@ -7,7 +7,7 @@ import {
 import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 import {
   type InvoiceSelectSnapshot,
-  resolveInvoiceSelectDisplayLabel,
+  resolveInvoiceTaxSelectDisplayLabel,
 } from "@/modules/invoices/invoice-show-snapshots";
 import { useIntl } from "react-intl";
 import {
@@ -482,10 +482,12 @@ export function InvoiceFormFinancialSummaryCard({
                 onAddNew={() => setTaxModalOpen(true)}
                 error={Boolean(taxSectionError) || showInlineTaxError}
                 getSelectedText={(value) =>
-                  resolveInvoiceSelectDisplayLabel(
+                  resolveInvoiceTaxSelectDisplayLabel(
                     value,
                     taxSelectOptions,
                     staleTaxSnapshot,
+                    (rate) =>
+                      formatNumber(rate, { maximumFractionDigits: 0 }),
                   )
                 }
               />

@@ -89,7 +89,7 @@ import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-
 import {
   getTaxRatePercentForInvoiceCatalog,
   invoiceTaxCatalogHasOptions,
-  resolveExplicitDefaultTaxIdFromCatalog,
+  resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
   readInvoiceClientMessageBlockFromShowRaw,
@@ -1206,9 +1206,23 @@ export function AddInvoiceForm() {
     [serviceItems, invoiceJobSelections, clientJobsCatalog],
   );
 
+  const resetTaxAndDiscountFields = useCallback(() => {
+    setValue("show_discount", false, { shouldDirty: true });
+    setValue("discount_type", "0", { shouldDirty: true });
+    setValue("discount_amount", 0, { shouldDirty: true });
+    setValue("show_tax", false, { shouldDirty: true });
+    setValue("tax_amount", 0, { shouldDirty: true });
+    setIsTaxSectionOpen(false);
+    setTaxSectionOptedOut(false);
+    setTaxSectionError(null);
+    setStaleTaxSnapshot(null);
+    clearErrors(["tax_amount", "discount_type", "discount_amount"]);
+  }, [clearErrors, setValue]);
+
   const handleClientChangeReset = useCallback(() => {
     resetFormForClientChange();
-  }, [resetFormForClientChange]);
+    resetTaxAndDiscountFields();
+  }, [resetFormForClientChange, resetTaxAndDiscountFields]);
 
   const handleJobsModalDismiss = useCallback(() => {
     cancelJobsModal();
@@ -1221,10 +1235,11 @@ export function AddInvoiceForm() {
 
   const handleEditClientProperty = useCallback(() => {
     resetClientPropertyForEdit();
+    resetTaxAndDiscountFields();
     setPropertySelectResetKey((key) => key + 1);
     clearErrors("client_id");
     clearErrors("address_ids");
-  }, [clearErrors, resetClientPropertyForEdit]);
+  }, [clearErrors, resetClientPropertyForEdit, resetTaxAndDiscountFields]);
 
   const resolvedJobsModalClientName = useMemo(() => {
     if (jobsModalClientName.trim()) return jobsModalClientName.trim();
@@ -1407,15 +1422,13 @@ export function AddInvoiceForm() {
     setIsTaxSectionOpen(true);
     setValue("show_tax", true, { shouldDirty: true, shouldValidate: true });
     clearTaxSectionError();
-    const currentTaxId = Math.trunc(Number(getValues("tax_amount"))) || 0;
-    const defaultTaxId = resolveExplicitDefaultTaxIdFromCatalog(taxCatalog);
-    const nextTaxId =
-      currentTaxId > 0 ? currentTaxId : defaultTaxId > 0 ? defaultTaxId : 0;
-    setValue("tax_amount", nextTaxId, {
+    setStaleTaxSnapshot(null);
+    const defaultTaxId = resolveDefaultTaxIdFromCatalog(taxCatalog);
+    setValue("tax_amount", defaultTaxId > 0 ? defaultTaxId : 0, {
       shouldDirty: true,
       shouldValidate: true,
     });
-  }, [clearTaxSectionError, getValues, setValue, taxCatalog]);
+  }, [clearTaxSectionError, setValue, taxCatalog]);
 
   const closeTaxSection = useCallback(() => {
     setTaxSectionOptedOut(true);

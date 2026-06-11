@@ -117,6 +117,38 @@ export function parseTaxSnapshotFromShowRaw(
 }
 
 /**
+ * Display label for tax SearchableSelect: `Name (rate%)`, matching dropdown options.
+ * Prefers live settings catalog; falls back to invoice snapshot with rate when absent.
+ */
+export function resolveInvoiceTaxSelectDisplayLabel(
+  value: string,
+  options: ReadonlyArray<{ value: string; text: string }>,
+  snapshot: InvoiceSelectSnapshot | null | undefined,
+  formatRateLabel?: (rate: number) => string,
+): string | undefined {
+  const trimmedValue = value.trim();
+  if (!trimmedValue) return undefined;
+
+  const fromCatalog = options.find((o) => o.value === trimmedValue)?.text?.trim();
+  if (fromCatalog) return fromCatalog;
+
+  if (snapshot != null && String(snapshot.id) === trimmedValue) {
+    const name = snapshot.label.trim();
+    if (!name) return undefined;
+    const rate = snapshot.taxRatePercent;
+    if (rate != null && rate > 0) {
+      const rateSuffix = formatRateLabel
+        ? `${formatRateLabel(rate)}%`
+        : `${Math.round(rate)}%`;
+      return `${name} (${rateSuffix})`;
+    }
+    return name;
+  }
+
+  return resolveInvoiceSelectDisplayLabel(value, options, snapshot);
+}
+
+/**
  * Display label for SearchableSelect: prefers invoice show snapshot (saved on invoice)
  * over the current settings list so renamed/deleted terms still display correctly.
  */
