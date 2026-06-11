@@ -436,8 +436,6 @@ export function SelectJobsToInvoiceModal({
                               <RecurringJobVisitInlineRow
                                 key={`${job.id}-visit-${visit.id}`}
                                 visit={visit}
-                                jobNumber={formatClientJobNumber(job)}
-                                addressLine={addressLine}
                                 checked={isVisitChecked(job.id, visit.id)}
                                 onCheckedChange={(checked) =>
                                   toggleVisit(job, visit.id, checked)

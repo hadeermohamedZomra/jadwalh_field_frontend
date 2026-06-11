@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { useIntl } from "react-intl";
 import { useForm } from "react-hook-form";
 import {
@@ -21,6 +22,7 @@ import {
   boundedScrollRootClassName,
   scheduleScrollToFormError,
   scheduleScrollToProductModalQty,
+  scrollElementIntoRouteContainer,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useLayout } from "@/contexts/LayoutContext";
@@ -30,10 +32,6 @@ import {
   ProductServiceSection,
   formatCurrency,
 } from "@/modules/requests/components/addRequest";
-import {
-  productLineTotal,
-  roundMoney2,
-} from "@/modules/requests/components/addRequest/moneyRounding";
 import { AddClientModal } from "@/modules/requests/components/AddClientModal";
 import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
 import type { PropertyAddress } from "@/modules/clients/types";
@@ -83,7 +81,6 @@ import {
   buildCreateInvoicePayload,
   collectInvoiceProductValidationErrors,
   validateInvoiceCreateInput,
-  validateInvoiceTaxDetailsForSave,
   type InvoiceCreateValidationKey,
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
@@ -91,7 +88,8 @@ import { buildInvoiceFormData } from "@/modules/invoices/invoice-form-data";
 import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-jobs-service";
 import {
   getTaxRatePercentForInvoiceCatalog,
-  resolveDefaultTaxIdFromCatalog,
+  invoiceTaxCatalogHasOptions,
+  resolveExplicitDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
   readInvoiceClientMessageBlockFromShowRaw,
@@ -167,6 +165,7 @@ import {
   normalizeInvoiceAddressIdsFromApi,
   resolveAddressNamesFromPropertyOptions,
 } from "@/modules/invoices/utils/invoiceAddressIds";
+import { computeInvoiceProductsSubtotal } from "@/modules/invoices/utils/invoiceJobSelection";
 import { NotesSection } from "@/modules/requests/components/addRequest/NotesSection";
 import { HiOutlineEye } from "react-icons/hi";
 
@@ -252,6 +251,10 @@ export function AddInvoiceForm() {
     useState<InvoiceSelectSnapshot | null>(null);
   const [staleTaxSnapshot, setStaleTaxSnapshot] =
     useState<InvoiceSelectSnapshot | null>(null);
+  const [taxSectionError, setTaxSectionError] = useState<string | null>(null);
+  const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
+  /** User explicitly removed tax via trash — skip tax validation and payload. */
+  const [taxSectionOptedOut, setTaxSectionOptedOut] = useState(false);
   const noteObjectUrlsRef = useRef<string[]>([]);
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
@@ -507,6 +510,8 @@ export function AddInvoiceForm() {
     setValue,
     setError,
     clearErrors,
+    trigger,
+    getFieldState,
     formState: { errors },
   } = useForm<AddInvoiceFormData>({
     mode: "onSubmit",
@@ -611,17 +616,6 @@ export function AddInvoiceForm() {
       ? catalogById.get(item.productId)?.name?.trim()
       : undefined) ||
     "";
-
-  const serviceSubtotal = useMemo(
-    () =>
-      roundMoney2(
-        serviceItems.reduce(
-          (sum, i) => sum + productLineTotal(i.qty, i.unitPrice),
-          0,
-        ),
-      ),
-    [serviceItems],
-  );
 
   const editHydratedRef = useRef(false);
   const editPaymentTermIdRef = useRef<number | null>(null);
@@ -863,6 +857,13 @@ export function AddInvoiceForm() {
       client_message: String(raw.client_message ?? ""),
       show_contract_block: readInvoiceContractBlockFromShowRaw(raw),
     });
+    setIsTaxSectionOpen(
+      readInvoiceShowTaxFromShowRaw(raw) || taxSelectId > 0,
+    );
+    setTaxSectionOptedOut(
+      !readInvoiceShowTaxFromShowRaw(raw) && taxSelectId <= 0,
+    );
+    setTaxSectionError(null);
     hydrateCustomFieldValues(customFields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
 
@@ -1195,6 +1196,16 @@ export function AddInvoiceForm() {
     setForceShowClientPropertySelects: setForceShowClientPropertySelects,
   });
 
+  const serviceSubtotal = useMemo(
+    () =>
+      computeInvoiceProductsSubtotal(
+        serviceItems,
+        invoiceJobSelections,
+        clientJobsCatalog,
+      ),
+    [serviceItems, invoiceJobSelections, clientJobsCatalog],
+  );
+
   const handleClientChangeReset = useCallback(() => {
     resetFormForClientChange();
   }, [resetFormForClientChange]);
@@ -1334,9 +1345,21 @@ export function AddInvoiceForm() {
   };
 
   const scrollToFinancialSummary = () => {
-    scheduleScrollToFormError<AddInvoiceFormData>({
-      fieldErrors: { tax_amount: { type: "manual", message: "" } },
-      scrollContainer: scrollContainer(),
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.setTimeout(() => {
+          const target =
+            document.getElementById("invoice-tax-section-error") ??
+            document.getElementById("invoice-tax");
+          if (target) {
+            scrollElementIntoRouteContainer(target, {
+              behavior: "smooth",
+              block: "center",
+              scrollContainer: scrollContainer(),
+            });
+          }
+        }, 120);
+      });
     });
   };
 
@@ -1374,7 +1397,135 @@ export function AddInvoiceForm() {
     setProductModalFieldErrorsByItemId({});
   };
 
+  const clearTaxSectionError = useCallback(() => {
+    setTaxSectionError(null);
+    clearErrors("tax_amount");
+  }, [clearErrors]);
+
+  const openTaxSection = useCallback(() => {
+    setTaxSectionOptedOut(false);
+    setIsTaxSectionOpen(true);
+    setValue("show_tax", true, { shouldDirty: true, shouldValidate: true });
+    clearTaxSectionError();
+    const currentTaxId = Math.trunc(Number(getValues("tax_amount"))) || 0;
+    const defaultTaxId = resolveExplicitDefaultTaxIdFromCatalog(taxCatalog);
+    const nextTaxId =
+      currentTaxId > 0 ? currentTaxId : defaultTaxId > 0 ? defaultTaxId : 0;
+    setValue("tax_amount", nextTaxId, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [clearTaxSectionError, getValues, setValue, taxCatalog]);
+
+  const closeTaxSection = useCallback(() => {
+    setTaxSectionOptedOut(true);
+    setIsTaxSectionOpen(false);
+    setValue("show_tax", false, { shouldDirty: true, shouldValidate: true });
+    setValue("tax_amount", 0, { shouldDirty: true, shouldValidate: true });
+    clearTaxSectionError();
+    setStaleTaxSnapshot(null);
+  }, [clearTaxSectionError, setValue]);
+
+  const setTaxSectionValidationError = useCallback(
+    (
+      validationKey:
+        | "invoices.form.validation.taxRequired"
+        | "invoices.form.validation.taxDetailsRequired" = "invoices.form.validation.taxRequired",
+    ) => {
+      const message = formatMessage({ id: validationKey });
+      flushSync(() => {
+        setIsTaxSectionOpen(false);
+        setTaxSectionError(message);
+      });
+      setValue("show_tax", false, { shouldDirty: true });
+      setError("tax_amount", {
+        type: "manual",
+        message,
+      });
+      scrollToFinancialSummary();
+    },
+    [formatMessage, setError, setValue],
+  );
+
+  const validateTaxBeforeSubmit = useCallback(async (): Promise<boolean> => {
+    if (taxSectionOptedOut || !invoiceTaxCatalogHasOptions(taxCatalog)) {
+      clearTaxSectionError();
+      return true;
+    }
+
+    const taxId = Math.trunc(Number(getValues("tax_amount"))) || 0;
+    if (taxId <= 0) {
+      setTaxSectionValidationError();
+      return false;
+    }
+
+    flushSync(() => {
+      setIsTaxSectionOpen(true);
+    });
+    setValue("show_tax", true, { shouldDirty: true });
+
+    const taxFieldValid = await trigger("tax_amount");
+    if (!taxFieldValid) {
+      const taxErrorMessage = getFieldState("tax_amount").error?.message;
+      flushSync(() => {
+        setIsTaxSectionOpen(false);
+        if (taxErrorMessage != null && String(taxErrorMessage).trim() !== "") {
+          setTaxSectionError(String(taxErrorMessage));
+        } else {
+          setTaxSectionError(
+            formatMessage({ id: "invoices.form.validation.taxRequired" }),
+          );
+        }
+      });
+      setValue("show_tax", false, { shouldDirty: true });
+      const message =
+        taxErrorMessage != null && String(taxErrorMessage).trim() !== ""
+          ? String(taxErrorMessage)
+          : formatMessage({ id: "invoices.form.validation.taxRequired" });
+      setError("tax_amount", {
+        type: "manual",
+        message,
+      });
+      scrollToFinancialSummary();
+      return false;
+    }
+
+    clearTaxSectionError();
+    if (taxId > 0) {
+      setIsTaxSectionOpen(true);
+      setValue("show_tax", true, { shouldDirty: true });
+    }
+    return true;
+  }, [
+    clearTaxSectionError,
+    getFieldState,
+    getValues,
+    setError,
+    setTaxSectionValidationError,
+    setValue,
+    taxCatalog,
+    taxSectionOptedOut,
+    trigger,
+    formatMessage,
+  ]);
+
+  const isInvoiceTaxApiField = (key: string) =>
+    key === "total_tax" ||
+    key === "tax_details" ||
+    key === "tax_amount" ||
+    key.startsWith("tax_details.") ||
+    key.startsWith("tax_details[");
+
   const handleInvoiceApiErrors = (error: unknown) => {
+    const apiErrorsPreview = getBackendValidationErrors(error);
+    const hasTaxApiError =
+      apiErrorsPreview != null &&
+      Object.keys(apiErrorsPreview).some(isInvoiceTaxApiField);
+
+    if (hasTaxApiError) {
+      setTaxSectionValidationError();
+    }
+
     setProductErrorsByItemId(
       mapProductErrorsToServiceItemIds(error, serviceItems),
     );
@@ -1395,7 +1546,8 @@ export function AddInvoiceForm() {
         skipUnmappedFields: true,
         ignoreKeyPredicate: (key) =>
           /^products\.\d+\./.test(key) ||
-          /^products_and_services\.\d+\./.test(key),
+          /^products_and_services\.\d+\./.test(key) ||
+          isInvoiceTaxApiField(key),
         fieldMap: {
           title: "subject",
           subject: "subject",
@@ -1520,6 +1672,8 @@ export function AddInvoiceForm() {
           displayJobs,
           invoiceJobSelections,
         ),
+        invoiceJobSelections,
+        clientJobsCatalog,
         ...(isEditMode
           ? {
               originalPaymentTermId: editPaymentTermIdRef.current,
@@ -1564,7 +1718,7 @@ export function AddInvoiceForm() {
     saveIntent: InvoiceSaveIntent,
   ) => {
     clearProductValidation();
-    clearErrors(["tax_amount"]);
+    clearTaxSectionError();
 
     if (!applyProductValidation(serviceItems)) {
       return;
@@ -1592,6 +1746,8 @@ export function AddInvoiceForm() {
       paymentTermCatalog: mergedPaymentTermCatalog,
       stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
       editPaymentTermId: editPaymentTermIdFromShow,
+      invoiceJobSelections,
+      clientJobsCatalog,
     });
 
     if (validationKey) {
@@ -1633,56 +1789,7 @@ export function AddInvoiceForm() {
         validationKey === "invoices.form.validation.taxDetailsRequired";
 
       if (isTaxValidation) {
-        const defaultTaxId = resolveDefaultTaxIdFromCatalog(taxCatalog);
-        const currentTaxId = Math.trunc(Number(formData.tax_amount)) || 0;
-        const nextTaxId =
-          currentTaxId > 0 ? currentTaxId : defaultTaxId > 0 ? defaultTaxId : 0;
-
-        setValue("show_tax", true, { shouldDirty: true });
-        if (nextTaxId > 0) {
-          setValue("tax_amount", nextTaxId, { shouldDirty: true });
-          if (nextTaxId !== currentTaxId) setStaleTaxSnapshot(null);
-        }
-
-        const taxForm: AddInvoiceFormData = {
-          ...formData,
-          show_tax: true,
-          tax_amount: nextTaxId > 0 ? nextTaxId : formData.tax_amount,
-        };
-        const retryTaxPercent = getTaxRatePercentForInvoiceCatalog(
-          taxCatalog,
-          taxForm.tax_amount,
-          nextTaxId !== currentTaxId ? null : staleTaxSnapshot,
-        );
-        const retryTaxId = Math.trunc(Number(taxForm.tax_amount)) || 0;
-        const retryTax =
-          taxRates.find((t) => t.id === retryTaxId) ??
-          (staleTaxSnapshot && Number(staleTaxSnapshot.id) === retryTaxId
-            ? { name: staleTaxSnapshot.label }
-            : undefined);
-        const retryTaxKey = validateInvoiceTaxDetailsForSave({
-          form: taxForm,
-          products: serviceItems,
-          taxRatePercent: retryTaxPercent,
-          taxRateName: retryTax?.name,
-          savedTaxJson:
-            nextTaxId !== currentTaxId
-              ? null
-              : (staleTaxSnapshot?.savedTaxJson ?? null),
-          taxCatalog,
-        });
-
-        if (!retryTaxKey) {
-          clearErrors(["tax_amount"]);
-          submitInvoiceCore(taxForm, saveIntent);
-          return;
-        }
-
-        setError("tax_amount", {
-          type: "manual",
-          message: formatMessage({ id: retryTaxKey }),
-        });
-        scrollToFinancialSummary();
+        setTaxSectionValidationError(validationKey);
         return;
       }
 
@@ -1693,9 +1800,17 @@ export function AddInvoiceForm() {
     submitInvoiceCore(formData, saveIntent);
   };
 
-  const attemptSave = (saveIntent: InvoiceSaveIntent) => {
+  const attemptSave = async (saveIntent: InvoiceSaveIntent) => {
     setPendingSaveIntent(saveIntent);
-    void handleSubmit(
+
+    if (!applyProductValidation(serviceItems)) {
+      return;
+    }
+    if (!(await validateTaxBeforeSubmit())) {
+      return;
+    }
+
+    await handleSubmit(
       (formData) => submitInvoice(formData, saveIntent),
       (fieldErrors) => {
         const productValid = applyProductValidation(serviceItems, {
@@ -1703,6 +1818,18 @@ export function AddInvoiceForm() {
         });
         if (!productValid) {
           scrollToProductSection();
+          return;
+        }
+        if (fieldErrors.tax_amount) {
+          const taxMessage = fieldErrors.tax_amount.message;
+          flushSync(() => {
+            setIsTaxSectionOpen(false);
+            if (taxMessage != null && String(taxMessage).trim() !== "") {
+              setTaxSectionError(String(taxMessage));
+            }
+          });
+          setValue("show_tax", false, { shouldDirty: true });
+          scrollToFinancialSummary();
           return;
         }
         scrollToFirstFieldError(fieldErrors);
@@ -1874,6 +2001,12 @@ export function AddInvoiceForm() {
       setValue={setValue}
       serviceSubtotal={serviceSubtotal}
       staleTaxSnapshot={staleTaxSnapshot}
+      isTaxSectionOpen={isTaxSectionOpen}
+      taxValidationActive={!taxSectionOptedOut}
+      onOpenTaxSection={openTaxSection}
+      onCloseTaxSection={closeTaxSection}
+      taxSectionError={taxSectionError}
+      onClearTaxSectionError={clearTaxSectionError}
       onTaxSelectionFromList={() => setStaleTaxSnapshot(null)}
     />
   );

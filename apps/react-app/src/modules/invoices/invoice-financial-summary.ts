@@ -89,6 +89,27 @@ export function resolveDefaultTaxIdFromCatalog(
   return resolveDefaultTaxIdFromRates(catalog.rates);
 }
 
+/** True when settings include at least one selectable tax rate or group. */
+export function invoiceTaxCatalogHasOptions(
+  catalog: InvoiceTaxCatalog,
+): boolean {
+  return (
+    catalog.rates.some((r) => r.id != null) ||
+    catalog.groups.some((g) => g.id != null)
+  );
+}
+
+/** Settings tax marked `is_default` only — used when opening the tax section. */
+export function resolveExplicitDefaultTaxIdFromCatalog(
+  catalog: InvoiceTaxCatalog,
+): number {
+  const defGroup = catalog.groups.find((g) => g.is_default && g.id != null);
+  if (defGroup?.id != null) return Number(defGroup.id);
+  const defRate = catalog.rates.find((t) => t.is_default && t.id != null);
+  if (defRate?.id != null) return Number(defRate.id);
+  return 0;
+}
+
 /**
  * Tax rate for totals: snapshot, then catalog (single rate or group sum), then flat rates list.
  */

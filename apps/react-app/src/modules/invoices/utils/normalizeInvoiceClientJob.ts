@@ -25,10 +25,15 @@ function parseApiAmount(value: unknown): number | null {
 function normalizeInvoiceClientJobVisit(
   visit: InvoiceClientJobVisit,
 ): InvoiceClientJobVisit {
+  const raw = visit as InvoiceClientJobVisit & Record<string, unknown>;
   const total = parseApiAmount(visit.total);
+  const lineItemsCount = parseApiInt(
+    raw.line_items_count ?? raw.lineItemsCount ?? raw.products_count ?? raw.productsCount,
+  );
   return {
     ...visit,
     ...(total != null ? { total } : {}),
+    ...(lineItemsCount != null ? { line_items_count: lineItemsCount } : {}),
   };
 }
 

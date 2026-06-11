@@ -4,6 +4,11 @@ import type {
   InvoiceClientJobVisit,
   SelectedInvoiceJobLink,
 } from "@/modules/invoices/types/invoice-selectable-job";
+import type { ProductServiceItem } from "@/modules/requests/components/types";
+import {
+  productLineTotal,
+  roundMoney2,
+} from "@/modules/requests/components/addRequest/moneyRounding";
 import type { SearchableSelectOption } from "@jadwalh-field/ui";
 import { JobsStatusEnum } from "@/modules/jobs/jobs-list-filters";
 import {
@@ -69,8 +74,27 @@ export function isVisitBasedRecurringJob(job: InvoiceClientJob): boolean {
   );
 }
 
+/** Recurring jobs billed at a fixed job price (`billing_type_key` = 2). */
+export function isFixedPriceRecurringJob(job: InvoiceClientJob): boolean {
+  if (isOneOffInvoiceJob(job)) return false;
+  return (
+    parseInvoiceJobTypeKey(job.type_key) === 2 &&
+    parseInvoiceJobTypeKey(job.billing_type_key) === 2
+  );
+}
+
 export function isDirectSelectJob(job: InvoiceClientJob): boolean {
   return !isVisitBasedRecurringJob(job);
+}
+
+function readInvoiceJobVisitBackendTotal(visit: InvoiceClientJobVisit): number {
+  const total = visit.total as unknown;
+  if (typeof total === "number" && Number.isFinite(total)) return total;
+  if (typeof total === "string" && total.trim() !== "") {
+    const parsed = Number.parseFloat(total.trim());
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
 }
 
 function readInvoiceJobBackendTotal(job: InvoiceClientJob): number {
@@ -136,7 +160,25 @@ export function getRecurringJobSelectableVisits(
   job: InvoiceClientJob,
 ): InvoiceClientJobVisit[] {
   if (!recurringJobCanExpandVisits(job)) return [];
-  return job.visits ?? [];
+  const visits = job.visits ?? [];
+  return [...visits].sort((a, b) => {
+    const dateA = parseVisitSortDate(a.start_date);
+    const dateB = parseVisitSortDate(b.start_date);
+    if (dateA !== dateB) return dateA - dateB;
+    return a.id - b.id;
+  });
+}
+
+function parseVisitSortDate(value?: string | null): number {
+  const raw = value?.trim();
+  if (!raw) return Number.MAX_SAFE_INTEGER;
+  const parsed = Date.parse(raw.includes("T") ? raw : `${raw}T00:00:00`);
+  return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+}
+
+/** Visit row subtotal — products/services total for this visit from the API. */
+export function readVisitInvoiceSubtotal(visit: InvoiceClientJobVisit): number {
+  return readInvoiceJobVisitBackendTotal(visit);
 }
 
 export function sumSelectedVisitTotals(
@@ -146,9 +188,61 @@ export function sumSelectedVisitTotals(
   if (!selectedVisitIds?.size) return 0;
   return visits.reduce((sum, visit) => {
     if (!selectedVisitIds.has(visit.id)) return sum;
-    const amount = visit.total;
-    return sum + (typeof amount === "number" && Number.isFinite(amount) ? amount : 0);
+    return sum + readInvoiceJobVisitBackendTotal(visit);
   }, 0);
+}
+
+/** Sum subtotals for jobs/visits chosen in the invoice jobs modal. */
+export function sumInvoiceJobSelectionsSubtotal(
+  selections: InvoiceClientJobSelection[],
+  catalog: InvoiceClientJob[] = [],
+): number {
+  return roundMoney2(
+    selections.reduce((sum, selection) => {
+      const job = catalog.find((row) => row.id === selection.id) ?? selection;
+
+      if (selection.selectedVisit != null) {
+        return sum + readInvoiceJobVisitBackendTotal(selection.selectedVisit);
+      }
+
+      return sum + readInvoiceJobBackendTotal(job);
+    }, 0),
+  );
+}
+
+function isJobSourcedInvoiceLine(item: ProductServiceItem): boolean {
+  return item.id.startsWith("invoice-job-");
+}
+
+/**
+ * Invoice products subtotal.
+ * - One-off / fixed-price recurring: backend job `total` (not qty × unit price).
+ * - Visit-based recurring: sum of selected visit totals from the backend.
+ * - Manual lines (no job prefix): qty × unit price.
+ */
+export function computeInvoiceProductsSubtotal(
+  products: ProductServiceItem[],
+  jobSelections: InvoiceClientJobSelection[] = [],
+  jobCatalog: InvoiceClientJob[] = [],
+): number {
+  const manualTotal = roundMoney2(
+    products
+      .filter((item) => !isJobSourcedInvoiceLine(item))
+      .reduce((sum, item) => sum + productLineTotal(item.qty, item.unitPrice), 0),
+  );
+
+  if (jobSelections.length === 0) {
+    return roundMoney2(
+      products.reduce(
+        (sum, item) => sum + productLineTotal(item.qty, item.unitPrice),
+        0,
+      ),
+    );
+  }
+
+  return roundMoney2(
+    manualTotal + sumInvoiceJobSelectionsSubtotal(jobSelections, jobCatalog),
+  );
 }
 
 export function recurringJobRowSubtotal(
@@ -157,8 +251,8 @@ export function recurringJobRowSubtotal(
   selectedVisitIdsByJob: Map<number, Set<number>>,
   selectedJobIds?: Set<number>,
 ): number {
-  // One-off: always show backend total — never derive from selected visits or products.
-  if (isOneOffInvoiceJob(job)) {
+  // One-off & fixed-price recurring: backend total only — never derive from visits/products.
+  if (isOneOffInvoiceJob(job) || isFixedPriceRecurringJob(job)) {
     return readInvoiceJobBackendTotal(job);
   }
 

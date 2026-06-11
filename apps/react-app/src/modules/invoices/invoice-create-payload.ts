@@ -9,7 +9,6 @@ import type { ProductServiceItem } from "@/modules/requests/components/types";
 import { normalizeDateToApiYmd } from "@/utils/date";
 import {
   computeInvoiceFinancialSummary,
-  taxCatalogHasExplicitDefault,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
   buildInvoiceTaxJson,
@@ -26,6 +25,11 @@ import {
 import { QTY_MAX, LINE_DESCRIPTION_MAX } from "@/modules/requests/components/productService/AddServiceProductModal/lineItemBoundedNumericValidation";
 import { parseInvoiceAddressIdsAsNumbers } from "@/modules/invoices/utils/invoiceAddressIds";
 import type { InvoiceJobsWithVisitsPayload } from "@/services/invoice-jobs-service";
+import type {
+  InvoiceClientJob,
+  InvoiceClientJobSelection,
+} from "@/modules/invoices/types/invoice-selectable-job";
+import { computeInvoiceProductsSubtotal } from "@/modules/invoices/utils/invoiceJobSelection";
 
 export type InvoiceItemTypeApi = "service" | "product" | "custom";
 export type InvoiceDiscountTypeApi = "1" | "2";
@@ -172,6 +176,18 @@ export interface BuildCreateInvoiceInput {
   canSetPaymentTermAsDefault?: boolean;
   /** Linked jobs / visits from the jobs popup; `null` when none selected. */
   jobsWithVisits?: InvoiceJobsWithVisitsPayload[] | null;
+  /** Selected jobs/visits from the jobs popup (create flow). */
+  invoiceJobSelections?: InvoiceClientJobSelection[];
+  /** Client jobs catalog for resolving backend totals on linked jobs. */
+  clientJobsCatalog?: InvoiceClientJob[];
+}
+
+function resolveInvoiceProductsSubtotal(input: BuildCreateInvoiceInput): number {
+  return computeInvoiceProductsSubtotal(
+    input.products,
+    input.invoiceJobSelections ?? [],
+    input.clientJobsCatalog ?? [],
+  );
 }
 
 /** Maps form checkbox values to API flag `0` | `1` (avoids truthy `"0"` / `"false"` bugs). */
@@ -408,10 +424,7 @@ export function validateInvoiceCreateInput(
     if (!Number.isFinite(d) || d <= 0) {
       return "invoices.form.validation.discountRequired";
     }
-    const subtotal = input.products.reduce(
-      (sum: number, i: ProductServiceItem) => sum + (Number(i.qty) || 0) * (Number(i.unitPrice) || 0),
-      0,
-    );
+    const subtotal = resolveInvoiceProductsSubtotal(input);
     if (input.form.discount_type === "1" && d >= 100) {
       return "invoices.form.validation.discountPercentMax";
     }
@@ -429,16 +442,12 @@ export function validateInvoiceCreateInput(
   return null;
 }
 
-/** Ensures `tax_details` can be built when settings taxes include an explicit default. */
+/** Validates tax when the user opened the tax section (`show_tax`). */
 export function validateInvoiceTaxDetailsForSave(
   input: BuildCreateInvoiceInput,
 ): InvoiceCreateValidationKey | null {
-  if (!input.taxCatalog || !taxCatalogHasExplicitDefault(input.taxCatalog)) {
-    return null;
-  }
-
   if (!input.form.show_tax) {
-    return "invoices.form.validation.taxRequired";
+    return null;
   }
 
   const taxId = Math.trunc(input.form.tax_amount);
@@ -446,12 +455,11 @@ export function validateInvoiceTaxDetailsForSave(
     return "invoices.form.validation.taxRequired";
   }
 
-  const lineSubtotal = roundMoney2(
-    input.products.reduce(
-      (sum: number, i: ProductServiceItem) => sum + productLineTotal(i.qty, i.unitPrice),
-      0,
-    ),
-  );
+  if (!input.taxCatalog) {
+    return "invoices.form.validation.taxDetailsRequired";
+  }
+
+  const lineSubtotal = resolveInvoiceProductsSubtotal(input);
 
   const summary = computeInvoiceFinancialSummary({
     subtotal: lineSubtotal,
@@ -487,12 +495,7 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
   taxJson: InvoiceTaxJson | null;
   taxDetails: InvoiceTaxDetails | null;
 } {
-  const lineSubtotal = roundMoney2(
-    input.products.reduce(
-      (sum, i) => sum + productLineTotal(i.qty, i.unitPrice),
-      0,
-    ),
-  );
+  const lineSubtotal = resolveInvoiceProductsSubtotal(input);
 
   const summary = computeInvoiceFinancialSummary({
     subtotal: lineSubtotal,
@@ -517,10 +520,12 @@ function computeFinancials(input: BuildCreateInvoiceInput): {
       : null;
 
   const taxDetails = taxJsonToApiDetails(taxJson);
-  const taxDetailsRequired =
-    input.taxCatalog != null &&
-    taxCatalogHasExplicitDefault(input.taxCatalog);
-  if (taxDetailsRequired && input.form.show_tax && taxDetails == null) {
+  const taxIdForDetails = Math.trunc(input.form.tax_amount);
+  if (
+    input.form.show_tax &&
+    taxIdForDetails > 0 &&
+    taxDetails == null
+  ) {
     throw new Error("tax_details is required when tax is enabled");
   }
 
@@ -591,10 +596,9 @@ export function buildCreateInvoicePayload(
 
   if (includeTaxDetails) {
     payload.tax_details = financials.taxDetails;
-  }
-
-  if (financials.taxAmount > 0) {
-    payload.total_tax = financials.taxAmount;
+    if (financials.taxAmount > 0) {
+      payload.total_tax = financials.taxAmount;
+    }
   }
 
   payload.jobs_with_visits =
