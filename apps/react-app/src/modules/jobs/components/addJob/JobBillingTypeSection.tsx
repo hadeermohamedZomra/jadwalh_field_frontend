@@ -2,9 +2,10 @@ import { useIntl } from "react-intl";
 import { Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
-import { FieldErrorMessage } from "@jadwalh-field/ui";
+import { FieldErrorMessage, SyncfusionSelect } from "@jadwalh-field/ui";
 import type { Control, FieldErrors } from "react-hook-form";
-import type { AddJobFormData } from "./constants";
+import type { AddJobFormData, InvoiceFrequencyValue } from "./constants";
+import { INVOICE_FREQUENCY_VALUES } from "./constants";
 
 const BILLING_TYPE_OPTIONS = [
   {
@@ -18,6 +19,23 @@ const BILLING_TYPE_OPTIONS = [
     descriptionKey: "jobs.form.billingTypeFixedPriceDescription",
   },
 ];
+
+export const INVOICE_FREQUENCY_OPTIONS = INVOICE_FREQUENCY_VALUES.map(
+  (value) => ({
+    value,
+    label: {
+      PERIODIC: "jobs.form.invoiceFrequencyPeriodic",
+      PER_VISIT: "jobs.form.invoiceFrequencyPerVisit",
+      NEVER: "jobs.form.invoiceFrequencyNever",
+      ON_COMPLETION: "jobs.form.invoiceFrequencyOnCompletion",
+    }[value],
+  }),
+) as ReadonlyArray<{
+  value: InvoiceFrequencyValue;
+  label: string;
+}>;
+
+export type { InvoiceFrequencyValue };
 
 export interface JobBillingTypeSectionProps {
   containerWidth: string;
@@ -81,6 +99,37 @@ export function JobBillingTypeSection({
             <FieldErrorMessage message={message} className="mt-0" />
           )}
         />
+      </div>
+      <div className="flex flex-col gap-3 p-6 pt-0">
+
+      <Controller
+        name="invoice_frequency"
+        control={control}
+        render={({ field }) => (
+          <div className="flex flex-col gap-4">
+            <SyncfusionSelect
+              value={String(field.value ?? "")}
+              change={(e: { value?: string }) =>
+                field.onChange((e as { value?: string })?.value ?? "")
+              }
+              label={formatMessage({ id: "jobs.form.invoiceFrequency" })}
+              placeholder={formatMessage({ id: "jobs.form.invoiceFrequency.placeholder" })}
+              dataSource={INVOICE_FREQUENCY_OPTIONS.map((option) => ({
+                value: option.value,
+                text: formatMessage({ id: option.label }),
+              }))}
+              fields={{ value: "value", text: "text" }}
+            />
+          </div>
+        )}
+      />
+      <ErrorMessage
+        errors={errors}
+        name="invoice_frequency"
+        render={({ message }) => (
+          <FieldErrorMessage message={message} className="mt-0" />
+        )}
+      />
       </div>
     </div>
   );

@@ -57,6 +57,12 @@ export interface GetInvoicesParams {
   issue_date_start?: string;
   issue_date_end?: string;
   status?: number[];
+  /** Narrow list to a client (same query param as jobs / service-requests). */
+  client?: number;
+  /** Narrow list to a property / address. */
+  address?: number;
+  /** Narrow list to a job. */
+  job?: number;
 }
 
 function numInvoiceStat(v: unknown): number {
@@ -659,6 +665,15 @@ function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   for (let i = 0; i < (p.status ?? []).length; i++) {
     const id = p.status![i];
     if (Number.isFinite(id)) sp.set(`status[${i}]`, String(id));
+  }
+  if (p.client != null && Number.isFinite(p.client)) {
+    sp.set("client", String(p.client));
+  }
+  if (p.address != null && Number.isFinite(p.address)) {
+    sp.set("address", String(p.address));
+  }
+  if (p.job != null && Number.isFinite(p.job)) {
+    sp.set("job", String(p.job));
   }
   return sp;
 }

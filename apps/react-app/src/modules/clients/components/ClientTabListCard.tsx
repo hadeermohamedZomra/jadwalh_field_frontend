@@ -13,6 +13,10 @@ export interface ClientTabListCardProps {
   footer?: ReactNode;
   /** Overrides the default article shell (border, padding, etc.). */
   articleClassName?: string;
+  /** When set, the title is rendered as a link. */
+  titleAsLink?: boolean;
+  /** Secondary line value (e.g. job schedule). */
+  subtitleValue?: string;
 }
 
 
@@ -25,6 +29,8 @@ export function ClientTabListCard({
   trailing,
   subtitle,
   footer,
+  titleAsLink = true,
+  subtitleValue,
   articleClassName = "",
 }: ClientTabListCardProps) {
   return (
@@ -34,9 +40,15 @@ export function ClientTabListCard({
     >
       <div className="flex items-start justify-between gap-3 h-[20px]! min-h-[20px]!">
         <div className="min-w-0 flex-1 h-[20px]! min-h-[20px]!">
+          {titleAsLink ? (
           <span className={`min-w-0 text-[#4F46E5] text-sm font-medium leading-[20px]`}>
-            {title}
-          </span>
+              {title}
+            </span>
+          ):(
+            <span className={`min-w-0 capitalize text-[#111827] text-sm font-medium leading-[20px]`}>
+              {title}
+            </span>
+          )}
         </div>
         {trailing != null ? (
           <div className="flex text-[#374151] shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center sm:gap-2">
@@ -45,7 +57,11 @@ export function ClientTabListCard({
         ) : null}
       </div>
       {subtitle ? (
+        <div className="flex  gap-0.5">
         <p className="mt-2 text-xs text-[#374151]">{subtitle}</p>
+        <p className="mt-2 font-medium text-xs text-[#374151]">{subtitleValue || ""}</p>
+        </div>
+
       ) : null}
       {footer != null ? footer : null}
     </article>
