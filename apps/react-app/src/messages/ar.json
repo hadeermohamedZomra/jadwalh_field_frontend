@@ -1142,7 +1142,7 @@
   "settings.workSettings.paymentTerms.columnTermName": "اسم الشرط",
   "settings.workSettings.paymentTerms.columnDays": "عدد الأيام",
   "settings.workSettings.paymentTerms.columnActions": "إجراءات",
-  "settings.workSettings.paymentTerms.daysCount": "{count, plural, one {# يوم} other {# أيام}}",
+  "settings.workSettings.paymentTerms.daysCount": "{count, plural, zero {# يوم} one {# يوم} two {# أيام} few {# أيام} many {# يوم} other {# يوم}}",
   "settings.workSettings.paymentTerms.lockedHint": "شرط مدمج",
   "settings.workSettings.paymentTerms.rowActions": "إجراءات الصف",
   "settings.workSettings.paymentTerms.edit": "تعديل",

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useIntl } from "react-intl";
+import { useEffect, useMemo, useState } from "react";
+import { useIntl, type IntlShape } from "react-intl";
 import {
   HiChevronDown,
   HiChevronUp,
@@ -7,6 +7,7 @@ import {
 } from "react-icons/hi2";
 import { toast } from "react-toastify";
 import {
+  FieldErrorMessage,
   SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
@@ -100,6 +101,45 @@ function patchJobsArrivalStyle(
     arrival_window_style_key: 0,
     arrival_window_style_value: "Add window after",
   };
+}
+
+function resolveQuotesReminderDaysError(
+  enabled: boolean,
+  touched: boolean,
+  raw: string,
+  formatMessage: IntlShape["formatMessage"],
+): string | null {
+  if (!enabled || !touched) return null;
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysRequired",
+    });
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (Number.isNaN(parsed)) {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysInvalid",
+    });
+  }
+  if (parsed < 1) {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysMin1",
+    });
+  }
+  if (parsed > 365) {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysMax365",
+    });
+  }
+  return null;
+}
+
+function isValidQuotesReminderDays(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (trimmed === "") return false;
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 365;
 }
 
 interface User {
@@ -243,6 +283,9 @@ export default function WorkSettings() {
   );
   const [visitTitleVarsExpanded, setVisitTitleVarsExpanded] = useState(false);
   const [visitTitleError, setVisitTitleError] = useState(false);
+  const [quotesReminderDaysInput, setQuotesReminderDaysInput] = useState("3");
+  const [quotesReminderDaysTouched, setQuotesReminderDaysTouched] =
+    useState(false);
 
   const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
 
@@ -256,12 +299,51 @@ export default function WorkSettings() {
   const { mutate: saveWorkSettings, isPending: isSavePending } =
     useUpdateWorkSettings();
 
+  const handleInvoiceSubjectInput = (raw: string) => {
+    const cleaned = sanitizeInvoiceSubjectInput(raw);
+    setWorkForm((prev) => ({
+      ...prev,
+      invoices: {
+        ...prev.invoices,
+        invoice_subject: cleaned,
+      },
+    }));
+  };
+
   useEffect(() => {
     if (workSettingsData != null) {
-      setWorkForm(workSettingsData);
+      setWorkForm({
+        ...workSettingsData,
+        invoices: {
+          ...workSettingsData.invoices,
+          invoice_subject: sanitizeInvoiceSubjectInput(
+            workSettingsData.invoices.invoice_subject,
+          ),
+        },
+      });
+      setQuotesReminderDaysInput(
+        String(workSettingsData.quotes.quotes_reminder_days),
+      );
+      setQuotesReminderDaysTouched(false);
       setVisitTitleError(false);
     }
   }, [workSettingsData]);
+
+  const quotesReminderDaysError = useMemo(
+    () =>
+      resolveQuotesReminderDaysError(
+        workForm.quotes.has_quotes_reminder === 1,
+        quotesReminderDaysTouched,
+        quotesReminderDaysInput,
+        formatMessage,
+      ),
+    [
+      formatMessage,
+      quotesReminderDaysInput,
+      quotesReminderDaysTouched,
+      workForm.quotes.has_quotes_reminder,
+    ],
+  );
 
   const handleSavePage = () => {
     const visitTitle = workForm.jobs.calendar_visit_title?.trim() ?? "";
@@ -275,8 +357,8 @@ export default function WorkSettings() {
     setVisitTitleError(false);
 
     if (workForm.quotes.has_quotes_reminder === 1) {
-      const d = workForm.quotes.quotes_reminder_days;
-      if (!Number.isFinite(d) || d < 1 || d > 365) {
+      setQuotesReminderDaysTouched(true);
+      if (!isValidQuotesReminderDays(quotesReminderDaysInput)) {
         toast.error(
           formatMessage({
             id: "settings.workSettings.quotesReminderDaysInvalid",
@@ -286,7 +368,22 @@ export default function WorkSettings() {
       }
     }
 
-    saveWorkSettings(workForm);
+    const payload: WorkSettingsApiData = {
+      ...workForm,
+      ...(workForm.quotes.has_quotes_reminder === 1
+        ? {
+            quotes: {
+              ...workForm.quotes,
+              quotes_reminder_days: Number.parseInt(
+                quotesReminderDaysInput.trim(),
+                10,
+              ),
+            },
+          }
+        : {}),
+    };
+
+    saveWorkSettings(payload);
   };
 
   if (isWorkSettingsPending && !workSettingsData) {
@@ -360,6 +457,10 @@ export default function WorkSettings() {
                       ) {
                         days = 3;
                       }
+                      if (nextHas === 1) {
+                        setQuotesReminderDaysInput(String(days));
+                        setQuotesReminderDaysTouched(false);
+                      }
                       return {
                         ...prev,
                         quotes: {
@@ -374,42 +475,50 @@ export default function WorkSettings() {
             </div>
           </div>
           <div className="w-full sm:max-w-[280px]">
-            <div className="flex w-full items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <SyncfusionInput
-                  type="number"
-                  htmlAttributes={{ min: "1", max: "365" }}
-                  placeholder={formatMessage({
-                    id: "settings.workSettings.quotesReminderDays",
+            <div className="flex flex-col gap-1">
+              <div className="flex w-full items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <SyncfusionInput
+                    type="number"
+                    placeholder={formatMessage({
+                      id: "settings.workSettings.quotesReminderDays",
+                    })}
+                    value={quotesReminderDaysInput}
+                    disabled={quotes.has_quotes_reminder !== 1}
+                    error={Boolean(quotesReminderDaysError)}
+                    change={(e: { value?: string }) => {
+                      if (quotes.has_quotes_reminder !== 1) return;
+                      const raw = e.value != null ? String(e.value) : "";
+                      setQuotesReminderDaysInput(raw);
+                      setQuotesReminderDaysTouched(true);
+                      const trimmed = raw.trim();
+                      if (trimmed === "") return;
+                      const parsed = Number.parseInt(trimmed, 10);
+                      if (Number.isFinite(parsed) && !Number.isNaN(parsed)) {
+                        setWorkForm((prev) => ({
+                          ...prev,
+                          quotes: {
+                            ...prev.quotes,
+                            quotes_reminder_days: parsed,
+                          },
+                        }));
+                      }
+                    }}
+                    floatLabelType="Never"
+                  />
+                </div>
+                <span className="shrink-0 text-sm leading-5 text-[#6B7280]">
+                  {formatMessage({
+                    id: "settings.workSettings.paymentTerms.daysSuffix",
                   })}
-                  value={String(quotes.quotes_reminder_days)}
-                  disabled={quotes.has_quotes_reminder !== 1}
-                  change={(e: { value?: string }) => {
-                    if (quotes.has_quotes_reminder !== 1) return;
-                    const raw = e.value != null ? String(e.value) : "";
-                    if (raw === "") {
-                      setWorkForm((prev) => ({
-                        ...prev,
-                        quotes: { ...prev.quotes, quotes_reminder_days: 1 },
-                      }));
-                      return;
-                    }
-                    const n = parseInt(raw, 10);
-                    if (!Number.isFinite(n)) return;
-                    const clamped = Math.min(365, Math.max(1, n));
-                    setWorkForm((prev) => ({
-                      ...prev,
-                      quotes: { ...prev.quotes, quotes_reminder_days: clamped },
-                    }));
-                  }}
-                  floatLabelType="Never"
-                />
+                </span>
               </div>
-              <span className="shrink-0 text-sm leading-5 text-[#6B7280]">
-                {formatMessage({
-                  id: "settings.workSettings.paymentTerms.daysSuffix",
-                })}
-              </span>
+              {quotesReminderDaysError ? (
+                <FieldErrorMessage
+                  message={quotesReminderDaysError}
+                  className="mt-0.5"
+                />
+              ) : null}
             </div>
           </div>
         </div>
@@ -619,16 +728,12 @@ export default function WorkSettings() {
               <SyncfusionInput
                 value={invoices.invoice_subject}
                 maxLength={100}
-                change={(e: { value?: string }) => {
-                  const cleaned = sanitizeInvoiceSubjectInput(e.value ?? "");
-                  setWorkForm((prev) => ({
-                    ...prev,
-                    invoices: {
-                      ...prev.invoices,
-                      invoice_subject: cleaned,
-                    },
-                  }));
-                }}
+                input={(e: { value?: string }) =>
+                  handleInvoiceSubjectInput(e.value ?? "")
+                }
+                change={(e: { value?: string }) =>
+                  handleInvoiceSubjectInput(e.value ?? "")
+                }
                 floatLabelType="Never"
               />
             </div>
