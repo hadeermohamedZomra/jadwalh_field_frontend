@@ -156,50 +156,6 @@ function getServerLogoUploadItem(
   };
 }
 
-function getRouteScrollContainer(element: HTMLElement): HTMLElement | null {
-  return element.closest<HTMLElement>(
-    ".route-bounded-scroll-root, [data-route-scroll-container]",
-  );
-}
-
-function clampScrollContainer(container: HTMLElement) {
-  const maxScrollTop = Math.max(0, container.scrollHeight - container.clientHeight);
-  if (container.scrollTop > maxScrollTop) {
-    container.scrollTop = maxScrollTop;
-  }
-}
-
-function scrollFocusedFieldNearViewportTop(section: HTMLElement | null) {
-  const activeElement = document.activeElement;
-  if (!(section instanceof HTMLElement) || !(activeElement instanceof HTMLElement)) {
-    return;
-  }
-  if (!section.contains(activeElement)) return;
-
-  const scrollContainer = getRouteScrollContainer(activeElement);
-  if (!scrollContainer) return;
-
-  const containerRect = scrollContainer.getBoundingClientRect();
-  const activeRect = activeElement.getBoundingClientRect();
-  const viewport = window.visualViewport;
-  const viewportBottom = Math.min(
-    Math.round((viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight)),
-    Math.round(window.innerHeight * 0.68),
-  );
-  const targetTop = Math.max(
-    containerRect.top + 96,
-    viewportBottom - activeRect.height - 80,
-  );
-  const nextScrollTop = Math.min(
-    Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight),
-    Math.max(0, scrollContainer.scrollTop + activeRect.top - targetTop),
-  );
-
-  if (Math.abs(nextScrollTop - scrollContainer.scrollTop) > 2) {
-    scrollContainer.scrollTop = nextScrollTop;
-  }
-}
-
 type BusinessProfileFormValues = {
   about: string;
   policies: string;
@@ -449,9 +405,6 @@ export default function BusinessProfile() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const permissions = useSelector(getPermissions);
   const [logoFiles, setLogoFiles] = useState<UploadedFile[]>([]);
-  const [socialKeyboardSpacerActive, setSocialKeyboardSpacerActive] =
-    useState(false);
-  const socialSectionRef = useRef<HTMLDivElement>(null);
   const initialEssentialRef = useRef({
     about: DEFAULTS.about,
     policies: DEFAULTS.policies,
@@ -672,104 +625,6 @@ export default function BusinessProfile() {
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 100);
   }, []);
-
-  const handleSocialFieldFocus = useCallback(() => {
-    if (!isMobile) return;
-    setSocialKeyboardSpacerActive(true);
-
-    /**
-     * Position the focused field once. Avoid scheduling extra scrolls — they
-     * re-run while the user is typing (Safari fires visualViewport scroll on
-     * each keystroke), and that causes the focused field to jump to the top.
-     */
-    window.requestAnimationFrame(() => {
-      scrollFocusedFieldNearViewportTop(socialSectionRef.current);
-    });
-    window.setTimeout(() => {
-      scrollFocusedFieldNearViewportTop(socialSectionRef.current);
-    }, 220);
-  }, [isMobile]);
-
-  const handleSocialFieldBlur = useCallback(() => {
-    if (!isMobile) return;
-
-    window.setTimeout(() => {
-      const section = socialSectionRef.current;
-      const activeElement = document.activeElement;
-      if (section?.contains(activeElement)) return;
-
-      setSocialKeyboardSpacerActive(false);
-      const scrollContainer = section ? getRouteScrollContainer(section) : null;
-      if (!scrollContainer) return;
-
-      window.requestAnimationFrame(() => clampScrollContainer(scrollContainer));
-      window.setTimeout(() => clampScrollContainer(scrollContainer), 160);
-    }, 80);
-  }, [isMobile]);
-
-  /**
-   * Once the focused social input is positioned, lock the scroll container
-   * so Safari's native typing auto-scroll (and any third-party scrollIntoView)
-   * cannot push the focused field to the very top of the viewport. The lock is
-   * released as soon as the section loses focus.
-   */
-  useEffect(() => {
-    if (!isMobile || !socialKeyboardSpacerActive) return;
-    const section = socialSectionRef.current;
-    if (!section) return;
-    const scrollContainer = getRouteScrollContainer(section);
-    if (!scrollContainer) return;
-
-    let lockedScrollTop: number | null = null;
-    let lastUserInteraction = 0;
-    let restoreFrame: number | null = null;
-
-    const captureLock = () => {
-      lockedScrollTop = scrollContainer.scrollTop;
-    };
-    const captureTimers: Array<ReturnType<typeof setTimeout>> = [
-      setTimeout(captureLock, 260),
-      setTimeout(captureLock, 540),
-    ];
-
-    const markUserInteraction = () => {
-      lastUserInteraction = performance.now();
-      captureLock();
-    };
-
-    const onScroll = () => {
-      if (lockedScrollTop === null) return;
-      if (performance.now() - lastUserInteraction < 250) {
-        captureLock();
-        return;
-      }
-      const drift = scrollContainer.scrollTop - lockedScrollTop;
-      if (Math.abs(drift) < 4) return;
-      if (restoreFrame !== null) cancelAnimationFrame(restoreFrame);
-      restoreFrame = requestAnimationFrame(() => {
-        if (lockedScrollTop !== null) {
-          scrollContainer.scrollTop = lockedScrollTop;
-        }
-        restoreFrame = null;
-      });
-    };
-
-    scrollContainer.addEventListener("scroll", onScroll, { passive: true });
-    scrollContainer.addEventListener("touchstart", markUserInteraction, {
-      passive: true,
-    });
-    scrollContainer.addEventListener("wheel", markUserInteraction, {
-      passive: true,
-    });
-
-    return () => {
-      captureTimers.forEach((t) => clearTimeout(t));
-      if (restoreFrame !== null) cancelAnimationFrame(restoreFrame);
-      scrollContainer.removeEventListener("scroll", onScroll);
-      scrollContainer.removeEventListener("touchstart", markUserInteraction);
-      scrollContainer.removeEventListener("wheel", markUserInteraction);
-    };
-  }, [isMobile, socialKeyboardSpacerActive]);
 
   const onEssentialMutationError = useCallback(
     (error: unknown) => {
@@ -1149,12 +1004,7 @@ export default function BusinessProfile() {
           });
         }}
       >
-        <div
-          ref={socialSectionRef}
-          className="flex flex-col gap-5 p-4"
-          onFocusCapture={handleSocialFieldFocus}
-          onBlurCapture={handleSocialFieldBlur}
-        >
+        <div className="flex flex-col gap-5 p-4">
           <p className="text-xs leading-relaxed text-[#374151]">
             {formatMessage({
               id: "settings.businessProfile.socialIntro",
@@ -1203,9 +1053,6 @@ export default function BusinessProfile() {
               />
             ))}
           </div>
-          {isMobile && socialKeyboardSpacerActive ? (
-            <div aria-hidden="true" className="h-[42vh] shrink-0" />
-          ) : null}
         </div>
       </SettingsPanelCard>
     </div>

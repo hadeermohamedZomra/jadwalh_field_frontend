@@ -1,17 +1,25 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { useIntl } from "react-intl";
+import { useMediaQuery } from "usehooks-ts";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useLogout } from "@/services/auth-service";
 import { useRouteScrollReset } from "./RouteScrollRestoration";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 
 function SettingsLayout() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { mutate: logout } = useLogout();
   useRouteScrollReset();
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: scrollContainerRef,
+  });
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -44,6 +52,7 @@ function SettingsLayout() {
           <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
         </div>
         <div
+          ref={scrollContainerRef}
           data-route-scroll-container
           className="thin-scrollbar flex min-h-0 min-w-0 flex-1 basis-0 flex-col items-start overflow-y-auto overflow-x-hidden bg-[#f5f5f5]"
         >
