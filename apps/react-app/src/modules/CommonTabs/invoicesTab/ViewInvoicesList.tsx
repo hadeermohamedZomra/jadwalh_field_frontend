@@ -154,7 +154,7 @@ export function ViewInvoicesList({
     if (scope === "job" && jobId != null && jobId > 0) {
       return {
         limit: TAB_INVOICES_PAGE_LIMIT,
-        job: jobId,
+        job_id: jobId,
         status: statusIds.length ? statusIds : undefined,
       };
     }
@@ -165,7 +165,7 @@ export function ViewInvoicesList({
       }
       return {
         limit: TAB_INVOICES_PAGE_LIMIT,
-        address: propertyIdNum,
+        property_id: propertyIdNum,
         status: statusIds.length ? statusIds : undefined,
       };
     }
@@ -176,7 +176,7 @@ export function ViewInvoicesList({
 
     return {
       limit: TAB_INVOICES_PAGE_LIMIT,
-      client: resolvedClientId,
+      client_id: resolvedClientId,
       status: statusIds.length ? statusIds : undefined,
     };
   }, [jobId, propertyId, propertyIdNum, resolvedClientId, scope, statusFilter]);
