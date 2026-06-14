@@ -115,6 +115,18 @@ export function useMobileKeyboardFocusGuard({
     const handleFocusIn = (event: FocusEvent) => {
       if (!isInsideRoot(event.target)) return;
       if (!isKeyboardFocusableElement(event.target)) return;
+
+      const root = rootRef.current;
+      if (!(root instanceof HTMLElement)) return;
+      if (!(event.target instanceof HTMLElement)) return;
+
+      const ownContainer = getRouteScrollContainer(root);
+      const fieldContainer = getRouteScrollContainer(event.target);
+      if (fieldContainer !== ownContainer) {
+        setIsKeyboardFocusActive(false);
+        return;
+      }
+
       setIsKeyboardFocusActive(true);
 
       window.requestAnimationFrame(() => {

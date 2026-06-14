@@ -201,6 +201,7 @@ export function TeamAssignField({
                 type="button"
                 role="option"
                 className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-secondary)] hover:bg-[#F3F4F6]"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={clearAll}
               >
                 {formatMessage({ id: "addRequest.clearSelection" })}
@@ -220,6 +221,7 @@ export function TeamAssignField({
                     role="option"
                     aria-selected={isSelected}
                     className="flex w-full items-center gap-2 px-4 py-2 text-start text-sm text-[var(--color-text-primary)] hover:bg-[#F3F4F6]"
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => toggleMember(member)}
                   >
                     {isSelected ? (
