@@ -181,7 +181,7 @@ function QuotesReminderPills({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option)}
-            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-medium ${
               selected
                 ? "border-[#4F46E5] shadow-sm"
                 : "border-[#D1D5DB] hover:bg-[#FAFAFA]"
@@ -426,7 +426,7 @@ export default function WorkSettings() {
       }}
     >
       <WorkSettingsCard>
-        <h2 className="rounded-t-lg border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 pb-2 text-lg font-medium leading-tight text-[#111827]">
+        <h2 className="rounded-t-lg h-[52px] flex items-center border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 pb-2 text-lg font-medium leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.quotesSectionTitle" })}
         </h2>
         <div className="flex flex-col gap-4 p-4">
@@ -524,7 +524,7 @@ export default function WorkSettings() {
         </div>
       </WorkSettingsCard>
       <WorkSettingsCard>
-        <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
+        <h2 className="px-4 py-3 h-[52px] flex items-center rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.jobs" })}
         </h2>
         <div className="flex flex-col gap-4">
@@ -684,7 +684,7 @@ export default function WorkSettings() {
                   })}
                 </p>
                 <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
-                  <div className="grid grid-cols-1 gap-0 bg-[#F9FAFB] sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-0 bg-[#F9FAFB] sm:grid-cols-2">
                     <div className="border-b border-[#E5E7EB] px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:border-e sm:border-b-0">
                       {formatMessage({ id: "settings.workSettings.variable" })}
                     </div>
@@ -695,12 +695,12 @@ export default function WorkSettings() {
                   {jobs.custom_visit_title_templates.map((row, index) => (
                     <div
                       key={`${row.value}-${index}`}
-                      className="grid grid-cols-1 border-t border-[#E5E7EB] text-sm text-[#374151] sm:grid-cols-2 sm:min-h-[34px]"
+                      className="grid grid-cols-2 border-t border-[#E5E7EB] text-sm text-[#374151] sm:grid-cols-2 sm:min-h-[34px]"
                     >
-                      <div className="border-b border-[#E5E7EB] px-4 py-2 font-mono text-sm leading-5 sm:border-e sm:border-b-0">
+                      <div className="truncate border-b border-[#E5E7EB] px-4 py-2 font-mono text-sm leading-5 sm:border-e sm:border-b-0">
                         {row.value}
                       </div>
-                      <div className="px-4 py-2 text-sm leading-5">
+                      <div className="truncate px-4 py-2 text-sm leading-5">
                         {row.label}
                       </div>
                     </div>
@@ -713,7 +713,7 @@ export default function WorkSettings() {
       </WorkSettingsCard>
 
       <WorkSettingsCard>
-        <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
+        <h2 className="px-4 py-3 h-[52px] flex items-center rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.invoices" })}
         </h2>
 
@@ -796,7 +796,7 @@ export default function WorkSettings() {
       </WorkSettingsCard>
 
       <WorkSettingsCard>
-        <h2 className="rounded-t-lg border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 text-lg font-medium leading-tight text-[#111827]">
+        <h2 className="rounded-t-lg h-[52px] flex items-center border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 text-lg font-medium leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.invoiceReminders" })}
         </h2>
         <div className="flex flex-col gap-3 p-4 border-b border-[#E5E7EB]">
@@ -858,7 +858,7 @@ export default function WorkSettings() {
 
       {/* Statements */}
       <WorkSettingsCard>
-        <h2 className="text-lg rounded-t-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
+        <h2 className="text-lg h-[52px] flex items-center rounded-t-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.statements" })}
         </h2>
 
