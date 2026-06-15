@@ -1910,6 +1910,16 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     color: #92400e !important;
   }
 
+  @media (max-width: 768px) {
+    .quote-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+    .quote-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+      width: 92% !important;
+      max-width: 92% !important;
+      white-space: normal !important;
+      line-height: 1.5 !important;
+    }
+  }
+
   /* Form-field radio: visible circle + label (SyncfusionFieldRadio) */
   .syncfusion-field-radio-wrapper .e-radio-wrapper {
     display: inline-flex !important;

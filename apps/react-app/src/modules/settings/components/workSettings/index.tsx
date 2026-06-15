@@ -737,24 +737,23 @@ export default function WorkSettings() {
                 floatLabelType="Never"
               />
             </div>
-            <div>
-              <SyncfusionCheckbox
-                checked={invoices.use_quote_or_job_title === 1}
-                change={(checked) =>
-                  setWorkForm((prev) => ({
-                    ...prev,
-                    invoices: {
-                      ...prev.invoices,
-                      use_quote_or_job_title: checked ? 1 : 0,
-                    },
-                  }))
-                }
-                label={formatMessage({
-                  id: "settings.workSettings.useQuoteAsJobTitle",
-                })}
-                enableRtl={isRTL}
-              />
-            </div>
+            <SyncfusionCheckbox
+              className="quote-checkbox"
+              checked={invoices.use_quote_or_job_title === 1}
+              change={(checked) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  invoices: {
+                    ...prev.invoices,
+                    use_quote_or_job_title: checked ? 1 : 0,
+                  },
+                }))
+              }
+              label={formatMessage({
+                id: "settings.workSettings.useQuoteAsJobTitle",
+              })}
+              enableRtl={isRTL}
+            />
           </section>
 
           <section className="border-b border-[#E5E7EB] p-4 pt-0">
