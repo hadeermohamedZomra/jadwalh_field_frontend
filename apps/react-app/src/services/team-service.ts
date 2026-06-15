@@ -36,6 +36,13 @@ export const teamService = {
     return data.data;
   },
 
+  async getTeamMembersList() {
+    const { data } = await instance.get<{ data: User[] }>(
+      `${usersUrl()}/list?get_all=true`,
+    );
+    return data.data;
+  },
+
   async addTeamMember(dto: AddTeamMemberDto) {
     const formData = new FormData();
     formData.append("first_name", dto.first_name);
@@ -270,6 +277,15 @@ export function useGetAllTeamMembers(options?: { enabled?: boolean }) {
     queryFn: () => teamService.getAllTeamMembers(),
     enabled: options?.enabled !== false,
     /** Roster changes rarely; avoids refetch when a nested observer remounts (e.g. visits filter → list remount). */
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function useGetTeamMembersList(options?: { enabled?: boolean }) {
+  return useQuery({
+    queryKey: ["team-members", "list"],
+    queryFn: () => teamService.getTeamMembersList(),
+    enabled: options?.enabled !== false,
     staleTime: 2 * 60 * 1000,
   });
 }

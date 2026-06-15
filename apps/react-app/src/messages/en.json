@@ -941,7 +941,7 @@
   "settings.taxDefaultGroup": "Default tax group",
   "settings.taxDefaultGroupHelper": "The default tax group will appear on new invoices and quotes.",
   "settings.taxValidationCompleteRatesFirst": "Complete every tax rate (name and a rate greater than 0) before adding another tax or group.",
-  "settings.taxValidationNameRequired": "Please fill out this input — برجاء ملء اسم الضريبة",
+  "settings.taxValidationNameRequired": "Please fill in the tax name.",
   "settings.taxValidationNameMax": "Tax name must be at most 100 characters.",
   "settings.taxValidationRateRange": "Tax rate must be greater than 0 and at most 100.",
   "settings.taxValidationSelectTwoTaxes": "Please select at least two tax types.",

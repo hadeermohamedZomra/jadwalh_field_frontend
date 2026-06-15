@@ -940,7 +940,7 @@
   "settings.taxDefaultGroup": "مجموعة الضرائب الافتراضية",
   "settings.taxDefaultGroupHelper": "ستظهر مجموعة الضرائب الافتراضية على الفواتير وعروض الأسعار الجديدة.",
   "settings.taxValidationCompleteRatesFirst": "أكمل كل معدل ضريبة (الاسم ومعدل أكبر من 0) قبل إضافة ضريبة أو مجموعة جديدة.",
-  "settings.taxValidationNameRequired": "يرجى ملء هذا الحقل. يرجى إدخال اسم الضريبة.",
+  "settings.taxValidationNameRequired": "يرجى ملء اسم الضريبة.",
   "settings.taxValidationNameMax": "يجب ألا يتجاوز اسم الضريبة 100 حرف.",
   "settings.taxValidationRateRange": "يجب أن يكون معدل الضريبة أكبر من 0 ولا يتجاوز 100.",
   "settings.taxValidationSelectTwoTaxes": "يرجى اختيار نوعين من الضريبة على الأقل.",

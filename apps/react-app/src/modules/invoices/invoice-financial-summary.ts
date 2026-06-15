@@ -1,6 +1,6 @@
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import type { InvoiceTaxCatalog } from "@/modules/invoices/invoice-tax-details";
-import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
+import { combinedTaxGroupRatePercent, normalizeTaxRatePercentFloat, parseTaxRatePercentInput } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 import type { CompanyTaxRate } from "@/modules/settings/types";
 import { roundMoney2 } from "@/modules/requests/components/addRequest/moneyRounding";
 
@@ -9,14 +9,11 @@ export function resolveTaxRatePercentFromTax(tax: unknown): number {
   if (tax == null || typeof tax !== "object") return 0;
   const o = tax as Record<string, unknown>;
   const raw = o.rate_percent ?? o.rate ?? o.ratePercent;
-  if (typeof raw === "number" && Number.isFinite(raw)) return Math.round(raw);
-  const parsed = Number.parseFloat(
-    String(raw ?? "")
-      .replace("%", "")
-      .replace(/,/g, "")
-      .trim(),
-  );
-  return Number.isFinite(parsed) ? Math.round(parsed) : 0;
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return normalizeTaxRatePercentFloat(raw);
+  }
+  const parsed = parseTaxRatePercentInput(String(raw ?? ""));
+  return Number.isFinite(parsed) ? normalizeTaxRatePercentFloat(parsed) : 0;
 }
 
 export function getTaxRatePercentFromList(

@@ -13,7 +13,7 @@ import {
   formatTaxRatePercentStorage,
   hasInvoiceTaxFieldErrors,
   invoiceTaxFieldErrorsFromBackend,
-  isIntegerTaxRatePercent,
+  isTaxRatePercentInRange,
   isValidTaxRatePercentInput,
   newTaxClientId,
   parseTaxRatePercentInput,
@@ -65,7 +65,7 @@ export function AddInvoiceTaxModal({
     if (!trimmedRate) {
       return formatMessage({ id: "invoices.form.validation.taxRateRequired" });
     }
-    if (!Number.isFinite(rateNum) || !isIntegerTaxRatePercent(rateNum) || rateNum <= 0 || rateNum > 100) {
+    if (!isTaxRatePercentInRange(rateNum)) {
       return formatMessage({ id: "invoices.form.validation.taxRateRange" });
     }
     return undefined;
@@ -104,7 +104,7 @@ export function AddInvoiceTaxModal({
       const created = await createTax.mutateAsync({
         client_id: newTaxClientId(),
         name: trimmedName,
-        rate_percent: formatTaxRatePercentStorage(rateNum),
+        rate_percent: formatTaxRatePercentStorage(rate),
         internal_description: description.trim(),
         is_default: isDefault,
       });
@@ -163,7 +163,7 @@ export function AddInvoiceTaxModal({
             label={formatMessage({ id: "invoices.form.taxRate" })}
             value={rate}
             type="number"
-            htmlAttributes={{ min: "0", max: "100", step: "1" }}
+            htmlAttributes={{ min: "0", max: "100", step: "any" }}
             change={(e: { value?: string }) => {
               setRate(e.value != null ? String(e.value) : "");
               setRateTouched(true);

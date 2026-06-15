@@ -15,7 +15,7 @@ import {
   SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import { useGetAllTeamMembers } from "@/services/team-service";
+import { useGetTeamMembersList } from "@/services/team-service";
 import {
   ARRIVAL_WINDOW_STYLE_API,
   defaultWorkSettingsApiData,
@@ -287,7 +287,7 @@ export default function WorkSettings() {
   const [quotesReminderDaysTouched, setQuotesReminderDaysTouched] =
     useState(false);
 
-  const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
+  const { data: teamMembersFromApi } = useGetTeamMembersList({ enabled: true });
 
   const {
     data: workSettingsData,
