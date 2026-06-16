@@ -393,6 +393,7 @@
   "jobs.form.invoiceFrequencyPerVisit": "After each visit is completed",
   "jobs.form.invoiceFrequencyNever": "As needed–no reminders",
   "jobs.form.invoiceFrequencyOnCompletion": "Once when job is closed",
+  "jobs.form.validation.invoiceFrequencyRequired": "Select an invoice frequency",
   "jobs.form.validation.instructionsMax": "Instructions must be at most 500 characters",
   "jobs.form.validation.endAfterNumber": "Enter a valid number of occurrences",
   "jobs.form.validation.endAfterRange": "Enter a value between 1 and 999",

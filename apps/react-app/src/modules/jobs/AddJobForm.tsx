@@ -651,6 +651,18 @@ export function AddJobForm() {
       ...state.form,
       custom_fields: initialJobCustomFields,
     });
+    setValue("visit_job_type", state.form.visit_job_type, {
+      shouldDirty: false,
+      shouldValidate: false,
+    });
+    setValue("visit_billing_type", state.form.visit_billing_type, {
+      shouldDirty: false,
+      shouldValidate: false,
+    });
+    setValue("frequency", state.form.frequency, {
+      shouldDirty: false,
+      shouldValidate: false,
+    });
     hydrateCustomFieldValues(initialJobCustomFields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
     setNotes(state.notes);
@@ -666,6 +678,7 @@ export function AddJobForm() {
     jobId,
     jobBundle?.raw,
     reset,
+    setValue,
   ]);
 
   useEffect(() => {
@@ -996,7 +1009,7 @@ export function AddJobForm() {
           "visit.reminder": "visit_team_reminder",
           billing_type: "visit_billing_type",
           billing_type_key: "visit_billing_type",
-          invoice_frequency: "invoice_frequency",
+          frequency: "frequency",
         },
       });
 
@@ -1080,7 +1093,10 @@ export function AddJobForm() {
         : undefined;
 
     const formData = buildJobFormData({
-      data,
+      data: {
+        ...data,
+        frequency: getValues("frequency"),
+      },
       notes,
       serviceItems,
       customFieldDefinitions: visibleJobCustomFieldDefinitions,
@@ -1374,6 +1390,7 @@ export function AddJobForm() {
                 containerWidth={containerWidth}
                 control={control}
                 errors={errors}
+                getValues={getValues}
               />
             ) : (
               <JobOneOffBillingSection

@@ -60,31 +60,45 @@ export interface AddJobFormData {
   /** One-off only: maps to top-level `remind_to_invoice_on_close`. */
   remind_to_invoice_on_close: boolean;
   custom_fields: CustomFieldsFormMap;
-  /** Recurring only: invoice reminder frequency (maps to top-level `invoice_frequency`). */
-  invoice_frequency: InvoiceFrequencyValue;
+  /** Recurring only: invoice reminder frequency (maps to top-level `frequency`). */
+  frequency: InvoiceFrequencyValue;
 }
 
 export const INVOICE_FREQUENCY_VALUES = [
-  "PERIODIC",
-  "PER_VISIT",
-  "NEVER",
-  "ON_COMPLETION",
+  // "PERIODIC",
+  "2",
+  "3",
+  "4",
 ] as const;
 
 export type InvoiceFrequencyValue = (typeof INVOICE_FREQUENCY_VALUES)[number];
 
+const INVOICE_FREQUENCY_LEGACY_MAP: Record<string, InvoiceFrequencyValue> = {
+  PERIODIC: "2",
+  PER_VISIT: "3",
+  NEVER: "4",
+  ON_COMPLETION: "4",
+};
+
 export function parseInvoiceFrequencyValue(
   raw: unknown,
 ): InvoiceFrequencyValue {
-  const normalized = String(raw ?? "")
-    .trim()
-    .toUpperCase();
-  if (
-    (INVOICE_FREQUENCY_VALUES as readonly string[]).includes(normalized)
-  ) {
-    return normalized as InvoiceFrequencyValue;
+  const trimmed = String(raw ?? "").trim();
+  if (trimmed === "") return "2";
+
+  if ((INVOICE_FREQUENCY_VALUES as readonly string[]).includes(trimmed)) {
+    return trimmed as InvoiceFrequencyValue;
   }
-  return "PERIODIC";
+
+  const legacy = INVOICE_FREQUENCY_LEGACY_MAP[trimmed.toUpperCase()];
+  if (legacy) return legacy;
+
+  return "2";
+}
+
+export function readInvoiceFrequencySelectValue(raw: unknown): string {
+  if (raw == null) return "";
+  return String(raw).trim();
 }
 
 function jobFormTodayIso(): string {
@@ -127,7 +141,7 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   visit_billing_type: "1",
   remind_to_invoice_on_close: true,
   custom_fields: {},
-  invoice_frequency: "PERIODIC",
+  frequency: "2",
 };
 
 /** For payload: `visit[end_after_unit]` — pass through enum value from `visit_end_after_unit_enum`. */

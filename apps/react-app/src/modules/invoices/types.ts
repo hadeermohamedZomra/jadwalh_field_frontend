@@ -19,6 +19,7 @@ export interface InvoiceProductLine {
 export interface InvoiceListItem {
   id: number;
   status: StatusBadgeStatus;
+  invoiceTitle?: string;
   statusKey: number;
   statusLabel: string;
   clientName: string;
@@ -54,7 +55,7 @@ export interface InvoiceListItem {
   balanceAmount?: number | null;
   /** Pre-formatted balance from list API (e.g. `99.99 USD`). */
   balanceDisplay?: string;
-  /** Client email on list row when API provides it. */
+  /** Client email from nested `client.email` on list rows. */
   clientEmail?: string;
   /** @deprecated Use `due_date`. */
   dueDate?: string | null;

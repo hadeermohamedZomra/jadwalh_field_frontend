@@ -1,11 +1,12 @@
+import { useMemo } from "react";
 import { useIntl } from "react-intl";
-import { Controller } from "react-hook-form";
+import { Controller, type UseFormGetValues } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { FieldErrorMessage, SyncfusionSelect } from "@jadwalh-field/ui";
 import type { Control, FieldErrors } from "react-hook-form";
 import type { AddJobFormData, InvoiceFrequencyValue } from "./constants";
-import { INVOICE_FREQUENCY_VALUES } from "./constants";
+import { INVOICE_FREQUENCY_VALUES, readInvoiceFrequencySelectValue } from "./constants";
 
 const BILLING_TYPE_OPTIONS = [
   {
@@ -24,10 +25,9 @@ export const INVOICE_FREQUENCY_OPTIONS = INVOICE_FREQUENCY_VALUES.map(
   (value) => ({
     value,
     label: {
-      PERIODIC: "jobs.form.invoiceFrequencyPeriodic",
-      PER_VISIT: "jobs.form.invoiceFrequencyPerVisit",
-      NEVER: "jobs.form.invoiceFrequencyNever",
-      ON_COMPLETION: "jobs.form.invoiceFrequencyOnCompletion",
+      "2": "jobs.form.invoiceFrequencyPerVisit",
+      "3": "jobs.form.invoiceFrequencyNever",
+      "4": "jobs.form.invoiceFrequencyOnCompletion",
     }[value],
   }),
 ) as ReadonlyArray<{
@@ -37,10 +37,35 @@ export const INVOICE_FREQUENCY_OPTIONS = INVOICE_FREQUENCY_VALUES.map(
 
 export type { InvoiceFrequencyValue };
 
+function resolveFrequencySelectValue(
+  raw: unknown,
+  options: ReadonlyArray<{ value: InvoiceFrequencyValue }>,
+): InvoiceFrequencyValue | "" {
+  const fromItem = readInvoiceFrequencySelectValue(raw);
+  if (
+    fromItem &&
+    options.some((option) => option.value === fromItem)
+  ) {
+    return fromItem as InvoiceFrequencyValue;
+  }
+
+  const index = Number(raw);
+  if (
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < options.length
+  ) {
+    return options[index]!.value;
+  }
+
+  return "";
+}
+
 export interface JobBillingTypeSectionProps {
   containerWidth: string;
   control: Control<AddJobFormData>;
   errors: FieldErrors<AddJobFormData>;
+  getValues: UseFormGetValues<AddJobFormData>;
 }
 
 /** Recurring jobs: standalone billing setup (visit-based vs fixed-price). */
@@ -48,8 +73,18 @@ export function JobBillingTypeSection({
   containerWidth,
   control,
   errors,
+  getValues,
 }: JobBillingTypeSectionProps) {
   const { formatMessage } = useIntl();
+
+  const invoiceFrequencyDataSource = useMemo(
+    () =>
+      INVOICE_FREQUENCY_OPTIONS.map((option) => ({
+        value: option.value,
+        text: formatMessage({ id: option.label }),
+      })),
+    [formatMessage],
+  );
 
   return (
     <div
@@ -103,29 +138,75 @@ export function JobBillingTypeSection({
       <div className="flex flex-col gap-3 p-6 pt-0">
 
       <Controller
-        name="invoice_frequency"
+        name="frequency"
         control={control}
-        render={({ field }) => (
+        rules={{
+          validate: (value) => {
+            if (getValues("visit_job_type") !== "2") return true;
+            const selected = String(value ?? "").trim();
+            if (!selected) {
+              return formatMessage({
+                id: "jobs.form.validation.invoiceFrequencyRequired",
+              });
+            }
+            const allowed = INVOICE_FREQUENCY_OPTIONS.map(
+              (option) => option.value,
+            );
+            if (!allowed.includes(selected as InvoiceFrequencyValue)) {
+              return formatMessage({
+                id: "jobs.form.validation.invoiceFrequencyRequired",
+              });
+            }
+            return true;
+          },
+        }}
+        render={({ field }) => {
+          const applyFrequencySelection = (rawValue: unknown) => {
+            const nextValue = resolveFrequencySelectValue(
+              rawValue,
+              INVOICE_FREQUENCY_OPTIONS,
+            );
+            if (!nextValue || nextValue === String(field.value ?? "")) {
+              return;
+            }
+            field.onChange(nextValue);
+          };
+
+          return (
           <div className="flex flex-col gap-4">
             <SyncfusionSelect
+              id="job-invoice-frequency"
+              key={`job-invoice-frequency-${String(field.value ?? "")}`}
               value={String(field.value ?? "")}
-              change={(e: { value?: string }) =>
-                field.onChange((e as { value?: string })?.value ?? "")
-              }
+              select={(e: {
+                itemData?: { value?: unknown };
+                value?: unknown;
+              }) => {
+                applyFrequencySelection(
+                  e?.itemData?.value ?? e?.value,
+                );
+              }}
+              change={(e: {
+                itemData?: { value?: unknown };
+                value?: unknown;
+              }) => {
+                applyFrequencySelection(
+                  e?.itemData?.value ?? e?.value,
+                );
+              }}
               label={formatMessage({ id: "jobs.form.invoiceFrequency" })}
               placeholder={formatMessage({ id: "jobs.form.invoiceFrequency.placeholder" })}
-              dataSource={INVOICE_FREQUENCY_OPTIONS.map((option) => ({
-                value: option.value,
-                text: formatMessage({ id: option.label }),
-              }))}
+              dataSource={invoiceFrequencyDataSource}
               fields={{ value: "value", text: "text" }}
+              error={Boolean(errors.frequency)}
             />
           </div>
-        )}
+          );
+        }}
       />
       <ErrorMessage
         errors={errors}
-        name="invoice_frequency"
+        name="frequency"
         render={({ message }) => (
           <FieldErrorMessage message={message} className="mt-0" />
         )}

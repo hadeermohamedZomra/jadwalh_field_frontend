@@ -141,6 +141,13 @@ export function ViewInvoicesList({
 
   const { formatMessage } = intl;
 
+  const resolvedAddressId =
+    addressIdOverride != null && addressIdOverride > 0
+      ? addressIdOverride
+      : Number.isFinite(propertyIdNum) && propertyIdNum > 0
+        ? propertyIdNum
+        : undefined;
+
   const apiParams = useMemo(() => {
     if (!Number.isFinite(resolvedClientId) || resolvedClientId <= 0) {
       if (scope !== "job" || jobId == null || jobId <= 0) return undefined;
@@ -154,18 +161,18 @@ export function ViewInvoicesList({
     if (scope === "job" && jobId != null && jobId > 0) {
       return {
         limit: TAB_INVOICES_PAGE_LIMIT,
-        job_id: jobId,
+        job: jobId,
         status: statusIds.length ? statusIds : undefined,
       };
     }
 
-    if (scope === "property" && propertyId) {
-      if (!Number.isFinite(propertyIdNum) || propertyIdNum <= 0) {
+    if (scope === "property") {
+      if (resolvedAddressId == null) {
         return undefined;
       }
       return {
         limit: TAB_INVOICES_PAGE_LIMIT,
-        property_id: propertyIdNum,
+        address: resolvedAddressId,
         status: statusIds.length ? statusIds : undefined,
       };
     }
@@ -176,10 +183,10 @@ export function ViewInvoicesList({
 
     return {
       limit: TAB_INVOICES_PAGE_LIMIT,
-      client_id: resolvedClientId,
+      client: resolvedClientId,
       status: statusIds.length ? statusIds : undefined,
     };
-  }, [jobId, propertyId, propertyIdNum, resolvedClientId, scope, statusFilter]);
+  }, [jobId, resolvedAddressId, resolvedClientId, scope, statusFilter]);
 
   const {
     data,
@@ -334,7 +341,7 @@ export function ViewInvoicesList({
 
   if (
     scope === "property" &&
-    (!Number.isFinite(propertyIdNum) || propertyIdNum <= 0)
+    resolvedAddressId == null
   ) {
     return (
       <p className="text-sm text-[#6B7280] text-center py-4">
@@ -395,7 +402,7 @@ export function ViewInvoicesList({
         !isPending && (
           <ul className="flex flex-col gap-3 list-none p-0 m-0">
             {rows.map((inv) => {
-              const title = inv.subject?.trim() ?? "invoice title";
+              const title = inv.invoiceTitle?.trim();
               const balanceAmount = formatInvoiceListBalanceAmount(
                 inv,
                 intl,

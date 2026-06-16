@@ -58,11 +58,11 @@ export interface GetInvoicesParams {
   issue_date_end?: string;
   status?: number[];
   /** Narrow list to a client. */
-  client_id?: number;
-  /** Narrow list to a property / address. */
-  property_id?: number;
+  client?: number;
+  /** Narrow list to an address. */
+  address?: number;
   /** Narrow list to a job. */
-  job_id?: number;
+  job?: number;
 }
 
 function numInvoiceStat(v: unknown): number {
@@ -207,6 +207,18 @@ function formatInvoiceAddressLine(addr: unknown): string {
   );
 }
 
+function resolveInvoiceNestedProperty(
+  flat: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  for (const key of ["property", "service_property"]) {
+    const v = flat[key];
+    if (v != null && typeof v === "object" && !Array.isArray(v)) {
+      return v as Record<string, unknown>;
+    }
+  }
+  return undefined;
+}
+
 function resolveInvoiceAddressLines(flat: Record<string, unknown>): string[] {
   const addresses = flat.addresses;
   if (Array.isArray(addresses) && addresses.length > 0) {
@@ -216,11 +228,27 @@ function resolveInvoiceAddressLines(flat: Record<string, unknown>): string[] {
     if (lines.length > 0) return lines;
   }
 
-  const address =
-    flat.address ??
-    flat.property ??
-    flat.service_address ??
-    flat.billing_address;
+  const property = resolveInvoiceNestedProperty(flat);
+
+  if (property) {
+    const nestedAddresses = property.addresses;
+    if (Array.isArray(nestedAddresses) && nestedAddresses.length > 0) {
+      const lines = nestedAddresses
+        .map((row) => formatInvoiceAddressLine(row))
+        .filter(Boolean);
+      if (lines.length > 0) return lines;
+    }
+
+    const nestedAddress =
+      property.address ?? property.service_address ?? property.billing_address;
+    const nestedLine = formatInvoiceAddressLine(nestedAddress);
+    if (nestedLine) return [nestedLine];
+
+    const directLine = formatInvoiceAddressLine(property);
+    if (directLine) return [directLine];
+  }
+
+  const address = flat.address ?? flat.service_address ?? flat.billing_address;
   const single = formatInvoiceAddressLine(address);
   return single ? [single] : [];
 }
@@ -250,16 +278,23 @@ function formatInvoiceNumberDisplay(
   o: Record<string, unknown>,
   id: number,
 ): string {
-  const raw = pickString(o, [
-    "number",
+  for (const key of [
     "invoice_number",
+    "number",
     "invoiceNumber",
     "reference",
     "invoice_id",
-  ]);
-  const digits = raw != null ? stripLeadingHash(raw) : "";
-  const d = digits || String(id);
-  return d ? `#${d}` : `#${id}`;
+  ]) {
+    const v = o[key];
+    if (v == null) continue;
+    if (typeof v === "number" && Number.isFinite(v)) {
+      const n = Math.trunc(v);
+      return `#${n > 0 ? n : id}`;
+    }
+    const digits = stripLeadingHash(String(v).trim());
+    if (digits) return `#${digits}`;
+  }
+  return `#${id}`;
 }
 
 function parseClientHubVisibilityFromApi(
@@ -387,19 +422,21 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       ]) ?? "",
     ).trim() || "—";
 
+  const invoiceTitle = pickString(flat, ["title"]);
+
   const clientIdRaw = client?.id ?? flat.client_id ?? flat.customer_id;
   const clientIdNum = Number(clientIdRaw);
   const clientId =
     Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : undefined;
 
-  const address =
-    flat.address ??
-    flat.property ??
-    flat.service_address ??
-    flat.billing_address;
+  const property = resolveInvoiceNestedProperty(flat);
   const propertyLine = resolvePropertyLine(flat);
   const addressLines = resolveInvoiceAddressLines(flat);
-  const propertyAddressId = pickPropertyAddressId(address);
+  const propertyAddressId =
+    pickPropertyAddressId(property) ??
+    pickPropertyAddressId(
+      flat.address ?? flat.service_address ?? flat.billing_address,
+    );
 
   const companyName =
     pickString(flat, ["company_name", "companyName"]) ??
@@ -407,9 +444,14 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       ? String(client.company_name).trim()
       : undefined);
 
+  const clientEmailRaw = readInvoiceClientField(client, flat, "email", [
+    "client_email",
+    "clientEmail",
+  ]);
   const clientEmail =
-    pickString(flat, ["email", "client_email", "clientEmail"]) ??
-    (client?.email != null ? String(client.email).trim() : undefined);
+    clientEmailRaw != null && String(clientEmailRaw).trim() !== ""
+      ? String(clientEmailRaw).trim()
+      : undefined;
 
   const issue_date = pickString(flat, ["issue_date"]) ?? null;
   const due_date =
@@ -439,13 +481,12 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       : undefined;
   const balanceAmount = parseInvoiceAmount(balanceRaw);
 
-  const totalAmount =
-    pickNumeric(flat, [
-      "total_amount",
-      "total",
-      "grand_total",
-      "amount_due",
-    ]) ?? balanceAmount;
+  const totalAmount = pickNumeric(flat, [
+    "total",
+    "total_amount",
+    "grand_total",
+    "invoice_total",
+  ]);
 
   const subject = pickString(flat, ["subject", "title"]);
 
@@ -522,6 +563,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     clientStatusKey,
     clientStatusLabel,
     propertyLine,
+    ...(invoiceTitle ? { invoiceTitle } : {}),
     ...(addressLines.length > 0 ? { addressLines } : {}),
     ...(propertyAddressId != null ? { propertyAddressId } : {}),
     invoiceNumberDisplay: formatInvoiceNumberDisplay(flat, id),
@@ -665,14 +707,14 @@ function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   for (const statusId of p.status ?? []) {
     if (Number.isFinite(statusId)) sp.append("status", String(statusId));
   }
-  if (p.client_id != null && Number.isFinite(p.client_id)) {
-    sp.set("client_id", String(p.client_id));
+  if (p.client != null && Number.isFinite(p.client)) {
+    sp.set("client", String(p.client));
   }
-  if (p.property_id != null && Number.isFinite(p.property_id)) {
-    sp.set("property_id", String(p.property_id));
+  if (p.address != null && Number.isFinite(p.address)) {
+    sp.set("address", String(p.address));
   }
-  if (p.job_id != null && Number.isFinite(p.job_id)) {
-    sp.set("job_id", String(p.job_id));
+  if (p.job != null && Number.isFinite(p.job)) {
+    sp.set("job", String(p.job));
   }
   return sp;
 }
@@ -712,6 +754,7 @@ export function useInfiniteInvoices(
   const enabled = options?.enabled !== false;
   return useInfiniteQuery({
     queryKey: ["invoices", "infinite", params],
+
     queryFn: ({ pageParam }) =>
       getInvoices({
         ...params,
