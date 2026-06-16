@@ -87,7 +87,7 @@ function resolveInvoiceTabCardTitle(
 function formatInvoiceNumberLine(display: string): string {
   const trimmed = display.trim();
   if (!trimmed) return "";
-  return trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+  return trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
 }
 
 export function ViewInvoicesList({
