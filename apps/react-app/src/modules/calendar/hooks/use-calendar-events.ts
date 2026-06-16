@@ -6,10 +6,16 @@ import {
 import {
   apiEventToScheduleVisit,
   apiEventToUnscheduledVisit,
+  apiReminderToScheduleVisit,
 } from "../utils/calendar-events-mapper";
 import { buildEventCountByDay } from "../utils/month-day-badge";
+import {
+  buildMockCalendarReminders,
+  USE_MOCK_CALENDAR_REMINDERS,
+} from "../utils/mock-calendar-reminders";
 import type {
   CalendarAppliedFilters,
+  CalendarReminder,
   CalendarVisibleRange,
   ScheduleVisit,
   UnscheduledVisit,
@@ -19,6 +25,7 @@ import type { GetCalendarEventsParams } from "@/services/calendar-events-service
 export interface CalendarEventsData {
   scheduledVisits: ScheduleVisit[];
   unscheduledVisits: UnscheduledVisit[];
+  invoiceReminders: CalendarReminder[];
   eventCountByDay: Map<string, number>;
   isLoading: boolean;
   updateCalendarEvent: ReturnType<typeof useUpdateCalendarEvent>;
@@ -63,9 +70,34 @@ export function useCalendarEvents(
     isFetching: isCalendarEventsFetching,
   } = useGetCalendarEvents(queryParams);
 
-  const scheduledVisits = useMemo(
+  const scheduledEvents = useMemo(
     () => (calendarEventsData?.events ?? []).map(apiEventToScheduleVisit),
     [calendarEventsData],
+  );
+
+  const reminderVisits = useMemo(() => {
+    const apiReminders = calendarEventsData?.reminders ?? [];
+    const reminders =
+      apiReminders.length > 0
+        ? apiReminders
+        : USE_MOCK_CALENDAR_REMINDERS
+          ? buildMockCalendarReminders(dateRange)
+          : [];
+
+    return reminders.map(apiReminderToScheduleVisit);
+  }, [calendarEventsData, dateRange]);
+
+  const scheduledVisits = useMemo(
+    () => [...scheduledEvents, ...reminderVisits],
+    [scheduledEvents, reminderVisits],
+  );
+
+  const invoiceReminders = useMemo(
+    () =>
+      reminderVisits
+        .map((visit) => visit.Reminder)
+        .filter((reminder): reminder is CalendarReminder => reminder != null),
+    [reminderVisits],
   );
 
   const unscheduledVisits = useMemo(
@@ -83,6 +115,7 @@ export function useCalendarEvents(
   return {
     scheduledVisits,
     unscheduledVisits,
+    invoiceReminders,
     eventCountByDay,
     isLoading,
     updateCalendarEvent,

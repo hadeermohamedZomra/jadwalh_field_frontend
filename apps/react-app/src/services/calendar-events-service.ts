@@ -53,6 +53,12 @@ export interface CalendarEventApi {
   duration_in_hours?: number | null;
 }
 
+/** Invoice reminder item returned alongside calendar events. */
+export interface CalendarReminderApi extends CalendarEventApi {
+  job_id: number;
+  job_number: string;
+}
+
 export interface CalendarEventsMeta {
   start_date: string;
   end_date: string;
@@ -62,6 +68,7 @@ export interface CalendarEventsMeta {
 export interface CalendarEventsData {
   events: CalendarEventApi[];
   unscheduled: CalendarEventApi[];
+  reminders: CalendarReminderApi[];
 }
 
 export interface CalendarEventsResponse {
@@ -108,13 +115,16 @@ function unwrapEventsBody(body: unknown): CalendarEventsData {
     if (current != null && typeof current === "object" && !Array.isArray(current)) {
       const record = current as Record<string, unknown>;
 
-      if ("events" in record || "unscheduled" in record) {
+      if ("events" in record || "unscheduled" in record || "reminders" in record) {
         return {
           events: Array.isArray(record.events)
             ? (record.events as CalendarEventApi[])
             : [],
           unscheduled: Array.isArray(record.unscheduled)
             ? (record.unscheduled as CalendarEventApi[])
+            : [],
+          reminders: Array.isArray(record.reminders)
+            ? (record.reminders as CalendarReminderApi[])
             : [],
         };
       }
@@ -128,7 +138,7 @@ function unwrapEventsBody(body: unknown): CalendarEventsData {
     break;
   }
 
-  return { events: [], unscheduled: [] };
+  return { events: [], unscheduled: [], reminders: [] };
 }
 
 function unwrapEventsMeta(body: unknown): CalendarEventsMeta | undefined {
@@ -190,6 +200,7 @@ function patchCalendarEventsCache(
         ...updater({
           events: cached.events ?? [],
           unscheduled: cached.unscheduled ?? [],
+          reminders: cached.reminders ?? [],
         }),
       });
     });

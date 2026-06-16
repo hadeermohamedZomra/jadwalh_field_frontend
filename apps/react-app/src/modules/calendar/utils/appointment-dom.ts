@@ -1,6 +1,10 @@
 import type { ScheduleView } from "./schedule-view";
 import type { ScheduleVisit } from "../types";
+import { isInvoiceReminderVisit } from "../types";
 import { hasEventSubject } from "./calendar-events-mapper";
+
+export const INVOICE_REMINDER_EVENT_CLASS = "calendar-event-invoice-reminder";
+export const INVOICE_REMINDER_MONTH_CLASS = "calendar-month-invoice-reminder";
 
 export const COMPLETED_EVENT_BADGE_CLASS = "calendar-event-completed-badge";
 
@@ -149,6 +153,11 @@ export function scheduleMonthViewAppointmentRender(
   visit: ScheduleVisit,
   formatAppointmentTime: (date: Date) => string,
 ) {
+  if (isInvoiceReminderVisit(visit)) {
+    scheduleMonthViewInvoiceReminderRender(element, visit);
+    return;
+  }
+
   renderMonthViewAppointment(element, visit, formatAppointmentTime);
 
   window.requestAnimationFrame(() => {
@@ -157,6 +166,56 @@ export function scheduleMonthViewAppointmentRender(
 
   window.setTimeout(() => {
     renderMonthViewAppointment(element, visit, formatAppointmentTime);
+  }, 0);
+}
+
+function renderMonthViewInvoiceReminder(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+) {
+  element.classList.add("calendar-month-appointment", INVOICE_REMINDER_MONTH_CLASS);
+
+  let details = element.querySelector(".e-appointment-details");
+  if (!details) {
+    details = document.createElement("div");
+    details.className = "e-appointment-details";
+    element.replaceChildren(details);
+  }
+
+  details.replaceChildren();
+
+  const content = document.createElement("div");
+  content.className = "calendar-month-appointment__content calendar-month-invoice-reminder__content";
+
+  const title = document.createElement("div");
+  title.className = "calendar-month-appointment__line";
+  const jobNumber = visit.Reminder?.jobNumber;
+  title.textContent = hasEventSubject(visit.Subject)
+    ? visit.Subject.trim()
+    : jobNumber
+      ? `Invoice #${jobNumber}`
+      : "Invoice reminder";
+
+  const subtitle = document.createElement("div");
+  subtitle.className = "calendar-month-appointment__line";
+  subtitle.textContent = visit.RequesterName?.trim() ?? "";
+
+  content.append(title, subtitle);
+  details.append(content);
+}
+
+export function scheduleMonthViewInvoiceReminderRender(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+) {
+  renderMonthViewInvoiceReminder(element, visit);
+
+  window.requestAnimationFrame(() => {
+    renderMonthViewInvoiceReminder(element, visit);
+  });
+
+  window.setTimeout(() => {
+    renderMonthViewInvoiceReminder(element, visit);
   }, 0);
 }
 
@@ -187,6 +246,11 @@ export function scheduleWeekDayViewAppointmentRender(
   visit: ScheduleVisit,
   formatAppointmentTime: (date: Date) => string,
 ) {
+  if (isInvoiceReminderVisit(visit)) {
+    scheduleWeekDayViewInvoiceReminderRender(element, visit);
+    return;
+  }
+
   renderWeekDayViewAppointment(element, visit, formatAppointmentTime);
 
   window.requestAnimationFrame(() => {
@@ -195,5 +259,45 @@ export function scheduleWeekDayViewAppointmentRender(
 
   window.setTimeout(() => {
     renderWeekDayViewAppointment(element, visit, formatAppointmentTime);
+  }, 0);
+}
+
+function renderWeekDayViewInvoiceReminder(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+) {
+  element.classList.add(INVOICE_REMINDER_EVENT_CLASS);
+
+  const subjectElement = element.querySelector(".e-subject");
+  const timeElement = element.querySelector(".e-time");
+  const jobNumber = visit.Reminder?.jobNumber;
+  const displaySubject = hasEventSubject(visit.Subject)
+    ? visit.Subject.trim()
+    : jobNumber
+      ? `Invoice #${jobNumber}`
+      : "Invoice reminder";
+
+  if (subjectElement) {
+    subjectElement.textContent = displaySubject;
+    (subjectElement as HTMLElement).style.display = displaySubject ? "" : "none";
+  }
+
+  if (timeElement) {
+    timeElement.textContent = visit.RequesterName?.trim() ?? "";
+  }
+}
+
+export function scheduleWeekDayViewInvoiceReminderRender(
+  element: HTMLElement,
+  visit: ScheduleVisit,
+) {
+  renderWeekDayViewInvoiceReminder(element, visit);
+
+  window.requestAnimationFrame(() => {
+    renderWeekDayViewInvoiceReminder(element, visit);
+  });
+
+  window.setTimeout(() => {
+    renderWeekDayViewInvoiceReminder(element, visit);
   }, 0);
 }

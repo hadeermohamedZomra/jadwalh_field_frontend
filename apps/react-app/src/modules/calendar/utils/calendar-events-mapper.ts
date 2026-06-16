@@ -2,12 +2,15 @@ import type {
   CalendarEventApi,
   CalendarEventAssigneeApi,
   CalendarEventClientApi,
+  CalendarReminderApi,
   CalendarUpdatePayload,
 } from "@/services/calendar-events-service";
 import type {
+  CalendarReminder,
   ScheduleVisit,
   UnscheduledVisit,
 } from "../types";
+import { INVOICE_REMINDER_MODULE } from "../types";
 
 const COMPLETED_STATUS_KEY = 5;
 const DEFAULT_DURATION_MINUTES = 60;
@@ -62,6 +65,12 @@ function buildClientName(client?: CalendarEventClientApi | null): string | undef
     .trim();
 
   return name || undefined;
+}
+
+export function buildCalendarClientDisplayName(
+  client?: CalendarEventClientApi | null,
+): string {
+  return buildClientName(client) ?? "";
 }
 
 function extractAssigneeId(raw: CalendarEventAssigneeApi): number | null {
@@ -191,6 +200,54 @@ export function resolveUnscheduledDropDurationMinutes(
   }
 
   return DEFAULT_DURATION_MINUTES;
+}
+
+export function apiReminderToCalendarReminder(api: CalendarReminderApi): CalendarReminder {
+  const clientName = buildCalendarClientDisplayName(api.client);
+  const { assigneeIds, assigneeNames } = resolveAssignees(api);
+
+  return {
+    id: api.module_id,
+    jobId: api.job_id,
+    jobNumber: String(api.job_number ?? "").replace(/^#/, ""),
+    clientId: api.client?.id ?? 0,
+    clientName,
+    description: api.description ?? undefined,
+    location: api.location ?? undefined,
+    assigneeIds,
+    assigneeNames,
+    startDate: api.start_date,
+    startTime: api.start_time,
+    isAnytime: !api.start_time,
+  };
+}
+
+export function apiReminderToScheduleVisit(api: CalendarReminderApi): ScheduleVisit {
+  const { startTime, endTime, isAllDay } = resolveEventTimes(api);
+  const reminder = apiReminderToCalendarReminder(api);
+  const clientName = reminder.clientName;
+  const jobLabel = reminder.jobNumber ? `#${reminder.jobNumber}` : "";
+  const subject =
+    resolveEventSubject(api.title) ||
+    [clientName, jobLabel].filter(Boolean).join(" ").trim();
+
+  return {
+    Id: api.module_id,
+    Module: INVOICE_REMINDER_MODULE,
+    Subject: subject,
+    StartTime: startTime,
+    EndTime: endTime,
+    DurationInMinutes: resolveDurationInMinutes(api),
+    IsAllDay: isAllDay,
+    Description: api.description ?? undefined,
+    Assignees: reminder.assigneeNames,
+    AssigneeIds: reminder.assigneeIds,
+    RequesterName: clientName || undefined,
+    DetailsMessage: api.description ?? undefined,
+    Location: api.location ?? undefined,
+    IsCompleted: false,
+    Reminder: reminder,
+  };
 }
 
 export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {

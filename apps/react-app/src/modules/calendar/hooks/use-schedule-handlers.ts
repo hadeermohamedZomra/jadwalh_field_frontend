@@ -19,6 +19,7 @@ import {
 } from "../utils/calendar-events-mapper";
 import {
   clearEventColorClasses,
+  INVOICE_REMINDER_EVENT_CLASS,
   resolveEventColorTarget,
   scheduleMonthViewAppointmentRender,
   scheduleWeekDayViewAppointmentRender,
@@ -38,9 +39,11 @@ import { applyEventColorStyles, clearEventColorStyles, matchEventColorRule } fro
 import type { ColorRule } from "@/modules/settings/components/calendar/types";
 import type {
   CompletedAppointmentsStyle,
+  CalendarReminder,
   ScheduleVisit,
   UnscheduledVisit,
 } from "../types";
+import { isInvoiceReminderVisit } from "../types";
 import type { ScheduleView } from "../utils/schedule-view";
 
 export interface ScheduleHandlersConfig {
@@ -55,6 +58,7 @@ export interface ScheduleHandlersConfig {
   setIsUnscheduledDropActive: (active: boolean) => void;
   setContextMenu: (menu: { date: Date; left: number; top: number } | null) => void;
   onCellClickQuickCreate?: (date: Date, startTime: string | undefined, endTime: string | undefined, calendarView: string, left: number, top: number) => void;
+  onInvoiceReminderClick?: (reminder: CalendarReminder, anchorLeft: number, anchorTop: number) => void;
   unscheduledVisits: UnscheduledVisit[];
   scheduledVisits: ScheduleVisit[];
   eventCountByDay: Map<string, number>;
@@ -78,6 +82,7 @@ export function useScheduleHandlers({
   setIsUnscheduledDropActive,
   setContextMenu,
   onCellClickQuickCreate,
+  onInvoiceReminderClick,
   unscheduledVisits,
   eventCountByDay,
   updateCalendarEvent,
@@ -184,6 +189,22 @@ export function useScheduleHandlers({
       return;
     }
 
+    if (args.type === "QuickInfo") {
+      const visit = args.data as ScheduleVisit | undefined;
+      if (visit && isInvoiceReminderVisit(visit) && visit.Reminder) {
+        args.cancel = true;
+        scheduleRef.current?.closeQuickInfoPopup();
+
+        const target = args.target as HTMLElement | undefined;
+        const rect = target?.getBoundingClientRect();
+        const anchorLeft = rect?.left ?? window.innerWidth / 2;
+        const anchorTop = rect?.bottom ?? rect?.top ?? window.innerHeight / 2;
+
+        onInvoiceReminderClick?.(visit.Reminder, anchorLeft, anchorTop);
+        return;
+      }
+    }
+
     if (args.type !== "QuickInfo" || !args.element || !args.target) return;
 
     const popup = resolveQuickInfoPopup(args.element as HTMLElement);
@@ -198,7 +219,7 @@ export function useScheduleHandlers({
         window.setTimeout(positionArrow, 0);
       });
     });
-  }, []);
+  }, [onInvoiceReminderClick, scheduleRef]);
 
   const handleEventRendered = useCallback(
     (args: EventRenderedArgs) => {
@@ -221,6 +242,11 @@ export function useScheduleHandlers({
         scheduleMonthViewAppointmentRender(args.element, visit, formatAppointmentTime);
       } else {
         scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
+      }
+
+      if (isInvoiceReminderVisit(visit)) {
+        args.element.classList.add(INVOICE_REMINDER_EVENT_CLASS);
+        return;
       }
 
       const showGreyCompletedBadge =
@@ -339,6 +365,11 @@ export function useScheduleHandlers({
 
       const visit = args.data as ScheduleVisit | undefined;
       if (!visit) return;
+
+      if (isInvoiceReminderVisit(visit)) {
+        args.cancel = true;
+        return;
+      }
 
       draggedEventRef.current = {
         Id: visit.Id,

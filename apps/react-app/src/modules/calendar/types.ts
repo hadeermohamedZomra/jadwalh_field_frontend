@@ -50,6 +50,30 @@ export interface ScheduleVisit {
   DetailsMessage?: string;
   Location?: string;
   IsCompleted?: boolean;
+  /** Populated when Module is invoice_reminder. */
+  Reminder?: CalendarReminder;
+}
+
+/** Module identifier for invoice reminder calendar items. */
+export const INVOICE_REMINDER_MODULE = "invoice_reminder";
+
+export interface CalendarReminder {
+  id: number;
+  jobId: number;
+  jobNumber: string;
+  clientId: number;
+  clientName: string;
+  description?: string;
+  location?: string;
+  assigneeIds: number[];
+  assigneeNames: string[];
+  startDate: string;
+  startTime: string | null;
+  isAnytime: boolean;
+}
+
+export function isInvoiceReminderVisit(visit: ScheduleVisit): boolean {
+  return visit.Module === INVOICE_REMINDER_MODULE && visit.Reminder != null;
 }
 
 export interface UnscheduledVisit {

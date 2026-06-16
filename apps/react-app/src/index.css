@@ -937,6 +937,22 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     font-weight: 400;
   }
 
+  /* Invoice reminder events — distinct amber styling */
+  .calendar-schedule .e-appointment.calendar-event-invoice-reminder,
+  .calendar-schedule .e-appointment.calendar-month-invoice-reminder {
+    --calendar-event-bg: #fffbeb;
+    --calendar-event-border: #d97706;
+    background: #fffbeb !important;
+    border-inline-start-color: #d97706 !important;
+    border-left-color: #d97706 !important;
+    border-right-color: #d97706 !important;
+  }
+
+  .calendar-month-invoice-reminder__content .calendar-month-appointment__line:first-child {
+    color: #92400e;
+    font-weight: 600;
+  }
+
   .calendar-schedule-host {
     position: relative;
     z-index: 2;
