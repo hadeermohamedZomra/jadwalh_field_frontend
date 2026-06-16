@@ -57,6 +57,12 @@ export interface GetInvoicesParams {
   issue_date_start?: string;
   issue_date_end?: string;
   status?: number[];
+  /** Narrow list to a client. */
+  client_id?: number;
+  /** Narrow list to a property / address. */
+  property_id?: number;
+  /** Narrow list to a job. */
+  job_id?: number;
 }
 
 function numInvoiceStat(v: unknown): number {
@@ -643,7 +649,7 @@ export async function fetchInvoiceShowBundle(
   return { raw: unwrapInvoiceShowBody(body) };
 }
 
-/** Query string: `page`, `limit`, date filters, `status[0]` … `status[n]`. */
+/** Query string: `page`, `limit`, date filters, repeated `status=…`. */
 function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   const sp = new URLSearchParams();
   const p = params ?? {};
@@ -656,9 +662,17 @@ function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   if (p.issue_date) sp.set("issue_date", p.issue_date);
   if (p.issue_date_start) sp.set("issue_date_start", p.issue_date_start);
   if (p.issue_date_end) sp.set("issue_date_end", p.issue_date_end);
-  for (let i = 0; i < (p.status ?? []).length; i++) {
-    const id = p.status![i];
-    if (Number.isFinite(id)) sp.set(`status[${i}]`, String(id));
+  for (const statusId of p.status ?? []) {
+    if (Number.isFinite(statusId)) sp.append("status", String(statusId));
+  }
+  if (p.client_id != null && Number.isFinite(p.client_id)) {
+    sp.set("client_id", String(p.client_id));
+  }
+  if (p.property_id != null && Number.isFinite(p.property_id)) {
+    sp.set("property_id", String(p.property_id));
+  }
+  if (p.job_id != null && Number.isFinite(p.job_id)) {
+    sp.set("job_id", String(p.job_id));
   }
   return sp;
 }

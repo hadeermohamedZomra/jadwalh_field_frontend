@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useIntl } from "react-intl";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -13,6 +13,7 @@ import type { Job } from "@/modules/jobs/types";
 import type { JobDetailApiResponse } from "@/services/jobs-service";
 import { JobProductAndServiceTab } from "./JobProductAndServiceTab";
 import { JobVisitsTab } from "./JobVisitsTab";
+import { ViewInvoicesList } from "@/modules/CommonTabs/invoicesTab/ViewInvoicesList";
 
 const ACCENT_TAB = "#5B4CF5";
 /** : teal, yellow, pink, magenta, blue */
@@ -165,6 +166,42 @@ const JOB_TABS = [
 
 type JobTabId = (typeof JOB_TABS)[number];
 
+function resolveJobInvoicesTabContext(raw: JobDetailApiResponse | undefined): {
+  clientId?: number;
+  addressId?: number;
+  clientName?: string;
+} {
+  if (!raw) return {};
+  const client = raw.client;
+  const clientIdRaw =
+    raw.client_id ??
+    (client && typeof client === "object"
+      ? (client as { id?: unknown }).id
+      : undefined);
+  const clientIdNum = Number(clientIdRaw);
+  const address = raw.address;
+  const addressIdRaw =
+    raw.address_id ??
+    (address && typeof address === "object"
+      ? (address as { id?: unknown }).id
+      : undefined);
+  const addressIdNum = Number(addressIdRaw);
+  const clientName =
+    client && typeof client === "object"
+      ? String((client as { name?: unknown }).name ?? "").trim()
+      : "";
+
+  return {
+    ...(Number.isFinite(clientIdNum) && clientIdNum > 0
+      ? { clientId: clientIdNum }
+      : {}),
+    ...(Number.isFinite(addressIdNum) && addressIdNum > 0
+      ? { addressId: addressIdNum }
+      : {}),
+    ...(clientName ? { clientName } : {}),
+  };
+}
+
 export function JobScheduleTabsCard({
   jobId,
   jobDetailRaw,
@@ -185,6 +222,12 @@ export function JobScheduleTabsCard({
     next.set("tab", id);
     setSearchParams(next, { replace: true });
   };
+
+  const invoiceTabContext = useMemo(
+    () => resolveJobInvoicesTabContext(jobDetailRaw),
+    [jobDetailRaw],
+  );
+  const jobIdNum = Number(jobId);
 
   return (
     <div className="flex min-h-0 w-full flex-col overflow-hidden rounded-xl border border-[#3C3C434A] bg-white shadow-sm">
@@ -217,7 +260,24 @@ export function JobScheduleTabsCard({
         {active === "products" && (
           <JobProductAndServiceTab jobId={jobId} moduleType="job" />
         )}
-        {active !== "products" && active !== "schedule" && (
+        {active === "invoices" && (
+          <ViewInvoicesList
+            scope="job"
+            jobId={
+              Number.isFinite(jobIdNum) && jobIdNum > 0 ? jobIdNum : undefined
+            }
+            clientIdOverride={invoiceTabContext.clientId}
+            addressIdOverride={invoiceTabContext.addressId}
+            prefill={
+              invoiceTabContext.clientName
+                ? { clientName: invoiceTabContext.clientName }
+                : undefined
+            }
+          />
+        )}
+        {active !== "products" &&
+          active !== "schedule" &&
+          active !== "invoices" && (
           <p className="py-6 text-center text-[13px] text-gray-500">
             {intl.formatMessage({ id: "jobs.detail.tabPlaceholder" })}
           </p>

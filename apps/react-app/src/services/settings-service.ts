@@ -18,6 +18,7 @@ import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
 import {
   formatTaxRatePercentStorage,
+  normalizeTaxRatePercentFloat,
   mapCompanyProfileSaveToWirePayload,
   memberTaxIdsFromApiRecord,
   parseTaxCatalogFromApiList,
@@ -140,11 +141,7 @@ export type CompanyTaxSaveInput =
 
 /** Wire body for POST/PUT taxes API (matches Laravel-style field names). */
 function taxRatePercentToApiRate(ratePercent: string): number {
-  const n = Number.parseFloat(
-    String(ratePercent ?? "").replace("%", "").trim(),
-  );
-  if (!Number.isFinite(n)) return 0;
-  return Math.round(n);
+  return normalizeTaxRatePercentFloat(ratePercent);
 }
 
 function combinedRateForMemberTaxIds(
@@ -159,7 +156,7 @@ function combinedRateForMemberTaxIds(
       if (Number.isFinite(n)) sum += n;
     }
   }
-  return Math.round(sum);
+  return normalizeTaxRatePercentFloat(sum);
 }
 
 type CompanyTaxWirePayload = Record<string, string | number | number[]>;

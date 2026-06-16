@@ -30,6 +30,7 @@ import { parseMemberPaginatedList } from "./member-list-parse";
 import { serializeVisitsListQueryParams } from "@/utils/visits-list-query";
 import {
   JOB_FORM_DEFAULT_VALUES,
+  parseInvoiceFrequencyValue,
   type AddJobFormData,
   visitEndAfterUnitToApi,
 } from "@/modules/jobs/components/addJob/constants";
@@ -407,6 +408,10 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
     formData.append(
       "billing_type",
       data.visit_billing_type === "2" ? "2" : "1",
+    );
+    formData.append(
+      "invoice_frequency",
+      data.invoice_frequency ?? "PERIODIC",
     );
   }
   if (data.visit_job_type === "1") {
@@ -1354,6 +1359,10 @@ function mapVisitRecordToFormPartial(
 
   const visit_billing_type: "1" | "2" = billingTypeFormValue ?? "1";
 
+  const invoice_frequency = parseInvoiceFrequencyValue(
+    src["invoice_frequency"] ?? rec["invoice_frequency"],
+  );
+
   return {
     ...(startDate != null && startDate !== ""
       ? { visit_start_date: startDate }
@@ -1378,6 +1387,7 @@ function mapVisitRecordToFormPartial(
     visit_is_send_email_for_users,
     visit_team_reminder,
     visit_billing_type,
+    invoice_frequency,
   };
 }
 

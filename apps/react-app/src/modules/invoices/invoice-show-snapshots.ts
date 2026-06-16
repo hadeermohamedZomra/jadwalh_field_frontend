@@ -1,3 +1,4 @@
+import { normalizeTaxRatePercentFloat } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 import { resolveTaxRatePercentFromTax } from "@/modules/invoices/invoice-financial-summary";
 
 import type { InvoiceTaxJson } from "@/modules/invoices/invoice-create-payload";
@@ -139,7 +140,7 @@ export function resolveInvoiceTaxSelectDisplayLabel(
     if (rate != null && rate > 0) {
       const rateSuffix = formatRateLabel
         ? `${formatRateLabel(rate)}%`
-        : `${Math.round(rate)}%`;
+        : `${normalizeTaxRatePercentFloat(rate)}%`;
       return `${name} (${rateSuffix})`;
     }
     return name;

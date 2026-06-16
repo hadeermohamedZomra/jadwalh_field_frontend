@@ -253,10 +253,12 @@ const MAX_VISIT_TITLE_LEN = 500;
 const MAX_INVOICE_SUBJECT_LEN = 100;
 const MAX_CONTRACT_DISCLAIMER_LEN = 500;
 
-/** Letters, digits, spaces, and Arabic letters (no other special characters). */
+/** Letters, digits, and spaces only (no special characters). */
+export const INVOICE_SUBJECT_PATTERN = /^[\p{L}\p{N}\s]*$/u;
+
 export function sanitizeInvoiceSubjectInput(raw: string): string {
   return String(raw ?? "")
-    .replace(/[^a-zA-Z0-9\s\u0600-\u06FF]/g, "")
+    .replace(/[^\p{L}\p{N}\s]/gu, "")
     .slice(0, MAX_INVOICE_SUBJECT_LEN);
 }
 

@@ -60,6 +60,31 @@ export interface AddJobFormData {
   /** One-off only: maps to top-level `remind_to_invoice_on_close`. */
   remind_to_invoice_on_close: boolean;
   custom_fields: CustomFieldsFormMap;
+  /** Recurring only: invoice reminder frequency (maps to top-level `invoice_frequency`). */
+  invoice_frequency: InvoiceFrequencyValue;
+}
+
+export const INVOICE_FREQUENCY_VALUES = [
+  "PERIODIC",
+  "PER_VISIT",
+  "NEVER",
+  "ON_COMPLETION",
+] as const;
+
+export type InvoiceFrequencyValue = (typeof INVOICE_FREQUENCY_VALUES)[number];
+
+export function parseInvoiceFrequencyValue(
+  raw: unknown,
+): InvoiceFrequencyValue {
+  const normalized = String(raw ?? "")
+    .trim()
+    .toUpperCase();
+  if (
+    (INVOICE_FREQUENCY_VALUES as readonly string[]).includes(normalized)
+  ) {
+    return normalized as InvoiceFrequencyValue;
+  }
+  return "PERIODIC";
 }
 
 function jobFormTodayIso(): string {
@@ -102,6 +127,7 @@ export const JOB_FORM_DEFAULT_VALUES: AddJobFormData = {
   visit_billing_type: "1",
   remind_to_invoice_on_close: true,
   custom_fields: {},
+  invoice_frequency: "PERIODIC",
 };
 
 /** For payload: `visit[end_after_unit]` — pass through enum value from `visit_end_after_unit_enum`. */

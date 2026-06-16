@@ -32,7 +32,8 @@ import {
   findTaxRateForMemberRef,
   formatTaxRatePercentDisplay,
   hasCompanyTaxFieldErrors,
-  isIntegerTaxRatePercent,
+  isTaxRatePercentInRange,
+  normalizeTaxRatePercentFloat,
   newTaxClientId,
   parseTaxRatePercentInput,
   resolveTaxGroupMemberClientIds,
@@ -50,6 +51,77 @@ type CompanyProfileFormData = CompanyFormData;
 const EMPTY_TAX_RATES: CompanyTaxRate[] = [];
 const EMPTY_TAX_GROUPS: CompanyTaxGroup[] = [];
 
+const TAX_GROUP_MODAL_NAME_INPUT_ID = "tax-group-modal-name";
+const TAX_GROUP_MODAL_DESC_INPUT_ID = "tax-group-modal-desc";
+const TAX_SINGLE_MODAL_NAME_INPUT_ID = "tax-single-modal-name";
+const TAX_SINGLE_MODAL_RATE_INPUT_ID = "tax-single-modal-rate";
+const TAX_SINGLE_MODAL_DESC_INPUT_ID = "tax-single-modal-desc";
+
+const TAX_GROUP_MODAL_DIALOG_CLASS = "tax-group-modal-dialog";
+const TAX_SINGLE_MODAL_DIALOG_CLASS = "tax-single-modal-dialog";
+
+const MODAL_FOOTER_OUTLINE_BUTTON_CLASS =
+  "cursor-pointer inline-flex min-h-[38px] items-center justify-center rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2 text-sm font-medium text-[#111827] shadow-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50";
+const MODAL_FOOTER_PRIMARY_BUTTON_CLASS =
+  "cursor-pointer inline-flex min-h-[38px] items-center justify-center rounded-lg border border-black bg-black px-3.5 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50";
+
+function readGroupModalFieldsFromDom(container: HTMLElement | null): {
+  name: string;
+  desc: string;
+} {
+  if (!container) return { name: "", desc: "" };
+  const name =
+    container.querySelector<HTMLInputElement>(
+      `#${TAX_GROUP_MODAL_NAME_INPUT_ID}`,
+    )?.value ?? "";
+  const desc =
+    container.querySelector<HTMLInputElement>(
+      `#${TAX_GROUP_MODAL_DESC_INPUT_ID}`,
+    )?.value ?? "";
+  return { name, desc };
+}
+
+function readSingleModalFieldsFromDom(container: HTMLElement | null): {
+  name: string;
+  rate: string;
+  desc: string;
+} {
+  if (!container) return { name: "", rate: "0", desc: "" };
+  const name =
+    container.querySelector<HTMLInputElement>(
+      `#${TAX_SINGLE_MODAL_NAME_INPUT_ID}`,
+    )?.value ?? "";
+  const rate =
+    container.querySelector<HTMLInputElement>(
+      `#${TAX_SINGLE_MODAL_RATE_INPUT_ID}`,
+    )?.value ?? "0";
+  const desc =
+    container.querySelector<HTMLInputElement>(
+      `#${TAX_SINGLE_MODAL_DESC_INPUT_ID}`,
+    )?.value ?? "";
+  return { name, rate, desc };
+}
+
+function attachModalCloseButtonPointerAction(
+  dialogClass: string,
+  runAction: () => void,
+): () => void {
+  const dlg = document.querySelector(`.e-dialog.${dialogClass}`);
+  const closeBtn = dlg?.querySelector(
+    ".e-dlg-closeicon-btn",
+  ) as HTMLElement | null;
+  if (!closeBtn) return () => undefined;
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    runAction();
+  };
+  closeBtn.addEventListener("pointerdown", onPointerDown, true);
+  return () => closeBtn.removeEventListener("pointerdown", onPointerDown, true);
+}
+
 function areAllSavedTaxRatesValid(rates: CompanyTaxRate[]): boolean {
   if (rates.length === 0) return true;
   return rates.every((r) => {
@@ -58,9 +130,7 @@ function areAllSavedTaxRatesValid(rates: CompanyTaxRate[]): boolean {
     return (
       name.length > 0 &&
       name.length <= 100 &&
-      isIntegerTaxRatePercent(rate) &&
-      rate > 0 &&
-      rate <= 100
+      isTaxRatePercentInRange(rate)
     );
   });
 }
@@ -77,7 +147,7 @@ function sumRatesForMembers(
       if (Number.isFinite(n)) sum += n;
     }
   }
-  return Math.round(sum);
+  return normalizeTaxRatePercentFloat(sum);
 }
 
 function isTaxClientInAnyGroup(
@@ -96,6 +166,66 @@ function isDefaultTaxId(
     defaultTaxId != null &&
     Number(taxId) === Number(defaultTaxId)
   );
+}
+
+function blurFocusedElementIn(
+  container: HTMLElement | null,
+  except?: HTMLElement | null,
+): void {
+  const active = document.activeElement;
+  if (
+    container &&
+    active instanceof HTMLElement &&
+    container.contains(active) &&
+    active !== except &&
+    !(except instanceof HTMLElement && except.contains(active))
+  ) {
+    active.blur();
+  }
+}
+
+/** Blur focused fields inside modal areas; also Syncfusion wrappers that still hold `.e-input-focus`. */
+function flushFocusedInputsInContainers(
+  containers: Array<HTMLElement | null>,
+  except?: HTMLElement | null,
+): void {
+  for (const container of containers) {
+    blurFocusedElementIn(container, except);
+    if (!container) continue;
+    const syncfusionInput = container.querySelector<HTMLElement>(
+      ".syncfusion-input-wrapper .e-input-group.e-input-focus input.e-input, .syncfusion-input-wrapper .e-input-group.e-input-focus textarea",
+    );
+    if (
+      syncfusionInput instanceof HTMLElement &&
+      syncfusionInput !== except &&
+      !(except instanceof HTMLElement && except.contains(syncfusionInput))
+    ) {
+      syncfusionInput.blur();
+    }
+  }
+}
+
+function runModalPointerAction(
+  syncFromDom: () => void,
+  flush: (except?: HTMLElement | null) => void,
+  action: () => void | Promise<void>,
+  e?: React.PointerEvent<HTMLElement>,
+): void {
+  if (e != null) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+  }
+  syncFromDom();
+  flush(e?.currentTarget ?? null);
+  runAfterFocusedInputFlush(action);
+}
+
+function runAfterFocusedInputFlush(action: () => void | Promise<void>): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      void action();
+    });
+  });
 }
 
 function SectionTitleWithLine({ title }: { title: string }) {
@@ -192,6 +322,83 @@ export function TaxSettingsSection() {
   const [groupServerFieldErrors, setGroupServerFieldErrors] =
     useState<CompanyTaxFormFieldErrors>({});
   const groupSelectRef = useRef<HTMLDivElement>(null);
+  const singleModalContentRef = useRef<HTMLDivElement>(null);
+  const singleModalFooterRef = useRef<HTMLDivElement>(null);
+  const groupModalContentRef = useRef<HTMLDivElement>(null);
+  const groupModalFooterRef = useRef<HTMLDivElement>(null);
+
+  const flushSingleModalInputs = useCallback((except?: HTMLElement | null) => {
+    flushFocusedInputsInContainers(
+      [singleModalContentRef.current, singleModalFooterRef.current],
+      except,
+    );
+  }, []);
+
+  const flushGroupModalInputs = useCallback((except?: HTMLElement | null) => {
+    flushFocusedInputsInContainers(
+      [groupModalContentRef.current, groupModalFooterRef.current],
+      except,
+    );
+  }, []);
+
+  const syncGroupModalFromDom = useCallback(() => {
+    const values = readGroupModalFieldsFromDom(groupModalContentRef.current);
+    setGroupName(values.name);
+    setGroupDesc(values.desc);
+    return values;
+  }, []);
+
+  const syncSingleModalFromDom = useCallback(() => {
+    const values = readSingleModalFieldsFromDom(singleModalContentRef.current);
+    setSingleName(values.name);
+    setSingleRate(values.rate);
+    setSingleDesc(values.desc);
+    return values;
+  }, []);
+
+  const runGroupModalPointerAction = useCallback(
+    (
+      action: () => void | Promise<void>,
+      e?: React.PointerEvent<HTMLElement>,
+    ) => {
+      runModalPointerAction(
+        syncGroupModalFromDom,
+        flushGroupModalInputs,
+        action,
+        e,
+      );
+    },
+    [syncGroupModalFromDom, flushGroupModalInputs],
+  );
+
+  const runSingleModalPointerAction = useCallback(
+    (
+      action: () => void | Promise<void>,
+      e?: React.PointerEvent<HTMLElement>,
+    ) => {
+      runModalPointerAction(
+        syncSingleModalFromDom,
+        flushSingleModalInputs,
+        action,
+        e,
+      );
+    },
+    [syncSingleModalFromDom, flushSingleModalInputs],
+  );
+
+  const requestSingleModalAction = useCallback(
+    (action: () => void | Promise<void>) => {
+      runSingleModalPointerAction(action);
+    },
+    [runSingleModalPointerAction],
+  );
+
+  const requestGroupModalAction = useCallback(
+    (action: () => void | Promise<void>) => {
+      runGroupModalPointerAction(action);
+    },
+    [runGroupModalPointerAction],
+  );
 
   const [deleteSingleIndex, setDeleteSingleIndex] = useState<number | null>(
     null,
@@ -333,6 +540,43 @@ export function TaxSettingsSection() {
     resetGroupModal();
   };
 
+  const closeSingleModalRef = useRef(closeSingleModal);
+  closeSingleModalRef.current = closeSingleModal;
+  const closeGroupModalRef = useRef(closeGroupModal);
+  closeGroupModalRef.current = closeGroupModal;
+
+  useEffect(() => {
+    if (!groupModalOpen) return;
+    let detachCloseButton: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      detachCloseButton = attachModalCloseButtonPointerAction(
+        TAX_GROUP_MODAL_DIALOG_CLASS,
+        () =>
+          requestGroupModalAction(() => closeGroupModalRef.current()),
+      );
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      detachCloseButton?.();
+    };
+  }, [groupModalOpen, requestGroupModalAction]);
+
+  useEffect(() => {
+    if (!singleModalOpen) return;
+    let detachCloseButton: (() => void) | undefined;
+    const timer = window.setTimeout(() => {
+      detachCloseButton = attachModalCloseButtonPointerAction(
+        TAX_SINGLE_MODAL_DIALOG_CLASS,
+        () =>
+          requestSingleModalAction(() => closeSingleModalRef.current()),
+      );
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      detachCloseButton?.();
+    };
+  }, [singleModalOpen, requestSingleModalAction]);
+
   const singleNameError = useMemo(() => {
     if (!singleTouched) return null;
     const t = singleName.trim();
@@ -346,9 +590,7 @@ export function TaxSettingsSection() {
   const singleRateError = useMemo(() => {
     if (!singleRateTouched) return null;
     const n = parseTaxRatePercentInput(singleRate);
-    if (!Number.isFinite(n))
-      return formatMessage({ id: "settings.taxValidationRateRange" });
-    if (!isIntegerTaxRatePercent(n) || n <= 0 || n > 100)
+    if (!isTaxRatePercentInRange(n))
       return formatMessage({ id: "settings.taxValidationRateRange" });
     return null;
   }, [singleRateTouched, singleRate, formatMessage]);
@@ -400,14 +642,19 @@ export function TaxSettingsSection() {
     setSingleTouched(true);
     setSingleRateTouched(true);
     setSingleServerFieldErrors({});
-    const nameOk = singleName.trim().length > 0 && singleName.trim().length <= 100;
-    const n = parseTaxRatePercentInput(singleRate);
-    const rateOk = isIntegerTaxRatePercent(n) && n > 0 && n <= 100;
+    const domFields = readSingleModalFieldsFromDom(singleModalContentRef.current);
+    setSingleName(domFields.name);
+    setSingleRate(domFields.rate);
+    setSingleDesc(domFields.desc);
+    const nameOk =
+      domFields.name.trim().length > 0 && domFields.name.trim().length <= 100;
+    const n = parseTaxRatePercentInput(domFields.rate);
+    const rateOk = isTaxRatePercentInRange(n);
     if (!nameOk || !rateOk) return;
 
-    const trimmedName = singleName.trim().slice(0, 100);
-    const trimmedDesc = singleDesc.trim().slice(0, 100);
-    const rateStr = clampTaxRatePercentInput(singleRate);
+    const trimmedName = domFields.name.trim().slice(0, 100);
+    const trimmedDesc = domFields.desc.trim().slice(0, 100);
+    const rateStr = clampTaxRatePercentInput(domFields.rate);
     const list = getValues("tax_rates");
     const isFirst = list.length === 0;
 
@@ -485,15 +732,19 @@ export function TaxSettingsSection() {
     setGroupTouched(true);
     setGroupMembersTouched(true);
     setGroupServerFieldErrors({});
-    const nameOk = groupName.trim().length > 0 && groupName.trim().length <= 100;
+    const domFields = readGroupModalFieldsFromDom(groupModalContentRef.current);
+    setGroupName(domFields.name);
+    setGroupDesc(domFields.desc);
+    const nameOk =
+      domFields.name.trim().length > 0 && domFields.name.trim().length <= 100;
     const membersOk = groupMemberIds.length >= 2;
     const rates = getValues("tax_rates");
     const sum = sumRatesForMembers(rates, groupMemberIds);
     const sumOk = sum <= 100;
     if (!nameOk || !membersOk || !sumOk) return;
 
-    const trimmedName = groupName.trim().slice(0, 100);
-    const trimmedDesc = groupDesc.trim().slice(0, 100);
+    const trimmedName = domFields.name.trim().slice(0, 100);
+    const trimmedDesc = domFields.desc.trim().slice(0, 100);
     const tax_rate_ids = groupMemberIds
       .map((cid) => rates.find((tr) => tr.client_id === cid)?.id)
       .filter((x): x is number => typeof x === "number" && !Number.isNaN(x));
@@ -1051,7 +1302,8 @@ export function TaxSettingsSection() {
       {singleModalOpen ? (
         <Modal
           isOpen={singleModalOpen}
-          onClose={closeSingleModal}
+          className={TAX_SINGLE_MODAL_DIALOG_CLASS}
+          onClose={() => requestSingleModalAction(closeSingleModal)}
           title={formatMessage({
             id:
               singleEditIndex != null
@@ -1061,23 +1313,37 @@ export function TaxSettingsSection() {
           maxWidth="440px"
           closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
           footer={
-            <div className="flex w-full flex-wrap items-center justify-end gap-2">
-              <SyncfusionButton variant="outline" onClick={closeSingleModal}>
+            <div
+              ref={singleModalFooterRef}
+              className="flex w-full flex-wrap items-center justify-end gap-2"
+            >
+              <button
+                type="button"
+                className={MODAL_FOOTER_OUTLINE_BUTTON_CLASS}
+                onPointerDown={(e) =>
+                  runSingleModalPointerAction(closeSingleModal, e)
+                }
+              >
                 {formatMessage({ id: "settings.cancel" })}
-              </SyncfusionButton>
-              <SyncfusionButton
-                variant="primary"
+              </button>
+              <button
+                type="button"
                 disabled={taxApiPending}
-                onClick={() => void handleSaveSingle()}
+                className={MODAL_FOOTER_PRIMARY_BUTTON_CLASS}
+                onPointerDown={(e) => {
+                  if (taxApiPending) return;
+                  runSingleModalPointerAction(handleSaveSingle, e);
+                }}
               >
                 {formatMessage({ id: "settings.save" })}
-              </SyncfusionButton>
+              </button>
             </div>
           }
         >
-          <div className="flex flex-col gap-4 pt-1">
+          <div ref={singleModalContentRef} className="flex flex-col gap-4 pt-1">
             <div className="flex flex-col gap-1">
               <SyncfusionInput
+                id={TAX_SINGLE_MODAL_NAME_INPUT_ID}
                 label={formatMessage({ id: "settings.taxName" })}
                 placeholder={formatMessage({
                   id: "settings.taxNamePlaceholder",
@@ -1089,6 +1355,9 @@ export function TaxSettingsSection() {
                   setSingleTouched(true);
                   setSingleServerFieldErrors((prev) => ({ ...prev, name: undefined }));
                 }}
+                blur={(e: { value?: string }) => {
+                  setSingleName(e.value ?? "");
+                }}
                 error={Boolean(resolvedSingleNameError)}
                 floatLabelType="Never"
               />
@@ -1098,15 +1367,19 @@ export function TaxSettingsSection() {
             </div>
             <div className="flex flex-col gap-1">
               <SyncfusionInput
+                id={TAX_SINGLE_MODAL_RATE_INPUT_ID}
                 label={formatMessage({ id: "settings.taxRatePercent" })}
                 type="number"
-                htmlAttributes={{ min: "0", max: "100", step: "1" }}
+                htmlAttributes={{ min: "0", max: "100", step: "any" }}
                 value={singleRate}
                 change={(e: { value?: string }) => {
                   const v = e.value != null ? String(e.value) : "";
                   setSingleRate(v);
                   setSingleRateTouched(true);
                   setSingleServerFieldErrors((prev) => ({ ...prev, rate: undefined }));
+                }}
+                blur={(e: { value?: string }) => {
+                  setSingleRate(e.value != null ? String(e.value) : "");
                 }}
                 error={Boolean(resolvedSingleRateError)}
                 floatLabelType="Never"
@@ -1117,6 +1390,7 @@ export function TaxSettingsSection() {
             </div>
             <div className="flex flex-col gap-1">
               <SyncfusionInput
+                id={TAX_SINGLE_MODAL_DESC_INPUT_ID}
                 label={formatMessage({
                   id: "settings.taxInternalDescription",
                 })}
@@ -1131,6 +1405,9 @@ export function TaxSettingsSection() {
                     ...prev,
                     description: undefined,
                   }));
+                }}
+                blur={(e: { value?: string }) => {
+                  setSingleDesc(e.value ?? "");
                 }}
                 error={Boolean(resolvedSingleDescError)}
                 floatLabelType="Never"
@@ -1149,7 +1426,8 @@ export function TaxSettingsSection() {
       {groupModalOpen ? (
         <Modal
           isOpen={groupModalOpen}
-          onClose={closeGroupModal}
+          className={TAX_GROUP_MODAL_DIALOG_CLASS}
+          onClose={() => requestGroupModalAction(closeGroupModal)}
           title={formatMessage({
             id:
               groupEditIndex != null
@@ -1159,23 +1437,37 @@ export function TaxSettingsSection() {
           maxWidth="440px"
           closeButtonLabel={formatMessage({ id: "addClient.modalClose" })}
           footer={
-            <div className="flex w-full flex-wrap items-center justify-end gap-2">
-              <SyncfusionButton variant="outline" onClick={closeGroupModal}>
+            <div
+              ref={groupModalFooterRef}
+              className="flex w-full flex-wrap items-center justify-end gap-2"
+            >
+              <button
+                type="button"
+                className={MODAL_FOOTER_OUTLINE_BUTTON_CLASS}
+                onPointerDown={(e) =>
+                  runGroupModalPointerAction(closeGroupModal, e)
+                }
+              >
                 {formatMessage({ id: "settings.cancel" })}
-              </SyncfusionButton>
-              <SyncfusionButton
-                variant="primary"
+              </button>
+              <button
+                type="button"
                 disabled={taxApiPending}
-                onClick={() => void handleSaveGroup()}
+                className={MODAL_FOOTER_PRIMARY_BUTTON_CLASS}
+                onPointerDown={(e) => {
+                  if (taxApiPending) return;
+                  runGroupModalPointerAction(handleSaveGroup, e);
+                }}
               >
                 {formatMessage({ id: "settings.save" })}
-              </SyncfusionButton>
+              </button>
             </div>
           }
         >
-          <div className="flex flex-col gap-4 pt-1">
+          <div ref={groupModalContentRef} className="flex flex-col gap-4 pt-1">
             <div className="flex flex-col gap-1">
               <SyncfusionInput
+                id={TAX_GROUP_MODAL_NAME_INPUT_ID}
                 label={formatMessage({ id: "settings.taxGroupName" })}
                 placeholder={formatMessage({
                   id: "settings.taxNamePlaceholder",
@@ -1186,6 +1478,9 @@ export function TaxSettingsSection() {
                   setGroupName(e.value ?? "");
                   setGroupTouched(true);
                   setGroupServerFieldErrors((prev) => ({ ...prev, name: undefined }));
+                }}
+                blur={(e: { value?: string }) => {
+                  setGroupName(e.value ?? "");
                 }}
                 error={Boolean(resolvedGroupNameError)}
                 floatLabelType="Never"
@@ -1201,7 +1496,12 @@ export function TaxSettingsSection() {
               </FormLabel>
               <button
                 type="button"
-                onClick={() => setGroupSelectOpen((o) => !o)}
+                onPointerDown={(e) =>
+                  runGroupModalPointerAction(
+                    () => setGroupSelectOpen((open) => !open),
+                    e,
+                  )
+                }
                 className="flex min-h-[40px] w-full flex-wrap items-center gap-2 rounded-md border border-[#D1D5DB] bg-white px-3 py-2 text-start text-sm text-[#374151] hover:border-[#9CA3AF]"
               >
                 {groupMemberIds.length === 0 ? (
@@ -1232,7 +1532,12 @@ export function TaxSettingsSection() {
                         key={t.client_id}
                         type="button"
                         className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-[#F3F4F6]"
-                        onClick={() => toggleGroupMember(t.client_id)}
+                        onPointerDown={(e) =>
+                          runGroupModalPointerAction(
+                            () => toggleGroupMember(t.client_id),
+                            e,
+                          )
+                        }
                       >
                         <span
                           className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
@@ -1298,6 +1603,7 @@ export function TaxSettingsSection() {
 
             <div className="flex flex-col gap-1">
               <SyncfusionInput
+                id={TAX_GROUP_MODAL_DESC_INPUT_ID}
                 label={formatMessage({
                   id: "settings.taxInternalDescription",
                 })}
@@ -1312,6 +1618,9 @@ export function TaxSettingsSection() {
                     ...prev,
                     description: undefined,
                   }));
+                }}
+                blur={(e: { value?: string }) => {
+                  setGroupDesc(e.value ?? "");
                 }}
                 error={Boolean(resolvedGroupDescError)}
                 floatLabelType="Never"

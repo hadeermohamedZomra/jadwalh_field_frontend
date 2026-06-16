@@ -996,6 +996,7 @@ export function AddJobForm() {
           "visit.reminder": "visit_team_reminder",
           billing_type: "visit_billing_type",
           billing_type_key: "visit_billing_type",
+          invoice_frequency: "invoice_frequency",
         },
       });
 

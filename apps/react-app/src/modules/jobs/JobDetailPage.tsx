@@ -2,10 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useMediaQuery } from "usehooks-ts";
-import {
-  HiMiniArrowLeft,
-  HiMiniArrowRight,
-} from "react-icons/hi2";
+import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { IoIosInformationCircle } from "react-icons/io";
 import {
   SyncfusionButton,
@@ -40,7 +37,6 @@ import {
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
 import { ViewCustomFields } from "../customFields/ViewCustomFields";
-import { JobsStatusEnum } from "./jobs-list-filters";
 import {
   JOB_DETAIL_HEADER_MAIN_LABEL,
   JOB_DETAIL_HEADER_MORE_LABEL,
@@ -212,7 +208,13 @@ export function JobDetailPage() {
       params.set("address_id", String(addressId));
     }
     navigate(`/invoices/new?${params.toString()}`);
-  }, [job?.clientId, job?.clientName, jobBundle?.raw?.address?.id, jobId, navigate]);
+  }, [
+    job?.clientId,
+    job?.clientName,
+    jobBundle?.raw?.address?.id,
+    jobId,
+    navigate,
+  ]);
 
   const handleScheduleVisit = useCallback(() => {
     const next = new URLSearchParams(searchParams);
@@ -224,10 +226,6 @@ export function JobDetailPage() {
   const handleEditJob = useCallback(() => {
     if (jobId) navigate(`/jobs/${jobId}/edit`);
   }, [jobId, navigate]);
-
-  const handleReopenArchivedJob = useCallback(() => {
-    updateJobStatus();
-  }, [updateJobStatus]);
 
   const jobIsOpen =
     job?.isClosed !== undefined
@@ -247,11 +245,7 @@ export function JobDetailPage() {
     (actionId: JobDetailHeaderMainActionId) => {
       switch (actionId) {
         case "reopenJob":
-          if (job?.statusKey === JobsStatusEnum.Archived) {
-            handleReopenArchivedJob();
-          } else {
-            handleReopenJob();
-          }
+          handleReopenJob();
           break;
         case "createInvoice":
           handleCreateInvoice();
@@ -263,13 +257,7 @@ export function JobDetailPage() {
           break;
       }
     },
-    [
-      handleCreateInvoice,
-      handleReopenArchivedJob,
-      handleReopenJob,
-      handleScheduleVisit,
-      job?.statusKey,
-    ],
+    [handleCreateInvoice, handleReopenJob, handleScheduleVisit],
   );
 
   const runMoreHeaderAction = useCallback(

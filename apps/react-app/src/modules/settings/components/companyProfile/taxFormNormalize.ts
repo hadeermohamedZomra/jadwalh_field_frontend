@@ -361,7 +361,7 @@ export function parseTaxCatalogFromApiList(raw: unknown): {
 }
 
 function parseRatePercentString(ratePercent: string): number {
-  return normalizeTaxRatePercentInteger(ratePercent);
+  return normalizeTaxRatePercentFloat(ratePercent);
 }
 
 /** Parses a tax rate percent field (UI or API string). */
@@ -379,32 +379,52 @@ export function isIntegerTaxRatePercent(value: number): boolean {
   return Number.isFinite(value) && Number.isInteger(value);
 }
 
-export function normalizeTaxRatePercentInteger(value: string | number): number {
+/** Valid UI/API tax rate: greater than 0 and at most 100 (decimals allowed). */
+export function isTaxRatePercentInRange(value: number): boolean {
+  return Number.isFinite(value) && value > 0 && value <= 100;
+}
+
+const TAX_RATE_FLOAT_DECIMALS = 4;
+
+/** Clamps to 0–100 and keeps up to 4 decimal places (e.g. 0.9 stays 0.9). */
+export function normalizeTaxRatePercentFloat(value: string | number): number {
   const n =
     typeof value === "number"
       ? value
       : parseTaxRatePercentInput(String(value));
   if (!Number.isFinite(n)) return 0;
-  return Math.round(n);
+  const clamped = Math.min(100, Math.max(0, n));
+  const factor = 10 ** TAX_RATE_FLOAT_DECIMALS;
+  return Math.round(clamped * factor) / factor;
 }
 
-/** Stores tax rate in form state / API payload as a whole-number string. */
+function formatTaxRateNumberString(value: string | number): string {
+  const n = normalizeTaxRatePercentFloat(value);
+  if (Number.isInteger(n)) return String(n);
+  return String(parseFloat(n.toFixed(TAX_RATE_FLOAT_DECIMALS)));
+}
+
+/** @deprecated Prefer {@link normalizeTaxRatePercentFloat} for non-integer rates. */
+export function normalizeTaxRatePercentInteger(value: string | number): number {
+  return Math.round(normalizeTaxRatePercentFloat(value));
+}
+
+/** Stores tax rate in form state / API payload (float string, not rounded to integer). */
 export function formatTaxRatePercentStorage(value: string | number): string {
-  return String(normalizeTaxRatePercentInteger(value));
+  return formatTaxRateNumberString(value);
 }
 
 export function clampTaxRatePercentInput(raw: string): string {
-  const clamped = Math.min(100, Math.max(0, normalizeTaxRatePercentInteger(raw)));
-  return String(clamped);
+  return formatTaxRatePercentStorage(raw);
 }
 
 export function formatTaxRatePercentDisplay(value: string | number): string {
-  return `${normalizeTaxRatePercentInteger(value)} %`;
+  return `${formatTaxRateNumberString(value)} %`;
 }
 
 export function isValidTaxRatePercentInput(value: string): boolean {
   const n = parseTaxRatePercentInput(value);
-  return isIntegerTaxRatePercent(n) && n > 0 && n <= 100;
+  return isTaxRatePercentInRange(n);
 }
 
 /** Sum of member single-tax rates for a group (settings list). */
@@ -424,7 +444,7 @@ export function combinedTaxGroupRatePercent(
     const rate = rates.find((r) => r.id != null && Number(r.id) === Number(taxId));
     if (rate) sum += parseRatePercentString(rate.rate_percent);
   }
-  return Math.round(sum);
+  return normalizeTaxRatePercentFloat(sum);
 }
 
 /**

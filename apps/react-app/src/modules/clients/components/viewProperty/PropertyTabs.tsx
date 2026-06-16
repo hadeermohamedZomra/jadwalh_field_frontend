@@ -4,6 +4,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
+import { ViewInvoicesList } from "../../../CommonTabs/invoicesTab/ViewInvoicesList";
 import { PropertyVisitsTab } from "./PropertyVisitsTab";
 
 import type { ViewRequestsListPrefill } from "@/modules/requests/types";
@@ -67,7 +68,12 @@ export function PropertyTabs({
             content: <ViewJobsList prefill={requestPrefill} />,
           };
         case "invoices":
-          return { label: label("invoices"), content: <>invoices</> };
+          return {
+            label: label("invoices"),
+            content: (
+              <ViewInvoicesList prefill={requestPrefill} scope="property" />
+            ),
+          };
       }
     }
 

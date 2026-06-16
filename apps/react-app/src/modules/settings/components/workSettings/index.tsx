@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useIntl } from "react-intl";
+import { useEffect, useMemo, useState } from "react";
+import { useIntl, type IntlShape } from "react-intl";
 import {
   HiChevronDown,
   HiChevronUp,
@@ -7,6 +7,7 @@ import {
 } from "react-icons/hi2";
 import { toast } from "react-toastify";
 import {
+  FieldErrorMessage,
   SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
@@ -14,7 +15,7 @@ import {
   SyncfusionSwitch,
 } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
-import { useGetAllTeamMembers } from "@/services/team-service";
+import { useGetTeamMembersList } from "@/services/team-service";
 import {
   ARRIVAL_WINDOW_STYLE_API,
   defaultWorkSettingsApiData,
@@ -102,6 +103,45 @@ function patchJobsArrivalStyle(
   };
 }
 
+function resolveQuotesReminderDaysError(
+  enabled: boolean,
+  touched: boolean,
+  raw: string,
+  formatMessage: IntlShape["formatMessage"],
+): string | null {
+  if (!enabled || !touched) return null;
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysRequired",
+    });
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (Number.isNaN(parsed)) {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysInvalid",
+    });
+  }
+  if (parsed < 1) {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysMin1",
+    });
+  }
+  if (parsed > 365) {
+    return formatMessage({
+      id: "settings.workSettings.paymentTerms.daysMax365",
+    });
+  }
+  return null;
+}
+
+function isValidQuotesReminderDays(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (trimmed === "") return false;
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isFinite(parsed) && parsed >= 1 && parsed <= 365;
+}
+
 interface User {
   id: number;
   name: string;
@@ -141,7 +181,7 @@ function QuotesReminderPills({
             role="radio"
             aria-checked={selected}
             onClick={() => onChange(option)}
-            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-medium ${
+            className={`inline-flex bg-white text-[#374151] min-h-[38px] items-center justify-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-sm font-medium ${
               selected
                 ? "border-[#4F46E5] shadow-sm"
                 : "border-[#D1D5DB] hover:bg-[#FAFAFA]"
@@ -243,8 +283,11 @@ export default function WorkSettings() {
   );
   const [visitTitleVarsExpanded, setVisitTitleVarsExpanded] = useState(false);
   const [visitTitleError, setVisitTitleError] = useState(false);
+  const [quotesReminderDaysInput, setQuotesReminderDaysInput] = useState("3");
+  const [quotesReminderDaysTouched, setQuotesReminderDaysTouched] =
+    useState(false);
 
-  const { data: teamMembersFromApi } = useGetAllTeamMembers({ enabled: true });
+  const { data: teamMembersFromApi } = useGetTeamMembersList({ enabled: true });
 
   const {
     data: workSettingsData,
@@ -256,12 +299,51 @@ export default function WorkSettings() {
   const { mutate: saveWorkSettings, isPending: isSavePending } =
     useUpdateWorkSettings();
 
+  const handleInvoiceSubjectInput = (raw: string) => {
+    const cleaned = sanitizeInvoiceSubjectInput(raw);
+    setWorkForm((prev) => ({
+      ...prev,
+      invoices: {
+        ...prev.invoices,
+        invoice_subject: cleaned,
+      },
+    }));
+  };
+
   useEffect(() => {
     if (workSettingsData != null) {
-      setWorkForm(workSettingsData);
+      setWorkForm({
+        ...workSettingsData,
+        invoices: {
+          ...workSettingsData.invoices,
+          invoice_subject: sanitizeInvoiceSubjectInput(
+            workSettingsData.invoices.invoice_subject,
+          ),
+        },
+      });
+      setQuotesReminderDaysInput(
+        String(workSettingsData.quotes.quotes_reminder_days),
+      );
+      setQuotesReminderDaysTouched(false);
       setVisitTitleError(false);
     }
   }, [workSettingsData]);
+
+  const quotesReminderDaysError = useMemo(
+    () =>
+      resolveQuotesReminderDaysError(
+        workForm.quotes.has_quotes_reminder === 1,
+        quotesReminderDaysTouched,
+        quotesReminderDaysInput,
+        formatMessage,
+      ),
+    [
+      formatMessage,
+      quotesReminderDaysInput,
+      quotesReminderDaysTouched,
+      workForm.quotes.has_quotes_reminder,
+    ],
+  );
 
   const handleSavePage = () => {
     const visitTitle = workForm.jobs.calendar_visit_title?.trim() ?? "";
@@ -275,8 +357,8 @@ export default function WorkSettings() {
     setVisitTitleError(false);
 
     if (workForm.quotes.has_quotes_reminder === 1) {
-      const d = workForm.quotes.quotes_reminder_days;
-      if (!Number.isFinite(d) || d < 1 || d > 365) {
+      setQuotesReminderDaysTouched(true);
+      if (!isValidQuotesReminderDays(quotesReminderDaysInput)) {
         toast.error(
           formatMessage({
             id: "settings.workSettings.quotesReminderDaysInvalid",
@@ -286,7 +368,22 @@ export default function WorkSettings() {
       }
     }
 
-    saveWorkSettings(workForm);
+    const payload: WorkSettingsApiData = {
+      ...workForm,
+      ...(workForm.quotes.has_quotes_reminder === 1
+        ? {
+            quotes: {
+              ...workForm.quotes,
+              quotes_reminder_days: Number.parseInt(
+                quotesReminderDaysInput.trim(),
+                10,
+              ),
+            },
+          }
+        : {}),
+    };
+
+    saveWorkSettings(payload);
   };
 
   if (isWorkSettingsPending && !workSettingsData) {
@@ -329,7 +426,7 @@ export default function WorkSettings() {
       }}
     >
       <WorkSettingsCard>
-        <h2 className="rounded-t-lg border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 pb-2 text-lg font-medium leading-tight text-[#111827]">
+        <h2 className="rounded-t-lg h-[52px] flex items-center border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 pb-2 text-lg font-medium leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.quotesSectionTitle" })}
         </h2>
         <div className="flex flex-col gap-4 p-4">
@@ -360,6 +457,10 @@ export default function WorkSettings() {
                       ) {
                         days = 3;
                       }
+                      if (nextHas === 1) {
+                        setQuotesReminderDaysInput(String(days));
+                        setQuotesReminderDaysTouched(false);
+                      }
                       return {
                         ...prev,
                         quotes: {
@@ -374,48 +475,56 @@ export default function WorkSettings() {
             </div>
           </div>
           <div className="w-full sm:max-w-[280px]">
-            <div className="flex w-full items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <SyncfusionInput
-                  type="number"
-                  htmlAttributes={{ min: "1", max: "365" }}
-                  placeholder={formatMessage({
-                    id: "settings.workSettings.quotesReminderDays",
+            <div className="flex flex-col gap-1">
+              <div className="flex w-full items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <SyncfusionInput
+                    type="number"
+                    placeholder={formatMessage({
+                      id: "settings.workSettings.quotesReminderDays",
+                    })}
+                    value={quotesReminderDaysInput}
+                    disabled={quotes.has_quotes_reminder !== 1}
+                    error={Boolean(quotesReminderDaysError)}
+                    change={(e: { value?: string }) => {
+                      if (quotes.has_quotes_reminder !== 1) return;
+                      const raw = e.value != null ? String(e.value) : "";
+                      setQuotesReminderDaysInput(raw);
+                      setQuotesReminderDaysTouched(true);
+                      const trimmed = raw.trim();
+                      if (trimmed === "") return;
+                      const parsed = Number.parseInt(trimmed, 10);
+                      if (Number.isFinite(parsed) && !Number.isNaN(parsed)) {
+                        setWorkForm((prev) => ({
+                          ...prev,
+                          quotes: {
+                            ...prev.quotes,
+                            quotes_reminder_days: parsed,
+                          },
+                        }));
+                      }
+                    }}
+                    floatLabelType="Never"
+                  />
+                </div>
+                <span className="shrink-0 text-sm leading-5 text-[#6B7280]">
+                  {formatMessage({
+                    id: "settings.workSettings.paymentTerms.daysSuffix",
                   })}
-                  value={String(quotes.quotes_reminder_days)}
-                  disabled={quotes.has_quotes_reminder !== 1}
-                  change={(e: { value?: string }) => {
-                    if (quotes.has_quotes_reminder !== 1) return;
-                    const raw = e.value != null ? String(e.value) : "";
-                    if (raw === "") {
-                      setWorkForm((prev) => ({
-                        ...prev,
-                        quotes: { ...prev.quotes, quotes_reminder_days: 1 },
-                      }));
-                      return;
-                    }
-                    const n = parseInt(raw, 10);
-                    if (!Number.isFinite(n)) return;
-                    const clamped = Math.min(365, Math.max(1, n));
-                    setWorkForm((prev) => ({
-                      ...prev,
-                      quotes: { ...prev.quotes, quotes_reminder_days: clamped },
-                    }));
-                  }}
-                  floatLabelType="Never"
-                />
+                </span>
               </div>
-              <span className="shrink-0 text-sm leading-5 text-[#6B7280]">
-                {formatMessage({
-                  id: "settings.workSettings.paymentTerms.daysSuffix",
-                })}
-              </span>
+              {quotesReminderDaysError ? (
+                <FieldErrorMessage
+                  message={quotesReminderDaysError}
+                  className="mt-0.5"
+                />
+              ) : null}
             </div>
           </div>
         </div>
       </WorkSettingsCard>
       <WorkSettingsCard>
-        <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
+        <h2 className="px-4 py-3 h-[52px] flex items-center rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.jobs" })}
         </h2>
         <div className="flex flex-col gap-4">
@@ -575,7 +684,7 @@ export default function WorkSettings() {
                   })}
                 </p>
                 <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
-                  <div className="grid grid-cols-1 gap-0 bg-[#F9FAFB] sm:grid-cols-2">
+                  <div className="grid grid-cols-2 gap-0 bg-[#F9FAFB] sm:grid-cols-2">
                     <div className="border-b border-[#E5E7EB] px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:border-e sm:border-b-0">
                       {formatMessage({ id: "settings.workSettings.variable" })}
                     </div>
@@ -586,12 +695,12 @@ export default function WorkSettings() {
                   {jobs.custom_visit_title_templates.map((row, index) => (
                     <div
                       key={`${row.value}-${index}`}
-                      className="grid grid-cols-1 border-t border-[#E5E7EB] text-sm text-[#374151] sm:grid-cols-2 sm:min-h-[34px]"
+                      className="grid grid-cols-2 border-t border-[#E5E7EB] text-sm text-[#374151] sm:grid-cols-2 sm:min-h-[34px]"
                     >
-                      <div className="border-b border-[#E5E7EB] px-4 py-2 font-mono text-sm leading-5 sm:border-e sm:border-b-0">
+                      <div className="truncate border-b border-[#E5E7EB] px-4 py-2 font-mono text-sm leading-5 sm:border-e sm:border-b-0">
                         {row.value}
                       </div>
-                      <div className="px-4 py-2 text-sm leading-5">
+                      <div className="truncate px-4 py-2 text-sm leading-5">
                         {row.label}
                       </div>
                     </div>
@@ -604,7 +713,7 @@ export default function WorkSettings() {
       </WorkSettingsCard>
 
       <WorkSettingsCard>
-        <h2 className="px-4 py-3 rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
+        <h2 className="px-4 py-3 h-[52px] flex items-center rounded-t-lg bg-[#F9FAFB] text-lg font-medium leading-tight text-[#111827] border-b border-[#3C3C434A] pb-2">
           {formatMessage({ id: "settings.workSettings.invoices" })}
         </h2>
 
@@ -619,37 +728,32 @@ export default function WorkSettings() {
               <SyncfusionInput
                 value={invoices.invoice_subject}
                 maxLength={100}
-                change={(e: { value?: string }) => {
-                  const cleaned = sanitizeInvoiceSubjectInput(e.value ?? "");
-                  setWorkForm((prev) => ({
-                    ...prev,
-                    invoices: {
-                      ...prev.invoices,
-                      invoice_subject: cleaned,
-                    },
-                  }));
-                }}
+                input={(e: { value?: string }) =>
+                  handleInvoiceSubjectInput(e.value ?? "")
+                }
+                change={(e: { value?: string }) =>
+                  handleInvoiceSubjectInput(e.value ?? "")
+                }
                 floatLabelType="Never"
               />
             </div>
-            <div>
-              <SyncfusionCheckbox
-                checked={invoices.use_quote_or_job_title === 1}
-                change={(checked) =>
-                  setWorkForm((prev) => ({
-                    ...prev,
-                    invoices: {
-                      ...prev.invoices,
-                      use_quote_or_job_title: checked ? 1 : 0,
-                    },
-                  }))
-                }
-                label={formatMessage({
-                  id: "settings.workSettings.useQuoteAsJobTitle",
-                })}
-                enableRtl={isRTL}
-              />
-            </div>
+            <SyncfusionCheckbox
+              className="quote-checkbox"
+              checked={invoices.use_quote_or_job_title === 1}
+              change={(checked) =>
+                setWorkForm((prev) => ({
+                  ...prev,
+                  invoices: {
+                    ...prev.invoices,
+                    use_quote_or_job_title: checked ? 1 : 0,
+                  },
+                }))
+              }
+              label={formatMessage({
+                id: "settings.workSettings.useQuoteAsJobTitle",
+              })}
+              enableRtl={isRTL}
+            />
           </section>
 
           <section className="border-b border-[#E5E7EB] p-4 pt-0">
@@ -691,7 +795,7 @@ export default function WorkSettings() {
       </WorkSettingsCard>
 
       <WorkSettingsCard>
-        <h2 className="rounded-t-lg border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 text-lg font-medium leading-tight text-[#111827]">
+        <h2 className="rounded-t-lg h-[52px] flex items-center border-b border-[#3C3C434A] bg-[#F9FAFB] px-4 py-3 text-lg font-medium leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.invoiceReminders" })}
         </h2>
         <div className="flex flex-col gap-3 p-4 border-b border-[#E5E7EB]">
@@ -753,7 +857,7 @@ export default function WorkSettings() {
 
       {/* Statements */}
       <WorkSettingsCard>
-        <h2 className="text-lg rounded-t-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
+        <h2 className="text-lg h-[52px] flex items-center rounded-t-lg px-4 py-3 font-medium border-b border-[#3C3C434A] bg-[#F9FAFB] leading-tight text-[#111827]">
           {formatMessage({ id: "settings.workSettings.statements" })}
         </h2>
 

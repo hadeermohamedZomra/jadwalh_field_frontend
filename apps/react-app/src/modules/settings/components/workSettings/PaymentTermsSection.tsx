@@ -316,12 +316,12 @@ export function PaymentTermsSection({
 
       <div className="overflow-hidden rounded-lg border border-[#E5E7EB]">
         <div className="grid grid-cols-[1fr_minmax(0,88px)_40px] gap-0 bg-[#F9FAFB] sm:grid-cols-[1fr_120px_44px]">
-          <div className="border-r border-[#E5E7EB] px-3 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-4">
+          <div className={`${isRTL ? 'border-l' : 'border-r'}  border-[#E5E7EB] px-3 py-2.5 text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-4`}>
             {formatMessage({
               id: "settings.workSettings.paymentTerms.columnTermName",
             })}
           </div>
-          <div className="border-r border-[#E5E7EB] px-2 py-2.5 text-center text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-4">
+          <div className={`${isRTL ? 'border-l' : 'border-r'}  border-[#E5E7EB] px-2 py-2.5 text-center text-xs font-medium uppercase tracking-wide text-[#6B7280] sm:px-4`}>
             {formatMessage({
               id: "settings.workSettings.paymentTerms.columnDays",
             })}
@@ -339,10 +339,10 @@ export function PaymentTermsSection({
             key={row.id}
             className="grid grid-cols-[1fr_minmax(0,88px)_40px] items-center gap-0 border-t border-[#E5E7EB] bg-white sm:grid-cols-[1fr_120px_44px]"
           >
-            <div className="min-w-0 border-r border-[#E5E7EB] px-3 py-2.5 text-sm text-[#374151] sm:px-4">
+            <div className={`${isRTL ? 'border-l' : 'border-r'}  border-[#E5E7EB] px-3 py-2.5 text-sm text-[#374151] sm:px-4`}>
               <span className="block truncate">{row.name}</span>
             </div>
-            <div className="border-r border-[#E5E7EB] px-2 py-2.5 text-center text-sm text-[#374151] sm:px-4">
+            <div className={`${isRTL ? 'border-l' : 'border-r'}  border-[#E5E7EB] px-2 py-2.5 text-center text-sm text-[#374151] sm:px-4 ${row.number_of_days === null ? 'text-[#9CA3AF]' : ''}`}>
               {row.number_of_days === null ? '_' : formatDaysCell(row)}
             </div>
             <div className="flex items-center justify-center py-1">

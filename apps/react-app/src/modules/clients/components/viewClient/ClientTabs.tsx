@@ -5,6 +5,7 @@ import { Tabs, type TabItem } from "@jadwalh-field/ui";
 import { PropertiesTabContent } from "../viewProperty/PropertiesTabContent";
 import { ViewRequestsList } from "../../../CommonTabs/requestsTab/ViewRequestsList";
 import { ViewJobsList } from "../../../CommonTabs/jobsTab/ViewJobsList";
+import { ViewInvoicesList } from "../../../CommonTabs/invoicesTab/ViewInvoicesList";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ClientVisitsTab } from "./ClientVisitsTab";
 import type { ViewRequestsListPrefill } from "@/modules/requests/types";
@@ -85,7 +86,10 @@ export function ClientTabs({
             content: <ViewJobsList prefill={jobsPrefill} />,
           };
         case "invoices":
-          return { label: label("invoices"), content: <>invoices</> };
+          return {
+            label: label("invoices"),
+            content: <ViewInvoicesList prefill={jobsPrefill} scope="client" />,
+          };
         case "properties":
           return {
             label: label("properties"),
