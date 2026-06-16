@@ -83,6 +83,13 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       visible: isFeatureEnabled("jobs") && hasJobsIndex,
     },
     {
+      id: "quotes",
+      labelKey: "sidebar.quotes",
+      icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
+      path: "/quotes",
+      visible: hasServiceRequestsIndex,
+    },
+    {
       id: "invoices",
       labelKey: "sidebar.invoices",
       icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,

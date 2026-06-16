@@ -1,0 +1,134 @@
+import type { FilterSelectOption } from "@jadwalh-field/ui";
+import type { IntlShape } from "react-intl";
+import type { QuotesListOverviewStats } from "./types";
+import {
+  buildDatePeriodApiParams,
+  datePeriodFilterIsActive,
+  EMPTY_DATE_PERIOD_FILTER,
+  getInvoiceDatePeriodFilterOptions,
+  InvoiceDatePeriodPreset,
+  parseDatePeriodFromSearchParams,
+  writeDatePeriodToSearchParams,
+  type InvoiceDatePeriodFilter,
+} from "../invoices/invoice-list-filters";
+
+export const QUOTES_LIST_PAGE_LIMIT = 6;
+
+export type QuoteDatePeriodFilter = InvoiceDatePeriodFilter;
+
+export { EMPTY_DATE_PERIOD_FILTER as EMPTY_QUOTE_DATE_FILTER };
+export {
+  buildDatePeriodApiParams,
+  datePeriodFilterIsActive,
+  getInvoiceDatePeriodFilterOptions as getQuoteDatePeriodFilterOptions,
+  InvoiceDatePeriodPreset as QuoteDatePeriodPreset,
+  parseDatePeriodFromSearchParams,
+  writeDatePeriodToSearchParams,
+};
+
+/** Status filter slugs for quotes list (URL + UI). */
+export const QuoteListStatusFilter = {
+  Draft: "draft",
+  AwaitingResponse: "awaiting_response",
+  ChangesRequested: "changes_requested",
+  Approved: "approved",
+  Converted: "converted",
+  Archived: "archived",
+  OnHold: "on_hold",
+} as const;
+
+const QUOTE_LIST_STATUS_TO_API_ID: Record<string, number> = {
+  [QuoteListStatusFilter.Draft]: 1,
+  [QuoteListStatusFilter.AwaitingResponse]: 2,
+  [QuoteListStatusFilter.ChangesRequested]: 3,
+  [QuoteListStatusFilter.Approved]: 4,
+  [QuoteListStatusFilter.Converted]: 5,
+  [QuoteListStatusFilter.Archived]: 6,
+  [QuoteListStatusFilter.OnHold]: 7,
+};
+
+export function resolveQuoteListStatusApiIds(
+  statusSlugsOrIds: string[],
+): number[] {
+  const out: number[] = [];
+  for (const raw of statusSlugsOrIds) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const asNum = Number.parseInt(trimmed, 10);
+    if (!Number.isNaN(asNum) && asNum > 0) {
+      out.push(asNum);
+      continue;
+    }
+    const mapped = QUOTE_LIST_STATUS_TO_API_ID[trimmed];
+    if (mapped != null) out.push(mapped);
+  }
+  return [...new Set(out)];
+}
+
+export interface QuoteOverviewStatusConfig {
+  filterValue: string;
+  labelKey: string;
+  dotColor: string;
+  countFromStats: (stats: QuotesListOverviewStats) => number;
+}
+
+const OVERVIEW_STATUS_CONFIG: QuoteOverviewStatusConfig[] = [
+  {
+    filterValue: QuoteListStatusFilter.Draft,
+    labelKey: "quotes.filter.status.draft",
+    dotColor: "#3B82F6",
+    countFromStats: (s) => s.draft,
+  },
+  {
+    filterValue: QuoteListStatusFilter.AwaitingResponse,
+    labelKey: "quotes.filter.status.awaitingResponse",
+    dotColor: "#EAB308",
+    countFromStats: (s) => s.awaiting_response,
+  },
+  {
+    filterValue: QuoteListStatusFilter.ChangesRequested,
+    labelKey: "quotes.filter.status.changesRequested",
+    dotColor: "#F97316",
+    countFromStats: (s) => s.changes_requested,
+  },
+  {
+    filterValue: QuoteListStatusFilter.Approved,
+    labelKey: "quotes.filter.status.approved",
+    dotColor: "#15803D",
+    countFromStats: (s) => s.approved,
+  },
+];
+
+const ALL_STATUS_FILTER_CONFIG: QuoteOverviewStatusConfig[] = [
+  ...OVERVIEW_STATUS_CONFIG,
+  {
+    filterValue: QuoteListStatusFilter.Converted,
+    labelKey: "quotes.filter.status.converted",
+    dotColor: "#15803D",
+    countFromStats: (s) => s.converted,
+  },
+  {
+    filterValue: QuoteListStatusFilter.Archived,
+    labelKey: "quotes.filter.status.archived",
+    dotColor: "#6B7280",
+    countFromStats: (s) => s.archived,
+  },
+];
+
+export function getQuoteOverviewStatusConfig(): readonly QuoteOverviewStatusConfig[] {
+  return OVERVIEW_STATUS_CONFIG;
+}
+
+export function getQuoteListStatusFilterOptionsWithCounts(
+  intl: IntlShape,
+  stats: QuotesListOverviewStats,
+): FilterSelectOption[] {
+  return ALL_STATUS_FILTER_CONFIG.map((row) => {
+    const count = row.countFromStats(stats);
+    const label = intl.formatMessage({ id: row.labelKey });
+    return {
+      value: row.filterValue,
+      label: `${label} (${count})`,
+    };
+  });
+}

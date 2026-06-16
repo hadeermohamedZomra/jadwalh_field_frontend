@@ -1,0 +1,562 @@
+/**
+ * Quotes list API — GET `…/member/quotes` with search, date, status, and salesperson filters.
+ */
+
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
+import instance, { getApiBase } from "../lib/axios-instance";
+import { parseMemberPaginatedList } from "./member-list-parse";
+import type { ServiceRequestsListResponse } from "./types";
+import type {
+  QuoteListItem,
+  QuotesListMetrics,
+  QuotesListOverviewStats,
+} from "@/modules/quotes/types";
+import { resolveQuoteStatus } from "@/modules/quotes/quote-status";
+import {
+  formatServiceRequestClientDisplayName,
+} from "./request-service";
+import {
+  clientBadgeStatus,
+} from "@/modules/clients/utils/clientListMapper";
+import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
+import { parseInvoiceAmount } from "./invoice-service";
+import { queryClient } from "@/lib/query-client";
+
+const quotesListUrl = () =>
+  `${getApiBase()}/${getAuthTenant()}/member/quotes`;
+
+export interface GetQuotesParams {
+  page?: number;
+  limit?: number;
+  search?: string;
+  created_date?: string;
+  created_date_start?: string;
+  created_date_end?: string;
+  status?: number[];
+  salesperson?: number;
+  client?: number;
+  address?: number;
+  job?: number;
+}
+
+function numQuoteStat(v: unknown): number {
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") {
+    const x = Number.parseInt(v, 10);
+    return Number.isNaN(x) ? 0 : x;
+  }
+  return 0;
+}
+
+function pickString(
+  raw: Record<string, unknown>,
+  keys: string[],
+): string | undefined {
+  for (const k of keys) {
+    const v = raw[k];
+    if (v != null && String(v).trim() !== "") return String(v).trim();
+  }
+  return undefined;
+}
+
+function normalizeQuoteListRow(
+  raw: Record<string, unknown>,
+): Record<string, unknown> {
+  const attrs = raw.attributes;
+  if (attrs && typeof attrs === "object" && !Array.isArray(attrs)) {
+    const rest = { ...raw };
+    delete rest.attributes;
+    return { ...rest, ...(attrs as object) };
+  }
+  return raw;
+}
+
+function formatQuoteAddressLine(addr: unknown): string {
+  if (typeof addr === "string") return addr.trim();
+  if (addr == null || typeof addr !== "object") return "";
+  const a = addr as Record<string, unknown>;
+  const read = (key: string): string | undefined => {
+    const v = a[key];
+    if (v == null) return undefined;
+    const s = String(v).trim();
+    return s || undefined;
+  };
+  return (
+    formatPropertyAddressCardLine({
+      city: read("city") ?? "",
+      province: read("province") ?? "",
+      street: read("street") ?? "",
+      short_address:
+        read("short_address") ?? read("shortAddress") ?? read("location"),
+      title: read("title") ?? "",
+    }) || ""
+  );
+}
+
+function resolveQuoteAddressLines(flat: Record<string, unknown>): string[] {
+  const addresses = flat.addresses;
+  if (Array.isArray(addresses) && addresses.length > 0) {
+    const lines = addresses
+      .map((row) => formatQuoteAddressLine(row))
+      .filter(Boolean);
+    if (lines.length > 0) return lines;
+  }
+
+  for (const key of ["property", "service_property"]) {
+    const property = flat[key];
+    if (property != null && typeof property === "object" && !Array.isArray(property)) {
+      const p = property as Record<string, unknown>;
+      const nestedAddresses = p.addresses;
+      if (Array.isArray(nestedAddresses) && nestedAddresses.length > 0) {
+        const lines = nestedAddresses
+          .map((row) => formatQuoteAddressLine(row))
+          .filter(Boolean);
+        if (lines.length > 0) return lines;
+      }
+      const nestedLine = formatQuoteAddressLine(
+        p.address ?? p.service_address ?? p.billing_address ?? p,
+      );
+      if (nestedLine) return [nestedLine];
+    }
+  }
+
+  const address = flat.address ?? flat.service_address ?? flat.billing_address;
+  const single = formatQuoteAddressLine(address);
+  return single ? [single] : [];
+}
+
+function resolveQuoteNestedClient(
+  flat: Record<string, unknown>,
+): Record<string, unknown> | undefined {
+  for (const key of ["client", "customer", "client_info"]) {
+    const v = flat[key];
+    if (v != null && typeof v === "object" && !Array.isArray(v)) {
+      return v as Record<string, unknown>;
+    }
+  }
+  return undefined;
+}
+
+function readQuoteClientField(
+  client: Record<string, unknown> | undefined,
+  flat: Record<string, unknown>,
+  nestedKey: string,
+  flatKeys: string[],
+): unknown {
+  if (client && nestedKey in client) return client[nestedKey];
+  for (const fk of flatKeys) {
+    if (fk in flat) return flat[fk];
+  }
+  return undefined;
+}
+
+function parseClientTitleKey(raw: unknown): number {
+  if (typeof raw === "number" && Number.isFinite(raw)) return Math.trunc(raw);
+  if (typeof raw === "string" && raw.trim() !== "") {
+    const n = Number(raw);
+    return Number.isFinite(n) ? Math.trunc(n) : 0;
+  }
+  return 0;
+}
+
+export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
+  const flat = normalizeQuoteListRow(
+    (typeof raw === "object" && raw != null ? raw : {}) as Record<
+      string,
+      unknown
+    >,
+  );
+
+  const id = Number(flat.id ?? flat.quote_id) || 0;
+  const quoteStatus = resolveQuoteStatus({
+    status_key: flat.status_key ?? flat.quote_status_key,
+    status_value: flat.status_value ?? flat.quote_status_value,
+    status: flat.status,
+  });
+
+  const client = resolveQuoteNestedClient(flat);
+
+  const clientNameFromFlat = pickString(flat, [
+    "client_name",
+    "clientName",
+    "customer_name",
+  ]);
+
+  const clientNameFromNested = client
+    ? (
+        formatServiceRequestClientDisplayName(
+          client as Parameters<typeof formatServiceRequestClientDisplayName>[0],
+        ) || pickString(client, ["name"])
+      )?.trim()
+    : undefined;
+
+  const clientName = (clientNameFromNested ?? clientNameFromFlat ?? "").trim();
+
+  const titleKeyRaw = readQuoteClientField(client, flat, "title_key", [
+    "client_title_key",
+    "title_key",
+  ]);
+  const title_key = parseClientTitleKey(titleKeyRaw);
+  const titleValueRaw = readQuoteClientField(client, flat, "title_value", [
+    "client_title_value",
+    "title_value",
+  ]);
+  const title_value =
+    titleValueRaw != null ? String(titleValueRaw).trim() : "";
+  const clientTitle =
+    title_key !== 0 && title_value !== "" ? title_value : undefined;
+
+  const clientStatusKeyRaw = readQuoteClientField(client, flat, "status_key", [
+    "client_status_key",
+  ]);
+  const clientStatusKey = parseClientTitleKey(clientStatusKeyRaw);
+  const clientStatusLabel =
+    String(
+      readQuoteClientField(client, flat, "status_value", [
+        "client_status_value",
+      ]) ?? "",
+    ).trim() || "—";
+
+  const quoteTitle = pickString(flat, [
+    "title",
+    "subject",
+    "quote_title",
+    "quoteTitle",
+  ]);
+
+  const clientIdRaw = client?.id ?? flat.client_id ?? flat.customer_id;
+  const clientIdNum = Number(clientIdRaw);
+  const clientId =
+    Number.isFinite(clientIdNum) && clientIdNum > 0 ? clientIdNum : undefined;
+
+  const addressLines = resolveQuoteAddressLines(flat);
+  const propertyLine = addressLines[0] ?? "";
+
+  const clientEmailRaw = readQuoteClientField(client, flat, "email", [
+    "client_email",
+    "clientEmail",
+  ]);
+  const clientEmail =
+    clientEmailRaw != null && String(clientEmailRaw).trim() !== ""
+      ? String(clientEmailRaw).trim()
+      : undefined;
+
+  const createdDate =
+    pickString(flat, [
+      "created_date",
+      "createdDate",
+      "created_at",
+      "createdAt",
+    ]) ?? "";
+
+  const totalAmount = parseInvoiceAmount(
+    flat.total ?? flat.total_amount ?? flat.amount ?? flat.grand_total,
+  );
+  const totalDisplay = pickString(flat, [
+    "total_display",
+    "totalDisplay",
+    "formatted_total",
+  ]);
+
+  const salesPersonRaw = flat.sales_person ?? flat.salesPerson ?? flat.salesperson;
+  let salesPerson: string | undefined;
+  let salesPersonId: number | undefined;
+  if (salesPersonRaw != null && typeof salesPersonRaw === "object" && !Array.isArray(salesPersonRaw)) {
+    const sp = salesPersonRaw as Record<string, unknown>;
+    const first = String(sp.first_name ?? sp.firstName ?? "").trim();
+    const last = String(sp.last_name ?? sp.lastName ?? "").trim();
+    salesPerson = [first, last].filter(Boolean).join(" ") || undefined;
+    const spId = Number(sp.id ?? sp.user_id);
+    if (Number.isFinite(spId) && spId > 0) salesPersonId = spId;
+  } else {
+    salesPerson = pickString(flat, [
+      "sales_person_name",
+      "salesperson_name",
+    ]);
+    const spId = Number(flat.salesperson_id ?? flat.sales_person_id);
+    if (Number.isFinite(spId) && spId > 0) salesPersonId = spId;
+  }
+
+  return {
+    id,
+    status: quoteStatus.status,
+    statusKey: quoteStatus.statusKey,
+    statusLabel: quoteStatus.statusLabel,
+    ...(quoteTitle ? { quoteTitle } : {}),
+    clientName,
+    clientTitle,
+    clientTitleKey: title_key,
+    clientId,
+    clientStatus: clientBadgeStatus(clientStatusKey, clientStatusLabel),
+    clientStatusKey,
+    clientStatusLabel,
+    propertyLine,
+    ...(addressLines.length > 0 ? { addressLines } : {}),
+    createdAt: createdDate,
+    ...(createdDate ? { createdDate } : {}),
+    totalAmount,
+    ...(totalDisplay ? { totalDisplay } : {}),
+    ...(clientEmail ? { clientEmail } : {}),
+    ...(salesPerson ? { salesPerson } : {}),
+    ...(salesPersonId != null ? { salesPersonId } : {}),
+  };
+}
+
+const ZERO_QUOTE_STATS: QuotesListOverviewStats = {
+  draft: 0,
+  awaiting_response: 0,
+  changes_requested: 0,
+  approved: 0,
+  converted: 0,
+  archived: 0,
+  on_hold: 0,
+};
+
+export function extractQuotesListStats(
+  body: unknown,
+): QuotesListOverviewStats | undefined {
+  if (body == null || typeof body !== "object") return undefined;
+  const o = body as Record<string, unknown>;
+  let raw: Record<string, unknown> | undefined;
+  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
+    raw = o.stats as Record<string, unknown>;
+  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
+    const d = o.data as Record<string, unknown>;
+    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
+      raw = d.stats as Record<string, unknown>;
+    }
+  }
+  if (!raw) return undefined;
+
+  return {
+    draft: numQuoteStat(raw.draft ?? raw.draft_count),
+    awaiting_response: numQuoteStat(
+      raw.awaiting_response ??
+        raw.awaitingResponse ??
+        raw.sent_awaiting ??
+        raw.awaiting,
+    ),
+    changes_requested: numQuoteStat(
+      raw.changes_requested ?? raw.changesRequested,
+    ),
+    approved: numQuoteStat(raw.approved ?? raw.approved_count),
+    converted: numQuoteStat(raw.converted ?? raw.converted_count),
+    archived: numQuoteStat(raw.archived ?? raw.archived_count),
+    on_hold: numQuoteStat(raw.on_hold ?? raw.onHold ?? raw.on_hold_count),
+  };
+}
+
+export function extractQuotesListMetrics(
+  body: unknown,
+): QuotesListMetrics | undefined {
+  if (body == null || typeof body !== "object") return undefined;
+  const o = body as Record<string, unknown>;
+  const raw =
+    (o.metrics && typeof o.metrics === "object" && !Array.isArray(o.metrics)
+      ? o.metrics
+      : o.data &&
+          typeof o.data === "object" &&
+          !Array.isArray(o.data) &&
+          (o.data as Record<string, unknown>).metrics) as
+      | Record<string, unknown>
+      | undefined;
+
+  if (!raw || typeof raw !== "object") return undefined;
+
+  const pickMetric = (...keys: string[]): string | undefined => {
+    for (const k of keys) {
+      const v = raw[k];
+      if (v != null && String(v).trim() !== "") return String(v).trim();
+    }
+    return undefined;
+  };
+
+  return {
+    conversion_rate: pickMetric("conversion_rate", "conversionRate"),
+    conversion_rate_delta: pickMetric(
+      "conversion_rate_delta",
+      "conversionRateDelta",
+    ),
+    sent: pickMetric("sent", "sent_total", "sentTotal"),
+    sent_delta: pickMetric("sent_delta", "sentDelta"),
+    converted: pickMetric("converted", "converted_total", "convertedTotal"),
+    converted_delta: pickMetric("converted_delta", "convertedDelta"),
+  };
+}
+
+export function mergeQuoteListStats(
+  extracted: QuotesListOverviewStats | undefined,
+): QuotesListOverviewStats {
+  if (!extracted) return { ...ZERO_QUOTE_STATS };
+  return { ...extracted };
+}
+
+function quotesListQueryParams(params?: GetQuotesParams): URLSearchParams {
+  const sp = new URLSearchParams();
+  const p = params ?? {};
+  sp.set("page", String(p.page ?? 1));
+  sp.set("limit", String(p.limit ?? 6));
+  if (p.search) sp.set("search", p.search);
+  if (p.created_date) sp.set("created_date", p.created_date);
+  if (p.created_date_start) sp.set("created_date_start", p.created_date_start);
+  if (p.created_date_end) sp.set("created_date_end", p.created_date_end);
+  for (const statusId of p.status ?? []) {
+    if (Number.isFinite(statusId)) sp.append("status", String(statusId));
+  }
+  if (p.salesperson != null && Number.isFinite(p.salesperson)) {
+    sp.set("salesperson", String(p.salesperson));
+  }
+  if (p.client != null && Number.isFinite(p.client)) {
+    sp.set("client", String(p.client));
+  }
+  if (p.address != null && Number.isFinite(p.address)) {
+    sp.set("address", String(p.address));
+  }
+  if (p.job != null && Number.isFinite(p.job)) {
+    sp.set("job", String(p.job));
+  }
+  return sp;
+}
+
+async function fetchQuotesPaginated(params?: GetQuotesParams): Promise<{
+  rows: unknown[];
+  meta: ServiceRequestsListResponse["meta"];
+  stats?: QuotesListOverviewStats;
+  metrics?: QuotesListMetrics;
+}> {
+  const listParams = { page: 1, ...params };
+  const sp = quotesListQueryParams(listParams);
+  const { data: body } = await instance.get<unknown>(
+    `${quotesListUrl()}?${sp.toString()}`,
+  );
+  const parsed = parseMemberPaginatedList<unknown>(body, "quotes");
+  const stats = extractQuotesListStats(body);
+  const metrics = extractQuotesListMetrics(body);
+  return { ...parsed, stats, metrics };
+}
+
+export async function getQuotes(params?: GetQuotesParams): Promise<{
+  data: QuoteListItem[];
+  meta: ServiceRequestsListResponse["meta"];
+  stats?: QuotesListOverviewStats;
+  metrics?: QuotesListMetrics;
+}> {
+  const { rows, meta, stats, metrics } = await fetchQuotesPaginated(params);
+  return {
+    data: rows.map((row) => mapApiToQuoteListItem(row)),
+    meta,
+    stats,
+    metrics,
+  };
+}
+
+export function useInfiniteQuotes(
+  params: Omit<GetQuotesParams, "page"> | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled = options?.enabled !== false;
+  return useInfiniteQuery({
+    queryKey: ["quotes", "infinite", params],
+    queryFn: ({ pageParam }) =>
+      getQuotes({
+        ...params,
+        page: pageParam as number,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => {
+      const current = lastPage.meta?.current_page ?? 1;
+      const last = lastPage.meta?.last_page ?? current;
+      return current < last ? current + 1 : undefined;
+    },
+    enabled,
+  });
+}
+
+export async function deleteQuote(quoteId: number): Promise<void> {
+  await instance.delete(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}`,
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+}
+
+export async function sendQuoteById(quoteId: number): Promise<void> {
+  await instance.post(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/send`,
+    {},
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+}
+
+export async function convertQuoteToJob(quoteId: number): Promise<{ jobId?: number }> {
+  const { data: body } = await instance.post<unknown>(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}/convert-to-job`,
+    {},
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+  if (body != null && typeof body === "object") {
+    const o = body as Record<string, unknown>;
+    const jobId = Number(o.job_id ?? o.jobId ?? (o.data as Record<string, unknown> | undefined)?.id);
+    if (Number.isFinite(jobId) && jobId > 0) return { jobId };
+  }
+  return {};
+}
+
+export function useDeleteQuoteMutation() {
+  return useMutation({
+    mutationFn: deleteQuote,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+    },
+  });
+}
+
+export function useSendQuoteMutation() {
+  return useMutation({
+    mutationFn: sendQuoteById,
+    onSuccess: (_data, quoteId) => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      void queryClient.invalidateQueries({ queryKey: ["quotes", "view", quoteId] });
+    },
+  });
+}
+
+export function useConvertQuoteToJobMutation() {
+  return useMutation({
+    mutationFn: convertQuoteToJob,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      void queryClient.invalidateQueries({ queryKey: ["jobs"] });
+    },
+  });
+}
+
+export async function fetchQuoteShowBundle(
+  quoteId: number,
+): Promise<{ raw: Record<string, unknown> }> {
+  const { data: body } = await instance.get<unknown>(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}`,
+  );
+  let payload = body;
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data: unknown }).data != null
+  ) {
+    payload = (payload as { data: unknown }).data;
+  }
+  const flat = normalizeQuoteListRow(
+    (typeof payload === "object" && payload != null ? payload : {}) as Record<
+      string,
+      unknown
+    >,
+  );
+  return { raw: flat };
+}

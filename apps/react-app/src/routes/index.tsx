@@ -143,7 +143,48 @@ export const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'quotes/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.quoteAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'quotes/templates',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.quoteTemplates.component}
+                  </RequirePermission>
+                ),
+              },
             ],
+          },
+          {
+            path: 'quotes/:quoteId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.quoteDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'quotes',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<ListSkeleton />}
+              >
+                {routeConfig.quotes.component}
+              </RequirePermission>
+            ),
           },
           {
             path: 'jobs/:jobId',

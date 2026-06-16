@@ -9,6 +9,12 @@ import {
   InvoicesListPage,
   InvoiceDetailsPage,
 } from "../modules/invoices";
+import {
+  AddQuoteForm,
+  QuotesListPage,
+  QuoteDetailsPage,
+  QuoteTemplatesPage,
+} from "../modules/quotes";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
 
@@ -62,6 +68,50 @@ export const routeConfig: RouteConfigMap = {
         title: (intl) => intl.formatMessage({ id: "jobs.title" }),
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.jobs" }),
         sideBarActiveState: "jobs",
+    },
+    quotes: {
+        component: <QuotesListPage />,
+        path: "/quotes",
+        privileges: true,
+        to: () => "/quotes",
+        fullTitle: (intl) => [{ name: intl.formatMessage({ id: "quotes.title" }) }],
+        title: (intl) => intl.formatMessage({ id: "quotes.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
+        sideBarActiveState: "quotes",
+    },
+    quoteDetail: {
+        component: <QuoteDetailsPage />,
+        path: "/quotes/:quoteId",
+        privileges: true,
+        to: ({ quoteId }: { quoteId: string | number }) => `/quotes/${quoteId}`,
+        fullTitle: (intl) => [{ name: intl.formatMessage({ id: "quotes.title" }) }],
+        title: (intl) => intl.formatMessage({ id: "quotes.title" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
+        sideBarActiveState: "quotes",
+    },
+    quoteAdd: {
+        component: <AddQuoteForm />,
+        path: "/quotes/new",
+        privileges: true,
+        to: () => "/quotes/new",
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "quotes.form.pageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "quotes.form.pageTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
+        sideBarActiveState: "quotes",
+    },
+    quoteTemplates: {
+        component: <QuoteTemplatesPage />,
+        path: "/quotes/templates",
+        privileges: true,
+        to: () => "/quotes/templates",
+        fullTitle: (intl) => [
+            { name: intl.formatMessage({ id: "quotes.templatesPageTitle" }) },
+        ],
+        title: (intl) => intl.formatMessage({ id: "quotes.templatesPageTitle" }),
+        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
+        sideBarActiveState: "quotes",
     },
     invoices: {
         component: <InvoicesListPage />,
