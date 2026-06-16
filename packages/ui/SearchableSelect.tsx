@@ -47,12 +47,43 @@ export interface SearchableSelectProps {
    * options use bold title + muted description rows and #E5E7EB hover.
    */
   variant?: "default" | "combobox";
+  /**
+   * `portal` (default): list is fixed under `document.body` (avoids clipping in overflow containers).
+   * `inline`: list is absolutely positioned under the trigger (reliable inside nested scroll layouts).
+   */
+  dropdownPlacement?: "portal" | "inline";
 }
 
 const PANEL_GAP_PX = 0;
 const PANEL_MARGIN_PX = 8;
 const PANEL_MAX_HEIGHT_PX = 280;
 const PANEL_Z_INDEX = 10_000_000;
+
+const inlinePanelClassName =
+  "request-select-panel absolute start-0 top-full z-[1001] mt-0 flex min-w-[200px] w-full flex-col overflow-hidden rounded-lg border border-[#e5e7eb] bg-white shadow-lg";
+
+function isScrollableElement(element: HTMLElement) {
+  const style = getComputedStyle(element);
+  return /(auto|scroll|overlay)/.test(
+    `${style.overflow}${style.overflowY}${style.overflowX}`,
+  );
+}
+
+function getScrollableAncestors(element: HTMLElement | null): HTMLElement[] {
+  const ancestors: HTMLElement[] = [];
+  let current = element?.parentElement ?? null;
+  while (current) {
+    if (isScrollableElement(current)) {
+      ancestors.push(current);
+    }
+    current = current.parentElement;
+  }
+  return ancestors;
+}
+
+function isAnchorRectUsable(rect: DOMRect): boolean {
+  return rect.width > 0 || rect.height > 0;
+}
 
 /**
  * On iOS Safari, auto-focusing an input inside a position:fixed portal
@@ -98,7 +129,9 @@ export function SearchableSelect({
   getSelectedText: getSelectedTextProp,
   disabled = false,
   variant = "default",
+  dropdownPlacement = "portal",
 }: SearchableSelectProps) {
+  const usePortal = dropdownPlacement === "portal";
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonTriggerRef = useRef<HTMLButtonElement>(null);
   const comboboxInputRef = useRef<HTMLInputElement>(null);
@@ -184,6 +217,7 @@ export function SearchableSelect({
     const el = getAnchorElement();
     if (!el) return;
     const r = el.getBoundingClientRect();
+    if (!isAnchorRectUsable(r)) return;
     const vv = window.visualViewport;
     const viewportOffsetLeft = Math.round(vv?.offsetLeft ?? 0);
     const viewportOffsetTop = Math.round(vv?.offsetTop ?? 0);
@@ -193,13 +227,22 @@ export function SearchableSelect({
       Math.max(r.width, 200),
       Math.max(0, viewportWidth - PANEL_MARGIN_PX * 2),
     );
-    const left = Math.max(
-      viewportOffsetLeft + PANEL_MARGIN_PX,
-      Math.min(
-        viewportOffsetLeft + r.left,
-        viewportOffsetLeft + viewportWidth - width - PANEL_MARGIN_PX,
-      ),
-    );
+    const rtl = getComputedStyle(el).direction === "rtl";
+    const left = rtl
+      ? Math.max(
+          viewportOffsetLeft + PANEL_MARGIN_PX,
+          Math.min(
+            viewportOffsetLeft + r.right - width,
+            viewportOffsetLeft + viewportWidth - width - PANEL_MARGIN_PX,
+          ),
+        )
+      : Math.max(
+          viewportOffsetLeft + PANEL_MARGIN_PX,
+          Math.min(
+            viewportOffsetLeft + r.left,
+            viewportOffsetLeft + viewportWidth - width - PANEL_MARGIN_PX,
+          ),
+        );
     const spaceBelow = viewportHeight - r.bottom - PANEL_GAP_PX - PANEL_MARGIN_PX;
     const spaceAbove = r.top - PANEL_GAP_PX - PANEL_MARGIN_PX;
     const openAbove = spaceBelow < 220 && spaceAbove > spaceBelow;
@@ -228,24 +271,88 @@ export function SearchableSelect({
     });
   }, [getAnchorElement]);
 
+  const schedulePanelRectUpdate = useCallback(() => {
+    updatePanelRect();
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      updatePanelRect();
+      raf2 = requestAnimationFrame(() => {
+        updatePanelRect();
+      });
+    });
+    const t0 = window.setTimeout(() => updatePanelRect(), 0);
+    const t50 = window.setTimeout(() => updatePanelRect(), 100);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(t0);
+      window.clearTimeout(t50);
+    };
+  }, [updatePanelRect]);
+
   useLayoutEffect(() => {
-    if (!open) {
+    if (!open || !usePortal) {
       setPanelRect(null);
       return;
     }
-    updatePanelRect();
+    return schedulePanelRectUpdate();
+  }, [open, schedulePanelRectUpdate, usePortal]);
+
+  useEffect(() => {
+    if (!open || !usePortal) return;
+    const anchor = getAnchorElement();
+    if (!anchor) return;
+
     const onReposition = () => updatePanelRect();
-    window.addEventListener("scroll", onReposition, true);
+    const scrollParents = getScrollableAncestors(anchor);
+
     window.addEventListener("resize", onReposition);
-    window.visualViewport?.addEventListener("resize", onReposition);
-    window.visualViewport?.addEventListener("scroll", onReposition);
-    return () => {
-      window.removeEventListener("scroll", onReposition, true);
-      window.removeEventListener("resize", onReposition);
-      window.visualViewport?.removeEventListener("resize", onReposition);
-      window.visualViewport?.removeEventListener("scroll", onReposition);
+    scrollParents.forEach((parent) => {
+      parent.addEventListener("scroll", onReposition, { passive: true });
+    });
+
+    const vv = window.visualViewport;
+    vv?.addEventListener("resize", onReposition);
+    vv?.addEventListener("scroll", onReposition);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => {
+        updatePanelRect();
+      });
+      ro.observe(anchor);
+    }
+
+    let rafId = 0;
+    let lastRect = anchor.getBoundingClientRect();
+    const trackAnchorMovement = () => {
+      const nextRect = anchor.getBoundingClientRect();
+      const moved =
+        Math.abs(nextRect.left - lastRect.left) > 0.5 ||
+        Math.abs(nextRect.top - lastRect.top) > 0.5 ||
+        Math.abs(nextRect.width - lastRect.width) > 0.5 ||
+        Math.abs(nextRect.height - lastRect.height) > 0.5;
+      if (moved) {
+        lastRect = nextRect;
+        updatePanelRect();
+      }
+      rafId = window.requestAnimationFrame(trackAnchorMovement);
     };
-  }, [open, updatePanelRect]);
+    rafId = window.requestAnimationFrame(trackAnchorMovement);
+
+    return () => {
+      window.removeEventListener("resize", onReposition);
+      scrollParents.forEach((parent) => {
+        parent.removeEventListener("scroll", onReposition);
+      });
+      vv?.removeEventListener("resize", onReposition);
+      vv?.removeEventListener("scroll", onReposition);
+      ro?.disconnect();
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [open, getAnchorElement, updatePanelRect, usePortal]);
 
   // Native click on button trigger — works inside Syncfusion dialogs where React
   // synthetic events don't fire (dialog DOM is outside #root).
@@ -498,8 +605,20 @@ export function SearchableSelect({
         </button>
       )}
 
+      {open && !disabled && !usePortal ? (
+        <div
+          ref={panelRef}
+          className={inlinePanelClassName}
+          style={{ maxHeight: PANEL_MAX_HEIGHT_PX }}
+          role="listbox"
+        >
+          {listboxBody}
+        </div>
+      ) : null}
+
       {open &&
         !disabled &&
+        usePortal &&
         panelRect != null &&
         typeof document !== "undefined" &&
         createPortal(

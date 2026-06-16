@@ -129,7 +129,7 @@ export function ProductServiceSection({
   return (
     <div
       id={sectionId}
-      className={`${containerWidth} overflow-hidden rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
+      className={`${containerWidth} rounded-lg border-[0.5px] border-[#3C3C434A] bg-white`}
     >
       <div
         className={`flex flex-wrap items-center gap-4 rounded-t-lg border-b-[0.5px] border-[var(--color-border-subtle)] bg-[var(--color-bg-input)] px-4 md:px-6 ${
