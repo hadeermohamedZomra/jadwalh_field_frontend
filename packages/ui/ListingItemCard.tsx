@@ -15,23 +15,47 @@ function rawLastActiveOrDash(dateStr: string): string {
   return s === "" ? "—" : s;
 }
 
-function QuoteFooter({ createdDateLine }: { createdDateLine?: string }) {
+function QuoteFooter({
+  createdDateLine,
+  propertyLine,
+}: {
+  createdDateLine?: string;
+  propertyLine?: string;
+}) {
   const date = createdDateLine?.trim();
-  if (!date) return null;
+  const property = propertyLine?.trim();
+  if (!date && !property) return null;
+
+  const footerItemClass = "flex min-w-0 items-start gap-2";
 
   return (
     <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
-      <div className="flex min-w-0 items-start gap-2">
-        <FiCalendar
-          className="mb-[2px] shrink-0 text-gray-400"
-          size={12}
-          strokeWidth={2}
-          aria-hidden
-        />
-        <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
-          {date}
-        </span>
-      </div>
+      {property ? (
+        <div className={footerItemClass}>
+          <FiMapPin
+            className="mb-[2px] shrink-0 text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+            {property}
+          </span>
+        </div>
+      ) : null}
+      {date ? (
+        <div className={footerItemClass}>
+          <FiCalendar
+            className="mb-[2px] shrink-0 text-gray-400"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+            {date}
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -528,13 +552,9 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 {(props as ListingItemCardQuoteProps).quoteTitle}
               </p>
             ) : null}
-            {(props as ListingItemCardQuoteProps).propertyLine?.trim() ? (
-              <p className="min-w-0 truncate text-[12px] leading-[18px] text-[#374151]">
-                {(props as ListingItemCardQuoteProps).propertyLine}
-              </p>
-            ) : null}
           </div>
           <QuoteFooter
+            propertyLine={(props as ListingItemCardQuoteProps).propertyLine}
             createdDateLine={(props as ListingItemCardQuoteProps).createdDateLine}
           />
         </>
