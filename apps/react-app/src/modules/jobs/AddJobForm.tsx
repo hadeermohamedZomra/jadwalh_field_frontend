@@ -1391,6 +1391,7 @@ export function AddJobForm() {
                 control={control}
                 errors={errors}
                 getValues={getValues}
+                setValue={setValue}
               />
             ) : (
               <JobOneOffBillingSection

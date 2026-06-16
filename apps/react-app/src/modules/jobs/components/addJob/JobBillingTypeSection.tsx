@@ -1,6 +1,11 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useIntl } from "react-intl";
-import { Controller, type UseFormGetValues } from "react-hook-form";
+import {
+  Controller,
+  useWatch,
+  type UseFormGetValues,
+  type UseFormSetValue,
+} from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
 import { RadioButtonComponent } from "@syncfusion/ej2-react-buttons";
 import { FieldErrorMessage, SyncfusionSelect } from "@jadwalh-field/ui";
@@ -37,6 +42,18 @@ export const INVOICE_FREQUENCY_OPTIONS = INVOICE_FREQUENCY_VALUES.map(
 
 export type { InvoiceFrequencyValue };
 
+/** Fixed price hides per-visit invoicing (`frequency` value `"2"`). */
+function getInvoiceFrequencyOptionsForBillingType(
+  billingType: AddJobFormData["visit_billing_type"] | undefined,
+): ReadonlyArray<{ value: InvoiceFrequencyValue; label: string }> {
+  if (billingType === "2") {
+    return INVOICE_FREQUENCY_OPTIONS.filter(
+      (option) => option.value !== "2",
+    );
+  }
+  return INVOICE_FREQUENCY_OPTIONS;
+}
+
 function resolveFrequencySelectValue(
   raw: unknown,
   options: ReadonlyArray<{ value: InvoiceFrequencyValue }>,
@@ -66,6 +83,7 @@ export interface JobBillingTypeSectionProps {
   control: Control<AddJobFormData>;
   errors: FieldErrors<AddJobFormData>;
   getValues: UseFormGetValues<AddJobFormData>;
+  setValue: UseFormSetValue<AddJobFormData>;
 }
 
 /** Recurring jobs: standalone billing setup (visit-based vs fixed-price). */
@@ -74,17 +92,37 @@ export function JobBillingTypeSection({
   control,
   errors,
   getValues,
+  setValue,
 }: JobBillingTypeSectionProps) {
   const { formatMessage } = useIntl();
+  const billingType = useWatch({ control, name: "visit_billing_type" });
+  const invoiceFrequency = useWatch({ control, name: "frequency" });
+
+  const invoiceFrequencyOptions = useMemo(
+    () => getInvoiceFrequencyOptionsForBillingType(billingType),
+    [billingType],
+  );
 
   const invoiceFrequencyDataSource = useMemo(
     () =>
-      INVOICE_FREQUENCY_OPTIONS.map((option) => ({
+      invoiceFrequencyOptions.map((option) => ({
         value: option.value,
         text: formatMessage({ id: option.label }),
       })),
-    [formatMessage],
+    [invoiceFrequencyOptions, formatMessage],
   );
+
+  useEffect(() => {
+    const allowed = invoiceFrequencyOptions.map((option) => option.value);
+    const current = String(invoiceFrequency ?? "").trim();
+    if (current && allowed.includes(current as InvoiceFrequencyValue)) {
+      return;
+    }
+    setValue("frequency", allowed[0] ?? "3", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [billingType, invoiceFrequency, invoiceFrequencyOptions, setValue]);
 
   return (
     <div
@@ -149,9 +187,9 @@ export function JobBillingTypeSection({
                 id: "jobs.form.validation.invoiceFrequencyRequired",
               });
             }
-            const allowed = INVOICE_FREQUENCY_OPTIONS.map(
-              (option) => option.value,
-            );
+            const allowed = getInvoiceFrequencyOptionsForBillingType(
+              getValues("visit_billing_type"),
+            ).map((option) => option.value);
             if (!allowed.includes(selected as InvoiceFrequencyValue)) {
               return formatMessage({
                 id: "jobs.form.validation.invoiceFrequencyRequired",
@@ -161,10 +199,19 @@ export function JobBillingTypeSection({
           },
         }}
         render={({ field }) => {
+          const allowedValues = invoiceFrequencyOptions.map(
+            (option) => option.value,
+          );
+          const displayValue = allowedValues.includes(
+            String(field.value ?? "").trim() as InvoiceFrequencyValue,
+          )
+            ? String(field.value ?? "")
+            : (allowedValues[0] ?? "3");
+
           const applyFrequencySelection = (rawValue: unknown) => {
             const nextValue = resolveFrequencySelectValue(
               rawValue,
-              INVOICE_FREQUENCY_OPTIONS,
+              invoiceFrequencyOptions,
             );
             if (!nextValue || nextValue === String(field.value ?? "")) {
               return;
@@ -176,8 +223,8 @@ export function JobBillingTypeSection({
           <div className="flex flex-col gap-4">
             <SyncfusionSelect
               id="job-invoice-frequency"
-              key={`job-invoice-frequency-${String(field.value ?? "")}`}
-              value={String(field.value ?? "")}
+              key={`job-invoice-frequency-${billingType ?? "1"}`}
+              value={displayValue}
               select={(e: {
                 itemData?: { value?: unknown };
                 value?: unknown;
