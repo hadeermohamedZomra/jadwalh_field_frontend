@@ -63,10 +63,12 @@ function resolveInvoiceListCurrency(
   intl: IntlShape,
   currencyCode: string,
 ): string {
-  const fromDisplay = inv.balanceDisplay?.trim();
-  if (fromDisplay) {
-    const match = fromDisplay.match(/\s([A-Za-z]{3,})\s*$/);
-    if (match?.[1]) return match[1];
+  for (const display of [inv.totalDisplay, inv.balanceDisplay]) {
+    const fromDisplay = display?.trim();
+    if (fromDisplay) {
+      const match = fromDisplay.match(/\s([A-Za-z]{3,})\s*$/);
+      if (match?.[1]) return match[1];
+    }
   }
   return currencyCode?.trim() || intl.formatMessage({ id: "jobs.currencySar" });
 }
@@ -74,11 +76,35 @@ function resolveInvoiceListCurrency(
 function resolveInvoiceListBalanceValue(
   inv: InvoiceListItem,
 ): number | undefined {
-  const amount = inv.balanceAmount ?? inv.totalAmount;
+  const amount = inv.balanceAmount;
   if (amount == null || !Number.isFinite(amount)) {
     return undefined;
   }
   return amount;
+}
+
+function resolveInvoiceListTotalValue(
+  inv: InvoiceListItem,
+): number | undefined {
+  const amount = inv.totalAmount ?? inv.invoiceTotalRowAmount;
+  if (amount == null || !Number.isFinite(amount)) {
+    return undefined;
+  }
+  return amount;
+}
+
+function formatInvoiceListMoneyAmount(
+  amount: number,
+  inv: InvoiceListItem,
+  intl: IntlShape,
+  currencyCode: string,
+): string {
+  const currency = resolveInvoiceListCurrency(inv, intl, currencyCode);
+  const formatted = intl.formatNumber(amount, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${formatted} ${currency}`;
 }
 
 /** Top-right balance e.g. `1,072.00 SAR` (API `balance` or computed). */
@@ -93,12 +119,22 @@ export function formatInvoiceListBalanceAmount(
   const amount = resolveInvoiceListBalanceValue(inv);
   if (amount == null) return undefined;
 
-  const currency = resolveInvoiceListCurrency(inv, intl, currencyCode);
-  const formatted = intl.formatNumber(amount, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${formatted} ${currency}`;
+  return formatInvoiceListMoneyAmount(amount, inv, intl, currencyCode);
+}
+
+/** List card total e.g. `280.00 SAR` — uses API string when provided. */
+export function formatInvoiceListTotalAmount(
+  inv: InvoiceListItem,
+  intl: IntlShape,
+  currencyCode: string,
+): string | undefined {
+  const preformatted = inv.totalDisplay?.trim();
+  if (preformatted) return preformatted;
+
+  const amount = resolveInvoiceListTotalValue(inv);
+  if (amount == null) return undefined;
+
+  return formatInvoiceListMoneyAmount(amount, inv, intl, currencyCode);
 }
 
 export function formatInvoiceListClientName(inv: InvoiceListItem): string {

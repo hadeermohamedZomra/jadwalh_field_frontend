@@ -1669,6 +1669,7 @@
   "client.details.invoices.invalidProperty": "عقار غير صالح.",
   "client.details.invoices.loadingMore": "جاري تحميل المزيد…",
   "client.details.invoices.balanceLabel": "الرصيد:",
+  "client.details.invoices.totalLabel": "الإجمالي:",
   "client.details.invoices.invoiceNumberLabel": "# رقم الفاتورة:",
   "property.details.title": "تفاصيل العنوان",
   "property.details.extraDataSection": "بيانات اضافية",

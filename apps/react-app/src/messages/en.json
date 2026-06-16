@@ -1565,6 +1565,7 @@
   "client.details.invoices.invalidProperty": "Invalid property.",
   "client.details.invoices.loadingMore": "Loading more…",
   "client.details.invoices.balanceLabel": "Balance:",
+  "client.details.invoices.totalLabel": "Total:",
   "client.details.invoices.invoiceNumberLabel": "# Invoice No.:",
   "property.details.title": "Property details",
   "property.details.extraDataSection": "Extra data",

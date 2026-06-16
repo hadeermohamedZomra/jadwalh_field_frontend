@@ -51,6 +51,8 @@ export interface InvoiceListItem {
   issueDate?: string | null;
   createdAt: string;
   totalAmount: number | null;
+  /** Pre-formatted total from list API (e.g. `280.00 SAR`). */
+  totalDisplay?: string;
   /** Outstanding balance when API returns `balance`. */
   balanceAmount?: number | null;
   /** Pre-formatted balance from list API (e.g. `99.99 USD`). */

@@ -23,7 +23,7 @@ import {
   apiDateStringToIsoDate,
   formatDateWithRegionalPattern,
 } from "@/utils/date";
-import { formatInvoiceListBalanceAmount } from "@/modules/invoices/invoice-list-card-display";
+import { formatInvoiceListTotalAmount } from "@/modules/invoices/invoice-list-card-display";
 import {
   getInvoiceListStatusFilterOptions,
   resolveInvoiceListStatusApiIds,
@@ -403,13 +403,13 @@ export function ViewInvoicesList({
           <ul className="flex flex-col gap-3 list-none p-0 m-0">
             {rows.map((inv) => {
               const title = inv.invoiceTitle?.trim();
-              const balanceAmount = formatInvoiceListBalanceAmount(
+              const totalAmount = formatInvoiceListTotalAmount(
                 inv,
                 intl,
                 currencyCode,
               );
-              const balanceLine = balanceAmount
-                ? formatMessage({ id: "client.details.invoices.balanceLabel" })
+              const totalLine = totalAmount
+                ? formatMessage({ id: "client.details.invoices.totalLabel" })
                 : undefined;
               const invoiceNumberLine = formatInvoiceNumberLine(
                 inv.invoiceNumberDisplay,
@@ -424,8 +424,8 @@ export function ViewInvoicesList({
                       canOpenInvoice ? () => handleOpenInvoice(inv) : undefined
                     }
                     articleClassName="min-h-[88px]"
-                    subtitle={balanceLine}
-                    subtitleValue={balanceAmount}
+                    subtitle={totalLine}
+                    subtitleValue={totalAmount}
                     footer={
                       invoiceNumberLine ? (
                         <div className="flex  gap-0.5">

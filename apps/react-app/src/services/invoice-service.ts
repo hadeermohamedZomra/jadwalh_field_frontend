@@ -481,12 +481,18 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       : undefined;
   const balanceAmount = parseInvoiceAmount(balanceRaw);
 
-  const totalAmount = pickNumeric(flat, [
-    "total",
-    "total_amount",
-    "grand_total",
-    "invoice_total",
-  ]);
+  const totalRaw =
+    flat.total ??
+    flat.total_amount ??
+    flat.grand_total ??
+    flat.invoice_total;
+  const totalDisplay =
+    typeof totalRaw === "string" && totalRaw.trim() !== ""
+      ? totalRaw.trim()
+      : undefined;
+  const totalAmount =
+    parseInvoiceAmount(totalRaw) ??
+    pickNumeric(flat, ["total_amount", "grand_total", "invoice_total"]);
 
   const subject = pickString(flat, ["subject", "title"]);
 
@@ -571,6 +577,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     createdAt: issueDate,
     ...(issue_date ? { issue_date, issueDate: issue_date } : {}),
     totalAmount,
+    ...(totalDisplay ? { totalDisplay } : {}),
     ...(balanceAmount != null ? { balanceAmount } : {}),
     ...(balanceDisplay ? { balanceDisplay } : {}),
     ...(clientEmail ? { clientEmail } : {}),
