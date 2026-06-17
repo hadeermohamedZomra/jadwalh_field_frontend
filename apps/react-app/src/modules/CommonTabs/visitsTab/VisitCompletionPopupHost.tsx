@@ -118,9 +118,10 @@ export function VisitCompletionPopupHost({
       if (!popup) return;
       const status =
         choice === "close"
-          ? JobsStatusEnum["Requires Invoices"]
+          ? jobDetailRaw?.frequency_key === 3
+            ? JobsStatusEnum["Archived"]
+            : JobsStatusEnum["Requires Invoices"]
           : JobsStatusEnum["Action Required"];
-
       updateJobStatus.mutate(
         { jobId: popup.jobId, status },
         {
