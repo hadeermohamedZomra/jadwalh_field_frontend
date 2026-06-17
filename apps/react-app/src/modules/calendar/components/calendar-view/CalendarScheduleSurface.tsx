@@ -19,7 +19,6 @@ import {
 } from "@syncfusion/ej2-react-schedule";
 import type { PopupOpenEventArgs } from "@syncfusion/ej2-schedule";
 import type { CalendarPreferences, ScheduleVisit } from "../../types";
-// Note: ScheduleView type available in utils/schedule-view if needed for future enhancements
 import { QuickInfoHeader } from "./templates/QuickInfoHeader";
 import { createQuickInfoContent } from "./templates/QuickInfoContent";
 import { createMonthAppointmentTemplate } from "./templates/MonthAppointmentTemplate";

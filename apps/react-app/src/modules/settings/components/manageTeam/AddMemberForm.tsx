@@ -345,7 +345,9 @@ export function AddMemberForm() {
     editMemberMutation.isPending ||
     updateScheduleMutation.isPending;
 
-  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+  const containerWidth = isMobile
+    ? "w-full"
+    : "w-[960px] max-w-[960px] min-w-[960px] shrink-0 grow-0";
 
   const addMemberFormMainVisible = !isEditMode || !isMemberLoading;
   const addMemberScrollRef = useBoundedScrollRootRef(addMemberFormMainVisible);
@@ -357,7 +359,7 @@ export function AddMemberForm() {
   if (isEditMode && isMemberLoading) {
     return (
       <div
-        className={`flex h-full min-h-0 flex-1 items-center justify-center bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"}`}
+        className={`flex h-full min-h-0 w-full flex-1 items-center justify-center bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"}`}
       >
         <span className="h-6 w-6 animate-spin rounded-full border-2 border-[#111827] border-t-transparent" />
       </div>
@@ -405,7 +407,7 @@ export function AddMemberForm() {
         </p>
       </Modal>
       <div
-        className={`add-member-form flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
+        className={`add-member-form flex h-full min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden bg-[#f5f5f5] ${isRTL ? "rtl" : "ltr"} ${isMobile ? "px-4" : "px-0"}`}
       >
         <div
           ref={addMemberScrollRef}
@@ -432,8 +434,7 @@ export function AddMemberForm() {
               }
             }}
           />
-          <div className="flex w-full flex-col items-center">
-            <div className="flex flex-col gap-5 pb-10">
+          <div className="flex w-full max-w-full flex-col items-center gap-5 pb-10">
               {/* Primary Contact + Address + Working Hours */}
               <div
                 className={`${containerWidth} bg-white rounded-lg border-[0.5px] border-[#3C3C434A]`}
@@ -684,7 +685,6 @@ export function AddMemberForm() {
               </div>
               <CommunicationsSection isOwner={isOwner} />
             </div>
-          </div>
           </div>
         </div>
       </div>

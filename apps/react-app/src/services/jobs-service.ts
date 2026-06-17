@@ -410,8 +410,8 @@ export function buildJobFormData(input: BuildJobFormDataInput): FormData {
       data.visit_billing_type === "2" ? "2" : "1",
     );
     formData.append(
-      "invoice_frequency",
-      data.invoice_frequency ?? "PERIODIC",
+      "frequency",
+      parseInvoiceFrequencyValue(data.frequency),
     );
   }
   if (data.visit_job_type === "1") {
@@ -908,6 +908,12 @@ export interface JobDetailApiResponse {
   billing_type_value?: string | null;
   /** 1 = one-off, 2 = recurring (job view). */
   type_key?: number | null;
+  /** Recurring jobs: invoice frequency (`2` = monthly, `3` = per visit, `4` = never). */
+  frequency?: number | string | null;
+  frequency_key?: number | string | null;
+  frequency_value?: string | null;
+  invoice_frequency?: number | string | null;
+  remind_to_invoice_on_close?: number | boolean | null;
 }
 
 /** Parses API boolean flags sent as 0/1 or true/false. */
@@ -1007,6 +1013,32 @@ function mapJobBillingTypeToFormValue(
   if (label.includes("fixed")) return "2";
   if (label.includes("visit")) return "1";
   return undefined;
+}
+
+function readJobFrequencyRaw(
+  rec: Record<string, unknown>,
+  visit?: Record<string, unknown> | null,
+): unknown {
+  const src = visit ?? {};
+  return (
+    rec["frequency"] ??
+    rec["frequency_key"] ??
+    rec["frequency_value"] ??
+    rec["invoice_frequency"] ??
+    src["frequency"] ??
+    src["frequency_key"] ??
+    src["frequency_value"] ??
+    src["invoice_frequency"]
+  );
+}
+
+function mapJobFrequencyToFormValue(
+  rec: Record<string, unknown>,
+  visit?: Record<string, unknown> | null,
+): AddJobFormData["frequency"] | undefined {
+  const raw = readJobFrequencyRaw(rec, visit);
+  if (raw == null || String(raw).trim() === "") return undefined;
+  return parseInvoiceFrequencyValue(raw);
 }
 
 function mapJobTypeToFormValue(
@@ -1251,14 +1283,20 @@ function mapVisitRecordToFormPartial(
 
   const billingTypeFormValue = mapJobBillingTypeToFormValue(rec, visit);
   const jobTypeFormValue = mapJobTypeToFormValue(rec, visit);
+  const frequencyFromApi = mapJobFrequencyToFormValue(rec, visit);
 
   if (!visit && !startDate && !endDate && !startTime && !endTime) {
-    if (billingTypeFormValue != null || jobTypeFormValue != null) {
+    if (
+      billingTypeFormValue != null ||
+      jobTypeFormValue != null ||
+      frequencyFromApi != null
+    ) {
       return {
         ...(jobTypeFormValue != null ? { visit_job_type: jobTypeFormValue } : {}),
         ...(billingTypeFormValue != null
           ? { visit_billing_type: billingTypeFormValue }
           : {}),
+        ...(frequencyFromApi != null ? { frequency: frequencyFromApi } : {}),
       };
     }
     return {};
@@ -1359,9 +1397,7 @@ function mapVisitRecordToFormPartial(
 
   const visit_billing_type: "1" | "2" = billingTypeFormValue ?? "1";
 
-  const invoice_frequency = parseInvoiceFrequencyValue(
-    src["invoice_frequency"] ?? rec["invoice_frequency"],
-  );
+  const frequency = frequencyFromApi ?? parseInvoiceFrequencyValue(undefined);
 
   return {
     ...(startDate != null && startDate !== ""
@@ -1387,7 +1423,7 @@ function mapVisitRecordToFormPartial(
     visit_is_send_email_for_users,
     visit_team_reminder,
     visit_billing_type,
-    invoice_frequency,
+    frequency,
   };
 }
 
@@ -1455,6 +1491,7 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
   const visitPartial = mapVisitRecordToFormPartial(rec, visit);
   const billingFromJobRoot = mapJobBillingTypeToFormValue(rec, visit);
   const jobTypeFromJobRoot = mapJobTypeToFormValue(rec, visit);
+  const frequencyFromJobRoot = mapJobFrequencyToFormValue(rec, visit);
 
   return {
     form: {
@@ -1470,6 +1507,9 @@ export function mapJobDetailApiToEditFormState(raw: JobDetailApiResponse): {
         : {}),
       ...(billingFromJobRoot != null
         ? { visit_billing_type: billingFromJobRoot }
+        : {}),
+      ...(frequencyFromJobRoot != null
+        ? { frequency: frequencyFromJobRoot }
         : {}),
       remind_to_invoice_on_close: truthyVisitFlag(
         rec["remind_to_invoice_on_close"],

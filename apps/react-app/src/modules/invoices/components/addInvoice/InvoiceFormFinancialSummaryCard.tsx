@@ -106,6 +106,7 @@ export function InvoiceFormFinancialSummaryCard({
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const { formatMessage, formatNumber } = useIntl();
   const [taxModalOpen, setTaxModalOpen] = useState(false);
+  const [taxModalKey, setTaxModalKey] = useState(0);
   const profileData = useSelector(getProfileData);
   const currency = profileData?.currency;
   const { locale } = useIntl();
@@ -215,6 +216,11 @@ export function InvoiceFormFinancialSummaryCard({
     selectedTaxName,
     taxComputed,
   ]);
+
+  const openTaxModal = () => {
+    setTaxModalKey((key) => key + 1);
+    setTaxModalOpen(true);
+  };
 
   const taxSelectOptions = useMemo(() => {
     const opts: { value: string; text: string }[] = [];
@@ -463,6 +469,7 @@ export function InvoiceFormFinancialSummaryCard({
             render={({ field }) => (
               <SearchableSelect
                 id="invoice-tax"
+                dropdownPlacement="inline"
                 label={formatMessage({ id: "invoices.form.taxAmount" })}
                 placeholder={formatMessage({
                   id: "invoices.form.taxAmountPlaceholder",
@@ -487,7 +494,7 @@ export function InvoiceFormFinancialSummaryCard({
                 addNewLabel={formatMessage({
                   id: "invoices.form.createTaxType",
                 })}
-                onAddNew={() => setTaxModalOpen(true)}
+                onAddNew={openTaxModal}
                 error={Boolean(resolvedTaxErrorMessage)}
                 getSelectedText={(value) =>
                   resolveInvoiceTaxSelectDisplayLabel(
@@ -565,11 +572,19 @@ export function InvoiceFormFinancialSummaryCard({
       </div>
 
       <AddInvoiceTaxModal
+        key={taxModalKey}
         isOpen={taxModalOpen}
         onClose={() => setTaxModalOpen(false)}
+        onClearTaxError={onClearTaxSectionError}
         onCreated={(taxId) => {
-          onOpenTaxSection();
-          setValue("tax_amount", taxId, { shouldDirty: true, shouldValidate: true });
+          onClearTaxSectionError?.();
+          if (!isTaxSectionOpen) {
+            onOpenTaxSection();
+          }
+          setValue("tax_amount", taxId, {
+            shouldDirty: true,
+            shouldValidate: false,
+          });
           onClearTaxSectionError?.();
           onTaxSelectionFromList?.();
         }}

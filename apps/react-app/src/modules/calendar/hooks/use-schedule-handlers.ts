@@ -59,6 +59,7 @@ export interface ScheduleHandlersConfig {
   setContextMenu: (menu: { date: Date; left: number; top: number } | null) => void;
   onCellClickQuickCreate?: (date: Date, startTime: string | undefined, endTime: string | undefined, calendarView: string, left: number, top: number) => void;
   onInvoiceReminderClick?: (reminder: CalendarReminder, anchorLeft: number, anchorTop: number) => void;
+  onNavigateToDayView?: (date: Date) => void;
   unscheduledVisits: UnscheduledVisit[];
   scheduledVisits: ScheduleVisit[];
   eventCountByDay: Map<string, number>;
@@ -83,6 +84,7 @@ export function useScheduleHandlers({
   setContextMenu,
   onCellClickQuickCreate,
   onInvoiceReminderClick,
+  onNavigateToDayView,
   unscheduledVisits,
   eventCountByDay,
   updateCalendarEvent,
@@ -290,8 +292,18 @@ export function useScheduleHandlers({
     (args: CellClickEventArgs) => {
       args.cancel = true;
 
-      const position = getContextMenuPosition(args);
       const clickedDate = new Date(args.startTime);
+
+      if (currentView === "Month" && onNavigateToDayView) {
+        const event = (args as { event?: MouseEvent }).event;
+        const target = event?.target as HTMLElement | undefined;
+        if (target?.closest(".e-month-view .e-date-header")) {
+          onNavigateToDayView(clickedDate);
+          return;
+        }
+      }
+
+      const position = getContextMenuPosition(args);
 
       if (onCellClickQuickCreate) {
         const isMonth = currentView === "Month";
@@ -327,7 +339,7 @@ export function useScheduleHandlers({
         });
       }
     },
-    [currentView, onCellClickQuickCreate, setContextMenu],
+    [currentView, onCellClickQuickCreate, onNavigateToDayView, setContextMenu],
   );
 
   const handleNodeDragStart = useCallback(

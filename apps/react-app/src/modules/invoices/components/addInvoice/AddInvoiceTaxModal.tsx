@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
@@ -24,12 +24,15 @@ export interface AddInvoiceTaxModalProps {
   isOpen: boolean;
   onClose: () => void;
   onCreated: (taxId: number) => void;
+  /** Clears tax field validation on the invoice form after a successful create. */
+  onClearTaxError?: () => void;
 }
 
 export function AddInvoiceTaxModal({
   isOpen,
   onClose,
   onCreated,
+  onClearTaxError,
 }: AddInvoiceTaxModalProps) {
   const { formatMessage } = useIntl();
   const queryClient = useQueryClient();
@@ -39,8 +42,7 @@ export function AddInvoiceTaxModal({
   const [rate, setRate] = useState("");
   const [description, setDescription] = useState("");
   const [isDefault, setIsDefault] = useState(true);
-  const [nameTouched, setNameTouched] = useState(false);
-  const [rateTouched, setRateTouched] = useState(false);
+  const [showValidation, setShowValidation] = useState(false);
   const [serverFieldErrors, setServerFieldErrors] = useState<
     ReturnType<typeof invoiceTaxFieldErrorsFromBackend>
   >({});
@@ -49,7 +51,7 @@ export function AddInvoiceTaxModal({
   const rateNum = parseTaxRatePercentInput(rate);
 
   const nameError = useMemo(() => {
-    if (!nameTouched) return undefined;
+    if (!showValidation) return undefined;
     if (!trimmedName) {
       return formatMessage({ id: "invoices.form.validation.taxNameRequired" });
     }
@@ -57,10 +59,10 @@ export function AddInvoiceTaxModal({
       return formatMessage({ id: "invoices.form.validation.taxNameMaxLength" });
     }
     return undefined;
-  }, [nameTouched, trimmedName, formatMessage]);
+  }, [showValidation, trimmedName, formatMessage]);
 
   const rateError = useMemo(() => {
-    if (!rateTouched) return undefined;
+    if (!showValidation) return undefined;
     const trimmedRate = rate.trim();
     if (!trimmedRate) {
       return formatMessage({ id: "invoices.form.validation.taxRateRequired" });
@@ -69,7 +71,7 @@ export function AddInvoiceTaxModal({
       return formatMessage({ id: "invoices.form.validation.taxRateRange" });
     }
     return undefined;
-  }, [rateTouched, rate, rateNum, formatMessage]);
+  }, [showValidation, rate, rateNum, formatMessage]);
 
   const resolvedNameError = serverFieldErrors.name ?? nameError;
   const resolvedRateError = serverFieldErrors.rate ?? rateError;
@@ -79,20 +81,23 @@ export function AddInvoiceTaxModal({
     setRate("");
     setDescription("");
     setIsDefault(true);
-    setNameTouched(false);
-    setRateTouched(false);
+    setShowValidation(false);
     setServerFieldErrors({});
   };
 
+  useLayoutEffect(() => {
+    if (!isOpen) {
+      reset();
+    }
+  }, [isOpen]);
+
   const handleClose = () => {
     if (createTax.isPending) return;
-    reset();
     onClose();
   };
 
   const handleSave = async () => {
-    setNameTouched(true);
-    setRateTouched(true);
+    setShowValidation(true);
     setServerFieldErrors({});
 
     const nameOk = trimmedName.length > 0 && trimmedName.length <= 100;
@@ -109,15 +114,15 @@ export function AddInvoiceTaxModal({
         is_default: isDefault,
       });
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["settings", "tax-rates"] }),
-        queryClient.invalidateQueries({ queryKey: ["settings", "tax-catalog"] }),
+        queryClient.refetchQueries({ queryKey: ["settings", "tax-rates"] }),
+        queryClient.refetchQueries({ queryKey: ["settings", "tax-catalog"] }),
       ]);
+      onClearTaxError?.();
       const id = created.id;
       if (id != null && Number(id) > 0) {
         onCreated(Number(id));
       }
       onClose();
-      reset();
     } catch (error) {
       const fieldErrors = invoiceTaxFieldErrorsFromBackend(error);
       setServerFieldErrors(fieldErrors);
@@ -147,7 +152,6 @@ export function AddInvoiceTaxModal({
             maxLength={100}
             change={(e: { value?: string }) => {
               setName((e as { value?: string })?.value ?? "");
-              setNameTouched(true);
               setServerFieldErrors((prev) => ({ ...prev, name: undefined }));
             }}
             error={Boolean(resolvedNameError)}
@@ -166,7 +170,6 @@ export function AddInvoiceTaxModal({
             htmlAttributes={{ min: "0", max: "100", step: "any" }}
             change={(e: { value?: string }) => {
               setRate(e.value != null ? String(e.value) : "");
-              setRateTouched(true);
               setServerFieldErrors((prev) => ({ ...prev, rate: undefined }));
             }}
             error={Boolean(resolvedRateError)}
