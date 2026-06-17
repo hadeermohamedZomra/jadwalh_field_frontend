@@ -2,24 +2,28 @@ import type {
   CalendarEventApi,
   CalendarEventAssigneeApi,
   CalendarEventClientApi,
+  CalendarReminderApi,
   CalendarUpdatePayload,
 } from "@/services/calendar-events-service";
+import type { UpdateReminderPayload } from "@/services/reminders-service";
 import type {
+  CalendarReminder,
   ScheduleVisit,
   UnscheduledVisit,
 } from "../types";
+import { INVOICE_REMINDER_MODULE } from "../types";
 
 const COMPLETED_STATUS_KEY = 5;
 const DEFAULT_DURATION_MINUTES = 60;
 
-function formatDateKey(date: Date): string {
+export function formatDateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
-function formatTimeKey(date: Date): string {
+export function formatTimeKey(date: Date): string {
   const hours = String(date.getHours()).padStart(2, "0");
   const minutes = String(date.getMinutes()).padStart(2, "0");
   return `${hours}:${minutes}`;
@@ -62,6 +66,12 @@ function buildClientName(client?: CalendarEventClientApi | null): string | undef
     .trim();
 
   return name || undefined;
+}
+
+export function buildCalendarClientDisplayName(
+  client?: CalendarEventClientApi | null,
+): string {
+  return buildClientName(client) ?? "";
 }
 
 function extractAssigneeId(raw: CalendarEventAssigneeApi): number | null {
@@ -191,6 +201,88 @@ export function resolveUnscheduledDropDurationMinutes(
   }
 
   return DEFAULT_DURATION_MINUTES;
+}
+
+export function apiReminderToCalendarReminder(api: CalendarReminderApi): CalendarReminder {
+  const clientName = buildCalendarClientDisplayName(api.client);
+  const { assigneeIds, assigneeNames } = resolveAssignees(api);
+
+  return {
+    id: api.id ?? api.module_id,
+    jobId: api.job_id,
+    jobNumber: String(api.job_number ?? "").replace(/^#/, ""),
+    clientId: api.client?.id ?? 0,
+    clientName,
+    description: api.description ?? undefined,
+    location: api.location ?? undefined,
+    assigneeIds,
+    assigneeNames,
+    startDate: api.start_date,
+    startTime: api.start_time,
+    isAnytime: !api.start_time,
+    // Enriched fields
+    endDate: api.end_date ?? api.start_date,
+    endTime: api.end_time ?? null,
+    isScheduleLater: api.is_schedule_later ?? false,
+    isCompleted: api.is_completed ?? false,
+    moduleType: api.module_type ?? "job",
+    moduleId: api.module_id,
+    // module_title carries the human-readable job/request number string.
+    // Prefer it over job_number because job_number can arrive as an empty string.
+    moduleTitle: api.module_title || null,
+    details: api.details ?? null,
+  };
+}
+
+/**
+ * Builds a complete UpdateReminderPayload from a CalendarReminder,
+ * merging in any override fields. Used for read-modify-write PUTs when
+ * only one dimension changes (e.g. drag/drop or assignee change).
+ */
+export function reminderToUpdatePayload(
+  reminder: CalendarReminder,
+  overrides: Partial<UpdateReminderPayload>,
+): UpdateReminderPayload {
+  const base: UpdateReminderPayload = {
+    details: reminder.details ?? null,
+    start_date: reminder.startDate,
+    end_date: reminder.endDate ?? reminder.startDate,
+    start_time: reminder.startTime,
+    end_time: reminder.endTime ?? null,
+    is_any_time: reminder.isAnytime,
+    is_schedule_later: reminder.isScheduleLater ?? false,
+    user_ids: reminder.assigneeIds,
+  };
+
+  return { ...base, ...overrides };
+}
+
+export function apiReminderToScheduleVisit(api: CalendarReminderApi): ScheduleVisit {
+  const { startTime, endTime, isAllDay } = resolveEventTimes(api);
+  const reminder = apiReminderToCalendarReminder(api);
+  const clientName = reminder.clientName;
+  const jobLabel = reminder.jobNumber ? `#${reminder.jobNumber}` : "";
+  const subject =
+    resolveEventSubject(api.title) ||
+    [clientName, jobLabel].filter(Boolean).join(" ").trim();
+
+  return {
+    Id: api.module_id,
+    Module: INVOICE_REMINDER_MODULE,
+    Subject: subject,
+    StartTime: startTime,
+    EndTime: endTime,
+    DurationInMinutes: resolveDurationInMinutes(api),
+    IsAllDay: isAllDay,
+    Description: api.description ?? undefined,
+    Assignees: reminder.assigneeNames,
+    AssigneeIds: reminder.assigneeIds,
+    RequesterName: clientName || undefined,
+    DetailsMessage: api.description ?? undefined,
+    Location: api.location ?? undefined,
+    IsCompleted: reminder.isCompleted ?? false,
+    Reminder: reminder,
+  };
 }
 
 export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {

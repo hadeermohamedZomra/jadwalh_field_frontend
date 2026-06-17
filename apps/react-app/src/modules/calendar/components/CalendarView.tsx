@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useScheduleLayoutRefresh } from "../hooks/use-schedule-layout-refresh";
 import { useIntl } from "react-intl";
 import {
@@ -23,6 +23,7 @@ import type { CalendarPreferences } from "../types";
 import type { ColorRule } from "@/modules/settings/components/calendar/types";
 import { useCalendarViewState } from "../hooks/use-calendar-view-state";
 import { useCalendarEvents } from "../hooks/use-calendar-events";
+import { useUpdateReminder } from "@/services/reminders-service";
 import { useScheduleHandlers } from "../hooks/use-schedule-handlers";
 import { useDragPreviewTracker } from "../hooks/use-drag-preview-tracker";
 import { useContextMenu } from "../hooks/use-context-menu";
@@ -39,6 +40,14 @@ import { CalendarUnscheduledPanel } from "./calendar-view/CalendarUnscheduledPan
 import { CalendarDragPreviewPortal } from "./calendar-view/CalendarDragPreviewPortal";
 import { CalendarCellContextMenu } from "./calendar-view/CalendarCellContextMenu";
 import { QuickCreatePopover } from "./quick-create";
+import {
+  CLOSED_INVOICE_REMINDER_POPOVER,
+  InvoiceReminderPopover,
+  ReminderDetailsModal,
+  EditReminderModal,
+  type InvoiceReminderPopoverState,
+} from "./reminder";
+import type { CalendarReminder } from "../types";
 
 interface CalendarViewProps {
   preferences: CalendarPreferences;
@@ -83,10 +92,19 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
   // Each time openQuickCreate is called we increment this counter so the
   // QuickCreatePopover unmounts and remounts, resetting its internal form state.
   const quickCreateKeyRef = useRef(0);
+  const [invoiceReminderPopover, setInvoiceReminderPopover] =
+    useState<InvoiceReminderPopoverState>(CLOSED_INVOICE_REMINDER_POPOVER);
+
+  const [activeReminder, setActiveReminder] = useState<CalendarReminder | null>(null);
+  const [detailsModalOpen, setDetailsModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
 
   // Close the quick-create popup whenever the calendar view changes.
   useEffect(() => {
     if (quickCreate.isOpen) closeQuickCreate();
+    if (invoiceReminderPopover.isOpen) {
+      setInvoiceReminderPopover((prev) => ({ ...prev, isOpen: false }));
+    }
     // We intentionally only react to view changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentView]);
@@ -101,6 +119,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
       top: number,
     ) => {
       quickCreateKeyRef.current += 1;
+      setInvoiceReminderPopover(CLOSED_INVOICE_REMINDER_POPOVER);
       openQuickCreate({
         slot: { date, startTime, endTime, calendarView },
         anchorLeft: left,
@@ -137,6 +156,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
       anchorTop: number,
     ) => {
       quickCreateKeyRef.current += 1;
+      setInvoiceReminderPopover(CLOSED_INVOICE_REMINDER_POPOVER);
       openQuickCreate({
         slot: null,
         initialMode: mode,
@@ -147,6 +167,40 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     [openQuickCreate],
   );
 
+  const handleInvoiceReminderClick = useCallback(
+    (reminder: CalendarReminder, anchorLeft: number, anchorTop: number) => {
+      closeQuickCreate();
+      setActiveReminder(reminder);
+      setInvoiceReminderPopover({
+        isOpen: true,
+        reminder,
+        anchorLeft,
+        anchorTop,
+      });
+    },
+    [closeQuickCreate],
+  );
+
+  const closeInvoiceReminderPopover = useCallback(() => {
+    setInvoiceReminderPopover((prev) => ({ ...prev, isOpen: false }));
+  }, []);
+
+  const openReminderDetails = useCallback(() => {
+    setDetailsModalOpen(true);
+  }, []);
+
+  const openReminderEdit = useCallback(() => {
+    setEditModalOpen(true);
+  }, []);
+
+  const closeReminderDetails = useCallback(() => {
+    setDetailsModalOpen(false);
+  }, []);
+
+  const closeReminderEdit = useCallback(() => {
+    setEditModalOpen(false);
+  }, []);
+
   const {
     scheduledVisits,
     unscheduledVisits,
@@ -154,6 +208,8 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     isLoading: isCalendarLoading,
     updateCalendarEvent,
   } = useCalendarEvents(dateRange, appliedFilters);
+
+  const updateReminder = useUpdateReminder();
 
   const sortedColorRules = useMemo(
     () => [...colorRules].sort((a, b) => a.sort_order - b.sort_order),
@@ -197,11 +253,13 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     setIsUnscheduledDropActive,
     setContextMenu,
     onCellClickQuickCreate: handleCellClickQuickCreate,
+    onInvoiceReminderClick: handleInvoiceReminderClick,
     onNavigateToDayView: navigateToDayView,
     unscheduledVisits,
     scheduledVisits,
     eventCountByDay,
     updateCalendarEvent,
+    updateReminder,
     sortedColorRules,
     isRtl,
     syncVisibleRange,
@@ -395,6 +453,33 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
           currentView={currentView}
         />
       )}
+
+      {invoiceReminderPopover.isOpen ? (
+        <InvoiceReminderPopover
+          state={invoiceReminderPopover}
+          onClose={closeInvoiceReminderPopover}
+          onEdit={openReminderEdit}
+          onDetails={openReminderDetails}
+        />
+      ) : null}
+
+      <ReminderDetailsModal
+        reminderId={activeReminder?.id ?? null}
+        reminder={activeReminder}
+        isOpen={detailsModalOpen}
+        onClose={closeReminderDetails}
+        onEdit={() => {
+          closeReminderDetails();
+          openReminderEdit();
+        }}
+      />
+
+      <EditReminderModal
+        reminderId={activeReminder?.id ?? null}
+        reminder={activeReminder}
+        isOpen={editModalOpen}
+        onClose={closeReminderEdit}
+      />
     </div>
   );
 }

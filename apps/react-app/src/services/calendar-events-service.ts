@@ -53,6 +53,21 @@ export interface CalendarEventApi {
   duration_in_hours?: number | null;
 }
 
+/** Invoice reminder item returned alongside calendar events. */
+export interface CalendarReminderApi extends CalendarEventApi {
+  /** The reminder's own primary key — use this for /reminders/{id} calls. */
+  id?: number;
+  job_id: number;
+  job_number: string;
+  /** The underlying module (job | service_request) this reminder belongs to. */
+  module_type?: string | null;
+  /** Human-readable title/number of the parent module (e.g. job number string). */
+  module_title?: string | null;
+  // end_date, end_time and is_schedule_later are inherited from CalendarEventApi.
+  is_completed?: boolean;
+  details?: string | null;
+}
+
 export interface CalendarEventsMeta {
   start_date: string;
   end_date: string;
@@ -62,6 +77,7 @@ export interface CalendarEventsMeta {
 export interface CalendarEventsData {
   events: CalendarEventApi[];
   unscheduled: CalendarEventApi[];
+  reminders: CalendarReminderApi[];
 }
 
 export interface CalendarEventsResponse {
@@ -108,13 +124,16 @@ function unwrapEventsBody(body: unknown): CalendarEventsData {
     if (current != null && typeof current === "object" && !Array.isArray(current)) {
       const record = current as Record<string, unknown>;
 
-      if ("events" in record || "unscheduled" in record) {
+      if ("events" in record || "unscheduled" in record || "reminders" in record) {
         return {
           events: Array.isArray(record.events)
             ? (record.events as CalendarEventApi[])
             : [],
           unscheduled: Array.isArray(record.unscheduled)
             ? (record.unscheduled as CalendarEventApi[])
+            : [],
+          reminders: Array.isArray(record.reminders)
+            ? (record.reminders as CalendarReminderApi[])
             : [],
         };
       }
@@ -128,7 +147,7 @@ function unwrapEventsBody(body: unknown): CalendarEventsData {
     break;
   }
 
-  return { events: [], unscheduled: [] };
+  return { events: [], unscheduled: [], reminders: [] };
 }
 
 function unwrapEventsMeta(body: unknown): CalendarEventsMeta | undefined {
@@ -175,7 +194,6 @@ export async function updateCalendarEvent(
 
 function patchCalendarEventsCache(
   queryClient: QueryClient,
-  payload: CalendarUpdatePayload,
   updater: (current: CalendarEventsData) => CalendarEventsData,
 ) {
   queryClient
@@ -190,6 +208,7 @@ function patchCalendarEventsCache(
         ...updater({
           events: cached.events ?? [],
           unscheduled: cached.unscheduled ?? [],
+          reminders: cached.reminders ?? [],
         }),
       });
     });
@@ -248,12 +267,16 @@ function applyOptimisticCalendarUpdate(
     return {
       events: withoutEvent(current.events),
       unscheduled: [...withoutEvent(current.unscheduled), nextEvent],
+      // Preserve reminders so the optimistic event update doesn't drop them.
+      reminders: current.reminders,
     };
   }
 
   return {
     events: [...withoutEvent(current.events), nextEvent],
     unscheduled: withoutEvent(current.unscheduled),
+    // Preserve reminders so the optimistic event update doesn't drop them.
+    reminders: current.reminders,
   };
 }
 
@@ -277,7 +300,7 @@ export function useUpdateCalendarEvent() {
         CalendarEventsData & { meta?: CalendarEventsMeta }
       >({ queryKey: ["calendar", "events"] });
 
-      patchCalendarEventsCache(queryClient, payload, (current) =>
+      patchCalendarEventsCache(queryClient, (current) =>
         applyOptimisticCalendarUpdate(current, payload),
       );
 
