@@ -55,7 +55,8 @@ export function matchEventColorRule(
 ): ColorRule | null {
   const sortedRules = [...rules].sort((a, b) => a.sort_order - b.sort_order);
 
-  for (const rule of sortedRules) {
+  for (let index = sortedRules.length - 1; index >= 0; index -= 1) {
+    const rule = sortedRules[index];
     if (matchesColorRule(visit, rule)) {
       return rule;
     }

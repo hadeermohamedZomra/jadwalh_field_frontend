@@ -15,6 +15,7 @@ interface CalendarPreviewProps {
     | "completed_appointments_style"
     | "day_view_orientation"
     | "show_weekends";
+  variant?: "panel" | "inline";
 }
 
 function getPreviewImage(
@@ -45,16 +46,28 @@ function getPreviewImage(
 export function CalendarPreview({
   preferences,
   previewFor,
+  variant = "panel",
 }: CalendarPreviewProps) {
   const imageSrc = getPreviewImage(preferences, previewFor);
+  const isInline = variant === "inline";
 
   return (
-    <div className="flex min-h-full items-start justify-center bg-[#EEECE6] p-4 xl:p-6">
+    <div
+      className={
+        isInline
+          ? "flex items-start justify-center rounded-lg bg-[#EEECE6] p-3"
+          : "flex min-h-full items-start justify-center bg-[#EEECE6] p-4 xl:p-6"
+      }
+    >
       <img
         src={imageSrc}
         alt=""
         aria-hidden="true"
-        className="mt-14 max-h-[calc(100vh-7.5rem)] w-full max-w-[1180px] rounded-lg object-contain shadow-sm"
+        className={
+          isInline
+            ? "w-full max-w-full rounded-lg object-contain shadow-sm"
+            : "mt-14 max-h-[calc(100vh-7.5rem)] w-full max-w-[1180px] rounded-lg object-contain shadow-sm"
+        }
       />
     </div>
   );

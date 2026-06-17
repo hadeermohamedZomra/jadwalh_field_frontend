@@ -1,7 +1,8 @@
 import type { ScheduleComponent } from "@syncfusion/ej2-react-schedule";
 import type { DayViewOrientation } from "../types";
 import { startOfDay } from "./date-helpers";
-import { toSyncfusionView, type ScheduleView } from "./schedule-view";
+import { type ScheduleView } from "./schedule-view";
+import { goToDayView } from "./go-to-day-view";
 
 export function goToTodayDayView(
   scheduleRef: React.RefObject<ScheduleComponent | null>,
@@ -10,18 +11,12 @@ export function goToTodayDayView(
   dayViewOrientation: DayViewOrientation,
   syncVisibleRange: () => void,
 ): void {
-  const today = startOfDay(new Date());
-  setSelectedDate(today);
-  setCurrentView("Day");
-
-  const schedule = scheduleRef.current;
-  if (!schedule) {
-    requestAnimationFrame(() => syncVisibleRange());
-    return;
-  }
-
-  const dayView = toSyncfusionView("Day", dayViewOrientation);
-  schedule.changeView(dayView);
-  schedule.changeDate(today);
-  requestAnimationFrame(() => syncVisibleRange());
+  goToDayView(
+    scheduleRef,
+    setCurrentView,
+    setSelectedDate,
+    dayViewOrientation,
+    syncVisibleRange,
+    startOfDay(new Date()),
+  );
 }

@@ -409,6 +409,34 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     min-height: 42px !important;
   }
 
+  /* When the schedule column shrinks (e.g. unscheduled panel open), stack toolbar rows
+     instead of letting Syncfusion's absolute left/right groups overlap. */
+  @container calendar-schedule (max-width: 505px) {
+    .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos {
+      position: relative !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      height: auto !important;
+      min-height: 42px !important;
+      row-gap: 4px !important;
+      padding-block: 4px !important;
+    }
+
+    .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-left,
+    .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-right {
+      position: static !important;
+      display: inline-flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      width: 100% !important;
+    }
+
+    .calendar-schedule .e-schedule-toolbar .e-toolbar-items.e-tbar-pos .e-toolbar-right {
+      justify-content: flex-end !important;
+    }
+  }
+
   .calendar-schedule .e-schedule-toolbar .e-tbar-btn {
     cursor: pointer !important;
   }
@@ -433,12 +461,18 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     display: inline-flex !important;
     align-items: center;
     gap: 6px;
+    cursor: pointer;
+  }
+
+  .calendar-schedule .e-week-view .e-date-header-wrap .e-header-cells {
+    cursor: pointer;
   }
 
   .calendar-day-event-count {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     flex-shrink: 0;
     height: 18px;
     min-width: 18px;
@@ -452,6 +486,17 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
+  }
+
+  /* Mobile: show visit count only (no "visit"/"visits" label). */
+  @media (max-width: 911px) {
+    .calendar-day-event-count__label {
+      display: none;
+    }
+
+    .calendar-day-event-count {
+      padding-inline: 0;
+    }
   }
 
   .calendar-schedule .e-month-view .e-current-date .e-date-header .calendar-day-event-count {
@@ -477,6 +522,71 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   .calendar-schedule .e-schedule-toolbar .e-date-range .e-tbar-btn {
     font-size: 14px !important;
     font-weight: 500 !important;
+  }
+
+  /* Toolbar date picker: wider calendar in RTL so Arabic day names stay readable. */
+  .calendar-schedule.e-schedule.e-rtl .e-toolbar-container,
+  [dir="rtl"] .calendar-schedule.e-schedule .e-toolbar-container {
+    overflow: visible !important;
+  }
+
+  .calendar-schedule.e-schedule.e-rtl .e-header-popup,
+  [dir="rtl"] .calendar-schedule.e-schedule .e-header-popup,
+  [dir="rtl"] .e-header-popup {
+    min-width: 360px !important;
+    width: min(360px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  .calendar-schedule.e-schedule.e-rtl .e-header-popup .e-calendar,
+  [dir="rtl"] .calendar-schedule.e-schedule .e-header-popup .e-calendar,
+  [dir="rtl"] .e-header-popup .e-calendar {
+    min-width: 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .calendar-schedule.e-schedule.e-rtl
+    .e-header-popup
+    .e-calendar
+    .e-header.e-week-header
+    .e-header-day,
+  [dir="rtl"]
+    .calendar-schedule.e-schedule
+    .e-header-popup
+    .e-calendar
+    .e-header.e-week-header
+    .e-header-day,
+  [dir="rtl"] .e-header-popup .e-calendar .e-header.e-week-header .e-header-day {
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    padding-inline: 2px !important;
+    font-size: 11px !important;
+    text-align: center !important;
+  }
+
+  .calendar-schedule.e-schedule.e-rtl
+    .e-header-popup
+    .e-calendar
+    .e-content.e-month
+    td,
+  [dir="rtl"]
+    .calendar-schedule.e-schedule
+    .e-header-popup
+    .e-calendar
+    .e-content.e-month
+    td,
+  [dir="rtl"] .e-header-popup .e-calendar .e-content.e-month td {
+    width: 14.285714% !important;
+  }
+
+  .calendar-schedule-host:has(.e-header-popup.e-popup-open),
+  .calendar-schedule-host:has(.e-header-popup.e-popup-open) .calendar-schedule {
+    overflow: visible !important;
   }
 
   .calendar-schedule .e-schedule-toolbar .e-views .e-tbar-btn,
@@ -754,9 +864,23 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     white-space: nowrap !important;
   }
 
-  .calendar-schedule .e-day-view .e-content-wrap,
-  .calendar-schedule .e-week-view .e-content-wrap,
+  .calendar-schedule .e-week-view .e-content-wrap {
+    overflow-x: hidden !important;
+  }
+
+  .calendar-schedule .e-day-view .e-content-wrap {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .calendar-schedule .e-timeline-view .e-content-wrap {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .calendar-schedule .e-timeline-view .e-date-header-wrap {
     overflow-x: hidden !important;
   }
 
@@ -941,6 +1065,8 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     position: relative;
     z-index: 2;
     overflow: hidden;
+    container-type: inline-size;
+    container-name: calendar-schedule;
   }
 
   .calendar-schedule.e-schedule,
