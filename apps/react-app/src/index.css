@@ -2799,3 +2799,28 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 .work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-handle.e-switch-active {
   background-color: #ffffff !important;
 }
+
+/* Quote templates drawer (Syncfusion Sidebar) */
+.quote-templates-drawer.e-sidebar {
+  z-index: 1200 !important;
+}
+
+.quote-templates-drawer .e-sidebar-overlay {
+  z-index: 1199 !important;
+}
+
+.quote-templates-drawer.e-sidebar.e-right {
+  border-inline-start: 1px solid #e5e7eb;
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.08);
+}
+
+.quote-templates-drawer.e-sidebar.e-left {
+  border-inline-end: 1px solid #e5e7eb;
+  box-shadow: 8px 0 24px rgba(15, 23, 42, 0.08);
+}
+
+.quote-templates-drawer .e-sidebar-content {
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}

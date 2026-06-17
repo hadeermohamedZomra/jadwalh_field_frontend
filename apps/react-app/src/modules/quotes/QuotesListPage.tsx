@@ -11,6 +11,7 @@ import { toast } from "react-toastify";
 import { QuotesFilterToolbar } from "./components/QuotesFilterToolbar";
 import { QuoteListCardMenu } from "./components/QuoteListCardMenu";
 import { QuoteDeleteConfirmationModal } from "./components/QuoteDeleteConfirmationModal";
+import { QuoteTemplatesDrawer } from "./components/QuoteTemplatesDrawer";
 import {
   QuotesStatsRow,
   type QuotesOverviewItem,
@@ -68,6 +69,7 @@ export function QuotesListPage() {
   );
   const [sendingQuoteId, setSendingQuoteId] = useState<number | null>(null);
   const [convertingQuoteId, setConvertingQuoteId] = useState<number | null>(null);
+  const [templatesDrawerOpen, setTemplatesDrawerOpen] = useState(false);
 
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
@@ -275,7 +277,7 @@ export function QuotesListPage() {
   };
 
   const handleTemplates = () => {
-    navigate("/quotes/templates");
+    setTemplatesDrawerOpen(true);
   };
 
   const handleSendQuote = useCallback(
@@ -369,6 +371,11 @@ export function QuotesListPage() {
             {error instanceof Error ? error.message : "Something went wrong"}
           </p>
         </div>
+
+        <QuoteTemplatesDrawer
+          isOpen={templatesDrawerOpen}
+          onClose={() => setTemplatesDrawerOpen(false)}
+        />
       </div>
     );
   }
@@ -513,6 +520,11 @@ export function QuotesListPage() {
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteConfirmQuoteId(null)}
         confirmDisabled={deleteQuoteMutation.isPending}
+      />
+
+      <QuoteTemplatesDrawer
+        isOpen={templatesDrawerOpen}
+        onClose={() => setTemplatesDrawerOpen(false)}
       />
     </div>
   );

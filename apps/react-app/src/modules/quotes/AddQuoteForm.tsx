@@ -21,8 +21,8 @@ export function AddQuoteForm() {
         {intl.formatMessage({ id: "quotes.form.placeholder" })}
       </p>
       <ListPagePrimaryActionButton
-        onClick={() => navigate("/quotes/templates")}
-        label={intl.formatMessage({ id: "quotes.templates" })}
+        onClick={() => navigate("/quotes")}
+        label={intl.formatMessage({ id: "quotes.backToList" })}
         showIcon={false}
       />
     </div>

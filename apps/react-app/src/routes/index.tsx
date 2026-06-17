@@ -155,13 +155,13 @@ export const router = createBrowserRouter([
                 ),
               },
               {
-                path: 'quotes/templates',
+                path: 'quotes/templates/:templateId',
                 element: (
                   <RequirePermission
                     permission="clients.service_requests.index"
                     pendingFallback={<FormPageSkeleton />}
                   >
-                    {routeConfig.quoteTemplates.component}
+                    {routeConfig.quoteTemplateEdit.component}
                   </RequirePermission>
                 ),
               },
