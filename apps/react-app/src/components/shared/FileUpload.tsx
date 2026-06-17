@@ -64,6 +64,16 @@ export interface FileUploadProps {
   maxFilesReachedMessage?: string;
   /** Replaces default `fileUpload.fileTooLarge` for rejected oversized files. */
   fileTooLargeMessage?: string;
+  /** When set, accept any file except those whose names end with these extensions (e.g. `.exe`). */
+  blockedExtensions?: string[];
+  /** Replaces default blocked-extension feedback message. */
+  blockedFileMessage?: string;
+  /** Combined size limit for all confirmed + in-flight files (bytes). */
+  maxTotalSize?: number;
+  /** Replaces default message when `maxTotalSize` would be exceeded. */
+  maxTotalSizeMessage?: string;
+  /** Disables browse, drop, and remove actions. */
+  disabled?: boolean;
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -110,6 +120,18 @@ function hasImageExtension(file: File): boolean {
 
 function isImageFile(file: File): boolean {
   return file.type.startsWith("image/") || hasImageExtension(file);
+}
+
+function isBlockedExtension(file: File, blockedExtensions: string[]): boolean {
+  const name = file.name.trim().toLowerCase();
+  return blockedExtensions.some((ext) =>
+    name.endsWith(ext.trim().toLowerCase()),
+  );
+}
+
+function uploadedFileBytes(file: UploadedFile): number {
+  if (typeof file.size === "number") return file.size;
+  return file.file?.size ?? 0;
 }
 
 function isAllowedFile(
@@ -188,6 +210,11 @@ export function FileUpload({
   dropLabel,
   maxFilesReachedMessage,
   fileTooLargeMessage,
+  blockedExtensions,
+  blockedFileMessage,
+  maxTotalSize,
+  maxTotalSizeMessage,
+  disabled = false,
 }: FileUploadProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -316,11 +343,27 @@ export function FileUpload({
         return;
       }
 
+      const useBlockedExtensions = (blockedExtensions?.length ?? 0) > 0;
+      const existingTotalBytes =
+        value.reduce((sum, item) => sum + uploadedFileBytes(item), 0) +
+        inFlight.reduce((sum, item) => sum + item.file.size, 0);
+
       // Validate each file — oversized files are shown inline, invalid types are global
       const validFiles: File[] = [];
       const oversizedFiles: File[] = [];
+      let nextTotalBytes = existingTotalBytes;
       for (const file of files) {
-        if (!isAllowedFile(file, allowedTypes, imageExtensionOnly)) {
+        if (useBlockedExtensions) {
+          if (isBlockedExtension(file, blockedExtensions!)) {
+            setFeedback({
+              kind: "error",
+              text:
+                blockedFileMessage ??
+                intl.formatMessage({ id: "fileUpload.invalidType" }),
+            });
+            return;
+          }
+        } else if (!isAllowedFile(file, allowedTypes, imageExtensionOnly)) {
           setFeedback({
             kind: "error",
             text: intl.formatMessage({
@@ -331,10 +374,22 @@ export function FileUpload({
           });
           return;
         }
+
+        if (maxTotalSize != null && nextTotalBytes + file.size > maxTotalSize) {
+          setFeedback({
+            kind: "error",
+            text:
+              maxTotalSizeMessage ??
+              intl.formatMessage({ id: "fileUpload.fileTooLarge" }),
+          });
+          return;
+        }
+
         if (file.size > maxFileSize) {
           oversizedFiles.push(file);
         } else {
           validFiles.push(file);
+          nextTotalBytes += file.size;
         }
       }
 
@@ -412,6 +467,10 @@ export function FileUpload({
       imageExtensionOnly,
       maxFilesReachedMessage,
       fileTooLargeMessage,
+      blockedExtensions,
+      blockedFileMessage,
+      maxTotalSize,
+      maxTotalSizeMessage,
     ],
   );
 
@@ -419,12 +478,6 @@ export function FileUpload({
   useEffect(() => {
     startUploadRef.current = startUpload;
   }, [startUpload]);
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    startUpload(Array.from(e.dataTransfer.files));
-  };
 
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -468,6 +521,14 @@ export function FileUpload({
   const totalCount = value.length + inFlight.length;
   const isAtCapacity = maxFiles != null && totalCount >= maxFiles;
   const showDropZone = !hideBrowseWhenFull || !isAtCapacity;
+  const useBlockedExtensions = (blockedExtensions?.length ?? 0) > 0;
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (disabled) return;
+    startUpload(Array.from(e.dataTransfer.files));
+  };
 
   // ── Read-only / view mode ────────────────────────────────────────────────
   if (readOnly) {
@@ -543,13 +604,17 @@ export function FileUpload({
           <div
             className={`${dropZoneMinHeightClassName} box-border px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
               isDragging ? "bg-indigo-50" : "bg-white"
-            }`}
+            } ${disabled ? "pointer-events-none opacity-60" : ""}`}
             onDragOver={(e) => {
+              if (disabled) return;
               e.preventDefault();
               setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
+            onDrop={(e) => {
+              if (disabled) return;
+              handleDrop(e);
+            }}
           >
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
               <label
@@ -570,13 +635,18 @@ export function FileUpload({
                     }
                   }}
                   type="file"
-                  accept={buildAcceptString(allowedTypes, imageExtensionOnly)}
+                  accept={
+                    useBlockedExtensions
+                      ? undefined
+                      : buildAcceptString(allowedTypes, imageExtensionOnly)
+                  }
                   multiple={maxFiles !== 1}
                   title=""
                   disabled={
-                    maxFiles && inFlight.length + value.length >= maxFiles
+                    disabled ||
+                    (maxFiles && inFlight.length + value.length >= maxFiles
                       ? true
-                      : false
+                      : false)
                   }
                   className="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"
                 />
@@ -675,7 +745,7 @@ export function FileUpload({
                 </div>
 
                 {/* Remove — native click listener needed because Syncfusion Dialog renders outside React root */}
-                {!isUploading && !isUploadDone && (
+                {!isUploading && !isUploadDone && !disabled && (
                   <button
                     type="button"
                     ref={(el) => {

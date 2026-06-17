@@ -21,7 +21,11 @@ export interface ModalProps {
   height?: string;
   /** Whether to close modal when clicking backdrop */
   closeOnBackdropClick?: boolean;
-  /** Custom className for the modal container */
+  /**
+   * Custom className for the modal container.
+   * For a fixed header/footer with scrollable body, add `modal-scroll-layout` and
+   * wrap children in `<div className="modal-scroll-body">` (optional `modal-scroll-body-x`).
+   */
   className?: string;
   /** Custom className for the content area */
   contentClassName?: string;
@@ -46,12 +50,33 @@ const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260, 500];
 function isEditableElement(element: Element | null) {
   if (!(element instanceof HTMLElement)) return false;
   const tagName = element.tagName.toLowerCase();
-  return (
-    element.isContentEditable ||
-    tagName === "input" ||
-    tagName === "textarea" ||
-    tagName === "select"
-  );
+  if (element.isContentEditable) return true;
+  if (tagName === "textarea" || tagName === "select") return true;
+  if (tagName === "input") {
+    const type = (element as HTMLInputElement).type?.toLowerCase() ?? "text";
+    // Toggles and non-text inputs should not trigger keyboard scroll-into-view.
+    if (
+      type === "checkbox" ||
+      type === "radio" ||
+      type === "button" ||
+      type === "submit" ||
+      type === "reset" ||
+      type === "file" ||
+      type === "hidden"
+    ) {
+      return false;
+    }
+    return true;
+  }
+  if (
+    element.getAttribute("role") === "checkbox" ||
+    element.getAttribute("role") === "radio" ||
+    element.classList.contains("e-check") ||
+    element.closest(".e-checkbox-wrapper, .syncfusion-checkbox-wrapper")
+  ) {
+    return false;
+  }
+  return false;
 }
 
 /**
@@ -192,6 +217,7 @@ export function Modal({
     .filter(Boolean)
     .join(" ")
     .trim();
+  const disableFocusScroll = cssClass.includes("modal-no-focus-scroll");
 
   const dialogRef = useRef<DialogComponent>(null);
   /** rAF id used to coalesce focus-driven scroll-into-view work. */
@@ -233,6 +259,7 @@ export function Modal({
    * by the keyboard.
    */
   const scrollFocusedInputIntoView = () => {
+    if (disableFocusScroll) return;
     if (!isOpen) return;
     const dialogElement = getDialogElement();
     const contentElement = getDialogContentElement();
@@ -320,7 +347,7 @@ export function Modal({
       }
     };
 
-    if (!isOpen) {
+    if (!isOpen || disableFocusScroll) {
       cancelFocusScroll();
       return;
     }
@@ -349,7 +376,7 @@ export function Modal({
       window.removeEventListener("orientationchange", scheduleScroll);
       document.removeEventListener("focusin", scheduleScroll);
     };
-  }, [isOpen]);
+  }, [isOpen, disableFocusScroll]);
 
   const overlayClickHandlerRef = useRef<(() => void) | null>(null);
   const boundOverlayRef = useRef<HTMLElement | null>(null);
@@ -423,7 +450,9 @@ export function Modal({
 
   const handleOpen = () => {
     setTimeout(centerDialog, 10);
-    setTimeout(scrollFocusedInputIntoView, 60);
+    if (!disableFocusScroll) {
+      setTimeout(scrollFocusedInputIntoView, 60);
+    }
   };
 
   const handleBeforeClose = (args: any) => {
@@ -576,10 +605,12 @@ export function Modal({
           overflow-y: hidden !important;
         }
         /*
-         * Add contact: cap dialog height; form scrolls; footer (native Cancel/Save) stays fixed below.
+         * Generic scroll layout: add modal-scroll-layout on Modal and wrap
+         * children in a div.modal-scroll-body. Footer stays fixed.
+         * Optional modal-scroll-body-x enables horizontal overflow (wide tables).
          */
-        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-contact-modal-dialog,
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog {
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.modal-scroll-layout,
+        .e-dialog.custom-modal-dialog.modal-scroll-layout {
           height: auto !important;
           max-height: min(90dvh, 720px) !important;
           min-height: 0 !important;
@@ -587,10 +618,10 @@ export function Modal({
           flex-direction: column !important;
           overflow: hidden !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-header-content {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .e-dlg-header-content {
           flex-shrink: 0 !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .e-dlg-content {
           flex: 1 1 auto !important;
           min-height: 0 !important;
           max-height: none !important;
@@ -601,7 +632,7 @@ export function Modal({
           padding: 0 !important;
           -webkit-overflow-scrolling: touch !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content > div {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .e-dlg-content > div {
           display: flex !important;
           flex: 1 1 auto !important;
           min-height: 0 !important;
@@ -610,7 +641,7 @@ export function Modal({
           padding: 0 !important;
           margin: 0 !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .add-contact-modal-scroll {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .modal-scroll-body {
           flex: 1 1 auto !important;
           min-height: 0 !important;
           overflow-x: hidden !important;
@@ -619,25 +650,37 @@ export function Modal({
           scrollbar-width: thin !important;
           -ms-overflow-style: auto !important;
           margin: 0 !important;
-          padding: 0 !important;
         }
-        /* Footer row: horizontal inset only; scroll track stays flush to dialog edge. */
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .modal-scroll-body-x {
+          overflow-x: auto !important;
+        }
+        .e-dialog.custom-modal-dialog.modal-scroll-layout
+          .modal-scroll-body::-webkit-scrollbar {
+          display: block !important;
+          width: 8px !important;
+          height: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.modal-scroll-layout
+          .modal-scroll-body::-webkit-scrollbar-thumb {
+          background-color: #d1d5db !important;
+          border-radius: 9999px !important;
+        }
+        .e-dialog.custom-modal-dialog.modal-scroll-layout
           .e-dlg-content
           > div
           > div:nth-child(2) {
-          padding-left: 16px !important;
-          padding-right: 16px !important;
-          padding-bottom: 16px !important;
+          flex-shrink: 0 !important;
+          margin-top: 0 !important;
+          padding: 16px !important;
+          border-top: 1px solid #e5e7eb !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
-          .add-contact-modal-scroll::-webkit-scrollbar {
-          width: 8px !important;
-        }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
-          .add-contact-modal-scroll::-webkit-scrollbar-thumb {
-          background-color: #d1d5db !important;
-          border-radius: 9999px !important;
+        /*
+         * Select jobs to invoice: fixed shell height so expanding visit rows
+         * scroll inside the body instead of growing the dialog (re-center jump).
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.select-jobs-to-invoice-modal,
+        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal {
+          height: min(90dvh, 720px) !important;
         }
         /*
          * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms

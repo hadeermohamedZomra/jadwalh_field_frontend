@@ -80,6 +80,7 @@ export function RecurringJobVisitInlineRow({
           <SyncfusionCheckbox
             checked={checked}
             change={onCheckedChange}
+            preventFocusOnPointerDown
             aria-label={visitTitle}
           />
         </div>

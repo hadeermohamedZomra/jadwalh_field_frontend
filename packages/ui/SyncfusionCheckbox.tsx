@@ -19,6 +19,8 @@ export interface SyncfusionCheckboxProps {
   id?: string;
   /** Enable RTL mode */
   enableRtl?: boolean;
+  /** Prevent focus on pointer down (avoids scroll jump in scrollable modals). */
+  preventFocusOnPointerDown?: boolean;
 }
 
 /**
@@ -35,9 +37,15 @@ export function SyncfusionCheckbox({
   className = "",
   id,
   enableRtl = false,
+  preventFocusOnPointerDown = false,
 }: SyncfusionCheckboxProps) {
   return (
-    <div className={`syncfusion-checkbox-wrapper  ${className}`}>
+    <div
+      className={`syncfusion-checkbox-wrapper  ${className}`}
+      onMouseDown={
+        preventFocusOnPointerDown ? (event) => event.preventDefault() : undefined
+      }
+    >
       <CheckBoxComponent
         id={id}
         name={name}

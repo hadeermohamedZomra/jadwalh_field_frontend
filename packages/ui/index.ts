@@ -11,6 +11,7 @@ export {
 } from './SelectNoRecordsContext'
 export { SearchableSelect } from './SearchableSelect'
 export { Modal } from './Modal'
+export { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
 export { DeleteConfirmationModal } from './DeleteConfirmationModal'
 export type { DeleteConfirmationModalProps } from './DeleteConfirmationModal'
 export { SyncfusionButton } from './SyncfusionButton'

@@ -1,7 +1,11 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { Modal, StatusBadge, SyncfusionCheckbox } from "@jadwalh-field/ui";
-import type {
+import {
+  Modal,
+  preserveScrollAroundAnchor,
+  StatusBadge,
+  SyncfusionCheckbox,
+} from "@jadwalh-field/ui";import type {
   InvoiceClientJob,
   InvoiceClientJobSelection,
 } from "@/modules/invoices/types/invoice-selectable-job";
@@ -66,6 +70,7 @@ export function SelectJobsToInvoiceModal({
 }: SelectJobsToInvoiceModalProps) {
   const intl = useIntl();
   const initialSelectionSyncedRef = useRef(false);
+  const scrollBodyRef = useRef<HTMLDivElement>(null);
   const [selectedJobIds, setSelectedJobIds] = useState<Set<number>>(
     () => new Set(),
   );
@@ -111,47 +116,49 @@ export function SelectJobsToInvoiceModal({
     expandedRecurringJobIds.has(job.id);
 
   const toggleJob = (job: InvoiceClientJob, checked: boolean) => {
-    initialSelectionSyncedRef.current = true;
+    preserveScrollAroundAnchor(scrollBodyRef.current, () => {
+      initialSelectionSyncedRef.current = true;
 
-    if (recurringJobUsesVisitPicker(job)) {
-      setExpandedRecurringJobIds((prev) => {
+      if (recurringJobUsesVisitPicker(job)) {
+        setExpandedRecurringJobIds((prev) => {
+          const next = new Set(prev);
+          if (checked) next.add(job.id);
+          else next.delete(job.id);
+          return next;
+        });
+        if (!checked) {
+          setSelectedVisitIdsByJob((prev) => {
+            const next = cloneVisitSelection(prev);
+            next.delete(job.id);
+            return next;
+          });
+        }
+        return;
+      }
+
+      setSelectedJobIds((prev) => {
         const next = new Set(prev);
         if (checked) next.add(job.id);
         else next.delete(job.id);
         return next;
       });
-      if (!checked) {
-        setSelectedVisitIdsByJob((prev) => {
-          const next = cloneVisitSelection(prev);
-          next.delete(job.id);
+
+      if (recurringJobCanExpandVisits(job)) {
+        setExpandedRecurringJobIds((prev) => {
+          const next = new Set(prev);
+          if (checked) next.add(job.id);
+          else next.delete(job.id);
           return next;
         });
+        if (!checked) {
+          setSelectedVisitIdsByJob((prev) => {
+            const next = cloneVisitSelection(prev);
+            next.delete(job.id);
+            return next;
+          });
+        }
       }
-      return;
-    }
-
-    setSelectedJobIds((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(job.id);
-      else next.delete(job.id);
-      return next;
     });
-
-    if (recurringJobCanExpandVisits(job)) {
-      setExpandedRecurringJobIds((prev) => {
-        const next = new Set(prev);
-        if (checked) next.add(job.id);
-        else next.delete(job.id);
-        return next;
-      });
-      if (!checked) {
-        setSelectedVisitIdsByJob((prev) => {
-          const next = cloneVisitSelection(prev);
-          next.delete(job.id);
-          return next;
-        });
-      }
-    }
   };
 
   const toggleVisit = (
@@ -159,15 +166,17 @@ export function SelectJobsToInvoiceModal({
     visitId: number,
     checked: boolean,
   ) => {
-    initialSelectionSyncedRef.current = true;
-    setSelectedVisitIdsByJob((prev) => {
-      const next = cloneVisitSelection(prev);
-      const visitSet = new Set(next.get(job.id) ?? []);
-      if (checked) visitSet.add(visitId);
-      else visitSet.delete(visitId);
-      if (visitSet.size === 0) next.delete(job.id);
-      else next.set(job.id, visitSet);
-      return next;
+    preserveScrollAroundAnchor(scrollBodyRef.current, () => {
+      initialSelectionSyncedRef.current = true;
+      setSelectedVisitIdsByJob((prev) => {
+        const next = cloneVisitSelection(prev);
+        const visitSet = new Set(next.get(job.id) ?? []);
+        if (checked) visitSet.add(visitId);
+        else visitSet.delete(visitId);
+        if (visitSet.size === 0) next.delete(job.id);
+        else next.set(job.id, visitSet);
+        return next;
+      });
     });
   };
 
@@ -240,68 +249,11 @@ export function SelectJobsToInvoiceModal({
   if (!isOpen) return null;
 
   return (
-    <>
-      <style>{`
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal {
-          max-height: min(90vh, 720px) !important;
-          display: flex !important;
-          flex-direction: column !important;
-          overflow: hidden !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal .e-dlg-header-content {
-          flex-shrink: 0 !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal .e-dlg-content {
-          display: flex !important;
-          flex-direction: column !important;
-          flex: 1 1 auto !important;
-          min-height: 0 !important;
-          max-height: none !important;
-          overflow: hidden !important;
-          padding: 0 !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal .e-dlg-content > div {
-          display: flex !important;
-          flex: 1 1 auto !important;
-          min-height: 0 !important;
-          flex-direction: column !important;
-          overflow: hidden !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal
-          .select-jobs-to-invoice-modal-scroll {
-          min-height: 0 !important;
-          flex: 1 1 auto !important;
-          overflow-x: auto !important;
-          overflow-y: auto !important;
-          overscroll-behavior: contain !important;
-          scrollbar-width: thin !important;
-          -webkit-overflow-scrolling: touch !important;
-          margin: 0 !important;
-          padding: 0 !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal
-          .select-jobs-to-invoice-modal-scroll::-webkit-scrollbar {
-          width: 8px !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal
-          .select-jobs-to-invoice-modal-scroll::-webkit-scrollbar-thumb {
-          background-color: #d1d5db !important;
-          border-radius: 9999px !important;
-        }
-        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal
-          .e-dlg-content
-          > div
-          > div:nth-child(2) {
-          padding-left: 16px !important;
-          padding-right: 16px !important;
-          padding-bottom: 16px !important;
-        }
-      `}</style>
       <Modal
         isOpen={isOpen}
         onClose={onClose}
         maxWidth="920px"
-        className="select-jobs-to-invoice-modal"
+        className="select-jobs-to-invoice-modal modal-scroll-layout modal-no-focus-scroll"
         contentClassName="!p-0 flex min-h-0 flex-1 flex-col overflow-hidden"
         title={intl.formatMessage(
           { id: "invoices.selectJobs.title" },
@@ -332,7 +284,10 @@ export function SelectJobsToInvoiceModal({
           </>
         }
       >
-        <div className="select-jobs-to-invoice-modal-scroll">
+        <div
+          ref={scrollBodyRef}
+          className="modal-scroll-body modal-scroll-body-x"
+        >
           {isLoading ? (
             <div className="px-4">
               <SelectJobsToInvoiceModalSkeleton />
@@ -407,6 +362,7 @@ export function SelectJobsToInvoiceModal({
                                   : selectedJobIds.has(job.id)
                               }
                               change={(checked) => toggleJob(job, checked)}
+                              preventFocusOnPointerDown
                               aria-label={job.title?.trim() || formatClientJobNumber(job)}
                             />
                           </td>
@@ -451,6 +407,5 @@ export function SelectJobsToInvoiceModal({
           )}
         </div>
       </Modal>
-    </>
   );
 }

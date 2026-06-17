@@ -217,7 +217,7 @@ export function AddContactModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        className="add-contact-modal-dialog"
+        className="add-contact-modal-dialog modal-scroll-layout"
         title={
           initialValues
             ? formatMessage({ id: "addClient.editContact" })
@@ -264,7 +264,7 @@ export function AddContactModal({
           </>
         }
       >
-        <div className="add-contact-modal-scroll">
+        <div className="modal-scroll-body">
           <form
             id={ADD_CONTACT_FORM_ID}
             className="add-contact-modal-form flex flex-col gap-4 px-4 pt-4 pb-2"

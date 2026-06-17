@@ -964,6 +964,11 @@ export interface ProfileDataApi {
   full_name: string;
   currency: string;
   email: string;
+  /** When `1`, the user's email is not verified yet (`email_status_value` often `"Pending"`). */
+  email_status_key?: number;
+  email_status_value?: string;
+  /** When `false`, the user's email is not verified yet. */
+  email_verified?: boolean;
   company_name: string;
   image_url: string | null;
   permissions: string[];
