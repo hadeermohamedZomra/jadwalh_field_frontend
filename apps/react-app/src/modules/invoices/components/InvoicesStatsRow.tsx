@@ -16,6 +16,8 @@ export interface InvoicesOverviewItem {
 export interface InvoicesStatsRowProps {
   overviewItems: InvoicesOverviewItem[];
   periodLabel: string;
+  /** When set, replaces the static i18n average-invoice placeholder (uses profile currency). */
+  averageInvoiceValue?: string;
   className?: string;
   minHeight?: number;
 }
@@ -127,6 +129,7 @@ function InvoiceMetricCard({
 export function InvoicesStatsRow({
   overviewItems,
   periodLabel,
+  averageInvoiceValue,
   className = "",
   minHeight = 0,
 }: InvoicesStatsRowProps) {
@@ -157,7 +160,10 @@ export function InvoicesStatsRow({
       <InvoiceMetricCard
         title={intl.formatMessage({ id: "invoices.stats.averageInvoice" })}
         periodLabel={periodLabel}
-        value={intl.formatMessage({ id: "invoices.stats.averageInvoiceValue" })}
+        value={
+          averageInvoiceValue ??
+          intl.formatMessage({ id: "invoices.stats.averageInvoiceValue" })
+        }
         percentageChange={intl.formatMessage({
           id: "invoices.stats.averageInvoiceDelta",
         })}

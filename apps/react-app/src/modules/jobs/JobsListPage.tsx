@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIntl, type IntlShape } from "react-intl";
+import { useSelector } from "react-redux";
 import {
   ListPagePrimaryActionButton,
   ListingItemCard,
@@ -13,6 +14,7 @@ import type { Job, JobsListFilters } from "./types";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 import { JobsStatusEnum } from "./jobs-list-filters";
+import { getProfileData } from "@/store/profile.slice";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -27,6 +29,7 @@ const MIN_SEARCH_LENGTH = 1;
 function formatJobListTotalAmount(
   job: Job,
   intl: IntlShape,
+  currencyCode: string,
 ): string | undefined {
   if (job.totalCost == null || !Number.isFinite(Number(job.totalCost))) {
     return undefined;
@@ -35,13 +38,16 @@ function formatJobListTotalAmount(
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${formatted} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+  const currency = currencyCode.trim();
+  return currency ? `${formatted} ${currency}` : formatted;
 }
 
 export function JobsListPage() {
   const intl = useIntl();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const profileData = useSelector(getProfileData);
+  const currencyCode = profileData?.currency ?? "";
 
   const statusFilterOptions = useMemo(
     () => getJobsStatusFilterOptions(intl),
@@ -290,9 +296,11 @@ export function JobsListPage() {
         recentVisitsChange={intl.formatMessage({
           id: "jobs.recentVisitsSampleDelta",
         })}
-        scheduledVisitsValue={intl.formatMessage({
-          id: "jobs.scheduledVisitsSampleValue",
-        })}
+        scheduledVisitsValue={
+          currencyCode.trim()
+            ? `12 ${currencyCode.trim()}`
+            : intl.formatMessage({ id: "jobs.scheduledVisitsSampleValue" })
+        }
         scheduledVisitsChange={intl.formatMessage({
           id: "jobs.scheduledVisitsSampleDelta",
         })}
@@ -351,7 +359,7 @@ export function JobsListPage() {
                   className="h-[146px] min-h-[146px]"
                   status={job.status}
                   statusLabel={job.statusLabel}
-                  amountDisplay={formatJobListTotalAmount(job, intl)}
+                  amountDisplay={formatJobListTotalAmount(job, intl, currencyCode)}
                   clientStatus={job.clientStatus}
                   clientStatusKey={job.clientStatusKey}
                   clientStatusLabel={job.clientStatusLabel}

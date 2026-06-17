@@ -1,8 +1,4 @@
 import type { InvoiceListItem } from "@/modules/invoices/types";
-import {
-  apiDateStringToIsoDate,
-  formatDateWithRegionalPattern,
-} from "@/utils/date";
 import type { IntlShape } from "react-intl";
 
 /** List card property line — one address, or a count when multiple. */
@@ -31,25 +27,13 @@ export function invoiceDetailAddressLines(inv: InvoiceListItem): string[] {
 }
 
 /**
- * Footer schedule line: formatted due date when present, otherwise payment term.
+ * Footer schedule line: due date as returned by the API, otherwise payment term.
  */
 export function invoiceListCardScheduleLine(
   inv: InvoiceListItem,
-  dateFormat: string | undefined,
-  locale: "en" | "ar",
 ): string | undefined {
   const dueRaw = inv.due_date?.trim() ?? inv.dueDate?.trim();
-  if (dueRaw) {
-    const iso = apiDateStringToIsoDate(dueRaw);
-    if (iso) {
-      return formatDateWithRegionalPattern(
-        new Date(`${iso}T12:00:00`),
-        dateFormat,
-        locale,
-      );
-    }
-    return dueRaw;
-  }
+  if (dueRaw) return dueRaw;
 
   const paymentTerm =
     inv.payment_name?.trim() ??
@@ -70,7 +54,7 @@ function resolveInvoiceListCurrency(
       if (match?.[1]) return match[1];
     }
   }
-  return currencyCode?.trim() || intl.formatMessage({ id: "jobs.currencySar" });
+  return currencyCode?.trim() || "";
 }
 
 function resolveInvoiceListBalanceValue(
