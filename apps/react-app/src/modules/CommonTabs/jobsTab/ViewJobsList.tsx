@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import type { IntlShape } from "react-intl";
+import { useSelector } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   StatusBadge,
@@ -13,8 +14,14 @@ import type {
   ViewRequestsListPrefill,
 } from "@/modules/requests/types";
 import { useInfiniteJobs } from "@/services";
+import { parseInvoiceAmount } from "@/services/invoice-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import { getJobsStatusFilterOptions } from "@/modules/jobs/jobs-list-filters";
+import { getProfileData } from "@/store/profile.slice";
+import {
+  formatAmountWithProfileCurrency,
+  getProfileCurrencyCode,
+} from "@/utils/profile-currency";
 import { ViewJobsListSkeleton } from "./jobCardSkeleton";
 import { ClientTabListCard } from "../../clients/components/ClientTabListCard";
 
@@ -23,18 +30,26 @@ function formatPropertyLine(job: Job): string {
   return parts.length ? parts.join(", ") : (job.location ?? "");
 }
 
-function formatJobPrice(job: Job, intl: IntlShape): string {
+function formatJobPrice(
+  job: Job,
+  intl: IntlShape,
+  currencyCode: string,
+): string {
   if (job.totalCost != null && Number.isFinite(Number(job.totalCost))) {
-    const n = intl.formatNumber(Number(job.totalCost), {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    return `${n} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+    return formatAmountWithProfileCurrency(
+      Number(job.totalCost),
+      intl,
+      currencyCode,
+    );
   }
   const jv = (job.jobValue ?? "").trim();
   if (jv) {
-    if (/sar/i.test(jv)) return jv;
-    return `${jv} ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+    const parsed = parseInvoiceAmount(jv);
+    if (parsed != null) {
+      return formatAmountWithProfileCurrency(parsed, intl, currencyCode);
+    }
+    const currency = getProfileCurrencyCode(currencyCode);
+    return currency ? `${jv} ${currency}` : jv;
   }
   return "";
 }
@@ -46,6 +61,8 @@ export function ViewJobsList({
 } = {}) {
   const intl = useIntl();
   const navigate = useNavigate();
+  const profileData = useSelector(getProfileData);
+  const currencyCode = profileData?.currency ?? "";
   const { clientId, propertyId } = useParams<{
     clientId: string;
     propertyId: string;
@@ -229,7 +246,7 @@ export function ViewJobsList({
                     trailing={
                       <>
                         <span className="text-sm font-bold tabular-nums text-[#111827] whitespace-nowrap">
-                          {formatJobPrice(job, intl)}
+                          {formatJobPrice(job, intl, currencyCode)}
                         </span>
                         <StatusBadge
                           status={job.status}

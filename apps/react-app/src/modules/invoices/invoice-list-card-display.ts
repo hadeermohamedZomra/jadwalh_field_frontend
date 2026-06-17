@@ -1,7 +1,6 @@
 import type { InvoiceListItem } from "@/modules/invoices/types";
 import { parseInvoiceAmount } from "@/services/invoice-service";
-import { getProfileData } from "@/store/profile.slice";
-import { store } from "@/store/store";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 import type { IntlShape } from "react-intl";
 
 /** List card property line — one address, or a count when multiple. */
@@ -45,14 +44,6 @@ export function invoiceListCardScheduleLine(
   return paymentTerm || undefined;
 }
 
-function resolveInvoiceListCurrency(fallbackCurrencyCode?: string): string {
-  return (
-    getProfileData(store.getState()).currency?.trim() ||
-    fallbackCurrencyCode?.trim() ||
-    ""
-  );
-}
-
 function resolveInvoiceListBalanceValue(
   inv: InvoiceListItem,
 ): number | undefined {
@@ -75,20 +66,7 @@ function resolveInvoiceListTotalValue(
   return fromDisplay ?? undefined;
 }
 
-function formatInvoiceListMoneyAmount(
-  amount: number,
-  intl: IntlShape,
-  currencyCode: string,
-): string {
-  const currency = resolveInvoiceListCurrency(currencyCode);
-  const formatted = intl.formatNumber(amount, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return `${formatted} ${currency}`;
-}
-
-/** Top-right balance e.g. `1,072.00 SAR` (API `balance` or computed). */
+/** Top-right balance — numeric amount with profile currency. */
 export function formatInvoiceListBalanceAmount(
   inv: InvoiceListItem,
   intl: IntlShape,
@@ -97,10 +75,10 @@ export function formatInvoiceListBalanceAmount(
   const amount = resolveInvoiceListBalanceValue(inv);
   if (amount == null) return undefined;
 
-  return formatInvoiceListMoneyAmount(amount, intl, currencyCode);
+  return formatAmountWithProfileCurrency(amount, intl, currencyCode);
 }
 
-/** List card total e.g. `280.00 SAR` — formatted with profile currency. */
+/** List card total — formatted with profile currency. */
 export function formatInvoiceListTotalAmount(
   inv: InvoiceListItem,
   intl: IntlShape,
@@ -109,7 +87,7 @@ export function formatInvoiceListTotalAmount(
   const amount = resolveInvoiceListTotalValue(inv);
   if (amount == null) return undefined;
 
-  return formatInvoiceListMoneyAmount(amount, intl, currencyCode);
+  return formatAmountWithProfileCurrency(amount, intl, currencyCode);
 }
 
 export function formatInvoiceListClientName(inv: InvoiceListItem): string {

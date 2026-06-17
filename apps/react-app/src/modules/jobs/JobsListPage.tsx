@@ -15,6 +15,7 @@ import { useHasPermission } from "@/hooks/usePermission";
 import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 import { JobsStatusEnum } from "./jobs-list-filters";
 import { getProfileData } from "@/store/profile.slice";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "date";
@@ -34,12 +35,11 @@ function formatJobListTotalAmount(
   if (job.totalCost == null || !Number.isFinite(Number(job.totalCost))) {
     return undefined;
   }
-  const formatted = intl.formatNumber(Number(job.totalCost), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const currency = currencyCode.trim();
-  return currency ? `${formatted} ${currency}` : formatted;
+  return formatAmountWithProfileCurrency(
+    Number(job.totalCost),
+    intl,
+    currencyCode,
+  );
 }
 
 export function JobsListPage() {
@@ -296,11 +296,12 @@ export function JobsListPage() {
         recentVisitsChange={intl.formatMessage({
           id: "jobs.recentVisitsSampleDelta",
         })}
-        scheduledVisitsValue={
-          currencyCode.trim()
-            ? `12 ${currencyCode.trim()}`
-            : intl.formatMessage({ id: "jobs.scheduledVisitsSampleValue" })
-        }
+        scheduledVisitsValue={formatAmountWithProfileCurrency(
+          12,
+          intl,
+          currencyCode,
+          0,
+        )}
         scheduledVisitsChange={intl.formatMessage({
           id: "jobs.scheduledVisitsSampleDelta",
         })}

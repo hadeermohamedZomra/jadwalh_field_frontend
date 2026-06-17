@@ -1,10 +1,13 @@
 import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
 import { FiInfo } from "react-icons/fi";
 import {
   OverviewStatusCard,
   SUMMARY_CARD,
   type OverviewStatusItem,
 } from "@jadwalh-field/ui";
+import { getProfileData } from "@/store/profile.slice";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 export interface InvoicesOverviewItem {
   labelKey: string;
@@ -134,6 +137,14 @@ export function InvoicesStatsRow({
   minHeight = 0,
 }: InvoicesStatsRowProps) {
   const intl = useIntl();
+  const profileData = useSelector(getProfileData);
+  const currencyCode = profileData?.currency ?? "";
+  const defaultAverageInvoiceValue = formatAmountWithProfileCurrency(
+    12,
+    intl,
+    currencyCode,
+    0,
+  );
 
   return (
     <div
@@ -160,10 +171,7 @@ export function InvoicesStatsRow({
       <InvoiceMetricCard
         title={intl.formatMessage({ id: "invoices.stats.averageInvoice" })}
         periodLabel={periodLabel}
-        value={
-          averageInvoiceValue ??
-          intl.formatMessage({ id: "invoices.stats.averageInvoiceValue" })
-        }
+        value={averageInvoiceValue ?? defaultAverageInvoiceValue}
         percentageChange={intl.formatMessage({
           id: "invoices.stats.averageInvoiceDelta",
         })}

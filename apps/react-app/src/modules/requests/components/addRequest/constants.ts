@@ -1,4 +1,5 @@
 import { getDisplayLocale } from "@jadwalh-field/utils";
+import { formatCurrencyWithProfile } from "@/utils/profile-currency";
 
 export const MAX_IMAGES = 3;
 export const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
@@ -69,8 +70,5 @@ export function formatRegisteredDate(locale: "en" | "ar" = "en"): string {
 }
 
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-  }).format(value);
+  return formatCurrencyWithProfile(value);
 }

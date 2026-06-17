@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import type { IntlShape } from "react-intl";
@@ -37,6 +38,8 @@ import {
   lineDraftToSettingsProductPayload,
 } from "@/modules/requests/components/productService/productFlowMappings";
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
+import { getProfileData } from "@/store/profile.slice";
+import { getProfileCurrencyCode } from "@/utils/profile-currency";
 import {
   getProductServiceItemFromMutationResponse,
   useCreateProductService as useCreateSettingsProductService,
@@ -150,7 +153,8 @@ function ProductLineCard({
 }) {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
-  const currency = intl.formatMessage({ id: "jobs.currencySar" });
+  const profileData = useSelector(getProfileData);
+  const currency = getProfileCurrencyCode(profileData?.currency ?? "");
   const costStr = moneyWithCurrency(intl, line.unitCost, currency);
   const priceStr = moneyWithCurrency(intl, line.unitPrice, currency);
   const totalAmount = resolveLineTotal(line);

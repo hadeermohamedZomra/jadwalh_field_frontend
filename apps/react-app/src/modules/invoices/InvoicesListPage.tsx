@@ -57,6 +57,7 @@ import {
 } from "./invoice-list-card-display";
 
 import { getProfileData } from "@/store/profile.slice";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 const SEARCH_PARAM_SEARCH = "search";
 
@@ -451,11 +452,12 @@ export function InvoicesListPage() {
       <InvoicesStatsRow
         overviewItems={overviewItems}
         periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
-        averageInvoiceValue={
-          currencyCode.trim()
-            ? `12 ${currencyCode.trim()}`
-            : undefined
-        }
+        averageInvoiceValue={formatAmountWithProfileCurrency(
+          12,
+          intl,
+          currencyCode,
+          0,
+        )}
       />
 
       <div className="relative py-3">

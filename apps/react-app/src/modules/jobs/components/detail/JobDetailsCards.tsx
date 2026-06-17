@@ -1,5 +1,6 @@
 import { type ReactNode, useMemo } from "react";
 import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
 import { useSearchParams } from "react-router-dom";
 import {
   HiOutlineDocumentText,
@@ -14,6 +15,8 @@ import type { JobDetailApiResponse } from "@/services/jobs-service";
 import { JobProductAndServiceTab } from "./JobProductAndServiceTab";
 import { JobVisitsTab } from "./JobVisitsTab";
 import { ViewInvoicesList } from "@/modules/CommonTabs/invoicesTab/ViewInvoicesList";
+import { getProfileData } from "@/store/profile.slice";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 const ACCENT_TAB = "#5B4CF5";
 /** : teal, yellow, pink, magenta, blue */
@@ -95,7 +98,9 @@ function ProfitabilityDonutChart({
 
 export function JobProfitabilityCard() {
   const intl = useIntl();
-  const demoAmount = intl.formatMessage({ id: "jobs.detail.profitDemoAmount" });
+  const profileData = useSelector(getProfileData);
+  const currencyCode = profileData?.currency ?? "";
+  const demoAmount = formatAmountWithProfileCurrency(200, intl, currencyCode, 0);
 
   return (
     <div className="w-full bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
