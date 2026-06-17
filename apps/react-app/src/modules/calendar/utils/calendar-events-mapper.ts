@@ -280,7 +280,7 @@ export function apiReminderToScheduleVisit(api: CalendarReminderApi): ScheduleVi
     RequesterName: clientName || undefined,
     DetailsMessage: api.description ?? undefined,
     Location: api.location ?? undefined,
-    IsCompleted: false,
+    IsCompleted: reminder.isCompleted ?? false,
     Reminder: reminder,
   };
 }

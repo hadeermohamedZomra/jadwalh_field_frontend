@@ -5,6 +5,7 @@ import { hasEventSubject } from "./calendar-events-mapper";
 
 export const INVOICE_REMINDER_EVENT_CLASS = "calendar-event-invoice-reminder";
 export const INVOICE_REMINDER_MONTH_CLASS = "calendar-month-invoice-reminder";
+export const INVOICE_REMINDER_COMPLETED_CLASS = "calendar-invoice-reminder-completed";
 
 export const COMPLETED_EVENT_BADGE_CLASS = "calendar-event-completed-badge";
 

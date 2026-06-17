@@ -23,6 +23,7 @@ import {
 import {
   clearEventColorClasses,
   INVOICE_REMINDER_EVENT_CLASS,
+  INVOICE_REMINDER_COMPLETED_CLASS,
   resolveEventColorTarget,
   scheduleMonthViewAppointmentRender,
   scheduleWeekDayViewAppointmentRender,
@@ -271,6 +272,10 @@ export function useScheduleHandlers({
 
       if (isInvoiceReminderVisit(visit)) {
         args.element.classList.add(INVOICE_REMINDER_EVENT_CLASS);
+        args.element.classList.toggle(
+          INVOICE_REMINDER_COMPLETED_CLASS,
+          Boolean(visit.IsCompleted),
+        );
         return;
       }
 
