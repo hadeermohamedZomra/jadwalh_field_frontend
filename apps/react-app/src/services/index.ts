@@ -17,3 +17,4 @@ export * from './request-service';
 export * from './jobs-service';
 export * from './invoice-service';
 export * from './calendar-events-service';
+export * from './reminders-service';

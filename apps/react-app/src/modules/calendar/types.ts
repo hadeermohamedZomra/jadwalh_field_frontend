@@ -70,6 +70,15 @@ export interface CalendarReminder {
   startDate: string;
   startTime: string | null;
   isAnytime: boolean;
+  // Enriched fields mapped from the full calendar events payload
+  endDate?: string;
+  endTime?: string | null;
+  isScheduleLater?: boolean;
+  isCompleted?: boolean;
+  moduleType?: string;
+  moduleId?: number;
+  moduleTitle?: string | null;
+  details?: string | null;
 }
 
 export function isInvoiceReminderVisit(visit: ScheduleVisit): boolean {

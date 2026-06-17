@@ -16,6 +16,9 @@ import {
   resolveUnscheduledDropDurationMinutes,
   scheduleVisitToUpdatePayload,
   unscheduledVisitToScheduleVisit,
+  reminderToUpdatePayload,
+  formatDateKey,
+  formatTimeKey,
 } from "../utils/calendar-events-mapper";
 import {
   clearEventColorClasses,
@@ -64,6 +67,7 @@ export interface ScheduleHandlersConfig {
   scheduledVisits: ScheduleVisit[];
   eventCountByDay: Map<string, number>;
   updateCalendarEvent: ReturnType<typeof import("@/services/calendar-events-service").useUpdateCalendarEvent>;
+  updateReminder: ReturnType<typeof import("@/services/reminders-service").useUpdateReminder>;
   sortedColorRules: ColorRule[];
   isRtl: boolean;
   syncVisibleRange: () => void;
@@ -88,6 +92,7 @@ export function useScheduleHandlers({
   unscheduledVisits,
   eventCountByDay,
   updateCalendarEvent,
+  updateReminder,
   sortedColorRules,
   isRtl,
   syncVisibleRange,
@@ -156,15 +161,33 @@ export function useScheduleHandlers({
       const changedRecords = (args.changedRecords ?? []) as ScheduleVisit[];
 
       changedRecords.forEach((visit) => {
-        updateCalendarEvent.mutate(
-          scheduleVisitToUpdatePayload(visit, {
+        if (isInvoiceReminderVisit(visit) && visit.Reminder) {
+          const reminder = visit.Reminder;
+          const isAllDay = Boolean(visit.IsAllDay);
+          // All-day EndTime is stored as midnight of the next day (Syncfusion
+          // convention). Subtract 1ms to recover the correct calendar end-date.
+          const payload = reminderToUpdatePayload(reminder, {
+            start_date: formatDateKey(visit.StartTime),
+            end_date: isAllDay
+              ? formatDateKey(new Date(visit.EndTime.getTime() - 1))
+              : formatDateKey(visit.EndTime),
+            start_time: isAllDay ? null : formatTimeKey(visit.StartTime),
+            end_time: isAllDay ? null : formatTimeKey(visit.EndTime),
+            is_any_time: isAllDay,
             is_schedule_later: false,
-            is_any_time: Boolean(visit.IsAllDay),
-          }),
-        );
+          });
+          updateReminder.mutate({ id: reminder.id, payload });
+        } else {
+          updateCalendarEvent.mutate(
+            scheduleVisitToUpdatePayload(visit, {
+              is_schedule_later: false,
+              is_any_time: Boolean(visit.IsAllDay),
+            }),
+          );
+        }
       });
     },
-    [updateCalendarEvent],
+    [updateCalendarEvent, updateReminder],
   );
 
   const handleNavigating = useCallback(
@@ -378,11 +401,6 @@ export function useScheduleHandlers({
       const visit = args.data as ScheduleVisit | undefined;
       if (!visit) return;
 
-      if (isInvoiceReminderVisit(visit)) {
-        args.cancel = true;
-        return;
-      }
-
       draggedEventRef.current = {
         Id: visit.Id,
         wasAllDay: Boolean(visit.IsAllDay),
@@ -429,12 +447,24 @@ export function useScheduleHandlers({
 
         args.cancel = true;
 
-        updateCalendarEvent.mutate(
-          scheduleVisitToUpdatePayload(scheduledVisit, {
-            is_schedule_later: true,
+        if (isInvoiceReminderVisit(scheduledVisit) && scheduledVisit.Reminder) {
+          const payload = reminderToUpdatePayload(scheduledVisit.Reminder, {
+            start_date: null,
+            end_date: null,
+            start_time: null,
+            end_time: null,
             is_any_time: true,
-          }),
-        );
+            is_schedule_later: true,
+          });
+          updateReminder.mutate({ id: scheduledVisit.Reminder.id, payload });
+        } else {
+          updateCalendarEvent.mutate(
+            scheduleVisitToUpdatePayload(scheduledVisit, {
+              is_schedule_later: true,
+              is_any_time: true,
+            }),
+          );
+        }
         return;
       }
 
@@ -459,12 +489,24 @@ export function useScheduleHandlers({
         IsAllDay: false,
       };
 
-      updateCalendarEvent.mutate(
-        scheduleVisitToUpdatePayload(updatedVisit, {
-          is_schedule_later: false,
+      if (isInvoiceReminderVisit(updatedVisit) && updatedVisit.Reminder) {
+        const payload = reminderToUpdatePayload(updatedVisit.Reminder, {
+          start_date: formatDateKey(startTime),
+          end_date: formatDateKey(endTime),
+          start_time: formatTimeKey(startTime),
+          end_time: formatTimeKey(endTime),
           is_any_time: false,
-        }),
-      );
+          is_schedule_later: false,
+        });
+        updateReminder.mutate({ id: updatedVisit.Reminder.id, payload });
+      } else {
+        updateCalendarEvent.mutate(
+          scheduleVisitToUpdatePayload(updatedVisit, {
+            is_schedule_later: false,
+            is_any_time: false,
+          }),
+        );
+      }
     },
     [
       scheduleRef,
@@ -472,6 +514,7 @@ export function useScheduleHandlers({
       setDragPreview,
       unscheduledPanelRef,
       updateCalendarEvent,
+      updateReminder,
     ],
   );
 

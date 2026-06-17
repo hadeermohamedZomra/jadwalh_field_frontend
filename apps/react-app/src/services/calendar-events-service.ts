@@ -55,8 +55,17 @@ export interface CalendarEventApi {
 
 /** Invoice reminder item returned alongside calendar events. */
 export interface CalendarReminderApi extends CalendarEventApi {
+  /** The reminder's own primary key — use this for /reminders/{id} calls. */
+  id?: number;
   job_id: number;
   job_number: string;
+  /** The underlying module (job | service_request) this reminder belongs to. */
+  module_type?: string | null;
+  /** Human-readable title/number of the parent module (e.g. job number string). */
+  module_title?: string | null;
+  // end_date, end_time and is_schedule_later are inherited from CalendarEventApi.
+  is_completed?: boolean;
+  details?: string | null;
 }
 
 export interface CalendarEventsMeta {
@@ -185,7 +194,6 @@ export async function updateCalendarEvent(
 
 function patchCalendarEventsCache(
   queryClient: QueryClient,
-  payload: CalendarUpdatePayload,
   updater: (current: CalendarEventsData) => CalendarEventsData,
 ) {
   queryClient
@@ -259,12 +267,16 @@ function applyOptimisticCalendarUpdate(
     return {
       events: withoutEvent(current.events),
       unscheduled: [...withoutEvent(current.unscheduled), nextEvent],
+      // Preserve reminders so the optimistic event update doesn't drop them.
+      reminders: current.reminders,
     };
   }
 
   return {
     events: [...withoutEvent(current.events), nextEvent],
     unscheduled: withoutEvent(current.unscheduled),
+    // Preserve reminders so the optimistic event update doesn't drop them.
+    reminders: current.reminders,
   };
 }
 
@@ -288,7 +300,7 @@ export function useUpdateCalendarEvent() {
         CalendarEventsData & { meta?: CalendarEventsMeta }
       >({ queryKey: ["calendar", "events"] });
 
-      patchCalendarEventsCache(queryClient, payload, (current) =>
+      patchCalendarEventsCache(queryClient, (current) =>
         applyOptimisticCalendarUpdate(current, payload),
       );
 

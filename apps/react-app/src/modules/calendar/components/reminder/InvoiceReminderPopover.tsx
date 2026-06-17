@@ -10,10 +10,11 @@ import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { HiCheck, HiXMark } from "react-icons/hi2";
-import { FiPlus } from "react-icons/fi";
 import { MdOutlineReceiptLong } from "react-icons/md";
 import { SyncfusionButton } from "@jadwalh-field/ui";
 import { useGetAllTeamMembers } from "@/services/team-service";
+import { useUpdateReminder } from "@/services/reminders-service";
+import { reminderToUpdatePayload } from "../../utils/calendar-events-mapper";
 import type { InvoiceReminderPopoverState } from "./types";
 
 const POPOVER_WIDTH = 340;
@@ -45,6 +46,8 @@ function clampPosition(
 interface InvoiceReminderPopoverProps {
   state: InvoiceReminderPopoverState;
   onClose: () => void;
+  onEdit?: () => void;
+  onDetails?: () => void;
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
@@ -56,6 +59,8 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export function InvoiceReminderPopover({
   state,
   onClose,
+  onEdit,
+  onDetails,
 }: InvoiceReminderPopoverProps) {
   const { formatMessage, formatDate } = useIntl();
   const navigate = useNavigate();
@@ -72,9 +77,12 @@ export function InvoiceReminderPopover({
   const [teamSearch, setTeamSearch] = useState("");
   const [selectedTeamIds, setSelectedTeamIds] = useState<number[]>([]);
 
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
   const { data: allMembers = [] } = useGetAllTeamMembers({
     enabled: state.isOpen,
   });
+  const updateReminder = useUpdateReminder();
 
   useEffect(() => {
     if (!reminder) return;
@@ -208,22 +216,56 @@ export function InvoiceReminderPopover({
     [allMembers, selectedTeamIds],
   );
 
-  const toggleTeamMember = (memberId: number) => {
-    setSelectedTeamIds((prev) =>
-      prev.includes(memberId)
-        ? prev.filter((id) => id !== memberId)
-        : [...prev, memberId],
-    );
-  };
+  const saveAssignees = useCallback(
+    (nextIds: number[]) => {
+      if (!reminder) return;
+      updateReminder.mutate({
+        id: reminder.id,
+        payload: reminderToUpdatePayload(reminder, { user_ids: nextIds }),
+      });
+    },
+    [reminder, updateReminder],
+  );
+
+  const toggleTeamMember = useCallback(
+    (memberId: number) => {
+      setSelectedTeamIds((prev) => {
+        const next = prev.includes(memberId)
+          ? prev.filter((id) => id !== memberId)
+          : [...prev, memberId];
+        saveAssignees(next);
+        return next;
+      });
+    },
+    [saveAssignees],
+  );
+
+  const removeTeamMember = useCallback(
+    (memberId: number, e: React.MouseEvent) => {
+      e.stopPropagation();
+      setSelectedTeamIds((prev) => {
+        const next = prev.filter((id) => id !== memberId);
+        saveAssignees(next);
+        return next;
+      });
+    },
+    [saveAssignees],
+  );
 
   const handleCreateInvoice = () => {
-    if (!reminder?.clientId || !reminder.jobId) return;
+    if (!reminder?.clientId) return;
+
+    // job_id arrives as 0 for reminder rows; real job ID lives in moduleId.
+    const jobId = reminder.jobId || reminder.moduleId || 0;
 
     const params = new URLSearchParams({
       from_job: "1",
       client_id: String(reminder.clientId),
-      job_id: String(reminder.jobId),
     });
+
+    if (jobId > 0) {
+      params.set("job_id", String(jobId));
+    }
 
     if (reminder.clientName.trim()) {
       params.set("client_name", reminder.clientName.trim());
@@ -234,11 +276,13 @@ export function InvoiceReminderPopover({
   };
 
   const handleEdit = () => {
-    // TODO: open Edit invoice reminder popup when implemented.
+    onEdit?.();
+    onClose();
   };
 
   const handleDetails = () => {
-    // TODO: open full invoice reminder details view when implemented.
+    onDetails?.();
+    onClose();
   };
 
   if (!state.isOpen || !reminder) {
@@ -255,6 +299,18 @@ export function InvoiceReminderPopover({
   const startTimeLabel = reminder.isAnytime
     ? formatMessage({ id: "calendar.reminder.anytime" })
     : reminder.startTime ?? formatMessage({ id: "calendar.reminder.anytime" });
+
+  // job_id arrives as 0 for reminder rows; real job ID lives in moduleId.
+  const jobNavId = reminder.jobId || reminder.moduleId || 0;
+  const jobLabelText = formatMessage(
+    { id: "calendar.reminder.jobLabel" },
+    {
+      jobNumber:
+        reminder.moduleTitle ||
+        reminder.jobNumber ||
+        (jobNavId > 0 ? String(jobNavId) : ""),
+    },
+  );
 
   const popover = (
     <div
@@ -302,8 +358,8 @@ export function InvoiceReminderPopover({
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-        <div className="space-y-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+        <div className="space-y-3">
           <div>
             <h2
               id="invoice-reminder-popover-title"
@@ -313,7 +369,7 @@ export function InvoiceReminderPopover({
                 { id: "calendar.reminder.title" },
                 {
                   clientName: reminder.clientName,
-                  jobNumber: reminder.jobNumber,
+                  jobNumber: reminder.moduleTitle || reminder.jobNumber || String(reminder.jobId),
                 },
               )}
             </h2>
@@ -322,16 +378,18 @@ export function InvoiceReminderPopover({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleCreateInvoice}
-            className="inline-flex items-center gap-2 text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
-          >
-            <MdOutlineReceiptLong className="h-4 w-4 shrink-0" aria-hidden />
-            {formatMessage({ id: "calendar.reminder.createInvoice" })}
-          </button>
+          {reminder.moduleType !== "service_request" ? (
+            <button
+              type="button"
+              onClick={handleCreateInvoice}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
+            >
+              <MdOutlineReceiptLong className="h-4 w-4 shrink-0" aria-hidden />
+              {formatMessage({ id: "calendar.reminder.createInvoice" })}
+            </button>
+          ) : null}
 
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <SectionLabel>
               {formatMessage({ id: "calendar.reminder.details" })}
             </SectionLabel>
@@ -351,110 +409,112 @@ export function InvoiceReminderPopover({
                 <span>{reminder.clientName}</span>
               )}
               <span className="mx-1.5 text-[#6B7280]">-</span>
-              {reminder.jobId > 0 ? (
+              {jobNavId > 0 ? (
                 <button
                   type="button"
                   onClick={() => {
-                    navigate(`/jobs/${reminder.jobId}`);
+                    navigate(`/jobs/${jobNavId}`);
                     onClose();
                   }}
                   className="font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
                 >
-                  {formatMessage(
-                    { id: "calendar.reminder.jobLabel" },
-                    { jobNumber: reminder.jobNumber },
-                  )}
+                  {jobLabelText}
                 </button>
               ) : (
-                <span>
-                  {formatMessage(
-                    { id: "calendar.reminder.jobLabel" },
-                    { jobNumber: reminder.jobNumber },
-                  )}
-                </span>
+                <span>{jobLabelText}</span>
               )}
             </p>
           </div>
 
-          <div className="space-y-1.5" ref={teamDropdownRef}>
-            <div className="flex items-center justify-between gap-2">
-              <SectionLabel>
-                {formatMessage({ id: "calendar.reminder.team" })}
-              </SectionLabel>
-              <button
-                type="button"
-                onClick={() => setTeamDropdownOpen((open) => !open)}
-                aria-expanded={teamDropdownOpen}
-                aria-label={formatMessage({ id: "calendar.reminder.addTeamMember" })}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#374151] transition-colors hover:bg-[#F9FAFB]"
-              >
-                <FiPlus className="h-4 w-4" />
-              </button>
+          {/* ── Team / Assignees ─────────────────────────────────────────────── */}
+          <div className="space-y-1" ref={teamDropdownRef}>
+            <label className="block text-sm font-semibold text-foreground">
+              {formatMessage({ id: "calendar.reminder.team" })}
+            </label>
+
+            {/* Chip-combobox input — matching the style of TeamAssignField */}
+            <div
+              role="combobox"
+              aria-expanded={teamDropdownOpen}
+              aria-haspopup="listbox"
+              onClick={() => {
+                setTeamDropdownOpen(true);
+                searchInputRef.current?.focus();
+              }}
+              className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded border border-[#D1D5DB] bg-[#F3F4F6] px-2 py-1 cursor-text"
+            >
+              {selectedMembers.map((member) => (
+                <span
+                  key={member.id}
+                  className="inline-flex h-7 items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 text-sm text-foreground shadow-sm"
+                >
+                  {member.name}
+                  <button
+                    type="button"
+                    aria-label={member.name}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    onClick={(e) => removeTeamMember(member.id, e)}
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-[#6B7280] hover:bg-[#E5E7EB] hover:text-foreground"
+                  >
+                    <HiXMark className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={teamSearch}
+                onChange={(e) => setTeamSearch(e.target.value)}
+                onFocus={() => setTeamDropdownOpen(true)}
+                placeholder={
+                  selectedMembers.length === 0
+                    ? formatMessage({ id: "addRequest.assignToPlaceholder" })
+                    : ""
+                }
+                className="min-w-[80px] flex-1 border-0 bg-transparent py-0.5 text-sm text-foreground placeholder:text-[#9CA3AF] outline-none"
+              />
             </div>
 
-            {selectedMembers.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {selectedMembers.map((member) => (
-                  <span
-                    key={member.id}
-                    className="inline-flex h-8 items-center rounded border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-sm text-foreground"
-                  >
-                    {member.name}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-
+            {/* Dropdown */}
             {teamDropdownOpen ? (
-              <div className="rounded-lg border border-[#E5E7EB] bg-white p-2 shadow-sm">
-                <input
-                  type="text"
-                  value={teamSearch}
-                  onChange={(event) => setTeamSearch(event.target.value)}
-                  placeholder={formatMessage({
-                    id: "calendar.quickCreate.searchAssignee",
-                  })}
-                  className="mb-2 h-[38px] w-full rounded border border-[#E5E7EB] bg-[#F3F4F6] px-3 text-sm text-foreground outline-none focus:border-[#4F46E5]"
-                />
-                <ul
-                  role="listbox"
-                  className="max-h-[180px] overflow-y-auto"
-                  aria-label={formatMessage({ id: "calendar.reminder.team" })}
-                >
-                  {filteredMembers.length === 0 ? (
-                    <li className="px-2 py-2 text-sm text-[#6B7280]">
-                      {formatMessage({ id: "calendar.quickCreate.noAssigneesFound" })}
-                    </li>
-                  ) : (
-                    filteredMembers.map((member) => {
-                      const isSelected = selectedTeamIds.includes(member.id);
-                      return (
-                        <li key={member.id}>
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            onClick={() => toggleTeamMember(member.id)}
-                            className="flex w-full items-center gap-2 rounded px-2 py-2 text-start text-sm text-foreground hover:bg-[#F3F4F6]"
-                          >
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                              {isSelected ? (
-                                <HiCheck className="h-4 w-4 text-[#4F46E5]" />
-                              ) : null}
-                            </span>
-                            {member.name}
-                          </button>
-                        </li>
-                      );
-                    })
-                  )}
-                </ul>
+              <div
+                role="listbox"
+                aria-label={formatMessage({ id: "calendar.reminder.team" })}
+                className="z-10 mt-1 max-h-[180px] overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-lg"
+              >
+                {filteredMembers.length === 0 ? (
+                  <div className="px-4 py-2 text-sm text-[#6B7280]">
+                    {formatMessage({ id: "calendar.quickCreate.noAssigneesFound" })}
+                  </div>
+                ) : (
+                  filteredMembers.map((member) => {
+                    const isSelected = selectedTeamIds.includes(member.id);
+                    return (
+                      <button
+                        key={member.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => toggleTeamMember(member.id)}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-foreground hover:bg-[#F3F4F6]"
+                      >
+                        {isSelected ? (
+                          <HiCheck className="h-4 w-4 shrink-0 text-foreground" />
+                        ) : (
+                          <span className="h-4 w-4 shrink-0" aria-hidden />
+                        )}
+                        {member.name}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             ) : null}
           </div>
 
           {reminder.description ? (
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <SectionLabel>
                 {formatMessage({ id: "calendar.reminder.description" })}
               </SectionLabel>
@@ -465,7 +525,7 @@ export function InvoiceReminderPopover({
           ) : null}
 
           {reminder.location ? (
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <SectionLabel>
                 {formatMessage({ id: "calendar.reminder.location" })}
               </SectionLabel>
@@ -475,7 +535,7 @@ export function InvoiceReminderPopover({
             </div>
           ) : null}
 
-          <div className="space-y-1.5">
+          <div className="space-y-0.5">
             <SectionLabel>
               {formatMessage({ id: "calendar.reminder.start" })}
             </SectionLabel>
@@ -485,7 +545,7 @@ export function InvoiceReminderPopover({
         </div>
       </div>
 
-      <div className="flex shrink-0 gap-3 border-t border-[#E5E7EB] px-5 py-4">
+      <div className="flex shrink-0 gap-3 border-t border-[#E5E7EB] px-4 py-3">
         <SyncfusionButton
           variant="secondary"
           className="flex-1"
