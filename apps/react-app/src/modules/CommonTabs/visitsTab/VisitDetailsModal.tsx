@@ -26,6 +26,7 @@ import {
   useGetVisit,
   useUpdateVisitStatus,
 } from "@/services/jobs-service";
+import { isLastIncompleteVisitOnJob } from "./visitCompletionPopup";
 import { TEAM_REMINDER_OPTIONS } from "@/modules/requests/components/addRequest/constants";
 import { formatDateWithRegionalPattern } from "@/utils/date";
 import { formatTimeFromProfile } from "./visitListUtils";
@@ -334,14 +335,18 @@ export interface VisitDetailsModalProps {
    */
   jobVisitsForCompletionCheck?: VisitRow[];
   /**
-   * When `false` (client/property visit lists), never treat completion as the final job visit flow.
+   * When `false` (client/property visit lists), completion popups are not shown.
    * @default true
    */
   listJobIdIsVisitParentJob?: boolean;
   /**
-   * Parent shows `FinalVisitCompletedModal` and should close this details modal (state lives in parent).
+   * Called when the visit status API returns a completion popup payload.
    */
-  onLastIncompleteVisitCompleted?: (jobId: string) => void;
+  onVisitStatusCompleted?: (
+    response: unknown,
+    context: { jobId: string; visitId: string },
+    options?: { isFinalVisit?: boolean },
+  ) => void;
 }
 
 type DetailTab = "info" | "client" | "notes";
@@ -366,7 +371,7 @@ export function VisitDetailsModal({
   isJobClosed,
   jobVisitsForCompletionCheck = [],
   listJobIdIsVisitParentJob = true,
-  onLastIncompleteVisitCompleted,
+  onVisitStatusCompleted,
 }: VisitDetailsModalProps) {
   const intl = useIntl();
   const profile = useSelector(getProfileData);
@@ -520,19 +525,6 @@ export function VisitDetailsModal({
   const visitNumericId = data?.id != null ? Number(data.id) : NaN;
   const markCompletePending = updateVisitStatus.isPending;
 
-  const isLastIncompleteVisitOnJob = useMemo(() => {
-    if (!listJobIdIsVisitParentJob || !visitId) return false;
-    const rows = jobVisitsForCompletionCheck ?? [];
-    const incomplete = rows.filter((v) => {
-      const k = Number(v.status_key);
-      return !Number.isFinite(k) || k !== VISIT_COMPLETED_STATUS_ID;
-    });
-    return (
-      incomplete.length === 1 &&
-      String(incomplete[0]?.id) === String(visitId).trim()
-    );
-  }, [listJobIdIsVisitParentJob, visitId, jobVisitsForCompletionCheck]);
-
   const openClientTab = () => {
     if (!Number.isFinite(clientId)) return;
     const u = new URL(`/clients/${clientId}`, window.location.origin);
@@ -623,9 +615,6 @@ export function VisitDetailsModal({
                   onClick={() => {
                     if (!visitId || !jobId) return;
                     if (!isCompleted) {
-                      const openFinalVisitFlow =
-                        isLastIncompleteVisitOnJob &&
-                        onLastIncompleteVisitCompleted != null;
                       updateVisitStatus.mutate(
                         {
                           visitId,
@@ -633,14 +622,26 @@ export function VisitDetailsModal({
                           status: VISIT_COMPLETED_STATUS_ID,
                         },
                         {
-                          onSuccess: () => {
+                          onSuccess: (response) => {
                             toast.success(
                               intl.formatMessage({
                                 id: "jobs.visits.toastCompleted",
                               }),
                             );
-                            if (openFinalVisitFlow) {
-                              onLastIncompleteVisitCompleted(jobId);
+                            if (
+                              listJobIdIsVisitParentJob &&
+                              onVisitStatusCompleted
+                            ) {
+                              onVisitStatusCompleted(
+                                response,
+                                { jobId, visitId },
+                                {
+                                  isFinalVisit: isLastIncompleteVisitOnJob(
+                                    jobVisitsForCompletionCheck,
+                                    visitId,
+                                  ),
+                                },
+                              );
                             } else {
                               onClose();
                             }

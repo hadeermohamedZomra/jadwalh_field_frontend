@@ -1,4 +1,7 @@
 import type { InvoiceListItem } from "@/modules/invoices/types";
+import { parseInvoiceAmount } from "@/services/invoice-service";
+import { getProfileData } from "@/store/profile.slice";
+import { store } from "@/store/store";
 import type { IntlShape } from "react-intl";
 
 /** List card property line — one address, or a count when multiple. */
@@ -42,48 +45,42 @@ export function invoiceListCardScheduleLine(
   return paymentTerm || undefined;
 }
 
-function resolveInvoiceListCurrency(
-  inv: InvoiceListItem,
-  intl: IntlShape,
-  currencyCode: string,
-): string {
-  for (const display of [inv.totalDisplay, inv.balanceDisplay]) {
-    const fromDisplay = display?.trim();
-    if (fromDisplay) {
-      const match = fromDisplay.match(/\s([A-Za-z]{3,})\s*$/);
-      if (match?.[1]) return match[1];
-    }
-  }
-  return currencyCode?.trim() || "";
+function resolveInvoiceListCurrency(fallbackCurrencyCode?: string): string {
+  return (
+    getProfileData(store.getState()).currency?.trim() ||
+    fallbackCurrencyCode?.trim() ||
+    ""
+  );
 }
 
 function resolveInvoiceListBalanceValue(
   inv: InvoiceListItem,
 ): number | undefined {
   const amount = inv.balanceAmount;
-  if (amount == null || !Number.isFinite(amount)) {
-    return undefined;
+  if (amount != null && Number.isFinite(amount)) {
+    return amount;
   }
-  return amount;
+  const fromDisplay = parseInvoiceAmount(inv.balanceDisplay);
+  return fromDisplay ?? undefined;
 }
 
 function resolveInvoiceListTotalValue(
   inv: InvoiceListItem,
 ): number | undefined {
   const amount = inv.totalAmount ?? inv.invoiceTotalRowAmount;
-  if (amount == null || !Number.isFinite(amount)) {
-    return undefined;
+  if (amount != null && Number.isFinite(amount)) {
+    return amount;
   }
-  return amount;
+  const fromDisplay = parseInvoiceAmount(inv.totalDisplay);
+  return fromDisplay ?? undefined;
 }
 
 function formatInvoiceListMoneyAmount(
   amount: number,
-  inv: InvoiceListItem,
   intl: IntlShape,
   currencyCode: string,
 ): string {
-  const currency = resolveInvoiceListCurrency(inv, intl, currencyCode);
+  const currency = resolveInvoiceListCurrency(currencyCode);
   const formatted = intl.formatNumber(amount, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -97,28 +94,22 @@ export function formatInvoiceListBalanceAmount(
   intl: IntlShape,
   currencyCode: string,
 ): string | undefined {
-  const preformatted = inv.balanceDisplay?.trim();
-  if (preformatted) return preformatted;
-
   const amount = resolveInvoiceListBalanceValue(inv);
   if (amount == null) return undefined;
 
-  return formatInvoiceListMoneyAmount(amount, inv, intl, currencyCode);
+  return formatInvoiceListMoneyAmount(amount, intl, currencyCode);
 }
 
-/** List card total e.g. `280.00 SAR` — uses API string when provided. */
+/** List card total e.g. `280.00 SAR` — formatted with profile currency. */
 export function formatInvoiceListTotalAmount(
   inv: InvoiceListItem,
   intl: IntlShape,
   currencyCode: string,
 ): string | undefined {
-  const preformatted = inv.totalDisplay?.trim();
-  if (preformatted) return preformatted;
-
   const amount = resolveInvoiceListTotalValue(inv);
   if (amount == null) return undefined;
 
-  return formatInvoiceListMoneyAmount(amount, inv, intl, currencyCode);
+  return formatInvoiceListMoneyAmount(amount, intl, currencyCode);
 }
 
 export function formatInvoiceListClientName(inv: InvoiceListItem): string {

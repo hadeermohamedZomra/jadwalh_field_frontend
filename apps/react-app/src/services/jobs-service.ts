@@ -791,6 +791,7 @@ export function mapApiToJob(item: ServiceRequestApi): Job {
     clientId: r.clientId ? Number(r.clientId) : undefined,
     clientImageUrl: r.clientImageUrl,
     jobValue: pickString(raw, ["job_value", "jobValue"]) ?? "",
+    frequency_value: pickString(raw, ["frequency_value"]) ?? "",
     notes,
     ...extra,
   };
@@ -910,6 +911,7 @@ export interface JobDetailApiResponse {
   type_key?: number | null;
   /** Recurring jobs: invoice frequency (`2` = monthly, `3` = per visit, `4` = never). */
   frequency?: number | string | null;
+
   frequency_key?: number | string | null;
   frequency_value?: string | null;
   invoice_frequency?: number | string | null;
@@ -1565,6 +1567,7 @@ export function mapJobDetailApiToJob(raw: JobDetailApiResponse): Job {
     jobId: formatJobDisplayId(
       normalizeJobDetailNumber(raw.number ?? null, raw.id),
     ),
+    frequency_value: raw.frequency_value ?? "",
     title: raw.title?.trim() ?? "",
     createdAt,
     updatedAt,

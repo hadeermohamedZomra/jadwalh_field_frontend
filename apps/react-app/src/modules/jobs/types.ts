@@ -45,6 +45,7 @@ export interface Job {
   /** Job detail API `sales_person` when string or mappable */
   salesPerson?: string | null;
   customFields?: ClientCustomFieldViewRow[];
+  frequency_value: string;
 }
 
 /** Jobs list uses a single status id in the URL (`status=…`); `RequestsFilters` allows `status[]` for other lists. */

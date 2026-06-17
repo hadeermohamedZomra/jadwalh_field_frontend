@@ -360,7 +360,7 @@ function OverviewRow({
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 py-2">
       <span className="text-xs text-[#6B7280] shrink-0">{label}</span>
-      <div className="text-sm text-[#111827] min-w-0 text-start sm:text-end sm:max-w-[62%]">
+      <div className="truncate text-sm text-[#111827] min-w-0 text-start sm:text-end sm:max-w-[62%]">
         {children}
       </div>
     </div>
@@ -405,7 +405,7 @@ export function JobOverviewCard({ job }: { job: Job }) {
         <OverviewRow
           label={intl.formatMessage({ id: "jobs.detail.billingFrequency" })}
         >
-          _
+          {job.frequency_value ? job.frequency_value : "_"}
         </OverviewRow>
       </div>
       <div className="px-4 pb-4">

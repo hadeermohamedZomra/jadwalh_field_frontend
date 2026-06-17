@@ -75,8 +75,8 @@ export type InvoiceFrequencyValue = (typeof INVOICE_FREQUENCY_VALUES)[number];
 
 const INVOICE_FREQUENCY_LEGACY_MAP: Record<string, InvoiceFrequencyValue> = {
   PERIODIC: "2",
-  PER_VISIT: "3",
-  NEVER: "4",
+  PER_VISIT: "2",
+  NEVER: "3",
   ON_COMPLETION: "4",
 };
 
