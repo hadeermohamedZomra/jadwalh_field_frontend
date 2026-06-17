@@ -503,7 +503,7 @@
   "invoices.stats.paymentTimeDelta": "+20٪",
   "invoices.stats.paymentTimeTooltip": "متوسط الأيام من الإصدار إلى الدفع خلال الفترة المحددة.",
   "quotes.title": "عروض الأسعار",
-  "quotes.newQuote": "+ عرض أسعار جديد",
+  "quotes.newQuote": " عرض أسعار جديد",
   "quotes.templates": "القوالب",
   "quotes.templatesPageTitle": "قوالب عروض الأسعار",
   "quotes.templatesPlaceholder": "ستظهر قوالب عروض الأسعار المحفوظة هنا. أنشئ عرض أسعار جديدًا من قالب أو ابدأ من الصفر.",
