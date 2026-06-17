@@ -57,6 +57,7 @@ import {
 } from "./invoice-list-card-display";
 
 import { getProfileData } from "@/store/profile.slice";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 const SEARCH_PARAM_SEARCH = "search";
 
@@ -83,10 +84,6 @@ export function InvoicesListPage() {
   const profileData = useSelector(getProfileData);
 
   const currencyCode = profileData?.currency ?? "";
-
-  const dateFormat = profileData?.regional_settings?.date_format;
-
-  const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -455,6 +452,12 @@ export function InvoicesListPage() {
       <InvoicesStatsRow
         overviewItems={overviewItems}
         periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
+        averageInvoiceValue={formatAmountWithProfileCurrency(
+          12,
+          intl,
+          currencyCode,
+          0,
+        )}
       />
 
       <div className="relative py-3">
@@ -510,11 +513,7 @@ export function InvoicesListPage() {
                     clientTitleKey={inv.clientTitleKey ?? 0}
                     clientTitleValue={inv.clientTitle ?? ""}
                     propertyLine={invoiceListCardPropertyLine(inv, intl)}
-                    scheduleLine={invoiceListCardScheduleLine(
-                      inv,
-                      dateFormat,
-                      locale,
-                    )}
+                    scheduleLine={invoiceListCardScheduleLine(inv)}
                     clientEmail={inv.clientEmail?.trim() || undefined}
                     invoiceNumber={inv.invoiceNumberDisplay}
                     amountDisplay={formatInvoiceListBalanceAmount(

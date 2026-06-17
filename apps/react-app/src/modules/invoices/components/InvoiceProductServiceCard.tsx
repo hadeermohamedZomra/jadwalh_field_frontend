@@ -1,6 +1,9 @@
 import { useMemo, type ReactNode } from "react";
 import { useIntl } from "react-intl";
+import { useSelector } from "react-redux";
 import type { InvoiceListItem } from "../types";
+import { getProfileData } from "@/store/profile.slice";
+import { getProfileCurrencyCode } from "@/utils/profile-currency";
 
 const EM_DASH = "—";
 
@@ -43,8 +46,9 @@ export function InvoiceProductServiceCard({
   invoice: InvoiceListItem;
 }) {
   const intl = useIntl();
-
-  const currencySuffix = ` ${intl.formatMessage({ id: "jobs.currencySar" })}`;
+  const profileData = useSelector(getProfileData);
+  const currency = getProfileCurrencyCode(profileData?.currency ?? "");
+  const currencySuffix = currency ? ` ${currency}` : "";
 
   const lineSum = useMemo(() => {
     const lines = invoice.lineItems ?? [];

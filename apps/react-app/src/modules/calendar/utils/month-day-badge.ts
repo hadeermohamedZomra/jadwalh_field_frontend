@@ -31,7 +31,16 @@ export function appendMonthDayEventCount(
 
   const badge = document.createElement("span");
   badge.className = "calendar-day-event-count";
-  badge.textContent = `${count} ${visitLabel}`;
   badge.setAttribute("aria-hidden", "true");
+
+  const countValue = document.createElement("span");
+  countValue.className = "calendar-day-event-count__value";
+  countValue.textContent = String(count);
+
+  const countLabel = document.createElement("span");
+  countLabel.className = "calendar-day-event-count__label";
+  countLabel.textContent = visitLabel;
+
+  badge.append(countValue, countLabel);
   dateHeader.appendChild(badge);
 }

@@ -13,11 +13,17 @@ export function normalizeScheduleView(view: string | undefined): ScheduleView | 
   return undefined;
 }
 
+export function usesTimelineDayView(
+  dayViewOrientation: DayViewOrientation,
+): boolean {
+  return dayViewOrientation === "vertical";
+}
+
 export function toSyncfusionView(
   view: ScheduleView,
   dayViewOrientation: DayViewOrientation,
 ): string {
-  if (view === "Day" && dayViewOrientation === "horizontal") {
+  if (view === "Day" && usesTimelineDayView(dayViewOrientation)) {
     return "TimelineDay";
   }
   if (view === "List") {

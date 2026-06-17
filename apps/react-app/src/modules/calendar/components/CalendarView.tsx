@@ -28,8 +28,10 @@ import { useDragPreviewTracker } from "../hooks/use-drag-preview-tracker";
 import { useContextMenu } from "../hooks/use-context-menu";
 import { useToolbarAriaLabels } from "../hooks/use-toolbar-aria-labels";
 import { useCalendarTodayButton } from "../hooks/use-calendar-today-button";
+import { useWeekHeaderDayNavigation } from "../hooks/use-week-header-day-navigation";
 import { useMonthDayBadges } from "../hooks/use-month-day-badges";
-import { toSyncfusionView } from "../utils/schedule-view";
+import { toSyncfusionView, usesTimelineDayView } from "../utils/schedule-view";
+import { goToDayView } from "../utils/go-to-day-view";
 import { addDays, addMinutes } from "../utils/date-helpers";
 import { CalendarHeader } from "./calendar-view/CalendarHeader";
 import { CalendarScheduleSurface } from "./calendar-view/CalendarScheduleSurface";
@@ -108,6 +110,26 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     [openQuickCreate],
   );
 
+  const navigateToDayView = useCallback(
+    (date: Date) => {
+      goToDayView(
+        scheduleRef,
+        setCurrentView,
+        setSelectedDate,
+        preferences.day_view_orientation,
+        syncVisibleRange,
+        date,
+      );
+    },
+    [
+      preferences.day_view_orientation,
+      scheduleRef,
+      setCurrentView,
+      setSelectedDate,
+      syncVisibleRange,
+    ],
+  );
+
   const handleCreateClick = useCallback(
     (
       mode: "request" | "job",
@@ -140,7 +162,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
 
   const scheduleServices = useMemo(
     () =>
-      preferences.day_view_orientation === "horizontal"
+      usesTimelineDayView(preferences.day_view_orientation)
         ? [Day, Week, Month, Agenda, Resize, DragAndDrop, TimelineViews]
         : [Day, Week, Month, Agenda, Resize, DragAndDrop],
     [preferences.day_view_orientation],
@@ -175,6 +197,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     setIsUnscheduledDropActive,
     setContextMenu,
     onCellClickQuickCreate: handleCellClickQuickCreate,
+    onNavigateToDayView: navigateToDayView,
     unscheduledVisits,
     scheduledVisits,
     eventCountByDay,
@@ -211,6 +234,13 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     syncVisibleRange,
     layoutDependency: toolbarLayoutKey,
   });
+  useWeekHeaderDayNavigation(scheduleRef, {
+    setCurrentView,
+    setSelectedDate,
+    dayViewOrientation: preferences.day_view_orientation,
+    syncVisibleRange,
+    layoutDependency: toolbarLayoutKey,
+  });
   useMonthDayBadges(scheduleRef, {
     currentView,
     eventCountByDay,
@@ -223,8 +253,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
 
   const showContextMenuDateInDayView = () => {
     if (!contextMenu) return;
-    setSelectedDate(contextMenu.date);
-    setCurrentView("Day");
+    navigateToDayView(contextMenu.date);
     closeContextMenu();
   };
 

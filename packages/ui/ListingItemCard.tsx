@@ -81,12 +81,12 @@ function InvoiceFooter({
       {schedule ? (
         <div className={footerItemClass}>
           <FiCalendar
-            className="mb-[2px] shrink-0 text-gray-400"
+            className="mb-[2px] shrink-0 text-[#6B7280]"
             size={12}
             strokeWidth={2}
             aria-hidden
           />
-          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
             {schedule}
           </span>
         </div>
@@ -94,12 +94,12 @@ function InvoiceFooter({
       {email ? (
         <div className={footerItemClass}>
           <FiMail
-            className="mb-[2px] shrink-0 text-gray-400"
+            className="mb-[2px] shrink-0 text-[#6B7280]"
             size={12}
             strokeWidth={2}
             aria-hidden
           />
-          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
             {email}
           </span>
         </div>
@@ -110,12 +110,12 @@ function InvoiceFooter({
           style={{ direction: "ltr" }}
         >
           <span
-            className="mb-[2px] shrink-0 text-xs leading-[18px] text-gray-500"
+            className="mb-[2px] shrink-0 text-xs leading-[18px] font-medium text-[#6B7280]"
             aria-hidden
           >
             #
           </span>
-          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
             {invoiceNo.replace(/^#+\s*/, "")}
           </span>
         </div>
@@ -475,7 +475,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 items-center gap-2">
               <h3
-                className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
+                className="w-fit text-sm truncate cursor-pointer font-medium text-[#111827] hover:underline"
                 style={{ letterSpacing: "-0.01em" }}
                 onClick={(e) => {
                   e.stopPropagation();

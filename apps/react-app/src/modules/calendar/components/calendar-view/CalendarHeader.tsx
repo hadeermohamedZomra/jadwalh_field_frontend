@@ -135,7 +135,7 @@ export function CalendarHeader({
 
   return (
     <div className="mb-4 flex items-center justify-between gap-2">
-      <h1 className="shrink-0 text-xl font-semibold text-foreground">
+      <h1 className="shrink-0 text-[18px] font-semibold text-foreground">
         {formatMessage({ id: "calendar.title" })}
       </h1>
 
@@ -146,9 +146,9 @@ export function CalendarHeader({
           aria-expanded={isFilterOpen}
           aria-haspopup="dialog"
           onClick={toggleFilter}
-          className="relative"
+          className="relative w-[88px]"
         >
-          <FiFilter className="h-4 w-4 shrink-0" aria-hidden />
+          <FiFilter className="h-[18px] w-[18px] shrink-0" aria-hidden />
           <span className="hidden md:inline">
             {formatMessage({ id: "calendar.toolbar.filter" })}
           </span>
@@ -175,15 +175,16 @@ export function CalendarHeader({
             aria-expanded={isCreateMenuOpen}
             aria-haspopup="menu"
             onClick={toggleCreateMenu}
+            className="w-[139px]"
           >
-            <FiMoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+            <FiMoreHorizontal className="h-[18px] w-[18px] shrink-0" aria-hidden />
             <span className="hidden md:inline">
               {formatMessage({ id: "calendar.toolbar.moreActions" })}
             </span>
           </CalendarToolbarButton>
         ) : (
-          <CalendarToolbarButton>
-            <FiMoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+          <CalendarToolbarButton className="w-[139px]">
+            <FiMoreHorizontal className="h-[18px] w-[18px] shrink-0" aria-hidden />
             <span className="hidden md:inline">
               {formatMessage({ id: "calendar.toolbar.moreActions" })}
             </span>
@@ -225,9 +226,9 @@ export function CalendarHeader({
 
         <CalendarToolbarButton onClick={toggleUnscheduled}>
           {showUnscheduled ? (
-            <FiEyeOff className="h-4 w-4 shrink-0" aria-hidden />
+            <FiEyeOff className="h-[18px] w-[18px] shrink-0" aria-hidden />
           ) : (
-            <FiEye className="h-4 w-4 shrink-0" aria-hidden />
+            <FiEye className="h-[18px] w-[18px] shrink-0" aria-hidden />
           )}
           <span className="hidden lg:inline">{toggleLabel}</span>
         </CalendarToolbarButton>

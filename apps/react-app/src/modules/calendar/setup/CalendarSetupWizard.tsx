@@ -112,6 +112,20 @@ export function CalendarSetupWizard({
   const applyDraft = (draft: CalendarPreferencesDraft) => {
     const next = mergeCalendarPreferencesDraft(preferences, draft);
     setPreferences(next);
+    return next;
+  };
+
+  const persistStep = async (nextPreferences: CalendarPreferences) => {
+    if (!step) return false;
+
+    const patch = scheduleStepPatchFromWizardStep(step.id, nextPreferences);
+
+    try {
+      await saveStepMutation.mutateAsync(patch);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const handleOptionSelect = (value: string | boolean) => {
@@ -119,18 +133,23 @@ export function CalendarSetupWizard({
     applyDraft({ [step.id]: value } as CalendarPreferencesDraft);
   };
 
-  const handleWeekendToggle = () => {
-    applyDraft({ show_weekends: !preferences.show_weekends });
+  const handleWeekendToggle = async () => {
+    if (!step || step.id !== "show_weekends") return;
+
+    const previous = preferences;
+    const next = applyDraft({ show_weekends: !preferences.show_weekends });
+    const saved = await persistStep(next);
+
+    if (!saved) {
+      setPreferences(previous);
+    }
   };
 
   const continueOrFinish = async () => {
     if (!step) return;
 
-    const patch = scheduleStepPatchFromWizardStep(step.id, preferences);
-
-    try {
-      await saveStepMutation.mutateAsync(patch);
-    } catch {
+    const saved = await persistStep(preferences);
+    if (!saved) {
       return;
     }
 
@@ -150,10 +169,10 @@ export function CalendarSetupWizard({
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex bg-[#EEEEEE] text-[#111827]"
+      className="fixed inset-0 z-[200] flex flex-col overflow-y-auto bg-[#EEEEEE] text-[#111827] md:flex-row md:overflow-hidden"
       dir={isRtl ? "rtl" : "ltr"}
     >
-      <section className="flex w-full shrink-0 flex-col border-r border-[#D1D5DB] bg-[#FAFAFA] p-5 md:w-[360px]">
+      <section className="flex w-full shrink-0 flex-col border-[#D1D5DB] bg-[#FAFAFA] p-5 md:w-[360px] md:border-r md:overflow-y-auto">
         <div className="mb-12 flex items-center gap-3">
           <span className="text-xs text-[#6B7280]">
             {formatMessage({ id: "calendar.setup.eyebrow" })}
@@ -228,10 +247,11 @@ export function CalendarSetupWizard({
                 type="button"
                 role="switch"
                 aria-checked={preferences.show_weekends}
-                className={`relative h-6 w-11 rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] ${
+                className={`relative h-6 w-11 rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#111827] disabled:cursor-wait disabled:opacity-70 ${
                   preferences.show_weekends ? "bg-[#111827]" : "bg-[#D1D5DB]"
                 }`}
-                onClick={handleWeekendToggle}
+                onClick={() => void handleWeekendToggle()}
+                disabled={saveStepMutation.isPending}
               >
                 <span
                   className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow transition ${
@@ -247,6 +267,14 @@ export function CalendarSetupWizard({
               </button>
             </div>
           )}
+
+          <div className="mt-6 md:hidden">
+            <CalendarPreview
+              preferences={preferences}
+              previewFor={step.id}
+              variant="inline"
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-4 pt-6">
