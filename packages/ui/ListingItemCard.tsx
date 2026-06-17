@@ -324,11 +324,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
       `}
     >
       <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
-        <div
-          className={`shrink min-w-0 ${
-            variant === "invoice" || variant === "quote" ? "max-w-[55%]" : ""
-          }`}
-        >
+        <div className={`shrink min-w-0`}>
           <StatusBadge
             status={status}
             label={statusLabel}
@@ -368,7 +364,9 @@ export function ListingItemCard(props: ListingItemCardProps) {
               })()}
             </span>
           )}
-          {(variant === "job" || variant === "invoice" || variant === "quote") &&
+          {(variant === "job" ||
+            variant === "invoice" ||
+            variant === "quote") &&
             (() => {
               const row = props as
                 | ListingItemCardJobProps
@@ -380,9 +378,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 <span
                   dir="ltr"
                   className={
-                    variant === "invoice" || variant === "quote"
-                      ? "min-w-0 max-w-[45%] shrink truncate text-end tabular-nums text-base font-bold text-gray-900 [unicode-bidi:isolate] sm:max-w-none sm:shrink-0 sm:overflow-visible sm:whitespace-nowrap"
-                      : "min-w-0 max-w-[55%] shrink truncate text-end tabular-nums font-bold text-[#111827] [unicode-bidi:isolate]"
+                    "min-w-0 max-w-[55%] shrink truncate text-end tabular-nums font-bold text-[#111827] [unicode-bidi:isolate]"
                   }
                   style={
                     variant === "invoice" || variant === "quote"
@@ -409,8 +405,11 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 role="presentation"
               >
                 {
-                  (props as ListingItemCardInvoiceProps | ListingItemCardQuoteProps)
-                    .actions
+                  (
+                    props as
+                      | ListingItemCardInvoiceProps
+                      | ListingItemCardQuoteProps
+                  ).actions
                 }
               </div>
             )}
@@ -555,7 +554,9 @@ export function ListingItemCard(props: ListingItemCardProps) {
           </div>
           <QuoteFooter
             propertyLine={(props as ListingItemCardQuoteProps).propertyLine}
-            createdDateLine={(props as ListingItemCardQuoteProps).createdDateLine}
+            createdDateLine={
+              (props as ListingItemCardQuoteProps).createdDateLine
+            }
           />
         </>
       ) : variant === "job" ? (
