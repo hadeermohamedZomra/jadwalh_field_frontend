@@ -160,7 +160,7 @@ function parseClientTitleKey(raw: unknown): number {
   return 0;
 }
 
-export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
+function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   const flat = normalizeQuoteListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
       string,
@@ -303,17 +303,7 @@ export function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
   };
 }
 
-const ZERO_QUOTE_STATS: QuotesListOverviewStats = {
-  draft: 0,
-  awaiting_response: 0,
-  changes_requested: 0,
-  approved: 0,
-  converted: 0,
-  archived: 0,
-  on_hold: 0,
-};
-
-export function extractQuotesListStats(
+function extractQuotesListStats(
   body: unknown,
 ): QuotesListOverviewStats | undefined {
   if (body == null || typeof body !== "object") return undefined;
@@ -347,7 +337,7 @@ export function extractQuotesListStats(
   };
 }
 
-export function extractQuotesListMetrics(
+function extractQuotesListMetrics(
   body: unknown,
 ): QuotesListMetrics | undefined {
   if (body == null || typeof body !== "object") return undefined;
@@ -383,13 +373,6 @@ export function extractQuotesListMetrics(
     converted: pickMetric("converted", "converted_total", "convertedTotal"),
     converted_delta: pickMetric("converted_delta", "convertedDelta"),
   };
-}
-
-export function mergeQuoteListStats(
-  extracted: QuotesListOverviewStats | undefined,
-): QuotesListOverviewStats {
-  if (!extracted) return { ...ZERO_QUOTE_STATS };
-  return { ...extracted };
 }
 
 function quotesListQueryParams(params?: GetQuotesParams): URLSearchParams {
@@ -436,7 +419,7 @@ async function fetchQuotesPaginated(params?: GetQuotesParams): Promise<{
   return { ...parsed, stats, metrics };
 }
 
-export async function getQuotes(params?: GetQuotesParams): Promise<{
+async function getQuotes(params?: GetQuotesParams): Promise<{
   data: QuoteListItem[];
   meta: ServiceRequestsListResponse["meta"];
   stats?: QuotesListOverviewStats;
@@ -453,9 +436,7 @@ export async function getQuotes(params?: GetQuotesParams): Promise<{
 
 export function useInfiniteQuotes(
   params: Omit<GetQuotesParams, "page"> | undefined,
-  options?: { enabled?: boolean },
 ) {
-  const enabled = options?.enabled !== false;
   return useInfiniteQuery({
     queryKey: ["quotes", "infinite", params],
     queryFn: ({ pageParam }) =>
@@ -469,7 +450,6 @@ export function useInfiniteQuotes(
       const last = lastPage.meta?.last_page ?? current;
       return current < last ? current + 1 : undefined;
     },
-    enabled,
   });
 }
 
@@ -535,28 +515,4 @@ export function useConvertQuoteToJobMutation() {
       void queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
   });
-}
-
-export async function fetchQuoteShowBundle(
-  quoteId: number,
-): Promise<{ raw: Record<string, unknown> }> {
-  const { data: body } = await instance.get<unknown>(
-    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}`,
-  );
-  let payload = body;
-  if (
-    payload != null &&
-    typeof payload === "object" &&
-    "data" in payload &&
-    (payload as { data: unknown }).data != null
-  ) {
-    payload = (payload as { data: unknown }).data;
-  }
-  const flat = normalizeQuoteListRow(
-    (typeof payload === "object" && payload != null ? payload : {}) as Record<
-      string,
-      unknown
-    >,
-  );
-  return { raw: flat };
 }

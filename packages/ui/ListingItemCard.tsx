@@ -33,12 +33,12 @@ function QuoteFooter({
       {property ? (
         <div className={footerItemClass}>
           <FiMapPin
-            className="mb-[2px] shrink-0 text-gray-400"
+            className="mb-[2px] shrink-0 text-[#6B7280]"
             size={12}
             strokeWidth={2}
             aria-hidden
           />
-          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
             {property}
           </span>
         </div>
@@ -46,12 +46,12 @@ function QuoteFooter({
       {date ? (
         <div className={footerItemClass}>
           <FiCalendar
-            className="mb-[2px] shrink-0 text-gray-400"
+            className="mb-[2px] shrink-0 text-[#6B7280]"
             size={12}
             strokeWidth={2}
             aria-hidden
           />
-          <span className="min-w-0 truncate text-xs leading-[18px] text-gray-500">
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
             {date}
           </span>
         </div>

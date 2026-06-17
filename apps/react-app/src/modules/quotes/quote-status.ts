@@ -1,8 +1,7 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
 /** Quote record `status_key` from GET `…/member/quotes` list rows. */
-export const QuoteRecordStatusKey = {
-  Draft: 1,
+const QuoteRecordStatusKey = {  Draft: 1,
   AwaitingResponse: 2,
   ChangesRequested: 3,
   Approved: 4,

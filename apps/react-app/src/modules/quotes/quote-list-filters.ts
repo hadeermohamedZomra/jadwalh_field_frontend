@@ -4,7 +4,6 @@ import type { QuotesListOverviewStats } from "./types";
 import {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
-  EMPTY_DATE_PERIOD_FILTER,
   getInvoiceDatePeriodFilterOptions,
   InvoiceDatePeriodPreset,
   parseDatePeriodFromSearchParams,
@@ -16,7 +15,16 @@ export const QUOTES_LIST_PAGE_LIMIT = 6;
 
 export type QuoteDatePeriodFilter = InvoiceDatePeriodFilter;
 
-export { EMPTY_DATE_PERIOD_FILTER as EMPTY_QUOTE_DATE_FILTER };
+export const EMPTY_QUOTES_LIST_STATS: QuotesListOverviewStats = {
+  draft: 0,
+  awaiting_response: 0,
+  changes_requested: 0,
+  approved: 0,
+  converted: 0,
+  archived: 0,
+  on_hold: 0,
+};
+
 export {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
@@ -26,8 +34,7 @@ export {
   writeDatePeriodToSearchParams,
 };
 
-/** Status filter slugs for quotes list (URL + UI). */
-export const QuoteListStatusFilter = {
+const QuoteListStatusFilter = {
   Draft: "draft",
   AwaitingResponse: "awaiting_response",
   ChangesRequested: "changes_requested",
@@ -65,7 +72,7 @@ export function resolveQuoteListStatusApiIds(
   return [...new Set(out)];
 }
 
-export interface QuoteOverviewStatusConfig {
+interface QuoteOverviewStatusConfig {
   filterValue: string;
   labelKey: string;
   dotColor: string;
@@ -115,9 +122,8 @@ const ALL_STATUS_FILTER_CONFIG: QuoteOverviewStatusConfig[] = [
   },
 ];
 
-export function getQuoteOverviewStatusConfig(): readonly QuoteOverviewStatusConfig[] {
-  return OVERVIEW_STATUS_CONFIG;
-}
+export const QUOTE_OVERVIEW_STATUS_ROWS: readonly QuoteOverviewStatusConfig[] =
+  OVERVIEW_STATUS_CONFIG;
 
 export function getQuoteListStatusFilterOptionsWithCounts(
   intl: IntlShape,

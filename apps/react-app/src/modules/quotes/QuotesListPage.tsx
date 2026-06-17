@@ -18,7 +18,6 @@ import {
 import type { QuoteListItem, QuotesFilters } from "./types";
 import {
   useInfiniteQuotes,
-  mergeQuoteListStats,
   useDeleteQuoteMutation,
   useSendQuoteMutation,
   useConvertQuoteToJobMutation,
@@ -30,7 +29,8 @@ import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 import {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
-  getQuoteOverviewStatusConfig,
+  EMPTY_QUOTES_LIST_STATS,
+  QUOTE_OVERVIEW_STATUS_ROWS,
   getQuoteListStatusFilterOptionsWithCounts,
   QUOTES_LIST_PAGE_LIMIT,
   parseDatePeriodFromSearchParams,
@@ -43,13 +43,6 @@ import {
   quoteListCardPropertyLine,
 } from "./quote-list-card-display";
 import { getProfileData } from "@/store/profile.slice";
-import {
-  DUMMY_QUOTES,
-  DUMMY_QUOTES_METRICS,
-  DUMMY_QUOTES_STATS,
-  USE_QUOTES_DUMMY_DATA,
-  filterDummyQuotes,
-} from "./quote-dummy-data";
 
 const SEARCH_PARAM_SEARCH = "search";
 const SEARCH_PARAM_DATE = "created_date";
@@ -98,8 +91,6 @@ export function QuotesListPage() {
     [intl, teamMembers],
   );
 
-  const [dummyQuotes, setDummyQuotes] = useState(DUMMY_QUOTES);
-
   const filters: QuotesFilters = useMemo(
     () => ({
       search: searchParams.get(SEARCH_PARAM_SEARCH) ?? "",
@@ -139,44 +130,25 @@ export function QuotesListPage() {
 
   const {
     data,
-    isPending: isApiPending,
-    isError: isApiError,
-    error: apiError,
+    isPending,
+    isError,
+    error,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuotes(apiParams, { enabled: !USE_QUOTES_DUMMY_DATA });
+  } = useInfiniteQuotes(apiParams);
 
-  const isPending = USE_QUOTES_DUMMY_DATA ? false : isApiPending;
-  const isError = USE_QUOTES_DUMMY_DATA ? false : isApiError;
-  const error = apiError;
-
-  const apiQuotes: QuoteListItem[] = useMemo(
+  const quotes: QuoteListItem[] = useMemo(
     () => data?.pages.flatMap((p) => p.data) ?? [],
     [data?.pages],
   );
 
-  const quotes: QuoteListItem[] = useMemo(() => {
-    if (!USE_QUOTES_DUMMY_DATA) return apiQuotes;
-    return filterDummyQuotes(dummyQuotes, {
-      search: filters.search,
-      status: filters.status,
-      salesperson: filters.salesperson,
-    });
-  }, [apiQuotes, dummyQuotes, filters.search, filters.status, filters.salesperson]);
-
-  const firstPageMeta = USE_QUOTES_DUMMY_DATA
-    ? { total: quotes.length, current_page: 1, last_page: 1 }
-    : data?.pages?.[0]?.meta;
-  const firstPageStats = USE_QUOTES_DUMMY_DATA
-    ? DUMMY_QUOTES_STATS
-    : data?.pages?.[0]?.stats;
-  const firstPageMetrics = USE_QUOTES_DUMMY_DATA
-    ? DUMMY_QUOTES_METRICS
-    : data?.pages?.[0]?.metrics;
+  const firstPageMeta = data?.pages?.[0]?.meta;
+  const firstPageStats = data?.pages?.[0]?.stats;
+  const firstPageMetrics = data?.pages?.[0]?.metrics;
 
   const listStats = useMemo(
-    () => mergeQuoteListStats(firstPageStats),
+    () => firstPageStats ?? EMPTY_QUOTES_LIST_STATS,
     [firstPageStats],
   );
 
@@ -188,7 +160,6 @@ export function QuotesListPage() {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (USE_QUOTES_DUMMY_DATA) return;
     const el = loadMoreRef.current;
     if (!el || !hasNextPage || isFetchingNextPage) return;
 
@@ -282,7 +253,7 @@ export function QuotesListPage() {
   );
 
   const overviewItems = useMemo((): QuotesOverviewItem[] => {
-    return getQuoteOverviewStatusConfig().map((row) => ({
+    return QUOTE_OVERVIEW_STATUS_ROWS.map((row) => ({
       labelKey: row.labelKey,
       count: row.countFromStats(listStats),
       dotColor: row.dotColor,
@@ -309,10 +280,6 @@ export function QuotesListPage() {
 
   const handleSendQuote = useCallback(
     (quote: QuoteListItem) => {
-      if (USE_QUOTES_DUMMY_DATA) {
-        toast.success(intl.formatMessage({ id: "quotes.form.sendSuccess" }));
-        return;
-      }
       setSendingQuoteId(quote.id);
       sendQuoteMutation.mutate(quote.id, {
         onSuccess: () => {
@@ -330,12 +297,6 @@ export function QuotesListPage() {
 
   const handleConvertQuote = useCallback(
     (quote: QuoteListItem) => {
-      if (USE_QUOTES_DUMMY_DATA) {
-        toast.success(
-          intl.formatMessage({ id: "quotes.form.convertSuccess" }),
-        );
-        return;
-      }
       setConvertingQuoteId(quote.id);
       convertQuoteMutation.mutate(quote.id, {
         onSuccess: (result) => {
@@ -370,14 +331,6 @@ export function QuotesListPage() {
 
   const handleDeleteConfirm = useCallback(() => {
     if (deleteConfirmQuoteId == null) return;
-    if (USE_QUOTES_DUMMY_DATA) {
-      setDummyQuotes((prev) =>
-        prev.filter((q) => q.id !== deleteConfirmQuoteId),
-      );
-      toast.success(intl.formatMessage({ id: "quotes.form.deleteSuccess" }));
-      setDeleteConfirmQuoteId(null);
-      return;
-    }
     deleteQuoteMutation.mutate(deleteConfirmQuoteId, {
       onSuccess: () => {
         toast.success(intl.formatMessage({ id: "quotes.form.deleteSuccess" }));

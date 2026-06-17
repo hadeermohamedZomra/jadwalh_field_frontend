@@ -518,7 +518,7 @@
   "quotes.status": "Status",
   "quotes.search": "Search…",
   "quotes.filter.salesperson": "Salesperson",
-  "quotes.filter.salespersonAll": "All salespeople",
+  "quotes.filter.salespersonAll": "All",
   "quotes.filter.date": "Date",
   "quotes.filter.status.draft": "Draft",
   "quotes.filter.status.awaitingResponse": "Awaiting response",
