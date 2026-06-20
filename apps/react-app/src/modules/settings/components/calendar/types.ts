@@ -32,6 +32,7 @@ export interface CalendarPersonalSettings {
   appointment_layout: AppointmentLayout;
   completed_styling: CompletedStyling;
   day_view_orientation: DayViewOrientation;
+  first_day_of_week: string;
   show_weekends: boolean;
   show_property_map: boolean;
   show_notes_area: boolean;
@@ -43,6 +44,7 @@ export const DEFAULT_CALENDAR_SETTINGS: CalendarPersonalSettings = {
   appointment_layout: "stacked",
   completed_styling: "strike_through",
   day_view_orientation: "horizontal",
+  first_day_of_week: "sunday",
   show_weekends: false,
   show_property_map: false,
   show_notes_area: false,

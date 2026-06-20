@@ -9,6 +9,7 @@ export interface CalendarPreferences {
   appointment_layout: AppointmentLayout;
   completed_appointments_style: CompletedAppointmentsStyle;
   day_view_orientation: DayViewOrientation;
+  first_day_of_week: number;
   show_weekends: boolean;
   updated_at?: string | null;
 }

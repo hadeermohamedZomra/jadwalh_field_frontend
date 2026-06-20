@@ -87,7 +87,7 @@ export function CalendarView({ preferences, colorRules }: CalendarViewProps) {
     appliedFilters,
     applyFilters,
     clearFilters,
-  } = useCalendarViewState(scheduleRef);
+  } = useCalendarViewState(scheduleRef, preferences.first_day_of_week);
 
   // Each time openQuickCreate is called we increment this counter so the
   // QuickCreatePopover unmounts and remounts, resetting its internal form state.

@@ -467,6 +467,7 @@ export function useScheduleHandlers({
             scheduleVisitToUpdatePayload(scheduledVisit, {
               is_schedule_later: true,
               is_any_time: true,
+              duration_in_hours: 1,
             }),
           );
         }

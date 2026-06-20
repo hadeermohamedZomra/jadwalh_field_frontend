@@ -177,6 +177,7 @@ export function parseCalendarSettingsResponse(body: unknown): {
   );
   const completedRaw = pickStr(base, "completed_styling");
   const dayViewOrientationRaw = pickStr(base, "day_view_orientation");
+  const firstDayOfWeekRaw = pickStr(base, "first_day_of_week");
   const customText = pickNullableStr(base, "custom_information_text");
 
   const settings: CalendarPersonalSettings = {
@@ -194,6 +195,8 @@ export function parseCalendarSettingsResponse(body: unknown): {
         : dayViewOrientationRaw === "vertical"
           ? "vertical"
           : DEFAULT_CALENDAR_SETTINGS.day_view_orientation,
+    first_day_of_week:
+      firstDayOfWeekRaw ?? DEFAULT_CALENDAR_SETTINGS.first_day_of_week,
     show_weekends:
       pickBool(base, "show_weekends") ??
       DEFAULT_CALENDAR_SETTINGS.show_weekends,

@@ -3,6 +3,7 @@ import type {
   CalendarPreferences,
   CompletedAppointmentsStyle,
 } from "./types";
+import { firstDayOfWeekToIndex } from "./utils/first-day-of-week";
 
 export type CalendarWizardStepId =
   | "appointment_layout"
@@ -43,6 +44,7 @@ export function calendarPreferencesFromScheduleSettings(
     appointment_layout: settings.appointment_layout,
     completed_appointments_style: apiCompletedToUi(settings.completed_styling),
     day_view_orientation: settings.day_view_orientation,
+    first_day_of_week: firstDayOfWeekToIndex(settings.first_day_of_week),
     show_weekends: settings.show_weekends,
     updated_at: null,
   };

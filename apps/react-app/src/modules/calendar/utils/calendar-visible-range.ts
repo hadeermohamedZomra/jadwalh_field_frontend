@@ -43,6 +43,7 @@ function endOfMonth(date: Date): Date {
 export function buildVisibleRange(
   view: ScheduleView,
   selectedDate: Date,
+  firstDayOfWeek = 0,
 ): CalendarVisibleRange {
   const day = startOfDay(selectedDate);
 
@@ -53,8 +54,8 @@ export function buildVisibleRange(
         end_date: formatDateKey(day),
       };
     case "Week": {
-      const start = startOfWeek(day, 0);
-      const end = endOfWeek(day, 0);
+      const start = startOfWeek(day, firstDayOfWeek);
+      const end = endOfWeek(day, firstDayOfWeek);
       return {
         start_date: formatDateKey(start),
         end_date: formatDateKey(end),
@@ -63,8 +64,8 @@ export function buildVisibleRange(
     case "Month": {
       const monthStart = startOfMonth(day);
       const monthEnd = endOfMonth(day);
-      const gridStart = startOfWeek(monthStart, 0);
-      let gridEnd = endOfWeek(monthEnd, 0);
+      const gridStart = startOfWeek(monthStart, firstDayOfWeek);
+      let gridEnd = endOfWeek(monthEnd, firstDayOfWeek);
       const daysInGrid =
         Math.floor((gridEnd.getTime() - gridStart.getTime()) / 86_400_000) + 1;
 
@@ -96,6 +97,7 @@ export function resolveVisibleRangeFromSchedule(
   view: ScheduleView,
   selectedDate: Date,
   viewDates?: Date[] | null,
+  firstDayOfWeek = 0,
 ): CalendarVisibleRange {
   if (viewDates?.length) {
     return {
@@ -104,5 +106,5 @@ export function resolveVisibleRangeFromSchedule(
     };
   }
 
-  return buildVisibleRange(view, selectedDate);
+  return buildVisibleRange(view, selectedDate, firstDayOfWeek);
 }
