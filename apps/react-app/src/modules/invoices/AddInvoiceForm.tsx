@@ -1345,6 +1345,7 @@ export function AddInvoiceForm() {
         window.setTimeout(() => {
           const target =
             document.getElementById("invoice-tax-section-error") ??
+            document.getElementById("invoice-add-tax-btn") ??
             document.getElementById("invoice-tax");
           if (target) {
             scrollElementIntoRouteContainer(target, {
@@ -1583,12 +1584,13 @@ export function AddInvoiceForm() {
     (
       validationKey: InvoiceTaxValidationKey = "invoices.form.validation.taxRequired",
     ) => {
-      setIsTaxSectionOpen(true);
-      setTaxSectionOptedOut(false);
-      setValue("show_tax", true, { shouldDirty: true, shouldValidate: true });
       setTaxSectionDisplayError(formatMessage({ id: validationKey }), "manual");
+      if (isTaxSectionOpen) {
+        setTaxSectionOptedOut(false);
+        setValue("show_tax", true, { shouldDirty: true, shouldValidate: true });
+      }
     },
-    [formatMessage, setTaxSectionDisplayError, setValue],
+    [formatMessage, isTaxSectionOpen, setTaxSectionDisplayError, setValue],
   );
 
   const handleInvoiceApiErrors = (error: unknown) => {
