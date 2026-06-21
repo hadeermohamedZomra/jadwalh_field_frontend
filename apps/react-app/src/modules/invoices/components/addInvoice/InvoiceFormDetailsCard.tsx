@@ -853,7 +853,7 @@ export function InvoiceFormDetailsCard({
                 className={`flex flex-col ${!issuedDateEditorOpen ? "md:w-1/2" : "w-full"} gap-3 sm:flex-row sm:items-start sm:gap-4 ${issuedDateEditorOpen ? "" : " justify-center"}`}
                 dir={isRtl ? "rtl" : "ltr"}
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 gap-1 flex flex-col">
                   <Controller
                     name="issued_date"
                     control={control}
@@ -907,7 +907,7 @@ export function InvoiceFormDetailsCard({
 
         {showCustomDueDate ? (
           <div className="flex w-full flex-col gap-4 md:flex-row md:gap-5">
-            <div className="w-full md:w-1/2 md:pe-2">
+            <div className="w-full md:w-1/2 md:pe-2 gap-1 flex flex-col">
               <Controller
                 name="due_date"
                 control={control}
