@@ -22,14 +22,4 @@ export interface UpdateQuoteTemplatePayload {
   contract_disclaimer?: string;
 }
 
-export interface QuoteTemplateFormData {
-  quote_title: string;
-  contract_disclaimer: string;
-}
-
-export const QUOTE_TEMPLATE_FORM_DEFAULTS: QuoteTemplateFormData = {
-  quote_title: "",
-  contract_disclaimer: "",
-};
-
 export const QUOTE_TEMPLATE_CONTRACT_MAX_LENGTH = 500;

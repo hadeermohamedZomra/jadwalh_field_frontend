@@ -13,6 +13,7 @@ import {
   SyncfusionButton,
   SyncfusionCheckbox,
   SyncfusionInput,
+  SyncfusionSelect,
 } from "@jadwalh-field/ui";
 import { AttachmentTypeBadge, FileUpload, type UploadedFile } from "@/components/shared";
 import {
@@ -25,8 +26,10 @@ import {
   parseEmailAddressesFromText,
   sumUploadedFileBytes,
   validateSendInvoiceEmailPayload,
+  type SendInvoiceEmailLanguage,
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
+import type { InvoiceEmailTemplatesByLanguage } from "@/modules/invoices/invoice-email-templates";
 
 export interface SendInvoiceEmailModalProps {
   isOpen: boolean;
@@ -37,6 +40,7 @@ export interface SendInvoiceEmailModalProps {
   invoiceNumber: string;
   invoicePdfUrl?: string;
   defaultValues: SendInvoiceEmailPayload;
+  templatesByLanguage: InvoiceEmailTemplatesByLanguage;
 }
 
 function formatBytesToMb(bytes: number): string {
@@ -119,7 +123,12 @@ function EmailTagsField({
           }
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
+            if (
+              event.key === "Enter" ||
+              event.key === " " ||
+              event.key === "," ||
+              event.key === ";"
+            ) {
               event.preventDefault();
               commitDraft();
             }
@@ -163,9 +172,14 @@ export function SendInvoiceEmailModal({
   invoiceNumber,
   invoicePdfUrl,
   defaultValues,
+  templatesByLanguage,
 }: SendInvoiceEmailModalProps) {
   const intl = useIntl();
+  const isRTL = intl.locale === "ar";
   const [to, setTo] = useState<string[]>(defaultValues.to);
+  const [language, setLanguage] = useState<SendInvoiceEmailLanguage>(
+    defaultValues.language,
+  );
   const [subject, setSubject] = useState(defaultValues.subject);
   const [message, setMessage] = useState(defaultValues.message);
   const [sendMeCopy, setSendMeCopy] = useState(defaultValues.sendMeCopy);
@@ -197,6 +211,7 @@ export function SendInvoiceEmailModal({
   useEffect(() => {
     if (!isOpen) return;
     setTo(defaultValues.to);
+    setLanguage(defaultValues.language);
     setSubject(defaultValues.subject);
     setMessage(defaultValues.message);
     setSendMeCopy(defaultValues.sendMeCopy);
@@ -227,10 +242,37 @@ export function SendInvoiceEmailModal({
     (uploadedBytes / SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES) * 100,
   );
 
+  const languageOptions = useMemo(
+    () => [
+      {
+        value: "en",
+        text: intl.formatMessage({ id: "invoices.sendEmail.languageEnglish" }),
+      },
+      {
+        value: "ar",
+        text: intl.formatMessage({ id: "invoices.sendEmail.languageArabic" }),
+      },
+    ],
+    [intl],
+  );
+
+  const handleLanguageChange = (nextLanguage: SendInvoiceEmailLanguage) => {
+    setLanguage(nextLanguage);
+    const template = templatesByLanguage[nextLanguage];
+    setSubject(template.subject);
+    setMessage(template.message);
+    setFieldErrors((prev) => ({
+      ...prev,
+      subject: undefined,
+      message: undefined,
+    }));
+  };
+
   const handleSubmit = () => {
     const attachments = extractFilesFromUploadedFiles(attachmentFiles);
     const payload: SendInvoiceEmailPayload = {
       to,
+      language,
       subject,
       message,
       sendMeCopy,
@@ -276,10 +318,33 @@ export function SendInvoiceEmailModal({
         <div className="flex min-w-0 flex-col gap-4">
           <EmailTagsField
             emails={to}
-            onChange={setTo}
+            onChange={(next) => {
+              setTo(next);
+              if (fieldErrors.to) {
+                setFieldErrors((prev) => ({ ...prev, to: undefined }));
+              }
+            }}
             error={fieldErrors.to}
             disabled={isSubmitting}
           />
+
+          <div className="flex flex-col gap-1">
+            <SyncfusionSelect
+              id="send-invoice-email-language"
+              label={intl.formatMessage({ id: "invoices.sendEmail.language" })}
+              value={language}
+              dataSource={languageOptions}
+              fields={{ text: "text", value: "value" }}
+              change={(event: { value?: string }) => {
+                const raw = event.value ?? "en";
+                const next: SendInvoiceEmailLanguage =
+                  raw === "ar" ? "ar" : "en";
+                handleLanguageChange(next);
+              }}
+              disabled={isSubmitting}
+              enableRtl={isRTL}
+            />
+          </div>
 
           <div className="flex flex-col gap-1">
             <label
@@ -291,9 +356,12 @@ export function SendInvoiceEmailModal({
             <SyncfusionInput
               id="send-invoice-email-subject"
               value={subject}
-              change={(event: { value?: string }) =>
-                setSubject(event.value ?? "")
-              }
+              change={(event: { value?: string }) => {
+                setSubject(event.value ?? "");
+                if (fieldErrors.subject) {
+                  setFieldErrors((prev) => ({ ...prev, subject: undefined }));
+                }
+              }}
               disabled={isSubmitting}
               error={!!fieldErrors.subject}
             />
@@ -313,7 +381,12 @@ export function SendInvoiceEmailModal({
               id="send-invoice-email-message"
               value={message}
               disabled={isSubmitting}
-              onChange={(event) => setMessage(event.target.value)}
+              onChange={(event) => {
+                setMessage(event.target.value);
+                if (fieldErrors.message) {
+                  setFieldErrors((prev) => ({ ...prev, message: undefined }));
+                }
+              }}
               rows={10}
               className={`w-full resize-y rounded-md border bg-white px-3 py-2 text-sm text-[#111827] outline-none focus:ring-2 focus:ring-[#111827]/10 ${
                 fieldErrors.message ? "border-red-500" : "border-[#D1D5DB]"
@@ -365,6 +438,9 @@ export function SendInvoiceEmailModal({
           ) : null}
 
           <div className="flex flex-col gap-2">
+            <span className="text-sm font-medium text-[#374151]">
+              {intl.formatMessage({ id: "invoices.sendEmail.pdfFile" })}
+            </span>
             <div className="flex items-start gap-2">
               <SyncfusionCheckbox
                 checked={attachInvoicePdf}

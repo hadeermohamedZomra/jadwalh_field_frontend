@@ -21,12 +21,15 @@ const EMAIL_PATTERN =
 
 export interface SendInvoiceEmailPayload {
   to: string[];
+  language: SendInvoiceEmailLanguage;
   subject: string;
   message: string;
   sendMeCopy: boolean;
   attachInvoicePdf: boolean;
   attachments: File[];
 }
+
+export type SendInvoiceEmailLanguage = "en" | "ar";
 
 export interface SendInvoiceEmailDefaultsInput {
   clientEmail?: string | null;
@@ -47,16 +50,21 @@ export function isValidEmailAddress(value: string): boolean {
   return trimmed.length > 0 && EMAIL_PATTERN.test(trimmed);
 }
 
-/** Split on commas and/or whitespace; keep only valid addresses. */
+/** Split on commas/semicolons when present; otherwise on whitespace. */
 export function parseEmailAddressesFromText(raw: string): string[] {
-  const parts = raw
-    .split(/[,;\s]+/)
-    .map((part) => part.trim())
-    .filter(Boolean);
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  const parts =
+    trimmed.includes(",") || trimmed.includes(";")
+      ? trimmed.split(/[,;]+/)
+      : trimmed.split(/\s+/);
+
   const unique = new Set<string>();
   for (const part of parts) {
-    if (isValidEmailAddress(part)) {
-      unique.add(part.toLowerCase());
+    const candidate = part.trim();
+    if (isValidEmailAddress(candidate)) {
+      unique.add(candidate.toLowerCase());
     }
   }
   return [...unique];
@@ -155,24 +163,29 @@ export function buildDefaultSendInvoiceEmailMessage(
       totalAmount: totalFormatted,
       dueDate: dueDateLabel,
     },
+    { locale: input.locale },
   );
 }
 
 export function buildSendInvoiceEmailDefaults(
-  intl: IntlShape,
   input: SendInvoiceEmailDefaultsInput,
+  templatesByLanguage: Record<
+    SendInvoiceEmailLanguage,
+    { subject: string; message: string }
+  >,
+  language: SendInvoiceEmailLanguage,
 ): Omit<SendInvoiceEmailPayload, "attachments"> & { attachments: File[] } {
   const defaultTo = input.clientEmail?.trim()
     ? parseEmailAddressesFromText(input.clientEmail)
     : [];
 
+  const template = templatesByLanguage[language];
+
   return {
     to: defaultTo,
-    subject: buildDefaultSendInvoiceEmailSubject({
-      companyName: input.companyName,
-      invoiceSubject: input.invoiceSubject,
-    }),
-    message: buildDefaultSendInvoiceEmailMessage(intl, input),
+    language,
+    subject: template.subject,
+    message: template.message,
     sendMeCopy: false,
     attachInvoicePdf: false,
     attachments: [],
@@ -188,6 +201,11 @@ export function appendSendInvoiceEmailToFormData(
   });
   formData.append("email_subject", email.subject.trim());
   formData.append("email_message", email.message.trim());
+  formData.append("email_language", email.language);
+  formData.append(
+    "email_language_key",
+    email.language === "ar" ? "1" : "2",
+  );
   formData.append("send_me_copy", email.sendMeCopy ? "1" : "0");
   formData.append("attach_invoice_pdf", email.attachInvoicePdf ? "1" : "0");
   email.attachments.forEach((file, index) => {

@@ -13,7 +13,7 @@ import {
   AddQuoteForm,
   QuotesListPage,
   QuoteDetailsPage,
-  QuoteTemplatesPage,
+//   QuoteTemplatesPage,
 } from "../modules/quotes";
 import { AddMemberForm } from "../modules/settings/components/manageTeam/AddMemberForm";
 import NotFound from "../modules/notFound";
@@ -101,18 +101,18 @@ export const routeConfig: RouteConfigMap = {
         sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
         sideBarActiveState: "quotes",
     },
-    quoteTemplates: {
-        component: <QuoteTemplatesPage />,
-        path: "/quotes/templates",
-        privileges: true,
-        to: () => "/quotes/templates",
-        fullTitle: (intl) => [
-            { name: intl.formatMessage({ id: "quotes.templatesPageTitle" }) },
-        ],
-        title: (intl) => intl.formatMessage({ id: "quotes.templatesPageTitle" }),
-        sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
-        sideBarActiveState: "quotes",
-    },
+    // quoteTemplates: {
+    //     component: <QuoteTemplatesPage />,
+    //     path: "/quotes/templates",
+    //     privileges: true,
+    //     to: () => "/quotes/templates",
+    //     fullTitle: (intl) => [
+    //         { name: intl.formatMessage({ id: "quotes.templatesPageTitle" }) },
+    //     ],
+    //     title: (intl) => intl.formatMessage({ id: "quotes.templatesPageTitle" }),
+    //     sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
+    //     sideBarActiveState: "quotes",
+    // },
     invoices: {
         component: <InvoicesListPage />,
         path: "/invoices",
