@@ -11,7 +11,6 @@ export interface VisitCompletedModalProps {
   isBusy: boolean;
   onClose: () => void;
   onCreateInvoice: () => void;
-  onLeaveRequiresInvoicing: () => void;
   showCreateInvoice?: boolean;
   showLeaveRequiresInvoicing?: boolean;
 }
@@ -23,7 +22,6 @@ export function VisitCompletedModal({
   isBusy,
   onClose,
   onCreateInvoice,
-  onLeaveRequiresInvoicing,
   showCreateInvoice = true,
   showLeaveRequiresInvoicing = true,
 }: VisitCompletedModalProps) {
@@ -68,7 +66,7 @@ export function VisitCompletedModal({
               type="button"
               className={rowClass}
               disabled={isBusy}
-              onClick={onLeaveRequiresInvoicing}
+              onClick={onClose}
             >
               <HiOutlineComputerDesktop
                 className="h-6 w-6 shrink-0 text-[#374151]"
