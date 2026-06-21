@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 import type { ReactNode } from "react";
-import { HiOutlineTruck } from "react-icons/hi2";
+import { HiOutlineTruck, HiXMark } from "react-icons/hi2";
 import { FiPlus } from "react-icons/fi";
 import {
   FieldErrorMessage,
@@ -10,13 +10,15 @@ import {
 } from "@jadwalh-field/ui";
 import type { ProductServiceItem } from "../types";
 import { formatCurrency as defaultFormatCurrency } from "./constants";
-import { getDisplayLocale } from "@jadwalh-field/utils";
 import { ServiceItemCard } from "./ServiceItemCard";
 import { productLineTotal, roundMoney2 } from "./moneyRounding";
 import {
+  formatIsoDateWithRegionalPattern,
   normalizeDateToApiYmd,
-  toSyncfusionDatePickerFormat,
 } from "@/utils/date";
+
+/** Syncfusion DatePicker display format; value stays `yyyy-MM-dd` (see SyncfusionDatePicker). */
+const SERVICE_DATE_PICKER_FORMAT = "dd/MM/yyyy";
 
 export interface ProductServiceSectionProps {
   containerWidth: string;
@@ -54,16 +56,6 @@ export interface ProductServiceSectionProps {
   hideLineCardMedia?: boolean;
 }
 
-  function formatServiceDateLinkLabel(iso: string, locale: string): string {
-  const s = iso.trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  const d = new Date(`${s}T12:00:00`);
-  if (Number.isNaN(d.getTime())) return s;
-  return new Intl.DateTimeFormat(getDisplayLocale(locale), {
-    dateStyle: "medium",
-  }).format(d);
-}
-
 export function ProductServiceSection({
   containerWidth,
   serviceItems,
@@ -88,7 +80,9 @@ export function ProductServiceSection({
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
   const displayLocale: "en" | "ar" = isRtl ? "ar" : "en";
-  const datePickerFormat = toSyncfusionDatePickerFormat(profileDateFormat);
+
+  const formatServiceDateDisplay = (iso: string) =>
+    formatIsoDateWithRegionalPattern(iso, profileDateFormat, displayLocale);
 
   const [serviceDateExpandedByLineId, setServiceDateExpandedByLineId] = useState<
     Record<string, boolean>
@@ -108,6 +102,16 @@ export function ProductServiceSection({
       return changed ? next : prev;
     });
   }, [serviceItems]);
+
+  const clearLineServiceDate = (lineId: string) => {
+    if (!onServiceDateChange) return;
+    onServiceDateChange(lineId, "");
+    setServiceDateExpandedByLineId((prev) => {
+      const next = { ...prev };
+      delete next[lineId];
+      return next;
+    });
+  };
 
   const serviceSubtotal = roundMoney2(
     serviceItems.reduce(
@@ -181,10 +185,7 @@ export function ProductServiceSection({
               const expanded = serviceDateExpandedByLineId[item.id] === true;
               const hasServiceDate = Boolean(item.serviceDate?.trim());
               const linkLabel = hasServiceDate
-                ? formatServiceDateLinkLabel(
-                    item.serviceDate!,
-                    displayLocale,
-                  )
+                ? formatServiceDateDisplay(item.serviceDate!)
                 : formatMessage({ id: "invoices.form.addServiceDate" });
 
               return (
@@ -205,6 +206,11 @@ export function ProductServiceSection({
                           )
                         : undefined
                     }
+                    onClearServiceDate={
+                      showDateBelow && hasServiceDate
+                        ? () => clearLineServiceDate(item.id)
+                        : undefined
+                    }
                     onEdit={() => {
                       onBeforeOpenAddModal?.();
                       setEditingServiceItem(item);
@@ -215,30 +221,43 @@ export function ProductServiceSection({
                   {showDateBelow ? (
                     <div className="flex flex-col gap-2">
                       {!expanded ? (
-                        <button
-                          type="button"
-                          className="w-fit border-none bg-transparent p-0 text-left text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90 rtl:text-right"
-                          onClick={() =>
-                            setServiceDateExpandedByLineId((prev) => ({
-                              ...prev,
-                              [item.id]: true,
-                            }))
-                          }
-                        >
-                          {linkLabel}
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            className="w-fit border-none bg-transparent p-0 text-left text-sm font-medium text-[#111827] underline decoration-[#111827] underline-offset-2 hover:opacity-90 rtl:text-right"
+                            onClick={() =>
+                              setServiceDateExpandedByLineId((prev) => ({
+                                ...prev,
+                                [item.id]: true,
+                              }))
+                            }
+                          >
+                            {linkLabel}
+                          </button>
+                          {hasServiceDate ? (
+                            <button
+                              type="button"
+                              aria-label={formatMessage({ id: "remove" })}
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#6B7280] hover:bg-[#E5E7EB] hover:text-[#374151]"
+                              onClick={() => clearLineServiceDate(item.id)}
+                            >
+                              <HiXMark className="h-3.5 w-3.5" />
+                            </button>
+                          ) : null}
+                        </div>
                       ) : (
                         <div
                           className="max-w-md rounded-lg border border-[#E5E7EB] bg-white px-4 py-3 shadow-sm"
                           dir={isRtl ? "rtl" : "ltr"}
                         >
                           <SyncfusionDatePicker
+                            key={`invoice-service-date-${item.id}-${normalizeDateToApiYmd(item.serviceDate) ?? "empty"}`}
                             id={`invoice-service-date-${item.id}`}
                             label={formatMessage({
                               id: "invoices.form.serviceDateLabel",
                             })}
                             value={normalizeDateToApiYmd(item.serviceDate) ?? ""}
-                            format={datePickerFormat}
+                            format={SERVICE_DATE_PICKER_FORMAT}
                             change={(iso) => {
                               onServiceDateChange(
                                 item.id,

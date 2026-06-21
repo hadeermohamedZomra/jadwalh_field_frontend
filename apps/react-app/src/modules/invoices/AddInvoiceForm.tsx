@@ -75,11 +75,10 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
   isInvoiceTaxSectionActive,
-  validateInvoiceTaxSectionForSave,
   withEffectiveInvoiceTaxFlags,
   type InvoiceTaxValidationKey,
   collectInvoiceProductValidationErrors,
-  validateInvoiceCreateInput,
+  collectInvoiceFormValidationErrors,
   type InvoiceCreateValidationKey,
   type InvoiceSaveIntent,
 } from "@/modules/invoices/invoice-create-payload";
@@ -115,11 +114,9 @@ import {
   useGetPaymentTerms,
 } from "@/services/work-settings-service";
 import {
-  isCommercialClientFromApi,
   isCommercialClientFromListItem,
   isInvoiceCustomDatePaymentTermSelected,
   readClientDefaultPaymentTermIdFromListItem,
-  readClientPaymentTermIdFromApi,
   resolvePaymentTermNameForClientChange,
   resolveSettingsDefaultPaymentTermId,
   shouldShowSavePaymentTermForClientOption,
@@ -129,7 +126,6 @@ import {
   useAddPropertyAddress,
   useGetAllClients,
   useGetAllPropertyAddresses,
-  useGetClient,
   useGetProfileData,
 } from "@/services/client-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
@@ -157,14 +153,12 @@ import { InvoiceFormExtraSectionsCard } from "./components/addInvoice/InvoiceFor
 import { InvoiceExtraFieldsSection } from "./components/addInvoice/InvoiceExtraFieldsSection";
 import { InvoiceFormFinancialSummaryCard } from "./components/addInvoice/InvoiceFormFinancialSummaryCard";
 import { normalizeDateToApiYmd } from "@/utils/date";
-import {
-  propertyAddressToSelectOption,
-  formatPropertyAddressCardLine,
-} from "@/utils/propertyAddressSelect";
+import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import {
   normalizeInvoiceAddressIds,
   normalizeInvoiceAddressIdsFromApi,
   resolveAddressNamesFromPropertyOptions,
+  hasValidInvoiceClientId,
 } from "@/modules/invoices/utils/invoiceAddressIds";
 import { computeInvoiceProductsSubtotal } from "@/modules/invoices/utils/invoiceJobSelection";
 import {
@@ -247,7 +241,7 @@ export function AddInvoiceForm() {
   const { data: paymentTermCatalog = [] } = useGetPaymentTerms();
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const taxRates = taxCatalog.rates;
-  const [, setIssuedDatePickerOpen] = useState(false);
+  const [issuedDatePickerOpen, setIssuedDatePickerOpen] = useState(false);
   const [pendingSaveIntent, setPendingSaveIntent] =
     useState<InvoiceSaveIntent>("draft");
   const saveIntentRef = useRef<InvoiceSaveIntent>("draft");
@@ -303,6 +297,8 @@ export function AddInvoiceForm() {
   const [editNote, setEditNote] = useState<NoteModalProps["editNote"]>(null);
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
   const [serviceItems, setServiceItems] = useState<ProductServiceItem[]>([]);
+  const serviceItemsRef = useRef(serviceItems);
+  serviceItemsRef.current = serviceItems;
   const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
   const [editingServiceItem, setEditingServiceItem] =
     useState<ProductServiceItem | null>(null);
@@ -501,7 +497,6 @@ export function AddInvoiceForm() {
     setError,
     clearErrors,
     trigger,
-    getFieldState,
     register,
     formState: { errors },
   } = useForm<AddInvoiceFormData>({
@@ -516,10 +511,51 @@ export function AddInvoiceForm() {
 
   const clientId = watch("client_id");
   const addressIds = watch("address_ids");
+  const dueDate = watch("due_date");
   const normalizedAddressIds = useMemo(
     () => normalizeInvoiceAddressIds(addressIds),
     [addressIds],
   );
+
+  useEffect(() => {
+    if (hasValidInvoiceClientId(clientId)) {
+      clearErrors("client_id");
+    }
+  }, [clientId, clearErrors]);
+
+  useEffect(() => {
+    if (normalizedAddressIds.length > 0) {
+      clearErrors("address_ids");
+    }
+  }, [normalizedAddressIds, clearErrors]);
+
+  useEffect(() => {
+    if ((dueDate ?? "").trim()) {
+      clearErrors("due_date");
+    }
+  }, [dueDate, clearErrors]);
+
+  useEffect(() => {
+    if (serviceItems.length > 0) {
+      setProductSectionError(undefined);
+    }
+
+    const { itemErrorKeys } =
+      collectInvoiceProductValidationErrors(serviceItems);
+
+    setProductErrorsByItemId((prev) => {
+      if (Object.keys(prev).length === 0) return prev;
+      const next = { ...prev };
+      let changed = false;
+      for (const id of Object.keys(next)) {
+        if (!itemErrorKeys[id]) {
+          delete next[id];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [serviceItems]);
 
   const selectedClientIdNum =
     clientId && /^\d+$/.test(clientId) ? Number(clientId) : null;
@@ -529,8 +565,6 @@ export function AddInvoiceForm() {
     return clientsResponse?.clients?.find((c) => c.id === selectedClientIdNum);
   }, [clientsResponse?.clients, selectedClientIdNum]);
 
-  const { data: selectedClientDetail, isFetched: isClientDetailFetched } =
-    useGetClient(selectedClientIdNum);
   const { data: propertyPages, isPending: isPropertyAddressesPending } =
     useGetAllPropertyAddresses(selectedClientIdNum, undefined);
   const { data: profileData } = useGetProfileData();
@@ -546,26 +580,20 @@ export function AddInvoiceForm() {
     return embedded.length > 0 ? embedded : paymentTermCatalog;
   }, [workSettings?.invoices?.payment_terms, paymentTermCatalog]);
 
-  const clientRecord = selectedClientDetail as
-    | Record<string, unknown>
-    | undefined;
-
   const settingsDefaultPaymentTermId = useMemo(
     () =>
       resolveSettingsDefaultPaymentTermId(
         workSettings?.invoices,
-        isCommercialClientFromApi(clientRecord),
+        isCommercialClientFromListItem(selectedClientFromList),
         mergedPaymentTermCatalog,
       ),
-    [clientRecord, workSettings?.invoices, mergedPaymentTermCatalog],
+    [selectedClientFromList, workSettings?.invoices, mergedPaymentTermCatalog],
   );
 
   const clientDefaultPaymentTermId = useMemo(() => {
-    if (selectedClientFromList != null) {
-      return readClientDefaultPaymentTermIdFromListItem(selectedClientFromList);
-    }
-    return readClientPaymentTermIdFromApi(clientRecord);
-  }, [selectedClientFromList, clientRecord]);
+    if (selectedClientFromList == null) return undefined;
+    return readClientDefaultPaymentTermIdFromListItem(selectedClientFromList);
+  }, [selectedClientFromList]);
 
   const propertyAddressInList = useMemo(
     () =>
@@ -1042,12 +1070,7 @@ export function AddInvoiceForm() {
           : null;
 
       const commercial =
-        forClientId != null &&
-        clientRecord != null &&
-        String(clientRecord.id ?? "") === forClientId
-          ? isCommercialClientFromApi(clientRecord)
-          : isCommercialClientFromListItem(listClient) ||
-            isCommercialClientFromApi(clientRecord);
+        forClientId != null && isCommercialClientFromListItem(listClient);
 
       const paymentTermName = resolvePaymentTermNameForClientChange({
         clientDefaultPaymentTermId: forClientId ? clientDefaultFromList : null,
@@ -1065,7 +1088,6 @@ export function AddInvoiceForm() {
     [
       mergedPaymentTermCatalog,
       clientsResponse?.clients,
-      clientRecord,
       workSettings?.invoices,
       setValue,
     ],
@@ -1108,19 +1130,6 @@ export function AddInvoiceForm() {
     );
     if (!listClient) return;
 
-    const clientDefaultFromList =
-      readClientDefaultPaymentTermIdFromListItem(listClient);
-    const clientDetailMatches =
-      selectedClientDetail?.id != null &&
-      selectedClientDetail.id === selectedClientIdNum;
-    if (
-      clientDefaultFromList == null &&
-      selectedClientIdNum != null &&
-      (!isClientDetailFetched || !clientDetailMatches)
-    ) {
-      return;
-    }
-
     if (lastAutoPaymentTermClientIdRef.current === clientId) return;
 
     applyDefaultPaymentTermForClient(clientId);
@@ -1130,9 +1139,6 @@ export function AddInvoiceForm() {
     clientId,
     mergedPaymentTermCatalog,
     clientsResponse?.clients,
-    selectedClientIdNum,
-    isClientDetailFetched,
-    selectedClientDetail?.id,
     applyDefaultPaymentTermForClient,
   ]);
 
@@ -1305,28 +1311,12 @@ export function AddInvoiceForm() {
     );
     if (!listClient) return;
 
-    const clientDefaultFromList =
-      readClientDefaultPaymentTermIdFromListItem(listClient);
-    const clientDetailMatches =
-      selectedClientDetail?.id != null &&
-      selectedClientDetail.id === selectedClientIdNum;
-    if (
-      clientDefaultFromList == null &&
-      selectedClientIdNum != null &&
-      (!isClientDetailFetched || !clientDetailMatches)
-    ) {
-      return;
-    }
-
     const displayName = getClientDisplayName(Number(clientId));
     handleClientSelectedForJobs(Number(clientId), displayName ?? undefined);
   }, [
     isEditMode,
     clientId,
     clientsResponse?.clients,
-    selectedClientIdNum,
-    isClientDetailFetched,
-    selectedClientDetail?.id,
     getClientDisplayName,
     handleClientSelectedForJobs,
   ]);
@@ -1368,30 +1358,27 @@ export function AddInvoiceForm() {
     });
   };
 
-  const isInvoiceProductValidationKey = (key: InvoiceCreateValidationKey) =>
-    key === "invoices.form.validation.itemsRequired" ||
-    key.startsWith("invoices.form.validation.item");
-
-  const applyProductValidation = (
-    items: ProductServiceItem[],
+  const applyProductValidationFromCollected = (
+    productErrors: import("@/modules/invoices/invoice-create-payload").InvoiceProductValidationResult,
     options?: { scroll?: boolean },
   ): boolean => {
-    const { sectionErrorKey, itemErrorKeys } =
-      collectInvoiceProductValidationErrors(items);
     const messageForKey = (key: InvoiceCreateValidationKey) =>
       formatMessage({ id: key });
 
     setProductSectionError(
-      sectionErrorKey ? messageForKey(sectionErrorKey) : undefined,
+      productErrors.sectionErrorKey
+        ? messageForKey(productErrors.sectionErrorKey)
+        : undefined,
     );
     const byId: Record<string, string> = {};
-    for (const [id, key] of Object.entries(itemErrorKeys)) {
+    for (const [id, key] of Object.entries(productErrors.itemErrorKeys)) {
       byId[id] = messageForKey(key);
     }
     setProductErrorsByItemId(byId);
 
     const hasErrors =
-      Boolean(sectionErrorKey) || Object.keys(itemErrorKeys).length > 0;
+      Boolean(productErrors.sectionErrorKey) ||
+      Object.keys(productErrors.itemErrorKeys).length > 0;
     if (hasErrors && options?.scroll !== false) scrollToProductSection();
     return !hasErrors;
   };
@@ -1400,6 +1387,126 @@ export function AddInvoiceForm() {
     setProductErrorsByItemId({});
     setProductSectionError(undefined);
     setProductModalFieldErrorsByItemId({});
+  };
+
+  const buildInvoiceValidationInput = (
+    effectiveForm: AddInvoiceFormData,
+  ): import("@/modules/invoices/invoice-create-payload").BuildCreateInvoiceInput => {
+    const selectedTaxId = Number(effectiveForm.tax_amount);
+    const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
+      taxCatalog,
+      selectedTaxId,
+      staleTaxSnapshot,
+    );
+    const selectedTax =
+      taxRates.find((t) => t.id === selectedTaxId) ??
+      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
+        ? { name: staleTaxSnapshot.label }
+        : undefined);
+
+    return {
+      form: effectiveForm,
+      products: serviceItemsRef.current,
+      taxRatePercent,
+      taxRateName: selectedTax?.name,
+      savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+      taxCatalog,
+      paymentTermCatalog: mergedPaymentTermCatalog,
+      stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
+      editPaymentTermId: editPaymentTermIdFromShow,
+      invoiceJobSelections,
+      clientJobsCatalog,
+    };
+  };
+
+  const applyAllInvoiceValidationErrors = (
+    formData: AddInvoiceFormData,
+    options?: {
+      mergeFieldErrors?: import("react-hook-form").FieldErrors<AddInvoiceFormData>;
+      scroll?: boolean;
+    },
+  ): boolean => {
+    clearProductValidation();
+    clearTaxSectionError();
+
+    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
+      isTaxSectionOpen,
+      taxSectionOptedOut,
+    });
+    const taxSectionActive = isInvoiceTaxSectionActive({
+      isTaxSectionOpen,
+      taxSectionOptedOut,
+    });
+    const invoiceValidationInput = buildInvoiceValidationInput(effectiveForm);
+    const collected = collectInvoiceFormValidationErrors(
+      invoiceValidationInput,
+      {
+        issuedDatePickerOpen,
+        taxSectionActive,
+        requireTaxSection: true,
+      },
+    );
+
+    const fieldErrors: import("react-hook-form").FieldErrors<AddInvoiceFormData> =
+      {
+        ...(options?.mergeFieldErrors ?? {}),
+      };
+
+    if (collected.clientProperty.length > 0) {
+      setForceShowClientPropertySelects(true);
+      for (const key of collected.clientProperty) {
+        const message = formatMessage({ id: key });
+        if (key === "invoices.form.validation.customerRequired") {
+          setError("client_id", { type: "manual", message });
+          fieldErrors.client_id = { type: "manual", message };
+        } else {
+          setError("address_ids", { type: "manual", message });
+          fieldErrors.address_ids = { type: "manual", message };
+        }
+      }
+    }
+
+    if (collected.dueDate) {
+      const message = formatMessage({ id: collected.dueDate });
+      setError("due_date", { type: "manual", message });
+      fieldErrors.due_date = { type: "manual", message };
+    }
+
+    if (collected.issuedDate) {
+      const message = formatMessage({ id: collected.issuedDate });
+      setError("issued_date", { type: "manual", message });
+      fieldErrors.issued_date = { type: "manual", message };
+    }
+
+    if (collected.discount) {
+      const message = formatMessage({ id: collected.discount });
+      setError("discount_amount", { type: "manual", message });
+      fieldErrors.discount_amount = { type: "manual", message };
+    }
+
+    if (collected.tax) {
+      setTaxSectionValidationError(collected.tax);
+      const message = formatMessage({ id: collected.tax });
+      fieldErrors.tax_amount = { type: "manual", message };
+    }
+
+    applyProductValidationFromCollected(collected.products, { scroll: false });
+
+    const hasProductErrors =
+      collected.products.sectionErrorKey != null ||
+      Object.keys(collected.products.itemErrorKeys).length > 0;
+    const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+    const hasErrors = hasFieldErrors || hasProductErrors;
+
+    if (hasErrors && options?.scroll !== false) {
+      if (hasFieldErrors) {
+        scrollToFirstFieldError(fieldErrors);
+      } else if (hasProductErrors) {
+        scrollToProductSection();
+      }
+    }
+
+    return !hasErrors;
   };
 
   const clearTaxSectionError = useCallback(() => {
@@ -1411,54 +1518,11 @@ export function AddInvoiceForm() {
     (
       fieldErrors: import("react-hook-form").FieldErrors<AddInvoiceFormData>,
     ) => {
-      if (fieldErrors.tax_amount) {
-        const taxMessage = fieldErrors.tax_amount.message;
-        if (taxMessage != null && String(taxMessage).trim() !== "") {
-          setTaxSectionError(String(taxMessage));
-          setError("tax_amount", {
-            type: "manual",
-            message: String(taxMessage),
-          });
-        }
-        if (
-          isInvoiceTaxSectionActive({
-            isTaxSectionOpen,
-            taxSectionOptedOut,
-          })
-        ) {
-          setIsTaxSectionOpen(true);
-          setValue("show_tax", true, { shouldDirty: true });
-        }
-        scrollToFinancialSummary();
-        return;
-      }
-
-      const productValid = applyProductValidation(serviceItems, {
-        scroll: false,
+      applyAllInvoiceValidationErrors(getValues(), {
+        mergeFieldErrors: fieldErrors,
       });
-      if (!productValid) {
-        scrollToProductSection();
-        return;
-      }
-
-      if (fieldErrors.client_id || fieldErrors.address_ids) {
-        setForceShowClientPropertySelects(true);
-      }
-
-      scrollToFirstFieldError(fieldErrors);
     },
-    [
-      applyProductValidation,
-      isTaxSectionOpen,
-      scrollToFinancialSummary,
-      scrollToFirstFieldError,
-      scrollToProductSection,
-      serviceItems,
-      setError,
-      setTaxSectionError,
-      setValue,
-      taxSectionOptedOut,
-    ],
+    [getValues],
   );
 
   const openTaxSection = useCallback(() => {
@@ -1526,100 +1590,6 @@ export function AddInvoiceForm() {
     },
     [formatMessage, setTaxSectionDisplayError, setValue],
   );
-
-  const validateTaxBeforeSubmit = useCallback(async (): Promise<boolean> => {
-    const taxSectionActive = isInvoiceTaxSectionActive({
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-
-    if (!taxSectionActive) {
-      scrollToFinancialSummary();
-      setError("tax_amount", {
-        type: "manual",
-        message: formatMessage({ id: "invoices.form.validation.taxRequired" }),
-      });
-      return false;
-    }
-
-    const form = getValues();
-    const effectiveForm = withEffectiveInvoiceTaxFlags(form, {
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const selectedTaxId = Number(effectiveForm.tax_amount);
-    const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
-      taxCatalog,
-      selectedTaxId,
-      staleTaxSnapshot,
-    );
-    const selectedTax =
-      taxRates.find((t) => t.id === selectedTaxId) ??
-      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
-        ? { name: staleTaxSnapshot.label }
-        : undefined);
-
-    const taxValidationKey = validateInvoiceTaxSectionForSave(
-      {
-        form: effectiveForm,
-        products: serviceItems,
-        taxRatePercent,
-        taxRateName: selectedTax?.name,
-        savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
-        taxCatalog,
-        invoiceJobSelections,
-        clientJobsCatalog,
-      },
-      { taxSectionActive: true },
-    );
-    if (taxValidationKey) {
-      setTaxSectionValidationError(taxValidationKey);
-      return false;
-    }
-
-    setValue("show_tax", true, { shouldDirty: true });
-    clearTaxSectionError();
-
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-    });
-
-    const taxFieldValid = await trigger("tax_amount");
-    if (!taxFieldValid) {
-      const taxErrorMessage = getFieldState("tax_amount").error?.message;
-      const message =
-        taxErrorMessage != null && String(taxErrorMessage).trim() !== ""
-          ? String(taxErrorMessage)
-          : formatMessage({ id: "invoices.form.validation.taxRequired" });
-      setIsTaxSectionOpen(true);
-      setValue("show_tax", true, { shouldDirty: true });
-      setTaxSectionError(message);
-      setError("tax_amount", { type: "manual", message });
-      scrollToFinancialSummary();
-      return false;
-    }
-
-    clearTaxSectionError();
-    return true;
-  }, [
-    clearTaxSectionError,
-    clientJobsCatalog,
-    formatMessage,
-    getFieldState,
-    getValues,
-    invoiceJobSelections,
-    isTaxSectionOpen,
-    setError,
-    setTaxSectionValidationError,
-    setValue,
-    serviceItems,
-    staleTaxSnapshot,
-    taxCatalog,
-    taxRates,
-    taxSectionError,
-    taxSectionOptedOut,
-    trigger,
-  ]);
 
   const handleInvoiceApiErrors = (error: unknown) => {
     const taxApiMessages = collectInvoiceTaxApiErrorMessages(error);
@@ -1845,135 +1815,15 @@ export function AddInvoiceForm() {
     formData: AddInvoiceFormData,
     saveIntent: InvoiceSaveIntent,
   ) => {
-    clearProductValidation();
-    clearTaxSectionError();
-
-    if (!applyProductValidation(serviceItems)) {
+    if (!applyAllInvoiceValidationErrors(formData)) {
       return;
     }
-
-    const taxSectionActive = isInvoiceTaxSectionActive({
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const selectedTaxId = Number(effectiveForm.tax_amount);
-    const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
-      taxCatalog,
-      selectedTaxId,
-      staleTaxSnapshot,
-    );
-    const selectedTax =
-      taxRates.find((t) => t.id === selectedTaxId) ??
-      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
-        ? { name: staleTaxSnapshot.label }
-        : undefined);
-    const invoiceValidationInput = {
-      form: effectiveForm,
-      products: serviceItems,
-      taxRatePercent,
-      taxRateName: selectedTax?.name,
-      savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
-      taxCatalog,
-      paymentTermCatalog: mergedPaymentTermCatalog,
-      stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
-      editPaymentTermId: editPaymentTermIdFromShow,
-      invoiceJobSelections,
-      clientJobsCatalog,
-    };
-
-    if (taxSectionActive) {
-      const taxValidationKey = validateInvoiceTaxSectionForSave(
-        invoiceValidationInput,
-        { taxSectionActive: true },
-      );
-      if (taxValidationKey) {
-        setTaxSectionValidationError(taxValidationKey);
-        return;
-      }
-    }
-
-    const validationKey = validateInvoiceCreateInput(invoiceValidationInput);
-
-    if (validationKey) {
-      if (isInvoiceProductValidationKey(validationKey)) {
-        applyProductValidation(serviceItems);
-        return;
-      }
-
-      if (validationKey === "invoices.form.validation.customerRequired") {
-        setForceShowClientPropertySelects(true);
-        setError("client_id", {
-          type: "manual",
-          message: formatMessage({ id: validationKey }),
-        });
-        scrollToFirstFieldError({
-          client_id: {
-            type: "manual",
-            message: formatMessage({ id: validationKey }),
-          },
-        });
-        return;
-      }
-
-      if (validationKey === "invoices.form.validation.propertyRequired") {
-        setForceShowClientPropertySelects(true);
-        setError("address_ids", {
-          type: "manual",
-          message: formatMessage({ id: validationKey }),
-        });
-        scrollToFirstFieldError({
-          address_ids: {
-            type: "manual",
-            message: formatMessage({ id: validationKey }),
-          },
-        });
-        return;
-      }
-
-      if (validationKey === "invoices.form.validation.dueDateRequired") {
-        setError("due_date", {
-          type: "manual",
-          message: formatMessage({ id: validationKey }),
-        });
-        scrollToFirstFieldError({
-          due_date: {
-            type: "manual",
-            message: formatMessage({ id: validationKey }),
-          },
-        });
-        return;
-      }
-
-      const isTaxValidation =
-        validationKey === "invoices.form.validation.taxRequired" ||
-        validationKey === "invoices.form.validation.taxDetailsRequired";
-
-      if (isTaxValidation) {
-        setTaxSectionValidationError(validationKey);
-        return;
-      }
-
-      scrollToFirstFieldError();
-      return;
-    }
-
     submitInvoiceCore(formData, saveIntent);
   };
 
   const attemptSave = async (saveIntent: InvoiceSaveIntent) => {
     setPendingSaveIntent(saveIntent);
-
-    if (!applyProductValidation(serviceItems)) {
-      return;
-    }
-    if (!(await validateTaxBeforeSubmit())) {
-      return;
-    }
-
+    await trigger();
     await handleSubmit(
       (formData) => submitInvoice(formData, saveIntent),
       handleSaveFormFieldErrors,
@@ -1999,8 +1849,11 @@ export function AddInvoiceForm() {
           if (first) {
             setValue("address_ids", [String(first.id)]);
             setSelectedPropertyText(
-              formatPropertyAddressCardLine(first) ||
-                first.title?.trim() ||
+              first.short_address ||
+                (first.city && first.province
+                  ? `${first.city}, ${first.province}`
+                  : "") ||
+                first.title ||
                 null,
             );
           }
@@ -2032,15 +1885,15 @@ export function AddInvoiceForm() {
             idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
           }
           let displayText: string | null =
-            formatPropertyAddressCardLine(data) || data.title?.trim() || null;
+            data.short_address ||
+            (data.city && data.province
+              ? `${data.city}, ${data.province}`
+              : "") ||
+            data.title ||
+            null;
           if (idNum != null) {
             const match = fresh.addresses?.find((a) => a.id === idNum);
-            if (match) {
-              displayText =
-                formatPropertyAddressCardLine(match) ||
-                match.title?.trim() ||
-                displayText;
-            }
+            if (match?.title) displayText = match.title;
             setValue("address_ids", [String(idNum)], {
               shouldDirty: true,
               shouldTouch: true,
@@ -2059,13 +1912,7 @@ export function AddInvoiceForm() {
     editingItemOverride?: ProductServiceItem | null,
   ) => {
     const clearedId = editingItemOverride?.id;
-    if (clearedId) {
-      setProductModalFieldErrorsByItemId((prev) => {
-        const next = { ...prev };
-        delete next[clearedId];
-        return next;
-      });
-    }
+
     if (editingItemOverride) {
       setServiceItems((prev) =>
         prev.map((i) =>
@@ -2075,11 +1922,29 @@ export function AddInvoiceForm() {
         ),
       );
     } else {
-      setServiceItems((prev) => [
-        ...prev,
-        applyProductLinePayload(null, payload),
-      ]);
+      const newItem = applyProductLinePayload(null, payload);
+      setServiceItems((prev) => [...prev, newItem]);
+      setProductErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[newItem.id];
+        return next;
+      });
     }
+
+    if (clearedId) {
+      setProductErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[clearedId];
+        return next;
+      });
+      setProductModalFieldErrorsByItemId((prev) => {
+        const next = { ...prev };
+        delete next[clearedId];
+        return next;
+      });
+    }
+
+    setProductSectionError(undefined);
     setIsAddServiceModalOpen(false);
     setEditingServiceItem(null);
   };
@@ -2156,19 +2021,20 @@ export function AddInvoiceForm() {
     />
   );
 
-  const productSectionHeaderTrailing =
-    serviceItems.length > 0 ? (
-      <>
-        <button
-          type="button"
-          onClick={() => setClientViewOpen(true)}
-          className="m-0 cursor-pointer border-none bg-transparent p-0 flex items-center gap-1 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
-        >
-          <HiOutlineEye className="size-4 text-[#4F46E5]" />
-          {formatMessage({ id: "invoices.form.shownForClient" })}
-        </button>
-      </>
-    ) : undefined;
+  const productSectionHeaderTrailing = (
+    // serviceItems.length > 0 ? (
+    <>
+      <button
+        type="button"
+        onClick={() => setClientViewOpen(true)}
+        className="m-0 cursor-pointer border-none bg-transparent p-0 flex items-center gap-1 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
+      >
+        <HiOutlineEye className="size-4 text-[#4F46E5]" />
+        {formatMessage({ id: "invoices.form.shownForClient" })}
+      </button>
+    </>
+  );
+  // ) : undefined;
 
   return (
     <div
