@@ -10,7 +10,8 @@ import {
   SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
 import { useGetAllTeamMembers } from "@/services/team-service";
-import { useUpdateReminder } from "@/services/reminders-service";
+import { useUpdateReminder, useGetReminderView } from "@/services/reminders-service";
+import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import type { CalendarReminder } from "../../types";
 
 // ─── Form shape ───────────────────────────────────────────────────────────────
@@ -61,6 +62,9 @@ export function EditReminderModal({
 
   const updateReminder = useUpdateReminder();
   const { data: allMembers = [] } = useGetAllTeamMembers({ enabled: isOpen });
+  const { data: view } = useGetReminderView(reminderId, {
+    enabled: isOpen && reminderId != null && reminderId > 0,
+  });
 
   const [teamDropdownOpen, setTeamDropdownOpen] = useState(false);
   const [teamSearch, setTeamSearch] = useState("");
@@ -209,6 +213,11 @@ export function EditReminderModal({
   const isServiceRequest = reminder?.moduleType === "service_request";
   const jobNavId = reminder?.jobId || reminder?.moduleId || 0;
   const clientNavId = reminder?.clientId || 0;
+  const firstAddress = view?.client?.addresses?.[0];
+  const addressText =
+    (firstAddress ? formatPropertyAddressCardLine(firstAddress) : "") ||
+    reminder?.location?.trim() ||
+    "—";
   const moduleDisplayLabel =
     reminder?.moduleTitle ||
     reminder?.jobNumber ||
@@ -324,16 +333,16 @@ export function EditReminderModal({
               <span className="text-xs font-medium text-[#6B7280]">
                 {formatMessage({ id: "calendar.reminder.address" })}
               </span>
-              {reminder?.location && clientNavId > 0 ? (
+              {addressText !== "—" && clientNavId > 0 ? (
                 <button
                   type="button"
                   onClick={() => navigate(`/clients/${clientNavId}?tab=properties`)}
                   className="text-start text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
                 >
-                  {reminder.location}
+                  {addressText}
                 </button>
               ) : (
-                <span className="text-sm text-foreground">{reminder?.location ?? "—"}</span>
+                <span className="text-sm text-foreground">{addressText}</span>
               )}
             </div>
           </div>

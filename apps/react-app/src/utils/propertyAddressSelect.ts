@@ -1,12 +1,17 @@
 import type { PropertyAddressApi } from "@/services/types";
 import type { SearchableSelectOption } from "@jadwalh-field/ui";
 
+type PropertyAddressCardLineFields = {
+  city?: string | null;
+  province?: string | null;
+  street?: string | null;
+  short_address?: string | null;
+  title?: string | null;
+};
+
 /** Client card / invoice property line: city, province, street; else title. */
 export function formatPropertyAddressCardLine(
-  address: Pick<
-    PropertyAddressApi,
-    "city" | "province" | "street" | "short_address" | "title"
-  >,
+  address: PropertyAddressCardLineFields,
 ): string {
   const parts = [address.city, address.province, address.street]
     .map((s) => (s == null ? "" : String(s).trim()))

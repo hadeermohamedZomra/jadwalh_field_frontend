@@ -8,8 +8,8 @@ import { Modal, DeleteConfirmationModal, SyncfusionButton } from "@jadwalh-field
 import {
   useGetReminderView,
   useDeleteReminder,
-  type ReminderAddress,
 } from "@/services/reminders-service";
+import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import type { CalendarReminder } from "../../types";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -22,14 +22,6 @@ interface ReminderDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
   onEdit: () => void;
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function buildAddressText(addr: ReminderAddress): string {
-  return [addr.street, addr.city, addr.province]
-    .filter(Boolean)
-    .join(", ");
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -114,12 +106,9 @@ export function ReminderDetailsModal({
 
   const isAnytime = view ? view.is_any_time : (reminder?.isAnytime ?? true);
   const startTimeRaw = view?.start_time ?? reminder?.startTime ?? "";
-  const endTimeRaw = view?.end_time ?? reminder?.endTime ?? "";
   const timeLabel = isAnytime
     ? formatMessage({ id: "calendar.reminder.anytime" })
-    : endTimeRaw && endTimeRaw !== startTimeRaw
-      ? `${startTimeRaw} – ${endTimeRaw}`
-      : startTimeRaw;
+    : startTimeRaw;
 
   const isCompleted = view?.is_completed ?? reminder?.isCompleted ?? false;
   const moduleType = view?.module_type ?? reminder?.moduleType ?? "job";
@@ -230,16 +219,13 @@ export function ReminderDetailsModal({
   const clientContent = (
     <div className="space-y-3">
       {/* Client details section */}
-      <div>
-        <p className="mb-2 text-sm font-semibold text-foreground">
+      <div className="border-y border-[#E5E7EB] py-1">
+        <p className="py-2 text-sm font-semibold text-[var(--color-text-primary)]">
           {formatMessage({ id: "calendar.reminder.clientDetails" })}
         </p>
-        <div className="divide-y divide-[#F3F4F6]">
+        <div className="space-y-1 pb-1">
           {/* Name */}
-          <div className="flex items-center justify-between py-2">
-            <span className="w-24 shrink-0 text-sm text-[#6B7280]">
-              {formatMessage({ id: "calendar.reminder.clientName" })}
-            </span>
+          <div className="py-2">
             {(client?.id ?? reminder?.clientId ?? 0) > 0 ? (
               <button
                 type="button"
@@ -247,44 +233,65 @@ export function ReminderDetailsModal({
                   navigate(`/clients/${client?.id ?? reminder?.clientId}`);
                   onClose();
                 }}
-                className="flex flex-1 items-center justify-end gap-1 text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
+                className="flex w-full items-center gap-4 text-start"
               >
-                <span>{clientName}</span>
-                <ChevronIcon className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="w-[72px] shrink-0 text-sm text-accent underline underline-offset-2">
+                  {formatMessage({ id: "calendar.reminder.clientName" })}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm text-accent underline underline-offset-2">
+                  {clientName}
+                </span>
+                <ChevronIcon
+                  className="h-4 w-4 shrink-0 text-[#0D2B46]"
+                  aria-hidden
+                />
               </button>
             ) : (
-              <span className="flex-1 text-end text-sm text-foreground">{clientName}</span>
+              <div className="flex items-center gap-4">
+                <span className="w-[72px] shrink-0 text-sm text-[var(--color-text-primary)]">
+                  {formatMessage({ id: "calendar.reminder.clientName" })}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm text-[var(--color-text-primary)]">
+                  {clientName}
+                </span>
+              </div>
             )}
           </div>
 
           {/* Phone — only if present */}
           {client?.phone ? (
-            <div className="flex items-center justify-between py-2">
-              <span className="w-24 shrink-0 text-sm text-[#6B7280]">
+            <div className="flex items-center gap-4 py-2">
+              <span className="w-[72px] shrink-0 text-sm text-[var(--color-text-primary)]">
                 {formatMessage({ id: "calendar.reminder.clientPhone" })}
+              </span>
+              <span className="min-w-0 flex-1 text-sm text-[var(--color-text-primary)] ![direction:ltr]">
+                {client.phone}
               </span>
               <a
                 href={`tel:${client.phone}`}
-                className="flex flex-1 items-center justify-end gap-2 text-sm text-foreground"
+                aria-label={formatMessage({ id: "calendar.reminder.clientPhone" })}
+                className="shrink-0 text-[#0D2B46] transition-opacity hover:opacity-80"
               >
-                <span>{client.phone}</span>
-                <FiPhone className="h-4 w-4 shrink-0 text-[#4F46E5]" aria-hidden />
+                <FiPhone className="h-4 w-4" aria-hidden />
               </a>
             </div>
           ) : null}
 
           {/* Email */}
           {client?.email ? (
-            <div className="flex items-center justify-between py-2">
-              <span className="w-24 shrink-0 text-sm text-[#6B7280]">
+            <div className="flex items-center gap-4 py-2">
+              <span className="w-[72px] shrink-0 text-sm text-[var(--color-text-primary)]">
                 {formatMessage({ id: "calendar.reminder.clientEmail" })}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm text-[var(--color-text-primary)] ![direction:ltr]">
+                {client.email}
               </span>
               <a
                 href={`mailto:${client.email}`}
-                className="flex flex-1 items-center justify-end gap-2 text-sm text-foreground"
+                aria-label={formatMessage({ id: "calendar.reminder.clientEmail" })}
+                className="shrink-0 text-[#0D2B46] transition-opacity hover:opacity-80"
               >
-                <span className="truncate">{client.email}</span>
-                <FiMail className="h-4 w-4 shrink-0 text-[#4F46E5]" aria-hidden />
+                <FiMail className="h-4 w-4" aria-hidden />
               </a>
             </div>
           ) : null}
@@ -293,26 +300,31 @@ export function ReminderDetailsModal({
 
       {/* Property section */}
       {client?.addresses && client.addresses.length > 0 ? (
-        <div>
-          <p className="mb-2 text-sm font-semibold text-foreground">
+        <div className="border-y border-[#E5E7EB] py-1">
+          <p className="py-2 text-sm font-semibold text-[var(--color-text-primary)]">
             {formatMessage({ id: "calendar.reminder.property" })}
           </p>
-          <div className="divide-y divide-[#F3F4F6]">
+          <div className="space-y-1 pb-1">
             {client.addresses.map((addr) => (
-              <div key={addr.id} className="flex items-center justify-between py-2">
-                <span className="w-24 shrink-0 text-sm text-[#6B7280]">
-                  {formatMessage({ id: "calendar.reminder.address" })}
-                </span>
+              <div key={addr.id} className="py-2">
                 <button
                   type="button"
                   onClick={() => {
                     navigate(`/clients/${client.id}?tab=properties`);
                     onClose();
                   }}
-                  className="flex flex-1 items-start justify-end gap-1 text-end text-sm font-medium text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]"
+                  className="flex w-full items-start gap-4 text-start"
                 >
-                  <span className="whitespace-pre-wrap">{buildAddressText(addr)}</span>
-                  <ChevronIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <span className="w-[72px] shrink-0 text-sm text-accent underline underline-offset-2">
+                    {formatMessage({ id: "calendar.reminder.address" })}
+                  </span>
+                  <span className="min-w-0 flex-1 whitespace-pre-wrap text-sm text-accent underline underline-offset-2">
+                    {formatPropertyAddressCardLine(addr)}
+                  </span>
+                  <ChevronIcon
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#0D2B46]"
+                    aria-hidden
+                  />
                 </button>
               </div>
             ))}
@@ -388,7 +400,7 @@ export function ReminderDetailsModal({
                 onClick={() => setShowMoreActions((v) => !v)}
                 className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] transition-colors hover:bg-[#F9FAFB]"
               >
-                <span className="text-[#4F46E5]">•••</span>
+                <span className="text-black">•••</span>
                 {formatMessage({ id: "calendar.reminder.moreActions" })}
               </button>
               {showMoreActions ? (
