@@ -2090,6 +2090,112 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     margin-right: 0px !important;
   }
 
+  .send-invoice-email-tab-en {
+    direction: ltr !important;
+  }
+
+  .send-invoice-email-tab-ar {
+    direction: rtl !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-field-label {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-input-wrapper .e-input-group input,
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-input-wrapper .e-input-group .e-input,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-textbox,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group .e-input,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group input,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group .e-input-in-wrap {
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-ar-input.syncfusion-input-wrapper input {
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-en .send-invoice-email-file-upload[dir="ltr"] {
+    direction: ltr !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload[dir="rtl"] {
+    direction: rtl !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-drop-zone--rtl {
+    align-items: flex-end !important;
+    direction: rtl !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-browse-row--rtl {
+    direction: rtl !important;
+    justify-content: flex-start !important;
+    text-align: right !important;
+    width: 100% !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-browse-row--rtl label,
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-browse-row--rtl span {
+    text-align: right !important;
+  }
+
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: rtl !important;
+    flex-direction: row !important;
+  }
+
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: rtl !important;
+    flex-direction: row !important;
+  }
+
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label,
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-ar-checkbox-row {
+    direction: rtl !important;
+    justify-content: flex-start !important;
+  }
+
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: ltr !important;
+    flex-direction: row !important;
+  }
+
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+    margin-left: 12px !important;
+    margin-right: 0px !important;
+  }
+
+  .send-invoice-email-tab-en[dir="ltr"] .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-tab-en[dir="ltr"] .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: ltr !important;
+    flex-direction: row !important;
+  }
+
   .edit-all-visit-reschedule-checkbox .e-checkbox-wrapper .e-label,
   .edit-all-visit-reschedule-checkbox .e-css.e-checkbox-wrapper .e-label {
     color: #92400e !important;

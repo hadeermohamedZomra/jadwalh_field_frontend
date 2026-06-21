@@ -3,6 +3,7 @@ import {
   computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
   getTaxRatePercentFromCatalog,
+  isValidInvoiceTaxSelection,
 } from "@/modules/invoices/invoice-financial-summary";
 import { combinedTaxGroupRatePercent } from "@/modules/settings/components/companyProfile/taxFormNormalize";
 import {
@@ -31,7 +32,7 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import { AddInvoiceTaxModal } from "./AddInvoiceTaxModal";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
-import { buildInvoiceTaxJson, resolveInvoiceTaxGroupDisplayItems } from "@/modules/invoices/invoice-tax-details";
+import { resolveInvoiceTaxGroupDisplayItems } from "@/modules/invoices/invoice-tax-details";
 
 export interface InvoiceFormFinancialSummaryCardProps {
   control: Control<AddInvoiceFormData>;
@@ -121,9 +122,26 @@ export function InvoiceFormFinancialSummaryCard({
   const taxFieldErrorMessage =
     liveErrors.tax_amount?.message ?? errors.tax_amount?.message;
 
+  const taxValidationMessage = formatMessage({
+    id: "invoices.form.validation.taxRequired",
+  });
+
   const resolvedTaxErrorMessage = useMemo(() => {
+    const hasValidTaxSelection = isValidInvoiceTaxSelection(
+      Number(selectedTaxId),
+      taxCatalog,
+      staleTaxSnapshot,
+    );
+
     if (taxSectionError != null && String(taxSectionError).trim() !== "") {
-      return String(taxSectionError);
+      const sectionMessage = String(taxSectionError).trim();
+      if (hasValidTaxSelection && sectionMessage === taxValidationMessage) {
+        return null;
+      }
+      return sectionMessage;
+    }
+    if (hasValidTaxSelection) {
+      return null;
     }
     if (
       taxFieldErrorMessage != null &&
@@ -132,7 +150,14 @@ export function InvoiceFormFinancialSummaryCard({
       return String(taxFieldErrorMessage);
     }
     return null;
-  }, [taxSectionError, taxFieldErrorMessage]);
+  }, [
+    taxSectionError,
+    taxFieldErrorMessage,
+    selectedTaxId,
+    taxCatalog,
+    staleTaxSnapshot,
+    taxValidationMessage,
+  ]);
 
   const effectiveTaxId =
     isTaxSectionOpen && Number(selectedTaxId) > 0 ? Number(selectedTaxId) : 0;
@@ -246,10 +271,6 @@ export function InvoiceFormFinancialSummaryCard({
     }
     return opts;
   }, [taxCatalog, formatNumber]);
-
-  const taxValidationMessage = formatMessage({
-    id: "invoices.form.validation.taxRequired",
-  });
 
   return (
     <div id="invoice-financial-summary" className="flex w-full flex-col gap-3">
@@ -446,23 +467,6 @@ export function InvoiceFormFinancialSummaryCard({
                 if (!Number.isFinite(n) || n <= 0) {
                   return taxValidationMessage;
                 }
-                if (!taxCatalog) {
-                  return formatMessage({
-                    id: "invoices.form.validation.taxDetailsRequired",
-                  });
-                }
-                const taxJson = buildInvoiceTaxJson({
-                  selectedTaxId: n,
-                  catalog: taxCatalog,
-                  savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
-                  taxRatePercent,
-                  totalTaxAmount: taxComputed,
-                });
-                if (taxJson == null) {
-                  return formatMessage({
-                    id: "invoices.form.validation.taxDetailsRequired",
-                  });
-                }
                 return true;
               },
             }}
@@ -485,8 +489,17 @@ export function InvoiceFormFinancialSummaryCard({
                 onChange={(value) => {
                   const n = Number.parseInt(value, 10);
                   field.onChange(Number.isFinite(n) && n > 0 ? n : 0);
-                  if (taxSelectOptions.some((o) => o.value === value)) {
+                  const hasCatalogOption = taxSelectOptions.some(
+                    (o) => o.value === value,
+                  );
+                  const hasStaleSelection =
+                    n > 0 &&
+                    staleTaxSnapshot != null &&
+                    Number(staleTaxSnapshot.id) === n;
+                  if (hasCatalogOption || hasStaleSelection) {
                     onClearTaxSectionError?.();
+                  }
+                  if (hasCatalogOption) {
                     onTaxSelectionFromList?.();
                   }
                 }}

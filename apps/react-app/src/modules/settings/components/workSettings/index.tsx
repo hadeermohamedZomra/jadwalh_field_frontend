@@ -20,6 +20,7 @@ import {
   ARRIVAL_WINDOW_STYLE_API,
   defaultWorkSettingsApiData,
   sanitizeInvoiceSubjectInput,
+  syncInvoiceSubjectInputToDom,
   useGetWorkSettings,
   useUpdateWorkSettings,
   type WorkSettingsApiData,
@@ -299,8 +300,10 @@ export default function WorkSettings() {
   const { mutate: saveWorkSettings, isPending: isSavePending } =
     useUpdateWorkSettings();
 
-  const handleInvoiceSubjectInput = (raw: string) => {
-    const cleaned = sanitizeInvoiceSubjectInput(raw);
+  const handleInvoiceSubjectInput = (
+    args: { value?: string; event?: Event },
+  ) => {
+    const cleaned = syncInvoiceSubjectInputToDom(args);
     setWorkForm((prev) => ({
       ...prev,
       invoices: {
@@ -728,12 +731,8 @@ export default function WorkSettings() {
               <SyncfusionInput
                 value={invoices.invoice_subject}
                 maxLength={100}
-                input={(e: { value?: string }) =>
-                  handleInvoiceSubjectInput(e.value ?? "")
-                }
-                change={(e: { value?: string }) =>
-                  handleInvoiceSubjectInput(e.value ?? "")
-                }
+                input={handleInvoiceSubjectInput}
+                change={handleInvoiceSubjectInput}
                 floatLabelType="Never"
               />
             </div>

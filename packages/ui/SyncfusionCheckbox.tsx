@@ -19,6 +19,8 @@ export interface SyncfusionCheckboxProps {
   id?: string;
   /** Enable RTL mode */
   enableRtl?: boolean;
+  /** Syncfusion label position relative to the checkbox box */
+  labelPosition?: "Before" | "After";
   /** Prevent focus on pointer down (avoids scroll jump in scrollable modals). */
   preventFocusOnPointerDown?: boolean;
 }
@@ -37,6 +39,7 @@ export function SyncfusionCheckbox({
   className = "",
   id,
   enableRtl = false,
+  labelPosition,
   preventFocusOnPointerDown = false,
 }: SyncfusionCheckboxProps) {
   return (
@@ -51,6 +54,7 @@ export function SyncfusionCheckbox({
         name={name}
         value={value}
         label={label}
+        labelPosition={labelPosition}
         checked={checked}
         disabled={disabled}
         enableRtl={enableRtl}

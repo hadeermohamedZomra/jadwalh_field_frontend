@@ -1,11 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useIntl } from "react-intl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useIntl, createIntl, type IntlShape } from "react-intl";
 import { HiChevronDown, HiXMark } from "react-icons/hi2";
 import {
   FieldErrorMessage,
@@ -14,7 +8,11 @@ import {
   SyncfusionCheckbox,
   SyncfusionInput,
 } from "@jadwalh-field/ui";
-import { AttachmentTypeBadge, FileUpload, type UploadedFile } from "@/components/shared";
+import {
+  AttachmentTypeBadge,
+  FileUpload,
+  type UploadedFile,
+} from "@/components/shared";
 import {
   SEND_INVOICE_BLOCKED_ATTACHMENT_EXTENSIONS,
   SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES,
@@ -31,6 +29,15 @@ import {
   type SendInvoiceEmailPayload,
   type InvoiceEmailTemplatesByLanguage,
 } from "@/modules/invoices/send-invoice-email";
+import { messages } from "@/providers/IntlProvider";
+
+const SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE: Record<
+  SendInvoiceEmailLanguage,
+  IntlShape
+> = {
+  en: createIntl({ locale: "en", messages: messages.en }),
+  ar: createIntl({ locale: "ar", messages: messages.ar }),
+};
 
 export interface SendInvoiceEmailModalProps {
   isOpen: boolean;
@@ -92,7 +99,9 @@ function ContactEmailMenuList({
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => onSelect(contact)}
         >
-          <span className="text-sm font-medium text-[#111827]">{contact.name}</span>
+          <span className="text-sm font-medium text-[#111827]">
+            {contact.name}
+          </span>
           <span className="text-xs text-[#6B7280]">{contact.email}</span>
         </button>
       ))}
@@ -325,10 +334,13 @@ function EmailTagsField({
 }
 
 type LanguageFieldErrors = Partial<
-  Record<SendInvoiceEmailLanguage, Partial<Record<"subject" | "message", string>>>
+  Record<
+    SendInvoiceEmailLanguage,
+    Partial<Record<"subject" | "message", string>>
+  >
 >;
 
-function SendInvoiceEmailLanguageTabPanel({
+function SendInvoiceEmailLanguageContentPanel({
   language,
   subject,
   message,
@@ -371,134 +383,180 @@ function SendInvoiceEmailLanguageTabPanel({
   onAttachInvoicePdfChange: (checked: boolean) => void;
   onAttachmentFilesChange: (files: UploadedFile[]) => void;
 }) {
-  const intl = useIntl();
   const isArabic = language === "ar";
-  const labelLocale = isArabic ? "ar" : "en";
+  const tabIntl = SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE[language];
   const subjectId = `send-invoice-email-subject-${language}`;
   const messageId = `send-invoice-email-message-${language}`;
 
-  const label = (id: string) =>
-    intl.formatMessage({ id }, { locale: labelLocale });
+  const label = (id: string, values?: Record<string, string>) =>
+    tabIntl.formatMessage({ id }, values);
+
+  const tabDir = isArabic ? "rtl" : "ltr";
+  const textAlignClass = isArabic ? "text-right" : "text-left";
+  const fieldLabelClass = `send-invoice-email-field-label text-sm font-medium text-[#374151] ${
+    isArabic ? "block w-full text-right" : "text-left"
+  }`;
+  const fieldHeadingClass = `send-invoice-email-field-label text-sm font-semibold text-[#111827] ${
+    isArabic ? "block w-full text-right" : "text-left"
+  }`;
+  const fieldMetaClass = `send-invoice-email-field-label text-xs text-[#6B7280] ${
+    isArabic ? "block w-full text-right" : "text-left"
+  }`;
+  const tabPanelClass = [
+    "flex flex-col gap-6 lg:flex-row",
+    isArabic ? "send-invoice-email-tab-ar" : "send-invoice-email-tab-en",
+  ].join(" ");
+  const contentColumnClass =
+    "flex min-w-0 basis-0 flex-[1.7] flex-col gap-4";
+  const attachmentsColumnClass =
+    "flex min-w-0 basis-0 flex-1 flex-col gap-4";
 
   return (
     <div
       role="tabpanel"
       hidden={hidden}
-      dir={isArabic ? "rtl" : "ltr"}
-      className="flex flex-col gap-4"
+      dir={tabDir}
+      className={tabPanelClass}
       aria-label={
         isArabic
-          ? intl.formatMessage(
-              { id: "invoices.sendEmail.languageArabic" },
-              { locale: "ar" },
-            )
-          : intl.formatMessage(
-              { id: "invoices.sendEmail.languageEnglish" },
-              { locale: "en" },
-            )
+          ? SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE.ar.formatMessage({
+              id: "invoices.sendEmail.languageArabic",
+            })
+          : SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE.en.formatMessage({
+              id: "invoices.sendEmail.languageEnglish",
+            })
       }
     >
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor={subjectId}
-          className={`text-sm font-medium text-[#374151] ${
-            isArabic ? "text-right" : "text-left"
-          }`}
-        >
-          {label("invoices.sendEmail.subject")}
-        </label>
-        <SyncfusionInput
-          id={subjectId}
-          value={subject}
-          change={(event: { value?: string }) =>
-            onSubjectChange(event.value ?? "")
+      <div className={contentColumnClass} dir={tabDir}>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={subjectId} className={fieldLabelClass}>
+            {label("invoices.sendEmail.subject")}
+          </label>
+          <SyncfusionInput
+            id={subjectId}
+            value={subject}
+            change={(event: { value?: string }) =>
+              onSubjectChange(event.value ?? "")
+            }
+            disabled={disabled}
+            error={!!subjectError}
+            enableRtl={isArabic}
+            className={isArabic ? "send-invoice-email-ar-input" : undefined}
+            htmlAttributes={{
+              dir: tabDir,
+              ...(isArabic ? { style: "text-align: right" } : {}),
+            }}
+          />
+          {subjectError ? (
+            <FieldErrorMessage message={subjectError} className="mt-0" />
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor={messageId} className={fieldLabelClass}>
+            {label("invoices.sendEmail.message")}
+          </label>
+          <textarea
+            id={messageId}
+            value={message}
+            disabled={disabled}
+            onChange={(event) => onMessageChange(event.target.value)}
+            rows={10}
+            dir={tabDir}
+            className={`w-full resize-y rounded-md border bg-white px-3 py-2 text-sm text-[#111827] outline-none focus:ring-2 focus:ring-[#111827]/10 ${textAlignClass} ${
+              messageError ? "border-red-500" : "border-[#D1D5DB]"
+            }`}
+          />
+          {messageError ? (
+            <FieldErrorMessage message={messageError} className="mt-0" />
+          ) : null}
+        </div>
+
+        <div
+          dir={tabDir}
+          className={
+            isArabic
+              ? "send-invoice-email-ar-checkbox-row flex w-full [direction:rtl] justify-start"
+              : undefined
           }
-          disabled={disabled}
-          error={!!subjectError}
-          enableRtl={isArabic}
-        />
-        {subjectError ? (
-          <FieldErrorMessage message={subjectError} className="mt-0" />
-        ) : null}
+        >
+          <SyncfusionCheckbox
+            checked={sendMeCopy}
+            change={onSendMeCopyChange}
+            disabled={disabled}
+            label={label("invoices.sendEmail.sendMeCopy")}
+            enableRtl={isArabic}
+            labelPosition="After"
+            className={
+              isArabic
+                ? "send-invoice-email-ar-checkbox"
+                : "send-invoice-email-en-checkbox"
+            }
+          />
+        </div>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label
-          htmlFor={messageId}
-          className={`text-sm font-medium text-[#374151] ${
-            isArabic ? "text-right" : "text-left"
-          }`}
-        >
-          {label("invoices.sendEmail.message")}
-        </label>
-        <textarea
-          id={messageId}
-          value={message}
-          disabled={disabled}
-          onChange={(event) => onMessageChange(event.target.value)}
-          rows={10}
-          dir={isArabic ? "rtl" : "ltr"}
-          className={`w-full resize-y rounded-md border bg-white px-3 py-2 text-sm text-[#111827] outline-none focus:ring-2 focus:ring-[#111827]/10 ${
-            isArabic ? "text-right" : "text-left"
-          } ${messageError ? "border-red-500" : "border-[#D1D5DB]"}`}
-        />
-        {messageError ? (
-          <FieldErrorMessage message={messageError} className="mt-0" />
-        ) : null}
-      </div>
+      <div className={attachmentsColumnClass} dir={tabDir}>
+        <div className="flex flex-col gap-3">
+          <h3 className={fieldHeadingClass}>
+            {label("invoices.sendEmail.attachmentsTitle")}
+          </h3>
 
-      <SyncfusionCheckbox
-        checked={sendMeCopy}
-        change={onSendMeCopyChange}
-        disabled={disabled}
-        label={label("invoices.sendEmail.sendMeCopy")}
-        enableRtl={isArabic}
-      />
+          <FileUpload
+            browseLabel={label("invoices.sendEmail.uploadFiles")}
+            dropLabel={label("invoices.sendEmail.uploadHint")}
+            contentDir={isArabic ? "rtl" : "ltr"}
+            className="send-invoice-email-file-upload"
+            maxFileSize={SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES}
+            maxTotalSize={SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES}
+            blockedExtensions={SEND_INVOICE_BLOCKED_ATTACHMENT_EXTENSIONS}
+            blockedFileMessage={label(
+              "invoices.sendEmail.validation.fileTypeBlocked",
+            )}
+            maxTotalSizeMessage={tabIntl.formatMessage(
+              { id: "invoices.sendEmail.validation.attachmentsSizeLimit" },
+              { limitMb: "10.00" },
+            )}
+            value={attachmentFiles}
+            onChange={onAttachmentFilesChange}
+            disabled={disabled}
+            dropZoneClassName="border border-dashed border-[#D1D5DB] bg-[#FAFAFA]"
+            dropZoneMinHeightClassName="min-h-[120px]"
+          />
 
-      <div className="flex flex-col gap-3">
-        <h3
-          className={`text-sm font-semibold text-[#111827] ${
-            isArabic ? "text-right" : "text-left"
-          }`}
-        >
-          {label("invoices.sendEmail.attachmentsTitle")}
-        </h3>
+          {attachmentsError ? (
+            <FieldErrorMessage message={attachmentsError} className="mt-0" />
+          ) : null}
 
-        <FileUpload
-          browseLabel={label("invoices.sendEmail.uploadFiles")}
-          dropLabel={label("invoices.sendEmail.uploadHint")}
-          maxFileSize={SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES}
-          maxTotalSize={SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES}
-          blockedExtensions={SEND_INVOICE_BLOCKED_ATTACHMENT_EXTENSIONS}
-          blockedFileMessage={label(
-            "invoices.sendEmail.validation.fileTypeBlocked",
-          )}
-          maxTotalSizeMessage={intl.formatMessage(
-            { id: "invoices.sendEmail.validation.attachmentsSizeLimit" },
-            { limitMb: "10.00", locale: labelLocale },
-          )}
-          value={attachmentFiles}
-          onChange={onAttachmentFilesChange}
-          disabled={disabled}
-          dropZoneClassName="border border-dashed border-[#D1D5DB] bg-[#FAFAFA]"
-          dropZoneMinHeightClassName="min-h-[120px]"
-        />
-
-        {attachmentsError ? (
-          <FieldErrorMessage message={attachmentsError} className="mt-0" />
-        ) : null}
+          <div dir={tabDir}>
+            <p className={fieldMetaClass}>
+              {tabIntl.formatMessage(
+                { id: "invoices.sendEmail.attachmentsUsage" },
+                {
+                  usedMb: formatBytesToMb(uploadedBytes),
+                  limitMb: "10.00",
+                },
+              )}
+            </p>
+            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#E5E7EB]">
+              <div
+                className="h-full rounded-full bg-[#15803D] transition-all"
+                style={{ width: `${usagePercent}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
         <div className="flex flex-col gap-2">
-          <span
-            className={`text-sm font-medium text-[#374151] ${
-              isArabic ? "text-right" : "text-left"
-            }`}
-          >
+          <span className={fieldLabelClass}>
             {label("invoices.sendEmail.pdfFile")}
           </span>
           <div
+            dir={tabDir}
             className={`flex items-start gap-2 ${
-              isArabic ? "flex-row-reverse" : ""
+              isArabic
+                ? "send-invoice-email-ar-checkbox-row w-full [direction:rtl] justify-start"
+                : ""
             }`}
           >
             <SyncfusionCheckbox
@@ -507,6 +565,12 @@ function SendInvoiceEmailLanguageTabPanel({
               disabled={disabled}
               label=""
               enableRtl={isArabic}
+              labelPosition="After"
+              className={
+                isArabic
+                  ? "send-invoice-email-ar-checkbox"
+                  : "send-invoice-email-en-checkbox"
+              }
             />
             <div className="min-w-0 flex-1 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] px-3 py-2">
               <div
@@ -520,53 +584,22 @@ function SendInvoiceEmailLanguageTabPanel({
                     href={invoicePdfUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`min-w-0 truncate text-sm text-[#111827] underline-offset-2 hover:underline ${
-                      isArabic ? "text-right" : "text-left"
-                    }`}
+                    className={`min-w-0 truncate text-sm text-[#111827] underline-offset-2 hover:underline ${textAlignClass}`}
                   >
                     {pdfFileName}
                   </a>
                 ) : (
                   <span
-                    className={`min-w-0 truncate text-sm text-[#111827] ${
-                      isArabic ? "text-right" : "text-left"
-                    }`}
+                    className={`min-w-0 truncate text-sm text-[#111827] ${textAlignClass}`}
                   >
                     {pdfFileName}
                   </span>
                 )}
               </div>
-              <p
-                className={`mt-1 text-xs text-[#6B7280] ${
-                  isArabic ? "text-right" : "text-left"
-                }`}
-              >
+              <p className={`mt-1 text-xs text-[#6B7280] ${textAlignClass}`}>
                 0 Bytes
               </p>
             </div>
-          </div>
-        </div>
-
-        <div className="pt-2">
-          <p
-            className={`text-xs text-[#6B7280] ${
-              isArabic ? "text-right" : "text-left"
-            }`}
-          >
-            {intl.formatMessage(
-              { id: "invoices.sendEmail.attachmentsUsage" },
-              {
-                usedMb: formatBytesToMb(uploadedBytes),
-                limitMb: "10.00",
-                locale: labelLocale,
-              },
-            )}
-          </p>
-          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#E5E7EB]">
-            <div
-              className="h-full rounded-full bg-[#15803D] transition-all"
-              style={{ width: `${usagePercent}%` }}
-            />
           </div>
         </div>
       </div>
@@ -587,6 +620,7 @@ export function SendInvoiceEmailModal({
   contactOptions,
 }: SendInvoiceEmailModalProps) {
   const intl = useIntl();
+  const isAppRtl = intl.locale.startsWith("ar");
   const [to, setTo] = useState<string[]>(defaultValues.to);
   const [activeLanguage, setActiveLanguage] =
     useState<SendInvoiceEmailLanguage>(defaultValues.language);
@@ -687,7 +721,10 @@ export function SendInvoiceEmailModal({
       attachInvoicePdf,
       attachments,
     };
-    const errors = validateSendInvoiceEmailPayload(payload, intl);
+    const errors = validateSendInvoiceEmailPayload(
+      payload,
+      SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE[activeLanguage],
+    );
 
     const byLanguage: LanguageFieldErrors = {};
     if (errors.subject || errors.message) {
@@ -709,7 +746,11 @@ export function SendInvoiceEmailModal({
 
   const footer = (
     <>
-      <SyncfusionButton variant="outline" onClick={onClose} disabled={isSubmitting}>
+      <SyncfusionButton
+        variant="outline"
+        onClick={onClose}
+        disabled={isSubmitting}
+      >
         {intl.formatMessage({ id: "cancel" })}
       </SyncfusionButton>
       <SyncfusionButton
@@ -751,19 +792,21 @@ export function SendInvoiceEmailModal({
           />
 
           <div className="border-b border-[#E5E7EB]">
-            <div role="tablist" className="flex">
+            <div
+              role="tablist"
+              className={`send-invoice-email-tablist flex`}
+              dir="ltr"
+            >
               {EMAIL_LANGUAGE_TABS.map((tabLanguage) => {
                 const isActive = activeLanguage === tabLanguage;
-                const tabLabel =
-                  tabLanguage === "en"
-                    ? intl.formatMessage(
-                        { id: "invoices.sendEmail.languageEnglish" },
-                        { locale: "en" },
-                      )
-                    : intl.formatMessage(
-                        { id: "invoices.sendEmail.languageArabic" },
-                        { locale: "ar" },
-                      );
+                const tabLabel = SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE[
+                  tabLanguage
+                ].formatMessage({
+                  id:
+                    tabLanguage === "en"
+                      ? "invoices.sendEmail.languageEnglish"
+                      : "invoices.sendEmail.languageArabic",
+                });
                 return (
                   <button
                     key={tabLanguage}
@@ -786,7 +829,7 @@ export function SendInvoiceEmailModal({
           </div>
 
           {EMAIL_LANGUAGE_TABS.map((tabLanguage) => (
-            <SendInvoiceEmailLanguageTabPanel
+            <SendInvoiceEmailLanguageContentPanel
               key={tabLanguage}
               language={tabLanguage}
               hidden={activeLanguage !== tabLanguage}

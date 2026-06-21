@@ -263,13 +263,30 @@ const MAX_VISIT_TITLE_LEN = 500;
 const MAX_INVOICE_SUBJECT_LEN = 100;
 const MAX_CONTRACT_DISCLAIMER_LEN = 500;
 
-/** Letters, digits, and spaces only (no special characters). */
-export const INVOICE_SUBJECT_PATTERN = /^[\p{L}\p{N}\s]*$/u;
+/** Letters (Latin + Arabic), digits, and spaces only — no special characters. */
+export const INVOICE_SUBJECT_PATTERN = /^[a-zA-Z0-9\u0600-\u06FF\s]*$/;
+
+const INVOICE_SUBJECT_DISALLOWED_CHARS = /[^a-zA-Z0-9\u0600-\u06FF\s]/g;
 
 export function sanitizeInvoiceSubjectInput(raw: string): string {
   return String(raw ?? "")
-    .replace(/[^\p{L}\p{N}\s]/gu, "")
+    .replace(INVOICE_SUBJECT_DISALLOWED_CHARS, "")
     .slice(0, MAX_INVOICE_SUBJECT_LEN);
+}
+
+/** Syncfusion `input` runs every keystroke; sync DOM when chars are stripped. */
+export function syncInvoiceSubjectInputToDom(
+  args: { value?: string; event?: Event },
+): string {
+  const raw = String(args.value ?? "");
+  const sanitized = sanitizeInvoiceSubjectInput(raw);
+  if (sanitized !== raw) {
+    const target = args.event?.target;
+    if (target instanceof HTMLInputElement) {
+      target.value = sanitized;
+    }
+  }
+  return sanitized;
 }
 
 /** Coerce quotes + trim lengths before PUT (server-aligned). */

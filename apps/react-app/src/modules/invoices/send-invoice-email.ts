@@ -4,6 +4,9 @@ import type { UploadedFile } from "@/components/shared";
 
 export const SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
 
+/** Set to `true` when POST `…/invoices/send-email-defaults` is available on the backend. */
+export const SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED = false;
+
 export const SEND_INVOICE_BLOCKED_ATTACHMENT_EXTENSIONS = [".exe", ".app"];
 
 const BLOCKED_ATTACHMENT_EXTENSIONS = new Set(
@@ -36,6 +39,25 @@ export interface SendInvoiceEmailDefaultsBundle {
   contactOptions: SendInvoiceEmailContactOption[];
   clientDisplayName?: string;
   invoicePdfUrl?: string;
+}
+
+export function createEmptySendInvoiceEmailDefaultsBundle(): SendInvoiceEmailDefaultsBundle {
+  return {
+    defaults: {
+      to: [],
+      language: "en",
+      subject: "",
+      message: "",
+      sendMeCopy: false,
+      attachInvoicePdf: true,
+      attachments: [],
+    },
+    templatesByLanguage: {
+      en: { subject: "", message: "" },
+      ar: { subject: "", message: "" },
+    },
+    contactOptions: [],
+  };
 }
 
 export function isValidEmailAddress(value: string): boolean {

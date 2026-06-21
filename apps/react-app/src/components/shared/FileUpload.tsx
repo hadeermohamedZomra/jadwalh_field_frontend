@@ -74,6 +74,8 @@ export interface FileUploadProps {
   maxTotalSizeMessage?: string;
   /** Disables browse, drop, and remove actions. */
   disabled?: boolean;
+  /** Locks drop-zone layout direction (LTR left / RTL right), independent of app locale. */
+  contentDir?: "ltr" | "rtl";
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -215,6 +217,7 @@ export function FileUpload({
   maxTotalSize,
   maxTotalSizeMessage,
   disabled = false,
+  contentDir,
 }: FileUploadProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -523,6 +526,25 @@ export function FileUpload({
   const showDropZone = !hideBrowseWhenFull || !isAtCapacity;
   const useBlockedExtensions = (blockedExtensions?.length ?? 0) > 0;
 
+  const dropZoneContentClasses =
+    contentDir === "ltr"
+      ? {
+          zone: "file-upload-drop-zone file-upload-drop-zone--ltr items-start justify-start w-full [direction:ltr]",
+          row: "file-upload-browse-row file-upload-browse-row--ltr justify-start w-full [direction:ltr]",
+          text: "text-left",
+        }
+      : contentDir === "rtl"
+        ? {
+            zone: "file-upload-drop-zone file-upload-drop-zone--rtl items-end justify-start w-full [direction:rtl]",
+            row: "file-upload-browse-row file-upload-browse-row--rtl justify-start w-full [direction:rtl]",
+            text: "text-right",
+          }
+        : {
+            zone: "items-center justify-center",
+            row: "justify-center sm:justify-start",
+            text: "",
+          };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
@@ -581,7 +603,10 @@ export function FileUpload({
 
   // ── Upload mode ──────────────────────────────────────────────────────────
   return (
-    <div className={`flex flex-col gap-0 ${className}`}>
+    <div
+      className={`flex flex-col gap-0 ${className}`}
+      dir={contentDir ?? undefined}
+    >
       {/* Header */}
       {(title != null || maxFiles != null) && (
         <div className="flex items-center justify-between mb-2">
@@ -602,9 +627,10 @@ export function FileUpload({
         {/* Drop zone — hidden when hideBrowseWhenFull and at capacity */}
         {showDropZone && (
           <div
-            className={`${dropZoneMinHeightClassName} box-border px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
+            className={`${dropZoneMinHeightClassName} box-border px-4 py-4 flex flex-col gap-2 transition-colors ${dropZoneContentClasses.zone} ${
               isDragging ? "bg-indigo-50" : "bg-white"
             } ${disabled ? "pointer-events-none opacity-60" : ""}`}
+            dir={contentDir ?? undefined}
             onDragOver={(e) => {
               if (disabled) return;
               e.preventDefault();
@@ -616,7 +642,9 @@ export function FileUpload({
               handleDrop(e);
             }}
           >
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
+            <div
+              className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${dropZoneContentClasses.row}`}
+            >
               <label
                 className={`relative inline-flex h-[38px] min-h-[38px] items-center justify-center whitespace-nowrap rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-[#F9FAFB] cursor-pointer ${maxFiles && inFlight.length + value.length >= maxFiles ? "opacity-50 cursor-not-allowed" : ""}`}
               >
@@ -651,13 +679,13 @@ export function FileUpload({
                   className="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"
                 />
               </label>
-              <span className="text-sm text-[#6B7280]">
+              <span className={`text-sm text-[#6B7280] ${dropZoneContentClasses.text}`}>
                 {dropLabel ??
                   intl.formatMessage({ id: "fileUpload.dropLabel" })}
               </span>
             </div>
             {maxFiles && inFlight.length + value.length >= maxFiles && (
-              <p className="text-xs text-red-500">
+              <p className={`text-xs text-red-500 ${dropZoneContentClasses.text}`}>
                 {intl.formatMessage(
                   { id: "fileUpload.maxFilesReached" },
                   { count: maxFiles },
@@ -665,7 +693,9 @@ export function FileUpload({
               </p>
             )}
             {feedback && feedback.kind === "error" && (
-              <p className="text-xs text-red-500">{feedback.text}</p>
+              <p className={`text-xs text-red-500 ${dropZoneContentClasses.text}`}>
+                {feedback.text}
+              </p>
             )}
           </div>
         )}

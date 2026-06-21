@@ -9,7 +9,9 @@ import type { ProductServiceItem } from "@/modules/requests/components/types";
 import { normalizeDateToApiYmd } from "@/utils/date";
 import {
   computeInvoiceFinancialSummary,
+  isValidInvoiceTaxSelection,
 } from "@/modules/invoices/invoice-financial-summary";
+import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import {
   buildInvoiceTaxJson,
   type InvoiceTaxCatalog,
@@ -218,6 +220,46 @@ export function withEffectiveInvoiceTaxFlags(
     ...form,
     show_tax: true,
   };
+}
+
+/** Resolves tax flags for validation/payload; keeps saved tax when form has a selection. */
+export function resolveInvoiceEffectiveTaxForm(
+  form: AddInvoiceFormData,
+  options: {
+    isTaxSectionOpen: boolean;
+    taxSectionOptedOut?: boolean;
+    taxCatalog?: InvoiceTaxCatalog;
+    staleTaxSnapshot?: InvoiceSelectSnapshot | null;
+  },
+): { effectiveForm: AddInvoiceFormData; taxSectionActive: boolean } {
+  const rawTaxId = Math.trunc(Number(form.tax_amount)) || 0;
+  let taxSectionActive = isInvoiceTaxSectionActive({
+    isTaxSectionOpen: options.isTaxSectionOpen,
+    taxSectionOptedOut: options.taxSectionOptedOut,
+  });
+
+  if (
+    !taxSectionActive &&
+    rawTaxId > 0 &&
+    (form.show_tax ||
+      (options.taxCatalog != null &&
+        isValidInvoiceTaxSelection(
+          rawTaxId,
+          options.taxCatalog,
+          options.staleTaxSnapshot,
+        )))
+  ) {
+    taxSectionActive = true;
+  }
+
+  const effectiveForm = taxSectionActive
+    ? { ...form, show_tax: true }
+    : withEffectiveInvoiceTaxFlags(form, {
+        isTaxSectionOpen: options.isTaxSectionOpen,
+        taxSectionOptedOut: options.taxSectionOptedOut,
+      });
+
+  return { effectiveForm, taxSectionActive };
 }
 
 /** Maps form checkbox values to API flag `0` | `1` (avoids truthy `"0"` / `"false"` bugs). */
@@ -503,7 +545,10 @@ export function collectInvoiceFormValidationErrors(
   }
 
   if (options?.requireTaxSection && !options?.taxSectionActive) {
-    result.tax = "invoices.form.validation.taxRequired";
+    const taxId = Math.trunc(input.form.tax_amount);
+    if (!Number.isFinite(taxId) || taxId <= 0) {
+      result.tax = "invoices.form.validation.taxRequired";
+    }
   } else if (options?.taxSectionActive) {
     const taxKey = validateInvoiceTaxSectionForSave(input, {
       taxSectionActive: true,
@@ -591,6 +636,10 @@ export function validateInvoiceTaxDetailsForSave(
   });
 
   if (taxJson == null || taxJsonToApiDetails(taxJson) == null) {
+    const saved = input.savedTaxJson;
+    if (saved != null && Number(saved.id) === taxId) {
+      return null;
+    }
     return "invoices.form.validation.taxDetailsRequired";
   }
 
@@ -599,6 +648,10 @@ export function validateInvoiceTaxDetailsForSave(
     (input.taxRatePercent ?? 0) > 0 &&
     summary.taxAmount <= 0
   ) {
+    const saved = input.savedTaxJson;
+    if (saved != null && Number(saved.id) === taxId) {
+      return null;
+    }
     return "invoices.form.validation.taxDetailsRequired";
   }
 

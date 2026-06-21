@@ -110,6 +110,29 @@ export function resolveExplicitDefaultTaxIdFromCatalog(
 /**
  * Tax rate for totals: snapshot, then catalog (single rate or group sum), then flat rates list.
  */
+/** True when the form has a selectable tax id (settings catalog or saved invoice snapshot). */
+export function isValidInvoiceTaxSelection(
+  selectedTaxId: number,
+  catalog: InvoiceTaxCatalog,
+  staleTaxSnapshot?: InvoiceSelectSnapshot | null,
+): boolean {
+  if (!Number.isFinite(selectedTaxId) || selectedTaxId <= 0) return false;
+  if (
+    catalog.rates.some(
+      (rate) => rate.id != null && Number(rate.id) === selectedTaxId,
+    ) ||
+    catalog.groups.some(
+      (group) => group.id != null && Number(group.id) === selectedTaxId,
+    )
+  ) {
+    return true;
+  }
+  return (
+    staleTaxSnapshot != null &&
+    Number(staleTaxSnapshot.id) === selectedTaxId
+  );
+}
+
 export function getTaxRatePercentForInvoiceCatalog(
   catalog: InvoiceTaxCatalog,
   selectedTaxId: number,

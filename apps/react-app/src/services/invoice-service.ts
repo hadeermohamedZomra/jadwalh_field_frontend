@@ -35,7 +35,9 @@ import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { queryClient } from "@/lib/query-client";
 import {
+  createEmptySendInvoiceEmailDefaultsBundle,
   mapSendInvoiceEmailDefaultsBundleFromApi,
+  SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED,
   type SendInvoiceEmailDefaultsBundle,
 } from "@/modules/invoices/send-invoice-email";
 import {
@@ -827,6 +829,10 @@ export async function fetchSendInvoiceEmailDefaultsBundle(
   formData: FormData,
   invoiceId?: number,
 ): Promise<SendInvoiceEmailDefaultsBundle> {
+  if (!SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED) {
+    return createEmptySendInvoiceEmailDefaultsBundle();
+  }
+
   const hasInvoiceId =
     invoiceId != null && Number.isFinite(invoiceId) && invoiceId > 0;
   const url = hasInvoiceId

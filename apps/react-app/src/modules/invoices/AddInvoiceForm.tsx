@@ -74,8 +74,7 @@ import type { NoteApi } from "@/services/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
-  isInvoiceTaxSectionActive,
-  withEffectiveInvoiceTaxFlags,
+  resolveInvoiceEffectiveTaxForm,
   type InvoiceTaxValidationKey,
   collectInvoiceProductValidationErrors,
   collectInvoiceFormValidationErrors,
@@ -87,6 +86,7 @@ import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-
 import {
   computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
+  isValidInvoiceTaxSelection,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
@@ -264,6 +264,16 @@ export function AddInvoiceForm() {
   const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
   /** User explicitly removed tax via trash — skip tax validation and payload. */
   const [taxSectionOptedOut, setTaxSectionOptedOut] = useState(true);
+  const invoiceTaxSectionRef = useRef({
+    isTaxSectionOpen,
+    taxSectionOptedOut,
+    staleTaxSnapshot,
+  });
+  invoiceTaxSectionRef.current = {
+    isTaxSectionOpen,
+    taxSectionOptedOut,
+    staleTaxSnapshot,
+  };
   const noteObjectUrlsRef = useRef<string[]>([]);
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
@@ -530,6 +540,7 @@ export function AddInvoiceForm() {
   const clientId = watch("client_id");
   const addressIds = watch("address_ids");
   const dueDate = watch("due_date");
+  const taxAmount = watch("tax_amount");
   const normalizedAddressIds = useMemo(
     () => normalizeInvoiceAddressIds(addressIds),
     [addressIds],
@@ -1411,17 +1422,19 @@ export function AddInvoiceForm() {
 
   const buildInvoiceValidationInput = (
     effectiveForm: AddInvoiceFormData,
+    staleTaxForValidation: InvoiceSelectSnapshot | null = staleTaxSnapshot,
   ): import("@/modules/invoices/invoice-create-payload").BuildCreateInvoiceInput => {
     const selectedTaxId = Number(effectiveForm.tax_amount);
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
       selectedTaxId,
-      staleTaxSnapshot,
+      staleTaxForValidation,
     );
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
-      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
-        ? { name: staleTaxSnapshot.label }
+      (staleTaxForValidation &&
+      Number(staleTaxForValidation.id) === selectedTaxId
+        ? { name: staleTaxForValidation.label }
         : undefined);
 
     return {
@@ -1429,7 +1442,7 @@ export function AddInvoiceForm() {
       products: serviceItemsRef.current,
       taxRatePercent,
       taxRateName: selectedTax?.name,
-      savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+      savedTaxJson: staleTaxForValidation?.savedTaxJson ?? null,
       taxCatalog,
       paymentTermCatalog: mergedPaymentTermCatalog,
       stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
@@ -1449,21 +1462,26 @@ export function AddInvoiceForm() {
     clearProductValidation();
     clearTaxSectionError();
 
-    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const taxSectionActive = isInvoiceTaxSectionActive({
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const invoiceValidationInput = buildInvoiceValidationInput(effectiveForm);
+    const taxSectionState = invoiceTaxSectionRef.current;
+    const { effectiveForm, taxSectionActive } = resolveInvoiceEffectiveTaxForm(
+      formData,
+      {
+        isTaxSectionOpen: taxSectionState.isTaxSectionOpen,
+        taxSectionOptedOut: taxSectionState.taxSectionOptedOut,
+        taxCatalog,
+        staleTaxSnapshot: taxSectionState.staleTaxSnapshot,
+      },
+    );
+    const invoiceValidationInput = buildInvoiceValidationInput(
+      effectiveForm,
+      taxSectionState.staleTaxSnapshot,
+    );
     const collected = collectInvoiceFormValidationErrors(
       invoiceValidationInput,
       {
         issuedDatePickerOpen,
         taxSectionActive,
-        requireTaxSection: true,
+        requireTaxSection: !isEditMode,
       },
     );
 
@@ -1533,6 +1551,26 @@ export function AddInvoiceForm() {
     setTaxSectionError(null);
     clearErrors("tax_amount");
   }, [clearErrors]);
+
+  useEffect(() => {
+    const selectedTaxId = Math.trunc(Number(taxAmount)) || 0;
+    if (
+      isTaxSectionOpen &&
+      isValidInvoiceTaxSelection(
+        selectedTaxId,
+        taxCatalog,
+        staleTaxSnapshot,
+      )
+    ) {
+      clearTaxSectionError();
+    }
+  }, [
+    taxAmount,
+    isTaxSectionOpen,
+    taxCatalog,
+    staleTaxSnapshot,
+    clearTaxSectionError,
+  ]);
 
   const handleSaveFormFieldErrors = useCallback(
     (
@@ -1773,20 +1811,24 @@ export function AddInvoiceForm() {
     saveIntent: InvoiceSaveIntent,
     sendEmail?: SendInvoiceEmailPayload,
   ): FormData | null => {
-    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
-      isTaxSectionOpen,
-      taxSectionOptedOut,
+    const taxSectionState = invoiceTaxSectionRef.current;
+    const { effectiveForm } = resolveInvoiceEffectiveTaxForm(formData, {
+      isTaxSectionOpen: taxSectionState.isTaxSectionOpen,
+      taxSectionOptedOut: taxSectionState.taxSectionOptedOut,
+      taxCatalog,
+      staleTaxSnapshot: taxSectionState.staleTaxSnapshot,
     });
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
       Number(effectiveForm.tax_amount),
-      staleTaxSnapshot,
+      taxSectionState.staleTaxSnapshot,
     );
     const selectedTaxId = Number(effectiveForm.tax_amount);
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
-      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
-        ? { name: staleTaxSnapshot.label }
+      (taxSectionState.staleTaxSnapshot &&
+      Number(taxSectionState.staleTaxSnapshot.id) === selectedTaxId
+        ? { name: taxSectionState.staleTaxSnapshot.label }
         : undefined);
 
     const issueDateIso = effectiveForm.issued_date.trim() || undefined;
@@ -1798,7 +1840,7 @@ export function AddInvoiceForm() {
         products: serviceItems,
         taxRatePercent,
         taxRateName: selectedTax?.name,
-        savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+        savedTaxJson: taxSectionState.staleTaxSnapshot?.savedTaxJson ?? null,
         taxCatalog,
         forUpdate: isEditMode,
         saveIntent,
