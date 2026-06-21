@@ -20,6 +20,11 @@ import {
   getBackendErrorMessage,
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
+import {
+  buildInvitationLanguageSelectOptions,
+  getDefaultArabicLanguageKey,
+} from "@/modules/clients/utils/clientLanguage";
+import { ClientLanguageSelect } from "@/modules/clients/components/clientForm/ClientLanguageSelect";
 import { toast } from "react-toastify";
 
 const ADD_CONTACT_FORM_ID = "add-contact-modal-form";
@@ -61,6 +66,9 @@ export function AddContactModal({
           text: text as string,
         }))
       : [];
+  const languageOptions = buildInvitationLanguageSelectOptions(enums);
+  const defaultLanguageKey = getDefaultArabicLanguageKey(languageOptions);
+
   const {
     control,
     clearErrors,
@@ -76,6 +84,7 @@ export function AddContactModal({
       first_name: "",
       last_name: "",
       role: "",
+      language: defaultLanguageKey,
       phone_country_code: "",
       phone_national_number: "",
       email: "",
@@ -109,6 +118,7 @@ export function AddContactModal({
           first_name: "",
           last_name: "",
           role: "",
+          language: defaultLanguageKey,
           phone_country_code: getBrowserDialCode(),
           phone_national_number: "",
           email: "",
@@ -119,7 +129,7 @@ export function AddContactModal({
         });
       }
     }
-  }, [isOpen, initialValues, reset]);
+  }, [isOpen, initialValues, reset, defaultLanguageKey]);
 
   useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
@@ -440,6 +450,16 @@ export function AddContactModal({
                 </div>
               )}
             />
+
+            <ClientLanguageSelect
+              control={control}
+              name="language"
+              errors={errors}
+              id="add-contact-language"
+              repositionPopupOnOpen
+              zIndex={1_000_000}
+            />
+
             {/* <Controller
             name="billing_contact"
             control={control}

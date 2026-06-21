@@ -27,6 +27,7 @@ export interface ClientContact {
   first_name: string;
   last_name: string;
   role: string;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
@@ -53,6 +54,7 @@ export interface ClientFormData {
   last_name: string;
   company_name: string;
   is_company: boolean;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
@@ -66,6 +68,7 @@ export interface ContactFormData {
   first_name: string;
   last_name: string;
   role: string;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;

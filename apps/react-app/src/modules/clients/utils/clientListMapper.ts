@@ -11,6 +11,7 @@ import type {
   PropertyAddressApi,
   PropertyAddressViewApi,
 } from "@/services/types";
+import { DEFAULT_CLIENT_LANGUAGE_KEY } from "./clientLanguage";
 import { mapNoteApiRelatedLinks } from "@/modules/requests/components/note/noteRelatedLinks";
 import type {
   Client,
@@ -96,6 +97,8 @@ export function mapAddressContactToFormValues(api: ClientContactApi): ContactDto
     first_name: api.first_name,
     last_name: api.last_name,
     role: api.role,
+    language:
+      api.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: api.phone_country_code,
     phone_national_number: api.phone_national_number,
     email: api.email ?? '',
@@ -354,6 +357,8 @@ export function mapClientContactApiToPayload(c: ClientContactApi): ContactPayloa
     first_name: c.first_name,
     last_name: c.last_name,
     role: c.role ?? '',
+    language:
+      c.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: c.phone_country_code,
     phone_national_number: c.phone_national_number,
     email: c.email ?? '',

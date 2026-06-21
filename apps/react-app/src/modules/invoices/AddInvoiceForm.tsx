@@ -59,7 +59,7 @@ import {
   useGetProductServices,
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
-import { useCreateInvoice, useUpdateInvoice } from "@/services/invoice-service";
+import { useCreateInvoice, useUpdateInvoice, fetchSendInvoiceEmailDefaultsBundle } from "@/services/invoice-service";
 import {
   extractProductIndexFieldErrors,
   getBackendErrorMessage,
@@ -91,16 +91,9 @@ import {
 } from "@/modules/invoices/invoice-financial-summary";
 import {
   buildInvoicePdfPreviewUrl,
-  buildSendInvoiceEmailDefaults,
-  type SendInvoiceEmailLanguage,
+  type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
-import {
-  buildInvoiceEmailTemplatesByLanguage,
-  fetchInvoiceEmailTemplatesSafe,
-  resolveEmailLanguageFromClientRecord,
-  type InvoiceEmailTemplatesByLanguage,
-} from "@/modules/invoices/invoice-email-templates";
 import { SendInvoiceEmailModal } from "./components/addInvoice/SendInvoiceEmailModal";
 import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
 import { isProfileEmailVerificationPending, resolveProfileEmailAddress } from "@/utils/profile-email-verification";
@@ -342,10 +335,8 @@ export function AddInvoiceForm() {
   const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const pendingSendEmailFormRef = useRef<AddInvoiceFormData | null>(null);
-  const [sendEmailDefaults, setSendEmailDefaults] =
-    useState<SendInvoiceEmailPayload | null>(null);
-  const [sendEmailTemplatesByLanguage, setSendEmailTemplatesByLanguage] =
-    useState<InvoiceEmailTemplatesByLanguage | null>(null);
+  const [sendEmailBundle, setSendEmailBundle] =
+    useState<SendInvoiceEmailDefaultsBundle | null>(null);
   const pendingSendEmailRef = useRef<SendInvoiceEmailPayload | null>(null);
   const [sendEmailClientDisplayName, setSendEmailClientDisplayName] =
     useState("");
@@ -1756,7 +1747,32 @@ export function AddInvoiceForm() {
     saveIntent: InvoiceSaveIntent,
     sendEmail?: SendInvoiceEmailPayload,
   ) => {
+    const mutationFormData = buildInvoiceMutationFormData(
+      formData,
+      saveIntent,
+      sendEmail,
+    );
+    if (!mutationFormData) return;
+
     saveIntentRef.current = saveIntent;
+
+    if (isEditMode && invoiceId) {
+      updateInvoiceMutation.mutate(
+        { invoiceId: Number(invoiceId), payload: mutationFormData },
+        { onError: handleInvoiceApiErrors },
+      );
+    } else {
+      createInvoiceMutation.mutate(mutationFormData, {
+        onError: handleInvoiceApiErrors,
+      });
+    }
+  };
+
+  const buildInvoiceMutationFormData = (
+    formData: AddInvoiceFormData,
+    saveIntent: InvoiceSaveIntent,
+    sendEmail?: SendInvoiceEmailPayload,
+  ): FormData | null => {
     const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
       isTaxSectionOpen,
       taxSectionOptedOut,
@@ -1818,10 +1834,10 @@ export function AddInvoiceForm() {
         }),
       });
       scrollToFirstFieldError();
-      return;
+      return null;
     }
 
-    const payload = buildInvoiceFormData({
+    return buildInvoiceFormData({
       payload: invoicePayload,
       notes,
       isEdit: isEditMode,
@@ -1830,17 +1846,6 @@ export function AddInvoiceForm() {
         getValues("custom_fields") ?? formData.custom_fields ?? {},
       sendEmail: saveIntent === "sent" ? sendEmail : undefined,
     });
-
-    if (isEditMode && invoiceId) {
-      updateInvoiceMutation.mutate(
-        { invoiceId: Number(invoiceId), payload },
-        { onError: handleInvoiceApiErrors },
-      );
-    } else {
-      createInvoiceMutation.mutate(payload, {
-        onError: handleInvoiceApiErrors,
-      });
-    }
   };
 
   const submitInvoice = (
@@ -1854,128 +1859,29 @@ export function AddInvoiceForm() {
     submitInvoiceCore(formData, saveIntent, sendEmail);
   };
 
-  const computeCurrentInvoiceTotal = useCallback(
-    (formData: AddInvoiceFormData) => {
-      const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
-        isTaxSectionOpen,
-        taxSectionOptedOut,
-      });
-      const selectedTaxId = Number(effectiveForm.tax_amount);
-      const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
-        taxCatalog,
-        selectedTaxId,
-        staleTaxSnapshot,
-      );
-      const showTax =
-        isTaxSectionOpen &&
-        Number.isFinite(selectedTaxId) &&
-        selectedTaxId > 0;
-      const summary = computeInvoiceFinancialSummary({
-        subtotal: serviceSubtotal,
-        showDiscount: effectiveForm.show_discount,
-        discountType: effectiveForm.discount_type,
-        discountAmount: Number(effectiveForm.discount_amount),
-        showTax,
-        taxRatePercent,
-      });
-      return summary.total;
-    },
-    [
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-      taxCatalog,
-      staleTaxSnapshot,
-      serviceSubtotal,
-    ],
-  );
-
-  const resolveSendEmailClientContextAsync = useCallback(async () => {
-    const fromList = selectedClientFromList;
-    const displayName =
-      selectedClientName?.trim() ||
-      [fromList?.first_name, fromList?.last_name]
-        .map((part) => (part != null ? String(part).trim() : ""))
-        .filter(Boolean)
-        .join(" ")
-        .trim() ||
-      fromList?.company_name?.trim() ||
-      "";
-    const firstName =
-      fromList?.first_name?.trim() ||
-      displayName.split(/\s+/)[0]?.trim() ||
-      displayName;
-
-    let email = "";
-    let clientLanguage: SendInvoiceEmailLanguage | undefined;
-    if (selectedClientIdNum != null) {
-      try {
-        const detail = await clientService.getClient(selectedClientIdNum);
-        email = detail.email?.trim() || "";
-        const accountDefault: SendInvoiceEmailLanguage =
-          locale === "ar" ? "ar" : "en";
-        clientLanguage = resolveEmailLanguageFromClientRecord(
-          detail as unknown as Record<string, unknown>,
-          accountDefault,
-        );
-      } catch {
-        // Client email is optional for the send modal defaults.
-      }
-    }
-
-    return { email, firstName, displayName, language: clientLanguage };
-  }, [selectedClientFromList, selectedClientName, selectedClientIdNum, locale]);
-
   const openSendEmailModalForForm = useCallback(
     async (formData: AddInvoiceFormData) => {
-      const clientContext = await resolveSendEmailClientContextAsync();
-      setSendEmailClientDisplayName(clientContext.displayName);
+      const mutationFormData = buildInvoiceMutationFormData(formData, "draft");
+      if (!mutationFormData) return;
 
-      const accountDefault: SendInvoiceEmailLanguage =
-        locale === "ar" ? "ar" : "en";
-      const defaultLanguage =
-        clientContext.language ?? accountDefault;
+      try {
+        const bundle = await fetchSendInvoiceEmailDefaultsBundle(
+          mutationFormData,
+          isEditMode && Number.isFinite(numericId) ? numericId : undefined,
+        );
 
-      const templateInput = {
-        clientEmail: clientContext.email,
-        clientDisplayName: clientContext.displayName,
-        clientFirstName: clientContext.firstName,
-        companyName: profileData?.company_name ?? "",
-        invoiceSubject: formData.subject?.trim() ?? "",
-        invoiceNumber: formData.invoice_number?.trim() ?? "",
-        totalAmount: computeCurrentInvoiceTotal(formData),
-        dueDateIso: formData.due_date?.trim() || null,
-        currencyCode: profileData?.currency,
-        dateFormat: profileDateFormat,
-        locale: defaultLanguage,
-      };
-
-      const apiTemplates = await fetchInvoiceEmailTemplatesSafe();
-      const templatesByLanguage = buildInvoiceEmailTemplatesByLanguage(
-        intl,
-        apiTemplates,
-        templateInput,
-      );
-
-      const defaults = buildSendInvoiceEmailDefaults(
-        { ...templateInput, locale: defaultLanguage },
-        templatesByLanguage,
-        defaultLanguage,
-      );
-
-      pendingSendEmailFormRef.current = formData;
-      setSendEmailTemplatesByLanguage(templatesByLanguage);
-      setSendEmailDefaults(defaults);
-      setSendEmailModalOpen(true);
+        pendingSendEmailFormRef.current = formData;
+        setSendEmailClientDisplayName(bundle.clientDisplayName ?? "");
+        setSendEmailBundle(bundle);
+        setSendEmailModalOpen(true);
+      } catch (error: unknown) {
+        const message = getBackendErrorMessage(error);
+        toast.error(
+          message || formatMessage({ id: "auth.errorGeneric" }),
+        );
+      }
     },
-    [
-      resolveSendEmailClientContextAsync,
-      intl,
-      locale,
-      profileData?.company_name,
-      profileData?.currency,
-      profileDateFormat,
-      computeCurrentInvoiceTotal,
-    ],
+    [isEditMode, numericId, formatMessage],
   );
 
   const continueSendAfterValidation = useCallback(
@@ -2510,18 +2416,20 @@ export function AddInvoiceForm() {
         }
       />
 
-      {sendEmailDefaults && sendEmailTemplatesByLanguage ? (
+      {sendEmailBundle ? (
         <SendInvoiceEmailModal
           isOpen={sendEmailModalOpen}
           onClose={() => {
             if (isSaving) return;
             pendingSendEmailFormRef.current = null;
             pendingSendEmailRef.current = null;
+            setSendEmailBundle(null);
             setSendEmailModalOpen(false);
           }}
           onSubmit={handleSendEmailConfirm}
           isSubmitting={isSaving}
-          templatesByLanguage={sendEmailTemplatesByLanguage}
+          templatesByLanguage={sendEmailBundle.templatesByLanguage}
+          contactOptions={sendEmailBundle.contactOptions}
           modalTitle={formatMessage(
             { id: "invoices.sendEmail.modalTitle" },
             {
@@ -2533,10 +2441,13 @@ export function AddInvoiceForm() {
             },
           )}
           invoiceNumber={getValues("invoice_number") ?? ""}
-          invoicePdfUrl={buildInvoicePdfPreviewUrl(
-            isEditMode && Number.isFinite(numericId) ? numericId : null,
-          )}
-          defaultValues={sendEmailDefaults}
+          invoicePdfUrl={
+            sendEmailBundle.invoicePdfUrl ??
+            buildInvoicePdfPreviewUrl(
+              isEditMode && Number.isFinite(numericId) ? numericId : null,
+            )
+          }
+          defaultValues={sendEmailBundle.defaults}
         />
       ) : null}
 

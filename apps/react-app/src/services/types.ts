@@ -672,6 +672,7 @@ export interface ClientContactApi {
   first_name: string;
   last_name: string;
   role: string;
+  language?: number;
   phone_country_code: string;
   phone_national_number: string;
   email?: string;
@@ -836,6 +837,7 @@ export interface ClientDetailApi {
   last_name: string;
   company_name: string;
   is_company: number | boolean;
+  language?: number;
   email: string;
   phone_country_code: string;
   phone_national_number: string;
@@ -896,6 +898,7 @@ export interface ClientContactDto {
   first_name: string;
   last_name: string;
   role: string;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
@@ -921,6 +924,7 @@ export interface AddClientDto {
   last_name: string;
   company_name?: string | null;
   is_company: boolean;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
@@ -991,6 +995,7 @@ export interface Contact {
   first_name: string;
   last_name: string;
   role: string;
+  language?: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;

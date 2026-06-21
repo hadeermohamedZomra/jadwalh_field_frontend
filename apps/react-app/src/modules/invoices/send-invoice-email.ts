@@ -1,12 +1,6 @@
 import { getAuthTenant } from "@jadwalh-field/utils";
 import { getApiBase } from "@/lib/axios-instance";
 import type { UploadedFile } from "@/components/shared";
-import type { IntlShape } from "react-intl";
-import {
-  apiDateStringToIsoDate,
-  formatDateWithRegionalPattern,
-} from "@/utils/date";
-import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 export const SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
 
@@ -31,18 +25,17 @@ export interface SendInvoiceEmailPayload {
 
 export type SendInvoiceEmailLanguage = "en" | "ar";
 
-export interface SendInvoiceEmailDefaultsInput {
-  clientEmail?: string | null;
-  clientDisplayName: string;
-  clientFirstName?: string | null;
-  companyName: string;
-  invoiceSubject: string;
-  invoiceNumber: string;
-  totalAmount: number;
-  dueDateIso?: string | null;
-  currencyCode?: string;
-  dateFormat?: string;
-  locale: "en" | "ar";
+export type InvoiceEmailTemplatesByLanguage = Record<
+  SendInvoiceEmailLanguage,
+  { subject: string; message: string }
+>;
+
+export interface SendInvoiceEmailDefaultsBundle {
+  defaults: Omit<SendInvoiceEmailPayload, "attachments"> & { attachments: File[] };
+  templatesByLanguage: InvoiceEmailTemplatesByLanguage;
+  contactOptions: SendInvoiceEmailContactOption[];
+  clientDisplayName?: string;
+  invoicePdfUrl?: string;
 }
 
 export function isValidEmailAddress(value: string): boolean {
@@ -119,76 +112,237 @@ export function buildInvoicePdfPreviewUrl(
   return `${getApiBase()}/${getAuthTenant()}/member/invoices/${encodeURIComponent(String(invoiceId))}/pdf`;
 }
 
-export function buildDefaultSendInvoiceEmailSubject(input: {
-  companyName: string;
-  invoiceSubject: string;
-}): string {
-  const company = input.companyName.trim() || "Company";
-  const title = input.invoiceSubject.trim() || "Invoice";
-  return `Invoice from ${company} - ${title}`;
+function asRecord(value: unknown): Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
-export function buildDefaultSendInvoiceEmailMessage(
-  intl: IntlShape,
-  input: SendInvoiceEmailDefaultsInput,
+function readString(
+  record: Record<string, unknown>,
+  ...keys: string[]
 ): string {
-  const firstName =
-    input.clientFirstName?.trim() ||
-    input.clientDisplayName.trim().split(/\s+/)[0] ||
-    input.clientDisplayName.trim() ||
-    "";
+  for (const key of keys) {
+    const raw = record[key];
+    if (typeof raw === "string" && raw.trim()) return raw.trim();
+  }
+  return "";
+}
 
-  const totalFormatted = formatAmountWithProfileCurrency(
-    input.totalAmount,
-    intl,
-    input.currencyCode ?? "",
-  );
+function readBoolean(record: Record<string, unknown>, ...keys: string[]): boolean {
+  for (const key of keys) {
+    const raw = record[key];
+    if (raw === true || raw === 1 || raw === "1") return true;
+    if (raw === false || raw === 0 || raw === "0") return false;
+  }
+  return false;
+}
 
-  let dueDateLabel = "";
-  const dueIso = input.dueDateIso?.trim();
-  if (dueIso) {
-    const parsed = apiDateStringToIsoDate(dueIso) ?? dueIso;
-    dueDateLabel = formatDateWithRegionalPattern(
-      new Date(`${parsed}T12:00:00`),
-      input.dateFormat,
-      input.locale,
+function unwrapApiData(body: unknown): Record<string, unknown> {
+  const root = asRecord(body);
+  const data = root.data;
+  if (data != null && typeof data === "object" && !Array.isArray(data)) {
+    return asRecord(data);
+  }
+  return root;
+}
+
+export function parseSendInvoiceEmailLanguage(
+  raw: unknown,
+  fallback: SendInvoiceEmailLanguage = "en",
+): SendInvoiceEmailLanguage {
+  if (raw === "ar" || raw === 1 || raw === "1") return "ar";
+  if (raw === "en" || raw === 2 || raw === "2") return "en";
+  if (typeof raw === "string") {
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === "ar" || /arab|عرب/.test(normalized)) return "ar";
+    if (normalized === "en" || /english/.test(normalized)) return "en";
+  }
+  return fallback;
+}
+
+function parseSendInvoiceEmailToList(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    const merged: string[] = [];
+    for (const item of raw) {
+      if (typeof item === "string") {
+        merged.push(...parseEmailAddressesFromText(item));
+      }
+    }
+    return [...new Set(merged)];
+  }
+  if (typeof raw === "string") {
+    return parseEmailAddressesFromText(raw);
+  }
+  return [];
+}
+
+function readTemplatePair(
+  record: Record<string, unknown> | undefined,
+): { subject: string; message: string } {
+  if (!record) return { subject: "", message: "" };
+  return {
+    subject: readString(record, "subject", "email_subject", "title"),
+    message: readString(record, "message", "email_message", "body", "content"),
+  };
+}
+
+function extractTemplatesByLanguage(
+  record: Record<string, unknown>,
+  selectedLanguage: SendInvoiceEmailLanguage,
+): InvoiceEmailTemplatesByLanguage {
+  const empty: InvoiceEmailTemplatesByLanguage = {
+    en: { subject: "", message: "" },
+    ar: { subject: "", message: "" },
+  };
+
+  const templatesRoot =
+    record.language_templates ??
+    record.templates ??
+    record.email_templates ??
+    record.template;
+
+  if (templatesRoot != null && typeof templatesRoot === "object") {
+    const templates = asRecord(templatesRoot);
+    const en = readTemplatePair(
+      asRecord(templates.en ?? templates.english ?? templates["2"]),
     );
+    const ar = readTemplatePair(
+      asRecord(templates.ar ?? templates.arabic ?? templates["1"]),
+    );
+    if (en.subject || en.message || ar.subject || ar.message) {
+      return { en, ar };
+    }
   }
 
-  return intl.formatMessage(
-    { id: "invoices.sendEmail.defaultMessage" },
-    {
-      clientFirstName: firstName,
-      companyName: input.companyName.trim() || "Company",
-      totalAmount: totalFormatted,
-      dueDate: dueDateLabel,
-    },
-    { locale: input.locale },
+  const currentSubject = readString(
+    record,
+    "email_subject",
+    "subject",
+    "default_subject",
   );
+  const currentMessage = readString(
+    record,
+    "email_message",
+    "message",
+    "default_message",
+    "body",
+  );
+  empty[selectedLanguage] = {
+    subject: currentSubject,
+    message: currentMessage,
+  };
+  return empty;
 }
 
-export function buildSendInvoiceEmailDefaults(
-  input: SendInvoiceEmailDefaultsInput,
-  templatesByLanguage: Record<
-    SendInvoiceEmailLanguage,
-    { subject: string; message: string }
-  >,
-  language: SendInvoiceEmailLanguage,
-): Omit<SendInvoiceEmailPayload, "attachments"> & { attachments: File[] } {
-  const defaultTo = input.clientEmail?.trim()
-    ? parseEmailAddressesFromText(input.clientEmail)
-    : [];
+function mapSendInvoiceContactOptionsFromApi(raw: unknown): SendInvoiceEmailContactOption[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const options: SendInvoiceEmailContactOption[] = [];
+  const seenEmails = new Set<string>();
 
-  const template = templatesByLanguage[language];
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const email = readString(row, "email", "email_address");
+    if (!isValidEmailAddress(email)) continue;
+    const key = email.toLowerCase();
+    if (seenEmails.has(key)) continue;
+    seenEmails.add(key);
+
+    const idRaw = row.id ?? row.contact_id;
+    const id =
+      idRaw != null && String(idRaw).trim()
+        ? `contact-${String(idRaw)}`
+        : `contact-${key}`;
+    const name = [
+      row.title_value,
+      row.first_name,
+      row.last_name,
+      row.name,
+    ]
+      .map((part) => (part != null ? String(part).trim() : ""))
+      .filter(Boolean)
+      .join(" ");
+
+    options.push({
+      id,
+      name: name || email,
+      email,
+    });
+  }
+
+  return options;
+}
+
+/** Maps POST `…/member/invoices/send-email-defaults` (or `…/:id/send-email-defaults`). */
+export function mapSendInvoiceEmailDefaultsBundleFromApi(
+  body: unknown,
+): SendInvoiceEmailDefaultsBundle {
+  const record = unwrapApiData(body);
+  const emailBlock = asRecord(
+    record.email ?? record.send_email ?? record.email_defaults ?? record,
+  );
+
+  const language = parseSendInvoiceEmailLanguage(
+    emailBlock.email_language ??
+      emailBlock.language ??
+      emailBlock.email_language_key ??
+      emailBlock.language_key,
+  );
+
+  const templatesByLanguage = extractTemplatesByLanguage(emailBlock, language);
+  const activeTemplate = templatesByLanguage[language];
+
+  const defaults: SendInvoiceEmailDefaultsBundle["defaults"] = {
+    to: parseSendInvoiceEmailToList(
+      emailBlock.email_to ?? emailBlock.to ?? emailBlock.recipients,
+    ),
+    language,
+    subject:
+      readString(emailBlock, "email_subject", "subject") ||
+      activeTemplate.subject,
+    message:
+      readString(emailBlock, "email_message", "message", "body") ||
+      activeTemplate.message,
+    sendMeCopy: readBoolean(
+      emailBlock,
+      "send_me_copy",
+      "send_me_a_copy",
+      "email_send_me_copy",
+    ),
+    attachInvoicePdf: readBoolean(
+      emailBlock,
+      "attach_invoice_pdf",
+      "attach_pdf",
+      "email_attach_invoice_pdf",
+    ),
+    attachments: [],
+  };
+
+  const contacts = mapSendInvoiceContactOptionsFromApi(
+    emailBlock.contacts ?? record.contacts,
+  );
+
+  const clientDisplayName = readString(
+    record,
+    "client_name",
+    "client_display_name",
+    "clientName",
+  );
+
+  const invoicePdfUrl = readString(
+    emailBlock,
+    "pdf_url",
+    "invoice_pdf_url",
+    "pdf_file_url",
+  );
 
   return {
-    to: defaultTo,
-    language,
-    subject: template.subject,
-    message: template.message,
-    sendMeCopy: false,
-    attachInvoicePdf: false,
-    attachments: [],
+    defaults,
+    templatesByLanguage,
+    contactOptions: contacts,
+    clientDisplayName: clientDisplayName || undefined,
+    invoicePdfUrl: invoicePdfUrl || undefined,
   };
 }
 
@@ -248,4 +402,21 @@ export function validateSendInvoiceEmailPayload(
   }
 
   return errors;
+}
+
+export interface SendInvoiceEmailContactOption {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export function mergeEmailIntoSendInvoiceToList(
+  emails: string[],
+  email: string,
+): string[] {
+  const trimmed = email.trim();
+  if (!isValidEmailAddress(trimmed)) return emails;
+  const key = trimmed.toLowerCase();
+  if (emails.some((item) => item.toLowerCase() === key)) return emails;
+  return [...emails, key];
 }

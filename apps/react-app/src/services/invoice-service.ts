@@ -35,6 +35,10 @@ import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { queryClient } from "@/lib/query-client";
 import {
+  mapSendInvoiceEmailDefaultsBundleFromApi,
+  type SendInvoiceEmailDefaultsBundle,
+} from "@/modules/invoices/send-invoice-email";
+import {
   getInvoiceActionSuccessMessageId,
   type InvoiceDetailActionKeyValue,
 } from "@/modules/invoices/invoice-detail-actions";
@@ -816,6 +820,23 @@ export async function createInvoice(
     payload,
   );
   return unwrapCreatedInvoice(body);
+}
+
+/** POST `…/member/invoices/send-email-defaults` — prefilled send-email popup values. */
+export async function fetchSendInvoiceEmailDefaultsBundle(
+  formData: FormData,
+  invoiceId?: number,
+): Promise<SendInvoiceEmailDefaultsBundle> {
+  const hasInvoiceId =
+    invoiceId != null && Number.isFinite(invoiceId) && invoiceId > 0;
+  const url = hasInvoiceId
+    ? `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send-email-defaults`
+    : `${invoicesListUrl()}/send-email-defaults`;
+
+  const { data } = await instance.post<unknown>(url, formData, {
+    headers: { Accept: "application/json" },
+  });
+  return mapSendInvoiceEmailDefaultsBundleFromApi(data);
 }
 
 export async function updateInvoice(

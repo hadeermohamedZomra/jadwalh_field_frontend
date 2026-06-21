@@ -21,6 +21,7 @@ import type {
   PropertyAddressDto,
   type CustomFieldJsonDtoRow,
 } from '@/services/types'
+import { DEFAULT_CLIENT_LANGUAGE_KEY } from '../../../utils/clientLanguage'
 
 export const MAX_NAME_LENGTH = 100
 export const MAX_COMPANY_NAME_LENGTH = 100
@@ -127,6 +128,8 @@ export function mapContactToContactApi(contact: ClientContact): Contact {
     first_name: contact.first_name,
     last_name: contact.last_name,
     role: contact.role,
+    language:
+      contact.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: contact.phone_country_code,
     phone_national_number: contact.phone_national_number,
     email: contact.email,
@@ -201,6 +204,8 @@ export function buildAddDto(
     last_name: formData.last_name,
     company_name: formData.company_name,
     is_company: formData.is_company,
+    language:
+      formData.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: formData.phone_country_code,
     phone_national_number: formData.phone_national_number,
     email: formData.email,
@@ -240,6 +245,8 @@ export function normalizeContactFormData(contact: ClientContact): ContactFormDat
     first_name: contact.first_name,
     last_name: contact.last_name,
     role: contact.role,
+    language:
+      contact.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: contact.phone_country_code,
     phone_national_number: contact.phone_national_number,
     email: contact.email,

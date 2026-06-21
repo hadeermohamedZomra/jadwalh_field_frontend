@@ -57,6 +57,7 @@ import {
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import "./clientForm.css";
 import { ClientValidationPopup } from "./popups/ClientValidationPopup";
+import { DEFAULT_CLIENT_LANGUAGE_KEY } from "../../utils/clientLanguage";
 
 type DeleteTarget =
   | { type: "contact"; item: ClientContact }
@@ -72,6 +73,7 @@ const DEFAULT_VALUES: ClientFormData = {
   last_name: "",
   company_name: "",
   is_company: false,
+  language: DEFAULT_CLIENT_LANGUAGE_KEY,
   phone_country_code: getBrowserDialCode(),
   phone_national_number: "",
   email: "",
@@ -127,6 +129,11 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     last_name: data.last_name ?? "",
     company_name: data.company_name ?? "",
     is_company: isCompany,
+    language:
+      typeof (data as { language?: number }).language ===
+      "number"
+        ? (data as { language: number }).language
+        : DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: normalizePhoneCountryCode(data.phone_country_code),
     phone_national_number: data.phone_national_number ?? "",
     email: data.email ?? "",
@@ -166,6 +173,10 @@ function mapContactResponse(contact: any): ClientContact {
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
+    language:
+      typeof contact.language === "number"
+        ? contact.language
+        : DEFAULT_CLIENT_LANGUAGE_KEY,
     phone_country_code: normalizePhoneCountryCode(contact.phone_country_code),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",
@@ -890,6 +901,7 @@ export function ClientForm() {
                 first_name: editingContact.first_name,
                 last_name: editingContact.last_name,
                 role: editingContact.role,
+                language: editingContact.language,
                 phone_country_code: editingContact.phone_country_code,
                 phone_national_number: editingContact.phone_national_number,
                 email: editingContact.email,
@@ -911,6 +923,8 @@ export function ClientForm() {
             first_name: data.first_name ?? "",
             last_name: data.last_name ?? "",
             role: data.role ?? "",
+            language:
+              data.language ?? DEFAULT_CLIENT_LANGUAGE_KEY,
             phone_country_code: normalizePhoneCountryCode(
               data.phone_country_code,
             ),
