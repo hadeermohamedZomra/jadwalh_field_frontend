@@ -187,6 +187,7 @@ export function writeCalendarSetup(setup: CalendarSetupState): void {
 
 export function useCalendarViewState(
   scheduleRef: React.RefObject<ScheduleComponent | null>,
+  firstDayOfWeek = 0,
 ) {
   const initialSetup = useMemo(() => readCalendarSetup(), []);
 
@@ -197,7 +198,11 @@ export function useCalendarViewState(
     initialSetup.selectedDate,
   );
   const [dateRange, setDateRange] = useState<CalendarVisibleRange>(() =>
-    buildVisibleRange(initialSetup.currentView, initialSetup.selectedDate),
+    buildVisibleRange(
+      initialSetup.currentView,
+      initialSetup.selectedDate,
+      firstDayOfWeek,
+    ),
   );
   const [showUnscheduled, setShowUnscheduled] = useState(
     initialSetup.showUnscheduled,
@@ -227,9 +232,14 @@ export function useCalendarViewState(
   const syncVisibleRange = useCallback(() => {
     const viewDates = scheduleRef.current?.getCurrentViewDates?.();
     setDateRange(
-      resolveVisibleRangeFromSchedule(currentView, selectedDate, viewDates),
+      resolveVisibleRangeFromSchedule(
+        currentView,
+        selectedDate,
+        viewDates,
+        firstDayOfWeek,
+      ),
     );
-  }, [currentView, selectedDate, scheduleRef]);
+  }, [currentView, selectedDate, scheduleRef, firstDayOfWeek]);
 
   const toggleUnscheduled = useCallback(() => {
     setShowUnscheduled((prev) => !prev);

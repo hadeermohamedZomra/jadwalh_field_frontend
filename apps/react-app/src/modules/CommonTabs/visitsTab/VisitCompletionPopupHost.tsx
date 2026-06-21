@@ -157,7 +157,6 @@ export function VisitCompletionPopupHost({
         isBusy={isBusy}
         onClose={onDismiss}
         onCreateInvoice={handleCreateInvoice}
-        onLeaveRequiresInvoicing={handleLeaveRequiresInvoicing}
       />
     );
   }
@@ -170,7 +169,6 @@ export function VisitCompletionPopupHost({
       onClose={onDismiss}
       onCloseJob={() => handleFinalVisitChoice("close")}
       onScheduleNewVisit={() => handleFinalVisitChoice("schedule")}
-      onLeaveActionRequired={() => handleFinalVisitChoice("actionRequired")}
     />
   );
 }

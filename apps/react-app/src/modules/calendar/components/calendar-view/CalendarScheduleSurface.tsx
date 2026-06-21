@@ -90,7 +90,7 @@ export function CalendarScheduleSurface({
         </div>
       ) : null}
       <ScheduleComponent
-        key={`${syncfusionLocale}-${preferences.day_view_orientation}-${preferences.appointment_layout}`}
+        key={`${syncfusionLocale}-${preferences.day_view_orientation}-${preferences.appointment_layout}-${preferences.first_day_of_week}`}
         ref={scheduleRef}
         cssClass={scheduleCssClass}
         width="100%"
@@ -99,7 +99,7 @@ export function CalendarScheduleSurface({
         enableRtl={isRtl}
         currentView={scheduleCurrentView}
         selectedDate={selectedDate}
-        firstDayOfWeek={0}
+        firstDayOfWeek={preferences.first_day_of_week}
         rowAutoHeight={true}
         workDays={[0, 1, 2, 3, 4]}
         showWeekend={preferences.show_weekends}

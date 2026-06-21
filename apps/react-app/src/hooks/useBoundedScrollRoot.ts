@@ -183,6 +183,15 @@ export function findFirstFormErrorElement<TFieldValues extends FieldValues>(
 
       const elementId = INVOICE_FIELD_ELEMENT_IDS[name];
       if (elementId) {
+        if (name === "tax_amount") {
+          const taxSectionErrorEl = document.getElementById(
+            "invoice-tax-section-error",
+          );
+          if (taxSectionErrorEl) return taxSectionErrorEl;
+          const addTaxBtn = document.getElementById("invoice-add-tax-btn");
+          if (addTaxBtn) return addTaxBtn;
+        }
+
         const control = fieldControlFromElementId(elementId);
         if (control) return control;
       }

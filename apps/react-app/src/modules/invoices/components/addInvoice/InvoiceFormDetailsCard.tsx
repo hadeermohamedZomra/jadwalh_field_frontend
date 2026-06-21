@@ -342,6 +342,7 @@ export function InvoiceFormDetailsCard({
               placeholder={formatMessage({
                 id: "invoices.form.subjectPlaceholder",
               })}
+              maxLength={SUBJECT_MAX_LENGTH}
               value={field.value}
               change={(e: { value?: string }) => {
                 const raw = (e as { value?: string })?.value ?? "";
@@ -482,6 +483,9 @@ export function InvoiceFormDetailsCard({
                               onClientChangeReset?.();
                             }
                             field.onChange(value);
+                            if (value) {
+                              clearErrors("client_id");
+                            }
                             setSelectedClientName(
                               clientOptions.find((o) => o.value === value)
                                 ?.text ?? null,
@@ -549,6 +553,9 @@ export function InvoiceFormDetailsCard({
                           disabled={!clientId}
                           onChange={(value) => {
                             field.onChange(value ? [value] : []);
+                            if (value) {
+                              clearErrors("address_ids");
+                            }
                             const option = propertyOptions.find(
                               (o) => o.value === value,
                             );
@@ -843,10 +850,10 @@ export function InvoiceFormDetailsCard({
 
             {issuedDateEditorOpen ? (
               <div
-                className={`flex flex-col ${!issuedDateEditorOpen ? "md:w-1/2" : "w-full"} gap-3 sm:flex-row sm:items-end sm:gap-4 ${issuedDateEditorOpen ? "" : " justify-center"}`}
+                className={`flex flex-col ${!issuedDateEditorOpen ? "md:w-1/2" : "w-full"} gap-3 sm:flex-row sm:items-start sm:gap-4 ${issuedDateEditorOpen ? "" : " justify-center"}`}
                 dir={isRtl ? "rtl" : "ltr"}
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 gap-1 flex flex-col">
                   <Controller
                     name="issued_date"
                     control={control}
@@ -884,7 +891,7 @@ export function InvoiceFormDetailsCard({
                 </div>
                 <button
                   type="button"
-                  className="cursor-pointer h-[var(--input-height)] shrink-0 self-start rounded-sm border border-[var(--color-primary)] bg-[#000000] px-4 text-sm font-medium text-[#ffffff] hover:bg-[#000000] sm:self-end"
+                  className="cursor-pointer h-[var(--input-height)] rounded-sm border border-[var(--color-primary)] bg-[#000000] px-4 text-sm font-medium text-[#ffffff] hover:bg-[#000000] mt-6"
                   onClick={() => {
                     setValue("issued_date", "");
                     clearErrors("issued_date");
@@ -900,7 +907,7 @@ export function InvoiceFormDetailsCard({
 
         {showCustomDueDate ? (
           <div className="flex w-full flex-col gap-4 md:flex-row md:gap-5">
-            <div className="w-full md:w-1/2 md:pe-2">
+            <div className="w-full md:w-1/2 md:pe-2 gap-1 flex flex-col">
               <Controller
                 name="due_date"
                 control={control}

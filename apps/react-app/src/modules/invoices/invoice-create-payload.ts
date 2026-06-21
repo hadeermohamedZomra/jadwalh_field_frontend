@@ -422,19 +422,56 @@ export function collectInvoiceProductValidationErrors(
   return { sectionErrorKey: null, itemErrorKeys };
 }
 
-export function validateInvoiceCreateInput(
+export type InvoiceClientPropertyValidationKey =
+  | "invoices.form.validation.customerRequired"
+  | "invoices.form.validation.propertyRequired";
+
+export function validateInvoiceClientAndProperty(
+  form: BuildCreateInvoiceInput["form"],
+): InvoiceClientPropertyValidationKey | null {
+  const errors = collectInvoiceClientAndPropertyErrors(form);
+  return errors[0] ?? null;
+}
+
+export function collectInvoiceClientAndPropertyErrors(
+  form: BuildCreateInvoiceInput["form"],
+): InvoiceClientPropertyValidationKey[] {
+  const errors: InvoiceClientPropertyValidationKey[] = [];
+  if (parsePositiveInt(form.client_id) == null) {
+    errors.push("invoices.form.validation.customerRequired");
+  }
+  if (parseInvoiceAddressIdsAsNumbers(form.address_ids).length === 0) {
+    errors.push("invoices.form.validation.propertyRequired");
+  }
+  return errors;
+}
+
+export interface InvoiceFormValidationErrors {
+  clientProperty: InvoiceClientPropertyValidationKey[];
+  issuedDate?: "invoices.form.validation.issuedDateRequired";
+  dueDate?: "invoices.form.validation.dueDateRequired";
+  discount?: InvoiceCreateValidationKey;
+  tax?: InvoiceTaxValidationKey;
+  products: InvoiceProductValidationResult;
+}
+
+export function collectInvoiceFormValidationErrors(
   input: BuildCreateInvoiceInput,
-  options?: { issuedDatePickerOpen?: boolean },
-): InvoiceCreateValidationKey | null {
-  if (parsePositiveInt(input.form.client_id) == null) {
-    return "invoices.form.validation.customerRequired";
-  }
-  if (parseInvoiceAddressIdsAsNumbers(input.form.address_ids).length === 0) {
-    return "invoices.form.validation.propertyRequired";
-  }
+  options?: {
+    issuedDatePickerOpen?: boolean;
+    taxSectionActive?: boolean;
+    requireTaxSection?: boolean;
+  },
+): InvoiceFormValidationErrors {
+  const result: InvoiceFormValidationErrors = {
+    clientProperty: collectInvoiceClientAndPropertyErrors(input.form),
+    products: collectInvoiceProductValidationErrors(input.products),
+  };
+
   if (options?.issuedDatePickerOpen && !(input.form.issued_date ?? "").trim()) {
-    return "invoices.form.validation.issuedDateRequired";
+    result.issuedDate = "invoices.form.validation.issuedDateRequired";
   }
+
   if (
     isInvoiceCustomDatePaymentTermSelected({
       paymentTermsFormValue: (input.form.payment_terms ?? "").trim(),
@@ -444,30 +481,70 @@ export function validateInvoiceCreateInput(
     }) &&
     !(input.form.due_date ?? "").trim()
   ) {
-    return "invoices.form.validation.dueDateRequired";
+    result.dueDate = "invoices.form.validation.dueDateRequired";
   }
+
   if (input.form.show_discount) {
     if (input.form.discount_type !== "1" && input.form.discount_type !== "2") {
-      return "invoices.form.validation.discountRequired";
-    }
-    const d = input.form.discount_amount;
-    if (!Number.isFinite(d) || d <= 0) {
-      return "invoices.form.validation.discountRequired";
-    }
-    const subtotal = resolveInvoiceProductsSubtotal(input);
-    if (input.form.discount_type === "1" && d >= 100) {
-      return "invoices.form.validation.discountPercentMax";
-    }
-    if (input.form.discount_type === "2" && d > subtotal) {
-      return "invoices.form.validation.discountExceedsSubtotal";
+      result.discount = "invoices.form.validation.discountRequired";
+    } else {
+      const d = input.form.discount_amount;
+      if (!Number.isFinite(d) || d <= 0) {
+        result.discount = "invoices.form.validation.discountRequired";
+      } else {
+        const subtotal = resolveInvoiceProductsSubtotal(input);
+        if (input.form.discount_type === "1" && d >= 100) {
+          result.discount = "invoices.form.validation.discountPercentMax";
+        } else if (input.form.discount_type === "2" && d > subtotal) {
+          result.discount = "invoices.form.validation.discountExceedsSubtotal";
+        }
+      }
     }
   }
-  const taxDetailsError = validateInvoiceTaxDetailsForSave(input);
-  if (taxDetailsError) return taxDetailsError;
 
-  const productErrors = collectInvoiceProductValidationErrors(input.products);
-  if (productErrors.sectionErrorKey) return productErrors.sectionErrorKey;
-  const firstLineKey = Object.values(productErrors.itemErrorKeys)[0];
+  if (options?.requireTaxSection && !options?.taxSectionActive) {
+    result.tax = "invoices.form.validation.taxRequired";
+  } else if (options?.taxSectionActive) {
+    const taxKey = validateInvoiceTaxSectionForSave(input, {
+      taxSectionActive: true,
+    });
+    if (taxKey) result.tax = taxKey;
+  } else {
+    const taxDetailsError = validateInvoiceTaxDetailsForSave(input);
+    if (taxDetailsError) result.tax = taxDetailsError;
+  }
+
+  return result;
+}
+
+export function hasInvoiceFormValidationErrors(
+  errors: InvoiceFormValidationErrors,
+): boolean {
+  return (
+    errors.clientProperty.length > 0 ||
+    errors.issuedDate != null ||
+    errors.dueDate != null ||
+    errors.discount != null ||
+    errors.tax != null ||
+    errors.products.sectionErrorKey != null ||
+    Object.keys(errors.products.itemErrorKeys).length > 0
+  );
+}
+
+export function validateInvoiceCreateInput(
+  input: BuildCreateInvoiceInput,
+  options?: { issuedDatePickerOpen?: boolean },
+): InvoiceCreateValidationKey | null {
+  const collected = collectInvoiceFormValidationErrors(input, {
+    issuedDatePickerOpen: options?.issuedDatePickerOpen,
+  });
+  if (collected.clientProperty[0]) return collected.clientProperty[0];
+  if (collected.issuedDate) return collected.issuedDate;
+  if (collected.dueDate) return collected.dueDate;
+  if (collected.discount) return collected.discount;
+  if (collected.tax) return collected.tax;
+  if (collected.products.sectionErrorKey) return collected.products.sectionErrorKey;
+  const firstLineKey = Object.values(collected.products.itemErrorKeys)[0];
   if (firstLineKey) return firstLineKey;
   return null;
 }

@@ -1,9 +1,15 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
+import { HiOutlineEye } from "react-icons/hi2";
 import type { InvoiceListItem } from "../types";
 import { getProfileData } from "@/store/profile.slice";
 import { getProfileCurrencyCode } from "@/utils/profile-currency";
+import {
+  DEFAULT_CLIENT_VIEW_VISIBILITY,
+  type ClientViewVisibility,
+} from "../clientHubVisibility";
+import { InvoiceClientViewModal } from "./InvoiceClientViewModal";
 
 const EM_DASH = "—";
 
@@ -46,9 +52,15 @@ export function InvoiceProductServiceCard({
   invoice: InvoiceListItem;
 }) {
   const intl = useIntl();
+  const [clientViewOpen, setClientViewOpen] = useState(false);
   const profileData = useSelector(getProfileData);
   const currency = getProfileCurrencyCode(profileData?.currency ?? "");
   const currencySuffix = currency ? ` ${currency}` : "";
+
+  const clientView: ClientViewVisibility = useMemo(
+    () => invoice.clientHubVisibility ?? DEFAULT_CLIENT_VIEW_VISIBILITY,
+    [invoice.clientHubVisibility],
+  );
 
   const lineSum = useMemo(() => {
     const lines = invoice.lineItems ?? [];
@@ -121,6 +133,14 @@ export function InvoiceProductServiceCard({
         <h3 className="m-0 text-sm font-medium leading-7 text-[#111827]">
           {intl.formatMessage({ id: "invoices.detail.productService" })}
         </h3>
+        <button
+          type="button"
+          onClick={() => setClientViewOpen(true)}
+          className="m-0 flex cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-sm font-medium text-[#4F46E5] underline decoration-[#4F46E5] underline-offset-[3px] hover:opacity-90"
+        >
+          <HiOutlineEye className="size-4 text-[#4F46E5]" />
+          {intl.formatMessage({ id: "invoices.form.shownForClient" })}
+        </button>
       </div>
 
       <div className="flex flex-col">
@@ -230,17 +250,24 @@ export function InvoiceProductServiceCard({
               labelClassName="text-[14px] font-medium text-[#374151]"
               valueClassName="text-[14px] font-medium tabular-nums tracking-tight text-[#111827]"
             />
-            <SummaryRow
+            {/* <SummaryRow
               label={intl.formatMessage({
                 id: "invoices.detail.accountBalance",
               })}
               labelClassName="text-[14px] font-medium text-[#374151]"
               value={moneyCell(accountBalance)}
               valueClassName="text-[14px] font-medium tabular-nums tracking-tight text-[#111827]"
-            />
+            /> */}
           </div>
         </div>
       </div>
+
+      <InvoiceClientViewModal
+        variant="view"
+        isOpen={clientViewOpen}
+        onClose={() => setClientViewOpen(false)}
+        visibility={clientView}
+      />
     </div>
   );
 }

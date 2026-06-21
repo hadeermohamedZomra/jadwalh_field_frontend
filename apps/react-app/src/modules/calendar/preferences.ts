@@ -11,6 +11,7 @@ export const DEFAULT_CALENDAR_PREFERENCES: CalendarPreferences = {
   appointment_layout: "stacked",
   completed_appointments_style: "strikethrough",
   day_view_orientation: "horizontal",
+  first_day_of_week: 0,
   show_weekends: false,
   updated_at: null,
 };
@@ -47,6 +48,14 @@ function asBoolean(value: unknown, fallback: boolean): boolean {
   return fallback;
 }
 
+function asFirstDayOfWeek(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return fallback;
+  }
+
+  return Math.min(6, Math.max(0, Math.trunc(value)));
+}
+
 export function normalizeCalendarPreferences(
   value: unknown,
 ): CalendarPreferences {
@@ -67,6 +76,10 @@ export function normalizeCalendarPreferences(
     day_view_orientation: isDayOrientation(source.day_view_orientation)
       ? source.day_view_orientation
       : DEFAULT_CALENDAR_PREFERENCES.day_view_orientation,
+    first_day_of_week: asFirstDayOfWeek(
+      source.first_day_of_week,
+      DEFAULT_CALENDAR_PREFERENCES.first_day_of_week,
+    ),
     show_weekends: asBoolean(
       source.show_weekends,
       DEFAULT_CALENDAR_PREFERENCES.show_weekends,

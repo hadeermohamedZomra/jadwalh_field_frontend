@@ -19,3 +19,4 @@ export * from './invoice-service';
 export * from './quote-service';
 export * from './quote-template-service';
 export * from './calendar-events-service';
+export * from './reminders-service';

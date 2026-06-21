@@ -9,6 +9,7 @@ export interface CalendarPreferences {
   appointment_layout: AppointmentLayout;
   completed_appointments_style: CompletedAppointmentsStyle;
   day_view_orientation: DayViewOrientation;
+  first_day_of_week: number;
   show_weekends: boolean;
   updated_at?: string | null;
 }
@@ -50,6 +51,39 @@ export interface ScheduleVisit {
   DetailsMessage?: string;
   Location?: string;
   IsCompleted?: boolean;
+  /** Populated when Module is invoice_reminder. */
+  Reminder?: CalendarReminder;
+}
+
+/** Module identifier for invoice reminder calendar items. */
+export const INVOICE_REMINDER_MODULE = "invoice_reminder";
+
+export interface CalendarReminder {
+  id: number;
+  jobId: number;
+  jobNumber: string;
+  clientId: number;
+  clientName: string;
+  description?: string;
+  location?: string;
+  assigneeIds: number[];
+  assigneeNames: string[];
+  startDate: string;
+  startTime: string | null;
+  isAnytime: boolean;
+  // Enriched fields mapped from the full calendar events payload
+  endDate?: string;
+  endTime?: string | null;
+  isScheduleLater?: boolean;
+  isCompleted?: boolean;
+  moduleType?: string;
+  moduleId?: number;
+  moduleTitle?: string | null;
+  details?: string | null;
+}
+
+export function isInvoiceReminderVisit(visit: ScheduleVisit): boolean {
+  return visit.Module === INVOICE_REMINDER_MODULE && visit.Reminder != null;
 }
 
 export interface UnscheduledVisit {

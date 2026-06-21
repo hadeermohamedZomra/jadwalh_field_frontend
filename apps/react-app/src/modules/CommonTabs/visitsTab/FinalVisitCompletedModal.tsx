@@ -23,7 +23,6 @@ export function FinalVisitCompletedModal({
   onClose,
   onCloseJob,
   onScheduleNewVisit,
-  onLeaveActionRequired,
 }: FinalVisitCompletedModalProps) {
   if (!isOpen) return null;
 
@@ -75,7 +74,7 @@ export function FinalVisitCompletedModal({
           type="button"
           className={rowClass}
           disabled={isBusy}
-          onClick={onLeaveActionRequired}
+          onClick={onClose}
         >
           <HiOutlineComputerDesktop
             className="h-6 w-6 shrink-0 text-[#374151]"

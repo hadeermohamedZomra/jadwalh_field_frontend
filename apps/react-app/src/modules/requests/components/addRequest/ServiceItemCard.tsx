@@ -1,5 +1,5 @@
 import { useIntl } from "react-intl";
-import { HiOutlineEllipsisHorizontal, HiOutlinePaperClip } from "react-icons/hi2";
+import { HiOutlineEllipsisHorizontal, HiOutlinePaperClip, HiXMark } from "react-icons/hi2";
 import { DropdownMenu, FieldErrorMessage } from "@jadwalh-field/ui";
 import type { ProductAttachment, ProductServiceItem } from "../types";
 import { hasCompleteRequestLineProductImage } from "../productService/AddServiceProductModal/utils";
@@ -36,6 +36,8 @@ export interface ServiceItemCardProps {
   showAttachments?: boolean;
   /** Optional service date line (e.g. invoice form job lines). */
   serviceDateLabel?: string;
+  /** Clears the line service date (invoice form). */
+  onClearServiceDate?: () => void;
 }
 
 export function ServiceItemCard({
@@ -50,6 +52,7 @@ export function ServiceItemCard({
   showActionsMenu = true,
   showAttachments = true,
   serviceDateLabel,
+  onClearServiceDate,
 }: ServiceItemCardProps) {
   const { formatMessage, locale } = useIntl();
   const isRtl = locale.startsWith("ar");
@@ -97,9 +100,21 @@ export function ServiceItemCard({
           </p>
         ) : null}
         {serviceDateLabel?.trim() ? (
-          <p className="mt-1 text-[12px] leading-[18px] font-normal text-[#374151]">
-            {serviceDateLabel}
-          </p>
+          <div className="mt-1 flex items-center gap-1">
+            <p className="text-[12px] leading-[18px] font-normal text-[#374151]">
+              {serviceDateLabel}
+            </p>
+            {onClearServiceDate ? (
+              <button
+                type="button"
+                aria-label={formatMessage({ id: "remove" })}
+                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#6B7280] hover:bg-[#E5E7EB] hover:text-[#374151]"
+                onClick={onClearServiceDate}
+              >
+                <HiXMark className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
         ) : null}
         {/**
          * Keep qty × price = total in a forced LTR segment so digits and $ order stay correct in RTL.

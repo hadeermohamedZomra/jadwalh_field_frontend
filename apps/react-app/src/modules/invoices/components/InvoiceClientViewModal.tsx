@@ -47,7 +47,7 @@ export function InvoiceClientViewModal({
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="440px"
-      title={intl.formatMessage({ id: "invoices.detail.clientView" })}
+      title={intl.formatMessage({ id: "invoices.detail.clientViewSettings" })}
       closeButtonLabel={intl.formatMessage({ id: "cancel" })}
       contentClassName="pt-0"
     >
