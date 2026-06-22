@@ -1,6 +1,6 @@
 // Export shared components
-export { Modal } from './Modal'
-export type { ModalProps } from './Modal'
+export { Modal } from '@jadwalh-field/ui'
+export type { ModalProps } from '@jadwalh-field/ui'
 export { FileUpload } from './FileUpload'
 export type { FileUploadProps, UploadedFile, UploadedImage, AllowedFileType } from './FileUpload'
 export {

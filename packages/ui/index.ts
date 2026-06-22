@@ -11,6 +11,8 @@ export {
 } from './SelectNoRecordsContext'
 export { SearchableSelect } from './SearchableSelect'
 export { Modal } from './Modal'
+export type { ModalProps } from './Modal'
+export { useModalKeyboardScroll } from './useModalKeyboardScroll'
 export { DeleteConfirmationModal } from './DeleteConfirmationModal'
 export type { DeleteConfirmationModalProps } from './DeleteConfirmationModal'
 export { SyncfusionButton } from './SyncfusionButton'

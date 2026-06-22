@@ -10,6 +10,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { useDeleteInvoice, useViewInvoiceById } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
@@ -86,6 +87,10 @@ export function InvoiceDetailsPage() {
     !isError &&
     invoice != null;
   const detailScrollRef = useBoundedScrollRootRef(detailVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: detailScrollRef,
+  });
 
   if (!invoiceId || !Number.isFinite(numericId) || numericId <= 0) {
     return (

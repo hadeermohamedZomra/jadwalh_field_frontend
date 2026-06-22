@@ -24,6 +24,7 @@ import {
   scrollElementIntoRouteContainer,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { useLayout } from "@/contexts/LayoutContext";
 import { FormPageSkeleton } from "@/components/FormPageSkeleton";
 import { InvoiceFormHeader } from "@/modules/invoices/components/addInvoice/InvoiceFormHeader";
@@ -1028,6 +1029,10 @@ export function AddInvoiceForm() {
     (!isInvoiceEditLoading && !isInvoiceEditError && invoiceShowBundle != null);
 
   const formScrollRef = useBoundedScrollRootRef(formMainVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: formScrollRef,
+  });
 
   const handleBack = useCallback(() => {
     navigate("/invoices");

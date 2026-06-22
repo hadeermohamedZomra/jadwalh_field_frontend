@@ -14,6 +14,7 @@ import type { PropertyAddress } from "@/modules/clients/types";
 import type { QuickCreateTriggerState } from "./types";
 import { slotScheduleFromDragDrop } from "./hooks/useQuickCreateState";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useModalKeyboardScroll } from "@jadwalh-field/ui";
 import { fetchNextJobNumber } from "@/services/jobs-service";
 
 const POPOVER_WIDTH = 420;
@@ -77,6 +78,12 @@ export function QuickCreatePopover({
 
   // ── Positioning ────────────────────────────────────────────────────────────
   const popoverRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
+  useModalKeyboardScroll({
+    enabled: true,
+    rootRef: popoverRef,
+    fallbackScrollRef: scrollContentRef,
+  });
   const [position, setPosition] = useState(() =>
     initialPosition(trigger.anchorLeft, trigger.anchorTop),
   );
@@ -397,7 +404,7 @@ export function QuickCreatePopover({
       </div>
 
       {/* Scrollable form body */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div ref={scrollContentRef} className="min-h-0 flex-1 overflow-y-auto">
         <QuickCreateFormBody
           state={state}
           validationError={validationError}

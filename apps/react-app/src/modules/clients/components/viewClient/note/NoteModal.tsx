@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
-import { HiXMark } from "react-icons/hi2";
-import { FieldErrorMessage } from "@jadwalh-field/ui";
+import { FieldErrorMessage, Modal } from "@jadwalh-field/ui";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 import { useForm, Controller } from "react-hook-form";
 import { ErrorMessage } from "@hookform/error-message";
@@ -178,13 +176,6 @@ export function NoteModal({
     );
   });
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [isOpen, onClose]);
-
   const cancelLabel = intl.formatMessage({ id: "client.details.notes.cancel" });
   const saveLabel = intl.formatMessage({ id: editNote ? "client.details.notes.save" : "client.details.notes.add" });
   const modalTitle = intl.formatMessage({ id: editNote ? "client.details.notes.editTitle" : "client.details.notes.addTitle" });
@@ -193,130 +184,119 @@ export function NoteModal({
 
   if (!isOpen) return null;
 
-  const dialog = (
-    <div className="fixed inset-0 z-999999 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-[564px] rounded-lg bg-white shadow-xl" style={{ maxHeight: "90vh" }} onClick={(e) => e.stopPropagation()}>
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4">
-          <h2
-            id="note-modal-title"
-            className="font-semibold text-foreground [font-size:var(--font-size-modal-title)] [line-height:var(--line-height-modal-title)]"
-          >
-            {modalTitle}
-          </h2>
-          <button type="button" onClick={onClose} className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#9CA3AF] transition-colors hover:text-[#6B7280] focus:outline-none cursor-pointer" aria-label={cancelLabel}>
-            <HiXMark className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="overflow-y-auto px-6 pb-6 pt-2" style={{ maxHeight: "70vh" }}>
-          <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); handleFormSubmit(e); }}>
-            <div className="flex flex-col gap-1">
-              <label className="text-sm font-medium text-label">{leaveNoteLabel}</label>
-              <Controller
-                name="content"
-                control={control}
-                rules={{ required: intl.formatMessage({ id: "client.details.notes.required" }) }}
-                render={({ field }) => (
-                  <textarea
-                    {...field}
-                    maxLength={500}
-                    className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
-                  />
-                )}
-              />
-              <ErrorMessage errors={errors} name="content" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
-            </div>
-
-            <FileUpload
-              title={intl.formatMessage({ id: "client.details.notes.imagesTitle" })}
-              maxFiles={MAX_FILES}
-              maxFileSize={MAX_FILE_SIZE}
-              allowedTypes={["image", "pdf", "excel"]}
-              value={files}
-              onChange={handleFilesChange}
-              onPreviewImage={setLightboxIndex}
-              dropZoneClassName="border-dashed-lg"
-            />
-
-            {/* Link to related */}
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-medium text-label">{linkToRelatedLabel}</label>
-              <Controller
-                name="related_links"
-                control={control}
-                render={({ field }) => {
-                  const value = field.value ?? {};
-                  return (
-                    <div className="border-dashed-lg rounded-lg p-4">
-                      <div className="grid grid-cols-1 gap-1.5 rounded-md px-4 py-2 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-0 sm:py-3">
-                        {NOTE_RELATED_LINK_KEYS.map((key) => {
-                          const checked = value[key] != null;
-                          const label = intl.formatMessage({
-                            id: RELATED_LINK_LABEL_ID[key],
-                          });
-                          return (
-                            <label
-                              key={key}
-                              className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-foreground sm:min-h-0"
-                            >
-                              <input
-                                type="checkbox"
-                                className="h-4 w-4 shrink-0 cursor-pointer rounded border-[#D1D5DB] accent-foreground"
-                                checked={checked}
-                                onChange={(e) => {
-                                  const next: NoteRelatedLinks = { ...value };
-                                  if (e.target.checked) {
-                                    next[key] =
-                                      availableRelatedIds?.[key] ??
-                                      value[key] ??
-                                      initialRelatedLinksRef.current[key] ??
-                                      NOTE_RELATED_LINK_TYPE_IDS[key];
-                                  } else {
-                                    delete next[key];
-                                  }
-                                  field.onChange(next);
-                                }}
-                              />
-                              {label}
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                }}
-              />
-            </div>
-
-            <div className="flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={isSubmitting}
-                className="px-4 py-2 text-sm font-medium text-label bg-background border border-border rounded-lg hover:bg-input focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:opacity-50 disabled:pointer-events-none"
-              >
-                {cancelLabel}
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="app-btn-focus-ring-primary h-[38px] px-4 text-sm font-medium text-primary-foreground border border-black bg-black rounded-lg hover:opacity-90 disabled:opacity-70 disabled:pointer-events-none"
-              >
-                {isSubmitting ? intl.formatMessage({ id: "client.details.notes.saving" }) : saveLabel}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-  );
-
   return (
     <>
-      {createPortal(dialog, document.body)}
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        title={modalTitle}
+        maxWidth="564px"
+        closeButtonLabel={cancelLabel}
+        buttons={[
+          {
+            click: onClose,
+            buttonModel: {
+              content: cancelLabel,
+            },
+          },
+          {
+            click: () => {
+              void handleFormSubmit();
+            },
+            buttonModel: {
+              content: isSubmitting
+                ? intl.formatMessage({ id: "client.details.notes.saving" })
+                : saveLabel,
+              isPrimary: true,
+            },
+          },
+        ]}
+      >
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleFormSubmit(e);
+          }}
+        >
+          <div className="flex flex-col gap-1">
+            <label className="text-sm font-medium text-label">{leaveNoteLabel}</label>
+            <Controller
+              name="content"
+              control={control}
+              rules={{ required: intl.formatMessage({ id: "client.details.notes.required" }) }}
+              render={({ field }) => (
+                <textarea
+                  {...field}
+                  maxLength={500}
+                  className={`w-full h-[80px] px-3 py-2 text-sm border rounded-lg outline-none resize-none text-label placeholder:text-[#9CA3AF] transition-colors ${errors.content ? "border-red-400 focus:border-red-500" : "border-[#D1D5DB] focus:border-[#6B7280]"}`}
+                />
+              )}
+            />
+            <ErrorMessage errors={errors} name="content" render={({ message }) => <FieldErrorMessage message={message} className="mt-1" />} />
+          </div>
+
+          <FileUpload
+            title={intl.formatMessage({ id: "client.details.notes.imagesTitle" })}
+            maxFiles={MAX_FILES}
+            maxFileSize={MAX_FILE_SIZE}
+            allowedTypes={["image", "pdf", "excel"]}
+            value={files}
+            onChange={handleFilesChange}
+            onPreviewImage={setLightboxIndex}
+            dropZoneClassName="border-dashed-lg"
+          />
+
+          <div className="flex flex-col gap-2">
+            <label className="text-sm font-medium text-label">{linkToRelatedLabel}</label>
+            <Controller
+              name="related_links"
+              control={control}
+              render={({ field }) => {
+                const value = field.value ?? {};
+                return (
+                  <div className="border-dashed-lg rounded-lg p-4">
+                    <div className="grid grid-cols-1 gap-1.5 rounded-md px-4 py-2 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-0 sm:py-3">
+                      {NOTE_RELATED_LINK_KEYS.map((key) => {
+                        const checked = value[key] != null;
+                        const label = intl.formatMessage({
+                          id: RELATED_LINK_LABEL_ID[key],
+                        });
+                        return (
+                          <label
+                            key={key}
+                            className="flex min-h-10 cursor-pointer select-none items-center gap-2 text-sm text-foreground sm:min-h-0"
+                          >
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 shrink-0 cursor-pointer rounded border-[#D1D5DB] accent-foreground"
+                              checked={checked}
+                              onChange={(e) => {
+                                const next: NoteRelatedLinks = { ...value };
+                                if (e.target.checked) {
+                                  next[key] =
+                                    availableRelatedIds?.[key] ??
+                                    value[key] ??
+                                    initialRelatedLinksRef.current[key] ??
+                                    NOTE_RELATED_LINK_TYPE_IDS[key];
+                                } else {
+                                  delete next[key];
+                                }
+                                field.onChange(next);
+                              }}
+                            />
+                            {label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }}
+            />
+          </div>
+        </form>
+      </Modal>
       {lightboxIndex !== null && (
         <ImageLightbox
           images={files.map((f) => ({ url: f.url }))}

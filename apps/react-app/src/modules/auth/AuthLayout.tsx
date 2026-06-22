@@ -1,12 +1,14 @@
 import { Outlet } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Cookies from "js-cookie";
 import { useQueryClient } from "@tanstack/react-query";
+import { useMediaQuery } from "usehooks-ts";
 import { COOKIES_KEYS } from "@/constants/globalConstants";
 import { useDispatch, useSelector } from "react-redux";
 import { getLangState, setLang } from "@/store/lang.slice";
 import { DropdownMenu } from "@jadwalh-field/ui";
 import { useRouteScrollReset } from "@/components/RouteScrollRestoration";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 
 /**
  * Two-column auth layout matching Jadwalh main app.
@@ -19,7 +21,13 @@ export function AuthLayout() {
   const queryClient = useQueryClient();
   const { lang } = useSelector(getLangState);
   const isRTL = lang === "ar";
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   useRouteScrollReset();
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: scrollContainerRef,
+  });
 
   useEffect(() => {
     const storedLang = localStorage.getItem('lang');
@@ -39,6 +47,7 @@ export function AuthLayout() {
         <div className="flex flex-1 flex-col md:flex-row md:min-h-0">
           {/* Form column: logical start (left in LTR, right in RTL) */}
           <div
+            ref={scrollContainerRef}
             data-route-scroll-container
             className="flex-1 flex flex-col w-full md:max-w-[460px] md:min-w-0 bg-white md:rounded-tr-2xl md:rounded-tl-none rtl:md:rounded-tl-2xl rtl:md:rounded-tr-none overflow-y-auto overflow-x-hidden"
           >

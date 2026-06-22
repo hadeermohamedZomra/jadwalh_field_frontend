@@ -3,6 +3,7 @@ import {
   type ButtonPropsModel,
 } from "@syncfusion/ej2-react-popups";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useModalKeyboardScroll } from "./useModalKeyboardScroll";
 
 export interface ModalProps {
   /** Whether the modal is open */
@@ -29,87 +30,6 @@ export interface ModalProps {
   buttons?: ButtonPropsModel[];
   /** Accessible label for the close icon button (e.g. "Close" / "إغلاق") */
   closeButtonLabel?: string;
-}
-
-/**
- * Margins applied when scrolling the focused input into the visible portion
- * of the modal so the keyboard never crops the field the user is typing in.
- */
-const FOCUS_TOP_MARGIN_PX = 24;
-const FOCUS_BOTTOM_MARGIN_PX = 24;
-/**
- * iOS Safari may report the final `visualViewport.height` a beat after
- * `focusin` fires, so we retry the scroll a couple of times.
- */
-const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260, 500];
-
-function isEditableElement(element: Element | null) {
-  if (!(element instanceof HTMLElement)) return false;
-  const tagName = element.tagName.toLowerCase();
-  return (
-    element.isContentEditable ||
-    tagName === "input" ||
-    tagName === "textarea" ||
-    tagName === "select"
-  );
-}
-
-/**
- * Scroll the focused element into the *visible* viewport (the area not
- * covered by the keyboard). We scroll the nearest scrollable ancestor inside
- * the modal so the modal itself doesn't have to move.
- */
-function scrollFocusedElementIntoVisibleViewport(
-  scrollContainer: HTMLElement,
-  focusedElement: HTMLElement,
-) {
-  const containerRect = scrollContainer.getBoundingClientRect();
-  const focusedRect = focusedElement.getBoundingClientRect();
-
-  // Bound the visible region by both the scroll container and the visual
-  // viewport (i.e. the part of the page actually shown above the keyboard).
-  const vv = window.visualViewport;
-  const visibleTop = vv ? vv.offsetTop : 0;
-  const visibleBottom = vv
-    ? vv.offsetTop + vv.height
-    : window.innerHeight;
-
-  const topBound = Math.max(containerRect.top, visibleTop) + FOCUS_TOP_MARGIN_PX;
-  const bottomBound =
-    Math.min(containerRect.bottom, visibleBottom) - FOCUS_BOTTOM_MARGIN_PX;
-
-  if (bottomBound <= topBound) return;
-
-  if (focusedRect.bottom > bottomBound) {
-    scrollContainer.scrollTop += focusedRect.bottom - bottomBound;
-    return;
-  }
-  if (focusedRect.top < topBound) {
-    scrollContainer.scrollTop += focusedRect.top - topBound;
-  }
-}
-
-function isScrollableContainer(element: HTMLElement) {
-  const style = window.getComputedStyle(element);
-  const overflowY = style.overflowY;
-  const canScroll =
-    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
-  return canScroll && element.scrollHeight - element.clientHeight > 2;
-}
-
-function getFocusableScrollContainer(
-  dialogElement: HTMLElement,
-  focusedElement: HTMLElement,
-  fallback: HTMLElement,
-) {
-  let current: HTMLElement | null = focusedElement;
-  while (current && current !== dialogElement) {
-    if (isScrollableContainer(current)) {
-      return current;
-    }
-    current = current.parentElement;
-  }
-  return fallback;
 }
 
 /**
@@ -194,8 +114,8 @@ export function Modal({
     .trim();
 
   const dialogRef = useRef<DialogComponent>(null);
-  /** rAF id used to coalesce focus-driven scroll-into-view work. */
-  const focusScrollRafRef = useRef<number | null>(null);
+  const dialogRootRef = useRef<HTMLElement | null>(null);
+  const dialogContentRef = useRef<HTMLElement | null>(null);
 
   /**
    * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
@@ -224,46 +144,28 @@ export function Modal({
     );
   };
 
-  /**
-   * Scroll the currently-focused input inside this dialog into the visible
-   * viewport (the part above the keyboard). The modal itself never moves —
-   * it is sized and centered purely via CSS using the `--app-viewport-height`
-   * variable maintained by `ViewportHeightSync`. The only job of this
-   * function is to make sure the field the user is typing in is not hidden
-   * by the keyboard.
-   */
-  const scrollFocusedInputIntoView = () => {
-    if (!isOpen) return;
-    const dialogElement = getDialogElement();
-    const contentElement = getDialogContentElement();
-    if (!dialogElement || !contentElement) return;
-
-    const activeElement = document.activeElement;
-    if (
-      !(activeElement instanceof HTMLElement) ||
-      !dialogElement.contains(activeElement) ||
-      !isEditableElement(activeElement)
-    ) {
+  useEffect(() => {
+    if (!isOpen) {
+      dialogRootRef.current = null;
+      dialogContentRef.current = null;
       return;
     }
 
-    const scrollContainer = getFocusableScrollContainer(
-      dialogElement,
-      activeElement,
-      contentElement,
-    );
+    const syncRefs = () => {
+      dialogRootRef.current = getDialogElement();
+      dialogContentRef.current = getDialogContentElement();
+    };
 
-    // iOS Safari may report a stale `visualViewport.height` for a few frames
-    // after `focusin`. Retry on a small ladder so the final scroll uses the
-    // post-keyboard viewport.
-    FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
-      window.setTimeout(() => {
-        if (document.activeElement === activeElement) {
-          scrollFocusedElementIntoVisibleViewport(scrollContainer, activeElement);
-        }
-      }, delayMs);
-    });
-  };
+    syncRefs();
+    const timers = [0, 50, 100, 200].map((ms) => window.setTimeout(syncRefs, ms));
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, [isOpen]);
+
+  useModalKeyboardScroll({
+    enabled: isOpen,
+    rootRef: dialogRootRef,
+    fallbackScrollRef: dialogContentRef,
+  });
 
   /**
    * Anchor the dialog at the default centered position. Vertical centering is
@@ -311,45 +213,6 @@ export function Modal({
     const t = setTimeout(setCloseLabel, 100);
     return () => clearTimeout(t);
   }, [isOpen, closeButtonLabel]);
-
-  useEffect(() => {
-    const cancelFocusScroll = () => {
-      if (focusScrollRafRef.current != null) {
-        cancelAnimationFrame(focusScrollRafRef.current);
-        focusScrollRafRef.current = null;
-      }
-    };
-
-    if (!isOpen) {
-      cancelFocusScroll();
-      return;
-    }
-
-    const scheduleScroll = () => {
-      cancelFocusScroll();
-      focusScrollRafRef.current = requestAnimationFrame(() => {
-        focusScrollRafRef.current = null;
-        scrollFocusedInputIntoView();
-      });
-    };
-
-    // Run once after open so any input pre-focused by the form is brought
-    // into view, then react to keyboard show/hide and focus moves between
-    // inputs in the same modal.
-    scheduleScroll();
-    window.visualViewport?.addEventListener("resize", scheduleScroll);
-    window.visualViewport?.addEventListener("scroll", scheduleScroll);
-    window.addEventListener("orientationchange", scheduleScroll);
-    document.addEventListener("focusin", scheduleScroll);
-
-    return () => {
-      cancelFocusScroll();
-      window.visualViewport?.removeEventListener("resize", scheduleScroll);
-      window.visualViewport?.removeEventListener("scroll", scheduleScroll);
-      window.removeEventListener("orientationchange", scheduleScroll);
-      document.removeEventListener("focusin", scheduleScroll);
-    };
-  }, [isOpen]);
 
   const overlayClickHandlerRef = useRef<(() => void) | null>(null);
   const boundOverlayRef = useRef<HTMLElement | null>(null);
