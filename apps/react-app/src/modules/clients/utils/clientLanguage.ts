@@ -1,5 +1,5 @@
 /** Fallback when enums are not loaded — matches Arabic invitation_language_key. */
-export const DEFAULT_CLIENT_LANGUAGE_KEY = 1;
+export const DEFAULT_CLIENT_LANGUAGE_KEY = 2;
 
 export type InvitationLanguageOption = {
   value: number;
@@ -38,4 +38,13 @@ export function getDefaultArabicLanguageKey(
   const arabic = options.find((o) => /arab|عرب/i.test(o.text));
   if (arabic != null) return arabic.value;
   return options[0]?.value ?? DEFAULT_CLIENT_LANGUAGE_KEY;
+}
+
+/** Default to English when present in enum options. */
+export function getDefaultEnglishLanguageKey(
+  options: InvitationLanguageOption[],
+): number {
+  const english = options.find((o) => /english/i.test(o.text));
+  if (english != null) return english.value;
+  return DEFAULT_CLIENT_LANGUAGE_KEY;
 }

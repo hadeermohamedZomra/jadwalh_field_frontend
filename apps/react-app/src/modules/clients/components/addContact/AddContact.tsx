@@ -22,7 +22,7 @@ import {
 } from "@/utils/form-errors";
 import {
   buildInvitationLanguageSelectOptions,
-  getDefaultArabicLanguageKey,
+  getDefaultEnglishLanguageKey,
 } from "@/modules/clients/utils/clientLanguage";
 import { ClientLanguageSelect } from "@/modules/clients/components/clientForm/ClientLanguageSelect";
 import { toast } from "react-toastify";
@@ -67,7 +67,7 @@ export function AddContactModal({
         }))
       : [];
   const languageOptions = buildInvitationLanguageSelectOptions(enums);
-  const defaultLanguageKey = getDefaultArabicLanguageKey(languageOptions);
+  const defaultLanguageKey = getDefaultEnglishLanguageKey(languageOptions);
 
   const {
     control,

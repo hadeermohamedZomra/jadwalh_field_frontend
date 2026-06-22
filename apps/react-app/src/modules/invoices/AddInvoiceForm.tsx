@@ -90,6 +90,7 @@ import {
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
+  buildSendInvoiceReplyToOptionsFromTeamMembers,
   buildInvoicePdfPreviewUrl,
   type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
@@ -1907,10 +1908,32 @@ export function AddInvoiceForm() {
       if (!mutationFormData) return;
 
       try {
-        const bundle = await fetchSendInvoiceEmailDefaultsBundle(
+        const fetchedBundle = await fetchSendInvoiceEmailDefaultsBundle(
           mutationFormData,
           isEditMode && Number.isFinite(numericId) ? numericId : undefined,
         );
+
+        const replyToOptions =
+          fetchedBundle.replyToOptions.length > 0
+            ? fetchedBundle.replyToOptions
+            : buildSendInvoiceReplyToOptionsFromTeamMembers(usersResponse ?? []);
+
+        const profileEmail = resolveProfileEmailAddress(profileData).trim();
+        const defaultReplyTo =
+          fetchedBundle.defaultReplyTo ??
+          (profileEmail &&
+          replyToOptions.some(
+            (option) =>
+              option.email.toLowerCase() === profileEmail.toLowerCase(),
+          )
+            ? profileEmail
+            : replyToOptions[0]?.email);
+
+        const bundle: SendInvoiceEmailDefaultsBundle = {
+          ...fetchedBundle,
+          replyToOptions,
+          defaultReplyTo: defaultReplyTo || undefined,
+        };
 
         pendingSendEmailFormRef.current = formData;
         setSendEmailClientDisplayName(bundle.clientDisplayName ?? "");
@@ -1923,7 +1946,13 @@ export function AddInvoiceForm() {
         );
       }
     },
-    [isEditMode, numericId, formatMessage],
+    [
+      isEditMode,
+      numericId,
+      formatMessage,
+      usersResponse,
+      profileData,
+    ],
   );
 
   const continueSendAfterValidation = useCallback(
@@ -2490,6 +2519,8 @@ export function AddInvoiceForm() {
             )
           }
           defaultValues={sendEmailBundle.defaults}
+          replyToOptions={sendEmailBundle.replyToOptions}
+          defaultReplyTo={sendEmailBundle.defaultReplyTo}
         />
       ) : null}
 

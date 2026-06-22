@@ -18,6 +18,8 @@ const EMAIL_PATTERN =
 
 export interface SendInvoiceEmailPayload {
   to: string[];
+  cc?: string[];
+  replyTo?: string;
   language: SendInvoiceEmailLanguage;
   subject: string;
   message: string;
@@ -33,10 +35,14 @@ export type InvoiceEmailTemplatesByLanguage = Record<
   { subject: string; message: string }
 >;
 
+export type SendInvoiceEmailReplyToOption = SendInvoiceEmailContactOption;
+
 export interface SendInvoiceEmailDefaultsBundle {
   defaults: Omit<SendInvoiceEmailPayload, "attachments"> & { attachments: File[] };
   templatesByLanguage: InvoiceEmailTemplatesByLanguage;
   contactOptions: SendInvoiceEmailContactOption[];
+  replyToOptions: SendInvoiceEmailReplyToOption[];
+  defaultReplyTo?: string;
   clientDisplayName?: string;
   invoicePdfUrl?: string;
 }
@@ -45,6 +51,8 @@ export function createEmptySendInvoiceEmailDefaultsBundle(): SendInvoiceEmailDef
   return {
     defaults: {
       to: [],
+      cc: [],
+      replyTo: undefined,
       language: "en",
       subject: "",
       message: "",
@@ -57,6 +65,7 @@ export function createEmptySendInvoiceEmailDefaultsBundle(): SendInvoiceEmailDef
       ar: { subject: "", message: "" },
     },
     contactOptions: [],
+    replyToOptions: [],
   };
 }
 
@@ -315,10 +324,27 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
   const templatesByLanguage = extractTemplatesByLanguage(emailBlock, language);
   const activeTemplate = templatesByLanguage[language];
 
+  const replyToRaw = readString(
+    emailBlock,
+    "reply_to",
+    "email_reply_to",
+    "reply_to_email",
+  );
+  const defaultReplyToRaw = readString(
+    emailBlock,
+    "default_reply_to",
+    "reply_to_default",
+    "email_default_reply_to",
+  );
+
   const defaults: SendInvoiceEmailDefaultsBundle["defaults"] = {
     to: parseSendInvoiceEmailToList(
       emailBlock.email_to ?? emailBlock.to ?? emailBlock.recipients,
     ),
+    cc: parseSendInvoiceEmailToList(
+      emailBlock.email_cc ?? emailBlock.cc ?? emailBlock.cc_recipients,
+    ),
+    replyTo: isValidEmailAddress(replyToRaw) ? replyToRaw : undefined,
     language,
     subject:
       readString(emailBlock, "email_subject", "subject") ||
@@ -345,6 +371,22 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
     emailBlock.contacts ?? record.contacts,
   );
 
+  const replyToOptions = mapSendInvoiceContactOptionsFromApi(
+    emailBlock.verified_users ??
+      emailBlock.reply_to_options ??
+      emailBlock.verified_user_emails ??
+      record.verified_users,
+  );
+
+  const defaultReplyTo = isValidEmailAddress(defaultReplyToRaw)
+    ? defaultReplyToRaw
+    : replyToOptions.some(
+          (option) =>
+            option.email.toLowerCase() === replyToRaw.toLowerCase(),
+        )
+      ? replyToRaw
+      : undefined;
+
   const clientDisplayName = readString(
     record,
     "client_name",
@@ -363,6 +405,8 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
     defaults,
     templatesByLanguage,
     contactOptions: contacts,
+    replyToOptions,
+    defaultReplyTo,
     clientDisplayName: clientDisplayName || undefined,
     invoicePdfUrl: invoicePdfUrl || undefined,
   };
@@ -375,6 +419,16 @@ export function appendSendInvoiceEmailToFormData(
   email.to.forEach((address, index) => {
     formData.append(`email_to[${index}]`, address);
   });
+  if (email.cc?.length) {
+    email.cc.forEach((address, index) => {
+      formData.append(`email_cc[${index}]`, address);
+    });
+  }
+  const replyTo = email.replyTo?.trim();
+  if (replyTo) {
+    formData.append("email_reply_to", replyTo);
+    formData.append("reply_to", replyTo);
+  }
   formData.append("email_subject", email.subject.trim());
   formData.append("email_message", email.message.trim());
   formData.append("email_language", email.language);
@@ -392,15 +446,34 @@ export function appendSendInvoiceEmailToFormData(
 export function validateSendInvoiceEmailPayload(
   payload: SendInvoiceEmailPayload,
   intl: IntlShape,
-): Partial<Record<"to" | "subject" | "message" | "attachments", string>> {
+): Partial<
+  Record<
+    "to" | "cc" | "replyTo" | "subject" | "message" | "attachments",
+    string
+  >
+> {
   const errors: Partial<
-    Record<"to" | "subject" | "message" | "attachments", string>
+    Record<
+      "to" | "cc" | "replyTo" | "subject" | "message" | "attachments",
+      string
+    >
   > = {};
 
   if (!payload.to.length) {
     errors.to = intl.formatMessage({ id: "invoices.sendEmail.validation.toRequired" });
   } else if (payload.to.some((email) => !isValidEmailAddress(email))) {
     errors.to = intl.formatMessage({ id: "emailInvalidFormat" });
+  }
+
+  if (payload.cc?.length) {
+    if (payload.cc.some((email) => !isValidEmailAddress(email))) {
+      errors.cc = intl.formatMessage({ id: "emailInvalidFormat" });
+    }
+  }
+
+  const replyTo = payload.replyTo?.trim();
+  if (replyTo && !isValidEmailAddress(replyTo)) {
+    errors.replyTo = intl.formatMessage({ id: "emailInvalidFormat" });
   }
 
   if (!payload.subject.trim()) {
@@ -442,3 +515,56 @@ export function mergeEmailIntoSendInvoiceToList(
   if (emails.some((item) => item.toLowerCase() === key)) return emails;
   return [...emails, key];
 }
+
+function readTeamMemberDisplayName(
+  member: Record<string, unknown>,
+): string {
+  const fullName = readString(member, "full_name", "name");
+  if (fullName) return fullName;
+  const parts = [member.first_name, member.last_name]
+    .map((part) => (part != null ? String(part).trim() : ""))
+    .filter(Boolean);
+  return parts.join(" ");
+}
+
+/** Builds reply-to picker options from team member list rows. */
+export function buildSendInvoiceReplyToOptionsFromTeamMembers(
+  members: unknown[],
+): SendInvoiceEmailReplyToOption[] {
+  const options: SendInvoiceEmailReplyToOption[] = [];
+  const seenEmails = new Set<string>();
+
+  for (const item of members) {
+    if (!item || typeof item !== "object") continue;
+    const row = item as Record<string, unknown>;
+    const email = readString(row, "email", "email_address");
+    if (!isValidEmailAddress(email)) continue;
+
+    const emailVerified = row.email_verified;
+    if (emailVerified === false || emailVerified === 0 || emailVerified === "0") {
+      continue;
+    }
+    const statusValue =
+      typeof row.email_status_value === "string"
+        ? row.email_status_value.trim().toLowerCase()
+        : "";
+    if (statusValue === "pending") continue;
+
+    const key = email.toLowerCase();
+    if (seenEmails.has(key)) continue;
+    seenEmails.add(key);
+
+    const idRaw = row.id;
+    const id =
+      idRaw != null && String(idRaw).trim()
+        ? `user-${String(idRaw)}`
+        : `user-${key}`;
+    const name = readTeamMemberDisplayName(row) || email;
+
+    options.push({ id, name, email });
+  }
+
+  return options;
+}
+
+export const SEND_INVOICE_EMAIL_SETTINGS_PATH = "/settings/emails-text-messages";
