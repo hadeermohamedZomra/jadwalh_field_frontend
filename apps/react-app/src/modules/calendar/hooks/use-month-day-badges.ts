@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import type { ScheduleComponent } from "@syncfusion/ej2-react-schedule";
-import { appendMonthDayEventCount } from "../utils/month-day-badge";
-import { visitDayKey } from "../utils/date-helpers";
+import { scheduleMonthDayEventCountSync } from "../utils/month-day-badge";
 import type { ScheduleView } from "../utils/schedule-view";
 
 export function useMonthDayBadges(
@@ -27,20 +26,6 @@ export function useMonthDayBadges(
     const scheduleElement = schedule?.element;
     if (!schedule || !scheduleElement) return;
 
-    scheduleElement
-      .querySelectorAll(".e-month-view .e-work-cells .e-date-header")
-      .forEach((dateHeader) => {
-        const cell = dateHeader.closest(".e-work-cells") as HTMLElement | null;
-        if (!cell) return;
-
-        const cellDetails = schedule.getCellDetails(cell);
-        if (!cellDetails?.startTime) {
-          appendMonthDayEventCount(dateHeader, 0, isRtl);
-          return;
-        }
-
-        const count = eventCountByDay.get(visitDayKey(new Date(cellDetails.startTime))) ?? 0;
-        appendMonthDayEventCount(dateHeader, count, isRtl);
-      });
+    scheduleMonthDayEventCountSync(schedule, eventCountByDay, isRtl);
   }, [currentView, eventCountByDay, isRtl, selectedDate, syncfusionLocale, scheduleRef]);
 }

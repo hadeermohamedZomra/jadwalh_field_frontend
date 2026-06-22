@@ -1,5 +1,6 @@
+import type { ScheduleComponent } from "@syncfusion/ej2-react-schedule";
 import type { ScheduleVisit } from "../types";
-import { visitDayKey } from "./date-helpers";
+import { addDays, startOfDay, visitDayKey } from "./date-helpers";
 
 export function buildEventCountByDay(visits: ScheduleVisit[]): Map<string, number> {
   const counts = new Map<string, number>();
@@ -43,4 +44,67 @@ export function appendMonthDayEventCount(
 
   badge.append(countValue, countLabel);
   dateHeader.appendChild(badge);
+}
+
+export function resolveMonthDayEventCount(
+  schedule: ScheduleComponent | null | undefined,
+  eventCountByDay: Map<string, number>,
+  date: Date,
+): number {
+  const dayStart = startOfDay(date);
+  const dayKey = visitDayKey(dayStart);
+
+  if (schedule) {
+    try {
+      const events = schedule.getEvents(dayStart, addDays(dayStart, 1)) as ScheduleVisit[];
+      return events.filter((event) => visitDayKey(new Date(event.StartTime)) === dayKey).length;
+    } catch {
+      // Fall back to the React data snapshot when Syncfusion is between render passes.
+    }
+  }
+
+  return eventCountByDay.get(dayKey) ?? 0;
+}
+
+export function syncMonthDayEventCounts(
+  schedule: ScheduleComponent | null | undefined,
+  eventCountByDay: Map<string, number>,
+  isRtl: boolean,
+): void {
+  const scheduleElement = schedule?.element;
+  if (!schedule || !scheduleElement) return;
+
+  scheduleElement
+    .querySelectorAll(".e-month-view .e-work-cells .e-date-header")
+    .forEach((dateHeader) => {
+      const cell = dateHeader.closest(".e-work-cells") as HTMLElement | null;
+      if (!cell) return;
+
+      const cellDetails = schedule.getCellDetails(cell);
+      if (!cellDetails?.startTime) {
+        appendMonthDayEventCount(dateHeader, 0, isRtl);
+        return;
+      }
+
+      const count = resolveMonthDayEventCount(
+        schedule,
+        eventCountByDay,
+        new Date(cellDetails.startTime),
+      );
+      appendMonthDayEventCount(dateHeader, count, isRtl);
+    });
+}
+
+export function scheduleMonthDayEventCountSync(
+  schedule: ScheduleComponent | null | undefined,
+  eventCountByDay: Map<string, number>,
+  isRtl: boolean,
+): void {
+  const run = () => syncMonthDayEventCounts(schedule, eventCountByDay, isRtl);
+
+  run();
+  window.requestAnimationFrame(run);
+  window.setTimeout(run, 0);
+  window.setTimeout(run, 50);
+  window.setTimeout(run, 150);
 }
