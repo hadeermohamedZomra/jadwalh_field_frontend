@@ -81,12 +81,21 @@ function readGroupModalFieldsFromDom(container: HTMLElement | null): {
   return { name, desc };
 }
 
+const DEFAULT_SINGLE_TAX_RATE_INPUT = "0.0";
+
+function formatSingleTaxRateInput(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  const clamped = clampTaxRatePercentInput(trimmed);
+  return clamped === "0" ? DEFAULT_SINGLE_TAX_RATE_INPUT : clamped;
+}
+
 function readSingleModalFieldsFromDom(container: HTMLElement | null): {
   name: string;
   rate: string;
   desc: string;
 } {
-  if (!container) return { name: "", rate: "0", desc: "" };
+  if (!container) return { name: "", rate: "", desc: "" };
   const name =
     container.querySelector<HTMLInputElement>(
       `#${TAX_SINGLE_MODAL_NAME_INPUT_ID}`,
@@ -94,7 +103,7 @@ function readSingleModalFieldsFromDom(container: HTMLElement | null): {
   const rate =
     container.querySelector<HTMLInputElement>(
       `#${TAX_SINGLE_MODAL_RATE_INPUT_ID}`,
-    )?.value ?? "0";
+    )?.value ?? "";
   const desc =
     container.querySelector<HTMLInputElement>(
       `#${TAX_SINGLE_MODAL_DESC_INPUT_ID}`,
@@ -304,7 +313,7 @@ export function TaxSettingsSection() {
   const [singleModalOpen, setSingleModalOpen] = useState(false);
   const [singleEditIndex, setSingleEditIndex] = useState<number | null>(null);
   const [singleName, setSingleName] = useState("");
-  const [singleRate, setSingleRate] = useState("0");
+  const [singleRate, setSingleRate] = useState(DEFAULT_SINGLE_TAX_RATE_INPUT);
   const [singleDesc, setSingleDesc] = useState("");
   const [singleTouched, setSingleTouched] = useState(false);
   const [singleRateTouched, setSingleRateTouched] = useState(false);
@@ -451,7 +460,7 @@ export function TaxSettingsSection() {
 
   const resetSingleModal = () => {
     setSingleName("");
-    setSingleRate("0");
+    setSingleRate(DEFAULT_SINGLE_TAX_RATE_INPUT);
     setSingleDesc("");
     setSingleTouched(false);
     setSingleRateTouched(false);
@@ -486,7 +495,7 @@ export function TaxSettingsSection() {
     const row = getValues(`tax_rates.${index}`);
     setSingleEditIndex(index);
     setSingleName(row.name);
-    setSingleRate(clampTaxRatePercentInput(row.rate_percent ?? "0"));
+    setSingleRate(formatSingleTaxRateInput(row.rate_percent ?? DEFAULT_SINGLE_TAX_RATE_INPUT));
     setSingleDesc(row.internal_description ?? "");
     setSingleTouched(false);
     setSingleRateTouched(false);
@@ -1379,7 +1388,8 @@ export function TaxSettingsSection() {
                   setSingleServerFieldErrors((prev) => ({ ...prev, rate: undefined }));
                 }}
                 blur={(e: { value?: string }) => {
-                  setSingleRate(e.value != null ? String(e.value) : "");
+                  const v = e.value != null ? String(e.value).trim() : "";
+                  setSingleRate(v ? formatSingleTaxRateInput(v) : "");
                 }}
                 error={Boolean(resolvedSingleRateError)}
                 floatLabelType="Never"
