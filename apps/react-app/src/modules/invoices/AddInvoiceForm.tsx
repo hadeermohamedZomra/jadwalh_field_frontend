@@ -238,7 +238,8 @@ export function AddInvoiceForm() {
   const { invoiceId } = useParams<{ invoiceId?: string }>();
   const [searchParams] = useSearchParams();
   const isEditMode = Boolean(invoiceId) && /\/edit\/?$/.test(location.pathname);
-  const { data: workSettings } = useGetWorkSettings();
+  const { data: workSettings, isSuccess: isWorkSettingsLoaded } =
+    useGetWorkSettings();
   const { data: paymentTermCatalog = [] } = useGetPaymentTerms();
   const { data: taxCatalog = { rates: [], groups: [] } } = useGetTaxCatalog();
   const taxRates = taxCatalog.rates;
@@ -646,6 +647,8 @@ export function AddInvoiceForm() {
   const editPaymentTermNameRef = useRef<string>("");
   const editHydratedClientIdRef = useRef<string | null>(null);
   const lastAutoPaymentTermClientIdRef = useRef<string | null>(null);
+  /** True until user picks a payment term or we apply the settings-backed default. */
+  const paymentTermAwaitingDefaultRef = useRef(true);
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
 
   const customFieldsHydrationKey = useMemo(() => {
@@ -670,11 +673,15 @@ export function AddInvoiceForm() {
     editPaymentTermNameRef.current = "";
     editHydratedClientIdRef.current = null;
     lastAutoPaymentTermClientIdRef.current = null;
+    paymentTermAwaitingDefaultRef.current = true;
     customFieldsHydrationKeyRef.current = null;
     setNotes([]);
     setStalePaymentTermSnapshot(null);
     setStaleTaxSnapshot(null);
-  }, [invoiceId]);
+    if (!isEditMode) {
+      reset(buildEmptyDefaults());
+    }
+  }, [invoiceId, isEditMode, reset]);
 
   useEffect(() => {
     nextInvoiceNumberRequestedRef.current = false;
@@ -943,6 +950,7 @@ export function AddInvoiceForm() {
     }
 
     editHydratedRef.current = true;
+    paymentTermAwaitingDefaultRef.current = false;
   }, [
     isEditMode,
     invoiceShowBundle?.raw,
@@ -1074,6 +1082,10 @@ export function AddInvoiceForm() {
           ? readClientDefaultPaymentTermIdFromListItem(listClient)
           : null;
 
+      const needsSettingsDefault =
+        forClientId == null || clientDefaultFromList == null;
+      if (needsSettingsDefault && !workSettings?.invoices) return;
+
       const commercial =
         forClientId != null && isCommercialClientFromListItem(listClient);
 
@@ -1088,6 +1100,16 @@ export function AddInvoiceForm() {
         setValue("payment_terms", paymentTermName);
         setValue("set_payment_term_as_default", false);
         setStalePaymentTermSnapshot(null);
+        paymentTermAwaitingDefaultRef.current = false;
+        if (
+          !isInvoiceCustomDatePaymentTermSelected({
+            paymentTermsFormValue: paymentTermName,
+            catalog: terms,
+          })
+        ) {
+          setValue("due_date", "");
+          clearErrors("due_date");
+        }
       }
     },
     [
@@ -1095,46 +1117,80 @@ export function AddInvoiceForm() {
       clientsResponse?.clients,
       workSettings?.invoices,
       setValue,
+      clearErrors,
     ],
   );
 
+  const handlePaymentTermUserChange = useCallback(() => {
+    paymentTermAwaitingDefaultRef.current = false;
+    setStalePaymentTermSnapshot(null);
+  }, []);
+
   useEffect(() => {
     if (isEditMode) return;
-    if (clientId) return;
+    if (!isWorkSettingsLoaded) return;
     if (mergedPaymentTermCatalog.length === 0) return;
-    if (getValues("payment_terms")?.trim()) return;
-    applyDefaultPaymentTermForClient(null);
+
+    const forClientId = clientId?.trim() || null;
+    const current = getValues("payment_terms")?.trim() ?? "";
+
+    if (!forClientId && lastAutoPaymentTermClientIdRef.current !== null) {
+      lastAutoPaymentTermClientIdRef.current = null;
+      paymentTermAwaitingDefaultRef.current = true;
+    }
+
+    if (!paymentTermAwaitingDefaultRef.current && current) return;
+
+    if (!current) {
+      applyDefaultPaymentTermForClient(forClientId);
+      if (forClientId) {
+        lastAutoPaymentTermClientIdRef.current = forClientId;
+      }
+      return;
+    }
+
+    const listClient =
+      forClientId != null
+        ? clientsResponse?.clients?.find((c) => String(c.id) === forClientId)
+        : undefined;
+    const clientDefaultFromList =
+      listClient != null
+        ? readClientDefaultPaymentTermIdFromListItem(listClient)
+        : null;
+    const commercial =
+      forClientId != null && isCommercialClientFromListItem(listClient);
+    const expectedName =
+      resolvePaymentTermNameForClientChange({
+        clientDefaultPaymentTermId: forClientId ? clientDefaultFromList : null,
+        invoicesSettings: workSettings?.invoices,
+        isCommercialClient: commercial,
+        catalog: mergedPaymentTermCatalog,
+      }) ?? "";
+
+    if (expectedName && current !== expectedName) {
+      applyDefaultPaymentTermForClient(forClientId);
+      if (forClientId) {
+        lastAutoPaymentTermClientIdRef.current = forClientId;
+      }
+    } else {
+      paymentTermAwaitingDefaultRef.current = false;
+    }
   }, [
     isEditMode,
+    isWorkSettingsLoaded,
     clientId,
     mergedPaymentTermCatalog,
+    workSettings?.invoices,
+    clientsResponse?.clients,
     getValues,
     applyDefaultPaymentTermForClient,
   ]);
 
   useEffect(() => {
-    if (!clientId) {
-      if (!isEditMode && lastAutoPaymentTermClientIdRef.current !== null) {
-        lastAutoPaymentTermClientIdRef.current = null;
-        if (mergedPaymentTermCatalog.length > 0) {
-          applyDefaultPaymentTermForClient(null);
-        }
-      }
-      return;
-    }
-
-    // Edit: keep payment term from show API until the user picks a different client.
-    if (isEditMode && clientId === editHydratedClientIdRef.current) {
-      return;
-    }
-
+    if (!isEditMode) return;
+    if (!clientId || !/^\d+$/.test(clientId)) return;
+    if (clientId === editHydratedClientIdRef.current) return;
     if (mergedPaymentTermCatalog.length === 0) return;
-
-    const listClient = clientsResponse?.clients?.find(
-      (c) => String(c.id) === clientId,
-    );
-    if (!listClient) return;
-
     if (lastAutoPaymentTermClientIdRef.current === clientId) return;
 
     applyDefaultPaymentTermForClient(clientId);
@@ -1143,7 +1199,6 @@ export function AddInvoiceForm() {
     isEditMode,
     clientId,
     mergedPaymentTermCatalog,
-    clientsResponse?.clients,
     applyDefaultPaymentTermForClient,
   ]);
 
@@ -2115,9 +2170,8 @@ export function AddInvoiceForm() {
               isEditMode={isEditMode}
               issuedDateAutoOpenKey={invoiceId}
               stalePaymentTermSnapshot={stalePaymentTermSnapshot}
-              onPaymentTermSelectionFromList={() =>
-                setStalePaymentTermSnapshot(null)
-              }
+              onPaymentTermSelectionFromList={handlePaymentTermUserChange}
+              onPaymentTermUserChange={handlePaymentTermUserChange}
               effectiveDefaultPaymentTermId={settingsDefaultPaymentTermId}
               clientDefaultPaymentTermId={clientDefaultPaymentTermId}
               paymentTermCatalog={mergedPaymentTermCatalog}

@@ -71,6 +71,8 @@ export interface InvoiceFormDetailsCardProps {
   /** Payment term from invoice show when it is no longer in the settings list. */
   stalePaymentTermSnapshot?: InvoiceSelectSnapshot | null;
   onPaymentTermSelectionFromList?: () => void;
+  /** User changed payment term manually (any selection). */
+  onPaymentTermUserChange?: () => void;
   salespersonOptions: { value: string; text: string }[];
   /** When true, open issued-date picker if `issued_date` is already set (edit hydrate). */
   isEditMode?: boolean;
@@ -131,6 +133,7 @@ export function InvoiceFormDetailsCard({
   onIssuedDatePickerOpenChange,
   stalePaymentTermSnapshot = null,
   onPaymentTermSelectionFromList,
+  onPaymentTermUserChange,
   salespersonOptions,
   isEditMode = false,
   issuedDateAutoOpenKey,
@@ -744,6 +747,7 @@ export function InvoiceFormDetailsCard({
                   value={field.value}
                   onChange={(value) => {
                     field.onChange(value);
+                    onPaymentTermUserChange?.();
                     setValue("set_payment_term_as_default", false);
                     if (paymentTermOptions.some((o) => o.value === value)) {
                       onPaymentTermSelectionFromList?.();
