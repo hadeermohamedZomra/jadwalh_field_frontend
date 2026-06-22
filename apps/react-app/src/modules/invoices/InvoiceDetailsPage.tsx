@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
@@ -11,7 +11,7 @@ import {
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
-import { useDeleteInvoice, useViewInvoiceById } from "@/services/invoice-service";
+import { useDeleteInvoice, purgeInvoiceDeleteCheckQuery, useViewInvoiceById } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { invoiceDetailAddressLines } from "./invoice-list-card-display";
@@ -40,14 +40,30 @@ export function InvoiceDetailsPage() {
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
   const fromState = (location.state as InvoiceLocationState | null)?.invoice;
 
+  const skipViewFetchRef = useRef(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingInvoice, setIsDeletingInvoice] = useState(false);
+  const deleteInvoiceMutation = useDeleteInvoice(undefined, () => {
+    skipViewFetchRef.current = false;
+    setIsDeletingInvoice(false);
+  });
+
+  const viewInvoiceId =
+    isDeletingInvoice ||
+    skipViewFetchRef.current ||
+    deleteInvoiceMutation.isPending ||
+    deleteInvoiceMutation.isSuccess
+      ? undefined
+      : Number.isFinite(numericId) && numericId > 0
+        ? numericId
+        : undefined;
+
   const {
     data: invoiceFromApi,
     isLoading,
     isError,
     isFetching,
-  } = useViewInvoiceById(
-    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
-  );
+  } = useViewInvoiceById(viewInvoiceId);
 
   const invoice =
     invoiceFromApi ??
@@ -55,8 +71,6 @@ export function InvoiceDetailsPage() {
 
   const hasUpdate = useHasPermission("invoices.store");
   const hasDestroy = useHasPermission("invoices.store");
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const deleteInvoiceMutation = useDeleteInvoice();
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -70,9 +84,11 @@ export function InvoiceDetailsPage() {
 
   const handleDeleteConfirm = useCallback(() => {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
-    deleteInvoiceMutation.mutate(numericId, {
-      onSettled: () => setShowDeleteConfirm(false),
-    });
+    skipViewFetchRef.current = true;
+    setIsDeletingInvoice(true);
+    setShowDeleteConfirm(false);
+    purgeInvoiceDeleteCheckQuery(numericId);
+    deleteInvoiceMutation.mutate(numericId);
   }, [deleteInvoiceMutation, numericId]);
 
   useEffect(() => {
@@ -226,13 +242,14 @@ export function InvoiceDetailsPage() {
         </div>
       </div>
 
-      <InvoiceDeleteConfirmationModal
-        isOpen={showDeleteConfirm}
-        invoiceId={Number.isFinite(numericId) && numericId > 0 ? numericId : null}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        confirmDisabled={deleteInvoiceMutation.isPending}
-      />
+      {showDeleteConfirm ? (
+        <InvoiceDeleteConfirmationModal
+          invoiceId={numericId}
+          onConfirm={handleDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          confirmDisabled={deleteInvoiceMutation.isPending}
+        />
+      ) : null}
     </div>
   );
 }

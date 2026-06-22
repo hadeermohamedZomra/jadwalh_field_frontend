@@ -13,6 +13,8 @@ import type { InvoiceListItem } from "@/modules/invoices/types";
 import type { ViewRequestsListPrefill } from "@/modules/requests/types";
 import {
   deleteInvoice,
+  purgeInvoiceDeleteCheckQuery,
+  purgeInvoiceQueriesAfterDelete,
   sendInvoiceById,
   useInfiniteInvoices,
 } from "@/services";
@@ -270,10 +272,10 @@ export function ViewInvoicesList({
 
   const deleteInvoiceMutation = useMutation({
     mutationFn: (invoiceId: number) => deleteInvoice(invoiceId),
-    onSuccess: () => {
+    onSuccess: async (_data, invoiceId) => {
       toast.success(formatMessage({ id: "invoices.form.deleteSuccess" }));
-      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      setDeleteConfirmInvoiceId(null);
+      purgeInvoiceQueriesAfterDelete(invoiceId);
+      await queryClient.refetchQueries({ queryKey: ["invoices", "infinite"] });
     },
     onError: (mutationError: unknown) => {
       const msg = getBackendErrorMessage(mutationError);
@@ -291,7 +293,7 @@ export function ViewInvoicesList({
       void queryClient.invalidateQueries({
         queryKey: ["invoices", "view", invoiceId],
       });
-      void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
     },
     onError: (mutationError: unknown) => {
       const msg = getBackendErrorMessage(mutationError);
@@ -323,7 +325,10 @@ export function ViewInvoicesList({
 
   const handleDeleteConfirm = useCallback(() => {
     if (deleteConfirmInvoiceId == null) return;
-    deleteInvoiceMutation.mutate(deleteConfirmInvoiceId);
+    const id = deleteConfirmInvoiceId;
+    setDeleteConfirmInvoiceId(null);
+    purgeInvoiceDeleteCheckQuery(id);
+    deleteInvoiceMutation.mutate(id);
   }, [deleteConfirmInvoiceId, deleteInvoiceMutation]);
 
   const showCardMenu = hasStore || canOpenInvoice;
@@ -496,13 +501,14 @@ export function ViewInvoicesList({
         </p>
       ) : null}
 
-      <InvoiceDeleteConfirmationModal
-        isOpen={deleteConfirmInvoiceId != null}
-        invoiceId={deleteConfirmInvoiceId}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setDeleteConfirmInvoiceId(null)}
-        confirmDisabled={deleteInvoiceMutation.isPending}
-      />
+      {deleteConfirmInvoiceId != null ? (
+        <InvoiceDeleteConfirmationModal
+          invoiceId={deleteConfirmInvoiceId}
+          onConfirm={handleDeleteConfirm}
+          onClose={() => setDeleteConfirmInvoiceId(null)}
+          confirmDisabled={deleteInvoiceMutation.isPending}
+        />
+      ) : null}
     </div>
   );
 }
