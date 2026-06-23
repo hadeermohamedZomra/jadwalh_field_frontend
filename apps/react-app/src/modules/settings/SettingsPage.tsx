@@ -10,6 +10,7 @@ import { ProductsServicesListSkeleton } from "./components/productsServices/Prod
 import CustomFieldsTab from "./components/customFields/CustomFieldsTab";
 import { CustomFieldsTabSkeleton } from "./components/customFields/CustomFieldsTabSkeleton";
 import WorkSettings from "./components/workSettings";
+import EmailsTextMessagesTab from "./components/emailsTextMessages";
 import CalendarTab from "./components/calendar/CalendarTab";
 import { CalendarTabSkeleton } from "./components/calendar/CalendarTabSkeleton";
 
@@ -197,9 +198,7 @@ export default function SettingsPage() {
       case "client-hub":
         return isFeatureEnabled("client-hub") ? <div>client hub</div> : null;
       case "emails-text-messages":
-        return isFeatureEnabled("emails-text-messages") ? (
-          <div>emails text messages</div>
-        ) : null;
+        return <EmailsTextMessagesTab />;
       case "requests":
         return isFeatureEnabled("requests") ? <div>requests</div> : null;
       case "bookings":
@@ -288,7 +287,7 @@ export default function SettingsPage() {
         label: intl.formatMessage({
           id: "settings.sidebar.emailsTextMessages",
         }),
-        visible: isFeatureEnabled("emails-text-messages"),
+        visible: true,
       },
       {
         id: "requests",

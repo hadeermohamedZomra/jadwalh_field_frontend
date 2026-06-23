@@ -782,6 +782,15 @@ export function useServiceRequestShow(id: string | undefined) {
   });
 }
 
+export function useServiceRequestView(id: string | undefined) {
+  return useQuery({
+    queryKey: ["service-requests", "view", id],
+    queryFn: () => requestService.viewServiceRequest(id!),
+    enabled: !!id,
+    retry: false,
+  });
+}
+
 export function useServiceRequestDetails(id: string | undefined) {
   const { formatMessage, locale } = useIntl();
   return useQuery({

@@ -37,6 +37,10 @@ export type CalendarEventAssigneeApi =
 export interface CalendarEventApi {
   module_id: number;
   module: string;
+  /** Parent job id when `module` is `visit`. */
+  job_id?: number | null;
+  /** Alternate parent job reference from API. */
+  parent_job_id?: number | null;
   title: string;
   start_date: string;
   end_date: string;

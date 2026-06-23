@@ -2,10 +2,16 @@ import { getProfileData } from "@/store/profile.slice";
 import { store } from "@/store/store";
 import type { IntlShape } from "react-intl";
 
+function toCurrencyString(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number") return String(value).trim();
+  return "";
+}
+
 export function getProfileCurrencyCode(fallbackCurrencyCode = ""): string {
   return (
-    getProfileData(store.getState()).currency?.trim() ||
-    fallbackCurrencyCode.trim() ||
+    toCurrencyString(getProfileData(store.getState()).currency) ||
+    toCurrencyString(fallbackCurrencyCode) ||
     ""
   );
 }

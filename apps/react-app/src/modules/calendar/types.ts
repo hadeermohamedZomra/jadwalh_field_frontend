@@ -39,6 +39,8 @@ export interface CalendarEvent {
 export interface ScheduleVisit {
   Id: number;
   Module: string;
+  /** Parent job id when Module is `visit`. */
+  JobId?: number;
   Subject: string;
   StartTime: Date;
   EndTime: Date;
@@ -89,6 +91,8 @@ export function isInvoiceReminderVisit(visit: ScheduleVisit): boolean {
 export interface UnscheduledVisit {
   Id: number;
   Module: string;
+  /** Parent job id when Module is `visit`. */
+  JobId?: number;
   Subject: string;
   DurationInMinutes: number;
   IsAllDay?: boolean;

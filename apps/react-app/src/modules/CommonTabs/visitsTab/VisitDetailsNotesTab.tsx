@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIntl } from "react-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@jadwalh-field/ui";
 import { FiX } from "react-icons/fi";
 import type { Note, NoteImage } from "@/modules/requests/components/note/types";
@@ -27,8 +28,10 @@ import { getBackendErrorMessage } from "@/utils/form-errors";
 
 export interface VisitDetailsNotesTabProps {
   isOpen: boolean;
-  jobId: string;
-  visitId: number;
+  module: "visit" | "service_request";
+  moduleId: number;
+  /** Required when `module` is `visit`. */
+  jobId?: string;
   notes: Note[];
 }
 
@@ -40,15 +43,17 @@ const RELATED_LINK_LABEL_ID: Record<NoteRelatedLinkKey, string> = {
 
 /**
  * Notes list + add/edit/delete inside the visit details modal (no SidePanel).
- * Uses `module=visit` on the shared member notes API.
+ * Uses the shared member notes API for visits and service requests.
  */
 export function VisitDetailsNotesTab({
   isOpen,
+  module,
+  moduleId,
   jobId,
-  visitId,
   notes,
 }: VisitDetailsNotesTabProps) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const [editingNote, setEditingNote] = useState<Note | null>(null);
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -68,17 +73,26 @@ export function VisitDetailsNotesTab({
   const noteData = noteQuery.data;
   const isNoteDataLoading = noteQuery.isLoading;
 
+  const invalidateRequestView = () => {
+    if (module !== "service_request" || !Number.isFinite(moduleId)) return;
+    queryClient.invalidateQueries({
+      queryKey: ["service-requests", "view", String(moduleId)],
+    });
+  };
+
   const editMutation = useEditNote(
     (err) => setBackendError(err),
     () => {
       resetInlineForm();
       setEditingNote(null);
       setEditingNoteId(null);
+      invalidateRequestView();
     },
   );
 
   const deleteMutation = useDeleteNote(undefined, () => {
     setPendingDeleteId(null);
+    invalidateRequestView();
   });
 
   const addMutation = useAddNote(
@@ -86,6 +100,7 @@ export function VisitDetailsNotesTab({
     () => {
       resetInlineForm();
       setEditingNote(null);
+      invalidateRequestView();
     },
   );
 
@@ -219,9 +234,9 @@ export function VisitDetailsNotesTab({
 
     if (editingNote) {
       editMutation.mutate({
-        moduleId: visitId,
-        module: "visit",
-        jobId,
+        moduleId,
+        module,
+        ...(jobId ? { jobId } : {}),
         noteId: Number(editingNote.id),
         details: noteContent,
         newImages,
@@ -230,9 +245,9 @@ export function VisitDetailsNotesTab({
       });
     } else {
       addMutation.mutate({
-        moduleId: visitId,
-        module: "visit",
-        jobId,
+        moduleId,
+        module,
+        ...(jobId ? { jobId } : {}),
         details: noteContent,
         attachments: newImages,
         related_links: relatedLinks,
@@ -243,9 +258,9 @@ export function VisitDetailsNotesTab({
   const handleDeleteConfirm = () => {
     if (!pendingDeleteId) return;
     deleteMutation.mutate({
-      module: "visit",
-      moduleId: visitId,
-      jobId,
+      module,
+      moduleId,
+      ...(jobId ? { jobId } : {}),
       noteId: Number(pendingDeleteId),
     });
   };

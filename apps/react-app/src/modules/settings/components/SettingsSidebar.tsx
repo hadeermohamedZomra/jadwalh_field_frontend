@@ -131,7 +131,7 @@ export function SettingsSidebar() {
           id: "emails-text-messages",
           labelKey: "settings.sidebar.emailsTextMessages",
           icon: <HiAtSymbol size={16} />,
-          visible: isFeatureEnabled("emails-text-messages"),
+          visible: true,
         },
         {
           id: "requests",

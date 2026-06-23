@@ -12,6 +12,7 @@ interface CalendarUnscheduledPanelProps {
   syncfusionLocale: string;
   isRtl: boolean;
   formatMessage: IntlShape["formatMessage"];
+  onUnscheduledItemClick?: (visit: UnscheduledVisit) => void;
   handleNodeDragStart: (args: DragAndDropEventArgs) => void;
   handleNodeDragging: (args: DragAndDropEventArgs) => void;
   handleNodeDragStop: (args: DragAndDropEventArgs) => void;
@@ -25,13 +26,17 @@ export function CalendarUnscheduledPanel({
   syncfusionLocale,
   isRtl,
   formatMessage,
+  onUnscheduledItemClick,
   handleNodeDragStart,
   handleNodeDragging,
   handleNodeDragStop,
 }: CalendarUnscheduledPanelProps) {
   if (!showUnscheduled) return null;
 
-  const unscheduledVisitTemplate = createUnscheduledVisitTemplate(formatMessage);
+  const unscheduledVisitTemplate = createUnscheduledVisitTemplate(
+    formatMessage,
+    onUnscheduledItemClick,
+  );
 
   return (
     <aside
