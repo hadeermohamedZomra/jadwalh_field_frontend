@@ -117,8 +117,6 @@ export interface CreateInvoicePayload {
   products: CreateInvoiceItemPayload[];
   /** `1` to save the selected payment term as this client's default; `0` otherwise. */
   set_payment_term_as_default: number;
-  /** `true` when Send is clicked; `false` when Save is clicked. */
-  is_send: number;
 }
 
 export interface InvoiceItemRecord extends CreateInvoiceItemPayload {
@@ -155,8 +153,6 @@ export interface BuildCreateInvoiceInput {
   taxCatalog?: InvoiceTaxCatalog;
   /** When true, include persisted line `id` values for PUT. */
   forUpdate?: boolean;
-  /** Save → `is_send: 0`; Send → `is_send: 1`. */
-  saveIntent?: InvoiceSaveIntent;
   /** Optional explicit issue date (yyyy-mm-dd); omitted when unset. */
   issueDateIso?: string;
   /** Client Hub line visibility toggles from the form modal. */
@@ -765,7 +761,6 @@ export function buildCreateInvoicePayload(
     sub_total: financials.subtotal,
     total: financials.totalAmount,
     balance: financials.balance,
-    is_send: input.saveIntent === "sent" ? 1 : 0,
     set_payment_term_as_default:
       input.canSetPaymentTermAsDefault === false
         ? 0

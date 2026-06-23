@@ -154,7 +154,7 @@ function ProductLineCard({
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
   const profileData = useSelector(getProfileData);
-  const currency = getProfileCurrencyCode(profileData?.currency ?? "");
+  const currency = getProfileCurrencyCode(profileData?.currency ?? "", intl.locale);
   const costStr = moneyWithCurrency(intl, line.unitCost, currency);
   const priceStr = moneyWithCurrency(intl, line.unitPrice, currency);
   const totalAmount = resolveLineTotal(line);

@@ -964,15 +964,26 @@ export interface Timezone {
   code: string;
 }
 
+export interface ProfileCurrencyApi {
+  code?: string;
+  symbol?: string;
+}
+
+export type ProfileCurrencyValue = string | ProfileCurrencyApi;
+
 export interface ProfileDataApi {
+  /** Signed-in user id from `GET …/member/profile`. */
+  id?: number;
   full_name: string;
-  currency: string;
+  currency: ProfileCurrencyValue;
   email: string;
   /** When `1`, the user's email is not verified yet (`email_status_value` often `"Pending"`). */
   email_status_key?: number;
   email_status_value?: string;
   /** When `false`, the user's email is not verified yet. */
   email_verified?: boolean;
+  /** When `true`, the user's email is verified (`profile/me`). */
+  is_verified?: boolean;
   company_name: string;
   image_url: string | null;
   permissions: string[];

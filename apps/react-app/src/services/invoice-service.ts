@@ -998,6 +998,9 @@ export interface InvoiceMutationHookOptions {
   onSuccess?: (invoice: InvoiceCreatedRecord) => void;
   onError?: (error: unknown) => void;
   getSuccessMessageId?: () => string;
+  getSuccessNavigation?: (
+    invoice: InvoiceCreatedRecord,
+  ) => { to: string; state?: unknown } | undefined;
 }
 
 export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
@@ -1006,6 +1009,7 @@ export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
   const onSuccess = options?.onSuccess;
   const onError = options?.onError;
   const getSuccessMessageId = options?.getSuccessMessageId;
+  const getSuccessNavigation = options?.getSuccessNavigation;
 
   return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload | FormData>({
     mutationFn: (payload) => createInvoice(payload),
@@ -1015,7 +1019,12 @@ export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
           id: getSuccessMessageId?.() ?? "invoices.form.saveSuccess",
         }),
       );
-      navigate("/invoices");
+      const customNavigation = getSuccessNavigation?.(invoice);
+      if (customNavigation) {
+        navigate(customNavigation.to, { state: customNavigation.state });
+      } else {
+        navigate("/invoices");
+      }
       onSuccess?.(invoice);
     },
     onError: (error: unknown) => {
@@ -1030,6 +1039,7 @@ export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
   const onSuccess = options?.onSuccess;
   const onError = options?.onError;
   const getSuccessMessageId = options?.getSuccessMessageId;
+  const getSuccessNavigation = options?.getSuccessNavigation;
 
   return useMutation<
     InvoiceCreatedRecord,
@@ -1043,7 +1053,12 @@ export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
           id: getSuccessMessageId?.() ?? "invoices.form.updateSuccess",
         }),
       );
-      navigate("/invoices");
+      const customNavigation = getSuccessNavigation?.(invoice);
+      if (customNavigation) {
+        navigate(customNavigation.to, { state: customNavigation.state });
+      } else {
+        navigate("/invoices");
+      }
       onSuccess?.(invoice);
     },
     onError: (error: unknown) => {

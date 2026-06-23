@@ -4,19 +4,15 @@ import { useIntl } from "react-intl";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { HiOutlineXMark } from "react-icons/hi2";
-import { toast } from "react-toastify";
-import {
-  ListPagePrimaryActionButton,
-} from "@jadwalh-field/ui";
-import { ListSkeleton } from "../../clients/components/cardList/ListSkeleton";
+import { ListPagePrimaryActionButton } from "@jadwalh-field/ui";
 import {
   QUOTE_TEMPLATES_MAX_COUNT,
   useCreateQuoteTemplateMutation,
   useQuoteTemplates,
 } from "@/services/quote-template-service";
 import { getProfileData } from "@/store/profile.slice";
-import { getBackendErrorMessage } from "@/utils/form-errors";
 import { formatQuoteTemplateLastChanged } from "../quote-template-display";
+import { QuoteTemplatesDrawerSkeleton } from "./skeletons/QuoteTemplatesDrawerSkeleton";
 
 export interface QuoteTemplatesDrawerProps {
   isOpen: boolean;
@@ -34,7 +30,9 @@ export function QuoteTemplatesDrawer({
   const timezone = profileData?.regional_settings?.timezone;
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
-  const { data, isPending, isError, refetch } = useQuoteTemplates();
+  const { data, isPending, isError, refetch } = useQuoteTemplates({
+    enabled: isOpen,
+  });
   const createMutation = useCreateQuoteTemplateMutation();
 
   const templates = data?.data ?? [];
@@ -84,21 +82,25 @@ export function QuoteTemplatesDrawer({
             {intl.formatMessage({ id: "quotes.templates.helperText" })}
           </p>
 
-          <p className="mt-3 text-sm font-medium text-[#374151]">
-            {intl.formatMessage(
-              { id: "quotes.templates.usageCounter" },
-              {
-                count: totalCount,
-                max: QUOTE_TEMPLATES_MAX_COUNT,
-              },
-            )}
-          </p>
-
           {isPending ? (
-            <div className="mt-4">
-              <ListSkeleton />
-            </div>
-          ) : null}
+            <>
+              <div
+                className="mt-3 h-4 w-28 animate-pulse rounded bg-gray-200"
+                aria-hidden
+              />
+              <QuoteTemplatesDrawerSkeleton />
+            </>
+          ) : (
+            <p className="mt-3 text-sm font-medium text-[#374151]">
+              {intl.formatMessage(
+                { id: "quotes.templates.usageCounter" },
+                {
+                  count: totalCount,
+                  max: QUOTE_TEMPLATES_MAX_COUNT,
+                },
+              )}
+            </p>
+          )}
 
           {isError ? (
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">

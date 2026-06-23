@@ -6,6 +6,7 @@ import {
   formatDateWithRegionalPattern,
   formatIsoDateWithRegionalPattern,
 } from "@/utils/date";
+import type { ProfileCurrencyValue } from "@/services/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 export const SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
@@ -680,7 +681,7 @@ export type SendInvoiceEmailTemplateVariables = Record<string, string>;
 export interface BuildSendInvoiceEmailTemplateVariablesInput {
   language?: SendInvoiceEmailLanguage;
   dateFormat?: string;
-  currencyCode?: string;
+  currencyCode?: ProfileCurrencyValue;
   client?: {
     firstName?: string;
     lastName?: string;
@@ -728,7 +729,7 @@ function formatSendInvoiceTemplatePhone(
 function formatSendInvoiceTemplateMoney(
   amount: number | null | undefined,
   intl: IntlShape,
-  currencyCode?: string,
+  currencyCode?: ProfileCurrencyValue,
 ): string {
   if (amount == null || !Number.isFinite(amount)) return "";
   return formatAmountWithProfileCurrency(amount, intl, currencyCode ?? "");
@@ -860,7 +861,7 @@ export function replaceSendInvoiceEmailTemplateVariables(
   text: string,
   variables: SendInvoiceEmailTemplateVariables,
 ): string {
-  if (!text.trim()) return text;
+  if (!text) return text;
   return text.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (match, rawKey: string) => {
     const key = rawKey.toUpperCase();
     if (Object.prototype.hasOwnProperty.call(variables, key)) {
@@ -868,6 +869,25 @@ export function replaceSendInvoiceEmailTemplateVariables(
     }
     return match;
   });
+}
+
+/** Resolves remaining `{{VAR}}` tokens before POST `…/invoices/:id/send`. */
+export function prepareSendInvoiceEmailPayloadForSubmit(
+  payload: SendInvoiceEmailPayload,
+  templateVariables?: SendInvoiceEmailTemplateVariables,
+): SendInvoiceEmailPayload {
+  if (!templateVariables) return payload;
+  return {
+    ...payload,
+    subject: replaceSendInvoiceEmailTemplateVariables(
+      payload.subject,
+      templateVariables,
+    ),
+    message: replaceSendInvoiceEmailTemplateVariables(
+      payload.message,
+      templateVariables,
+    ),
+  };
 }
 
 export function resolveSendInvoiceEmailTemplatePair(

@@ -18,6 +18,7 @@ import { parseInvoiceAmount } from "@/services/invoice-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import { getJobsStatusFilterOptions } from "@/modules/jobs/jobs-list-filters";
 import { getProfileData } from "@/store/profile.slice";
+import type { ProfileCurrencyValue } from "@/services/types";
 import {
   formatAmountWithProfileCurrency,
   getProfileCurrencyCode,
@@ -33,7 +34,7 @@ function formatPropertyLine(job: Job): string {
 function formatJobPrice(
   job: Job,
   intl: IntlShape,
-  currencyCode: string,
+  currencyCode: ProfileCurrencyValue,
 ): string {
   if (job.totalCost != null && Number.isFinite(Number(job.totalCost))) {
     return formatAmountWithProfileCurrency(
@@ -48,7 +49,7 @@ function formatJobPrice(
     if (parsed != null) {
       return formatAmountWithProfileCurrency(parsed, intl, currencyCode);
     }
-    const currency = getProfileCurrencyCode(currencyCode);
+    const currency = getProfileCurrencyCode(currencyCode, intl.locale);
     return currency ? `${jv} ${currency}` : jv;
   }
   return "";

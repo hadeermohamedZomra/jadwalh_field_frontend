@@ -220,10 +220,11 @@ async function deleteQuoteTemplate(templateId: number): Promise<void> {
   });
 }
 
-export function useQuoteTemplates() {
+export function useQuoteTemplates(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ["quote-templates"],
     queryFn: getQuoteTemplates,
+    enabled: options?.enabled ?? true,
   });
 }
 

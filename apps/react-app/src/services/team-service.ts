@@ -145,6 +145,38 @@ export const teamService = {
     return data;
   },
 
+  /** POST `…/member/users/:id/send-verification-email` — email verification OTP for the signed-in user. */
+  async sendVerificationEmail(id: number) {
+    const { data } = await instance.post(
+      `${usersUrl()}/${encodeURIComponent(String(id))}/send-verification-email`,
+    );
+    return data;
+  },
+
+  /** PUT `…/member/users/:id/verify-email` — marks email verified when opened from the inbox link. */
+  async verifyEmail(
+    userId: number,
+    options?: { token?: string; email?: string; tenant?: string },
+  ) {
+    const tenant = options?.tenant?.trim() || getAuthTenant();
+    if (!tenant) {
+      throw new Error("Missing tenant");
+    }
+
+    const params: Record<string, string> = {};
+    const token = options?.token?.trim();
+    const email = options?.email?.trim();
+    if (token) params.token = token;
+    if (email) params.email = email;
+
+    const { data } = await instance.put<unknown>(
+      `${getApiBase()}/${encodeURIComponent(tenant)}/member/users/${encodeURIComponent(String(userId))}/verify-email`,
+      {},
+      { params: Object.keys(params).length ? params : undefined },
+    );
+    return data;
+  },
+
   async getUserSchedule(id: number) {
     const { data } = await instance.get<{ data: ApiScheduleResponse }>(
       `${usersUrl()}/${id}/schedule`,

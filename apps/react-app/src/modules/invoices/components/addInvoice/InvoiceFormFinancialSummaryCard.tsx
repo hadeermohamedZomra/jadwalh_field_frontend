@@ -32,6 +32,7 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import { AddInvoiceTaxModal } from "./AddInvoiceTaxModal";
 import { useSelector } from "react-redux";
 import { getProfileData } from "@/store/profile.slice";
+import { resolveProfileCurrencyDisplay } from "@/utils/profile-currency";
 import { resolveInvoiceTaxGroupDisplayItems } from "@/modules/invoices/invoice-tax-details";
 
 export interface InvoiceFormFinancialSummaryCardProps {
@@ -109,8 +110,8 @@ export function InvoiceFormFinancialSummaryCard({
   const [taxModalOpen, setTaxModalOpen] = useState(false);
   const [taxModalKey, setTaxModalKey] = useState(0);
   const profileData = useSelector(getProfileData);
-  const currency = profileData?.currency;
   const { locale } = useIntl();
+  const currency = resolveProfileCurrencyDisplay(profileData?.currency, locale);
   const isRTL = locale === "ar";
 
   const showDiscount = useWatch({ control, name: "show_discount" });

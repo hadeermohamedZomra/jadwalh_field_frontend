@@ -8,6 +8,7 @@ import { RequirePermission } from '../components/RequirePermission'
 import { FormPageSkeleton } from '../components/FormPageSkeleton'
 import { ClientsListSkeleton } from '../modules/clients/components/cardList/ClientsListSkeleton'
 import { RequestsListSkeleton } from '../modules/requests/components/cardList/RequestsListSkeleton'
+import { QuotesListSkeleton } from '../modules/quotes/components/skeletons/QuotesListSkeleton'
 import { ListSkeleton } from '../modules/clients/components/cardList/ListSkeleton'
 import { JobDetailsSkeleton } from '../modules/jobs/components/detail/JobDetailsSkeleton'
 import { AuthRoute } from '../components/AuthRoute'
@@ -23,6 +24,7 @@ import { RegisterGoals } from '../modules/auth/register/RegisterGoals'
 import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 import { AcceptInvitation } from '../modules/auth/AcceptInvitation'
+import { EmailVerifiedPage } from '../modules/auth/EmailVerifiedPage'
 
 export const router = createBrowserRouter([
   {
@@ -169,7 +171,7 @@ export const router = createBrowserRouter([
             element: (
               <RequirePermission
                 permission="clients.service_requests.index"
-                pendingFallback={<ListSkeleton />}
+                pendingFallback={<QuotesListSkeleton />}
               >
                 {routeConfig.quotes.component}
               </RequirePermission>
@@ -325,6 +327,11 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <AcceptInvitation /> },
         ],
+      },
+      /* Email verification link from inbox – public route */
+      {
+        path: '/user_confirmation/done',
+        element: routeConfig.emailVerified.component,
       },
       {
         path: routeConfig.notFound.path,

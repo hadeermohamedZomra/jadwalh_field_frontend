@@ -26,6 +26,7 @@ import {
   parseEmailAddressesFromText,
   sumUploadedFileBytes,
   validateSendInvoiceEmailPayload,
+  prepareSendInvoiceEmailPayloadForSubmit,
   resolveSendInvoiceEmailTemplates,
   replaceSendInvoiceEmailTemplateVariables,
   type SendInvoiceEmailTemplateVariables,
@@ -1075,21 +1076,22 @@ export function SendInvoiceEmailModal({
   const handleSubmit = () => {
     const activeContent = contentByLanguage[activeLanguage];
     const attachments = extractFilesFromUploadedFiles(attachmentFiles);
-    const payload: SendInvoiceEmailPayload = {
-      to,
-      language: activeLanguage,
-      subject: activeContent.subject,
-      message: activeContent.message,
-      sendMeCopy,
-      attachInvoicePdf,
-      attachments,
-    };
-    if (showCcField && cc.length > 0) {
-      payload.cc = cc;
-    }
-    if (showReplyToField && replyTo.trim()) {
-      payload.replyTo = replyTo.trim();
-    }
+    const payload = prepareSendInvoiceEmailPayloadForSubmit(
+      {
+        to,
+        language: activeLanguage,
+        subject: activeContent.subject,
+        message: activeContent.message,
+        sendMeCopy,
+        attachInvoicePdf,
+        attachments,
+        ...(showCcField && cc.length > 0 ? { cc } : {}),
+        ...(showReplyToField && replyTo.trim()
+          ? { replyTo: replyTo.trim() }
+          : {}),
+      },
+      templateVariables,
+    );
     const errors = validateSendInvoiceEmailPayload(payload, intl);
 
     const byLanguage: LanguageFieldErrors = {};

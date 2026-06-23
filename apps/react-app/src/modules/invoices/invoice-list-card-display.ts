@@ -1,5 +1,6 @@
 import type { InvoiceListItem } from "@/modules/invoices/types";
 import { parseInvoiceAmount } from "@/services/invoice-service";
+import type { ProfileCurrencyValue } from "@/services/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 import type { IntlShape } from "react-intl";
 
@@ -70,7 +71,7 @@ function resolveInvoiceListTotalValue(
 export function formatInvoiceListBalanceAmount(
   inv: InvoiceListItem,
   intl: IntlShape,
-  currencyCode: string,
+  currencyCode: ProfileCurrencyValue,
 ): string | undefined {
   const amount = resolveInvoiceListBalanceValue(inv);
   if (amount == null) return undefined;
@@ -82,7 +83,7 @@ export function formatInvoiceListBalanceAmount(
 export function formatInvoiceListTotalAmount(
   inv: InvoiceListItem,
   intl: IntlShape,
-  currencyCode: string,
+  currencyCode: ProfileCurrencyValue,
 ): string | undefined {
   const amount = resolveInvoiceListTotalValue(inv);
   if (amount == null) return undefined;

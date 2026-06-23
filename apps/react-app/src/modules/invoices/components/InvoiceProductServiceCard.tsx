@@ -54,7 +54,7 @@ export function InvoiceProductServiceCard({
   const intl = useIntl();
   const [clientViewOpen, setClientViewOpen] = useState(false);
   const profileData = useSelector(getProfileData);
-  const currency = getProfileCurrencyCode(profileData?.currency ?? "");
+  const currency = getProfileCurrencyCode(profileData?.currency ?? "", intl.locale);
   const currencySuffix = currency ? ` ${currency}` : "";
 
   const clientView: ClientViewVisibility = useMemo(
