@@ -11,6 +11,10 @@ import { toast } from "react-toastify";
 import { QuotesFilterToolbar } from "./components/QuotesFilterToolbar";
 import { QuoteListCardMenu } from "./components/QuoteListCardMenu";
 import { QuoteDeleteConfirmationModal } from "./components/QuoteDeleteConfirmationModal";
+import {
+  isQuoteNewModalDismissed,
+  NewQuoteModal,
+} from "./components/NewQuoteModal";
 import { QuoteTemplatesDrawer } from "./components/QuoteTemplatesDrawer";
 import {
   QuotesStatsRow,
@@ -26,7 +30,7 @@ import {
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import { getBackendErrorMessage } from "@/utils/form-errors";
-import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
+import { QuotesListSkeleton } from "./components/skeletons/QuotesListSkeleton";
 import {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
@@ -70,6 +74,7 @@ export function QuotesListPage() {
   const [sendingQuoteId, setSendingQuoteId] = useState<number | null>(null);
   const [convertingQuoteId, setConvertingQuoteId] = useState<number | null>(null);
   const [templatesDrawerOpen, setTemplatesDrawerOpen] = useState(false);
+  const [newQuoteModalOpen, setNewQuoteModalOpen] = useState(false);
 
   const hasShow = useHasPermission("clients.service_requests.show");
   const hasView = useHasPermission("clients.service_requests.view");
@@ -273,7 +278,11 @@ export function QuotesListPage() {
   };
 
   const handleNewQuote = () => {
-    navigate("/quotes/new");
+    if (isQuoteNewModalDismissed()) {
+      navigate("/quotes/new");
+      return;
+    }
+    setNewQuoteModalOpen(true);
   };
 
   const handleTemplates = () => {
@@ -376,6 +385,11 @@ export function QuotesListPage() {
           isOpen={templatesDrawerOpen}
           onClose={() => setTemplatesDrawerOpen(false)}
         />
+
+        <NewQuoteModal
+          isOpen={newQuoteModalOpen}
+          onClose={() => setNewQuoteModalOpen(false)}
+        />
       </div>
     );
   }
@@ -401,32 +415,32 @@ export function QuotesListPage() {
 
       <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative" />
 
-      <QuotesStatsRow
-        overviewItems={overviewItems}
-        periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
-        metrics={firstPageMetrics}
-      />
-
-      <div className="relative py-3">
-        <QuotesFilterToolbar
-          totalCount={firstPageMeta?.total ?? quotes.length}
-          dateValue={filters.date}
-          statusValue={filters.status}
-          searchValue={filters.search}
-          salespersonValue={filters.salesperson}
-          salespersonOptions={salespersonOptions}
-          statusOptions={statusFilterOptions}
-          onDateChange={updateDate}
-          onStatusChange={updateStatus}
-          onSearchChange={updateSearch}
-          onSalespersonChange={updateSalesperson}
-        />
-      </div>
-
-      {isPending && <ListSkeleton />}
-
-      {!isPending && !isError && (
+      {isPending ? (
+        <QuotesListSkeleton />
+      ) : (
         <>
+          <QuotesStatsRow
+            overviewItems={overviewItems}
+            periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
+            metrics={firstPageMetrics}
+          />
+
+          <div className="relative py-3">
+            <QuotesFilterToolbar
+              totalCount={firstPageMeta?.total ?? quotes.length}
+              dateValue={filters.date}
+              statusValue={filters.status}
+              searchValue={filters.search}
+              salespersonValue={filters.salesperson}
+              salespersonOptions={salespersonOptions}
+              statusOptions={statusFilterOptions}
+              onDateChange={updateDate}
+              onStatusChange={updateStatus}
+              onSearchChange={updateSearch}
+              onSalespersonChange={updateSalesperson}
+            />
+          </div>
+
           {quotes.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
               <p className="text-base font-medium text-gray-700">
@@ -525,6 +539,11 @@ export function QuotesListPage() {
       <QuoteTemplatesDrawer
         isOpen={templatesDrawerOpen}
         onClose={() => setTemplatesDrawerOpen(false)}
+      />
+
+      <NewQuoteModal
+        isOpen={newQuoteModalOpen}
+        onClose={() => setNewQuoteModalOpen(false)}
       />
     </div>
   );

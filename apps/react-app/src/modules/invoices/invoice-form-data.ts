@@ -192,7 +192,6 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   appendIfPresent(formData, "sub_total", payload.sub_total);
   appendIfPresent(formData, "total", payload.total);
   appendIfPresent(formData, "balance", payload.balance);
-  formData.append("is_send", payload.is_send ? "1" : "0");
   appendIfPresent(formData, "discount_type", payload.discount_type);
   appendIfPresent(formData, "discount_value", payload.discount_value);
   appendIfPresent(formData, "total_discount", payload.total_discount);

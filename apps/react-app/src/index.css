@@ -309,6 +309,12 @@ textarea:focus,
   text-align: left;
 }
 
+/* Email verified landing page — keep copy centered in both LTR and RTL. */
+.email-verified-page,
+.email-verified-page * {
+  text-align: center !important;
+}
+
 /* Global [dir] * rules live unlayered and beat @layer components; reset form wrappers so
    external labels + Syncfusion fields share logical start edge (fixes DDL inset in modals). */
 .syncfusion-select-wrapper,

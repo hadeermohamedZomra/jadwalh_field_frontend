@@ -59,7 +59,7 @@ import {
   useGetProductServices,
   useGetProductsAndServicesSettings,
 } from "@/services/product-service";
-import { useCreateInvoice, useUpdateInvoice, fetchSendInvoiceEmailDefaultsBundle } from "@/services/invoice-service";
+import { useCreateInvoice, useUpdateInvoice } from "@/services/invoice-service";
 import {
   extractProductIndexFieldErrors,
   getBackendErrorMessage,
@@ -75,6 +75,7 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
   resolveInvoiceEffectiveTaxForm,
+  type InvoiceCreatedRecord,
   type InvoiceTaxValidationKey,
   collectInvoiceProductValidationErrors,
   collectInvoiceFormValidationErrors,
@@ -84,20 +85,13 @@ import {
 import { buildInvoiceFormData } from "@/modules/invoices/invoice-form-data";
 import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-jobs-service";
 import {
-  computeInvoiceFinancialSummary,
   getTaxRatePercentForInvoiceCatalog,
   isValidInvoiceTaxSelection,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
-  buildInvoicePdfPreviewUrl,
-  buildSendInvoiceEmailContactOptions,
-  buildSendInvoiceEmailTemplateVariables,
-  mapSendInvoiceContactOptionsFromList,
-  type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
-import { SendInvoiceEmailModal } from "./components/addInvoice/SendInvoiceEmailModal";
 import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
 import { isProfileEmailVerificationPending, resolveProfileEmailAddress } from "@/utils/profile-email-verification";
 import {
@@ -258,6 +252,7 @@ export function AddInvoiceForm() {
   const [pendingSaveIntent, setPendingSaveIntent] =
     useState<InvoiceSaveIntent>("draft");
   const saveIntentRef = useRef<InvoiceSaveIntent>("draft");
+  const pendingSendEmailNavigationRef = useRef(false);
   /** Tax / payment term from show API when no longer in settings list (display only). */
   const [stalePaymentTermSnapshot, setStalePaymentTermSnapshot] =
     useState<InvoiceSelectSnapshot | null>(null);
@@ -281,17 +276,38 @@ export function AddInvoiceForm() {
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
 
+  const resolveSendEmailDetailsNavigation = useCallback(
+    (invoice: InvoiceCreatedRecord) => {
+      if (!pendingSendEmailNavigationRef.current) return undefined;
+      pendingSendEmailNavigationRef.current = false;
+      const id =
+        Number.isFinite(invoice.id) && invoice.id > 0
+          ? invoice.id
+          : Number.isFinite(numericId) && numericId > 0
+            ? numericId
+            : null;
+      if (id == null) return undefined;
+      return {
+        to: `/invoices/${id}`,
+        state: { openSendEmail: true as const },
+      };
+    },
+    [numericId],
+  );
+
   const createInvoiceMutation = useCreateInvoice({
     getSuccessMessageId: () =>
       saveIntentRef.current === "sent"
         ? "invoices.form.sendSuccess"
         : "invoices.form.saveSuccess",
+    getSuccessNavigation: resolveSendEmailDetailsNavigation,
   });
   const updateInvoiceMutation = useUpdateInvoice({
     getSuccessMessageId: () =>
       saveIntentRef.current === "sent"
         ? "invoices.form.sendSuccess"
         : "invoices.form.updateSuccess",
+    getSuccessNavigation: resolveSendEmailDetailsNavigation,
   });
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -345,14 +361,9 @@ export function AddInvoiceForm() {
   const [productSectionError, setProductSectionError] = useState<
     string | undefined
   >();
-  const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const pendingSendEmailFormRef = useRef<AddInvoiceFormData | null>(null);
-  const [sendEmailBundle, setSendEmailBundle] =
-    useState<SendInvoiceEmailDefaultsBundle | null>(null);
   const pendingSendEmailRef = useRef<SendInvoiceEmailPayload | null>(null);
-  const [sendEmailClientDisplayName, setSendEmailClientDisplayName] =
-    useState("");
 
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
@@ -654,7 +665,7 @@ export function AddInvoiceForm() {
 
   const salespersonOptions = useMemo(
     () =>
-      (usersResponse ?? []).map((u) => ({
+      (usersResponse ?? []).map((u: any) => ({
         value: String(u.id),
         text: u.name?.trim() || u.email || String(u.id),
       })),
@@ -1654,6 +1665,7 @@ export function AddInvoiceForm() {
   );
 
   const handleInvoiceApiErrors = (error: unknown) => {
+    pendingSendEmailNavigationRef.current = false;
     const taxApiMessages = collectInvoiceTaxApiErrorMessages(error);
     let displayedTaxApiMessage: string | undefined;
 
@@ -1793,7 +1805,10 @@ export function AddInvoiceForm() {
       saveIntent,
       sendEmail,
     );
-    if (!mutationFormData) return;
+    if (!mutationFormData) {
+      pendingSendEmailNavigationRef.current = false;
+      return;
+    }
 
     saveIntentRef.current = saveIntent;
 
@@ -1840,13 +1855,12 @@ export function AddInvoiceForm() {
     try {
       invoicePayload = buildCreateInvoicePayload({
         form: effectiveForm,
-        products: serviceItems,
+        products: serviceItemsRef.current,
         taxRatePercent,
         taxRateName: selectedTax?.name,
         savedTaxJson: taxSectionState.staleTaxSnapshot?.savedTaxJson ?? null,
         taxCatalog,
         forUpdate: isEditMode,
-        saveIntent,
         ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
         paymentTermCatalog: mergedPaymentTermCatalog,
@@ -1904,169 +1918,26 @@ export function AddInvoiceForm() {
     submitInvoiceCore(formData, saveIntent, sendEmail);
   };
 
-  const openSendEmailModalForForm = useCallback(
-    async (formData: AddInvoiceFormData) => {
-      const mutationFormData = buildInvoiceMutationFormData(formData, "draft");
-      if (!mutationFormData) return;
 
-      try {
-        const fetchedBundle = await fetchSendInvoiceEmailDefaultsBundle(
-          mutationFormData,
-          isEditMode && Number.isFinite(numericId) ? numericId : undefined,
-        );
-
-        let clientContacts = fetchedBundle.contactOptions;
-        let primaryClientEmail: string | undefined;
-        let clientView: Awaited<ReturnType<typeof clientService.getClientView>> | null =
-          null;
-        let primaryClientName =
-          selectedClientName?.trim() ||
-          [selectedClientFromList?.first_name, selectedClientFromList?.last_name]
-            .filter(Boolean)
-            .join(" ")
-            .trim() ||
-          selectedClientFromList?.company_name?.trim() ||
-          "";
-
-        if (selectedClientIdNum) {
-          try {
-            const [contactsRaw, fetchedClientView] = await Promise.all([
-              clientService.getContacts(selectedClientIdNum),
-              clientService.getClientView(selectedClientIdNum),
-            ]);
-            clientView = fetchedClientView;
-            clientContacts = [
-              ...fetchedBundle.contactOptions,
-              ...mapSendInvoiceContactOptionsFromList(contactsRaw),
-            ];
-            primaryClientEmail = fetchedClientView?.email?.trim() || undefined;
-            if (fetchedClientView) {
-              primaryClientName =
-                [fetchedClientView.first_name, fetchedClientView.last_name]
-                  .filter(Boolean)
-                  .join(" ")
-                  .trim() ||
-                fetchedClientView.company_name?.trim() ||
-                primaryClientName;
-            }
-          } catch {
-            // Keep API/default contacts when client lookups fail.
-          }
-        }
-
-        const contactOptions = buildSendInvoiceEmailContactOptions({
-          primaryClient:
-            primaryClientEmail && primaryClientName
-              ? {
-                  id: selectedClientIdNum ?? "client",
-                  name: primaryClientName,
-                  email: primaryClientEmail,
-                }
-              : null,
-          contacts: clientContacts,
-        });
-
-        const profileEmail = resolveProfileEmailAddress(profileData).trim();
-        const defaultReplyTo =
-          fetchedBundle.defaultReplyTo ??
-          (profileEmail || undefined);
-
-        const financialSummary = computeInvoiceFinancialSummary({
-          subtotal: serviceSubtotal,
-          showDiscount: Boolean(formData.show_discount),
-          discountType: formData.discount_type ?? "0",
-          discountAmount: Number(formData.discount_amount) || 0,
-          showTax: Boolean(formData.show_tax),
-          taxRatePercent: Number(formData.tax_amount) || 0,
-        });
-
-        const templateVariables = buildSendInvoiceEmailTemplateVariables(
-          {
-            language: fetchedBundle.defaults.language,
-            dateFormat: profileData?.regional_settings?.date_format,
-            currencyCode: profileData?.currency,
-            client: {
-              firstName: clientView?.first_name ?? selectedClientFromList?.first_name,
-              lastName: clientView?.last_name ?? selectedClientFromList?.last_name,
-              name: primaryClientName,
-              companyName:
-                clientView?.company_name?.trim() ||
-                selectedClientFromList?.company_name?.trim(),
-              title:
-                clientView?.title_value?.trim() ||
-                selectedClientFromList?.title_value?.trim(),
-              phoneCountryCode: clientView?.phone_country_code,
-              phoneNationalNumber: clientView?.phone_national_number,
-              email: primaryClientEmail,
-            },
-            business: {
-              brandingName: profileData?.company_name,
-              companyName: profileData?.company_name,
-              contactEmail: profileEmail || undefined,
-            },
-            invoice: {
-              number: formData.invoice_number,
-              subject: formData.subject,
-              dueDate: formData.due_date,
-              total: financialSummary.total,
-              discountAmount: financialSummary.discountValue,
-              balance: financialSummary.invoiceBalance,
-              totalAfterDeposits: financialSummary.invoiceBalance,
-            },
-            job: {
-              number: linkedJobs[0]?.jobNumber,
-            },
-          },
-          intl,
-        );
-
-        const bundle: SendInvoiceEmailDefaultsBundle = {
-          ...fetchedBundle,
-          defaults: {
-            ...fetchedBundle.defaults,
-            to:
-              fetchedBundle.defaults.to.length > 0
-                ? fetchedBundle.defaults.to
-                : primaryClientEmail
-                  ? [primaryClientEmail]
-                  : [],
-          },
-          contactOptions,
-          defaultReplyTo,
-          clientDisplayName:
-            fetchedBundle.clientDisplayName ??
-            (primaryClientName || undefined),
-          templateVariables,
-        };
-
-        pendingSendEmailFormRef.current = formData;
-        setSendEmailClientDisplayName(bundle.clientDisplayName ?? "");
-        setSendEmailBundle(bundle);
-        setSendEmailModalOpen(true);
-      } catch (error: unknown) {
-        const message = getBackendErrorMessage(error);
-        toast.error(
-          message || formatMessage({ id: "auth.errorGeneric" }),
-        );
-      }
-    },
-    [
-      isEditMode,
-      numericId,
-      formatMessage,
-      intl,
-      linkedJobs,
-      profileData,
-      selectedClientFromList,
-      selectedClientIdNum,
-      selectedClientName,
-      serviceSubtotal,
-    ],
-  );
+  const saveInvoiceAndNavigateToDetailsForSendEmail = (
+    formData: AddInvoiceFormData,
+  ) => {
+    if (!applyAllInvoiceValidationErrors(formData)) return;
+    pendingSendEmailNavigationRef.current = true;
+    pendingSendEmailFormRef.current = formData;
+    saveIntentRef.current = "draft";
+    submitInvoiceCore(formData, "draft");
+  };
 
   const continueSendAfterValidation = useCallback(
     async (formData: AddInvoiceFormData) => {
       pendingSendEmailFormRef.current = formData;
+
+      if (isProfileEmailVerificationPending(profileData)) {
+        setVerifyEmailModalOpen(true);
+        return;
+      }
+
       const profileResult = await refetchProfileData();
 
       if (isProfileEmailVerificationPending(profileResult.data)) {
@@ -2074,9 +1945,9 @@ export function AddInvoiceForm() {
         return;
       }
 
-      await openSendEmailModalForForm(formData);
+      saveInvoiceAndNavigateToDetailsForSendEmail(formData);
     },
-    [refetchProfileData, openSendEmailModalForForm],
+    [profileData, refetchProfileData],
   );
 
   const attemptOpenSendEmailModal = useCallback(async () => {
@@ -2096,32 +1967,6 @@ export function AddInvoiceForm() {
     continueSendAfterValidation,
   ]);
 
-  const handleSendEmailConfirm = useCallback(
-    (payload: SendInvoiceEmailPayload) => {
-      const formData = pendingSendEmailFormRef.current ?? getValues();
-      if (!applyAllInvoiceValidationErrors(formData)) return;
-      pendingSendEmailRef.current = payload;
-      submitInvoiceCore(formData, "sent", payload);
-    },
-    [getValues],
-  );
-
-  const handleEmailVerified = useCallback(
-    async (formData: AddInvoiceFormData | null) => {
-      const savedForm = formData ?? pendingSendEmailFormRef.current;
-      const result = await refetchProfileData();
-
-      if (isProfileEmailVerificationPending(result.data)) {
-        return;
-      }
-
-      if (!savedForm) return;
-
-      pendingSendEmailFormRef.current = savedForm;
-      await openSendEmailModalForForm(savedForm);
-    },
-    [refetchProfileData, openSendEmailModalForForm],
-  );
 
   const attemptSave = async (saveIntent: InvoiceSaveIntent) => {
     setPendingSaveIntent(saveIntent);
@@ -2596,42 +2441,6 @@ export function AddInvoiceForm() {
         }
       />
 
-      {sendEmailBundle ? (
-        <SendInvoiceEmailModal
-          isOpen={sendEmailModalOpen}
-          onClose={() => {
-            if (isSaving) return;
-            pendingSendEmailFormRef.current = null;
-            pendingSendEmailRef.current = null;
-            setSendEmailBundle(null);
-            setSendEmailModalOpen(false);
-          }}
-          onSubmit={handleSendEmailConfirm}
-          isSubmitting={isSaving}
-          templatesByLanguage={sendEmailBundle.templatesByLanguage}
-          contactOptions={sendEmailBundle.contactOptions}
-          modalTitle={formatMessage(
-            { id: "invoices.sendEmail.modalTitle" },
-            {
-              invoiceNumber: getValues("invoice_number")?.trim() || "—",
-              clientName:
-                sendEmailClientDisplayName ||
-                selectedClientName?.trim() ||
-                "—",
-            },
-          )}
-          invoiceNumber={getValues("invoice_number") ?? ""}
-          invoicePdfUrl={
-            sendEmailBundle.invoicePdfUrl ??
-            buildInvoicePdfPreviewUrl(
-              isEditMode && Number.isFinite(numericId) ? numericId : null,
-            )
-          }
-          defaultValues={sendEmailBundle.defaults}
-          defaultReplyTo={sendEmailBundle.defaultReplyTo}
-          templateVariables={sendEmailBundle.templateVariables}
-        />
-      ) : null}
 
       <VerifyEmailPromptModal
         isOpen={verifyEmailModalOpen}
@@ -2640,10 +2449,6 @@ export function AddInvoiceForm() {
           pendingSendEmailFormRef.current = null;
           pendingSendEmailRef.current = null;
           setVerifyEmailModalOpen(false);
-        }}
-        onVerified={() => {
-          const form = pendingSendEmailFormRef.current;
-          void handleEmailVerified(form);
         }}
       />
     </div>
