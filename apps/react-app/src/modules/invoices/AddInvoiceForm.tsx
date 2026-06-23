@@ -1126,6 +1126,33 @@ export function AddInvoiceForm() {
     setStalePaymentTermSnapshot(null);
   }, []);
 
+  const resolveExpectedPaymentTermNameForClient = useCallback(
+    (forClientId: string | null): string => {
+      if (mergedPaymentTermCatalog.length === 0) return "";
+
+      const listClient =
+        forClientId != null
+          ? clientsResponse?.clients?.find((c) => String(c.id) === forClientId)
+          : undefined;
+      const clientDefaultFromList =
+        listClient != null
+          ? readClientDefaultPaymentTermIdFromListItem(listClient)
+          : null;
+      const commercial =
+        forClientId != null && isCommercialClientFromListItem(listClient);
+
+      return (
+        resolvePaymentTermNameForClientChange({
+          clientDefaultPaymentTermId: forClientId ? clientDefaultFromList : null,
+          invoicesSettings: workSettings?.invoices,
+          isCommercialClient: commercial,
+          catalog: mergedPaymentTermCatalog,
+        }) ?? ""
+      );
+    },
+    [mergedPaymentTermCatalog, clientsResponse?.clients, workSettings?.invoices],
+  );
+
   useEffect(() => {
     if (isEditMode) return;
     if (!isWorkSettingsLoaded) return;
@@ -1134,45 +1161,38 @@ export function AddInvoiceForm() {
     const forClientId = clientId?.trim() || null;
     const current = getValues("payment_terms")?.trim() ?? "";
 
-    if (!forClientId && lastAutoPaymentTermClientIdRef.current !== null) {
-      lastAutoPaymentTermClientIdRef.current = null;
-      paymentTermAwaitingDefaultRef.current = true;
-    }
-
-    if (!paymentTermAwaitingDefaultRef.current && current) return;
-
-    if (!current) {
-      applyDefaultPaymentTermForClient(forClientId);
-      if (forClientId) {
-        lastAutoPaymentTermClientIdRef.current = forClientId;
+    if (!forClientId) {
+      if (lastAutoPaymentTermClientIdRef.current !== null) {
+        lastAutoPaymentTermClientIdRef.current = null;
+        paymentTermAwaitingDefaultRef.current = true;
+      }
+      if (paymentTermAwaitingDefaultRef.current || !current) {
+        applyDefaultPaymentTermForClient(null);
       }
       return;
     }
 
-    const listClient =
-      forClientId != null
-        ? clientsResponse?.clients?.find((c) => String(c.id) === forClientId)
-        : undefined;
+    const listClient = clientsResponse?.clients?.find(
+      (c) => String(c.id) === forClientId,
+    );
     const clientDefaultFromList =
       listClient != null
         ? readClientDefaultPaymentTermIdFromListItem(listClient)
         : null;
-    const commercial =
-      forClientId != null && isCommercialClientFromListItem(listClient);
-    const expectedName =
-      resolvePaymentTermNameForClientChange({
-        clientDefaultPaymentTermId: forClientId ? clientDefaultFromList : null,
-        invoicesSettings: workSettings?.invoices,
-        isCommercialClient: commercial,
-        catalog: mergedPaymentTermCatalog,
-      }) ?? "";
+    if (clientDefaultFromList == null && !workSettings?.invoices) return;
 
-    if (expectedName && current !== expectedName) {
+    const expectedName = resolveExpectedPaymentTermNameForClient(forClientId);
+    const clientChanged = lastAutoPaymentTermClientIdRef.current !== forClientId;
+    const shouldApply =
+      paymentTermAwaitingDefaultRef.current ||
+      !current ||
+      clientChanged ||
+      (expectedName !== "" && current !== expectedName);
+
+    if (shouldApply && expectedName) {
       applyDefaultPaymentTermForClient(forClientId);
-      if (forClientId) {
-        lastAutoPaymentTermClientIdRef.current = forClientId;
-      }
-    } else {
+      lastAutoPaymentTermClientIdRef.current = forClientId;
+    } else if (!shouldApply) {
       paymentTermAwaitingDefaultRef.current = false;
     }
   }, [
@@ -1184,6 +1204,7 @@ export function AddInvoiceForm() {
     clientsResponse?.clients,
     getValues,
     applyDefaultPaymentTermForClient,
+    resolveExpectedPaymentTermNameForClient,
   ]);
 
   useEffect(() => {
@@ -1191,15 +1212,44 @@ export function AddInvoiceForm() {
     if (!clientId || !/^\d+$/.test(clientId)) return;
     if (clientId === editHydratedClientIdRef.current) return;
     if (mergedPaymentTermCatalog.length === 0) return;
-    if (lastAutoPaymentTermClientIdRef.current === clientId) return;
+    if (!isWorkSettingsLoaded) return;
 
-    applyDefaultPaymentTermForClient(clientId);
-    lastAutoPaymentTermClientIdRef.current = clientId;
+    const listClient = clientsResponse?.clients?.find(
+      (c) => String(c.id) === clientId,
+    );
+    const clientDefaultFromList =
+      listClient != null
+        ? readClientDefaultPaymentTermIdFromListItem(listClient)
+        : null;
+    if (clientDefaultFromList == null && !workSettings?.invoices) return;
+
+    const expectedName = resolveExpectedPaymentTermNameForClient(clientId);
+    const current = getValues("payment_terms")?.trim() ?? "";
+    const clientChanged = lastAutoPaymentTermClientIdRef.current !== clientId;
+
+    if (
+      !clientChanged &&
+      lastAutoPaymentTermClientIdRef.current === clientId &&
+      expectedName &&
+      current === expectedName
+    ) {
+      return;
+    }
+
+    if (expectedName) {
+      applyDefaultPaymentTermForClient(clientId);
+      lastAutoPaymentTermClientIdRef.current = clientId;
+    }
   }, [
     isEditMode,
+    isWorkSettingsLoaded,
     clientId,
     mergedPaymentTermCatalog,
+    workSettings?.invoices,
+    clientsResponse?.clients,
+    getValues,
     applyDefaultPaymentTermForClient,
+    resolveExpectedPaymentTermNameForClient,
   ]);
 
   const getClientDisplayName = useCallback(
@@ -1280,6 +1330,8 @@ export function AddInvoiceForm() {
   }, [clearErrors, setValue]);
 
   const handleClientChangeReset = useCallback(() => {
+    lastAutoPaymentTermClientIdRef.current = null;
+    paymentTermAwaitingDefaultRef.current = true;
     resetFormForClientChange();
     resetTaxAndDiscountFields();
   }, [resetFormForClientChange, resetTaxAndDiscountFields]);
