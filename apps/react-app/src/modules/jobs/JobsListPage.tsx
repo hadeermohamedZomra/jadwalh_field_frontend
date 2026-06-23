@@ -14,6 +14,7 @@ import type { Job, JobsListFilters } from "./types";
 import { useHasPermission } from "@/hooks/usePermission";
 import { ListSkeleton } from "../clients/components/cardList/ListSkeleton";
 import { JobsStatusEnum } from "./jobs-list-filters";
+import type { ProfileCurrencyValue } from "@/services/types";
 import { getProfileData } from "@/store/profile.slice";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
@@ -30,7 +31,7 @@ const MIN_SEARCH_LENGTH = 1;
 function formatJobListTotalAmount(
   job: Job,
   intl: IntlShape,
-  currencyCode: string,
+  currencyCode: ProfileCurrencyValue,
 ): string | undefined {
   if (job.totalCost == null || !Number.isFinite(Number(job.totalCost))) {
     return undefined;

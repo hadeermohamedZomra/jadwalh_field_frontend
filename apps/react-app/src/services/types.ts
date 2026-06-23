@@ -960,9 +960,16 @@ export interface Timezone {
   code: string;
 }
 
+export interface ProfileCurrencyApi {
+  code?: string;
+  symbol?: string;
+}
+
+export type ProfileCurrencyValue = string | ProfileCurrencyApi;
+
 export interface ProfileDataApi {
   full_name: string;
-  currency: string;
+  currency: ProfileCurrencyValue;
   email: string;
   company_name: string;
   image_url: string | null;

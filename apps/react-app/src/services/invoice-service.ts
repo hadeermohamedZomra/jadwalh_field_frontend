@@ -1,5 +1,5 @@
 /**
- * Invoices list API — GET `…/member/invoices` with search, due/issued date filters, and `status`.
+ * Invoices list API — GET `…/member/invoices` with search, due/issued date filters, and `status[n]`.
  */
 
 import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
@@ -698,7 +698,7 @@ export async function fetchInvoiceShowBundle(
   return { raw: unwrapInvoiceShowBody(body) };
 }
 
-/** Query string: `page`, `limit`, date filters, repeated `status=…`. */
+/** Query string: `page`, `limit`, date filters, indexed `status[n]=…`. */
 function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   const sp = new URLSearchParams();
   const p = params ?? {};
@@ -711,9 +711,11 @@ function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   if (p.issue_date) sp.set("issue_date", p.issue_date);
   if (p.issue_date_start) sp.set("issue_date_start", p.issue_date_start);
   if (p.issue_date_end) sp.set("issue_date_end", p.issue_date_end);
-  for (const statusId of p.status ?? []) {
-    if (Number.isFinite(statusId)) sp.append("status", String(statusId));
-  }
+  (p.status ?? []).forEach((statusId, index) => {
+    if (Number.isFinite(statusId)) {
+      sp.set(`status[${index}]`, String(statusId));
+    }
+  });
   if (p.client != null && Number.isFinite(p.client)) {
     sp.set("client", String(p.client));
   }
