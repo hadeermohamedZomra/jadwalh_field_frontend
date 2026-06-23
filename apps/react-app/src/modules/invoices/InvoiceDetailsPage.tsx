@@ -4,13 +4,26 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SidePanel } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
-import { useDeleteInvoice, useViewInvoiceById } from "@/services/invoice-service";
+import {
+  fetchSendInvoiceEmailDefaultsBundle,
+  useDeleteInvoice,
+  useSendInvoiceById,
+  useViewInvoiceById,
+} from "@/services/invoice-service";
+import { clientService, useGetProfileData } from "@/services/client-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
+import {
+  isProfileEmailVerificationPending,
+  resolveProfileEmailAddress,
+} from "@/utils/profile-email-verification";
+import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { invoiceDetailAddressLines } from "./invoice-list-card-display";
@@ -22,6 +35,15 @@ import { InvoiceCustomFieldsCard } from "./components/InvoiceCustomFieldsCard";
 import { NoteCard } from "@/modules/requests/components/note/NoteCard";
 import { InvoiceDetailsHeaderActions } from "./components/InvoiceDetailsHeaderActions";
 import { InvoiceDeleteConfirmationModal } from "./components/InvoiceDeleteConfirmationModal";
+import { SendInvoiceEmailModal } from "./components/addInvoice/SendInvoiceEmailModal";
+import {
+  buildInvoicePdfPreviewUrl,
+  buildSendInvoiceEmailContactOptions,
+  buildSendInvoiceEmailTemplateVariables,
+  mapSendInvoiceContactOptionsFromList,
+  type SendInvoiceEmailDefaultsBundle,
+  type SendInvoiceEmailPayload,
+} from "./send-invoice-email";
 
 type InvoiceLocationState = { invoice?: InvoiceListItem };
 
@@ -55,7 +77,22 @@ export function InvoiceDetailsPage() {
   const hasUpdate = useHasPermission("invoices.store");
   const hasDestroy = useHasPermission("invoices.store");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
+  const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
+  const [sendEmailBundle, setSendEmailBundle] =
+    useState<SendInvoiceEmailDefaultsBundle | null>(null);
   const deleteInvoiceMutation = useDeleteInvoice();
+  const { data: profileData, refetch: refetchProfileData } = useGetProfileData();
+
+  const closeSendEmailModal = useCallback(() => {
+    setSendEmailBundle(null);
+    setSendEmailModalOpen(false);
+  }, []);
+
+  const sendInvoiceMutation = useSendInvoiceById(
+    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+    closeSendEmailModal,
+  );
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -73,6 +110,149 @@ export function InvoiceDetailsPage() {
       onSettled: () => setShowDeleteConfirm(false),
     });
   }, [deleteInvoiceMutation, numericId]);
+
+  const openSendEmailModal = useCallback(async () => {
+    if (invoice == null) return;
+
+    try {
+      const fetchedBundle = await fetchSendInvoiceEmailDefaultsBundle(
+        new FormData(),
+        numericId,
+      );
+
+      const profileEmail = resolveProfileEmailAddress(profileData).trim();
+      const defaultReplyTo =
+        fetchedBundle.defaultReplyTo ??
+        (profileEmail || undefined);
+
+      const clientEmail = invoice.clientEmail?.trim();
+      let additionalContacts = fetchedBundle.contactOptions;
+      let clientView: Awaited<ReturnType<typeof clientService.getClientView>> | null =
+        null;
+
+      if (invoice.clientId != null && invoice.clientId > 0) {
+        try {
+          const [contactsRaw, view] = await Promise.all([
+            clientService.getContacts(invoice.clientId),
+            clientService.getClientView(invoice.clientId),
+          ]);
+          clientView = view;
+          additionalContacts = [
+            ...fetchedBundle.contactOptions,
+            ...mapSendInvoiceContactOptionsFromList(contactsRaw),
+          ];
+        } catch {
+          // Keep API/default contacts when client lookup fails.
+        }
+      }
+
+      const contactOptions = buildSendInvoiceEmailContactOptions({
+        primaryClient: clientEmail
+          ? {
+              id: invoice.clientId ?? invoice.id,
+              name: invoice.clientName,
+              email: clientEmail,
+            }
+          : null,
+        contacts: additionalContacts,
+      });
+
+      const defaults = {
+        ...fetchedBundle.defaults,
+        to:
+          fetchedBundle.defaults.to.length > 0
+            ? fetchedBundle.defaults.to
+            : clientEmail
+              ? [clientEmail]
+              : [],
+      };
+
+      const templateVariables = buildSendInvoiceEmailTemplateVariables(
+        {
+          language: defaults.language,
+          dateFormat: profileData?.regional_settings?.date_format,
+          currencyCode: profileData?.currency,
+          client: {
+            firstName: clientView?.first_name,
+            lastName: clientView?.last_name,
+            name: invoice.clientName,
+            companyName:
+              clientView?.company_name?.trim() || invoice.companyName,
+            title: invoice.clientTitle,
+            accountBalance: invoice.accountBalanceAmount,
+            phoneCountryCode: clientView?.phone_country_code,
+            phoneNationalNumber: clientView?.phone_national_number,
+            email: clientView?.email ?? clientEmail,
+          },
+          business: {
+            brandingName: profileData?.company_name,
+            companyName: profileData?.company_name,
+            contactEmail: resolveProfileEmailAddress(profileData),
+          },
+          invoice: {
+            number: invoice.invoiceNumberDisplay,
+            subject: invoice.subject ?? invoice.invoiceTitle,
+            dueDate: invoice.due_date ?? invoice.dueDate,
+            total: invoice.totalAmount ?? invoice.invoiceTotalRowAmount,
+            discountAmount: invoice.discountAmount,
+            depositAmount: invoice.depositsAmount,
+            balance:
+              invoice.invoiceBalanceAmount ??
+              invoice.balanceAmount ??
+              invoice.paymentConfirmAmount,
+            totalAfterDeposits:
+              invoice.totalAmount != null && invoice.depositsAmount != null
+                ? Math.max(0, invoice.totalAmount - invoice.depositsAmount)
+                : invoice.invoiceBalanceAmount ?? invoice.balanceAmount,
+          },
+        },
+        intl,
+      );
+
+      const bundle: SendInvoiceEmailDefaultsBundle = {
+        ...fetchedBundle,
+        defaults,
+        contactOptions,
+        defaultReplyTo,
+        clientDisplayName: fetchedBundle.clientDisplayName ?? invoice.clientName,
+        templateVariables,
+      };
+
+      setSendEmailBundle(bundle);
+      setSendEmailModalOpen(true);
+    } catch (error: unknown) {
+      const message = getBackendErrorMessage(error);
+      toast.error(message || intl.formatMessage({ id: "auth.errorGeneric" }));
+    }
+  }, [invoice, intl, numericId, profileData]);
+
+  const attemptOpenSendEmailModal = useCallback(async () => {
+    const profileResult = await refetchProfileData();
+
+    if (isProfileEmailVerificationPending(profileResult.data)) {
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    await openSendEmailModal();
+  }, [openSendEmailModal, refetchProfileData]);
+
+  const handleSendEmailConfirm = useCallback(
+    (payload: SendInvoiceEmailPayload) => {
+      sendInvoiceMutation.mutate(payload);
+    },
+    [sendInvoiceMutation],
+  );
+
+  const handleEmailVerified = useCallback(async () => {
+    const result = await refetchProfileData();
+
+    if (isProfileEmailVerificationPending(result.data)) {
+      return;
+    }
+
+    await openSendEmailModal();
+  }, [openSendEmailModal, refetchProfileData]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -171,6 +351,8 @@ export function InvoiceDetailsPage() {
               canDelete={hasDestroy}
               onEdit={handleEdit}
               onDelete={() => setShowDeleteConfirm(true)}
+              onSendInvoice={() => void attemptOpenSendEmailModal()}
+              isSendPending={sendInvoiceMutation.isPending}
             />
           </div>
         </div>
@@ -227,6 +409,48 @@ export function InvoiceDetailsPage() {
         onConfirm={handleDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
         confirmDisabled={deleteInvoiceMutation.isPending}
+      />
+
+      {sendEmailBundle ? (
+        <SendInvoiceEmailModal
+          isOpen={sendEmailModalOpen}
+          onClose={() => {
+            if (sendInvoiceMutation.isPending) return;
+            closeSendEmailModal();
+          }}
+          onSubmit={handleSendEmailConfirm}
+          isSubmitting={sendInvoiceMutation.isPending}
+          templatesByLanguage={sendEmailBundle.templatesByLanguage}
+          contactOptions={sendEmailBundle.contactOptions}
+          modalTitle={intl.formatMessage(
+            { id: "invoices.sendEmail.modalTitle" },
+            {
+              invoiceNumber: invoice.invoiceNumberDisplay?.trim() || "—",
+              clientName:
+                sendEmailBundle.clientDisplayName ||
+                invoice.clientName?.trim() ||
+                "—",
+            },
+          )}
+          invoiceNumber={invoice.invoiceNumberDisplay ?? ""}
+          invoicePdfUrl={
+            sendEmailBundle.invoicePdfUrl ??
+            buildInvoicePdfPreviewUrl(numericId)
+          }
+          defaultValues={sendEmailBundle.defaults}
+          defaultReplyTo={sendEmailBundle.defaultReplyTo}
+          templateVariables={sendEmailBundle.templateVariables}
+        />
+      ) : null}
+
+      <VerifyEmailPromptModal
+        isOpen={verifyEmailModalOpen}
+        email={resolveProfileEmailAddress(profileData)}
+        onClose={() => setVerifyEmailModalOpen(false)}
+        onVerified={() => {
+          setVerifyEmailModalOpen(false);
+          void handleEmailVerified();
+        }}
       />
     </div>
   );

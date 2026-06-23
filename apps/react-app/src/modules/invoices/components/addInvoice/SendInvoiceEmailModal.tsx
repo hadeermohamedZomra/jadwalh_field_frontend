@@ -26,13 +26,18 @@ import {
   parseEmailAddressesFromText,
   sumUploadedFileBytes,
   validateSendInvoiceEmailPayload,
+  resolveSendInvoiceEmailTemplates,
+  replaceSendInvoiceEmailTemplateVariables,
+  type SendInvoiceEmailTemplateVariables,
   SEND_INVOICE_EMAIL_SETTINGS_PATH,
   type SendInvoiceEmailContactOption,
   type SendInvoiceEmailLanguage,
   type SendInvoiceEmailPayload,
   type SendInvoiceEmailReplyToOption,
   type InvoiceEmailTemplatesByLanguage,
+  buildSendInvoiceReplyToOptionsFromTeamMembers,
 } from "@/modules/invoices/send-invoice-email";
+import { useGetAllTeamMembers } from "@/services/team-service";
 import { messages } from "@/providers/IntlProvider";
 
 const SEND_INVOICE_EMAIL_INTL_BY_LANGUAGE: Record<
@@ -54,8 +59,8 @@ export interface SendInvoiceEmailModalProps {
   defaultValues: SendInvoiceEmailPayload;
   templatesByLanguage: InvoiceEmailTemplatesByLanguage;
   contactOptions: SendInvoiceEmailContactOption[];
-  replyToOptions?: SendInvoiceEmailReplyToOption[];
   defaultReplyTo?: string;
+  templateVariables?: SendInvoiceEmailTemplateVariables;
 }
 
 const EMAIL_LANGUAGE_TABS: SendInvoiceEmailLanguage[] = ["en", "ar"];
@@ -67,23 +72,35 @@ function formatBytesToMb(bytes: number): string {
 function buildInitialContentByLanguage(
   defaultValues: SendInvoiceEmailPayload,
   templatesByLanguage: InvoiceEmailTemplatesByLanguage,
+  templateVariables?: SendInvoiceEmailTemplateVariables,
 ): InvoiceEmailTemplatesByLanguage {
+  const resolvedTemplates = templateVariables
+    ? resolveSendInvoiceEmailTemplates(templatesByLanguage, templateVariables)
+    : templatesByLanguage;
+
+  const resolveDefaultField = (
+    language: SendInvoiceEmailLanguage,
+    field: "subject" | "message",
+  ) => {
+    const raw =
+      defaultValues.language === language ? defaultValues[field] : "";
+    return templateVariables
+      ? replaceSendInvoiceEmailTemplateVariables(raw, templateVariables)
+      : raw;
+  };
+
   return {
     en: {
       subject:
-        templatesByLanguage.en.subject ||
-        (defaultValues.language === "en" ? defaultValues.subject : ""),
+        resolvedTemplates.en.subject || resolveDefaultField("en", "subject"),
       message:
-        templatesByLanguage.en.message ||
-        (defaultValues.language === "en" ? defaultValues.message : ""),
+        resolvedTemplates.en.message || resolveDefaultField("en", "message"),
     },
     ar: {
       subject:
-        templatesByLanguage.ar.subject ||
-        (defaultValues.language === "ar" ? defaultValues.subject : ""),
+        resolvedTemplates.ar.subject || resolveDefaultField("ar", "subject"),
       message:
-        templatesByLanguage.ar.message ||
-        (defaultValues.language === "ar" ? defaultValues.message : ""),
+        resolvedTemplates.ar.message || resolveDefaultField("ar", "message"),
     },
   };
 }
@@ -95,22 +112,43 @@ function ContactEmailMenuList({
   contacts: SendInvoiceEmailContactOption[];
   onSelect: (contact: SendInvoiceEmailContactOption) => void;
 }) {
+  const intl = useIntl();
+  const primaryContacts = contacts.filter((contact) => contact.isPrimary);
+  const otherContacts = contacts.filter((contact) => !contact.isPrimary);
+
+  const renderContact = (contact: SendInvoiceEmailContactOption) => (
+    <button
+      key={contact.id}
+      type="button"
+      className="flex w-full flex-col gap-0.5 px-3 py-2 text-start hover:bg-[#F3F4F6]"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => onSelect(contact)}
+    >
+      <span className="text-sm font-medium text-[#111827]">{contact.name}</span>
+      <span className="text-xs text-[#6B7280]">{contact.email}</span>
+    </button>
+  );
+
   return (
     <div className="max-h-60 overflow-y-auto py-1">
-      {contacts.map((contact) => (
-        <button
-          key={contact.id}
-          type="button"
-          className="flex w-full flex-col gap-0.5 px-3 py-2 text-start hover:bg-[#F3F4F6]"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => onSelect(contact)}
-        >
-          <span className="text-sm font-medium text-[#111827]">
-            {contact.name}
-          </span>
-          <span className="text-xs text-[#6B7280]">{contact.email}</span>
-        </button>
-      ))}
+      {primaryContacts.length > 0 ? (
+        <>
+          <p className="px-3 py-1 text-xs font-medium text-[#6B7280]">
+            {intl.formatMessage({ id: "invoices.sendEmail.primaryClient" })}
+          </p>
+          {primaryContacts.map(renderContact)}
+        </>
+      ) : null}
+      {otherContacts.length > 0 ? (
+        <>
+          {primaryContacts.length > 0 ? (
+            <p className="px-3 py-1 text-xs font-medium text-[#6B7280]">
+              {intl.formatMessage({ id: "invoices.sendEmail.contacts" })}
+            </p>
+          ) : null}
+          {otherContacts.map(renderContact)}
+        </>
+      ) : null}
     </div>
   );
 }
@@ -349,34 +387,68 @@ function EmailTagsField({
   );
 }
 
-function ReplyToEmailField({
+function ReplyToUserMenuList({
+  options,
+  onSelect,
+}: {
+  options: SendInvoiceEmailReplyToOption[];
+  onSelect: (option: SendInvoiceEmailReplyToOption) => void;
+}) {
+  return (
+    <div className="max-h-60 overflow-y-auto py-1">
+      {options.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          disabled={!option.email.trim()}
+          className={`flex w-full flex-col gap-0.5 px-3 py-2 text-start hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-50`}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            if (!option.email.trim()) return;
+            onSelect(option);
+          }}
+        >
+          <span className="text-sm font-medium text-[#111827]">
+            {option.name}
+          </span>
+          {option.email ? (
+            <span className="text-xs text-[#6B7280]">{option.email}</span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReplyToUserDropdownField({
   value,
   onChange,
-  onHide,
   error,
   disabled,
+  isLoading,
   options,
 }: {
   value: string;
   onChange: (next: string) => void;
-  onHide: () => void;
   error?: string;
   disabled?: boolean;
+  isLoading?: boolean;
   options: SendInvoiceEmailReplyToOption[];
 }) {
   const intl = useIntl();
   const containerRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const filteredOptions = useMemo(() => {
-    const query = value.trim().toLowerCase();
-    if (!query) return options;
-    return options.filter(
-      (option) =>
-        option.name.toLowerCase().includes(query) ||
-        option.email.toLowerCase().includes(query),
-    );
-  }, [options, value]);
+  const selectedOption = useMemo(
+    () =>
+      options.find(
+        (option) =>
+          option.email.toLowerCase() === value.trim().toLowerCase(),
+      ),
+    [options, value],
+  );
+
+  const menuContacts = useMemo(() => options, [options]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -391,73 +463,50 @@ function ReplyToEmailField({
       document.removeEventListener("mousedown", handlePointerDown, true);
   }, [menuOpen]);
 
-  const openMenu = () => {
-    if (disabled || options.length === 0) return;
-    setMenuOpen(true);
-  };
+  const displayText = isLoading
+    ? intl.formatMessage({ id: "loading" })
+    : selectedOption?.name ||
+      value.trim() ||
+      intl.formatMessage({ id: "invoices.sendEmail.selectReplyTo" });
 
   return (
     <div ref={containerRef} className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2">
-        <label className="text-sm font-medium text-[#374151]">
-          {intl.formatMessage({ id: "invoices.sendEmail.replyTo" })}
-        </label>
+      <label className="text-sm font-medium text-[#374151]">
+        {intl.formatMessage({ id: "invoices.sendEmail.replyTo" })}
+      </label>
+      <div className="relative">
         <button
           type="button"
-          disabled={disabled}
-          className="flex h-6 w-6 items-center justify-center rounded text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827] disabled:opacity-50"
-          aria-label={intl.formatMessage({ id: "remove" })}
-          onClick={onHide}
-        >
-          <HiXMark className="h-4 w-4" />
-        </button>
-      </div>
-      <div className="relative">
-        <div
-          className={`flex min-h-[44px] items-center rounded-md border bg-white px-3 ${
+          disabled={disabled || isLoading}
+          aria-expanded={menuOpen}
+          onClick={() => {
+            if (disabled || isLoading) return;
+            setMenuOpen((open) => !open);
+          }}
+          className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md border bg-white px-3 text-sm text-[#111827] ${
             error ? "border-red-500" : "border-[#D1D5DB]"
-          }`}
+          } disabled:cursor-not-allowed disabled:opacity-50`}
         >
-          <input
-            type="text"
-            value={value}
-            disabled={disabled}
-            readOnly={options.length > 0}
-            className="min-w-0 flex-1 border-none bg-transparent text-sm text-[#111827] outline-none"
-            placeholder={intl.formatMessage({
-              id: "invoices.sendEmail.selectReplyTo",
-            })}
-            onChange={(event) => onChange(event.target.value)}
-            onFocus={openMenu}
-            onClick={openMenu}
+          <span className="min-w-0 truncate text-start">{displayText}</span>
+          <HiChevronDown
+            className={`h-5 w-5 shrink-0 text-[#6B7280] transition-transform ${
+              menuOpen ? "rotate-180" : ""
+            }`}
           />
-          {options.length > 0 ? (
-            <button
-              type="button"
-              disabled={disabled}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-[#6B7280] hover:bg-[#F3F4F6] disabled:opacity-50"
-              aria-label={intl.formatMessage({
-                id: "invoices.sendEmail.selectReplyTo",
-              })}
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <HiChevronDown
-                className={`h-5 w-5 transition-transform ${
-                  menuOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-          ) : null}
-        </div>
-        {menuOpen && options.length > 0 ? (
+        </button>
+
+        {menuOpen && !disabled ? (
           <div
             className="absolute left-0 right-0 top-full z-[1000000] mt-1 overflow-hidden rounded-md border border-[#E5E7EB] bg-white shadow-lg"
             onMouseDown={(event) => event.preventDefault()}
           >
-            {filteredOptions.length > 0 ? (
-              <ContactEmailMenuList
-                contacts={filteredOptions}
+            {isLoading ? (
+              <p className="px-3 py-2 text-sm text-[#6B7280]">
+                {intl.formatMessage({ id: "loading" })}
+              </p>
+            ) : menuContacts.length > 0 ? (
+              <ReplyToUserMenuList
+                options={menuContacts}
                 onSelect={(option) => {
                   onChange(option.email);
                   setMenuOpen(false);
@@ -465,7 +514,7 @@ function ReplyToEmailField({
               />
             ) : (
               <p className="px-3 py-2 text-sm text-[#6B7280]">
-                {intl.formatMessage({ id: "invoices.sendEmail.noReplyToOptions" })}
+                {intl.formatMessage({ id: "invoices.sendEmail.noUsers" })}
               </p>
             )}
           </div>
@@ -841,14 +890,30 @@ export function SendInvoiceEmailModal({
   defaultValues,
   templatesByLanguage,
   contactOptions,
-  replyToOptions = [],
   defaultReplyTo,
+  templateVariables,
 }: SendInvoiceEmailModalProps) {
   const intl = useIntl();
   const isAppRtl = intl.locale.startsWith("ar");
+  const [showCcField, setShowCcField] = useState(
+    (defaultValues.cc?.length ?? 0) > 0,
+  );
+  const [showReplyToField, setShowReplyToField] = useState(
+    Boolean(defaultValues.replyTo?.trim()),
+  );
+
+  const { data: usersResponse = [], isPending: isUsersLoading } =
+    useGetAllTeamMembers({ enabled: isOpen });
+
+  const replyToOptions = useMemo(
+    () => buildSendInvoiceReplyToOptionsFromTeamMembers(usersResponse),
+    [usersResponse],
+  );
+
   const resolvedDefaultReplyTo = useMemo(() => {
-    const candidate = defaultReplyTo?.trim() || defaultValues.replyTo?.trim() || "";
-    if (!candidate) return "";
+    const candidate =
+      defaultReplyTo?.trim() || defaultValues.replyTo?.trim() || "";
+    if (!candidate) return replyToOptions[0]?.email ?? "";
     if (
       replyToOptions.some(
         (option) => option.email.toLowerCase() === candidate.toLowerCase(),
@@ -864,17 +929,15 @@ export function SendInvoiceEmailModal({
   const [replyTo, setReplyTo] = useState(
     defaultValues.replyTo?.trim() || resolvedDefaultReplyTo,
   );
-  const [showCcField, setShowCcField] = useState(
-    (defaultValues.cc?.length ?? 0) > 0,
-  );
-  const [showReplyToField, setShowReplyToField] = useState(
-    Boolean(defaultValues.replyTo?.trim()),
-  );
   const [activeLanguage, setActiveLanguage] =
     useState<SendInvoiceEmailLanguage>(defaultValues.language);
   const [contentByLanguage, setContentByLanguage] =
     useState<InvoiceEmailTemplatesByLanguage>(() =>
-      buildInitialContentByLanguage(defaultValues, templatesByLanguage),
+      buildInitialContentByLanguage(
+        defaultValues,
+        templatesByLanguage,
+        templateVariables,
+      ),
     );
   const [sendMeCopy, setSendMeCopy] = useState(defaultValues.sendMeCopy);
   const [attachInvoicePdf, setAttachInvoicePdf] = useState(
@@ -910,12 +973,16 @@ export function SendInvoiceEmailModal({
     if (!isOpen) return;
     setTo(defaultValues.to);
     setCc(defaultValues.cc ?? []);
-    setReplyTo(defaultValues.replyTo?.trim() || resolvedDefaultReplyTo);
+    setReplyTo(defaultValues.replyTo?.trim() || "");
     setShowCcField((defaultValues.cc?.length ?? 0) > 0);
     setShowReplyToField(Boolean(defaultValues.replyTo?.trim()));
     setActiveLanguage(defaultValues.language);
     setContentByLanguage(
-      buildInitialContentByLanguage(defaultValues, templatesByLanguage),
+      buildInitialContentByLanguage(
+        defaultValues,
+        templatesByLanguage,
+        templateVariables,
+      ),
     );
     setSendMeCopy(defaultValues.sendMeCopy);
     setAttachInvoicePdf(defaultValues.attachInvoicePdf);
@@ -931,8 +998,31 @@ export function SendInvoiceEmailModal({
   }, [
     defaultValues,
     isOpen,
-    resolvedDefaultReplyTo,
     templatesByLanguage,
+    templateVariables,
+  ]);
+
+  useEffect(() => {
+    if (!isOpen || isUsersLoading || replyToOptions.length === 0) return;
+    if (!showReplyToField) return;
+    setReplyTo((current) => {
+      const trimmed = current.trim();
+      if (
+        trimmed &&
+        replyToOptions.some(
+          (option) => option.email.toLowerCase() === trimmed.toLowerCase(),
+        )
+      ) {
+        return trimmed;
+      }
+      return resolvedDefaultReplyTo;
+    });
+  }, [
+    isOpen,
+    isUsersLoading,
+    replyToOptions,
+    resolvedDefaultReplyTo,
+    showReplyToField,
   ]);
 
   const pdfFileName = useMemo(
@@ -980,14 +1070,6 @@ export function SendInvoiceEmailModal({
   const handleShowReplyToField = () => {
     setShowReplyToField(true);
     setReplyTo((current) => current.trim() || resolvedDefaultReplyTo);
-  };
-
-  const handleHideReplyToField = () => {
-    setShowReplyToField(false);
-    setReplyTo("");
-    if (fieldErrors.replyTo) {
-      setFieldErrors((prev) => ({ ...prev, replyTo: undefined }));
-    }
   };
 
   const handleSubmit = () => {
@@ -1097,25 +1179,38 @@ export function SendInvoiceEmailModal({
           </div>
 
           {showCcField ? (
-            <EmailTagsField
-              emails={cc}
-              onChange={(next) => {
-                setCc(next);
-                if (fieldErrors.cc) {
-                  setFieldErrors((prev) => ({ ...prev, cc: undefined }));
-                }
-              }}
-              error={fieldErrors.cc}
-              disabled={isSubmitting}
-              contactOptions={contactOptions}
-              labelMessageId="invoices.sendEmail.cc"
-              placeholderMessageId="invoices.sendEmail.ccPlaceholder"
-              hintMessageId="invoices.sendEmail.toHint"
-            />
+            <div className="flex flex-col gap-1">
+              <label className="text-sm font-medium text-[#374151]">
+                {intl.formatMessage({ id: "invoices.sendEmail.cc" })}
+              </label>
+              <div className="flex items-start gap-1">
+                <div className="min-w-0 flex-1">
+                  <EmailTagsField
+                    emails={cc}
+                    onChange={(next) => {
+                      setCc(next);
+                      if (fieldErrors.cc) {
+                        setFieldErrors((prev) => ({ ...prev, cc: undefined }));
+                      }
+                    }}
+                    error={fieldErrors.cc}
+                    disabled={isSubmitting}
+                    contactOptions={contactOptions}
+                    hideLabel
+                    placeholderMessageId="invoices.sendEmail.ccPlaceholder"
+                    hintMessageId="invoices.sendEmail.toHint"
+                  />
+                </div>
+                <div
+                  className="mt-[2px] h-10 w-10 shrink-0"
+                  aria-hidden
+                />
+              </div>
+            </div>
           ) : null}
 
           {showReplyToField ? (
-            <ReplyToEmailField
+            <ReplyToUserDropdownField
               value={replyTo}
               onChange={(next) => {
                 setReplyTo(next);
@@ -1123,9 +1218,9 @@ export function SendInvoiceEmailModal({
                   setFieldErrors((prev) => ({ ...prev, replyTo: undefined }));
                 }
               }}
-              onHide={handleHideReplyToField}
               error={fieldErrors.replyTo}
               disabled={isSubmitting}
+              isLoading={isUsersLoading}
               options={replyToOptions}
             />
           ) : null}

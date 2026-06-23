@@ -16,6 +16,30 @@ import { getAuthTenant } from "@jadwalh-field/utils";
 
 const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/member/users`;
 
+function parseUsersListResponse(body: unknown): unknown[] {
+  if (Array.isArray(body)) return body;
+  if (body == null || typeof body !== "object") return [];
+
+  const record = body as Record<string, unknown>;
+  const arrayKeys = ["data", "users", "members", "items", "results"];
+
+  for (const key of arrayKeys) {
+    const value = record[key];
+    if (Array.isArray(value)) return value;
+  }
+
+  const nested = record.data;
+  if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+    const nestedRecord = nested as Record<string, unknown>;
+    for (const key of arrayKeys) {
+      const value = nestedRecord[key];
+      if (Array.isArray(value)) return value;
+    }
+  }
+
+  return [];
+}
+
 export const teamService = {
   async getTeamMembers(params?: {
     page?: number;
@@ -30,17 +54,15 @@ export const teamService = {
   },
 
   async getAllTeamMembers() {
-    const { data } = await instance.get<{ data: User[] }>(
-      `${usersUrl()}/list`,
-    );
-    return data.data;
+    const { data } = await instance.get<unknown>(`${usersUrl()}/list`);
+    return parseUsersListResponse(data);
   },
 
   async getTeamMembersList() {
-    const { data } = await instance.get<{ data: User[] }>(
+    const { data } = await instance.get<unknown>(
       `${usersUrl()}/list?get_all=true`,
     );
-    return data.data;
+    return parseUsersListResponse(data);
   },
 
   async addTeamMember(dto: AddTeamMemberDto) {

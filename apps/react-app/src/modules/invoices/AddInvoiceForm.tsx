@@ -90,8 +90,10 @@ import {
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
-  buildSendInvoiceReplyToOptionsFromTeamMembers,
   buildInvoicePdfPreviewUrl,
+  buildSendInvoiceEmailContactOptions,
+  buildSendInvoiceEmailTemplateVariables,
+  mapSendInvoiceContactOptionsFromList,
   type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
@@ -1913,26 +1915,128 @@ export function AddInvoiceForm() {
           isEditMode && Number.isFinite(numericId) ? numericId : undefined,
         );
 
-        const replyToOptions =
-          fetchedBundle.replyToOptions.length > 0
-            ? fetchedBundle.replyToOptions
-            : buildSendInvoiceReplyToOptionsFromTeamMembers(usersResponse ?? []);
+        let clientContacts = fetchedBundle.contactOptions;
+        let primaryClientEmail: string | undefined;
+        let clientView: Awaited<ReturnType<typeof clientService.getClientView>> | null =
+          null;
+        let primaryClientName =
+          selectedClientName?.trim() ||
+          [selectedClientFromList?.first_name, selectedClientFromList?.last_name]
+            .filter(Boolean)
+            .join(" ")
+            .trim() ||
+          selectedClientFromList?.company_name?.trim() ||
+          "";
+
+        if (selectedClientIdNum) {
+          try {
+            const [contactsRaw, fetchedClientView] = await Promise.all([
+              clientService.getContacts(selectedClientIdNum),
+              clientService.getClientView(selectedClientIdNum),
+            ]);
+            clientView = fetchedClientView;
+            clientContacts = [
+              ...fetchedBundle.contactOptions,
+              ...mapSendInvoiceContactOptionsFromList(contactsRaw),
+            ];
+            primaryClientEmail = fetchedClientView?.email?.trim() || undefined;
+            if (fetchedClientView) {
+              primaryClientName =
+                [fetchedClientView.first_name, fetchedClientView.last_name]
+                  .filter(Boolean)
+                  .join(" ")
+                  .trim() ||
+                fetchedClientView.company_name?.trim() ||
+                primaryClientName;
+            }
+          } catch {
+            // Keep API/default contacts when client lookups fail.
+          }
+        }
+
+        const contactOptions = buildSendInvoiceEmailContactOptions({
+          primaryClient:
+            primaryClientEmail && primaryClientName
+              ? {
+                  id: selectedClientIdNum ?? "client",
+                  name: primaryClientName,
+                  email: primaryClientEmail,
+                }
+              : null,
+          contacts: clientContacts,
+        });
 
         const profileEmail = resolveProfileEmailAddress(profileData).trim();
         const defaultReplyTo =
           fetchedBundle.defaultReplyTo ??
-          (profileEmail &&
-          replyToOptions.some(
-            (option) =>
-              option.email.toLowerCase() === profileEmail.toLowerCase(),
-          )
-            ? profileEmail
-            : replyToOptions[0]?.email);
+          (profileEmail || undefined);
+
+        const financialSummary = computeInvoiceFinancialSummary({
+          subtotal: serviceSubtotal,
+          showDiscount: Boolean(formData.show_discount),
+          discountType: formData.discount_type ?? "0",
+          discountAmount: Number(formData.discount_amount) || 0,
+          showTax: Boolean(formData.show_tax),
+          taxRatePercent: Number(formData.tax_amount) || 0,
+        });
+
+        const templateVariables = buildSendInvoiceEmailTemplateVariables(
+          {
+            language: fetchedBundle.defaults.language,
+            dateFormat: profileData?.regional_settings?.date_format,
+            currencyCode: profileData?.currency,
+            client: {
+              firstName: clientView?.first_name ?? selectedClientFromList?.first_name,
+              lastName: clientView?.last_name ?? selectedClientFromList?.last_name,
+              name: primaryClientName,
+              companyName:
+                clientView?.company_name?.trim() ||
+                selectedClientFromList?.company_name?.trim(),
+              title:
+                clientView?.title_value?.trim() ||
+                selectedClientFromList?.title_value?.trim(),
+              phoneCountryCode: clientView?.phone_country_code,
+              phoneNationalNumber: clientView?.phone_national_number,
+              email: primaryClientEmail,
+            },
+            business: {
+              brandingName: profileData?.company_name,
+              companyName: profileData?.company_name,
+              contactEmail: profileEmail || undefined,
+            },
+            invoice: {
+              number: formData.invoice_number,
+              subject: formData.subject,
+              dueDate: formData.due_date,
+              total: financialSummary.total,
+              discountAmount: financialSummary.discountValue,
+              balance: financialSummary.invoiceBalance,
+              totalAfterDeposits: financialSummary.invoiceBalance,
+            },
+            job: {
+              number: linkedJobs[0]?.jobNumber,
+            },
+          },
+          intl,
+        );
 
         const bundle: SendInvoiceEmailDefaultsBundle = {
           ...fetchedBundle,
-          replyToOptions,
-          defaultReplyTo: defaultReplyTo || undefined,
+          defaults: {
+            ...fetchedBundle.defaults,
+            to:
+              fetchedBundle.defaults.to.length > 0
+                ? fetchedBundle.defaults.to
+                : primaryClientEmail
+                  ? [primaryClientEmail]
+                  : [],
+          },
+          contactOptions,
+          defaultReplyTo,
+          clientDisplayName:
+            fetchedBundle.clientDisplayName ??
+            (primaryClientName || undefined),
+          templateVariables,
         };
 
         pendingSendEmailFormRef.current = formData;
@@ -1950,8 +2054,13 @@ export function AddInvoiceForm() {
       isEditMode,
       numericId,
       formatMessage,
-      usersResponse,
+      intl,
+      linkedJobs,
       profileData,
+      selectedClientFromList,
+      selectedClientIdNum,
+      selectedClientName,
+      serviceSubtotal,
     ],
   );
 
@@ -2519,8 +2628,8 @@ export function AddInvoiceForm() {
             )
           }
           defaultValues={sendEmailBundle.defaults}
-          replyToOptions={sendEmailBundle.replyToOptions}
           defaultReplyTo={sendEmailBundle.defaultReplyTo}
+          templateVariables={sendEmailBundle.templateVariables}
         />
       ) : null}
 

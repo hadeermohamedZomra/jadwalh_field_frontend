@@ -35,10 +35,12 @@ import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { queryClient } from "@/lib/query-client";
 import {
+  appendSendInvoiceEmailToFormData,
   createEmptySendInvoiceEmailDefaultsBundle,
   mapSendInvoiceEmailDefaultsBundleFromApi,
   SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED,
   type SendInvoiceEmailDefaultsBundle,
+  type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
 import {
   getInvoiceActionSuccessMessageId,
@@ -893,7 +895,20 @@ export function useGetInvoiceDeleteCheck(
   });
 }
 
-export async function sendInvoiceById(invoiceId: number | undefined): Promise<void> {
+export async function sendInvoiceById(
+  invoiceId: number | undefined,
+  email?: SendInvoiceEmailPayload,
+): Promise<void> {
+  if (email) {
+    const formData = new FormData();
+    appendSendInvoiceEmailToFormData(formData, email);
+    const { data } = await instance.post<unknown>(
+      `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send`,
+      formData,
+    );
+    return data as unknown as void;
+  }
+
   const { data } = await instance.post<unknown>(
     `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send`,
   );
@@ -1060,10 +1075,14 @@ export function useViewInvoiceById(invoiceId: number | undefined) {
   });
 }
 
-export function useSendInvoiceById(invoiceId: number | undefined, onSuccess?: () => void, onError?: (error: unknown) => void) {
+export function useSendInvoiceById(
+  invoiceId: number | undefined,
+  onSuccess?: () => void,
+  onError?: (error: unknown) => void,
+) {
   const { formatMessage } = useIntl();
   return useMutation({
-    mutationFn: () => sendInvoiceById(invoiceId),
+    mutationFn: (email?: SendInvoiceEmailPayload) => sendInvoiceById(invoiceId, email),
     onSuccess: () => {
       toast.success(formatMessage({ id: "invoices.form.sendSuccess" }));
       invalidateInvoiceDetailQueries(invoiceId);
