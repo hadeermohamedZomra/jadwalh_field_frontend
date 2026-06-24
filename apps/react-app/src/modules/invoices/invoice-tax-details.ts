@@ -153,6 +153,7 @@ export function buildInvoiceTaxJson(input: {
   if (selectedTaxId <= 0 || !Number.isFinite(totalTaxAmount) || totalTaxAmount < 0) {
     return null;
   }
+  const normalizedTaxAmount = Math.max(0, totalTaxAmount);
 
   if (
     savedTaxJson != null &&
@@ -161,7 +162,7 @@ export function buildInvoiceTaxJson(input: {
   ) {
     return scaleSavedTaxJson(
       savedTaxJson,
-      totalTaxAmount,
+      normalizedTaxAmount,
       taxRatePercent,
       taxRateName,
     );
@@ -176,7 +177,7 @@ export function buildInvoiceTaxJson(input: {
     return buildTaxJsonFromGroup(
       group,
       catalog.rates,
-      totalTaxAmount,
+      normalizedTaxAmount,
       groupRate,
     );
   }
@@ -191,7 +192,7 @@ export function buildInvoiceTaxJson(input: {
       is_group: 0,
       id: selectedTaxId,
       name: taxRateName?.trim() || rate.name?.trim() || String(selectedTaxId),
-      value: totalTaxAmount,
+      value: normalizedTaxAmount,
       rate: ratePercent,
       items: [],
     };
@@ -202,7 +203,7 @@ export function buildInvoiceTaxJson(input: {
       is_group: 0,
       id: selectedTaxId,
       name: taxRateName?.trim() || String(selectedTaxId),
-      value: totalTaxAmount,
+      value: normalizedTaxAmount,
       rate: taxRatePercent,
       items: [],
     };

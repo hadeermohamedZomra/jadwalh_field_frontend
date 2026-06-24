@@ -9,6 +9,7 @@ import type { ProductServiceItem } from "@/modules/requests/components/types";
 import { normalizeDateToApiYmd } from "@/utils/date";
 import {
   computeInvoiceFinancialSummary,
+  getTaxRatePercentFromCatalog,
   isValidInvoiceTaxSelection,
 } from "@/modules/invoices/invoice-financial-summary";
 import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
@@ -594,6 +595,18 @@ export type InvoiceTaxValidationKey =
   | "invoices.form.validation.taxRequired"
   | "invoices.form.validation.taxDetailsRequired";
 
+function invoiceTaxSnapshotFromSavedJson(
+  savedTaxJson: InvoiceTaxJson | null | undefined,
+): InvoiceSelectSnapshot | null {
+  if (savedTaxJson == null) return null;
+  return {
+    id: Number(savedTaxJson.id),
+    label: savedTaxJson.name,
+    taxRatePercent: savedTaxJson.rate,
+    savedTaxJson,
+  };
+}
+
 /** Validates tax only when the tax input section is open (`show_tax`). */
 export function validateInvoiceTaxDetailsForSave(
   input: BuildCreateInvoiceInput,
@@ -602,7 +615,7 @@ export function validateInvoiceTaxDetailsForSave(
     return null;
   }
 
-  const taxId = Math.trunc(input.form.tax_amount);
+  const taxId = Math.trunc(Number(input.form.tax_amount));
   if (!Number.isFinite(taxId) || taxId <= 0) {
     return "invoices.form.validation.taxRequired";
   }
@@ -610,6 +623,18 @@ export function validateInvoiceTaxDetailsForSave(
   if (!input.taxCatalog) {
     return "invoices.form.validation.taxDetailsRequired";
   }
+
+  const staleSnapshot = invoiceTaxSnapshotFromSavedJson(input.savedTaxJson);
+  const hasValidSelection = isValidInvoiceTaxSelection(
+    taxId,
+    input.taxCatalog,
+    staleSnapshot,
+  );
+
+  const taxRatePercent =
+    (input.taxRatePercent ?? 0) > 0
+      ? input.taxRatePercent!
+      : getTaxRatePercentFromCatalog(input.taxCatalog, taxId);
 
   const lineSubtotal = resolveInvoiceProductsSubtotal(input);
 
@@ -619,39 +644,31 @@ export function validateInvoiceTaxDetailsForSave(
     discountType: input.form.discount_type,
     discountAmount: input.form.discount_amount,
     showTax: true,
-    taxRatePercent: input.taxRatePercent ?? 0,
+    taxRatePercent,
   });
 
   const taxJson = buildInvoiceTaxJson({
     selectedTaxId: taxId,
     catalog: input.taxCatalog,
     savedTaxJson: input.savedTaxJson ?? null,
-    taxRatePercent: input.taxRatePercent ?? 0,
+    taxRatePercent,
     taxRateName: input.taxRateName,
     totalTaxAmount: summary.taxAmount,
   });
 
-  if (taxJson == null || taxJsonToApiDetails(taxJson) == null) {
-    const saved = input.savedTaxJson;
-    if (saved != null && Number(saved.id) === taxId) {
-      return null;
-    }
-    return "invoices.form.validation.taxDetailsRequired";
+  if (taxJson != null && taxJsonToApiDetails(taxJson) != null) {
+    return null;
   }
 
   if (
-    lineSubtotal > 0 &&
-    (input.taxRatePercent ?? 0) > 0 &&
-    summary.taxAmount <= 0
+    hasValidSelection ||
+    (staleSnapshot?.savedTaxJson != null &&
+      Number(staleSnapshot.savedTaxJson.id) === taxId)
   ) {
-    const saved = input.savedTaxJson;
-    if (saved != null && Number(saved.id) === taxId) {
-      return null;
-    }
-    return "invoices.form.validation.taxDetailsRequired";
+    return null;
   }
 
-  return null;
+  return "invoices.form.validation.taxDetailsRequired";
 }
 
 /**

@@ -126,6 +126,9 @@ export function InvoiceFormFinancialSummaryCard({
   const taxValidationMessage = formatMessage({
     id: "invoices.form.validation.taxRequired",
   });
+  const taxDetailsValidationMessage = formatMessage({
+    id: "invoices.form.validation.taxDetailsRequired",
+  });
 
   const resolvedTaxErrorMessage = useMemo(() => {
     const hasValidTaxSelection = isValidInvoiceTaxSelection(
@@ -136,7 +139,11 @@ export function InvoiceFormFinancialSummaryCard({
 
     if (taxSectionError != null && String(taxSectionError).trim() !== "") {
       const sectionMessage = String(taxSectionError).trim();
-      if (hasValidTaxSelection && sectionMessage === taxValidationMessage) {
+      if (
+        hasValidTaxSelection &&
+        (sectionMessage === taxValidationMessage ||
+          sectionMessage === taxDetailsValidationMessage)
+      ) {
         return null;
       }
       return sectionMessage;
@@ -158,6 +165,7 @@ export function InvoiceFormFinancialSummaryCard({
     taxCatalog,
     staleTaxSnapshot,
     taxValidationMessage,
+    taxDetailsValidationMessage,
   ]);
 
   const effectiveTaxId =

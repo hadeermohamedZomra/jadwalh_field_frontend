@@ -1558,6 +1558,7 @@ export function AddInvoiceForm() {
     );
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
+      taxCatalog.groups.find((g) => g.id === selectedTaxId) ??
       (staleTaxForValidation &&
       Number(staleTaxForValidation.id) === selectedTaxId
         ? { name: staleTaxForValidation.label }
@@ -1956,6 +1957,7 @@ export function AddInvoiceForm() {
     const selectedTaxId = Number(effectiveForm.tax_amount);
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
+      taxCatalog.groups.find((g) => g.id === selectedTaxId) ??
       (taxSectionState.staleTaxSnapshot &&
       Number(taxSectionState.staleTaxSnapshot.id) === selectedTaxId
         ? { name: taxSectionState.staleTaxSnapshot.label }
