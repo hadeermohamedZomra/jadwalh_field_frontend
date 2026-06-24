@@ -673,6 +673,7 @@ export interface ClientContactApi {
   last_name: string;
   role: string;
   language?: number;
+  language_key?: number;
   phone_country_code: string;
   phone_national_number: string;
   email?: string;
@@ -838,6 +839,7 @@ export interface ClientDetailApi {
   company_name: string;
   is_company: number | boolean;
   language?: number;
+  language_key?: number;
   email: string;
   phone_country_code: string;
   phone_national_number: string;
@@ -1007,6 +1009,7 @@ export interface Contact {
   last_name: string;
   role: string;
   language?: number;
+  language_key?: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;

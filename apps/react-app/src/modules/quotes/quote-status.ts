@@ -1,36 +1,35 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 
 /** Quote record `status_key` from GET `…/member/quotes` list rows. */
-const QuoteRecordStatusKey = {  Draft: 1,
-  AwaitingResponse: 2,
-  ChangesRequested: 3,
-  Approved: 4,
-  Converted: 5,
-  Archived: 6,
-  OnHold: 7,
+const QuoteRecordStatusKey = {
+  Draft: 1,
+  Sent: 2,
+  Accepted: 3,
+  Declined: 4,
 } as const;
 
 export const QUOTE_STATUS_STRING_TO_KEY: Record<string, number> = {
   draft: QuoteRecordStatusKey.Draft,
-  awaiting_response: QuoteRecordStatusKey.AwaitingResponse,
-  awaitingresponse: QuoteRecordStatusKey.AwaitingResponse,
-  changes_requested: QuoteRecordStatusKey.ChangesRequested,
-  changesrequested: QuoteRecordStatusKey.ChangesRequested,
-  approved: QuoteRecordStatusKey.Approved,
-  converted: QuoteRecordStatusKey.Converted,
-  archived: QuoteRecordStatusKey.Archived,
-  on_hold: QuoteRecordStatusKey.OnHold,
-  onhold: QuoteRecordStatusKey.OnHold,
+  sent: QuoteRecordStatusKey.Sent,
+  accepted: QuoteRecordStatusKey.Accepted,
+  declined: QuoteRecordStatusKey.Declined,
+  // Legacy aliases from older API payloads
+  awaiting_response: QuoteRecordStatusKey.Sent,
+  awaitingresponse: QuoteRecordStatusKey.Sent,
+  approved: QuoteRecordStatusKey.Accepted,
+  converted: QuoteRecordStatusKey.Accepted,
+  changes_requested: QuoteRecordStatusKey.Declined,
+  changesrequested: QuoteRecordStatusKey.Declined,
+  archived: QuoteRecordStatusKey.Declined,
+  on_hold: QuoteRecordStatusKey.Draft,
+  onhold: QuoteRecordStatusKey.Draft,
 };
 
 const BADGE_BY_RECORD_KEY: Record<number, StatusBadgeStatus> = {
   [QuoteRecordStatusKey.Draft]: "pending",
-  [QuoteRecordStatusKey.AwaitingResponse]: "new",
-  [QuoteRecordStatusKey.ChangesRequested]: "assessment_complete",
-  [QuoteRecordStatusKey.Approved]: "converted",
-  [QuoteRecordStatusKey.Converted]: "converted",
-  [QuoteRecordStatusKey.Archived]: "archived",
-  [QuoteRecordStatusKey.OnHold]: "unscheduled",
+  [QuoteRecordStatusKey.Sent]: "new",
+  [QuoteRecordStatusKey.Accepted]: "converted",
+  [QuoteRecordStatusKey.Declined]: "archived",
 };
 
 function pickFiniteInt(v: unknown): number | null {

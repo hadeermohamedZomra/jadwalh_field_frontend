@@ -23,6 +23,7 @@ import {
 import {
   buildInvitationLanguageSelectOptions,
   getDefaultEnglishLanguageKey,
+  resolveClientLanguageKey,
 } from "@/modules/clients/utils/clientLanguage";
 import { ClientLanguageSelect } from "@/modules/clients/components/clientForm/ClientLanguageSelect";
 import { toast } from "react-toastify";
@@ -111,7 +112,10 @@ export function AddContactModal({
     prevOpenRef.current = isOpen;
     if (justOpened) {
       if (initialValues) {
-        reset(initialValues);
+        reset({
+          ...initialValues,
+          language: resolveClientLanguageKey(initialValues, defaultLanguageKey),
+        });
       } else {
         reset({
           title: 0,

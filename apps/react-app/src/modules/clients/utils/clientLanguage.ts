@@ -6,6 +6,24 @@ export type InvitationLanguageOption = {
   text: string;
 };
 
+function pickFiniteInt(value: unknown): number | null {
+  if (value == null) return null;
+  const n = typeof value === "string" ? Number.parseInt(value, 10) : Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Prefer `language_key` from show/detail APIs; fall back to legacy `language`. */
+export function resolveClientLanguageKey(
+  source: { language_key?: unknown; language?: unknown } | null | undefined,
+  fallback = DEFAULT_CLIENT_LANGUAGE_KEY,
+): number {
+  const fromKey = pickFiniteInt(source?.language_key);
+  if (fromKey != null) return fromKey;
+  const fromLanguage = pickFiniteInt(source?.language);
+  if (fromLanguage != null) return fromLanguage;
+  return fallback;
+}
+
 export function buildInvitationLanguageSelectOptions(
   enums: Record<string, unknown> | null | undefined,
 ): InvitationLanguageOption[] {

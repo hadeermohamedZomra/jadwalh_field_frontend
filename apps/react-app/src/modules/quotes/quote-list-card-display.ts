@@ -30,7 +30,10 @@ export function formatQuoteListTotalAmount(
   const display = quote.totalDisplay?.trim();
   if (display) return display;
 
-  if (quote.totalAmount == null || !Number.isFinite(Number(quote.totalAmount))) {
+  if (
+    quote.totalAmount == null ||
+    !Number.isFinite(Number(quote.totalAmount))
+  ) {
     return undefined;
   }
 
@@ -47,10 +50,7 @@ export function quoteListCardCreatedDateLine(
   dateFormat: string | undefined,
   locale: "en" | "ar",
 ): string | undefined {
-  const raw =
-    quote.createdDate?.trim() ??
-    quote.createdAt?.trim() ??
-    "";
+  const raw = quote.createdDate?.trim() ?? quote.createdAt?.trim() ?? "";
   if (!raw) return undefined;
 
   const iso = apiDateStringToIsoDate(raw);

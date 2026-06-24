@@ -35,12 +35,9 @@ export interface QuotesFilters {
 
 export interface QuotesListOverviewStats {
   draft: number;
-  awaiting_response: number;
-  changes_requested: number;
-  approved: number;
-  converted: number;
-  archived: number;
-  on_hold: number;
+  sent: number;
+  accepted: number;
+  declined: number;
 }
 
 export interface QuotesListMetrics {

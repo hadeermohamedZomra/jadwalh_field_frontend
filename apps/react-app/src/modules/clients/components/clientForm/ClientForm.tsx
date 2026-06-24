@@ -57,7 +57,7 @@ import {
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import "./clientForm.css";
 import { ClientValidationPopup } from "./popups/ClientValidationPopup";
-import { DEFAULT_CLIENT_LANGUAGE_KEY } from "../../utils/clientLanguage";
+import { DEFAULT_CLIENT_LANGUAGE_KEY, resolveClientLanguageKey } from "../../utils/clientLanguage";
 
 type DeleteTarget =
   | { type: "contact"; item: ClientContact }
@@ -129,11 +129,7 @@ function mapClientResponseToForm(data: ClientDetailApi): ClientFormData {
     last_name: data.last_name ?? "",
     company_name: data.company_name ?? "",
     is_company: isCompany,
-    language:
-      typeof (data as { language?: number }).language ===
-      "number"
-        ? (data as { language: number }).language
-        : DEFAULT_CLIENT_LANGUAGE_KEY,
+    language: resolveClientLanguageKey(data),
     phone_country_code: normalizePhoneCountryCode(data.phone_country_code),
     phone_national_number: data.phone_national_number ?? "",
     email: data.email ?? "",
@@ -173,10 +169,7 @@ function mapContactResponse(contact: any): ClientContact {
     first_name: contact.first_name ?? "",
     last_name: contact.last_name ?? "",
     role: contact.role ?? "",
-    language:
-      typeof contact.language === "number"
-        ? contact.language
-        : DEFAULT_CLIENT_LANGUAGE_KEY,
+    language: resolveClientLanguageKey(contact),
     phone_country_code: normalizePhoneCountryCode(contact.phone_country_code),
     phone_national_number: contact.phone_national_number ?? "",
     email: contact.email ?? "",

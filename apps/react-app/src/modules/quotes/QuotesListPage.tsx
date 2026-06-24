@@ -68,11 +68,13 @@ export function QuotesListPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [deleteConfirmQuoteId, setDeleteConfirmQuoteId] = useState<number | null>(
+  const [deleteConfirmQuoteId, setDeleteConfirmQuoteId] = useState<
+    number | null
+  >(null);
+  const [sendingQuoteId, setSendingQuoteId] = useState<number | null>(null);
+  const [convertingQuoteId, setConvertingQuoteId] = useState<number | null>(
     null,
   );
-  const [sendingQuoteId, setSendingQuoteId] = useState<number | null>(null);
-  const [convertingQuoteId, setConvertingQuoteId] = useState<number | null>(null);
   const [templatesDrawerOpen, setTemplatesDrawerOpen] = useState(false);
   const [newQuoteModalOpen, setNewQuoteModalOpen] = useState(false);
 
@@ -85,17 +87,12 @@ export function QuotesListPage() {
 
   const salespersonOptions = useMemo(
     () => [
-      {
-        value: "",
-        label: intl.formatMessage({ id: "quotes.filter.salespersonAll" }),
-      },
-      ...teamMembers.map((member) => ({
+      ...teamMembers.map((member: any) => ({
         value: String(member.id),
-        label:
-          member.name?.trim() || member.email?.trim() || String(member.id),
+        label: member?.name?.trim(),
       })),
     ],
-    [intl, teamMembers],
+    [teamMembers],
   );
 
   const filters: QuotesFilters = useMemo(

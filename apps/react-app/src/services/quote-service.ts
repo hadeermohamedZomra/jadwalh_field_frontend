@@ -321,19 +321,23 @@ function extractQuotesListStats(
 
   return {
     draft: numQuoteStat(raw.draft ?? raw.draft_count),
-    awaiting_response: numQuoteStat(
-      raw.awaiting_response ??
+    sent: numQuoteStat(
+      raw.sent ??
+        raw.sent_total ??
+        raw.awaiting_response ??
         raw.awaitingResponse ??
         raw.sent_awaiting ??
         raw.awaiting,
     ),
-    changes_requested: numQuoteStat(
-      raw.changes_requested ?? raw.changesRequested,
+    accepted: numQuoteStat(
+      raw.accepted ??
+        raw.accepted_count ??
+        raw.approved ??
+        raw.approved_count,
     ),
-    approved: numQuoteStat(raw.approved ?? raw.approved_count),
-    converted: numQuoteStat(raw.converted ?? raw.converted_count),
-    archived: numQuoteStat(raw.archived ?? raw.archived_count),
-    on_hold: numQuoteStat(raw.on_hold ?? raw.onHold ?? raw.on_hold_count),
+    declined: numQuoteStat(
+      raw.declined ?? raw.declined_count ?? raw.changes_requested,
+    ),
   };
 }
 
