@@ -43,6 +43,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { RequestClientCard } from "../requests/components/details/RequestClientCard";
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -214,6 +215,10 @@ export function PropertyDetailsPage() {
   const propertyDetailsScrollRef = useBoundedScrollRootRef(
     propertyDetailsMainVisible,
   );
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: propertyDetailsScrollRef,
+  });
 
   if (isLoading) {
     return (

@@ -1,8 +1,8 @@
 /**
- * Invoices list API — GET `…/member/invoices` with search, due/issued date filters, and `status`.
+ * Invoices list API — GET `…/member/invoices` with search, due/issued date filters, and `status[n]`.
  */
 
-import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
@@ -706,7 +706,7 @@ export async function fetchInvoiceShowBundle(
   return { raw: unwrapInvoiceShowBody(body) };
 }
 
-/** Query string: `page`, `limit`, date filters, repeated `status=…`. */
+/** Query string: `page`, `limit`, date filters, indexed `status[n]=…`. */
 function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   const sp = new URLSearchParams();
   const p = params ?? {};
@@ -719,9 +719,11 @@ function invoicesListQueryParams(params?: GetInvoicesParams): URLSearchParams {
   if (p.issue_date) sp.set("issue_date", p.issue_date);
   if (p.issue_date_start) sp.set("issue_date_start", p.issue_date_start);
   if (p.issue_date_end) sp.set("issue_date_end", p.issue_date_end);
-  for (const statusId of p.status ?? []) {
-    if (Number.isFinite(statusId)) sp.append("status", String(statusId));
-  }
+  (p.status ?? []).forEach((statusId, index) => {
+    if (Number.isFinite(statusId)) {
+      sp.set(`status[${index}]`, String(statusId));
+    }
+  });
   if (p.client != null && Number.isFinite(p.client)) {
     sp.set("client", String(p.client));
   }
@@ -863,17 +865,86 @@ export async function deleteInvoice(invoiceId: number): Promise<void> {
   return data as unknown as void;
 }
 
+export function cancelInvoiceViewQuery(invoiceId: number): void {
+  void queryClient.cancelQueries({ queryKey: ["invoices", "view", invoiceId] });
+}
+
+/** Clears delete-check query only (safe while invoice detail is still on screen). */
+export function purgeInvoiceDeleteCheckQuery(invoiceId: number): void {
+  void queryClient.cancelQueries({
+    queryKey: ["invoices", "delete-check", invoiceId],
+  });
+  queryClient.removeQueries({
+    queryKey: ["invoices", "delete-check", invoiceId],
+  });
+}
+
+type InvoicesInfiniteListPage = {
+  data: InvoiceListItem[];
+  meta: ServiceRequestsListResponse["meta"];
+  stats?: InvoicesListOverviewStats;
+};
+
+function removeInvoiceFromInfiniteListCache(invoiceId: number): void {
+  queryClient.setQueriesData<InfiniteData<InvoicesInfiniteListPage>>(
+    { queryKey: ["invoices", "infinite"] },
+    (old) => {
+      if (!old?.pages?.length) return old;
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          data: page.data.filter((row) => row.id !== invoiceId),
+        })),
+      };
+    },
+  );
+}
+
+/** Clears per-invoice queries and refreshes list data without refetching delete-check `/jobs`. */
+export function purgeInvoiceQueriesAfterDelete(
+  invoiceId: number,
+  options?: { skipView?: boolean },
+): void {
+  purgeInvoiceDeleteCheckQuery(invoiceId);
+  if (!options?.skipView) {
+    void queryClient.cancelQueries({ queryKey: ["invoices", "view", invoiceId] });
+    queryClient.removeQueries({ queryKey: ["invoices", "view", invoiceId] });
+  }
+  void queryClient.cancelQueries({ queryKey: ["invoices", "show", invoiceId] });
+  queryClient.removeQueries({ queryKey: ["invoices", "show", invoiceId] });
+  void queryClient.cancelQueries({ queryKey: ["invoices", "detail", invoiceId] });
+  queryClient.removeQueries({ queryKey: ["invoices", "detail", invoiceId] });
+  removeInvoiceFromInfiniteListCache(invoiceId);
+  void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
+}
+
 /** GET `…/invoices/:id/jobs` — linked jobs for delete confirmation. */
 export async function fetchInvoiceDeleteCheck(
   invoiceId: number,
+  options?: { signal?: AbortSignal },
 ): Promise<InvoiceDeleteImpact | null> {
   try {
     const { data } = await instance.get<{ data: { id: number; number: number }[] }>(
       `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/jobs`,
-      { headers: { Accept: "application/json" } },
+      {
+        headers: { Accept: "application/json" },
+        signal: options?.signal,
+        skipGlobalErrorToast: true,
+      },
     );
     return extractInvoiceDeleteImpact(data);
-  } catch {
+  } catch (error: unknown) {
+    if (
+      options?.signal?.aborted ||
+      (error instanceof DOMException && error.name === "AbortError") ||
+      (typeof error === "object" &&
+        error != null &&
+        "code" in error &&
+        (error as { code?: string }).code === "ERR_CANCELED")
+    ) {
+      return null;
+    }
     return null;
   }
 }
@@ -915,7 +986,6 @@ export async function sendInvoiceById(
   return data as unknown as void;
 }
 
-
 export async function performInvoiceDetailAction(
   invoiceId: number,
   action: InvoiceDetailActionKeyValue,
@@ -932,7 +1002,7 @@ function invalidateInvoiceDetailQueries(invoiceId: number | undefined): void {
   if (invoiceId == null || !Number.isFinite(invoiceId) || invoiceId <= 0) return;
   void queryClient.invalidateQueries({ queryKey: ["invoices", "view", invoiceId] });
   void queryClient.invalidateQueries({ queryKey: ["invoices", "show", invoiceId] });
-  void queryClient.invalidateQueries({ queryKey: ["invoices"] });
+  void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
 }
 
 export async function showInvoiceById(
@@ -941,9 +1011,13 @@ export async function showInvoiceById(
   return fetchInvoiceShowBundle(invoiceId);
 }
 
-export async function viewInvoiceById(invoiceId: number): Promise<InvoiceListItem> {
+export async function viewInvoiceById(
+  invoiceId: number,
+  options?: { signal?: AbortSignal },
+): Promise<InvoiceListItem> {
   const { data: body } = await instance.get<unknown>(
     `${invoicesListUrl()}/view/${encodeURIComponent(String(invoiceId))}`,
+    { signal: options?.signal },
   );
   let payload: unknown = body;
   if (
@@ -963,9 +1037,14 @@ export function useDeleteInvoice(onSuccess?: () => void, onError?: (error: unkno
   
   return useMutation<void, Error, number>({
     mutationFn: (invoiceId: number) => deleteInvoice(invoiceId),
-    onSuccess: () => {
+    onMutate: (invoiceId) => {
+      purgeInvoiceDeleteCheckQuery(invoiceId);
+      cancelInvoiceViewQuery(invoiceId);
+    },
+    onSuccess: (_data, invoiceId) => {
       toast.success(formatMessage({ id: "invoices.form.deleteSuccess" }));
-      navigate("/invoices");
+      purgeInvoiceQueriesAfterDelete(invoiceId, { skipView: true });
+      navigate("/invoices", { replace: true });
       onSuccess?.();
     },
     onError: (error: unknown) => {
@@ -1082,9 +1161,9 @@ export function useShowInvoiceById(invoiceId: number | undefined) {
 export function useViewInvoiceById(invoiceId: number | undefined) {
   return useQuery({
     queryKey: ["invoices", "view", invoiceId],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       invoiceId != null && invoiceId > 0
-        ? viewInvoiceById(invoiceId)
+        ? viewInvoiceById(invoiceId, { signal })
         : Promise.resolve(null),
     enabled: invoiceId != null && invoiceId > 0,
   });

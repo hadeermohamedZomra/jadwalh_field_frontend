@@ -339,7 +339,7 @@ export function PaymentTermsSection({
             key={row.id}
             className="grid grid-cols-[1fr_minmax(0,88px)_40px] items-center gap-0 border-t border-[#E5E7EB] bg-white sm:grid-cols-[1fr_120px_44px]"
           >
-            <div className={`${isRTL ? 'border-l' : 'border-r'}  border-[#E5E7EB] px-3 py-2.5 text-sm text-[#374151] sm:px-4`}>
+            <div className={`${isRTL ? 'border-l' : 'border-r'} truncate border-[#E5E7EB] px-3 py-2.5 text-sm text-[#374151] sm:px-4`}>
               <span className="block truncate">{row.name}</span>
             </div>
             <div className={`${isRTL ? 'border-l' : 'border-r'}  border-[#E5E7EB] px-2 py-2.5 text-center text-sm text-[#374151] sm:px-4 ${row.number_of_days === null ? 'text-[#9CA3AF]' : ''}`}>

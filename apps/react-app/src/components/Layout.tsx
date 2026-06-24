@@ -1,21 +1,29 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { useIntl } from "react-intl";
+import { useMediaQuery } from "usehooks-ts";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
 import { useGetEnums } from "@/services/global-service";
 import { useLogout } from "@/services/auth-service";
 import { LayoutProvider, useLayout } from "@/contexts/LayoutContext";
 import { useRouteScrollReset } from "./RouteScrollRestoration";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 
 function LayoutInner() {
   const intl = useIntl();
   const isRTL = intl.locale === "ar";
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const scrollContainerRef = useRef<HTMLElement>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const { mutate: logout } = useLogout();
   const { hideSidebar } = useLayout();
   useGetEnums();
   useRouteScrollReset();
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: scrollContainerRef,
+  });
 
   const toggleSidebar = () => {
     setIsSidebarOpen((prev) => !prev);
@@ -74,6 +82,7 @@ function LayoutInner() {
           }`}
         >
           <main
+            ref={scrollContainerRef}
             data-route-scroll-container
             className={`flex min-h-0 flex-1 flex-col items-stretch overflow-y-auto overflow-x-hidden overscroll-y-contain bg-[#EEEEEE] thin-scrollbar ${
               !isRTL ? "rounded-tr-2xl" : "rounded-tl-2xl"

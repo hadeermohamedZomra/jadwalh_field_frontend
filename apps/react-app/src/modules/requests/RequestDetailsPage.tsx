@@ -18,6 +18,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import {
   useServiceRequestDetails,
   useUpdateRequestStatus,
@@ -113,6 +114,10 @@ export function RequestDetailsPage() {
   const requestDetailsScrollRef = useBoundedScrollRootRef(
     requestDetailsMainVisible,
   );
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: requestDetailsScrollRef,
+  });
 
   if (isLoading) {
     return <RequestDetailsSkeleton />;

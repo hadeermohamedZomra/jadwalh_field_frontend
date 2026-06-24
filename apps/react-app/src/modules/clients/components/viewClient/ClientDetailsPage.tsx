@@ -41,6 +41,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { Navigate } from "react-router-dom";
 
 import { ViewCustomFields } from "@/modules/customFields/ViewCustomFields";
@@ -345,6 +346,10 @@ export function ClientDetailsPage() {
   const clientDetailsScrollRef = useBoundedScrollRootRef(
     clientDetailsMainVisible,
   );
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: clientDetailsScrollRef,
+  });
 
   if (isLoading) return <ClientDetailsSkeleton />;
 

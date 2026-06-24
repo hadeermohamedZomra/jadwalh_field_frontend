@@ -16,6 +16,7 @@ import {
   useDeleteInvoice,
   useSendInvoiceById,
   useViewInvoiceById,
+  purgeInvoiceDeleteCheckQuery
 } from "@/services/invoice-service";
 import { clientService, useGetProfileData } from "@/services/client-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
@@ -24,6 +25,7 @@ import {
   resolveProfileEmailAddress,
 } from "@/utils/profile-email-verification";
 import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { invoiceDetailAddressLines } from "./invoice-list-card-display";
@@ -66,14 +68,30 @@ export function InvoiceDetailsPage() {
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
   const fromState = (location.state as InvoiceLocationState | null)?.invoice;
 
+  const skipViewFetchRef = useRef(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingInvoice, setIsDeletingInvoice] = useState(false);
+  const deleteInvoiceMutation = useDeleteInvoice(undefined, () => {
+    skipViewFetchRef.current = false;
+    setIsDeletingInvoice(false);
+  });
+
+  const viewInvoiceId =
+    isDeletingInvoice ||
+    skipViewFetchRef.current ||
+    deleteInvoiceMutation.isPending ||
+    deleteInvoiceMutation.isSuccess
+      ? undefined
+      : Number.isFinite(numericId) && numericId > 0
+        ? numericId
+        : undefined;
+
   const {
     data: invoiceFromApi,
     isLoading,
     isError,
     isFetching,
-  } = useViewInvoiceById(
-    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
-  );
+  } = useViewInvoiceById(viewInvoiceId);
 
   const invoice =
     invoiceFromApi ??
@@ -81,12 +99,10 @@ export function InvoiceDetailsPage() {
 
   const hasUpdate = useHasPermission("invoices.store");
   const hasDestroy = useHasPermission("invoices.store");
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
   const [sendEmailBundle, setSendEmailBundle] =
     useState<SendInvoiceEmailDefaultsBundle | null>(null);
-  const deleteInvoiceMutation = useDeleteInvoice();
   const { data: profileData, refetch: refetchProfileData } = useGetProfileData();
 
   const closeSendEmailModal = useCallback(() => {
@@ -112,9 +128,11 @@ export function InvoiceDetailsPage() {
 
   const handleDeleteConfirm = useCallback(() => {
     if (!Number.isFinite(numericId) || numericId <= 0) return;
-    deleteInvoiceMutation.mutate(numericId, {
-      onSettled: () => setShowDeleteConfirm(false),
-    });
+    skipViewFetchRef.current = true;
+    setIsDeletingInvoice(true);
+    setShowDeleteConfirm(false);
+    purgeInvoiceDeleteCheckQuery(numericId);
+    deleteInvoiceMutation.mutate(numericId);
   }, [deleteInvoiceMutation, numericId]);
 
   const openSendEmailModal = useCallback(async () => {
@@ -301,6 +319,10 @@ export function InvoiceDetailsPage() {
     !isError &&
     invoice != null;
   const detailScrollRef = useBoundedScrollRootRef(detailVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: detailScrollRef,
+  });
 
   if (!invoiceId || !Number.isFinite(numericId) || numericId <= 0) {
     return (
@@ -438,14 +460,6 @@ export function InvoiceDetailsPage() {
         </div>
       </div>
 
-      <InvoiceDeleteConfirmationModal
-        isOpen={showDeleteConfirm}
-        invoiceId={Number.isFinite(numericId) && numericId > 0 ? numericId : null}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setShowDeleteConfirm(false)}
-        confirmDisabled={deleteInvoiceMutation.isPending}
-      />
-
       {sendEmailBundle ? (
         <SendInvoiceEmailModal
           isOpen={sendEmailModalOpen}
@@ -483,6 +497,14 @@ export function InvoiceDetailsPage() {
         email={resolveProfileEmailAddress(profileData)}
         onClose={() => setVerifyEmailModalOpen(false)}
       />
+      {showDeleteConfirm ? (
+        <InvoiceDeleteConfirmationModal
+          invoiceId={numericId}
+          onConfirm={handleDeleteConfirm}
+          onClose={() => setShowDeleteConfirm(false)}
+          confirmDisabled={deleteInvoiceMutation.isPending}
+        />
+      ) : null}
     </div>
   );
 }

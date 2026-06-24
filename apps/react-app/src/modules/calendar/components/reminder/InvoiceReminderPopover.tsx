@@ -11,7 +11,7 @@ import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { HiCheck, HiXMark } from "react-icons/hi2";
 import { MdOutlineReceiptLong } from "react-icons/md";
-import { SyncfusionButton } from "@jadwalh-field/ui";
+import { SyncfusionButton, useModalKeyboardScroll } from "@jadwalh-field/ui";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useUpdateReminder } from "@/services/reminders-service";
 import { reminderToUpdatePayload } from "../../utils/calendar-events-mapper";
@@ -65,6 +65,12 @@ export function InvoiceReminderPopover({
   const { formatMessage, formatDate } = useIntl();
   const navigate = useNavigate();
   const popoverRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
+  useModalKeyboardScroll({
+    enabled: state.isOpen,
+    rootRef: popoverRef,
+    fallbackScrollRef: scrollContentRef,
+  });
   const teamDropdownRef = useRef<HTMLDivElement>(null);
 
   const reminder = state.reminder;
@@ -358,7 +364,7 @@ export function InvoiceReminderPopover({
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+      <div ref={scrollContentRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <div className="space-y-3">
           <div>
             <h2

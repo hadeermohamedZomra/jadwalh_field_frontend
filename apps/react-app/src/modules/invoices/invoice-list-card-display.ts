@@ -127,7 +127,7 @@ export function invoiceListCardDateLine(
 export function formatInvoiceListBalanceRemain(
   inv: InvoiceListItem,
   intl: IntlShape,
-  currencyCode: string,
+  currencyCode: ProfileCurrencyValue,
 ): string | undefined {
   return formatInvoiceListBalanceAmount(inv, intl, currencyCode);
 }

@@ -17,6 +17,7 @@ import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
 import {
   useGetJobDetails,
   useUpdateJobStatus,
@@ -372,6 +373,10 @@ export function JobDetailPage() {
   const jobDetailMainVisible =
     Boolean(jobId) && !isLoading && !isError && !!job;
   const jobDetailScrollRef = useBoundedScrollRootRef(jobDetailMainVisible);
+  useMobileKeyboardFocusGuard({
+    enabled: isMobile,
+    rootRef: jobDetailScrollRef,
+  });
 
   if (!jobId) {
     return <div>Job ID is required</div>;

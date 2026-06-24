@@ -1,6 +1,35 @@
-import axios from "axios";
+import axios, { isCancel, isAxiosError } from "axios";
 import type { AxiosInstance, InternalAxiosRequestConfig } from "axios";
 import { toast } from "react-toastify";
+
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    /** When true, the global response error interceptor will not show a toast. */
+    skipGlobalErrorToast?: boolean;
+  }
+}
+
+function isCanceledRequest(error: unknown): boolean {
+  if (isCancel(error)) return true;
+  if (isAxiosError(error) && error.code === "ERR_CANCELED") return true;
+  if (
+    typeof error === "object" &&
+    error != null &&
+    "name" in error &&
+    (error as { name?: string }).name === "CanceledError"
+  ) {
+    return true;
+  }
+  if (error instanceof DOMException && error.name === "AbortError") return true;
+  const message =
+    typeof error === "object" &&
+    error != null &&
+    "message" in error &&
+    typeof (error as { message?: unknown }).message === "string"
+      ? (error as { message: string }).message.toLowerCase()
+      : "";
+  return message === "canceled" || message === "request aborted";
+}
 import {
   getAuthToken,
   removeAuthToken,
@@ -59,6 +88,17 @@ export function createAxiosInstance(
       return response;
     },
     (error) => {
+      if (
+        isAxiosError(error) &&
+        error.config?.skipGlobalErrorToast === true
+      ) {
+        return Promise.reject(error);
+      }
+
+      if (isCanceledRequest(error)) {
+        return Promise.reject(error);
+      }
+
       // Handle navigation
       const handleNavigation = (path: string) => {
         if (typeof window !== "undefined") {

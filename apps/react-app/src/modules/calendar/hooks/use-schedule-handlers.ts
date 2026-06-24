@@ -37,8 +37,12 @@ import {
 import { isDropOverUnscheduledPanel, isOverScheduleCell } from "../utils/drop-targets";
 import { getContextMenuPosition } from "../utils/context-menu-position";
 import { normalizeScheduleView } from "../utils/schedule-view";
-import { addMinutes, setTime, startOfDay, visitDayKey } from "../utils/date-helpers";
-import { appendMonthDayEventCount } from "../utils/month-day-badge";
+import { addMinutes, setTime, startOfDay } from "../utils/date-helpers";
+import {
+  appendMonthDayEventCount,
+  resolveMonthDayEventCount,
+  scheduleMonthDayEventCountSync,
+} from "../utils/month-day-badge";
 import { applyEventColorStyles, clearEventColorStyles, matchEventColorRule } from "../utils/color-rules";
 import type { ColorRule } from "@/modules/settings/components/calendar/types";
 import type {
@@ -111,6 +115,8 @@ export function useScheduleHandlers({
     wasAllDay: boolean;
     durationMinutes: number;
   } | null>(null);
+  const eventCountByDayRef = useRef(eventCountByDay);
+  eventCountByDayRef.current = eventCountByDay;
 
   const openCalendarEventDetails = useCallback(
     (visit: ScheduleVisit | undefined) => {
@@ -149,11 +155,14 @@ export function useScheduleHandlers({
 
       if (!dateHeader) return;
 
-      const count = eventCountByDay.get(visitDayKey(args.date)) ?? 0;
+      const count = resolveMonthDayEventCount(
+        scheduleRef.current,
+        eventCountByDayRef.current,
+        args.date,
+      );
       appendMonthDayEventCount(dateHeader, count, isRtl);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [currentView, isRtl],
+    [currentView, isRtl, scheduleRef],
   );
 
   const handleActionBegin = useCallback(
@@ -305,6 +314,11 @@ export function useScheduleHandlers({
 
       if (renderedView === "Month") {
         scheduleMonthViewAppointmentRender(args.element, visit, formatAppointmentTime);
+        scheduleMonthDayEventCountSync(
+          scheduleRef.current,
+          eventCountByDayRef.current,
+          isRtl,
+        );
       } else {
         scheduleWeekDayViewAppointmentRender(args.element, visit, formatAppointmentTime);
       }

@@ -1,13 +1,15 @@
-import { Fragment, useMemo } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 import { Link } from "react-router-dom";
 import { DeleteConfirmationModal } from "@jadwalh-field/ui";
-import { useGetInvoiceDeleteCheck } from "@/services/invoice-service";
-import { formatInvoiceDeleteLinkedJobNumber } from "@/modules/invoices/utils/invoiceDeleteImpact";
+import { fetchInvoiceDeleteCheck } from "@/services/invoice-service";
+import {
+  formatInvoiceDeleteLinkedJobNumber,
+  type InvoiceDeleteLinkedJob,
+} from "@/modules/invoices/utils/invoiceDeleteImpact";
 
 export interface InvoiceDeleteConfirmationModalProps {
-  invoiceId: number | null;
-  isOpen: boolean;
+  invoiceId: number;
   onConfirm: () => void;
   onClose: () => void;
   confirmDisabled?: boolean;
@@ -15,27 +17,63 @@ export interface InvoiceDeleteConfirmationModalProps {
 
 export function InvoiceDeleteConfirmationModal({
   invoiceId,
-  isOpen,
   onConfirm,
   onClose,
   confirmDisabled = false,
 }: InvoiceDeleteConfirmationModalProps) {
   const intl = useIntl();
+  const [linkedJobs, setLinkedJobs] = useState<InvoiceDeleteLinkedJob[]>([]);
+  const [isDeleteCheckPending, setIsDeleteCheckPending] = useState(true);
+  const abortRef = useRef<AbortController | null>(null);
+  const skipAbortOnUnmountRef = useRef(false);
 
-  const numericId =
-    invoiceId != null && Number.isFinite(invoiceId) && invoiceId > 0
-      ? invoiceId
-      : null;
+  useEffect(() => {
+    skipAbortOnUnmountRef.current = false;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsDeleteCheckPending(true);
+    setLinkedJobs([]);
 
-  const { data: deleteCheck, isPending: isDeleteCheckPending } =
-    useGetInvoiceDeleteCheck(numericId, {
-      enabled: isOpen && numericId != null,
-    });
+    void fetchInvoiceDeleteCheck(invoiceId, { signal: controller.signal })
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        setLinkedJobs(result?.linkedJobs ?? []);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof DOMException && error.name === "CanceledError") {
+          return;
+        }
+        setLinkedJobs([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsDeleteCheckPending(false);
+        }
+      });
 
-  const linkedJobs = useMemo(
-    () => deleteCheck?.linkedJobs ?? [],
-    [deleteCheck?.linkedJobs],
-  );
+    return () => {
+      if (!skipAbortOnUnmountRef.current) {
+        controller.abort();
+      }
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+    };
+  }, [invoiceId]);
+
+  const handleConfirm = () => {
+    skipAbortOnUnmountRef.current = true;
+    abortRef.current = null;
+    onConfirm();
+  };
+
+  const handleClose = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    onClose();
+  };
+
   const showLinkedJobsLine = !isDeleteCheckPending && linkedJobs.length > 0;
 
   const bulletItems = [
@@ -47,13 +85,13 @@ export function InvoiceDeleteConfirmationModal({
 
   return (
     <DeleteConfirmationModal
-      isOpen={isOpen}
+      isOpen
       title={intl.formatMessage({
         id: "invoices.detail.deleteConfirmTitle",
       })}
       maxWidth="480px"
-      onConfirm={onConfirm}
-      onClose={onClose}
+      onConfirm={handleConfirm}
+      onClose={handleClose}
       cancelLabel={intl.formatMessage({
         id: "invoices.detail.deleteConfirmCancel",
       })}
