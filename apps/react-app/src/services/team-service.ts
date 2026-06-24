@@ -163,7 +163,10 @@ export const teamService = {
       throw new Error("Missing tenant");
     }
 
-    const params: Record<string, string> = {};
+    const params: Record<string, string> = {
+      user: String(userId),
+      tenant,
+    };
     const token = options?.token?.trim();
     const email = options?.email?.trim();
     if (token) params.token = token;
@@ -172,7 +175,7 @@ export const teamService = {
     const { data } = await instance.put<unknown>(
       `${getApiBase()}/${encodeURIComponent(tenant)}/member/users/${encodeURIComponent(String(userId))}/verify-email`,
       {},
-      { params: Object.keys(params).length ? params : undefined },
+      { params },
     );
     return data;
   },

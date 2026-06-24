@@ -1,5 +1,10 @@
 import { useEffect } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useIntl } from "react-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
@@ -57,19 +62,35 @@ function parsePositiveInt(raw: string | null | undefined): number | null {
 function parseUserIdFromSearchParams(
   searchParams: URLSearchParams,
 ): number | null {
-  for (const key of ["id", "user_id", "userId", "user", "uid"]) {
+  for (const key of ["user", "id", "user_id", "userId", "uid"]) {
     const parsed = parsePositiveInt(searchParams.get(key));
     if (parsed != null) return parsed;
   }
   return null;
 }
 
+function parseTenantFromSearchParams(
+  searchParams: URLSearchParams,
+): string | undefined {
+  const tenant = searchParams.get("tenant")?.trim();
+  return tenant || undefined;
+}
+
+function isUnauthorizedError(error: unknown): boolean {
+  if (error == null || typeof error !== "object") return false;
+  const status = (error as { response?: { status?: number } }).response?.status;
+  return status === 401;
+}
+
 async function resolveVerifyEmailUserId(
   searchParams: URLSearchParams,
   profileFromStore: ReturnType<typeof getProfileData>,
+  isAuthenticated: boolean,
 ): Promise<number | null> {
   const fromUrl = parseUserIdFromSearchParams(searchParams);
   if (fromUrl != null) return fromUrl;
+
+  if (!isAuthenticated) return null;
 
   const fromStore = resolveProfileUserId(profileFromStore);
   if (fromStore != null) return fromStore;
@@ -79,7 +100,8 @@ async function resolveVerifyEmailUserId(
   try {
     const profile = await clientService.getProfileData();
     return resolveProfileUserId(profile);
-  } catch {
+  } catch (error) {
+    if (isUnauthorizedError(error)) return null;
     return null;
   }
 }
@@ -87,29 +109,41 @@ async function resolveVerifyEmailUserId(
 export function EmailVerifiedPage() {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const isAuthenticated = useSelector(selectIsAuthenticated);
   const profileData = useSelector(getProfileData);
   const isRtl = intl.locale.startsWith("ar");
   const appName = intl.formatMessage({ id: "auth.emailVerified.appName" });
   const homeHref = isAuthenticated ? "/" : "/login";
-
-  const profileUserId = resolveProfileUserId(profileData);
   const searchKey = searchParams.toString();
+  const returnTo = `${location.pathname}${location.search}`;
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      navigate("/login", { replace: true, state: { redirectTo: returnTo } });
+      return;
+    }
+
     let cancelled = false;
 
     void (async () => {
-      const userId = await resolveVerifyEmailUserId(searchParams, profileData);
-      if (cancelled || userId == null) return;
+      const userId = await resolveVerifyEmailUserId(
+        searchParams,
+        profileData,
+        isAuthenticated,
+      );
+      const tenant =
+        parseTenantFromSearchParams(searchParams) || getAuthTenant() || undefined;
+
+      if (cancelled || userId == null || !tenant) return;
 
       const token =
         searchParams.get("token")?.trim() ||
         searchParams.get("code")?.trim() ||
         searchParams.get("confirmation_token")?.trim() ||
         undefined;
-      const tenant = searchParams.get("tenant")?.trim() || undefined;
       const email = searchParams.get("email")?.trim() || undefined;
 
       try {
@@ -117,15 +151,29 @@ export function EmailVerifiedPage() {
         if (!cancelled) {
           await queryClient.invalidateQueries({ queryKey: ["profile-data"] });
         }
-      } catch {
-        // Keep the static success UI even when verification fails.
+      } catch (error) {
+        if (!cancelled && isUnauthorizedError(error)) {
+          navigate("/login", { replace: true, state: { redirectTo: returnTo } });
+        }
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [profileData, profileUserId, queryClient, searchKey, searchParams]);
+  }, [
+    isAuthenticated,
+    navigate,
+    profileData,
+    queryClient,
+    returnTo,
+    searchKey,
+    searchParams,
+  ]);
+
+  if (!isAuthenticated) {
+    return null;
+  }
 
   return (
     <div

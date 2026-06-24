@@ -19,6 +19,7 @@ import {
 } from '../utils/form'
 import { ClientFormSectionHeader } from './ClientFormSectionHeader'
 import { ClientLanguageSelect } from "../ClientLanguageSelect";
+import { DEFAULT_CLIENT_LANGUAGE_KEY } from "../../../utils/clientLanguage";
 
 
 interface PrimaryContactSectionProps {
@@ -259,6 +260,7 @@ export function PrimaryContactSection({
           name="language"
           errors={errors}
           id="client-default-language"
+          defaultLanguageKey={DEFAULT_CLIENT_LANGUAGE_KEY}
           repositionPopupOnOpen={hideHeader}
           zIndex={hideHeader ? 1_000_000 : 1000}
         />

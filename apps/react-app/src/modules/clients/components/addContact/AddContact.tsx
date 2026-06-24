@@ -460,6 +460,7 @@ export function AddContactModal({
               name="language"
               errors={errors}
               id="add-contact-language"
+              defaultLanguageKey={defaultLanguageKey}
               repositionPopupOnOpen
               zIndex={1_000_000}
             />
