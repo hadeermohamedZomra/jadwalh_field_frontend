@@ -5,7 +5,8 @@ import {
   preserveScrollAroundAnchor,
   StatusBadge,
   SyncfusionCheckbox,
-} from "@jadwalh-field/ui";import type {
+} from "@jadwalh-field/ui";
+import type {
   InvoiceClientJob,
   InvoiceClientJobSelection,
 } from "@/modules/invoices/types/invoice-selectable-job";

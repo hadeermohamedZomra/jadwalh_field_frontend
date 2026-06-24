@@ -99,3 +99,4 @@ export type {
   FilterDatePeriodSelectProps,
   DatePeriodFilterValue,
 } from './FilterDatePeriodSelect'
+export { preserveScrollAroundAnchor } from './preserveScrollAroundAnchor'
