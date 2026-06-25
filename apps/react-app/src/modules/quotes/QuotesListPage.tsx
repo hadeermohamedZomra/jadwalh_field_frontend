@@ -11,10 +11,7 @@ import { toast } from "react-toastify";
 import { QuotesFilterToolbar } from "./components/QuotesFilterToolbar";
 import { QuoteListCardMenu } from "./components/QuoteListCardMenu";
 import { QuoteDeleteConfirmationModal } from "./components/QuoteDeleteConfirmationModal";
-import {
-  isQuoteNewModalDismissed,
-  NewQuoteModal,
-} from "./components/NewQuoteModal";
+import { NewQuoteModal } from "./components/NewQuoteModal";
 import { QuoteTemplatesDrawer } from "./components/QuoteTemplatesDrawer";
 import {
   QuotesStatsRow,
@@ -275,10 +272,6 @@ export function QuotesListPage() {
   };
 
   const handleNewQuote = () => {
-    if (isQuoteNewModalDismissed()) {
-      navigate("/quotes/new");
-      return;
-    }
     setNewQuoteModalOpen(true);
   };
 

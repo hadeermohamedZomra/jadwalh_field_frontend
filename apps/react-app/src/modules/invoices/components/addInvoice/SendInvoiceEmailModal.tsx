@@ -41,6 +41,7 @@ import {
   buildSendInvoiceEmailContentByLanguage,
   buildSendInvoiceEmailTemplateVariablesFromInvoiceView,
   mapSendInvoiceContactOptionsFromList,
+  resolveSendInvoiceEmailLanguageFromContact,
   type SendInvoiceEmailTemplateContext,
 } from "@/modules/invoices/send-invoice-email";
 import type { InvoiceListItem } from "@/modules/invoices/types";
@@ -196,6 +197,7 @@ function EmailTagsField({
   placeholderMessageId = "invoices.sendEmail.toPlaceholder",
   hintMessageId = "invoices.sendEmail.toHint",
   hideLabel = false,
+  onContactSelect,
 }: {
   emails: string[];
   onChange: (next: string[]) => void;
@@ -206,6 +208,7 @@ function EmailTagsField({
   placeholderMessageId?: string;
   hintMessageId?: string;
   hideLabel?: boolean;
+  onContactSelect?: (contact: SendInvoiceEmailContactOption) => void;
 }) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -262,11 +265,12 @@ function EmailTagsField({
   const selectContact = useCallback(
     (contact: SendInvoiceEmailContactOption) => {
       onChange(mergeEmailIntoSendInvoiceToList(emails, contact.email));
+      onContactSelect?.(contact);
       setDraft("");
       closeContactMenu();
       inputRef.current?.focus();
     },
-    [closeContactMenu, emails, onChange],
+    [closeContactMenu, emails, onChange, onContactSelect],
   );
 
   const commitDraft = useCallback(() => {
@@ -1107,13 +1111,22 @@ export function SendInvoiceEmailModal({
     templatesByLanguage,
   ]);
 
+  const applyContactLanguageTab = useCallback(
+    (contact: SendInvoiceEmailContactOption | undefined) => {
+      const language = resolveSendInvoiceEmailLanguageFromContact(contact);
+      if (language) {
+        setActiveLanguage(language);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!isOpen || isContactsLoading) return;
     if (primaryToAppliedRef.current) return;
 
-    const primaryEmail = contactOptions.find(
-      (contact) => contact.isPrimary,
-    )?.email;
+    const primaryContact = contactOptions.find((contact) => contact.isPrimary);
+    const primaryEmail = primaryContact?.email;
     if (!primaryEmail || !isValidEmailAddress(primaryEmail)) return;
 
     primaryToAppliedRef.current = true;
@@ -1134,7 +1147,14 @@ export function SendInvoiceEmailModal({
       }
       return current;
     });
-  }, [clientEmail, contactOptions, isContactsLoading, isOpen]);
+    applyContactLanguageTab(primaryContact);
+  }, [
+    applyContactLanguageTab,
+    clientEmail,
+    contactOptions,
+    isContactsLoading,
+    isOpen,
+  ]);
 
   useEffect(() => {
     if (!isOpen || isUsersLoading || replyToOptions.length === 0) return;
@@ -1299,6 +1319,7 @@ export function SendInvoiceEmailModal({
                       setFieldErrors((prev) => ({ ...prev, to: undefined }));
                     }
                   }}
+                  onContactSelect={applyContactLanguageTab}
                   error={fieldErrors.to}
                   disabled={isSubmitting || isContactsLoading}
                   contactOptions={contactOptions}

@@ -2978,13 +2978,20 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   background-color: #ffffff !important;
 }
 
-/* Quote templates drawer (Syncfusion Sidebar) */
+/* Quote templates drawer (Syncfusion Sidebar) — below app header, above page content */
+#quote-templates-drawer.e-sidebar,
 .quote-templates-drawer.e-sidebar {
-  z-index: 1200 !important;
+  z-index: 1100 !important;
+  top: var(--app-header-height) !important;
+  height: var(--app-content-height) !important;
+  max-height: var(--app-content-height) !important;
 }
 
-.quote-templates-drawer .e-sidebar-overlay {
-  z-index: 1199 !important;
+body:has(#quote-templates-drawer.e-open) > .e-sidebar-overlay,
+body:has(.quote-templates-drawer.e-open) > .e-sidebar-overlay {
+  z-index: 1099 !important;
+  top: var(--app-header-height) !important;
+  height: var(--app-content-height) !important;
 }
 
 .quote-templates-drawer.e-sidebar.e-right {
@@ -3001,4 +3008,15 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   height: 100%;
   padding: 0;
   overflow: hidden;
+}
+
+.quote-templates-drawer-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.quote-templates-drawer-panel {
+  position: relative;
+  z-index: 1;
 }

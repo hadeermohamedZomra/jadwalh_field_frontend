@@ -1,17 +1,14 @@
 import { useCallback } from "react";
 import { SidebarComponent } from "@syncfusion/ej2-react-navigations";
 import { useIntl } from "react-intl";
-import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { HiOutlineXMark } from "react-icons/hi2";
+import { HiXMark } from "react-icons/hi2";
 import { ListPagePrimaryActionButton } from "@jadwalh-field/ui";
 import {
   QUOTE_TEMPLATES_MAX_COUNT,
   useCreateQuoteTemplateMutation,
   useQuoteTemplates,
 } from "@/services/quote-template-service";
-import { getProfileData } from "@/store/profile.slice";
-import { formatQuoteTemplateLastChanged } from "../quote-template-display";
 import { QuoteTemplatesDrawerSkeleton } from "./skeletons/QuoteTemplatesDrawerSkeleton";
 
 export interface QuoteTemplatesDrawerProps {
@@ -26,9 +23,6 @@ export function QuoteTemplatesDrawer({
   const intl = useIntl();
   const isRTL = intl.locale.startsWith("ar");
   const navigate = useNavigate();
-  const profileData = useSelector(getProfileData);
-  const timezone = profileData?.regional_settings?.timezone;
-  const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
   const { data, isPending, isError, refetch } = useQuoteTemplates({
     enabled: isOpen,
@@ -38,7 +32,6 @@ export function QuoteTemplatesDrawer({
   const templates = data?.data ?? [];
   const totalCount = data?.meta?.total ?? templates.length;
   const atMaxTemplates = totalCount >= QUOTE_TEMPLATES_MAX_COUNT;
-
 
 
   const handleTemplateClick = useCallback(
@@ -60,10 +53,11 @@ export function QuoteTemplatesDrawer({
       showBackdrop
       closeOnDocumentClick
       enableGestures
+      zIndex={1100}
       close={onClose}
     >
-      <div className="flex h-full min-h-0 flex-col bg-white">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E7EB] px-5 py-4">
+      <div className="quote-templates-drawer-panel flex h-full min-h-0 flex-col bg-white">
+        <header className="quote-templates-drawer-header flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E7EB] bg-white px-5 py-4">
           <h2 className="m-0 text-lg font-semibold text-[#111827]">
             {intl.formatMessage({ id: "quotes.templates" })}
           </h2>
@@ -71,11 +65,12 @@ export function QuoteTemplatesDrawer({
             type="button"
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-none bg-transparent text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
             aria-label={intl.formatMessage({ id: "quotes.templates.close" })}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={onClose}
           >
-            <HiOutlineXMark className="h-5 w-5" />
+            <HiXMark className="h-5 w-5" aria-hidden />
           </button>
-        </div>
+        </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           <p className="m-0 text-sm leading-relaxed text-[#6B7280]">
@@ -134,21 +129,11 @@ export function QuoteTemplatesDrawer({
                       <span className="block text-sm font-semibold text-[#111827]">
                         {template.name}
                       </span>
-                      <span className="mt-1 block text-xs text-[#6B7280]">
-                        {intl.formatMessage(
-                          { id: "quotes.templates.templateNumber" },
-                          { number: template.templateNumber },
-                        )}
-                      </span>
                       <span className="mt-1 block text-xs text-[#9CA3AF]">
                         {intl.formatMessage(
                           { id: "quotes.templates.lastChanged" },
                           {
-                            date: formatQuoteTemplateLastChanged(
-                              template.updatedAt,
-                              timezone,
-                              locale,
-                            ),
+                            date: template.updatedAt,
                           },
                         )}
                       </span>

@@ -529,6 +529,19 @@ export function parseSendInvoiceEmailLanguage(
   return fallback;
 }
 
+/** Maps contact `language_key` (`1` = Arabic, `2` = English) to email tab language. */
+export function resolveSendInvoiceEmailLanguageFromContact(
+  contact:
+    | Pick<SendInvoiceEmailContactOption, "languageKey">
+    | null
+    | undefined,
+): SendInvoiceEmailLanguage | undefined {
+  if (contact?.languageKey == null || !Number.isFinite(contact.languageKey)) {
+    return undefined;
+  }
+  return parseSendInvoiceEmailLanguage(contact.languageKey);
+}
+
 function parseSendInvoiceEmailToList(raw: unknown): string[] {
   if (Array.isArray(raw)) {
     const merged: string[] = [];
@@ -638,11 +651,17 @@ function mapSendInvoiceContactOptionsFromApi(raw: unknown): SendInvoiceEmailCont
       .filter(Boolean)
       .join(" ");
     const isPrimary = readBoolean(row, "is_primary", "isPrimary");
+    const languageKeyRaw = row.language_key ?? row.languageKey;
+    const languageKey =
+      languageKeyRaw != null && Number.isFinite(Number(languageKeyRaw))
+        ? Number(languageKeyRaw)
+        : undefined;
 
     options.push({
       id,
       name: name || email,
       email,
+      ...(languageKey != null ? { languageKey } : {}),
       isPrimary,
     });
   }
@@ -776,11 +795,6 @@ export function appendSendInvoiceEmailToFormData(
   }
   formData.append("email_subject", email.subject.trim());
   formData.append("email_message", email.message.trim());
-  formData.append("email_language", email.language);
-  formData.append(
-    "email_language_key",
-    email.language === "ar" ? "1" : "2",
-  );
   formData.append("send_me_copy", email.sendMeCopy ? "1" : "0");
   formData.append("attach_invoice_pdf", email.attachInvoicePdf ? "1" : "0");
   email.attachments.forEach((file, index) => {
@@ -848,6 +862,8 @@ export interface SendInvoiceEmailContactOption {
   id: string;
   name: string;
   email: string;
+  /** Contact invitation language from API (`1` = Arabic, `2` = English). */
+  languageKey?: number;
   /** When true, shown under the primary client section in contact pickers. */
   isPrimary?: boolean;
 }
@@ -1289,7 +1305,38 @@ export function replaceSendInvoiceEmailTemplateVariables(
   });
 }
 
-/** Resolves remaining `{{VAR}}` tokens before POST `…/invoices/:id/send`. */
+function escapeSendInvoiceTemplateRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Restores resolved template values back to `{{VAR}}` placeholders for API submit. */
+export function restoreSendInvoiceEmailTemplateVariables(
+  text: string,
+  variables: SendInvoiceEmailTemplateVariables,
+): string {
+  if (!text) return text;
+
+  let result = text;
+  const entries = SEND_INVOICE_EMAIL_TEMPLATE_VARIABLES.map(({ key }) => ({
+    key,
+    value: variables[key]?.trim() ?? "",
+  }))
+    .filter((entry) => entry.value.length > 0)
+    .sort((a, b) => b.value.length - a.value.length);
+
+  for (const { key, value } of entries) {
+    const placeholder = formatSendInvoiceEmailTemplatePlaceholder(key);
+    if (result.includes(placeholder)) continue;
+    result = result.replace(
+      new RegExp(escapeSendInvoiceTemplateRegExp(value), "g"),
+      placeholder,
+    );
+  }
+
+  return result;
+}
+
+/** Prepares subject/message for POST `…/invoices/:id/send` with `{{VAR}}` placeholders. */
 export function prepareSendInvoiceEmailPayloadForSubmit(
   payload: SendInvoiceEmailPayload,
   templateVariables?: SendInvoiceEmailTemplateVariables,
@@ -1297,11 +1344,11 @@ export function prepareSendInvoiceEmailPayloadForSubmit(
   if (!templateVariables) return payload;
   return {
     ...payload,
-    subject: replaceSendInvoiceEmailTemplateVariables(
+    subject: restoreSendInvoiceEmailTemplateVariables(
       payload.subject,
       templateVariables,
     ),
-    message: replaceSendInvoiceEmailTemplateVariables(
+    message: restoreSendInvoiceEmailTemplateVariables(
       payload.message,
       templateVariables,
     ),

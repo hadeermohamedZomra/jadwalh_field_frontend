@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useIntl } from "react-intl";
 import { HiOutlineDocumentDuplicate } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
@@ -7,7 +6,6 @@ import {
   ListPagePrimaryActionButton,
   Modal,
   SyncfusionButton,
-  SyncfusionCheckbox,
 } from "@jadwalh-field/ui";
 import {
   QUOTE_TEMPLATES_MAX_COUNT,
@@ -16,22 +14,6 @@ import {
 } from "@/services/quote-template-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { NewQuoteModalSkeleton } from "./skeletons/NewQuoteModalSkeleton";
-
-export const QUOTE_NEW_MODAL_DISMISSED_KEY = "quotes.newQuoteModal.dismissed";
-
-export function isQuoteNewModalDismissed(): boolean {
-  if (typeof window === "undefined") return false;
-  return localStorage.getItem(QUOTE_NEW_MODAL_DISMISSED_KEY) === "true";
-}
-
-export function setQuoteNewModalDismissed(dismissed: boolean): void {
-  if (typeof window === "undefined") return;
-  if (dismissed) {
-    localStorage.setItem(QUOTE_NEW_MODAL_DISMISSED_KEY, "true");
-  } else {
-    localStorage.removeItem(QUOTE_NEW_MODAL_DISMISSED_KEY);
-  }
-}
 
 export interface NewQuoteModalProps {
   isOpen: boolean;
@@ -53,7 +35,6 @@ function OrSeparator({ label }: { label: string }) {
 export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
   const intl = useIntl();
   const navigate = useNavigate();
-  const [skipModalNextTime, setSkipModalNextTime] = useState(false);
 
   const { data, isPending, isError } = useQuoteTemplates({ enabled: isOpen });
   const createTemplateMutation = useCreateQuoteTemplateMutation();
@@ -63,16 +44,13 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
   const atMaxTemplates =
     (data?.meta?.total ?? templates.length) >= QUOTE_TEMPLATES_MAX_COUNT;
 
-  const closeAndNavigate = (path: string, dismissModal?: boolean) => {
-    if (dismissModal) {
-      setQuoteNewModalDismissed(true);
-    }
+  const closeAndNavigate = (path: string) => {
     onClose();
     navigate(path);
   };
 
   const handleCreateBlankQuote = () => {
-    closeAndNavigate("/quotes/new", skipModalNextTime);
+    closeAndNavigate("/quotes/new");
   };
 
   const handleUseTemplate = (templateId: number) => {
@@ -150,7 +128,7 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
               aria-hidden
             />
           </div>
-          <p className="m-0 mt-4 max-w-[280px] text-sm leading-relaxed text-[#6B7280]">
+          <p className="m-0 mt-4 !text-center max-w-[280px] text-sm leading-relaxed text-[#6B7280]">
             {intl.formatMessage({ id: "quotes.newQuoteModal.templatePromo" })}
           </p>
           <SyncfusionButton
@@ -181,18 +159,6 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
             showIcon={false}
             onClick={handleCreateBlankQuote}
           />
-
-          {!hasTemplates ? (
-            <SyncfusionCheckbox
-              checked={skipModalNextTime}
-              change={setSkipModalNextTime}
-              preventFocusOnPointerDown
-              label={intl.formatMessage({
-                id: "quotes.newQuoteModal.skipSetup",
-              })}
-              className="mt-1"
-            />
-          ) : null}
         </>
       ) : null}
     </Modal>
