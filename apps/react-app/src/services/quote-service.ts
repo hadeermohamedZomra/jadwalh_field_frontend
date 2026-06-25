@@ -24,6 +24,7 @@ import {
 } from "./request-service";
 import {
   clientBadgeStatus,
+  parseClientCustomFieldViewRows,
 } from "@/modules/clients/utils/clientListMapper";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import { parseInvoiceAmount } from "./invoice-service";
@@ -314,6 +315,8 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     if (Number.isFinite(spId) && spId > 0) salesPersonId = spId;
   }
 
+  const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
+
   return {
     id,
     status: quoteStatus.status,
@@ -338,6 +341,7 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
     ...(clientEmail ? { clientEmail } : {}),
     ...(salesPerson ? { salesPerson } : {}),
     ...(salesPersonId != null ? { salesPersonId } : {}),
+    ...(customFields.length ? { customFields } : {}),
   };
 }
 
@@ -651,6 +655,38 @@ export async function fetchQuoteShowBundle(
     },
   );
   return { raw: unwrapQuoteShowBody(body) };
+}
+
+/** Detail display — GET `…/member/quotes/view/:id`. */
+export async function viewQuoteById(
+  quoteId: number,
+  options?: { signal?: AbortSignal },
+): Promise<QuoteListItem> {
+  const { data: body } = await instance.get<unknown>(
+    `${quotesListUrl()}/view/${encodeURIComponent(String(quoteId))}`,
+    { signal: options?.signal },
+  );
+  let payload: unknown = body;
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data: unknown }).data != null
+  ) {
+    payload = (payload as { data: unknown }).data;
+  }
+  return mapApiToQuoteListItem(payload);
+}
+
+export function useViewQuoteById(quoteId: number | undefined) {
+  return useQuery({
+    queryKey: ["quotes", "view", quoteId],
+    queryFn: ({ signal }) =>
+      quoteId != null && quoteId > 0
+        ? viewQuoteById(quoteId, { signal })
+        : Promise.resolve(null),
+    enabled: quoteId != null && quoteId > 0,
+  });
 }
 
 export function useQuoteShow(quoteId: number | undefined) {

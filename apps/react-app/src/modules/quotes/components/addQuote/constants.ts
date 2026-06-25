@@ -1,3 +1,5 @@
+import type { CustomFieldsFormMap } from "@/modules/customFields/form/customFieldFormValues";
+
 export interface AddQuoteFormData {
   name: string;
   quote_number: string;
@@ -11,6 +13,7 @@ export interface AddQuoteFormData {
   contract_disclaimer: string;
   introduction_title: string;
   introduction_description: string;
+  custom_fields: CustomFieldsFormMap;
 }
 
 export const QUOTE_NAME_MAX_LENGTH = 100;
@@ -29,4 +32,5 @@ export const QUOTE_FORM_DEFAULT_VALUES: AddQuoteFormData = {
   contract_disclaimer: "",
   introduction_title: "",
   introduction_description: "",
+  custom_fields: {},
 };

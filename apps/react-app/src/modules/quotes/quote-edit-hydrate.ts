@@ -276,6 +276,7 @@ export function buildQuoteEditHydrateState(
       contract_disclaimer: String(raw.contract_disclaimer ?? ""),
       introduction_title: intro.title,
       introduction_description: intro.description,
+      custom_fields: {},
     },
     showIntroduction: intro.hasIntroduction,
     introductionImage: intro.image ? [intro.image] : [],

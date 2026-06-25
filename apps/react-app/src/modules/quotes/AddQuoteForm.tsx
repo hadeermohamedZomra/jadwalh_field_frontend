@@ -72,6 +72,12 @@ import {
 } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
 import { useCreateQuoteMutation, useQuoteShow, useUpdateQuoteMutation } from "@/services/quote-service";
+import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
+import {
+  applyCustomFieldFormValues,
+  buildCustomFieldRenderDefinitions,
+  buildInitialCustomFieldFormValues,
+} from "@/modules/customFields/form/customFieldFormValues";
 import {
   buildCreateQuotePayload,
   validateQuoteProducts,
@@ -89,6 +95,7 @@ import { IntroductionSection } from "@/modules/quotes/components/addQuote/Introd
 import { QuoteClientDetailsSection } from "@/modules/quotes/components/addQuote/QuoteClientDetailsSection";
 import { QuoteAttachmentsSection } from "@/modules/quotes/components/addQuote/QuoteAttachmentsSection";
 import { QuoteProductServiceSection } from "@/modules/quotes/components/addQuote/QuoteProductServiceSection";
+import { QuoteExtraFieldsSection } from "@/modules/quotes/components/QuoteExtraFieldsSection";
 import { mapRequestProductsToQuoteServiceItems } from "@/modules/quotes/components/addQuote/quoteRequestPrefill";
 import type {
   QuoteProductServiceItem,
@@ -200,6 +207,21 @@ export function AddQuoteForm() {
       ? numericQuoteId
       : undefined,
   );
+  const { data: quoteCustomFieldsResponse = [] } =
+    useGetCustomFieldsByModule("quote");
+  const quoteCustomFieldDefinitions = useMemo(
+    () => buildCustomFieldRenderDefinitions(quoteCustomFieldsResponse),
+    [quoteCustomFieldsResponse],
+  );
+  const editCustomFieldsRaw = quoteShowBundle?.raw?.custom_fields;
+  const initialQuoteCustomFields = useMemo(
+    () =>
+      buildInitialCustomFieldFormValues(
+        quoteCustomFieldDefinitions,
+        isEditMode ? editCustomFieldsRaw : undefined,
+      ),
+    [quoteCustomFieldDefinitions, isEditMode, editCustomFieldsRaw],
+  );
   const createQuoteMutation = useCreateQuoteMutation();
   const updateQuoteMutation = useUpdateQuoteMutation();
   const queryClient = useQueryClient();
@@ -232,6 +254,7 @@ export function AddQuoteForm() {
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const requestPrefillHydratedRef = useRef<string | null>(null);
   const editHydratedRef = useRef(false);
+  const customFieldsHydrationKeyRef = useRef<string | null>(null);
   const [deletedProductLineIds, setDeletedProductLineIds] = useState<number[]>(
     [],
   );
@@ -289,6 +312,7 @@ export function AddQuoteForm() {
     handleSubmit,
     reset,
     setValue,
+    getValues,
     setError,
     clearErrors,
     watch,
@@ -350,6 +374,26 @@ export function AddQuoteForm() {
 
   const addPropertyMutation = useAddPropertyAddress();
 
+  const customFieldsHydrationKey = useMemo(() => {
+    const ids = quoteCustomFieldDefinitions.map((field) => field.id).join(",");
+    if (!isEditMode || !Number.isFinite(numericQuoteId)) {
+      return `create:${ids}`;
+    }
+    return `edit:${numericQuoteId}:${ids}`;
+  }, [isEditMode, numericQuoteId, quoteCustomFieldDefinitions]);
+
+  const hydrateCustomFieldValues = useCallback(
+    (values: typeof initialQuoteCustomFields) => {
+      applyCustomFieldFormValues(
+        setValue,
+        "custom_fields",
+        quoteCustomFieldDefinitions,
+        values,
+      );
+    },
+    [quoteCustomFieldDefinitions, setValue],
+  );
+
   const scrollRootRef = useBoundedScrollRootRef(true);
   useMobileKeyboardFocusGuard(scrollRootRef);
   const { setHideSidebar } = useLayout();
@@ -367,6 +411,7 @@ export function AddQuoteForm() {
 
   useEffect(() => {
     editHydratedRef.current = false;
+    customFieldsHydrationKeyRef.current = null;
     setDeletedProductLineIds([]);
     setDeletedImageIds([]);
     setDeletedAttachmentIds([]);
@@ -393,7 +438,14 @@ export function AddQuoteForm() {
     }
 
     const hydrated = buildQuoteEditHydrateState(quoteShowBundle.raw);
-    reset(hydrated.formValues);
+    const customFields = buildInitialCustomFieldFormValues(
+      quoteCustomFieldDefinitions,
+      quoteShowBundle.raw.custom_fields,
+    );
+    reset({
+      ...hydrated.formValues,
+      custom_fields: customFields,
+    });
     setShowIntroduction(hydrated.showIntroduction);
     setIntroductionImage(hydrated.introductionImage);
     setAttachmentFiles(hydrated.attachmentFiles);
@@ -406,8 +458,40 @@ export function AddQuoteForm() {
     setSelectedPropertyText(hydrated.selectedPropertyText);
     setForceShowClientPropertySelects(false);
     setRemoveIntroductionImage(false);
+    hydrateCustomFieldValues(customFields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
     editHydratedRef.current = true;
-  }, [isEditMode, quoteShowBundle?.raw, reset]);
+  }, [
+    customFieldsHydrationKey,
+    hydrateCustomFieldValues,
+    isEditMode,
+    quoteCustomFieldDefinitions,
+    quoteShowBundle?.raw,
+    reset,
+  ]);
+
+  useEffect(() => {
+    if (quoteCustomFieldDefinitions.length === 0) {
+      setValue("custom_fields", {});
+      customFieldsHydrationKeyRef.current = "empty";
+      return;
+    }
+    if (customFieldsHydrationKeyRef.current === customFieldsHydrationKey) {
+      return;
+    }
+    if (isEditMode && !editHydratedRef.current) {
+      return;
+    }
+    hydrateCustomFieldValues(initialQuoteCustomFields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
+  }, [
+    customFieldsHydrationKey,
+    hydrateCustomFieldValues,
+    initialQuoteCustomFields,
+    isEditMode,
+    quoteCustomFieldDefinitions.length,
+    setValue,
+  ]);
 
   useEffect(() => {
     if (isEditMode || requestPrefillId) return;
@@ -642,6 +726,9 @@ export function AddQuoteForm() {
         deletedImageIds,
         deletedAttachmentIds,
         removeIntroductionImage,
+        customFieldDefinitions: quoteCustomFieldDefinitions,
+        customFieldValues:
+          getValues("custom_fields") ?? formData.custom_fields ?? {},
       });
 
       if (isEditMode && quoteId) {
@@ -868,6 +955,12 @@ export function AddQuoteForm() {
             isSubmitting={isSaving}
             onBeforeOpenAddModal={() => setProductSectionError(null)}
             onRemoveServiceItem={handleRemoveServiceItem}
+          />
+
+          <QuoteExtraFieldsSection
+            containerWidth="w-full"
+            control={control}
+            fields={quoteCustomFieldDefinitions}
           />
 
           <NotesSection

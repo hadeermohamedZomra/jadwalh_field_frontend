@@ -724,6 +724,12 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
   };
 }
 
+export function serializeSendInvoiceEmailLanguageKey(
+  language: SendInvoiceEmailLanguage,
+): "1" | "2" {
+  return language === "ar" ? "1" : "2";
+}
+
 export function appendSendInvoiceEmailToFormData(
   formData: FormData,
   email: SendInvoiceEmailPayload,
@@ -740,6 +746,7 @@ export function appendSendInvoiceEmailToFormData(
   if (replyTo) {
     formData.append("reply_to", replyTo);
   }
+  formData.append("language", serializeSendInvoiceEmailLanguageKey(email.language));
   formData.append("subject", email.subject.trim());
   formData.append("message", email.message.trim());
   formData.append("send_me_copy", email.sendMeCopy ? "1" : "0");
