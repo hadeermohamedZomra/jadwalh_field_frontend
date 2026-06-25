@@ -71,13 +71,18 @@ import {
   setFormErrorsFromBackendDetailed,
 } from "@/utils/form-errors";
 import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
-import { useCreateQuoteMutation, useQuoteShow, useUpdateQuoteMutation } from "@/services/quote-service";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
 import {
   applyCustomFieldFormValues,
   buildCustomFieldRenderDefinitions,
   buildInitialCustomFieldFormValues,
 } from "@/modules/customFields/form/customFieldFormValues";
+import {
+  fetchNextQuoteNumber,
+  useCreateQuoteMutation,
+  useQuoteShow,
+  useUpdateQuoteMutation,
+} from "@/services/quote-service";
 import {
   buildCreateQuotePayload,
   validateQuoteProducts,
@@ -255,6 +260,8 @@ export function AddQuoteForm() {
   const requestPrefillHydratedRef = useRef<string | null>(null);
   const editHydratedRef = useRef(false);
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
+  const nextQuoteNumberInFlightRef = useRef(false);
+  const nextQuoteNumberRequestedRef = useRef(false);
   const [deletedProductLineIds, setDeletedProductLineIds] = useState<number[]>(
     [],
   );
@@ -431,6 +438,60 @@ export function AddQuoteForm() {
       });
     }
   }, [quoteId, isEditMode, reset, createNavigationPrefill]);
+
+  useEffect(() => {
+    nextQuoteNumberRequestedRef.current = false;
+  }, [isEditMode, quoteId]);
+
+  const loadNextQuoteNumber = useCallback(
+    async ({
+      force = false,
+      showErrorToast = false,
+    }: {
+      force?: boolean;
+      showErrorToast?: boolean;
+    } = {}) => {
+      if (nextQuoteNumberInFlightRef.current) return;
+
+      const currentNumber = getValues("quote_number").trim();
+      if (!force && currentNumber !== "") {
+        nextQuoteNumberRequestedRef.current = true;
+        return;
+      }
+
+      nextQuoteNumberInFlightRef.current = true;
+      try {
+        const next = await fetchNextQuoteNumber();
+        const latestNumber = getValues("quote_number").trim();
+        if (force || latestNumber === "") {
+          setValue("quote_number", next, {
+            shouldDirty: force,
+            shouldTouch: force,
+          });
+          clearErrors("quote_number");
+        }
+        nextQuoteNumberRequestedRef.current = true;
+      } catch {
+        if (showErrorToast) {
+          toast.error(
+            formatMessage({ id: "quotes.form.fetchNextNumberFailed" }),
+          );
+        }
+      } finally {
+        nextQuoteNumberInFlightRef.current = false;
+      }
+    },
+    [clearErrors, formatMessage, getValues, setValue],
+  );
+
+  useEffect(() => {
+    if (isEditMode || nextQuoteNumberRequestedRef.current) return;
+    if (getValues("quote_number").trim() !== "") {
+      nextQuoteNumberRequestedRef.current = true;
+      return;
+    }
+    void loadNextQuoteNumber();
+  }, [getValues, isEditMode, loadNextQuoteNumber]);
 
   useEffect(() => {
     if (!isEditMode || !quoteShowBundle?.raw || editHydratedRef.current) {

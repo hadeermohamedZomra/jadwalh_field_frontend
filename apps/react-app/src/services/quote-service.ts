@@ -959,3 +959,68 @@ export function useDeleteQuoteTemplateMutation() {
     },
   });
 }
+
+function extractNextQuoteNumberDigitsFromPayload(payload: unknown): string | null {
+  if (payload == null) return null;
+  if (typeof payload === "number" && Number.isFinite(payload)) {
+    return String(Math.trunc(payload));
+  }
+  if (typeof payload === "string") {
+    const digits = payload.replace(/\D/g, "");
+    return digits.length > 0 ? digits : null;
+  }
+  if (typeof payload === "object") {
+    const o = payload as Record<string, unknown>;
+    for (const k of ["number", "next_number", "quote_number", "value"]) {
+      if (k in o) {
+        const inner = extractNextQuoteNumberDigitsFromPayload(o[k]);
+        if (inner != null) return inner;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * GET `.../member/next-number?module=quote` — suggested next quote number (digits only).
+ * Same fetch/redirect pattern as {@link fetchNextJobNumber} in `jobs-service`.
+ */
+export async function fetchNextQuoteNumber(): Promise<string> {
+  const tenant = getAuthTenant();
+  if (!tenant) {
+    throw new Error("No tenant");
+  }
+  const token = getAuthToken();
+  const urlObj = new URL(`${getApiBase()}/${tenant}/member/next-number`);
+  urlObj.searchParams.set("module", "quote");
+  const url = urlObj.toString();
+  const lang =
+    localStorage.getItem("lang") ??
+    document.documentElement?.getAttribute?.("lang") ??
+    "ar";
+
+  const res = await fetch(url, {
+    method: "GET",
+    redirect: "error",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      "Accept-Language": lang,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error(`next-number request failed (${res.status})`);
+  }
+
+  let data: unknown = await res.json();
+  if (data && typeof data === "object" && "data" in data) {
+    data = (data as { data: unknown }).data;
+  }
+  const digits = extractNextQuoteNumberDigitsFromPayload(data);
+  if (digits == null || digits === "") {
+    throw new Error("Invalid next-number response");
+  }
+  return digits;
+}
