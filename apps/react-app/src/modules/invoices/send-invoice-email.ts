@@ -781,24 +781,23 @@ export function appendSendInvoiceEmailToFormData(
   email: SendInvoiceEmailPayload,
 ): void {
   email.to.forEach((address, index) => {
-    formData.append(`email_to[${index}]`, address);
+    formData.append(`to[${index}]`, address);
   });
   if (email.cc?.length) {
     email.cc.forEach((address, index) => {
-      formData.append(`email_cc[${index}]`, address);
+      formData.append(`cc[${index}]`, address);
     });
   }
   const replyTo = email.replyTo?.trim();
   if (replyTo) {
-    formData.append("email_reply_to", replyTo);
     formData.append("reply_to", replyTo);
   }
-  formData.append("email_subject", email.subject.trim());
-  formData.append("email_message", email.message.trim());
+  formData.append("subject", email.subject.trim());
+  formData.append("message", email.message.trim());
   formData.append("send_me_copy", email.sendMeCopy ? "1" : "0");
   formData.append("attach_invoice_pdf", email.attachInvoicePdf ? "1" : "0");
   email.attachments.forEach((file, index) => {
-    formData.append(`email_attachments[${index}]`, file, file.name);
+    formData.append(`attachments[${index}]`, file, file.name);
   });
 }
 
