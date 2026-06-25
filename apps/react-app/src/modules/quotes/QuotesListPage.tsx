@@ -274,6 +274,13 @@ export function QuotesListPage() {
     navigate(`/quotes/${quote.id}`, { state: { quote } });
   };
 
+  const handleEditQuote = useCallback(
+    (quote: QuoteListItem) => {
+      navigate(`/quotes/${quote.id}/edit`);
+    },
+    [navigate],
+  );
+
   const handleNewQuote = () => {
     if (isQuoteNewModalDismissed()) {
       navigate("/quotes/new");
@@ -488,10 +495,12 @@ export function QuotesListPage() {
                         <QuoteListCardMenu
                           quote={quote}
                           isRTL={isRTL}
+                          canEdit={hasStore}
                           canSend={hasStore}
                           canConvert={hasStore}
                           canDelete={hasStore}
                           canOpen={canOpenQuote}
+                          onEdit={handleEditQuote}
                           onSend={handleSendQuote}
                           onConvert={handleConvertQuote}
                           onDelete={handleDeleteQuote}

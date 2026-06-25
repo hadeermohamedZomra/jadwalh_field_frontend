@@ -1,0 +1,201 @@
+import type { AddQuoteFormData } from "@/modules/quotes/components/addQuote/constants";
+import type { QuoteProductServiceItem } from "@/modules/quotes/components/addQuote/types";
+import type { InvoiceTaxDetails } from "@/modules/invoices/invoice-create-payload";
+import {
+  productLineTotal,
+  roundMoney2,
+} from "@/modules/requests/components/addRequest/moneyRounding";
+
+export type QuoteItemTypeApi = "product" | "service" | "custom" | "text";
+
+export interface CreateQuoteItemPayload {
+  id?: number;
+  product_id?: number;
+  name?: string;
+  description: string;
+  quantity: number;
+  unit_price: number;
+  total: number;
+  item_type: QuoteItemTypeApi;
+  sort_order: number;
+  is_optional?: boolean;
+  is_selected?: boolean;
+}
+
+export interface CreateQuotePayload {
+  name?: string;
+  quote_number?: string;
+  client_id: number;
+  address_ids: number[];
+  user_id?: number;
+  opportunity_rating?: number;
+  introduction?: {
+    title?: string;
+    description?: string;
+  };
+  client_message?: string;
+  contract_disclaimer?: string;
+  sub_total: number;
+  total: number;
+  balance: number;
+  total_discount?: number;
+  discount_type?: number;
+  discount_value?: number;
+  total_tax?: number;
+  tax_details?: InvoiceTaxDetails | null;
+  products: CreateQuoteItemPayload[];
+}
+
+function parsePositiveInt(raw: string | undefined): number | null {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  const n = Number.parseInt(trimmed, 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function lineName(item: QuoteProductServiceItem): string {
+  return item.title?.trim() || item.name?.trim() || "";
+}
+
+function lineDescription(item: QuoteProductServiceItem): string {
+  return item.description?.trim() ?? "";
+}
+
+function resolveQuoteItemType(item: QuoteProductServiceItem): QuoteItemTypeApi {
+  if (item.is_text_only) return "text";
+  if (item.is_private) return "custom";
+  if (item.item_type === 2) return "service";
+  if (item.item_type === 1) return "product";
+  if (item.productId != null && item.productId > 0) return "product";
+  return "custom";
+}
+
+function parseServerLineItemId(id: string): number | undefined {
+  if (!/^\d+$/.test(id)) return undefined;
+  const n = Number(id);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+export function mapQuoteServiceItemToPayload(
+  item: QuoteProductServiceItem,
+  index: number,
+  options?: { forUpdate?: boolean },
+): CreateQuoteItemPayload {
+  const name = lineName(item);
+  const qty = item.is_text_only ? 0 : (Number(item.qty) || 0);
+  const unitPrice = item.is_text_only ? 0 : (Number(item.unitPrice) || 0);
+  const payload: CreateQuoteItemPayload = {
+    description: lineDescription(item),
+    quantity: qty,
+    unit_price: unitPrice,
+    total: item.is_text_only ? 0 : productLineTotal(qty, unitPrice),
+    item_type: resolveQuoteItemType(item),
+    sort_order: index,
+  };
+  if (name) payload.name = name;
+  if (typeof item.productId === "number" && item.productId > 0) {
+    payload.product_id = item.productId;
+  }
+  if (item.is_optional) {
+    payload.is_optional = true;
+    payload.is_selected = item.is_selected === true;
+  }
+  if (options?.forUpdate) {
+    const lineId = parseServerLineItemId(item.id);
+    if (lineId != null) payload.id = lineId;
+  }
+  return payload;
+}
+
+export function computeQuoteProductsSubtotal(
+  products: QuoteProductServiceItem[],
+): number {
+  return roundMoney2(
+    products.reduce((sum, item) => {
+      if (item.is_text_only) return sum;
+      return sum + productLineTotal(item.qty, item.unitPrice);
+    }, 0),
+  );
+}
+
+export interface BuildCreateQuoteInput {
+  form: AddQuoteFormData;
+  products: QuoteProductServiceItem[];
+  showIntroduction: boolean;
+  forUpdate?: boolean;
+}
+
+export function validateQuoteProducts(
+  products: QuoteProductServiceItem[],
+): string | null {
+  if (products.length === 0) {
+    return "quotes.form.validation.lineItemRequired";
+  }
+  for (const item of products) {
+    const hasText = Boolean(lineName(item) || lineDescription(item));
+    if (!hasText) {
+      return "quotes.form.validation.lineItemRequired";
+    }
+  }
+  return null;
+}
+
+export function buildCreateQuotePayload(
+  input: BuildCreateQuoteInput,
+): CreateQuotePayload {
+  const clientId = parsePositiveInt(input.form.client_id);
+  if (clientId == null) {
+    throw new Error("client_id is required");
+  }
+
+  const propertyId = parsePositiveInt(input.form.property_id);
+  if (propertyId == null) {
+    throw new Error("property_id is required");
+  }
+
+  const subtotal = computeQuoteProductsSubtotal(input.products);
+
+  const payload: CreateQuotePayload = {
+    client_id: clientId,
+    address_ids: [propertyId],
+    products: input.products.map((item, index) =>
+      mapQuoteServiceItemToPayload(item, index, {
+        forUpdate: input.forUpdate,
+      }),
+    ),
+    sub_total: subtotal,
+    total: subtotal,
+    balance: subtotal,
+  };
+
+  const name = (input.form.name ?? "").trim();
+  if (name) payload.name = name;
+
+  const quoteNumber = (input.form.quote_number ?? "").trim().replace(/^#/, "");
+  if (quoteNumber) payload.quote_number = quoteNumber;
+
+  const userId = parsePositiveInt(input.form.user_id);
+  if (userId != null) payload.user_id = userId;
+
+  const rating = Math.trunc(input.form.opportunity_rating ?? 0);
+  if (rating > 0) payload.opportunity_rating = rating;
+
+  if (input.showIntroduction) {
+    const title = (input.form.introduction_title ?? "").trim();
+    const description = (input.form.introduction_description ?? "").trim();
+    if (title || description) {
+      payload.introduction = {
+        ...(title ? { title } : {}),
+        ...(description ? { description } : {}),
+      };
+    }
+  }
+
+  const clientMessage = (input.form.client_message ?? "").trim();
+  if (clientMessage) payload.client_message = clientMessage;
+
+  const contractDisclaimer = (input.form.contract_disclaimer ?? "").trim();
+  if (contractDisclaimer) payload.contract_disclaimer = contractDisclaimer;
+
+  return payload;
+}

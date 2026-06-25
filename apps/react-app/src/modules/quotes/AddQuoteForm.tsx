@@ -1,29 +1,1062 @@
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useIntl } from "react-intl";
-import { useNavigate } from "react-router-dom";
-import { ListPagePrimaryActionButton, SyncfusionButton } from "@jadwalh-field/ui";
+import { useForm, type Path } from "react-hook-form";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useMediaQuery } from "usehooks-ts";
+import { toast } from "react-toastify";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  boundedScrollRootClassName,
+  scheduleScrollToFormError,
+  useBoundedScrollRootRef,
+} from "@/hooks/useBoundedScrollRoot";
+import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
+import { useLayout } from "@/contexts/LayoutContext";
+import { FormPageSkeleton } from "@/components/FormPageSkeleton";
+import type { UploadedFile } from "@/components/shared";
+import { AddClientModal } from "@/modules/requests/components/AddClientModal";
+import { AddPropertyModal } from "@/modules/clients/components/addProperty/AddProperty";
+import type { PropertyAddress } from "@/modules/clients/types";
+import NoteModal from "@/modules/requests/components/note/NoteModal";
+import type {
+  NoteFormData,
+  NoteModalProps,
+  RequestNote,
+} from "@/modules/requests/components/note/NoteModal";
+import { AddServiceProductModal } from "@/modules/requests/components/productService/AddServiceProductModal";
+import { AddProductServiceModal } from "@/modules/settings/components/productsServices/AddProductServiceModal";
+import type { ProductServiceSettingsPayload } from "@/modules/settings/components/productsServices/types";
+import type {
+  AddServiceProductCreateDraft,
+  AddServiceProductSavePayload,
+} from "@/modules/requests/components/types";
+import {
+  createdProductToLineItemPayload,
+  lineDraftToSettingsProductPayload,
+} from "@/modules/requests/components/productService/productFlowMappings";
+import { applyProductLinePayload } from "@/modules/requests/components/productService/productLineSerialization";
+import {
+  getProductServiceItemFromMutationResponse,
+  useCreateProductService as useCreateSettingsProductService,
+  useGetProductServices,
+  useGetProductsAndServicesSettings,
+} from "@/services/product-service";
+import {
+  NotesSection,
+  formatCurrency,
+} from "@/modules/requests/components/addRequest";
+import {
+  useAddPropertyAddress,
+  useGetAllClients,
+  useGetAllPropertyAddresses,
+  clientService,
+} from "@/services/client-service";
+import { useGetAllTeamMembers } from "@/services/team-service";
+import {
+  extractServiceRequestEditIds,
+  formatServiceRequestClientDisplayName,
+  useServiceRequestShow,
+} from "@/services/request-service";
+import type { ServiceRequestViewApi } from "@/services/types";
+import {
+  getBackendErrorMessage,
+  getBackendValidationErrors,
+  setFormErrorsFromBackendDetailed,
+} from "@/utils/form-errors";
+import { propertyAddressToSelectOption } from "@/utils/propertyAddressSelect";
+import { useCreateQuoteMutation, useQuoteShow, useUpdateQuoteMutation } from "@/services/quote-service";
+import {
+  buildCreateQuotePayload,
+  validateQuoteProducts,
+} from "@/modules/quotes/quote-create-payload";
+import { buildQuoteFormData } from "@/modules/quotes/quote-form-data";
+import { buildQuoteEditHydrateState } from "@/modules/quotes/quote-edit-hydrate";
+import {
+  QUOTE_FORM_DEFAULT_VALUES,
+  type AddQuoteFormData,
+} from "@/modules/quotes/components/addQuote/constants";
+import { parseAddQuoteNavigationPrefill } from "@/modules/quotes/components/addQuote/navigationPrefill";
+import { QuoteFormHeader } from "@/modules/quotes/components/addQuote/QuoteFormHeader";
+import { QuoteDetailsSection } from "@/modules/quotes/components/addQuote/QuoteDetailsSection";
+import { IntroductionSection } from "@/modules/quotes/components/addQuote/IntroductionSection";
+import { QuoteClientDetailsSection } from "@/modules/quotes/components/addQuote/QuoteClientDetailsSection";
+import { QuoteAttachmentsSection } from "@/modules/quotes/components/addQuote/QuoteAttachmentsSection";
+import { QuoteProductServiceSection } from "@/modules/quotes/components/addQuote/QuoteProductServiceSection";
+import { mapRequestProductsToQuoteServiceItems } from "@/modules/quotes/components/addQuote/quoteRequestPrefill";
+import type {
+  QuoteProductServiceItem,
+  QuoteSaveMenuAction,
+} from "@/modules/quotes/components/addQuote/types";
 
-/** Placeholder for the new-quote flow (templates + blank quote). */
+const allPropertyAddressesQueryKey = (clientId: number, search?: string) =>
+  ["property-addresses", "all", clientId, search] as const;
+
+function extractCreatedPropertyAddressId(created: unknown): number | null {
+  if (created == null || typeof created !== "object") return null;
+  const o = created as Record<string, unknown>;
+  const tryNum = (v: unknown): number | null => {
+    if (v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const nested = o.data;
+  if (nested && typeof nested === "object") {
+    const d = nested as Record<string, unknown>;
+    const fromData = tryNum(d.id);
+    if (fromData != null) return fromData;
+  }
+  return tryNum(o.id);
+}
+
+/** Maps backend API field keys (dot/bracket notation) to flat quote form paths. */
+function resolveQuoteApiFieldPath(
+  apiKey: string,
+): Path<AddQuoteFormData> | undefined {
+  const normalized = apiKey.replace(/\[(\w+)\]/g, ".$1");
+  if (normalized === "introduction.title") return "introduction_title";
+  if (normalized === "introduction.description")
+    return "introduction_description";
+  if (normalized === "address_ids" || /^address_ids\.\d+$/.test(normalized)) {
+    return "property_id";
+  }
+  return undefined;
+}
+
+/** True for line-item / note errors handled outside the flat form. */
+function isQuoteLineOrNoteErrorKey(apiKey: string): boolean {
+  return /^products\.\d+\./.test(apiKey) || /^notes\.\d+\./.test(apiKey);
+}
+
+function parseExistingServerEntityId(id: string): number | undefined {
+  if (!/^\d+$/.test(id)) return undefined;
+  const n = Number(id);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+function collectRemovedServerFileIds(
+  prev: UploadedFile[],
+  next: UploadedFile[],
+): number[] {
+  const nextIds = new Set(next.map((file) => file.id));
+  return prev
+    .filter((file) => !nextIds.has(file.id))
+    .map((file) => parseExistingServerEntityId(file.id))
+    .filter((id): id is number => id != null);
+}
+
 export function AddQuoteForm() {
-  const intl = useIntl();
+  const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { quoteId } = useParams<{ quoteId?: string }>();
+  const isEditMode = Boolean(quoteId) && /\/edit\/?$/.test(location.pathname);
+  const numericQuoteId =
+    quoteId != null && quoteId !== "" ? Number(quoteId) : NaN;
+  const [searchParams] = useSearchParams();
+  const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
+  const createNavigationPrefillRef = useRef<
+    ReturnType<typeof parseAddQuoteNavigationPrefill> | null | undefined
+  >(undefined);
+  if (createNavigationPrefillRef.current === undefined) {
+    createNavigationPrefillRef.current =
+      requestIdFromQuery !== ""
+        ? null
+        : parseAddQuoteNavigationPrefill(location.state, searchParams);
+  }
+  const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
+  const requestPrefillId =
+    requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
+
+  const isRTL = locale === "ar";
+  const isMobile = useMediaQuery("(max-width: 1000px)");
+  const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
+
+  const { data: productCatalog = [] } = useGetProductServices(undefined, {
+    useCatalogEndpoint: true,
+  });
+  useGetProductsAndServicesSettings();
+  const { data: usersResponse } = useGetAllTeamMembers();
+  const { data: clientsResponse } = useGetAllClients();
+  const { data: requestPrefillData, isLoading: isRequestPrefillLoading } =
+    useServiceRequestShow(isEditMode ? undefined : requestPrefillId);
+  const {
+    data: quoteShowBundle,
+    isLoading: isQuoteEditLoading,
+    isError: isQuoteEditError,
+  } = useQuoteShow(
+    isEditMode && Number.isFinite(numericQuoteId) && numericQuoteId > 0
+      ? numericQuoteId
+      : undefined,
+  );
+  const createQuoteMutation = useCreateQuoteMutation();
+  const updateQuoteMutation = useUpdateQuoteMutation();
+  const queryClient = useQueryClient();
+
+  const catalogById = useMemo(
+    () => new Map(productCatalog.map((p) => [p.id, p])),
+    [productCatalog],
+  );
+
+  const salespersonOptions = useMemo(
+    () =>
+      (usersResponse ?? []).map((u: { id: number; name?: string; email?: string }) => ({
+        value: String(u.id),
+        text: u.name?.trim() || u.email || String(u.id),
+      })),
+    [usersResponse],
+  );
+
+  const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
+  const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
+  const [clientSettingsMenuOpen, setClientSettingsMenuOpen] = useState(false);
+  const [forceShowClientPropertySelects, setForceShowClientPropertySelects] =
+    useState(false);
+  const [selectedClientName, setSelectedClientName] = useState<string | null>(
+    () => createNavigationPrefill?.clientName?.trim() ?? null,
+  );
+  const [selectedPropertyText, setSelectedPropertyText] = useState<
+    string | null
+  >(() => createNavigationPrefill?.propertyDisplayText?.trim() ?? null);
+  const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
+  const requestPrefillHydratedRef = useRef<string | null>(null);
+  const editHydratedRef = useRef(false);
+  const [deletedProductLineIds, setDeletedProductLineIds] = useState<number[]>(
+    [],
+  );
+  const [deletedImageIds, setDeletedImageIds] = useState<number[]>([]);
+  const [deletedAttachmentIds, setDeletedAttachmentIds] = useState<number[]>(
+    [],
+  );
+  const [removeIntroductionImage, setRemoveIntroductionImage] = useState(false);
+
+  const [showIntroduction, setShowIntroduction] = useState(false);
+  const [introductionImage, setIntroductionImage] = useState<UploadedFile[]>(
+    [],
+  );
+  const [attachmentFiles, setAttachmentFiles] = useState<UploadedFile[]>([]);
+  const [imageFiles, setImageFiles] = useState<UploadedFile[]>([]);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+  const [imagesExpanded, setImagesExpanded] = useState(false);
+
+  const [serviceItems, setServiceItems] = useState<QuoteProductServiceItem[]>(
+    () =>
+      (createNavigationPrefill?.lineItemsPrefill ?? []).map((li, i) => ({
+        id: `prefill-${i}-${Date.now()}`,
+        productId: li.catalogId ? Number(li.catalogId) || undefined : undefined,
+        title: li.title,
+        description: li.description ?? "",
+        qty: 1,
+        unitPrice: li.unitPrice ?? 0,
+      })),
+  );
+  const [productSectionError, setProductSectionError] = useState<string | null>(
+    null,
+  );
+  const [isAddServiceModalOpen, setIsAddServiceModalOpen] = useState(false);
+  const [addOptionalMode, setAddOptionalMode] = useState(false);
+  const [editingServiceItem, setEditingServiceItem] =
+    useState<QuoteProductServiceItem | null>(null);
+  const [pendingCreatedProductFlow, setPendingCreatedProductFlow] = useState<{
+    draft: AddServiceProductCreateDraft;
+    editingItem: QuoteProductServiceItem | null;
+    isOptional: boolean;
+  } | null>(null);
+  const [isCreateCatalogProductModalOpen, setIsCreateCatalogProductModalOpen] =
+    useState(false);
+  const [createCatalogProductApiErrors, setCreateCatalogProductApiErrors] =
+    useState<Record<string, string[]> | null>(null);
+  const createCatalogProductPayloadRef =
+    useRef<ProductServiceSettingsPayload | null>(null);
+
+  const [notes, setNotes] = useState<RequestNote[]>([]);
+  const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
+  const [editNote, setEditNote] = useState<NoteModalProps["editNote"]>(null);
+
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    setError,
+    clearErrors,
+    watch,
+    formState: { errors },
+  } = useForm<AddQuoteFormData>({
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    defaultValues: {
+      ...QUOTE_FORM_DEFAULT_VALUES,
+      name: createNavigationPrefill?.titlePrefill ?? "",
+      client_id: createNavigationPrefill?.clientId
+        ? String(createNavigationPrefill.clientId)
+        : "",
+      property_id:
+        createNavigationPrefill?.propertyId != null
+          ? String(createNavigationPrefill.propertyId)
+          : "",
+    },
+  });
+
+  const clientId = watch("client_id") ?? "";
+  const selectedClientIdNum = /^\d+$/.test(clientId) ? Number(clientId) : null;
+
+  const { data: propertyPages } = useGetAllPropertyAddresses(
+    selectedClientIdNum,
+  );
+
+  const clientOptions = useMemo(
+    () =>
+      (clientsResponse?.clients ?? []).map((c) => ({
+        value: String(c.id),
+        text:
+          formatServiceRequestClientDisplayName(c) ||
+          [c.first_name, c.last_name].filter(Boolean).join(" ").trim() ||
+          c.company_name ||
+          String(c.id),
+      })),
+    [clientsResponse?.clients],
+  );
+
+  const propertyOptions = useMemo(
+    () =>
+      (propertyPages?.addresses ?? []).map((addr) =>
+        propertyAddressToSelectOption(addr),
+      ),
+    [propertyPages?.addresses],
+  );
+
+  const getServiceLineHeadline = useCallback(
+    (item: QuoteProductServiceItem) =>
+      item.title?.trim() ||
+      item.name?.trim() ||
+      (item.productId != null
+        ? catalogById.get(item.productId)?.name?.trim()
+        : undefined) ||
+      "",
+    [catalogById],
+  );
+
+  const addPropertyMutation = useAddPropertyAddress();
+
+  const scrollRootRef = useBoundedScrollRootRef(true);
+  useMobileKeyboardFocusGuard(scrollRootRef);
+  const { setHideSidebar } = useLayout();
+  useLayoutEffect(() => {
+    setHideSidebar(true);
+    return () => setHideSidebar(false);
+  }, [setHideSidebar]);
+
+  useEffect(() => {
+    if (!clientId) {
+      setValue("property_id", "");
+      setSelectedPropertyText(null);
+    }
+  }, [clientId, setValue]);
+
+  useEffect(() => {
+    editHydratedRef.current = false;
+    setDeletedProductLineIds([]);
+    setDeletedImageIds([]);
+    setDeletedAttachmentIds([]);
+    setRemoveIntroductionImage(false);
+    setNotes([]);
+    if (!isEditMode) {
+      reset({
+        ...QUOTE_FORM_DEFAULT_VALUES,
+        name: createNavigationPrefill?.titlePrefill ?? "",
+        client_id: createNavigationPrefill?.clientId
+          ? String(createNavigationPrefill.clientId)
+          : "",
+        property_id:
+          createNavigationPrefill?.propertyId != null
+            ? String(createNavigationPrefill.propertyId)
+            : "",
+      });
+    }
+  }, [quoteId, isEditMode, reset, createNavigationPrefill]);
+
+  useEffect(() => {
+    if (!isEditMode || !quoteShowBundle?.raw || editHydratedRef.current) {
+      return;
+    }
+
+    const hydrated = buildQuoteEditHydrateState(quoteShowBundle.raw);
+    reset(hydrated.formValues);
+    setShowIntroduction(hydrated.showIntroduction);
+    setIntroductionImage(hydrated.introductionImage);
+    setAttachmentFiles(hydrated.attachmentFiles);
+    setImageFiles(hydrated.imageFiles);
+    setAttachmentsExpanded(hydrated.attachmentsExpanded);
+    setImagesExpanded(hydrated.imagesExpanded);
+    setServiceItems(hydrated.serviceItems);
+    setNotes(hydrated.notes);
+    setSelectedClientName(hydrated.selectedClientName);
+    setSelectedPropertyText(hydrated.selectedPropertyText);
+    setForceShowClientPropertySelects(false);
+    setRemoveIntroductionImage(false);
+    editHydratedRef.current = true;
+  }, [isEditMode, quoteShowBundle?.raw, reset]);
+
+  useEffect(() => {
+    if (isEditMode || requestPrefillId) return;
+    if (!createNavigationPrefill?.clientId) return;
+    if (clientId && /^\d+$/.test(clientId) && !selectedClientName) {
+      const clientNum = Number(clientId);
+      const row = clientsResponse?.clients?.find((c) => c.id === clientNum);
+      const label = row
+        ? formatServiceRequestClientDisplayName(row) ||
+          [row.first_name, row.last_name].filter(Boolean).join(" ").trim() ||
+          row.company_name ||
+          String(clientNum)
+        : null;
+      if (label?.trim()) setSelectedClientName(label);
+    }
+  }, [
+    clientId,
+    clientsResponse?.clients,
+    createNavigationPrefill?.clientId,
+    requestPrefillId,
+    selectedClientName,
+  ]);
+
+  useEffect(() => {
+    if (isEditMode || !requestPrefillId) {
+      requestPrefillHydratedRef.current = null;
+      return;
+    }
+    if (
+      !requestPrefillData ||
+      requestPrefillHydratedRef.current === requestPrefillId
+    ) {
+      return;
+    }
+
+    const requestData = requestPrefillData as ServiceRequestViewApi;
+    const { clientId: resolvedClientId, addressId: resolvedAddressId } =
+      extractServiceRequestEditIds(requestData);
+    const propertyText =
+      requestData.address?.title?.trim() ||
+      requestData.address?.short_address?.trim() ||
+      [requestData.address?.city, requestData.address?.province]
+        .filter(Boolean)
+        .join(", ")
+        .trim() ||
+      null;
+
+    setValue("name", requestData.title ?? "");
+    setValue(
+      "client_id",
+      resolvedClientId != null ? String(resolvedClientId) : "",
+    );
+    setValue(
+      "property_id",
+      resolvedAddressId != null ? String(resolvedAddressId) : "",
+    );
+    setServiceItems(
+      mapRequestProductsToQuoteServiceItems(
+        requestData.products,
+        requestPrefillId,
+      ),
+    );
+    setSelectedClientName(
+      formatServiceRequestClientDisplayName(requestData.client) || null,
+    );
+    setSelectedPropertyText(propertyText);
+    setForceShowClientPropertySelects(false);
+    requestPrefillHydratedRef.current = requestPrefillId;
+  }, [isEditMode, requestPrefillId, requestPrefillData, setValue]);
+
+  const handleRemoveServiceItem = useCallback((item: QuoteProductServiceItem) => {
+    const existingLineId = parseExistingServerEntityId(item.id);
+    if (isEditMode && existingLineId != null) {
+      setDeletedProductLineIds((prev) =>
+        prev.includes(existingLineId) ? prev : [...prev, existingLineId],
+      );
+    }
+    setServiceItems((prev) => prev.filter((row) => row.id !== item.id));
+  }, [isEditMode]);
+
+  const handleIntroductionImageChange = useCallback(
+    (nextFiles: UploadedFile[]) => {
+      setIntroductionImage((prev) => {
+        const removedServerIds = collectRemovedServerFileIds(prev, nextFiles);
+        if (isEditMode && removedServerIds.length > 0) {
+          setRemoveIntroductionImage(true);
+        }
+        if (nextFiles.some((file) => file.file)) {
+          setRemoveIntroductionImage(false);
+        }
+        return nextFiles;
+      });
+    },
+    [isEditMode],
+  );
+
+  const handleAttachmentFilesChange = useCallback(
+    (nextFiles: UploadedFile[]) => {
+      setAttachmentFiles((prev) => {
+        const removed = collectRemovedServerFileIds(prev, nextFiles);
+        if (removed.length > 0) {
+          setDeletedAttachmentIds((ids) => [...new Set([...ids, ...removed])]);
+        }
+        return nextFiles;
+      });
+    },
+    [],
+  );
+
+  const handleImageFilesChange = useCallback((nextFiles: UploadedFile[]) => {
+    setImageFiles((prev) => {
+      const removed = collectRemovedServerFileIds(prev, nextFiles);
+      if (removed.length > 0) {
+        setDeletedImageIds((ids) => [...new Set([...ids, ...removed])]);
+      }
+      return nextFiles;
+    });
+  }, []);
+
+  const applyServiceItemPayload = useCallback(
+    (
+      payload: AddServiceProductSavePayload,
+      editingItem: QuoteProductServiceItem | null,
+      options?: { isOptional?: boolean },
+    ) => {
+      const optional = editingItem
+        ? editingItem.is_optional === true
+        : options?.isOptional === true;
+      const mapLine = (prev: QuoteProductServiceItem | null) => {
+        const base = applyProductLinePayload(prev, payload);
+        return {
+          ...base,
+          is_optional: optional,
+          is_selected: optional ? (prev?.is_selected ?? false) : undefined,
+        } satisfies QuoteProductServiceItem;
+      };
+
+      if (editingItem) {
+        setServiceItems((prev) =>
+          prev.map((row) =>
+            row.id === editingItem.id ? mapLine(row) : row,
+          ),
+        );
+      } else {
+        setServiceItems((prev) => [...prev, mapLine(null)]);
+      }
+      setProductSectionError(null);
+    },
+    [],
+  );
+
+  const createCatalogProductMutation = useCreateSettingsProductService(
+    (data) => {
+      const created = getProductServiceItemFromMutationResponse(data);
+      const pendingFlow = pendingCreatedProductFlow;
+      const savedSettingsPayload = createCatalogProductPayloadRef.current;
+      if (!created || !pendingFlow) {
+        toast.error(formatMessage({ id: "productsServices.errorLoading" }));
+        return;
+      }
+      const nextLinePayload = createdProductToLineItemPayload(created, {
+        ...pendingFlow.draft,
+        title:
+          savedSettingsPayload?.name?.trim() ||
+          pendingFlow.draft.title?.trim() ||
+          pendingFlow.draft.name?.trim() ||
+          "",
+        name:
+          savedSettingsPayload?.name?.trim() ||
+          pendingFlow.draft.name?.trim() ||
+          "",
+        description:
+          savedSettingsPayload?.description ?? pendingFlow.draft.description,
+        unitPrice:
+          savedSettingsPayload?.unit_price ?? pendingFlow.draft.unitPrice,
+      });
+      applyServiceItemPayload(nextLinePayload, pendingFlow.editingItem, {
+        isOptional: pendingFlow.isOptional,
+      });
+      setCreateCatalogProductApiErrors(null);
+      setPendingCreatedProductFlow(null);
+      setIsCreateCatalogProductModalOpen(false);
+      createCatalogProductPayloadRef.current = null;
+    },
+    (err: unknown) => {
+      const axiosErr = err as { response?: { data?: { errors?: Record<string, string[]> } } };
+      const apiErrors = axiosErr?.response?.data?.errors;
+      if (apiErrors && typeof apiErrors === "object") {
+        setCreateCatalogProductApiErrors(apiErrors);
+      }
+    },
+  );
+
+  const onSubmit = async (_action: QuoteSaveMenuAction) => {
+    const formData = watch();
+    const productErrorKey = validateQuoteProducts(serviceItems);
+    if (productErrorKey) {
+      setProductSectionError(formatMessage({ id: productErrorKey }));
+      scheduleScrollToFormError({ scrollContainer: scrollRootRef.current });
+      return;
+    }
+    setProductSectionError(null);
+
+    try {
+      const payload = buildCreateQuotePayload({
+        form: formData,
+        products: serviceItems,
+        showIntroduction,
+        forUpdate: isEditMode,
+      });
+
+      const introFile = introductionImage.find((f) => f.file)?.file ?? null;
+      const attachmentUploads = attachmentFiles
+        .map((f) => f.file)
+        .filter((f): f is File => f != null);
+      const imageUploads = imageFiles
+        .map((f) => f.file)
+        .filter((f): f is File => f != null);
+
+      const multipart = buildQuoteFormData({
+        payload,
+        notes,
+        introductionImage: introFile,
+        attachmentFiles: attachmentUploads,
+        imageFiles: imageUploads,
+        isEdit: isEditMode,
+        deletedProductLineIds,
+        deletedImageIds,
+        deletedAttachmentIds,
+        removeIntroductionImage,
+      });
+
+      if (isEditMode && quoteId) {
+        await updateQuoteMutation.mutateAsync({
+          quoteId: Number(quoteId),
+          formData: multipart,
+        });
+        toast.success(formatMessage({ id: "quotes.form.updateSuccess" }));
+      } else {
+        await createQuoteMutation.mutateAsync(multipart);
+        toast.success(formatMessage({ id: "quotes.form.saveSuccess" }));
+      }
+      navigate("/quotes");
+    } catch (err: unknown) {
+      handleApiFieldErrors(err);
+    }
+  };
+
+  const handleApiFieldErrors = (error: unknown) => {
+    const apiErrorKeys = Object.keys(getBackendValidationErrors(error) ?? {});
+    const hasIntroductionError = apiErrorKeys.some((key) =>
+      key.replace(/\[(\w+)\]/g, ".$1").startsWith("introduction"),
+    );
+    if (hasIntroductionError) setShowIntroduction(true);
+
+    const { applied, unmappedMessages } =
+      setFormErrorsFromBackendDetailed<AddQuoteFormData>({
+        error,
+        setError,
+        skipUnmappedFields: true,
+        ignoreKeyPredicate: isQuoteLineOrNoteErrorKey,
+        fieldKeyResolver: resolveQuoteApiFieldPath,
+        fieldMap: {
+          name: "name",
+          quote_number: "quote_number",
+          user_id: "user_id",
+          opportunity_rating: "opportunity_rating",
+          client_id: "client_id",
+          property_id: "property_id",
+          address_id: "property_id",
+          client_message: "client_message",
+          contract_disclaimer: "contract_disclaimer",
+          introduction_title: "introduction_title",
+          introduction_description: "introduction_description",
+        },
+      });
+
+    if (applied) {
+      scheduleScrollToFormError({ scrollContainer: scrollRootRef.current });
+    }
+
+    unmappedMessages.forEach((msg) => toast.error(msg));
+
+    if (!applied && unmappedMessages.length === 0) {
+      const message = getBackendErrorMessage(error);
+      toast.error(message || formatMessage({ id: "quotes.form.saveFailed" }));
+    }
+  };
+
+  const handleBack = () => navigate("/quotes");
+
+  const headerSubtitle =
+    (requestPrefillId ?? "").trim() !== ""
+      ? formatMessage(
+          { id: "quotes.form.requestSubtitle" },
+          { id: requestPrefillId },
+        )
+      : undefined;
+
+  const isSaving =
+    createQuoteMutation.isPending || updateQuoteMutation.isPending;
+
+  if (isEditMode && quoteId && isQuoteEditLoading && !quoteShowBundle) {
+    return <FormPageSkeleton />;
+  }
+
+  if (isEditMode && quoteId && (isQuoteEditError || !quoteShowBundle)) {
+    return (
+      <div
+        className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] px-4 ${isRTL ? "rtl" : "ltr"}`}
+      >
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: "quotes.detail.notFound" })}
+        </p>
+        <button
+          type="button"
+          className="text-sm font-medium text-[#2563EB] hover:underline"
+          onClick={handleBack}
+        >
+          {formatMessage({ id: "quotes.backToList" })}
+        </button>
+      </div>
+    );
+  }
+
+  if (!isEditMode && requestPrefillId && isRequestPrefillLoading) {
+    return <FormPageSkeleton />;
+  }
 
   return (
-    <div className="flex flex-col gap-4 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[18px] font-semibold text-foreground">
-          {intl.formatMessage({ id: "quotes.form.pageTitle" })}
-        </h1>
-        <SyncfusionButton variant="secondary" onClick={() => navigate("/quotes")}>
-          {intl.formatMessage({ id: "quotes.backToList" })}
-        </SyncfusionButton>
-      </div>
-      <p className="text-sm text-[#6B7280]">
-        {intl.formatMessage({ id: "quotes.form.placeholder" })}
-      </p>
-      <ListPagePrimaryActionButton
-        onClick={() => navigate("/quotes")}
-        label={intl.formatMessage({ id: "quotes.backToList" })}
-        showIcon={false}
+    <div
+      ref={scrollRootRef}
+      className={`${boundedScrollRootClassName} flex flex-1 flex-col items-center overflow-y-auto bg-[#EEEEEE] px-4 pb-8 md:px-6`}
+    >
+      <form
+        className="flex w-full flex-col items-center"
+        onSubmit={handleSubmit(() => onSubmit("save"))}
+      >
+        <QuoteFormHeader
+          isRTL={isRTL}
+          containerWidth={containerWidth}
+          subtitle={headerSubtitle}
+          isEdit={isEditMode}
+          onBack={handleBack}
+          onSave={(action) => void handleSubmit(() => onSubmit(action))()}
+          isSaving={isSaving}
+        />
+
+        <div className={`flex flex-col gap-4 ${containerWidth}`}>
+          <QuoteDetailsSection
+            containerWidth="w-full"
+            control={control}
+            errors={errors}
+            salespersonOptions={salespersonOptions}
+          />
+
+          <IntroductionSection
+            containerWidth="w-full"
+            control={control}
+            isExpanded={showIntroduction}
+            onExpand={() => setShowIntroduction(true)}
+            onRemove={() => {
+              setShowIntroduction(false);
+              setValue("introduction_title", "");
+              setValue("introduction_description", "");
+              if (
+                isEditMode &&
+                introductionImage.some(
+                  (file) => parseExistingServerEntityId(file.id) != null,
+                )
+              ) {
+                setRemoveIntroductionImage(true);
+              }
+              setIntroductionImage([]);
+            }}
+            introductionImage={introductionImage}
+            onIntroductionImageChange={handleIntroductionImageChange}
+          />
+
+          <QuoteClientDetailsSection
+            containerWidth="w-full"
+            control={control}
+            errors={errors}
+            clientId={clientId}
+            propertyId={watch("property_id") ?? ""}
+            clientOptions={clientOptions}
+            propertyOptions={propertyOptions}
+            selectedClientName={selectedClientName}
+            selectedPropertyText={selectedPropertyText}
+            setSelectedClientName={setSelectedClientName}
+            setSelectedPropertyText={setSelectedPropertyText}
+            clientSettingsMenuOpen={clientSettingsMenuOpen}
+            setClientSettingsMenuOpen={setClientSettingsMenuOpen}
+            forceShowClientPropertySelects={forceShowClientPropertySelects}
+            setForceShowClientPropertySelects={setForceShowClientPropertySelects}
+            setValue={setValue}
+            clearErrors={clearErrors}
+            onOpenAddClientModal={() => setIsAddClientModalOpen(true)}
+            onOpenAddPropertyModal={() => setIsAddPropertyModalOpen(true)}
+            onViewClientProfile={(id) =>
+              window.open(`/clients/${id}`, "_blank", "noopener,noreferrer")
+            }
+            selectedClientIdNum={selectedClientIdNum}
+            propertySelectResetKey={propertySelectResetKey}
+          />
+
+          <QuoteAttachmentsSection
+            containerWidth="w-full"
+            attachmentFiles={attachmentFiles}
+            imageFiles={imageFiles}
+            onAttachmentFilesChange={handleAttachmentFilesChange}
+            onImageFilesChange={handleImageFilesChange}
+            attachmentsExpanded={attachmentsExpanded}
+            imagesExpanded={imagesExpanded}
+            onExpandAttachments={() => setAttachmentsExpanded(true)}
+            onExpandImages={() => setImagesExpanded(true)}
+            onCollapseAttachments={() => {
+              setAttachmentsExpanded(false);
+              if (isEditMode) {
+                const removed = attachmentFiles
+                  .map((file) => parseExistingServerEntityId(file.id))
+                  .filter((id): id is number => id != null);
+                if (removed.length > 0) {
+                  setDeletedAttachmentIds((ids) => [
+                    ...new Set([...ids, ...removed]),
+                  ]);
+                }
+              }
+              setAttachmentFiles([]);
+            }}
+            onCollapseImages={() => {
+              setImagesExpanded(false);
+              if (isEditMode) {
+                const removed = imageFiles
+                  .map((file) => parseExistingServerEntityId(file.id))
+                  .filter((id): id is number => id != null);
+                if (removed.length > 0) {
+                  setDeletedImageIds((ids) => [...new Set([...ids, ...removed])]);
+                }
+              }
+              setImageFiles([]);
+            }}
+          />
+
+          <QuoteProductServiceSection
+            containerWidth="w-full"
+            serviceItems={serviceItems}
+            setServiceItems={setServiceItems}
+            editingServiceItem={editingServiceItem}
+            setEditingServiceItem={setEditingServiceItem}
+            setIsAddServiceModalOpen={setIsAddServiceModalOpen}
+            setAddOptionalMode={setAddOptionalMode}
+            formatCurrency={formatCurrency}
+            getServiceLineHeadline={getServiceLineHeadline}
+            sectionError={productSectionError ?? undefined}
+            isSubmitting={isSaving}
+            onBeforeOpenAddModal={() => setProductSectionError(null)}
+            onRemoveServiceItem={handleRemoveServiceItem}
+          />
+
+          <NotesSection
+            containerWidth="w-full"
+            notes={notes}
+            onAddNote={() => {
+              setEditNote(null);
+              setIsNoteModalOpen(true);
+            }}
+            onEditNote={(note) => {
+              setEditNote(note);
+              setIsNoteModalOpen(true);
+            }}
+            onDeleteNote={(noteId) =>
+              setNotes((prev) => prev.filter((n) => n.id !== noteId))
+            }
+          />
+        </div>
+      </form>
+
+      <AddClientModal
+        isOpen={isAddClientModalOpen}
+        onClose={() => setIsAddClientModalOpen(false)}
+        onSuccess={({ clientId, clientName, propertyId, propertyDisplayText }) => {
+          setValue("client_id", String(clientId));
+          setSelectedClientName(clientName);
+          if (propertyId != null) {
+            setValue("property_id", String(propertyId));
+            setSelectedPropertyText(propertyDisplayText ?? null);
+            setForceShowClientPropertySelects(false);
+          } else {
+            setForceShowClientPropertySelects(true);
+          }
+          setIsAddClientModalOpen(false);
+        }}
+      />
+
+      {selectedClientIdNum != null ? (
+        <AddPropertyModal
+          isOpen={isAddPropertyModalOpen}
+          clientId={selectedClientIdNum}
+          isSubmitting={addPropertyMutation.isPending}
+          onClose={() => {
+            if (addPropertyMutation.isPending) return;
+            setIsAddPropertyModalOpen(false);
+          }}
+          onSave={async (property: PropertyAddress) => {
+            if (selectedClientIdNum == null) return;
+            await addPropertyMutation.mutateAsync(
+              { clientId: selectedClientIdNum, dto: property },
+              {
+                onSuccess: async (created: unknown) => {
+                  const fresh = await queryClient.fetchQuery({
+                    queryKey: allPropertyAddressesQueryKey(selectedClientIdNum),
+                    queryFn: () =>
+                      clientService.getAllPropertyAddresses(selectedClientIdNum),
+                  });
+                  let idNum = extractCreatedPropertyAddressId(created);
+                  if (idNum == null && fresh.addresses?.length) {
+                    idNum = fresh.addresses[fresh.addresses.length - 1]!.id;
+                  }
+                  if (idNum != null) {
+                    const match = fresh.addresses?.find((a) => a.id === idNum);
+                    setValue("property_id", String(idNum));
+                    setSelectedPropertyText(
+                      match?.title?.trim() ||
+                        property.short_address ||
+                        [property.city, property.province]
+                          .filter(Boolean)
+                          .join(", ") ||
+                        property.title ||
+                        null,
+                    );
+                    setPropertySelectResetKey((k) => k + 1);
+                    setForceShowClientPropertySelects(false);
+                  }
+                  setIsAddPropertyModalOpen(false);
+                },
+              },
+            );
+          }}
+        />
+      ) : null}
+
+      <AddServiceProductModal
+        isOpen={isAddServiceModalOpen}
+        onClose={() => {
+          setIsAddServiceModalOpen(false);
+          setEditingServiceItem(null);
+          setAddOptionalMode(false);
+        }}
+        initialData={
+          editingServiceItem
+            ? {
+                lineId: editingServiceItem.id,
+                productId: editingServiceItem.productId,
+                title: editingServiceItem.title,
+                description: editingServiceItem.description,
+                qty: editingServiceItem.qty,
+                unitPrice: editingServiceItem.unitPrice,
+                unitCost: editingServiceItem.unitCost,
+                markupPercent: editingServiceItem.markupPercent,
+                attachments: editingServiceItem.attachments,
+              }
+            : null
+        }
+        closeModalOnSave={false}
+        onSave={(payload) => {
+          applyServiceItemPayload(payload, editingServiceItem, {
+            isOptional: addOptionalMode,
+          });
+          setIsAddServiceModalOpen(false);
+          setEditingServiceItem(null);
+          setAddOptionalMode(false);
+        }}
+        onCreateNewProduct={(draft) => {
+          setPendingCreatedProductFlow({
+            draft,
+            editingItem: editingServiceItem,
+            isOptional: addOptionalMode,
+          });
+          createCatalogProductPayloadRef.current =
+            lineDraftToSettingsProductPayload(draft);
+          setIsAddServiceModalOpen(false);
+          setIsCreateCatalogProductModalOpen(true);
+        }}
+      />
+
+      <AddProductServiceModal
+        isOpen={isCreateCatalogProductModalOpen}
+        onClose={() => {
+          setIsCreateCatalogProductModalOpen(false);
+          setPendingCreatedProductFlow(null);
+          createCatalogProductPayloadRef.current = null;
+        }}
+        prefillData={createCatalogProductPayloadRef.current ?? undefined}
+        apiErrors={createCatalogProductApiErrors}
+        savePending={createCatalogProductMutation.isPending}
+        onSave={(payload) => {
+          createCatalogProductPayloadRef.current = payload;
+          createCatalogProductMutation.mutate(payload);
+        }}
+      />
+
+      <NoteModal
+        isOpen={isNoteModalOpen}
+        editNote={editNote}
+        onClose={() => {
+          setIsNoteModalOpen(false);
+          setEditNote(null);
+        }}
+        onSave={(data: NoteFormData, noteId?: string) => {
+          const attachments = [
+            ...(data.existingImages ?? []),
+            ...(data.newImageItems ?? []).map((item, i) => ({
+              id: `new-${Date.now()}-${i}`,
+              url: item.url,
+              name: item.file.name,
+              file: item.file,
+            })),
+          ];
+          const serverDeletes = (data.deleteImageIds ?? []).filter(
+            (id) => !id.startsWith("new-"),
+          );
+          const prevNote = noteId ? notes.find((n) => n.id === noteId) : undefined;
+          const deletedAttachmentIdsForNote =
+            noteId != null && isEditMode && serverDeletes.length > 0
+              ? [
+                  ...new Set([
+                    ...(prevNote?.deletedAttachmentIds ?? []),
+                    ...serverDeletes,
+                  ]),
+                ]
+              : noteId != null
+                ? (prevNote?.deletedAttachmentIds ?? [])
+                : undefined;
+          const nextNote: RequestNote = {
+            id: noteId ?? `note-${Date.now()}`,
+            content: data.content,
+            attachments: attachments.length > 0 ? attachments : undefined,
+            related_links: data.related_links,
+            ...(deletedAttachmentIdsForNote != null &&
+            deletedAttachmentIdsForNote.length > 0
+              ? { deletedAttachmentIds: deletedAttachmentIdsForNote }
+              : {}),
+          };
+          if (noteId) {
+            setNotes((prev) =>
+              prev.map((n) => (n.id === noteId ? nextNote : n)),
+            );
+          } else {
+            setNotes((prev) => [...prev, nextNote]);
+          }
+          setIsNoteModalOpen(false);
+          setEditNote(null);
+        }}
       />
     </div>
   );
