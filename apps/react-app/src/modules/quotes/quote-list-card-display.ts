@@ -1,5 +1,7 @@
 import type { IntlShape } from "react-intl";
 import type { QuoteListItem } from "./types";
+import type { ProfileCurrencyValue } from "@/services/types";
+import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 import {
   apiDateStringToIsoDate,
   formatDateWithRegionalPattern,
@@ -25,7 +27,7 @@ export function quoteListCardPropertyLine(
 export function formatQuoteListTotalAmount(
   quote: QuoteListItem,
   intl: IntlShape,
-  currencyCode: string,
+  currency: ProfileCurrencyValue,
 ): string | undefined {
   const display = quote.totalDisplay?.trim();
   if (display) return display;
@@ -37,12 +39,11 @@ export function formatQuoteListTotalAmount(
     return undefined;
   }
 
-  const formatted = intl.formatNumber(Number(quote.totalAmount), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const code = currencyCode.trim();
-  return code ? `${formatted} ${code}` : formatted;
+  return formatAmountWithProfileCurrency(
+    Number(quote.totalAmount),
+    intl,
+    currency,
+  );
 }
 
 export function quoteListCardCreatedDateLine(

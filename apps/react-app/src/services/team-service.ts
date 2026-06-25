@@ -8,7 +8,6 @@ import type {
   ApiScheduleResponse,
   ApiScheduleWrite,
   UpdateScheduleDto,
-  User,
 } from "./types";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
@@ -53,15 +52,15 @@ export const teamService = {
     return data;
   },
 
-  async getAllTeamMembers() {
-    const { data } = await instance.get<unknown>(`${usersUrl()}/list`);
+  async getAllTeamMembers(showVerifiedOnly: boolean = false) {
+    const { data } = !showVerifiedOnly
+      ? await instance.get<unknown>(`${usersUrl()}/list?status=active`)
+      : await instance.get<unknown>(`${usersUrl()}/list?verified=1`);
     return parseUsersListResponse(data);
   },
 
   async getTeamMembersList() {
-    const { data } = await instance.get<unknown>(
-      `${usersUrl()}/list?get_all=true`,
-    );
+    const { data } = await instance.get<unknown>(`${usersUrl()}/list`);
     return parseUsersListResponse(data);
   },
 
@@ -328,10 +327,10 @@ export function useUpdateUserSchedule(onSuccess?: () => void) {
   });
 }
 
-export function useGetAllTeamMembers(options?: { enabled?: boolean }) {
+export function useGetAllTeamMembers(options?: { enabled?: boolean, showVerifiedOnly?: boolean }) {
   return useQuery({
     queryKey: ["team-members", "all"],
-    queryFn: () => teamService.getAllTeamMembers(),
+    queryFn: () => teamService.getAllTeamMembers(options?.showVerifiedOnly ?? false),
     enabled: options?.enabled !== false,
     /** Roster changes rarely; avoids refetch when a nested observer remounts (e.g. visits filter → list remount). */
     staleTime: 2 * 60 * 1000,

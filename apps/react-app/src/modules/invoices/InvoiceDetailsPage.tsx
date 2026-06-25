@@ -19,6 +19,7 @@ import {
   purgeInvoiceDeleteCheckQuery
 } from "@/services/invoice-service";
 import { clientService, useGetProfileData } from "@/services/client-service";
+import { settingsService } from "@/services/settings-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import {
   isProfileEmailVerificationPending,
@@ -40,13 +41,15 @@ import { InvoiceDeleteConfirmationModal } from "./components/InvoiceDeleteConfir
 import { SendInvoiceEmailModal } from "./components/addInvoice/SendInvoiceEmailModal";
 import {
   buildInvoicePdfPreviewUrl,
-  buildSendInvoiceEmailContactOptions,
-  buildSendInvoiceEmailTemplateVariables,
-  mapSendInvoiceContactOptionsFromList,
-  replaceSendInvoiceEmailTemplateVariables,
-  resolveSendInvoiceEmailTemplates,
+  buildSendInvoiceEmailContentByLanguage,
+  buildSendInvoiceEmailTemplateVariablesFromInvoiceView,
+  mapNewInvoiceEmailTemplatesFromApi,
+  NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
+  resolveSendInvoiceEmailDefaultLanguage,
+  SEND_INVOICE_EMAIL_DUMMY_TEMPLATES,
   type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
+  type SendInvoiceEmailTemplateContext,
 } from "./send-invoice-email";
 
 type InvoiceLocationState = {
@@ -150,108 +153,105 @@ export function InvoiceDetailsPage() {
         (profileEmail || undefined);
 
       const clientEmail = invoice.clientEmail?.trim();
-      let additionalContacts = fetchedBundle.contactOptions;
       let clientView: Awaited<ReturnType<typeof clientService.getClientView>> | null =
         null;
 
       if (invoice.clientId != null && invoice.clientId > 0) {
         try {
-          const [contactsRaw, view] = await Promise.all([
-            clientService.getContacts(invoice.clientId),
-            clientService.getClientView(invoice.clientId),
-          ]);
-          clientView = view;
-          additionalContacts = [
-            ...fetchedBundle.contactOptions,
-            ...mapSendInvoiceContactOptionsFromList(contactsRaw),
-          ];
+          clientView = await clientService.getClientView(invoice.clientId);
         } catch {
-          // Keep API/default contacts when client lookup fails.
+          // Template variables fall back to invoice row data when client view fails.
         }
       }
 
-      const contactOptions = buildSendInvoiceEmailContactOptions({
-        primaryClient: clientEmail
-          ? {
-              id: invoice.clientId ?? invoice.id,
-              name: invoice.clientName,
-              email: clientEmail,
-            }
-          : null,
-        contacts: additionalContacts,
-      });
+      let companyEmail = resolveProfileEmailAddress(profileData).trim();
+      let companyName = profileData?.company_name?.trim() ?? "";
+      let companyPhoneCountryCode: string | undefined;
+      let companyPhoneNationalNumber: string | undefined;
+      try {
+        const companyDetails = await settingsService.getCompanyDetails();
+        companyEmail =
+          companyDetails.company_profile.email?.trim() || companyEmail;
+        companyName =
+          companyDetails.company_profile.company_name?.trim() || companyName;
+        companyPhoneCountryCode =
+          companyDetails.company_profile.phone_country_code;
+        companyPhoneNationalNumber =
+          companyDetails.company_profile.phone_national_number;
+      } catch {
+        // Fall back to profile email / name when company settings are unavailable.
+      }
 
-      const templateVariables = buildSendInvoiceEmailTemplateVariables(
+      const templateContext: SendInvoiceEmailTemplateContext = {
+        dateFormat: profileData?.regional_settings?.date_format,
+        currencyCode: profileData?.currency,
+        clientView,
+        companyName,
+        companyEmail,
+        companyPhoneCountryCode,
+        companyPhoneNationalNumber,
+      };
+
+      const templateVariables = buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
         {
+          invoice,
           language: fetchedBundle.defaults.language,
-          dateFormat: profileData?.regional_settings?.date_format,
-          currencyCode: profileData?.currency,
-          client: {
-            firstName: clientView?.first_name,
-            lastName: clientView?.last_name,
-            name: invoice.clientName,
-            companyName:
-              clientView?.company_name?.trim() || invoice.companyName,
-            title: invoice.clientTitle,
-            accountBalance: invoice.accountBalanceAmount,
-            phoneCountryCode: clientView?.phone_country_code,
-            phoneNationalNumber: clientView?.phone_national_number,
-            email: clientView?.email ?? clientEmail,
-          },
-          business: {
-            brandingName: profileData?.company_name,
-            companyName: profileData?.company_name,
-            contactEmail: resolveProfileEmailAddress(profileData),
-          },
-          invoice: {
-            number: invoice.invoiceNumberDisplay,
-            subject: invoice.subject ?? invoice.invoiceTitle,
-            dueDate: invoice.due_date ?? invoice.dueDate,
-            total: invoice.totalAmount ?? invoice.invoiceTotalRowAmount,
-            discountAmount: invoice.discountAmount,
-            depositAmount: invoice.depositsAmount,
-            balance:
-              invoice.invoiceBalanceAmount ??
-              invoice.balanceAmount ??
-              invoice.paymentConfirmAmount,
-            totalAfterDeposits:
-              invoice.totalAmount != null && invoice.depositsAmount != null
-                ? Math.max(0, invoice.totalAmount - invoice.depositsAmount)
-                : invoice.invoiceBalanceAmount ?? invoice.balanceAmount,
-          },
+          ...templateContext,
         },
         intl,
       );
 
+      let templatesByLanguage = { ...SEND_INVOICE_EMAIL_DUMMY_TEMPLATES };
+      try {
+        const emailTemplateBody = await settingsService.getEmailTemplate(
+          NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
+        );
+        const mapped = mapNewInvoiceEmailTemplatesFromApi(emailTemplateBody);
+        const hasTemplateContent =
+          mapped.en.subject.trim() ||
+          mapped.en.message.trim() ||
+          mapped.ar.subject.trim() ||
+          mapped.ar.message.trim();
+        if (hasTemplateContent) {
+          templatesByLanguage = mapped;
+        }
+      } catch {
+        // Fall back to local dummy templates when settings template is unavailable.
+      }
+
+      const defaultLanguage = resolveSendInvoiceEmailDefaultLanguage(intl.locale);
+      const resolvedContent = buildSendInvoiceEmailContentByLanguage(
+        {
+          defaultValues: fetchedBundle.defaults,
+          templatesByLanguage,
+          invoice,
+          templateContext,
+        },
+        intl,
+      );
+      const activeTemplate = resolvedContent[defaultLanguage];
+
       const defaults = {
         ...fetchedBundle.defaults,
+        language: defaultLanguage,
         to:
           fetchedBundle.defaults.to.length > 0
             ? fetchedBundle.defaults.to
             : clientEmail
               ? [clientEmail]
               : [],
-        subject: replaceSendInvoiceEmailTemplateVariables(
-          fetchedBundle.defaults.subject,
-          templateVariables,
-        ),
-        message: replaceSendInvoiceEmailTemplateVariables(
-          fetchedBundle.defaults.message,
-          templateVariables,
-        ),
+        subject: activeTemplate.subject,
+        message: activeTemplate.message,
       };
 
       const bundle: SendInvoiceEmailDefaultsBundle = {
         ...fetchedBundle,
         defaults,
-        templatesByLanguage: resolveSendInvoiceEmailTemplates(
-          fetchedBundle.templatesByLanguage,
-          templateVariables,
-        ),
-        contactOptions,
+        templatesByLanguage,
         defaultReplyTo,
         clientDisplayName: fetchedBundle.clientDisplayName ?? invoice.clientName,
         templateVariables,
+        templateContext,
       };
 
       setSendEmailBundle(bundle);
@@ -470,7 +470,9 @@ export function InvoiceDetailsPage() {
           onSubmit={handleSendEmailConfirm}
           isSubmitting={sendInvoiceMutation.isPending}
           templatesByLanguage={sendEmailBundle.templatesByLanguage}
-          contactOptions={sendEmailBundle.contactOptions}
+          clientId={invoice.clientId}
+          clientName={invoice.clientName}
+          clientEmail={invoice.clientEmail}
           modalTitle={intl.formatMessage(
             { id: "invoices.sendEmail.modalTitle" },
             {
@@ -488,6 +490,8 @@ export function InvoiceDetailsPage() {
           }
           defaultValues={sendEmailBundle.defaults}
           defaultReplyTo={sendEmailBundle.defaultReplyTo}
+          invoice={invoice}
+          templateContext={sendEmailBundle.templateContext}
           templateVariables={sendEmailBundle.templateVariables}
         />
       ) : null}

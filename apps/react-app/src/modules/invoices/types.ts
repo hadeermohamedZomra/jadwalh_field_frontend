@@ -23,6 +23,8 @@ export interface InvoiceListItem {
   statusKey: number;
   statusLabel: string;
   clientName: string;
+  clientFirstName?: string;
+  clientLastName?: string;
   clientTitle?: string;
   /** Client `title_key` from API — title prefix only when `!== 0`. */
   clientTitleKey?: number;
@@ -94,6 +96,8 @@ export interface InvoiceListItem {
    * Defaults to `totalAmount` when omitted.
    */
   paymentConfirmAmount?: number | null;
+  /** Linked job number from invoice view (`job.number` / `jobs[0].number`). */
+  jobNumber?: string;
   /**
    * Saved Client Hub line visibility for this invoice (detail view read-only).
    * When omitted, the client-view preview assumes all options are visible.

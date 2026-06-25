@@ -61,7 +61,7 @@ export function QuotesListPage() {
   const intl = useIntl();
   const isRTL = intl.locale.startsWith("ar");
   const profileData = useSelector(getProfileData);
-  const currencyCode = profileData?.currency ?? "";
+  const currency = profileData?.currency ?? {};
   const dateFormat = profileData?.regional_settings?.date_format;
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
@@ -476,7 +476,7 @@ export function QuotesListPage() {
                     amountDisplay={formatQuoteListTotalAmount(
                       quote,
                       intl,
-                      currencyCode,
+                      currency,
                     )}
                     createdDateLine={quoteListCardCreatedDateLine(
                       quote,

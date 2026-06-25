@@ -513,6 +513,20 @@ export const clientService = {
     return Array.isArray(list) ? list : [];
   },
 
+  /** GET `…/clients/:client_id/contacts/list` — contact picker rows for To/CC fields. */
+  async getContactsList(client_id: number) {
+    const { data } = await instance.get<unknown>(
+      `${clientsUrl()}/${client_id}/contacts/list`,
+    );
+    if (Array.isArray(data)) return data;
+    if (data != null && typeof data === "object") {
+      const record = data as Record<string, unknown>;
+      if (Array.isArray(record.data)) return record.data;
+      if (Array.isArray(record.contacts)) return record.contacts;
+    }
+    return [];
+  },
+
   async getContact(client_id: number, contact_id: number) {
     const { data } = await instance.get(
       `${clientsUrl()}/${client_id}/contacts/${contact_id}`,
@@ -709,6 +723,14 @@ export function useGetContacts(client_id: number | null) {
   return useQuery({
     queryKey: ["clients", client_id, "contacts"],
     queryFn: () => clientService.getContacts(client_id!),
+    enabled: !!client_id && !!getAuthTenant(),
+  });
+}
+
+export function useGetContactsList(client_id: number | null) {
+  return useQuery({
+    queryKey: ["clients", client_id, "contacts", "list"],
+    queryFn: () => clientService.getContactsList(client_id!),
     enabled: !!client_id && !!getAuthTenant(),
   });
 }

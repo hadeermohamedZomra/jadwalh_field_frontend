@@ -371,6 +371,42 @@ function parseInvoiceClientTitleKey(raw: unknown): number {
   return 0;
 }
 
+function resolveInvoiceJobNumber(flat: Record<string, unknown>): string | undefined {
+  const nestedJob = flat.job ?? flat.linked_job ?? flat.primary_job;
+  if (nestedJob != null && typeof nestedJob === "object" && !Array.isArray(nestedJob)) {
+    const num = pickString(nestedJob as Record<string, unknown>, [
+      "number",
+      "job_number",
+      "jobNumber",
+    ]);
+    if (num) return num;
+  }
+
+  const jobsRaw = flat.jobs ?? flat.linked_jobs ?? flat.jobs_with_visits;
+  if (Array.isArray(jobsRaw) && jobsRaw.length > 0) {
+    const first = jobsRaw[0];
+    if (first != null && typeof first === "object" && !Array.isArray(first)) {
+      const row = first as Record<string, unknown>;
+      const nested = row.job;
+      if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+        const num = pickString(nested as Record<string, unknown>, [
+          "number",
+          "job_number",
+          "jobNumber",
+        ]);
+        if (num) return num;
+      }
+      const num = pickString(row, ["number", "job_number", "jobNumber"]);
+      if (num) return num;
+    }
+  }
+
+  return (
+    pickString(flat, ["job_number", "jobNumber", "linked_job_number"]) ??
+    undefined
+  );
+}
+
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const flat = normalizeInvoiceListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
@@ -461,6 +497,13 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       ? String(clientEmailRaw).trim()
       : undefined;
 
+  const clientFirstName = client
+    ? pickString(client, ["first_name", "firstName"])
+    : undefined;
+  const clientLastName = client
+    ? pickString(client, ["last_name", "lastName"])
+    : undefined;
+
   const issue_date = pickString(flat, ["issue_date"]) ?? null;
   const due_date =
     pickString(flat, [
@@ -522,10 +565,10 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const invoiceBalanceAmount =
     balanceAmount ?? pickNumeric(flat, ["balance", "invoice_balance"]);
 
-  const accountBalanceAmount = pickNumeric(flat, [
-    "account_balance",
-    "accountBalance",
-  ]);
+  const accountBalanceAmount =
+    pickNumeric(flat, ["account_balance", "accountBalance"]) ??
+    (client ? pickNumeric(client, ["account_balance", "accountBalance"]) : null);
+  const jobNumber = resolveInvoiceJobNumber(flat);
   const paidAt =
     pickString(flat, ["paid_at", "paidAt", "payment_date", "paid_date"]) ??
     null;
@@ -569,6 +612,8 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     statusKey: invStatus.statusKey,
     statusLabel: invStatus.statusLabel,
     clientName,
+    ...(clientFirstName ? { clientFirstName } : {}),
+    ...(clientLastName ? { clientLastName } : {}),
     clientTitle,
     clientTitleKey: title_key,
     clientId,
@@ -597,6 +642,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(depositsAmount != null ? { depositsAmount } : {}),
     ...(invoiceBalanceAmount != null ? { invoiceBalanceAmount } : {}),
     ...(accountBalanceAmount != null ? { accountBalanceAmount } : {}),
+    ...(jobNumber ? { jobNumber } : {}),
     ...(paidAt ? { paidAt } : {}),
     ...(confirmPaymentDateLabel ? { confirmPaymentDateLabel } : {}),
     ...(paymentConfirmAmount != null ? { paymentConfirmAmount } : {}),

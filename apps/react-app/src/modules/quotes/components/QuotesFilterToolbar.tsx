@@ -84,7 +84,7 @@ export function QuotesFilterToolbar({
           placeholder={intl.formatMessage({ id: "quotes.filter.date" })}
           customPeriodValue={QuoteDatePeriodPreset.Custom}
           className="min-w-[140px]"
-          dropdownMinWidth="220px"
+          dropdownMinWidth="200px"
         />
         <FilterSelect
           key={`status-${statusValue}`}
@@ -93,7 +93,7 @@ export function QuotesFilterToolbar({
           onChange={(v) => onStatusChange?.(v)}
           placeholder={intl.formatMessage({ id: "quotes.status" })}
           className="w-[220px]"
-          dropdownMinWidth="260px"
+          dropdownMinWidth="200px"
         />
         <FilterSearchInput
           value={searchValue}

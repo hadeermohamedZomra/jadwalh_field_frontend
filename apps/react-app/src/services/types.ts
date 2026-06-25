@@ -971,7 +971,7 @@ export interface ProfileCurrencyApi {
   symbol?: string;
 }
 
-export type ProfileCurrencyValue = string | ProfileCurrencyApi;
+export type ProfileCurrencyValue = ProfileCurrencyApi;
 
 export interface ProfileDataApi {
   /** Signed-in user id from `GET …/member/profile`. */

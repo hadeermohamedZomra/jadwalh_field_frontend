@@ -17,9 +17,11 @@ export type QuoteDatePeriodFilter = InvoiceDatePeriodFilter;
 
 export const EMPTY_QUOTES_LIST_STATS: QuotesListOverviewStats = {
   draft: 0,
-  sent: 0,
-  accepted: 0,
-  declined: 0,
+  awaiting_response: 0,
+  changes_requested: 0,
+  approved: 0,
+  converted: 0,
+  archived: 0,
 };
 
 export {
@@ -34,20 +36,25 @@ export {
 /** Status filter slugs for the quotes list (URL + toolbar; mapped to API `status[n]` ids). */
 export const QuoteListStatusFilter = {
   Draft: "draft",
-  Sent: "sent",
-  Accepted: "accepted",
-  Declined: "declined",
+  AwaitingResponse: "awaiting_response",
+  ChangesRequested: "changes_requested",
+  Approved: "approved",
+  Converted: "converted",
+  Archived: "archived",
 } as const;
 
 /**
- * Backend list-filter status ids for `status[n]` query params.
- * مسودة → 1, تم الإرسال → 2, Accepted → 3, Declined → 4
+ * Backend list-filter status ids for `status` query params.
+ * Draft → 1, Awaiting response → 2, Changes requested → 3,
+ * Approved → 4, Converted → 5, Archived → 6
  */
 const QUOTE_LIST_STATUS_TO_API_ID: Record<string, number> = {
   [QuoteListStatusFilter.Draft]: 1,
-  [QuoteListStatusFilter.Sent]: 2,
-  [QuoteListStatusFilter.Accepted]: 3,
-  [QuoteListStatusFilter.Declined]: 4,
+  [QuoteListStatusFilter.AwaitingResponse]: 2,
+  [QuoteListStatusFilter.ChangesRequested]: 3,
+  [QuoteListStatusFilter.Approved]: 4,
+  [QuoteListStatusFilter.Converted]: 5,
+  [QuoteListStatusFilter.Archived]: 6,
 };
 
 export function resolveQuoteListStatusApiIds(
@@ -83,22 +90,34 @@ const ALL_STATUS_FILTER_CONFIG: QuoteOverviewStatusConfig[] = [
     countFromStats: (s) => s.draft,
   },
   {
-    filterValue: QuoteListStatusFilter.Sent,
-    labelKey: "quotes.filter.status.sent",
+    filterValue: QuoteListStatusFilter.AwaitingResponse,
+    labelKey: "quotes.filter.status.awaitingResponse",
     dotColor: "#EAB308",
-    countFromStats: (s) => s.sent,
+    countFromStats: (s) => s.awaiting_response,
   },
   {
-    filterValue: QuoteListStatusFilter.Accepted,
-    labelKey: "quotes.filter.status.accepted",
+    filterValue: QuoteListStatusFilter.ChangesRequested,
+    labelKey: "quotes.filter.status.changesRequested",
+    dotColor: "#F97316",
+    countFromStats: (s) => s.changes_requested,
+  },
+  {
+    filterValue: QuoteListStatusFilter.Approved,
+    labelKey: "quotes.filter.status.approved",
     dotColor: "#15803D",
-    countFromStats: (s) => s.accepted,
+    countFromStats: (s) => s.approved,
   },
   {
-    filterValue: QuoteListStatusFilter.Declined,
-    labelKey: "quotes.filter.status.declined",
-    dotColor: "#EF4444",
-    countFromStats: (s) => s.declined,
+    filterValue: QuoteListStatusFilter.Converted,
+    labelKey: "quotes.filter.status.converted",
+    dotColor: "#15803D",
+    countFromStats: (s) => s.converted,
+  },
+  {
+    filterValue: QuoteListStatusFilter.Archived,
+    labelKey: "quotes.filter.status.archived",
+    dotColor: "#6B7280",
+    countFromStats: (s) => s.archived,
   },
 ];
 

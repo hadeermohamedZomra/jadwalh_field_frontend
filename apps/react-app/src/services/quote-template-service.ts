@@ -23,7 +23,7 @@ export type {
 export { QUOTE_TEMPLATES_MAX_COUNT } from "@/modules/quotes/quote-template-types";
 
 const quoteTemplatesUrl = () =>
-  `${getApiBase()}/${getAuthTenant()}/member/quotes/templates`;
+  `${getApiBase()}/${getAuthTenant()}/member/quote-templates`;
 
 const quoteTemplateItemUrl = (id: number | string) =>
   `${quoteTemplatesUrl()}/${encodeURIComponent(String(id))}`;
