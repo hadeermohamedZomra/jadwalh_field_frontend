@@ -1,6 +1,7 @@
 import type { FilterSelectOption } from "@jadwalh-field/ui";
 import type { IntlShape } from "react-intl";
 import type { QuotesListOverviewStats } from "./types";
+import { QUOTE_RECORD_STATUS_KEY, QUOTE_STATUS_STRING_TO_KEY } from "./quote-status";
 import {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
@@ -33,29 +34,15 @@ export {
   writeDatePeriodToSearchParams,
 };
 
-/** Status filter slugs for the quotes list (URL + toolbar; mapped to API `status[n]` ids). */
+/** Status filter values for the quotes list (URL + toolbar; API `status[n]` ids). */
 export const QuoteListStatusFilter = {
-  Draft: "draft",
-  AwaitingResponse: "awaiting_response",
-  ChangesRequested: "changes_requested",
-  Approved: "approved",
-  Converted: "converted",
-  Archived: "archived",
+  Draft: String(QUOTE_RECORD_STATUS_KEY.Draft),
+  AwaitingResponse: String(QUOTE_RECORD_STATUS_KEY.AwaitingResponse),
+  ChangesRequested: String(QUOTE_RECORD_STATUS_KEY.ChangesRequested),
+  Approved: String(QUOTE_RECORD_STATUS_KEY.Approved),
+  Converted: String(QUOTE_RECORD_STATUS_KEY.Converted),
+  Archived: String(QUOTE_RECORD_STATUS_KEY.Archived),
 } as const;
-
-/**
- * Backend list-filter status ids for `status` query params.
- * Draft → 1, Awaiting response → 2, Changes requested → 3,
- * Approved → 4, Converted → 5, Archived → 6
- */
-const QUOTE_LIST_STATUS_TO_API_ID: Record<string, number> = {
-  [QuoteListStatusFilter.Draft]: 1,
-  [QuoteListStatusFilter.AwaitingResponse]: 2,
-  [QuoteListStatusFilter.ChangesRequested]: 3,
-  [QuoteListStatusFilter.Approved]: 4,
-  [QuoteListStatusFilter.Converted]: 5,
-  [QuoteListStatusFilter.Archived]: 6,
-};
 
 export function resolveQuoteListStatusApiIds(
   statusSlugsOrIds: string[],
@@ -69,7 +56,11 @@ export function resolveQuoteListStatusApiIds(
       out.push(asNum);
       continue;
     }
-    const mapped = QUOTE_LIST_STATUS_TO_API_ID[trimmed];
+    const normalized = trimmed.toLowerCase();
+    const compact = normalized.replace(/_/g, "");
+    const mapped =
+      QUOTE_STATUS_STRING_TO_KEY[normalized] ??
+      QUOTE_STATUS_STRING_TO_KEY[compact];
     if (mapped != null) out.push(mapped);
   }
   return [...new Set(out)];
@@ -122,21 +113,11 @@ const ALL_STATUS_FILTER_CONFIG: QuoteOverviewStatusConfig[] = [
 ];
 
 export const QUOTE_OVERVIEW_STATUS_ROWS: readonly QuoteOverviewStatusConfig[] =
-  ALL_STATUS_FILTER_CONFIG;
-
-export function getQuoteListStatusFilterOptionsWithCounts(
-  intl: IntlShape,
-  stats: QuotesListOverviewStats,
-): FilterSelectOption[] {
-  return ALL_STATUS_FILTER_CONFIG.map((row) => {
-    const count = row.countFromStats(stats);
-    const label = intl.formatMessage({ id: row.labelKey });
-    return {
-      value: row.filterValue,
-      label: `${label} (${count})`,
-    };
-  });
-}
+  ALL_STATUS_FILTER_CONFIG.filter(
+    (row) =>
+      row.filterValue !== QuoteListStatusFilter.Converted &&
+      row.filterValue !== QuoteListStatusFilter.Archived,
+  );
 
 export function getQuoteListStatusFilterOptions(
   intl: IntlShape,
@@ -145,4 +126,36 @@ export function getQuoteListStatusFilterOptions(
     value: row.filterValue,
     label: intl.formatMessage({ id: row.labelKey }),
   }));
+}
+
+/** Overview counts derived from loaded list rows (`statusKey`), recalculated as pages load. */
+export function countQuotesOverviewFromList(
+  items: ReadonlyArray<{ statusKey: number }>,
+): QuotesListOverviewStats {
+  const stats: QuotesListOverviewStats = { ...EMPTY_QUOTES_LIST_STATS };
+  for (const item of items) {
+    switch (item.statusKey) {
+      case QUOTE_RECORD_STATUS_KEY.Draft:
+        stats.draft++;
+        break;
+      case QUOTE_RECORD_STATUS_KEY.AwaitingResponse:
+        stats.awaiting_response++;
+        break;
+      case QUOTE_RECORD_STATUS_KEY.ChangesRequested:
+        stats.changes_requested++;
+        break;
+      case QUOTE_RECORD_STATUS_KEY.Approved:
+        stats.approved++;
+        break;
+      case QUOTE_RECORD_STATUS_KEY.Converted:
+        stats.converted++;
+        break;
+      case QUOTE_RECORD_STATUS_KEY.Archived:
+        stats.archived++;
+        break;
+      default:
+        break;
+    }
+  }
+  return stats;
 }

@@ -663,6 +663,7 @@ function SendInvoiceEmailLanguageContentPanel({
   usagePercent,
   pdfFileName,
   invoicePdfUrl,
+  invoicePdfSize,
   disabled,
   hidden,
   onSubjectChange,
@@ -684,6 +685,7 @@ function SendInvoiceEmailLanguageContentPanel({
   usagePercent: number;
   pdfFileName: string;
   invoicePdfUrl?: string;
+  invoicePdfSize?: string;
   disabled?: boolean;
   hidden: boolean;
   onSubjectChange: (value: string) => void;
@@ -905,7 +907,7 @@ function SendInvoiceEmailLanguageContentPanel({
                 )}
               </div>
               <p className={`mt-1 text-xs text-[#6B7280] ${textAlignClass}`}>
-                0 Bytes
+                {invoicePdfSize?.trim() || "0 Bytes"}
               </p>
             </div>
           </div>
@@ -1184,6 +1186,10 @@ export function SendInvoiceEmailModal({
     [invoiceNumber],
   );
 
+  const resolvedInvoicePdfUrl =
+    invoice?.pdf?.url?.trim() || invoicePdfUrl?.trim() || undefined;
+  const resolvedInvoicePdfSize = invoice?.pdf?.size?.trim();
+
   const uploadedBytes = useMemo(
     () => sumUploadedFileBytes(attachmentFiles),
     [attachmentFiles],
@@ -1438,7 +1444,8 @@ export function SendInvoiceEmailModal({
               uploadedBytes={uploadedBytes}
               usagePercent={usagePercent}
               pdfFileName={pdfFileName}
-              invoicePdfUrl={invoicePdfUrl}
+              invoicePdfUrl={resolvedInvoicePdfUrl}
+              invoicePdfSize={resolvedInvoicePdfSize}
               disabled={isSubmitting}
               onSubjectChange={(value) =>
                 updateLanguageContent(tabLanguage, "subject", value)

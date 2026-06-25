@@ -29,7 +29,6 @@ import type { InvoiceListItem, InvoicesFilters } from "./types";
 
 import {
   useInfiniteInvoices,
-  mergeInvoiceListStats,
   deleteInvoice,
   purgeInvoiceDeleteCheckQuery,
   purgeInvoiceQueriesAfterDelete,
@@ -51,6 +50,7 @@ import {
   resolveInvoiceListStatusApiIds,
   writeDatePeriodToSearchParams,
 } from "./invoice-list-filters";
+import { countInvoicesOverviewFromList } from "./invoice-list-status";
 
 import {
   formatInvoiceListBalanceAmount,
@@ -322,22 +322,19 @@ export function InvoicesListPage() {
     [setSearchParams],
   );
 
-  const firstPageStats = data?.pages?.[0]?.stats;
-
-  const listStats = useMemo(
-    () => mergeInvoiceListStats(firstPageStats),
-
-    [firstPageStats],
+  const overviewStats = useMemo(
+    () => countInvoicesOverviewFromList(invoices),
+    [invoices],
   );
 
   const overviewItems = useMemo((): InvoicesOverviewItem[] => {
     return getInvoiceOverviewStatusConfig().map((row) => ({
       labelKey: row.labelKey,
-      count: row.countFromStats(listStats),
+      count: row.countFromStats(overviewStats),
       dotColor: row.dotColor,
       onClick: () => updateStatus([row.filterValue]),
     }));
-  }, [listStats, updateStatus]);
+  }, [overviewStats, updateStatus]);
 
   const handleInvoiceClick = (inv: InvoiceListItem) => {
     if (!canOpenInvoice) return;

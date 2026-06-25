@@ -485,6 +485,7 @@ export function InvoiceDetailsPage() {
           )}
           invoiceNumber={invoice.invoiceNumberDisplay ?? ""}
           invoicePdfUrl={
+            invoice.pdf?.url ??
             sendEmailBundle.invoicePdfUrl ??
             buildInvoicePdfPreviewUrl(numericId)
           }

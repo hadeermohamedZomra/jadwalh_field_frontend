@@ -31,14 +31,15 @@ import { QuotesListSkeleton } from "./components/skeletons/QuotesListSkeleton";
 import {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
-  EMPTY_QUOTES_LIST_STATS,
   QUOTE_OVERVIEW_STATUS_ROWS,
-  getQuoteListStatusFilterOptionsWithCounts,
+  countQuotesOverviewFromList,
+  getQuoteListStatusFilterOptions,
   QUOTES_LIST_PAGE_LIMIT,
   parseDatePeriodFromSearchParams,
   resolveQuoteListStatusApiIds,
   writeDatePeriodToSearchParams,
 } from "./quote-list-filters";
+import { formatQuoteStatusLabel } from "./quote-status";
 import {
   formatQuoteListTotalAmount,
   quoteListCardCreatedDateLine,
@@ -145,17 +146,16 @@ export function QuotesListPage() {
   );
 
   const firstPageMeta = data?.pages?.[0]?.meta;
-  const firstPageStats = data?.pages?.[0]?.stats;
   const firstPageMetrics = data?.pages?.[0]?.metrics;
 
-  const listStats = useMemo(
-    () => firstPageStats ?? EMPTY_QUOTES_LIST_STATS,
-    [firstPageStats],
+  const overviewStats = useMemo(
+    () => countQuotesOverviewFromList(quotes),
+    [quotes],
   );
 
   const statusFilterOptions = useMemo(
-    () => getQuoteListStatusFilterOptionsWithCounts(intl, listStats),
-    [intl, listStats],
+    () => getQuoteListStatusFilterOptions(intl),
+    [intl],
   );
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -256,11 +256,11 @@ export function QuotesListPage() {
   const overviewItems = useMemo((): QuotesOverviewItem[] => {
     return QUOTE_OVERVIEW_STATUS_ROWS.map((row) => ({
       labelKey: row.labelKey,
-      count: row.countFromStats(listStats),
+      count: row.countFromStats(overviewStats),
       dotColor: row.dotColor,
       onClick: () => updateStatus(row.filterValue),
     }));
-  }, [listStats, updateStatus]);
+  }, [overviewStats, updateStatus]);
 
   const deleteQuoteMutation = useDeleteQuoteMutation();
   const sendQuoteMutation = useSendQuoteMutation();
@@ -462,7 +462,7 @@ export function QuotesListPage() {
                     variant="quote"
                     className="h-[148px] min-h-[148px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
                     status={quote.status}
-                    statusLabel={quote.statusLabel}
+                    statusLabel={formatQuoteStatusLabel(intl, quote.statusKey)}
                     lastActiveAt=""
                     lastActiveLabel=""
                     clientId={quote.clientId}

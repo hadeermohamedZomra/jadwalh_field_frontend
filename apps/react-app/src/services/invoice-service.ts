@@ -5,9 +5,10 @@
 import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import { parseMemberPaginatedList } from "./member-list-parse";
+import { parseMemberPaginatedList, readMemberListStatsRaw } from "./member-list-parse";
 import type { ServiceRequestsListResponse } from "./types";
 import type { InvoiceListItem, InvoicesListOverviewStats } from "@/modules/invoices/types";
+import { InvoiceListFilterStatusId } from "@/modules/invoices/invoice-list-filters";
 import { resolveInvoiceStatus } from "@/modules/invoices/invoice-status";
 import {
   parseClientHubVisibilityFromRaw,
@@ -88,39 +89,51 @@ function numInvoiceStat(v: unknown): number {
 export function extractInvoicesListStats(
   body: unknown,
 ): InvoicesListOverviewStats | undefined {
-  if (body == null || typeof body !== "object") return undefined;
-  const o = body as Record<string, unknown>;
-  let raw: Record<string, unknown> | undefined;
-  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
-    raw = o.stats as Record<string, unknown>;
-  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
-    const d = o.data as Record<string, unknown>;
-    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
-      raw = d.stats as Record<string, unknown>;
-    }
-  }
+  const raw = readMemberListStatsRaw(body);
   if (!raw) return undefined;
 
+  const pick = (...keys: (string | number)[]): number => {
+    for (const key of keys) {
+      const v = raw[String(key)];
+      if (v != null) return numInvoiceStat(v);
+    }
+    return 0;
+  };
+
   return {
-    past_due: numInvoiceStat(
-      raw.past_due ?? raw.pastDue ?? raw.overdue ?? raw.overdue_count,
+    past_due: pick(
+      "past_due",
+      "pastDue",
+      "overdue",
+      "overdue_count",
+      "awaiting_past_due",
+      InvoiceListFilterStatusId.AwaitingPastDue,
     ),
-    sent_not_due: numInvoiceStat(
-      raw.sent_not_due ??
-        raw.sentNotDue ??
-        raw.sent_but_not_due ??
-        raw.sentButNotDue,
+    sent_not_due: pick(
+      "sent_not_due",
+      "sentNotDue",
+      "sent_but_not_due",
+      "sentButNotDue",
+      "awaiting_not_due",
+      InvoiceListFilterStatusId.AwaitingNotDue,
     ),
-    draft: numInvoiceStat(raw.draft ?? raw.draft_count),
-    awaiting_all: numInvoiceStat(
-      raw.awaiting_all ??
-        raw.awaitingAll ??
-        raw.sent_awaiting ??
-        raw.sentAwaiting,
+    draft: pick(
+      "draft",
+      "draft_count",
+      InvoiceListFilterStatusId.Draft,
     ),
-    paid: numInvoiceStat(raw.paid ?? raw.paid_count),
-    bad_debt: numInvoiceStat(
-      raw.bad_debt ?? raw.badDebt ?? raw.bad_debt_count,
+    awaiting_all: pick(
+      "awaiting_all",
+      "awaitingAll",
+      "sent_awaiting",
+      "sentAwaiting",
+    ),
+    paid: pick("paid", "paid_count", InvoiceListFilterStatusId.Paid),
+    bad_debt: pick(
+      "bad_debt",
+      "badDebt",
+      "bad_debt_count",
+      InvoiceListFilterStatusId.BadDebt,
     ),
   };
 }
@@ -407,6 +420,29 @@ function resolveInvoiceJobNumber(flat: Record<string, unknown>): string | undefi
   );
 }
 
+function mapInvoicePdfFromApi(
+  flat: Record<string, unknown>,
+): InvoiceListItem["pdf"] {
+  const pdfRaw = flat.pdf;
+  if (pdfRaw != null && typeof pdfRaw === "object" && !Array.isArray(pdfRaw)) {
+    const pdfRecord = pdfRaw as Record<string, unknown>;
+    const url = pickString(pdfRecord, ["url"]);
+    const size = pickString(pdfRecord, ["size"]);
+    if (url) {
+      return size ? { url, size } : { url };
+    }
+  }
+
+  const fallbackUrl = pickString(flat, [
+    "pdf_url",
+    "invoice_pdf_url",
+    "pdf_file_url",
+  ]);
+  if (!fallbackUrl) return undefined;
+  const fallbackSize = pickString(flat, ["pdf_size", "invoice_pdf_size"]);
+  return fallbackSize ? { url: fallbackUrl, size: fallbackSize } : { url: fallbackUrl };
+}
+
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const flat = normalizeInvoiceListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
@@ -605,6 +641,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
   const clientHubVisibility = parseClientHubVisibilityFromApi(flat);
   const notes = mapInvoiceShowNotes(flat);
+  const pdf = mapInvoicePdfFromApi(flat);
 
   return {
     id,
@@ -654,6 +691,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(customFields.length ? { customFields } : {}),
     ...(clientHubVisibility != null ? { clientHubVisibility } : {}),
     ...(notes.length ? { notes } : {}),
+    ...(pdf ? { pdf } : {}),
   };
 }
 

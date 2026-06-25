@@ -5,14 +5,14 @@
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import { parseMemberPaginatedList } from "./member-list-parse";
+import { parseMemberPaginatedList, readMemberListStatsRaw } from "./member-list-parse";
 import type { ServiceRequestsListResponse } from "./types";
 import type {
   QuoteListItem,
   QuotesListMetrics,
   QuotesListOverviewStats,
 } from "@/modules/quotes/types";
-import { resolveQuoteStatus } from "@/modules/quotes/quote-status";
+import { resolveQuoteStatus, QUOTE_RECORD_STATUS_KEY } from "@/modules/quotes/quote-status";
 import {
   formatServiceRequestClientDisplayName,
 } from "./request-service";
@@ -306,35 +306,58 @@ function mapApiToQuoteListItem(raw: unknown): QuoteListItem {
 function extractQuotesListStats(
   body: unknown,
 ): QuotesListOverviewStats | undefined {
-  if (body == null || typeof body !== "object") return undefined;
-  const o = body as Record<string, unknown>;
-  let raw: Record<string, unknown> | undefined;
-  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
-    raw = o.stats as Record<string, unknown>;
-  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
-    const d = o.data as Record<string, unknown>;
-    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
-      raw = d.stats as Record<string, unknown>;
-    }
-  }
+  const raw = readMemberListStatsRaw(body);
   if (!raw) return undefined;
 
+  const pick = (...keys: (string | number)[]): number => {
+    for (const key of keys) {
+      const v = raw[String(key)];
+      if (v != null) return numQuoteStat(v);
+    }
+    return 0;
+  };
+
   return {
-    draft: numQuoteStat(raw.draft ?? raw.draft_count),
-    awaiting_response: numQuoteStat(
-      raw.awaiting_response ??
-        raw.awaitingResponse ??
-        raw.sent_awaiting ??
-        raw.awaiting ??
-        raw.sent ??
-        raw.sent_total,
+    draft: pick(
+      "draft",
+      "draft_count",
+      QUOTE_RECORD_STATUS_KEY.Draft,
+      "مسودة",
     ),
-    changes_requested: numQuoteStat(
-      raw.changes_requested ?? raw.changesRequested,
+    awaiting_response: pick(
+      "awaiting_response",
+      "awaitingResponse",
+      "sent_awaiting",
+      "awaiting",
+      "sent",
+      "sent_total",
+      QUOTE_RECORD_STATUS_KEY.AwaitingResponse,
+      "بانتظار الرد",
     ),
-    approved: numQuoteStat(raw.approved ?? raw.approved_count),
-    converted: numQuoteStat(raw.converted ?? raw.converted_count),
-    archived: numQuoteStat(raw.archived ?? raw.archived_count),
+    changes_requested: pick(
+      "changes_requested",
+      "changesRequested",
+      QUOTE_RECORD_STATUS_KEY.ChangesRequested,
+      "التغييرات المطلوبة",
+    ),
+    approved: pick(
+      "approved",
+      "approved_count",
+      QUOTE_RECORD_STATUS_KEY.Approved,
+      "Approved",
+    ),
+    converted: pick(
+      "converted",
+      "converted_count",
+      QUOTE_RECORD_STATUS_KEY.Converted,
+      "تم التحويل",
+    ),
+    archived: pick(
+      "archived",
+      "archived_count",
+      QUOTE_RECORD_STATUS_KEY.Archived,
+      "مؤرشف",
+    ),
   };
 }
 

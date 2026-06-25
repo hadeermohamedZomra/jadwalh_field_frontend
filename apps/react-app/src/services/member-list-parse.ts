@@ -118,3 +118,58 @@ export function parseMemberPaginatedList<T = ServiceRequestApi>(
 
   return { rows: [], meta: defaultMemberListMeta() };
 }
+
+/**
+ * Reads overview `stats` from member list payloads: top-level `stats` / `overview`,
+ * nested `data.stats`, or `meta.stats`. Normalizes array payloads keyed by `status_key`.
+ */
+export function readMemberListStatsRaw(
+  body: unknown,
+): Record<string, unknown> | undefined {
+  if (body == null || typeof body !== "object") return undefined;
+  const o = body as Record<string, unknown>;
+
+  const candidates: unknown[] = [o.stats, o.overview];
+  if (o.meta && typeof o.meta === "object" && !Array.isArray(o.meta)) {
+    const meta = o.meta as Record<string, unknown>;
+    candidates.push(meta.stats, meta.overview);
+  }
+  if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
+    const d = o.data as Record<string, unknown>;
+    candidates.push(d.stats, d.overview);
+  }
+
+  for (const candidate of candidates) {
+    if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+      return candidate as Record<string, unknown>;
+    }
+    if (Array.isArray(candidate)) {
+      const normalized: Record<string, unknown> = {};
+      for (const item of candidate) {
+        if (item == null || typeof item !== "object") continue;
+        const row = item as Record<string, unknown>;
+        const count = row.count ?? row.total ?? row.value ?? row.quantity;
+        if (count == null) continue;
+        const keys = [
+          row.status_key,
+          row.statusKey,
+          row.status,
+          row.key,
+          row.id,
+          row.slug,
+          row.label,
+          row.name,
+          row.status_value,
+        ];
+        for (const key of keys) {
+          if (key != null && String(key).trim() !== "") {
+            normalized[String(key).trim()] = count;
+          }
+        }
+      }
+      if (Object.keys(normalized).length > 0) return normalized;
+    }
+  }
+
+  return undefined;
+}

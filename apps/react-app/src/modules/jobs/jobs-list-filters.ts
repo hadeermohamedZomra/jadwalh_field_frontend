@@ -105,3 +105,48 @@ export function getVisitsStatusFilterOptions(
     },
   ];
 }
+
+export interface JobsListOverviewCounts {
+  ending_soon: number;
+  late: number;
+  invoicing: number;
+  action_required: number;
+  unscheduled: number;
+}
+
+const EMPTY_JOBS_OVERVIEW_COUNTS: JobsListOverviewCounts = {
+  ending_soon: 0,
+  late: 0,
+  invoicing: 0,
+  action_required: 0,
+  unscheduled: 0,
+};
+
+/** Overview counts derived from loaded list rows (`statusKey`), recalculated as pages load. */
+export function countJobsOverviewFromList(
+  items: ReadonlyArray<{ statusKey: number }>,
+): JobsListOverviewCounts {
+  const stats: JobsListOverviewCounts = { ...EMPTY_JOBS_OVERVIEW_COUNTS };
+  for (const item of items) {
+    switch (item.statusKey) {
+      case JobsStatusEnum.Upcoming:
+        stats.ending_soon++;
+        break;
+      case JobsStatusEnum.Late:
+        stats.late++;
+        break;
+      case JobsStatusEnum["Requires Invoices"]:
+        stats.invoicing++;
+        break;
+      case JobsStatusEnum["Action Required"]:
+        stats.action_required++;
+        break;
+      case JobsStatusEnum.Unscheduled:
+        stats.unscheduled++;
+        break;
+      default:
+        break;
+    }
+  }
+  return stats;
+}
