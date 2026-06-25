@@ -41,6 +41,26 @@ function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
   };
 }
 
+function mapIntroductionImageFromApi(imageRaw: unknown): UploadedFile | null {
+  const mapped = mapApiFileToUploadedFile(imageRaw);
+  if (mapped) return mapped;
+
+  const file = asRecord(imageRaw);
+  if (!file) return null;
+
+  const url = String(file.url ?? "").trim();
+  const name = String(file.name ?? file.title ?? "").trim();
+  if (!url && !name) return null;
+
+  const id = positiveInt(file.id);
+  return {
+    id: id != null ? String(id) : "intro-image",
+    url,
+    name,
+    size: file.size ?? "",
+  };
+}
+
 function readIntroductionFromRaw(raw: Record<string, unknown>): {
   title: string;
   description: string;
@@ -52,7 +72,7 @@ function readIntroductionFromRaw(raw: Record<string, unknown>): {
     const title = String(intro.title ?? "").trim();
     const description = String(intro.description ?? "").trim();
     const image =
-      mapApiFileToUploadedFile(intro.image) ??
+      mapIntroductionImageFromApi(intro.image) ??
       (intro.image_url || intro.image_name
         ? {
             id: String(positiveInt(intro.image_id) ?? intro.id ?? "intro-image"),
@@ -131,6 +151,14 @@ export function readQuoteServiceItemsFromShowRaw(
         unitCostRaw != null && String(unitCostRaw).trim() !== ""
           ? Number(unitCostRaw) || 0
           : undefined;
+      const isOptional =
+        row.is_optional === true ||
+        row.is_optional === 1 ||
+        row.is_optional === "1";
+      const isSelected =
+        row.is_selected === true ||
+        row.is_selected === 1 ||
+        row.is_selected === "1";
 
       return {
         sortOrder,
@@ -143,6 +171,9 @@ export function readQuoteServiceItemsFromShowRaw(
           qty,
           unitPrice,
           unitCost,
+          ...(isOptional
+            ? { is_optional: true, is_selected: isSelected }
+            : {}),
         } satisfies QuoteProductServiceItem,
       };
     })

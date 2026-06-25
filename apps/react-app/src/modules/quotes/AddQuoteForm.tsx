@@ -140,6 +140,11 @@ function parseExistingServerEntityId(id: string): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
+function isPersistedServerUploadedFile(file: UploadedFile): boolean {
+  if (parseExistingServerEntityId(file.id) != null) return true;
+  return file.file == null && Boolean(String(file.url ?? "").trim());
+}
+
 function collectRemovedServerFileIds(
   prev: UploadedFile[],
   next: UploadedFile[],
@@ -486,8 +491,12 @@ export function AddQuoteForm() {
   const handleIntroductionImageChange = useCallback(
     (nextFiles: UploadedFile[]) => {
       setIntroductionImage((prev) => {
-        const removedServerIds = collectRemovedServerFileIds(prev, nextFiles);
-        if (isEditMode && removedServerIds.length > 0) {
+        const removedPersisted = prev.some(
+          (file) =>
+            isPersistedServerUploadedFile(file) &&
+            !nextFiles.some((next) => next.id === file.id),
+        );
+        if (isEditMode && removedPersisted) {
           setRemoveIntroductionImage(true);
         }
         if (nextFiles.some((file) => file.file)) {
@@ -536,7 +545,7 @@ export function AddQuoteForm() {
         return {
           ...base,
           is_optional: optional,
-          is_selected: optional ? (prev?.is_selected ?? false) : undefined,
+          is_selected: optional ? (prev?.is_selected ?? true) : undefined,
         } satisfies QuoteProductServiceItem;
       };
 
@@ -770,9 +779,7 @@ export function AddQuoteForm() {
               setValue("introduction_description", "");
               if (
                 isEditMode &&
-                introductionImage.some(
-                  (file) => parseExistingServerEntityId(file.id) != null,
-                )
+                introductionImage.some(isPersistedServerUploadedFile)
               ) {
                 setRemoveIntroductionImage(true);
               }
