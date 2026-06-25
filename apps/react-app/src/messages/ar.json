@@ -660,6 +660,7 @@
   "quotes.form.name": "الاسم",
   "quotes.form.namePlaceholder": "اسم عرض السعر",
   "quotes.form.quoteNumber": "رقم عرض السعر",
+  "quotes.form.fetchNextNumberFailed": "تعذر تحميل رقم عرض السعر التالي. حاول مرة أخرى.",
   "quotes.form.salesperson": "موظف المبيعات",
   "quotes.form.selectSalesperson": "اختر موظف المبيعات",
   "quotes.form.rateOpportunity": "تقييم الفرصة",

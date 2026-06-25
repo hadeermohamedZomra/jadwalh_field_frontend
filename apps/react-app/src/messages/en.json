@@ -656,6 +656,7 @@
   "quotes.form.name": "Name",
   "quotes.form.namePlaceholder": "Quote name",
   "quotes.form.quoteNumber": "Quote number",
+  "quotes.form.fetchNextNumberFailed": "Could not load the next quote number. Try again.",
   "quotes.form.salesperson": "Salesperson",
   "quotes.form.selectSalesperson": "Select salesperson",
   "quotes.form.rateOpportunity": "Rate opportunity",
