@@ -156,6 +156,17 @@ export const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'quotes/:quoteId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.quoteEdit.component}
+                  </RequirePermission>
+                ),
+              },
             ],
           },
           {

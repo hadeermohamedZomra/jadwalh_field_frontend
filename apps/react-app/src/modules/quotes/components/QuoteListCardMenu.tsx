@@ -6,10 +6,12 @@ import type { QuoteListItem } from "../types";
 export interface QuoteListCardMenuProps {
   quote: QuoteListItem;
   isRTL?: boolean;
+  canEdit: boolean;
   canSend: boolean;
   canConvert: boolean;
   canDelete: boolean;
   canOpen: boolean;
+  onEdit: (quote: QuoteListItem) => void;
   onSend: (quote: QuoteListItem) => void;
   onConvert: (quote: QuoteListItem) => void;
   onDelete: (quote: QuoteListItem) => void;
@@ -21,10 +23,12 @@ export interface QuoteListCardMenuProps {
 export function QuoteListCardMenu({
   quote,
   isRTL = false,
+  canEdit,
   canSend,
   canConvert,
   canDelete,
   canOpen,
+  onEdit,
   onSend,
   onConvert,
   onDelete,
@@ -34,7 +38,7 @@ export function QuoteListCardMenu({
 }: QuoteListCardMenuProps) {
   const intl = useIntl();
 
-  if (!canSend && !canConvert && !canDelete && !canOpen) return null;
+  if (!canEdit && !canSend && !canConvert && !canDelete && !canOpen) return null;
 
   return (
     <DropdownMenu
@@ -53,6 +57,19 @@ export function QuoteListCardMenu({
     >
       {(close) => (
         <div className="py-1">
+          {canEdit ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(quote);
+                close();
+              }}
+              className="w-full cursor-pointer border-none bg-transparent px-4 py-2 text-start text-sm text-label hover:bg-gray-50"
+            >
+              {intl.formatMessage({ id: "quotes.list.edit" })}
+            </button>
+          ) : null}
           {canSend ? (
             <button
               type="button"

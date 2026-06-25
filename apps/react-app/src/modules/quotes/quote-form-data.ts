@@ -1,0 +1,149 @@
+import type { CreateQuoteItemPayload, CreateQuotePayload } from "@/modules/quotes/quote-create-payload";
+import { appendInvoiceNotesToFormData } from "@/modules/invoices/invoice-form-data";
+import type { RequestNote } from "@/modules/requests/components/note/types";
+
+function appendIfPresent(
+  formData: FormData,
+  key: string,
+  value: string | number | boolean | undefined | null,
+): void {
+  if (value == null || value === "") return;
+  formData.append(
+    key,
+    typeof value === "boolean" ? (value ? "1" : "0") : String(value),
+  );
+}
+
+function appendQuoteProductToFormData(
+  formData: FormData,
+  index: number,
+  product: CreateQuoteItemPayload,
+): void {
+  const base = `products[${index}]`;
+  if (product.id != null) {
+    formData.append(`${base}[id]`, String(product.id));
+  }
+  if (product.product_id != null) {
+    formData.append(`${base}[product_id]`, String(product.product_id));
+  }
+  if (product.name) {
+    formData.append(`${base}[name]`, product.name);
+  }
+  formData.append(`${base}[description]`, product.description);
+  formData.append(`${base}[quantity]`, String(product.quantity));
+  formData.append(`${base}[unit_price]`, String(product.unit_price));
+  formData.append(`${base}[total]`, String(product.total));
+  formData.append(`${base}[item_type]`, product.item_type);
+  formData.append(`${base}[sort_order]`, String(product.sort_order));
+  if (product.is_optional) {
+    formData.append(`${base}[is_optional]`, "1");
+    formData.append(
+      `${base}[is_selected]`,
+      product.is_selected !== false ? "1" : "0",
+    );
+  }
+}
+
+export interface BuildQuoteFormDataOptions {
+  payload: CreateQuotePayload;
+  notes: RequestNote[];
+  introductionImage?: File | null;
+  attachmentFiles?: File[];
+  imageFiles?: File[];
+  isEdit?: boolean;
+  deletedProductLineIds?: number[];
+  deletedImageIds?: number[];
+  deletedAttachmentIds?: number[];
+  removeIntroductionImage?: boolean;
+}
+
+/** Multipart body for POST/PUT `…/member/quotes`. */
+export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData {
+  const {
+    payload,
+    notes,
+    introductionImage,
+    attachmentFiles = [],
+    imageFiles = [],
+    isEdit = false,
+    deletedProductLineIds = [],
+    deletedImageIds = [],
+    deletedAttachmentIds = [],
+    removeIntroductionImage = false,
+  } = options;
+  const formData = new FormData();
+
+  formData.append("client_id", String(payload.client_id));
+  payload.address_ids.forEach((id, index) => {
+    formData.append(`address_ids[${index}]`, String(id));
+  });
+
+  appendIfPresent(formData, "name", payload.name);
+  appendIfPresent(formData, "quote_number", payload.quote_number);
+  appendIfPresent(formData, "user_id", payload.user_id);
+  appendIfPresent(formData, "opportunity_rating", payload.opportunity_rating);
+  appendIfPresent(formData, "client_message", payload.client_message);
+  appendIfPresent(formData, "contract_disclaimer", payload.contract_disclaimer);
+  appendIfPresent(formData, "sub_total", payload.sub_total);
+  appendIfPresent(formData, "total", payload.total);
+  appendIfPresent(formData, "balance", payload.balance);
+  appendIfPresent(formData, "discount_type", payload.discount_type);
+  appendIfPresent(formData, "discount_value", payload.discount_value);
+  appendIfPresent(formData, "total_discount", payload.total_discount);
+  appendIfPresent(formData, "total_tax", payload.total_tax);
+
+  if (payload.introduction) {
+    appendIfPresent(
+      formData,
+      "introduction[title]",
+      payload.introduction.title,
+    );
+    appendIfPresent(
+      formData,
+      "introduction[description]",
+      payload.introduction.description,
+    );
+  }
+
+  if (introductionImage) {
+    formData.append("introduction_image", introductionImage, introductionImage.name);
+  }
+
+  if (isEdit && removeIntroductionImage) {
+    formData.append("delete_introduction_image", "1");
+  }
+
+  payload.products.forEach((product, i) => {
+    appendQuoteProductToFormData(formData, i, product);
+  });
+
+  if (isEdit && deletedProductLineIds.length > 0) {
+    deletedProductLineIds.forEach((id, j) => {
+      formData.append(`deleted_products[${j}]`, String(id));
+    });
+  }
+
+  appendInvoiceNotesToFormData(formData, notes, isEdit);
+
+  attachmentFiles.forEach((file, i) => {
+    formData.append(`attachments[${i}]`, file, file.name);
+  });
+
+  imageFiles.forEach((file, i) => {
+    formData.append(`images[${i}]`, file, file.name);
+  });
+
+  if (isEdit && deletedAttachmentIds.length > 0) {
+    deletedAttachmentIds.forEach((id, j) => {
+      formData.append(`delete_attachments[${j}]`, String(id));
+    });
+  }
+
+  if (isEdit && deletedImageIds.length > 0) {
+    deletedImageIds.forEach((id, j) => {
+      formData.append(`delete_images[${j}]`, String(id));
+    });
+  }
+
+  return formData;
+}

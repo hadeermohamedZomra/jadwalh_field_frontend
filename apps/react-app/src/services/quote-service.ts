@@ -2,7 +2,7 @@
  * Quotes list API — GET `…/member/quotes` with search, date, status, and salesperson filters.
  */
 
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
 import { parseMemberPaginatedList } from "./member-list-parse";
@@ -514,6 +514,128 @@ export function useConvertQuoteToJobMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["quotes"] });
       void queryClient.invalidateQueries({ queryKey: ["jobs"] });
+    },
+  });
+}
+
+function unwrapCreatedQuoteId(body: unknown): number {
+  if (body == null || typeof body !== "object") return 0;
+  const o = body as Record<string, unknown>;
+  const direct = Number(o.id ?? o.quote_id);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const data = o.data;
+  if (data != null && typeof data === "object" && !Array.isArray(data)) {
+    const d = data as Record<string, unknown>;
+    const nested = Number(d.id ?? d.quote_id);
+    if (Number.isFinite(nested) && nested > 0) return nested;
+  }
+  return 0;
+}
+
+export interface QuoteCreatedRecord {
+  id: number;
+}
+
+/** POST `…/member/quotes` — multipart create. */
+export async function createQuote(formData: FormData): Promise<QuoteCreatedRecord> {
+  const { data: body } = await instance.post<unknown>(
+    quotesListUrl(),
+    formData,
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+  const id = unwrapCreatedQuoteId(body);
+  return { id };
+}
+
+export function useCreateQuoteMutation() {
+  return useMutation({
+    mutationFn: createQuote,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+    },
+  });
+}
+
+export interface QuoteShowBundle {
+  raw: Record<string, unknown>;
+}
+
+function unwrapQuoteShowBody(body: unknown): Record<string, unknown> {
+  let payload = body;
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "data" in payload &&
+    (payload as { data: unknown }).data != null
+  ) {
+    payload = (payload as { data: unknown }).data;
+  }
+  return (
+    typeof payload === "object" && payload != null && !Array.isArray(payload)
+      ? payload
+      : {}
+  ) as Record<string, unknown>;
+}
+
+/** Edit form hydrate — GET `…/member/quotes/:id`. */
+export async function fetchQuoteShowBundle(
+  quoteId: number,
+): Promise<QuoteShowBundle> {
+  const { data: body } = await instance.get<unknown>(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}`,
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+  return { raw: unwrapQuoteShowBody(body) };
+}
+
+export function useQuoteShow(quoteId: number | undefined) {
+  return useQuery({
+    queryKey: ["quotes", "show", quoteId],
+    queryFn: () =>
+      quoteId != null && quoteId > 0
+        ? fetchQuoteShowBundle(quoteId)
+        : Promise.resolve(null),
+    enabled: quoteId != null && quoteId > 0,
+  });
+}
+
+/** PUT `…/member/quotes/:id` — multipart update. */
+export async function updateQuote(
+  quoteId: number,
+  formData: FormData,
+): Promise<QuoteCreatedRecord> {
+  const { data: body } = await instance.put<unknown>(
+    `${quotesListUrl()}/${encodeURIComponent(String(quoteId))}`,
+    formData,
+    {
+      headers: { Authorization: `Bearer ${getAuthToken()}` },
+    },
+  );
+  const id = unwrapCreatedQuoteId(body);
+  return { id: id > 0 ? id : quoteId };
+}
+
+export function useUpdateQuoteMutation() {
+  return useMutation({
+    mutationFn: ({
+      quoteId,
+      formData,
+    }: {
+      quoteId: number;
+      formData: FormData;
+    }) => updateQuote(quoteId, formData),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: ["quotes"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["quotes", "show", variables.quoteId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["quotes", "view", variables.quoteId],
+      });
     },
   });
 }

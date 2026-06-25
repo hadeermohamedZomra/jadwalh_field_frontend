@@ -4,6 +4,7 @@ import { useIntl } from "react-intl";
 import {
   HiOutlineArchiveBox,
   HiOutlineClipboardDocumentCheck,
+  HiOutlineDocumentText,
   HiXMark,
   HiOutlineWrenchScrewdriver
 } from "react-icons/hi2";
@@ -45,6 +46,15 @@ export function AssessmentCompletedModal({
   const handleConvertToJob = () => {
     if (!resolvedRequestId) return;
     navigate(`/jobs/new?request_id=${resolvedRequestId}`, {
+      state: {
+        requestId: resolvedRequestId,
+      },
+    });
+  };
+
+  const handleConvertToQuote = () => {
+    if (!resolvedRequestId) return;
+    navigate(`/quotes/new?request_id=${resolvedRequestId}`, {
       state: {
         requestId: resolvedRequestId,
       },
@@ -106,17 +116,19 @@ export function AssessmentCompletedModal({
 
           <div className="border-t border-[#E5E7EB] mx-6" />
 
-          {/* Convert to quote */}
-          {/* <button
+          <button
             type="button"
-            onClick={() => { onConvertToQuote(); onClose(); }}
+            onClick={() => {
+              handleConvertToQuote();
+              finishAction();
+            }}
             className="flex items-center gap-3 px-6 py-4 text-sm text-foreground hover:bg-[#F9FAFB] transition-colors bg-transparent border-none cursor-pointer text-start"
           >
             <HiOutlineDocumentText className="w-5 h-5 text-[#6B7280] shrink-0" />
             {intl.formatMessage({ id: "requests.details.schedule.convertToQuote" })}
-          </button> */}
+          </button>
 
-          {/* <div className="border-t border-[#E5E7EB] mx-6" /> */}
+          <div className="border-t border-[#E5E7EB] mx-6" />
 
           {/* Archive */}
           <button

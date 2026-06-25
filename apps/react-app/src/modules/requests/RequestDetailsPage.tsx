@@ -260,6 +260,20 @@ export function RequestDetailsPage() {
                             id: "requests.details.convertToJob",
                           })}
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigate(`/quotes/new?request_id=${requestId}`, {
+                              state: { requestId },
+                            });
+                            close();
+                          }}
+                          className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                        >
+                          {intl.formatMessage({
+                            id: "requests.details.convertToQuote",
+                          })}
+                        </button>
                         {/* )} */}
                       </>
                     )}

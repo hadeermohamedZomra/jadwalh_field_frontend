@@ -113,6 +113,19 @@ export const routeConfig: RouteConfigMap = {
     sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
     sideBarActiveState: "quotes",
   },
+  quoteEdit: {
+    component: <AddQuoteForm />,
+    path: "/quotes/:quoteId/edit",
+    privileges: true,
+    to: ({ quoteId }: { quoteId: string | number }) =>
+      `/quotes/${quoteId}/edit`,
+    fullTitle: (intl) => [
+      { name: intl.formatMessage({ id: "quotes.form.pageTitleEdit" }) },
+    ],
+    title: (intl) => intl.formatMessage({ id: "quotes.form.pageTitleEdit" }),
+    sidebarTitle: (intl) => intl.formatMessage({ id: "sidebar.quotes" }),
+    sideBarActiveState: "quotes",
+  },
   // quoteTemplates: {
   //     component: <QuoteTemplatesPage />,
   //     path: "/quotes/templates",
