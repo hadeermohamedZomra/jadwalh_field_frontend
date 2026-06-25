@@ -517,7 +517,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5">
             <div className="flex min-w-0 items-center gap-2">
               <h3
-                className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
+                className="w-fit text-sm truncate cursor-pointer font-medium text-[#111827] hover:underline"
                 style={{ letterSpacing: "-0.01em" }}
                 onClick={(e) => {
                   e.stopPropagation();
