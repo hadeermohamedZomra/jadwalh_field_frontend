@@ -49,6 +49,8 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
   const featureFlags = useSelector(getFeatureFlags);
   const hasClientsIndex = useHasPermission("clients.index");
   const hasServiceRequestsIndex = useHasPermission("clients.service_requests.index");
+  const hasQuotesIndex = useHasPermission("quotes.index");
+  const hasInvoicesIndex = useHasPermission("invoices.index");
   const hasJobsIndex = useHasPermission("jobs.index");
   const isFeatureEnabled = (key: string) => Boolean(featureFlags?.[key]);
 
@@ -87,15 +89,14 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
       labelKey: "sidebar.quotes",
       icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
       path: "/quotes",
-      visible: hasServiceRequestsIndex,
+      visible: hasQuotesIndex && isFeatureEnabled("quotes"),
     },
     {
       id: "invoices",
       labelKey: "sidebar.invoices",
       icon: <HiOutlineClipboardDocumentCheck color="#0D2B46" />,
       path: "/invoices",
-      // visible: isFeatureEnabled("invoices"),
-      visible: true,
+      visible: hasInvoicesIndex && isFeatureEnabled("invoices"),
     },
     {
       id: "marketing",
