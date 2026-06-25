@@ -279,7 +279,7 @@ export function datePeriodFilterIsActive(filter: InvoiceDatePeriodFilter): boole
 }
 
 export function buildDatePeriodApiParams(
-  prefix: "due_date" | "issue_date",
+  prefix: "due_date" | "issue_date" | "created_date",
   filter: InvoiceDatePeriodFilter,
 ): Record<string, string | undefined> {
   if (!filter.period) {

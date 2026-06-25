@@ -15,6 +15,51 @@ function rawLastActiveOrDash(dateStr: string): string {
   return s === "" ? "—" : s;
 }
 
+function QuoteFooter({
+  createdDateLine,
+  propertyLine,
+}: {
+  createdDateLine?: string;
+  propertyLine?: string;
+}) {
+  const date = createdDateLine?.trim();
+  const property = propertyLine?.trim();
+  if (!date && !property) return null;
+
+  const footerItemClass = "flex min-w-0 items-start gap-2";
+
+  return (
+    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
+      {property ? (
+        <div className={footerItemClass}>
+          <FiMapPin
+            className="mb-[2px] shrink-0 text-[#6B7280]"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
+            {property}
+          </span>
+        </div>
+      ) : null}
+      {date ? (
+        <div className={footerItemClass}>
+          <FiCalendar
+            className="mb-[2px] shrink-0 text-[#6B7280]"
+            size={12}
+            strokeWidth={2}
+            aria-hidden
+          />
+          <span className="min-w-0 truncate text-xs leading-[18px] font-medium text-[#6B7280]">
+            {date}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function InvoiceFooter({
   scheduleLine,
   clientEmail,
@@ -223,11 +268,28 @@ export interface ListingItemCardInvoiceProps extends ListingItemCardBase {
   actions?: ReactNode;
 }
 
+/** Quote list item: status + amount, client + quote title + property, creation date footer. */
+export interface ListingItemCardQuoteProps extends ListingItemCardBase {
+  variant: "quote";
+  clientName: string;
+  clientTitleKey?: number;
+  clientTitleValue?: string;
+  clientStatusKey?: number;
+  clientStatusLabel?: string;
+  clientStatus?: ClientStatus;
+  quoteTitle?: string;
+  propertyLine?: string;
+  amountDisplay?: string;
+  createdDateLine?: string;
+  actions?: ReactNode;
+}
+
 export type ListingItemCardProps =
   | ListingItemCardClientProps
   | ListingItemCardRequestProps
   | ListingItemCardJobProps
-  | ListingItemCardInvoiceProps;
+  | ListingItemCardInvoiceProps
+  | ListingItemCardQuoteProps;
 
 /**
  * Unified listing item card for clients and requests.
@@ -262,16 +324,14 @@ export function ListingItemCard(props: ListingItemCardProps) {
       `}
     >
       <div className="flex items-center justify-between gap-2 shrink-0 min-w-0">
-        <div
-          className={`shrink min-w-0`}
-        >
+        <div className={`shrink min-w-0`}>
           <StatusBadge
             status={status}
             label={statusLabel}
             className={
               variant === "client"
                 ? "justify-center"
-                : variant === "invoice"
+                : variant === "invoice" || variant === "quote"
                   ? "min-h-[24px] min-w-[55px] justify-center max-w-full truncate text-[11px] font-medium leading-4"
                   : ""
             }
@@ -304,11 +364,14 @@ export function ListingItemCard(props: ListingItemCardProps) {
               })()}
             </span>
           )}
-          {(variant === "job" || variant === "invoice") &&
+          {(variant === "job" ||
+            variant === "invoice" ||
+            variant === "quote") &&
             (() => {
               const row = props as
                 | ListingItemCardJobProps
-                | ListingItemCardInvoiceProps;
+                | ListingItemCardInvoiceProps
+                | ListingItemCardQuoteProps;
               const amt = row.amountDisplay?.trim();
               if (!amt) return null;
               return (
@@ -318,7 +381,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
                     "min-w-0 max-w-[55%] shrink truncate text-end tabular-nums font-bold text-[#111827] [unicode-bidi:isolate]"
                   }
                   style={
-                    variant === "invoice"
+                    variant === "invoice" || variant === "quote"
                       ? { letterSpacing: "-0.02em", lineHeight: "22px" }
                       : {
                           fontSize: 16,
@@ -331,16 +394,23 @@ export function ListingItemCard(props: ListingItemCardProps) {
                 </span>
               );
             })()}
-          {variant === "invoice" &&
-            (props as ListingItemCardInvoiceProps).actions != null && (
+          {(variant === "invoice" || variant === "quote") &&
+            (props as ListingItemCardInvoiceProps | ListingItemCardQuoteProps)
+              .actions != null && (
               <div
-                className="relative z-10 shrink-0"
+                className="relative z-10 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
                 onClick={(e) => e.stopPropagation()}
                 onMouseDown={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}
                 role="presentation"
               >
-                {(props as ListingItemCardInvoiceProps).actions}
+                {
+                  (
+                    props as
+                      | ListingItemCardInvoiceProps
+                      | ListingItemCardQuoteProps
+                  ).actions
+                }
               </div>
             )}
           {variant === "client" &&
@@ -442,6 +512,51 @@ export function ListingItemCard(props: ListingItemCardProps) {
             scheduleLine={(props as ListingItemCardInvoiceProps).scheduleLine}
             clientEmail={(props as ListingItemCardInvoiceProps).clientEmail}
             invoiceNumber={(props as ListingItemCardInvoiceProps).invoiceNumber}
+          />
+        </>
+      ) : variant === "quote" ? (
+        <>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-0.5">
+            <div className="flex min-w-0 items-center gap-2">
+              <h3
+                className="w-fit truncate cursor-pointer font-medium text-[#111827] hover:underline"
+                style={{ letterSpacing: "-0.01em" }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (clientId != null) {
+                    window.open(`/clients/${clientId}`, "_self");
+                  }
+                }}
+              >
+                {(() => {
+                  const q = props as ListingItemCardQuoteProps;
+                  const titleKey = q.clientTitleKey ?? 0;
+                  const titleValue = q.clientTitleValue?.trim() ?? "";
+                  const name = q.clientName;
+                  return titleKey !== 0 && titleValue
+                    ? `${titleValue} ${name}`
+                    : name;
+                })()}
+              </h3>
+              {clientId != null ? (
+                <StatusBadge
+                  status={(clientStatus ?? "active") as StatusBadgeStatus}
+                  label={clientStatusLabel ?? ""}
+                  showCircleOnly
+                />
+              ) : null}
+            </div>
+            {(props as ListingItemCardQuoteProps).quoteTitle?.trim() ? (
+              <p className="min-w-0 truncate text-sm font-medium text-[#111827]">
+                {(props as ListingItemCardQuoteProps).quoteTitle}
+              </p>
+            ) : null}
+          </div>
+          <QuoteFooter
+            propertyLine={(props as ListingItemCardQuoteProps).propertyLine}
+            createdDateLine={
+              (props as ListingItemCardQuoteProps).createdDateLine
+            }
           />
         </>
       ) : variant === "job" ? (

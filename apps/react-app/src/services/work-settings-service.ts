@@ -53,6 +53,7 @@ export interface WorkSettingsApiInvoices {
 export interface WorkSettingsApiQuotes {
   has_quotes_reminder: number;
   quotes_reminder_days: number;
+  contract_disclaimer?: string;
 }
 
 export interface WorkSettingsApiStatements {
@@ -154,6 +155,15 @@ function mergeQuotesFromFlat(
   const days = readFiniteNumber(root, "quotes_reminder_days");
   if (days !== undefined && Number.isFinite(days) && days >= 0) {
     q = { ...q, quotes_reminder_days: Math.trunc(days) };
+  }
+  if ("quote_contract_disclaimer" in root) {
+    q = {
+      ...q,
+      contract_disclaimer: String(root.quote_contract_disclaimer ?? "").slice(
+        0,
+        MAX_CONTRACT_DISCLAIMER_LEN,
+      ),
+    };
   }
   return q;
 }
@@ -421,10 +431,20 @@ export function extractWorkSettingsData(body: unknown): WorkSettingsApiData {
     }
   }
 
+  const quoteContractDisclaimer = String(
+    (d.quotes as { contract_disclaimer?: string } | undefined)
+      ?.contract_disclaimer ??
+      q.contract_disclaimer ??
+      "",
+  ).slice(0, MAX_CONTRACT_DISCLAIMER_LEN);
+
   return {
     quotes: {
       has_quotes_reminder: hasQuotesR,
       quotes_reminder_days: quoteDays,
+      ...(quoteContractDisclaimer
+        ? { contract_disclaimer: quoteContractDisclaimer }
+        : {}),
     },
     jobs: {
       ...j,

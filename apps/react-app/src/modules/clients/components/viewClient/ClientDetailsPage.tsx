@@ -419,6 +419,18 @@ export function ClientDetailsPage() {
               >
                 {(close) => (
                   <>
+                    {numericClientId ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate(`/quotes/new?client_id=${numericClientId}`);
+                          close();
+                        }}
+                        className="w-full text-start px-4 py-2 text-sm text-label hover:bg-gray-50 bg-transparent border-none cursor-pointer"
+                      >
+                        {intl.formatMessage({ id: "quotes.newQuote" })}
+                      </button>
+                    ) : null}
                     {client?.statusKey !== 2 ? (
                       <button
                         type="button"

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useIntl } from "react-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import {
   DeleteConfirmationModal,
@@ -19,17 +20,26 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { getProfileData } from "@/store/profile.slice";
 import type { Note } from "@/modules/requests/components/note/types";
 import type { NoteApi } from "@/services/types";
-import { mapNoteApiToNote } from "@/services/request-service";
+import {
+  mapNoteApiToNote,
+  useServiceRequestView,
+  useUpdateCompleteAssessment,
+  useUpdateRequestStatus,
+} from "@/services/request-service";
+import { ServiceRequestStatusEnum } from "@/modules/requests/service-request-status";
+import { AssessmentCompletedModal } from "@/modules/requests/components/details/AssessmentCompletedModal";
+import type { ServiceRequestViewApi } from "@/services/types";
 import {
   VISIT_COMPLETED_STATUS_ID,
   useDeleteVisit,
   useGetVisit,
   useUpdateVisitStatus,
 } from "@/services/jobs-service";
+import { isJobClosedFromDetail } from "@/modules/jobs/components/detail/jobDetailHeaderActions";
 import { isLastIncompleteVisitOnJob } from "./visitCompletionPopup";
-import { TEAM_REMINDER_OPTIONS } from "@/modules/requests/components/addRequest/constants";
 import { formatDateWithRegionalPattern } from "@/utils/date";
 import { formatTimeFromProfile } from "./visitListUtils";
+import { TEAM_REMINDER_OPTIONS } from "@/modules/requests/components/addRequest/constants";
 import type { VisitRow } from "./types";
 import { VisitDetailsNotesTab } from "./VisitDetailsNotesTab";
 
@@ -315,14 +325,21 @@ function VisitDetailsModalSkeleton() {
   );
 }
 
+export type VisitDetailsEditPayload =
+  | { source?: "visit"; visitId: string; jobId: string }
+  | { source: "request"; requestId: string };
+
 export interface VisitDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  jobId: string;
-  visitId: string | null;
+  /** @default "visit" */
+  source?: "visit" | "request";
+  jobId?: string;
+  visitId?: string | null;
+  requestId?: string | null;
   /** Hide Mark complete / more actions (read-only visits). */
   hideActions?: boolean;
-  onRequestEdit: (payload: { visitId: string; jobId: string }) => void;
+  onRequestEdit: (payload: VisitDetailsEditPayload) => void;
   /**
    * When the modal is used from client/property visit tabs, pass the list owner so status
    * updates invalidate `useGetClientVisits` / `useGetVisitsProperty` caches.
@@ -347,6 +364,8 @@ export interface VisitDetailsModalProps {
     context: { jobId: string; visitId: string },
     options?: { isFinalVisit?: boolean },
   ) => void;
+  /** Called after a mutation that should refresh calendar events. */
+  onMutated?: () => void;
 }
 
 type DetailTab = "info" | "client" | "notes";
@@ -360,11 +379,52 @@ const DETAIL_TABS: Array<{
   { id: "notes", labelId: "visits.details.tab.notes" },
 ];
 
+function mapRequestAssessmentUsers(
+  assessments: ServiceRequestViewApi["assessments"],
+): Array<{ id: string; name: string; imageUrl?: string }> {
+  if (!assessments) return [];
+  const users = assessments.users;
+  if (Array.isArray(users) && users.length > 0) {
+    return users
+      .map((uid, index) => {
+        if (typeof uid === "number") {
+          return {
+            id: String(uid),
+            name: `Team member #${uid}`,
+          };
+        }
+        const u = uid as Record<string, unknown>;
+        const fn = pickString(u.first_name);
+        const ln = pickString(u.last_name);
+        const fromParts = [fn, ln].filter(Boolean).join(" ").trim();
+        const display =
+          fromParts ||
+          pickString(u.name) ||
+          (u.id != null ? `Team member #${u.id}` : `Team member ${index + 1}`);
+        const imageUrl = pickString(u.image_url ?? u.image);
+        return {
+          id: u.id != null ? String(u.id) : `member-${index}`,
+          name: display,
+          imageUrl: imageUrl || undefined,
+        };
+      })
+      .filter((member) => member.name);
+  }
+  const ids = assessments.user_ids;
+  if (!Array.isArray(ids)) return [];
+  return ids
+    .map((id) => String(id))
+    .filter(Boolean)
+    .map((id) => ({ id, name: `Team member #${id}` }));
+}
+
 export function VisitDetailsModal({
   isOpen,
   onClose,
-  jobId,
-  visitId,
+  source = "visit",
+  jobId = "",
+  visitId = null,
+  requestId = null,
   hideActions = false,
   onRequestEdit,
   visitsListInvalidate,
@@ -372,8 +432,10 @@ export function VisitDetailsModal({
   jobVisitsForCompletionCheck = [],
   listJobIdIsVisitParentJob = true,
   onVisitStatusCompleted,
+  onMutated,
 }: VisitDetailsModalProps) {
   const intl = useIntl();
+  const queryClient = useQueryClient();
   const profile = useSelector(getProfileData);
   const locale = intl.locale.startsWith("ar") ? "ar" : "en";
   const dateFormatPattern = profile?.regional_settings?.date_format;
@@ -384,10 +446,17 @@ export function VisitDetailsModal({
   const [tab, setTab] = useState<DetailTab>("info");
   const [pendingDelete, setPendingDelete] = useState(false);
   const [suspendVisitQuery, setSuspendVisitQuery] = useState(false);
+  const [assessmentCompletedModalOpen, setAssessmentCompletedModalOpen] =
+    useState(false);
+
+  const isRequestSource = source === "request";
+  const activeRequestId = requestId ?? "";
+  const activeVisitId = visitId ?? "";
+  const activeJobId = jobId ?? "";
 
   useEffect(() => {
-    if (visitId) setTab("info");
-  }, [visitId]);
+    if (isRequestSource ? requestId : visitId) setTab("info");
+  }, [isRequestSource, requestId, visitId]);
 
   useEffect(() => {
     if (!isOpen) setPendingDelete(false);
@@ -396,12 +465,13 @@ export function VisitDetailsModal({
   useEffect(() => {
     if (!isOpen) {
       setSuspendVisitQuery(false);
+      setAssessmentCompletedModalOpen(false);
     }
   }, [isOpen]);
 
   useEffect(() => {
     setSuspendVisitQuery(false);
-  }, [jobId, visitId]);
+  }, [jobId, visitId, requestId]);
 
   const visitsListScopeOptions = useMemo(() => {
     if (!visitsListInvalidate) return {};
@@ -413,21 +483,88 @@ export function VisitDetailsModal({
     } as const;
   }, [visitsListInvalidate]);
 
-  const updateVisitStatus = useUpdateVisitStatus(jobId, {
+  const updateVisitStatus = useUpdateVisitStatus(activeJobId, {
     visitsListClientId: visitsListScopeOptions.visitsListClientId,
     visitsListKind: visitsListScopeOptions.visitsListKind,
   });
-  const deleteVisit = useDeleteVisit(jobId, {
+  const deleteVisit = useDeleteVisit(activeJobId, {
     visitsListClientId: visitsListScopeOptions.visitsListClientId,
     moduleName: visitsListScopeOptions.deleteModuleName,
   });
+  const updateCompleteAssessment = useUpdateCompleteAssessment();
+  const updateRequestStatus = useUpdateRequestStatus();
 
-  const visitQuery = useGetVisit(jobId, visitId ?? "", {
-    enabled: Boolean(isOpen && jobId && visitId && !suspendVisitQuery),
+  const invalidateRequestQueries = useCallback(() => {
+    if (!activeRequestId) return;
+    queryClient.invalidateQueries({
+      queryKey: ["service-requests", "view", activeRequestId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["service-request-show", activeRequestId],
+    });
+    queryClient.invalidateQueries({
+      queryKey: ["service-request-details", activeRequestId],
+    });
+  }, [activeRequestId, queryClient]);
+
+  const handleRequestStatusActionSuccess = useCallback(() => {
+    invalidateRequestQueries();
+    onMutated?.();
+    onClose();
+    toast.success(intl.formatMessage({ id: "changedSuccessfully" }));
+  }, [invalidateRequestQueries, onMutated, onClose, intl]);
+
+  const visitQuery = useGetVisit(activeJobId, activeVisitId, {
+    enabled: Boolean(
+      !isRequestSource &&
+        isOpen &&
+        activeJobId &&
+        activeVisitId &&
+        !suspendVisitQuery,
+    ),
   });
 
-  const raw = visitQuery.data;
-  const data = useMemo(() => asRecord(raw), [raw]);
+  const requestQuery = useServiceRequestView(
+    isRequestSource && isOpen && activeRequestId ? activeRequestId : undefined,
+  );
+
+  const raw = isRequestSource ? requestQuery.data : visitQuery.data;
+  const isPending = isRequestSource
+    ? requestQuery.isPending || requestQuery.isFetching
+    : visitQuery.isPending || visitQuery.isFetching;
+  const isError = isRequestSource ? requestQuery.isError : visitQuery.isError;
+
+  const requestData = isRequestSource
+    ? (requestQuery.data as ServiceRequestViewApi | undefined)
+    : undefined;
+
+  const data = useMemo(() => {
+    if (isRequestSource) {
+      if (!requestData) return null;
+      const assessments = requestData.assessments;
+      return {
+        id: requestData.id,
+        title: requestData.title,
+        instructions: assessments?.instructions ?? "",
+        start_date: assessments?.start_date ?? "",
+        end_date: assessments?.end_date ?? "",
+        start_time: assessments?.start_time ?? "",
+        end_time: assessments?.end_time ?? "",
+        is_schedule_later: assessments?.is_schedule_later ?? false,
+        is_any_time: assessments?.is_any_time ?? false,
+        reminder_key:
+          assessments?.reminder_key ?? assessments?.reminder ?? 0,
+        reminder_value: assessments?.reminder_value ?? "",
+        status_key: requestData.status_key,
+        client: requestData.client,
+        address: requestData.address,
+        notes: requestData.notes,
+        products: requestData.products,
+        request_id: requestData.request_id,
+      } as Record<string, unknown>;
+    }
+    return asRecord(raw);
+  }, [isRequestSource, raw, requestData]);
 
   const client = useMemo(() => asRecord(data?.client ?? null), [data]);
   const address = useMemo(() => asRecord(data?.address ?? null), [data]);
@@ -439,7 +576,9 @@ export function VisitDetailsModal({
     [address],
   );
 
-  const visitTitle = buildVisitDisplayTitle(data, job);
+  const visitTitle = isRequestSource
+    ? pickString(data?.title)
+    : buildVisitDisplayTitle(data, job);
   const clientId = client?.id != null ? Number(client.id) : NaN;
   const jobNumericId = job?.id != null ? Number(job.id) : NaN;
 
@@ -463,6 +602,9 @@ export function VisitDetailsModal({
   }, [reminderKey, data, intl]);
 
   const teamMembers = useMemo(() => {
+    if (isRequestSource) {
+      return mapRequestAssessmentUsers(requestData?.assessments ?? null);
+    }
     const users = data?.users;
     if (!Array.isArray(users) || users.length === 0) {
       return [];
@@ -484,7 +626,7 @@ export function VisitDetailsModal({
         (member): member is { id: string; name: string; imageUrl?: string } =>
           member != null,
       );
-  }, [data]);
+  }, [data, isRequestSource, requestData?.assessments]);
 
   const instructions = data ? pickString(data.instructions) : "";
 
@@ -521,9 +663,37 @@ export function VisitDetailsModal({
   }, [data]);
 
   const statusKey = data != null ? Number(data.status_key) : NaN;
-  const isCompleted = statusKey === VISIT_COMPLETED_STATUS_ID;
+  const isCompleted = isRequestSource
+    ? Boolean(requestData?.is_assessment_completed)
+    : statusKey === VISIT_COMPLETED_STATUS_ID;
   const visitNumericId = data?.id != null ? Number(data.id) : NaN;
-  const markCompletePending = updateVisitStatus.isPending;
+  const markCompletePending = isRequestSource
+    ? updateCompleteAssessment.isPending
+    : updateVisitStatus.isPending;
+  const completeButtonVariant = isCompleted ? "outline" : "primary";
+
+  const jobClosedFromPayload = useMemo(() => {
+    if (isRequestSource) {
+      return (
+        statusKey === ServiceRequestStatusEnum.Archived ||
+        statusKey === ServiceRequestStatusEnum.Converted
+      );
+    }
+    return isJobClosedFromDetail(
+      job as Record<string, unknown> | undefined,
+      job?.status_key != null ? Number(job.status_key) : undefined,
+      job?.status_value != null ? String(job.status_value) : undefined,
+    );
+  }, [isRequestSource, job, statusKey]);
+
+  const isEditDisabled = isJobClosed || jobClosedFromPayload;
+
+  const requestHref = isRequestSource && activeRequestId
+    ? `/requests/${activeRequestId}`
+    : undefined;
+  const requestDisplayId = isRequestSource
+    ? pickString(data?.request_id) || activeRequestId
+    : "";
 
   const openClientTab = () => {
     if (!Number.isFinite(clientId)) return;
@@ -548,16 +718,19 @@ export function VisitDetailsModal({
   return (
     <>
       <Modal
-        isOpen={isOpen && Boolean(visitId)}
+        isOpen={
+          isOpen &&
+          Boolean(isRequestSource ? activeRequestId : activeVisitId)
+        }
         onClose={onClose}
         title={intl.formatMessage({ id: "visits.details.title" })}
         maxWidth="564px"
         className="visit-details-modal"
         contentClassName="flex h-[min(70vh,640px)] min-h-0 flex-col overflow-hidden px-1"
       >
-        {visitQuery.isPending || visitQuery.isFetching ? (
+        {isPending ? (
           <VisitDetailsModalSkeleton />
-        ) : visitQuery.isError ? (
+        ) : isError ? (
           <p className="text-sm text-red-600 py-4">
             {intl.formatMessage({ id: "jobs.visits.loadVisitError" })}
           </p>
@@ -607,18 +780,70 @@ export function VisitDetailsModal({
               <div className="flex shrink-0 flex-col gap-2 min-[361px]:flex-row min-[361px]:items-center">
                 <SyncfusionButton
                   type="button"
-                  variant="primary"
+                  variant={completeButtonVariant}
                   fullWidth
                   className="min-w-0 flex-1"
                   style={{ minWidth: 0 }}
-                  disabled={!jobId || markCompletePending}
+                  disabled={
+                    markCompletePending ||
+                    (isRequestSource
+                      ? !activeRequestId
+                      : !activeVisitId || !activeJobId)
+                  }
                   onClick={() => {
-                    if (!visitId || !jobId) return;
+                    if (isRequestSource) {
+                      if (!activeRequestId) return;
+                      if (!isCompleted) {
+                        updateCompleteAssessment.mutate(
+                          {
+                            requestId: activeRequestId,
+                            isChecked: true,
+                          },
+                          {
+                            onSuccess: () => {
+                              invalidateRequestQueries();
+                              if (
+                                statusKey !== ServiceRequestStatusEnum.Converted
+                              ) {
+                                setAssessmentCompletedModalOpen(true);
+                              }
+                              onMutated?.();
+                            },
+                          },
+                        );
+                      } else if (!isEditDisabled) {
+                        updateCompleteAssessment.mutate(
+                          {
+                            requestId: activeRequestId,
+                            isChecked: false,
+                          },
+                          {
+                            onSuccess: () => {
+                              invalidateRequestQueries();
+                              onMutated?.();
+                              toast.success(
+                                intl.formatMessage({
+                                  id: "jobs.visits.toastIncomplete",
+                                }),
+                              );
+                            },
+                          },
+                        );
+                      } else {
+                        toast.error(
+                          intl.formatMessage({
+                            id: "jobs.visits.jobClosedError",
+                          }),
+                        );
+                      }
+                      return;
+                    }
+                    if (!activeVisitId || !activeJobId) return;
                     if (!isCompleted) {
                       updateVisitStatus.mutate(
                         {
-                          visitId,
-                          jobId,
+                          visitId: activeVisitId,
+                          jobId: activeJobId,
                           status: VISIT_COMPLETED_STATUS_ID,
                         },
                         {
@@ -634,46 +859,49 @@ export function VisitDetailsModal({
                             ) {
                               onVisitStatusCompleted(
                                 response,
-                                { jobId, visitId },
+                                {
+                                  jobId: activeJobId,
+                                  visitId: activeVisitId,
+                                },
                                 {
                                   isFinalVisit: isLastIncompleteVisitOnJob(
                                     jobVisitsForCompletionCheck,
-                                    visitId,
+                                    activeVisitId,
                                   ),
                                 },
                               );
                             } else {
                               onClose();
                             }
+                            onMutated?.();
+                          },
+                        },
+                      );
+                    } else if (!isEditDisabled) {
+                      updateVisitStatus.mutate(
+                        {
+                          visitId: activeVisitId,
+                          jobId: activeJobId,
+                          status: undefined,
+                        },
+                        {
+                          onSuccess: () => {
+                            toast.success(
+                              intl.formatMessage({
+                                id: "jobs.visits.toastIncomplete",
+                              }),
+                            );
+                            onClose();
+                            onMutated?.();
                           },
                         },
                       );
                     } else {
-                      if (!isJobClosed) {
-                        updateVisitStatus.mutate(
-                          {
-                            visitId,
-                            jobId,
-                            status: undefined,
-                          },
-                          {
-                            onSuccess: () => {
-                              toast.success(
-                                intl.formatMessage({
-                                  id: "jobs.visits.toastIncomplete",
-                                }),
-                              );
-                              onClose();
-                            },
-                          },
-                        );
-                      } else {
-                        toast.error(
-                          intl.formatMessage({
-                            id: "jobs.visits.jobClosedError",
-                          }),
-                        );
-                      }
+                      toast.error(
+                        intl.formatMessage({
+                          id: "jobs.visits.jobClosedError",
+                        }),
+                      );
                     }
                   }}
                 >
@@ -687,12 +915,16 @@ export function VisitDetailsModal({
                     <span className="block truncate">
                       {isCompleted
                         ? intl.formatMessage({
-                            id: "visits.details.markIncomplete",
+                            id: isRequestSource
+                              ? "requests.details.schedule.uncompleteAssessment"
+                              : "visits.details.markIncomplete",
                           })
                         : markCompletePending
                           ? intl.formatMessage({ id: "loading" })
                           : intl.formatMessage({
-                              id: "visits.details.markComplete",
+                              id: isRequestSource
+                                ? "requests.details.schedule.completeAssessment"
+                                : "visits.details.markComplete",
                             })}
                     </span>
                   </span>
@@ -729,10 +961,30 @@ export function VisitDetailsModal({
                           className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-[#374151] hover:bg-gray-50"
                           onClick={() => {
                             close();
-                            if (visitId && jobId) {
-                              if (!isJobClosed) {
+                            if (isRequestSource) {
+                              if (!activeRequestId) return;
+                              if (isEditDisabled) {
+                                toast.error(
+                                  intl.formatMessage({
+                                    id: "jobs.visits.jobClosedError",
+                                  }),
+                                );
+                                return;
+                              }
+                              onClose();
+                              onRequestEdit({
+                                source: "request",
+                                requestId: activeRequestId,
+                              });
+                              return;
+                            }
+                            if (activeVisitId && activeJobId) {
+                              if (!isEditDisabled) {
                                 onClose();
-                                onRequestEdit({ visitId, jobId });
+                                onRequestEdit({
+                                  visitId: activeVisitId,
+                                  jobId: activeJobId,
+                                });
                               } else {
                                 toast.error(
                                   intl.formatMessage({
@@ -746,19 +998,21 @@ export function VisitDetailsModal({
                           <HiOutlinePencilSquare className="h-4 w-4 shrink-0" />
                           {intl.formatMessage({ id: "jobs.visits.editVisit" })}
                         </button>
-                        <button
-                          type="button"
-                          className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-red-600 hover:bg-red-50"
-                          onClick={() => {
-                            close();
-                            setPendingDelete(true);
-                          }}
-                        >
-                          <HiOutlineTrash className="h-4 w-4 shrink-0" />
-                          {intl.formatMessage({
-                            id: "jobs.visits.deleteVisit",
-                          })}
-                        </button>
+                        {!isRequestSource ? (
+                          <button
+                            type="button"
+                            className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-red-600 hover:bg-red-50"
+                            onClick={() => {
+                              close();
+                              setPendingDelete(true);
+                            }}
+                          >
+                            <HiOutlineTrash className="h-4 w-4 shrink-0" />
+                            {intl.formatMessage({
+                              id: "jobs.visits.deleteVisit",
+                            })}
+                          </button>
+                        ) : null}
                       </>
                     )}
                   </DropdownMenu>
@@ -830,14 +1084,31 @@ export function VisitDetailsModal({
                     <div className="grid gap-4 bg-[#F9FAFB] px-4 py-4 sm:grid-cols-2">
                       <div className="flex flex-col gap-2">
                         <p className="text-xs text-[#6B7280]">
-                          {intl.formatMessage({
-                            id: "visits.details.jobDetails",
-                          })}
+                          {isRequestSource
+                            ? intl.formatMessage({ id: "requests.details.title" })
+                            : intl.formatMessage({
+                                id: "visits.details.jobDetails",
+                              })}
                         </p>
                         <p className="text-sm font-medium text-foreground">
-                          {pickString(job?.title) || "—"}
+                          {isRequestSource
+                            ? pickString(data?.title) || "—"
+                            : pickString(job?.title) || "—"}
                         </p>
-                        {jobHref ? (
+                        {isRequestSource && requestHref ? (
+                          <a
+                            href={requestHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm font-medium text-[#4F46E5] hover:underline"
+                          >
+                            {intl.formatMessage(
+                              { id: "requests.details.requestId" },
+                            )}
+                            {": "}
+                            {requestDisplayId}
+                          </a>
+                        ) : jobHref ? (
                           <a
                             href={jobHref}
                             target="_blank"
@@ -853,7 +1124,11 @@ export function VisitDetailsModal({
                           <p className="text-sm text-[#6B7280]">
                             {intl.formatMessage(
                               { id: "visits.details.jobId" },
-                              { id: jobDisplayId },
+                              {
+                                id: isRequestSource
+                                  ? requestDisplayId
+                                  : jobDisplayId,
+                              },
                             )}
                           </p>
                         )}
@@ -1062,8 +1337,13 @@ export function VisitDetailsModal({
                 >
                   <VisitDetailsNotesTab
                     isOpen={isOpen}
-                    jobId={jobId}
-                    visitId={visitNumericId}
+                    module={isRequestSource ? "service_request" : "visit"}
+                    moduleId={
+                      isRequestSource
+                        ? Number(activeRequestId)
+                        : visitNumericId
+                    }
+                    jobId={isRequestSource ? undefined : activeJobId}
                     notes={notes}
                   />
                 </div>
@@ -1074,19 +1354,20 @@ export function VisitDetailsModal({
       </Modal>
 
       <DeleteConfirmationModal
-        isOpen={pendingDelete && Boolean(visitId) && isOpen}
+        isOpen={pendingDelete && Boolean(activeVisitId) && isOpen && !isRequestSource}
         title={intl.formatMessage({ id: "jobs.visits.deleteTitle" })}
         message={intl.formatMessage({ id: "jobs.visits.deleteConfirm" })}
         onClose={() => setPendingDelete(false)}
         onConfirm={() => {
-          if (!visitId) return;
+          if (!activeVisitId) return;
           setPendingDelete(false);
           setSuspendVisitQuery(true);
-          deleteVisit.mutate(visitId, {
+          deleteVisit.mutate(activeVisitId, {
             onSuccess: () => {
               toast.success(intl.formatMessage({ id: "deletedSuccessfully" }));
               setPendingDelete(false);
               onClose();
+              onMutated?.();
             },
             onError: () => {
               setSuspendVisitQuery(false);
@@ -1096,6 +1377,45 @@ export function VisitDetailsModal({
         cancelLabel={intl.formatMessage({ id: "settings.cancel" })}
         confirmLabel={intl.formatMessage({ id: "jobs.visits.deleteOk" })}
       />
+
+      {isRequestSource ? (
+        <AssessmentCompletedModal
+          isOpen={assessmentCompletedModalOpen}
+          requestId={activeRequestId || undefined}
+          onClose={() => setAssessmentCompletedModalOpen(false)}
+          onDismiss={() => {
+            onMutated?.();
+            onClose();
+          }}
+          onArchive={() => {
+            if (!activeRequestId) return;
+            updateRequestStatus.mutate(
+              {
+                requestId: activeRequestId,
+                status: ServiceRequestStatusEnum.Archived,
+                isUnarchive: 0,
+              },
+              { onSuccess: handleRequestStatusActionSuccess },
+            );
+          }}
+          onLeaveAsCompleted={() => {
+            if (
+              !activeRequestId ||
+              statusKey === ServiceRequestStatusEnum.Archived
+            ) {
+              return;
+            }
+            updateRequestStatus.mutate(
+              {
+                requestId: activeRequestId,
+                status: ServiceRequestStatusEnum.AssessmentComplete,
+                isUnarchive: 0,
+              },
+              { onSuccess: handleRequestStatusActionSuccess },
+            );
+          }}
+        />
+      ) : null}
     </>
   );
 }

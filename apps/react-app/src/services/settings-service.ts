@@ -41,6 +41,9 @@ const businessProfileSectionUrl = (section: "essential-information" | "brand-ass
 
 const businessProfileIndexUrl = () =>`${getApiBase()}/${getAuthTenant()}/member/settings/business-profile`;
 
+const emailTemplateUrl = (type: string) =>
+  `${getApiBase()}/${getAuthTenant()}/member/settings/email-templates/${encodeURIComponent(type)}`;
+
 const taxRatesListUrl = () =>
   `${getApiBase()}/${getAuthTenant()}/member/settings/taxes`;
 
@@ -237,6 +240,12 @@ export const settingsService = {
   async getCompanyDetails(): Promise<CompanyDetailsApiResponse> {
     const { data } = await instance.get<{ data: unknown }>(companyProfileUrl());
     return normalizeCompanyDetailsResponse(data.data);
+  },
+
+  /** GET `…/member/settings/email-templates/:type` (e.g. `new-invoice`). */
+  async getEmailTemplate(type: string): Promise<unknown> {
+    const { data } = await instance.get<{ data: unknown }>(emailTemplateUrl(type));
+    return data.data;
   },
 
   async getBusinessProfile(): Promise<BusinessProfileApiResponse> {

@@ -190,7 +190,6 @@ export function AddClientModal({
       { dto, successMessageId: "addClient.clientAddedSuccess" },
       {
         onSuccess: (response: any) => {
-          debugger;
           const clientId =
             response?.data?.id ?? response?.id ?? Number(response?.id);
           const clientName =
@@ -213,7 +212,6 @@ export function AddClientModal({
               : firstAddress?.title) ||
             undefined;
           onClose();
-          debugger;
           onSuccess({
             clientId: Number(clientId),
             clientName,
@@ -239,7 +237,6 @@ export function AddClientModal({
       company_name: data.company_name,
       email: data.email,
     };
-    debugger;
 
     if (saveAnyway) {
       runAddClient(data);

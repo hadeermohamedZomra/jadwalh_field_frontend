@@ -26,7 +26,7 @@ import {
   mapNoteApiToNote,
   normalizeServiceRequestListRow,
 } from "./request-service";
-import { parseMemberPaginatedList } from "./member-list-parse";
+import { parseMemberPaginatedList, readMemberListStatsRaw } from "./member-list-parse";
 import { serializeVisitsListQueryParams } from "@/utils/visits-list-query";
 import {
   JOB_FORM_DEFAULT_VALUES,
@@ -54,6 +54,7 @@ import type {
 import { appendProductLineToFormData } from "@/modules/requests/components/productService/productLineSerialization";
 import { resolvePrivateLineItemType } from "@/utils/private-line-item-type";
 import { clientBadgeStatus } from "@/modules/clients/utils/clientListMapper";
+import { JobsStatusEnum } from "@/modules/jobs/jobs-list-filters";
 import {
   appendCustomFieldsToFormData,
   type CustomFieldRenderDefinition,
@@ -100,27 +101,36 @@ function numStat(v: unknown): number {
 function extractJobsOverviewStats(
   body: unknown,
 ): JobsListOverviewStats | undefined {
-  if (body == null || typeof body !== "object") return undefined;
-  const o = body as Record<string, unknown>;
-  let raw: Record<string, unknown> | undefined;
-  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
-    raw = o.stats as Record<string, unknown>;
-  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
-    const d = o.data as Record<string, unknown>;
-    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
-      raw = d.stats as Record<string, unknown>;
-    }
-  }
+  const raw = readMemberListStatsRaw(body);
   if (!raw) return undefined;
 
+  const pick = (...keys: (string | number)[]): number => {
+    for (const key of keys) {
+      const v = raw[String(key)];
+      if (v != null) return numStat(v);
+    }
+    return 0;
+  };
+
   return {
-    ending_soon: numStat(raw.ending_soon ?? raw.endingSoon),
-    late: numStat(raw.late ?? raw.late_count),
-    invoicing: numStat(
-      raw.invoicing ?? raw.requires_invoices ?? raw.requiresInvoices,
+    ending_soon: pick("ending_soon", "endingSoon"),
+    late: pick("late", "late_count", JobsStatusEnum.Late),
+    invoicing: pick(
+      "invoicing",
+      "requires_invoices",
+      "requiresInvoices",
+      JobsStatusEnum["Requires Invoices"],
     ),
-    action_required: numStat(raw.action_required ?? raw.actionRequired),
-    unscheduled: numStat(raw.unscheduled ?? raw.unscheduled_count),
+    action_required: pick(
+      "action_required",
+      "actionRequired",
+      JobsStatusEnum["Action Required"],
+    ),
+    unscheduled: pick(
+      "unscheduled",
+      "unscheduled_count",
+      JobsStatusEnum.Unscheduled,
+    ),
   };
 }
 

@@ -5,10 +5,7 @@ import {
   HiOutlineEllipsisHorizontal,
 } from "react-icons/hi2";
 import { DropdownMenu, SyncfusionButton } from "@jadwalh-field/ui";
-import {
-  useInvoiceDetailAction,
-  useSendInvoiceById,
-} from "@/services/invoice-service";
+import { useInvoiceDetailAction } from "@/services/invoice-service";
 import { CloseInvoiceModal } from "./CloseInvoiceModal";
 import type { InvoiceListItem } from "../types";
 import {
@@ -50,6 +47,8 @@ export interface InvoiceDetailsHeaderActionsProps {
   canDelete: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  onSendInvoice: () => void;
+  isSendPending?: boolean;
 }
 
 export function InvoiceDetailsHeaderActions({
@@ -60,6 +59,8 @@ export function InvoiceDetailsHeaderActions({
   canDelete,
   onEdit,
   onDelete,
+  onSendInvoice,
+  isSendPending = false,
 }: InvoiceDetailsHeaderActionsProps) {
   const intl = useIntl();
   const [showCloseInvoiceModal, setShowCloseInvoiceModal] = useState(false);
@@ -79,13 +80,11 @@ export function InvoiceDetailsHeaderActions({
   const showSendEmailInMore = shouldShowSendInvoiceEmailInMoreMenu(actionGroup);
   const showCloseInvoiceInMore = shouldShowCloseInvoiceInMoreMenu(actionGroup);
 
-  const sendInvoiceMutation = useSendInvoiceById(invoiceId);
   const invoiceActionMutation = useInvoiceDetailAction(invoiceId, {
     onSuccess: () => setShowCloseInvoiceModal(false),
   });
 
-  const isActionPending =
-    sendInvoiceMutation.isPending || invoiceActionMutation.isPending;
+  const isActionPending = isSendPending || invoiceActionMutation.isPending;
 
   const runInvoiceAction = useCallback(
     (action: InvoiceDetailActionKeyValue) => {
@@ -97,7 +96,7 @@ export function InvoiceDetailsHeaderActions({
   const handlePrimaryAction = useCallback(
     (actionId: InvoiceDetailPrimaryActionId) => {
       if (actionId === "send_invoice") {
-        sendInvoiceMutation.mutate();
+        onSendInvoice();
         return;
       }
       const actionKey = getInvoiceActionKeyForPrimaryAction(actionId);
@@ -105,7 +104,7 @@ export function InvoiceDetailsHeaderActions({
         runInvoiceAction(actionKey);
       }
     },
-    [runInvoiceAction, sendInvoiceMutation],
+    [onSendInvoice, runInvoiceAction],
   );
 
   if (!canUpdate && !canDelete) return null;
@@ -162,7 +161,7 @@ export function InvoiceDetailsHeaderActions({
                   label={intl.formatMessage({ id: "invoices.detail.sendEmail" })}
                   disabled={isActionPending}
                   onClick={() => {
-                    sendInvoiceMutation.mutate();
+                    onSendInvoice();
                     close();
                   }}
                 />

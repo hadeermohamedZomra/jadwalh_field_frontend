@@ -3,7 +3,6 @@ import {
   type ButtonPropsModel,
 } from "@syncfusion/ej2-react-popups";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useModalKeyboardScroll } from "./useModalKeyboardScroll";
 
 export interface ModalProps {
   /** Whether the modal is open */
@@ -22,7 +21,11 @@ export interface ModalProps {
   height?: string;
   /** Whether to close modal when clicking backdrop */
   closeOnBackdropClick?: boolean;
-  /** Custom className for the modal container */
+  /**
+   * Custom className for the modal container.
+   * For a fixed header/footer with scrollable body, add `modal-scroll-layout` and
+   * wrap children in `<div className="modal-scroll-body">` (optional `modal-scroll-body-x`).
+   */
   className?: string;
   /** Custom className for the content area */
   contentClassName?: string;
@@ -30,6 +33,108 @@ export interface ModalProps {
   buttons?: ButtonPropsModel[];
   /** Accessible label for the close icon button (e.g. "Close" / "إغلاق") */
   closeButtonLabel?: string;
+}
+
+/**
+ * Margins applied when scrolling the focused input into the visible portion
+ * of the modal so the keyboard never crops the field the user is typing in.
+ */
+const FOCUS_TOP_MARGIN_PX = 24;
+const FOCUS_BOTTOM_MARGIN_PX = 24;
+/**
+ * iOS Safari may report the final `visualViewport.height` a beat after
+ * `focusin` fires, so we retry the scroll a couple of times.
+ */
+const FOCUS_SCROLL_RETRY_DELAYS_MS = [0, 120, 260, 500];
+
+function isEditableElement(element: Element | null) {
+  if (!(element instanceof HTMLElement)) return false;
+  const tagName = element.tagName.toLowerCase();
+  if (element.isContentEditable) return true;
+  if (tagName === "textarea" || tagName === "select") return true;
+  if (tagName === "input") {
+    const type = (element as HTMLInputElement).type?.toLowerCase() ?? "text";
+    // Toggles and non-text inputs should not trigger keyboard scroll-into-view.
+    if (
+      type === "checkbox" ||
+      type === "radio" ||
+      type === "button" ||
+      type === "submit" ||
+      type === "reset" ||
+      type === "file" ||
+      type === "hidden"
+    ) {
+      return false;
+    }
+    return true;
+  }
+  if (
+    element.getAttribute("role") === "checkbox" ||
+    element.getAttribute("role") === "radio" ||
+    element.classList.contains("e-check") ||
+    element.closest(".e-checkbox-wrapper, .syncfusion-checkbox-wrapper")
+  ) {
+    return false;
+  }
+  return false;
+}
+
+/**
+ * Scroll the focused element into the *visible* viewport (the area not
+ * covered by the keyboard). We scroll the nearest scrollable ancestor inside
+ * the modal so the modal itself doesn't have to move.
+ */
+function scrollFocusedElementIntoVisibleViewport(
+  scrollContainer: HTMLElement,
+  focusedElement: HTMLElement,
+) {
+  const containerRect = scrollContainer.getBoundingClientRect();
+  const focusedRect = focusedElement.getBoundingClientRect();
+
+  // Bound the visible region by both the scroll container and the visual
+  // viewport (i.e. the part of the page actually shown above the keyboard).
+  const vv = window.visualViewport;
+  const visibleTop = vv ? vv.offsetTop : 0;
+  const visibleBottom = vv
+    ? vv.offsetTop + vv.height
+    : window.innerHeight;
+
+  const topBound = Math.max(containerRect.top, visibleTop) + FOCUS_TOP_MARGIN_PX;
+  const bottomBound =
+    Math.min(containerRect.bottom, visibleBottom) - FOCUS_BOTTOM_MARGIN_PX;
+
+  if (bottomBound <= topBound) return;
+
+  if (focusedRect.bottom > bottomBound) {
+    scrollContainer.scrollTop += focusedRect.bottom - bottomBound;
+    return;
+  }
+  if (focusedRect.top < topBound) {
+    scrollContainer.scrollTop += focusedRect.top - topBound;
+  }
+}
+
+function isScrollableContainer(element: HTMLElement) {
+  const style = window.getComputedStyle(element);
+  const overflowY = style.overflowY;
+  const canScroll =
+    overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay";
+  return canScroll && element.scrollHeight - element.clientHeight > 2;
+}
+
+function getFocusableScrollContainer(
+  dialogElement: HTMLElement,
+  focusedElement: HTMLElement,
+  fallback: HTMLElement,
+) {
+  let current: HTMLElement | null = focusedElement;
+  while (current && current !== dialogElement) {
+    if (isScrollableContainer(current)) {
+      return current;
+    }
+    current = current.parentElement;
+  }
+  return fallback;
 }
 
 /**
@@ -112,10 +217,11 @@ export function Modal({
     .filter(Boolean)
     .join(" ")
     .trim();
+  const disableFocusScroll = cssClass.includes("modal-no-focus-scroll");
 
   const dialogRef = useRef<DialogComponent>(null);
-  const dialogRootRef = useRef<HTMLElement | null>(null);
-  const dialogContentRef = useRef<HTMLElement | null>(null);
+  /** rAF id used to coalesce focus-driven scroll-into-view work. */
+  const focusScrollRafRef = useRef<number | null>(null);
 
   /**
    * Resolve THIS dialog's own DOM nodes via the Syncfusion ref instead of
@@ -144,28 +250,47 @@ export function Modal({
     );
   };
 
-  useEffect(() => {
-    if (!isOpen) {
-      dialogRootRef.current = null;
-      dialogContentRef.current = null;
+  /**
+   * Scroll the currently-focused input inside this dialog into the visible
+   * viewport (the part above the keyboard). The modal itself never moves —
+   * it is sized and centered purely via CSS using the `--app-viewport-height`
+   * variable maintained by `ViewportHeightSync`. The only job of this
+   * function is to make sure the field the user is typing in is not hidden
+   * by the keyboard.
+   */
+  const scrollFocusedInputIntoView = () => {
+    if (disableFocusScroll) return;
+    if (!isOpen) return;
+    const dialogElement = getDialogElement();
+    const contentElement = getDialogContentElement();
+    if (!dialogElement || !contentElement) return;
+
+    const activeElement = document.activeElement;
+    if (
+      !(activeElement instanceof HTMLElement) ||
+      !dialogElement.contains(activeElement) ||
+      !isEditableElement(activeElement)
+    ) {
       return;
     }
 
-    const syncRefs = () => {
-      dialogRootRef.current = getDialogElement();
-      dialogContentRef.current = getDialogContentElement();
-    };
+    const scrollContainer = getFocusableScrollContainer(
+      dialogElement,
+      activeElement,
+      contentElement,
+    );
 
-    syncRefs();
-    const timers = [0, 50, 100, 200].map((ms) => window.setTimeout(syncRefs, ms));
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
-  }, [isOpen]);
-
-  useModalKeyboardScroll({
-    enabled: isOpen,
-    rootRef: dialogRootRef,
-    fallbackScrollRef: dialogContentRef,
-  });
+    // iOS Safari may report a stale `visualViewport.height` for a few frames
+    // after `focusin`. Retry on a small ladder so the final scroll uses the
+    // post-keyboard viewport.
+    FOCUS_SCROLL_RETRY_DELAYS_MS.forEach((delayMs) => {
+      window.setTimeout(() => {
+        if (document.activeElement === activeElement) {
+          scrollFocusedElementIntoVisibleViewport(scrollContainer, activeElement);
+        }
+      }, delayMs);
+    });
+  };
 
   /**
    * Anchor the dialog at the default centered position. Vertical centering is
@@ -213,6 +338,45 @@ export function Modal({
     const t = setTimeout(setCloseLabel, 100);
     return () => clearTimeout(t);
   }, [isOpen, closeButtonLabel]);
+
+  useEffect(() => {
+    const cancelFocusScroll = () => {
+      if (focusScrollRafRef.current != null) {
+        cancelAnimationFrame(focusScrollRafRef.current);
+        focusScrollRafRef.current = null;
+      }
+    };
+
+    if (!isOpen || disableFocusScroll) {
+      cancelFocusScroll();
+      return;
+    }
+
+    const scheduleScroll = () => {
+      cancelFocusScroll();
+      focusScrollRafRef.current = requestAnimationFrame(() => {
+        focusScrollRafRef.current = null;
+        scrollFocusedInputIntoView();
+      });
+    };
+
+    // Run once after open so any input pre-focused by the form is brought
+    // into view, then react to keyboard show/hide and focus moves between
+    // inputs in the same modal.
+    scheduleScroll();
+    window.visualViewport?.addEventListener("resize", scheduleScroll);
+    window.visualViewport?.addEventListener("scroll", scheduleScroll);
+    window.addEventListener("orientationchange", scheduleScroll);
+    document.addEventListener("focusin", scheduleScroll);
+
+    return () => {
+      cancelFocusScroll();
+      window.visualViewport?.removeEventListener("resize", scheduleScroll);
+      window.visualViewport?.removeEventListener("scroll", scheduleScroll);
+      window.removeEventListener("orientationchange", scheduleScroll);
+      document.removeEventListener("focusin", scheduleScroll);
+    };
+  }, [isOpen, disableFocusScroll]);
 
   const overlayClickHandlerRef = useRef<(() => void) | null>(null);
   const boundOverlayRef = useRef<HTMLElement | null>(null);
@@ -286,7 +450,9 @@ export function Modal({
 
   const handleOpen = () => {
     setTimeout(centerDialog, 10);
-    setTimeout(scrollFocusedInputIntoView, 60);
+    if (!disableFocusScroll) {
+      setTimeout(scrollFocusedInputIntoView, 60);
+    }
   };
 
   const handleBeforeClose = (args: any) => {
@@ -439,10 +605,12 @@ export function Modal({
           overflow-y: hidden !important;
         }
         /*
-         * Add contact: cap dialog height; form scrolls; footer (native Cancel/Save) stays fixed below.
+         * Generic scroll layout: add modal-scroll-layout on Modal and wrap
+         * children in a div.modal-scroll-body. Footer stays fixed.
+         * Optional modal-scroll-body-x enables horizontal overflow (wide tables).
          */
-        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.add-contact-modal-dialog,
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog {
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.modal-scroll-layout,
+        .e-dialog.custom-modal-dialog.modal-scroll-layout {
           height: auto !important;
           max-height: min(90dvh, 720px) !important;
           min-height: 0 !important;
@@ -450,10 +618,10 @@ export function Modal({
           flex-direction: column !important;
           overflow: hidden !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-header-content {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .e-dlg-header-content {
           flex-shrink: 0 !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .e-dlg-content {
           flex: 1 1 auto !important;
           min-height: 0 !important;
           max-height: none !important;
@@ -464,7 +632,7 @@ export function Modal({
           padding: 0 !important;
           -webkit-overflow-scrolling: touch !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .e-dlg-content > div {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .e-dlg-content > div {
           display: flex !important;
           flex: 1 1 auto !important;
           min-height: 0 !important;
@@ -473,7 +641,7 @@ export function Modal({
           padding: 0 !important;
           margin: 0 !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog .add-contact-modal-scroll {
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .modal-scroll-body {
           flex: 1 1 auto !important;
           min-height: 0 !important;
           overflow-x: hidden !important;
@@ -482,25 +650,37 @@ export function Modal({
           scrollbar-width: thin !important;
           -ms-overflow-style: auto !important;
           margin: 0 !important;
-          padding: 0 !important;
         }
-        /* Footer row: horizontal inset only; scroll track stays flush to dialog edge. */
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
+        .e-dialog.custom-modal-dialog.modal-scroll-layout .modal-scroll-body-x {
+          overflow-x: auto !important;
+        }
+        .e-dialog.custom-modal-dialog.modal-scroll-layout
+          .modal-scroll-body::-webkit-scrollbar {
+          display: block !important;
+          width: 8px !important;
+          height: 0 !important;
+        }
+        .e-dialog.custom-modal-dialog.modal-scroll-layout
+          .modal-scroll-body::-webkit-scrollbar-thumb {
+          background-color: #d1d5db !important;
+          border-radius: 9999px !important;
+        }
+        .e-dialog.custom-modal-dialog.modal-scroll-layout
           .e-dlg-content
           > div
           > div:nth-child(2) {
-          padding-left: 16px !important;
-          padding-right: 16px !important;
-          padding-bottom: 16px !important;
+          flex-shrink: 0 !important;
+          margin-top: 0 !important;
+          padding: 16px !important;
+          border-top: 1px solid #e5e7eb !important;
         }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
-          .add-contact-modal-scroll::-webkit-scrollbar {
-          width: 8px !important;
-        }
-        .e-dialog.custom-modal-dialog.add-contact-modal-dialog
-          .add-contact-modal-scroll::-webkit-scrollbar-thumb {
-          background-color: #d1d5db !important;
-          border-radius: 9999px !important;
+        /*
+         * Select jobs to invoice: fixed shell height so expanding visit rows
+         * scroll inside the body instead of growing the dialog (re-center jump).
+         */
+        .e-dialog.e-popup.e-popup-open.custom-modal-dialog.select-jobs-to-invoice-modal,
+        .e-dialog.custom-modal-dialog.select-jobs-to-invoice-modal {
+          height: min(90dvh, 720px) !important;
         }
         /*
          * Add / edit visit: cap height (not full viewport); short forms stay compact, long forms

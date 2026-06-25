@@ -9,7 +9,10 @@ import type { ProductServiceItem } from "@/modules/requests/components/types";
 import { normalizeDateToApiYmd } from "@/utils/date";
 import {
   computeInvoiceFinancialSummary,
+  getTaxRatePercentFromCatalog,
+  isValidInvoiceTaxSelection,
 } from "@/modules/invoices/invoice-financial-summary";
+import type { InvoiceSelectSnapshot } from "@/modules/invoices/invoice-show-snapshots";
 import {
   buildInvoiceTaxJson,
   type InvoiceTaxCatalog,
@@ -115,8 +118,6 @@ export interface CreateInvoicePayload {
   products: CreateInvoiceItemPayload[];
   /** `1` to save the selected payment term as this client's default; `0` otherwise. */
   set_payment_term_as_default: number;
-  /** `true` when Send is clicked; `false` when Save is clicked. */
-  is_send: number;
 }
 
 export interface InvoiceItemRecord extends CreateInvoiceItemPayload {
@@ -153,8 +154,6 @@ export interface BuildCreateInvoiceInput {
   taxCatalog?: InvoiceTaxCatalog;
   /** When true, include persisted line `id` values for PUT. */
   forUpdate?: boolean;
-  /** Save → `is_send: 0`; Send → `is_send: 1`. */
-  saveIntent?: InvoiceSaveIntent;
   /** Optional explicit issue date (yyyy-mm-dd); omitted when unset. */
   issueDateIso?: string;
   /** Client Hub line visibility toggles from the form modal. */
@@ -218,6 +217,46 @@ export function withEffectiveInvoiceTaxFlags(
     ...form,
     show_tax: true,
   };
+}
+
+/** Resolves tax flags for validation/payload; keeps saved tax when form has a selection. */
+export function resolveInvoiceEffectiveTaxForm(
+  form: AddInvoiceFormData,
+  options: {
+    isTaxSectionOpen: boolean;
+    taxSectionOptedOut?: boolean;
+    taxCatalog?: InvoiceTaxCatalog;
+    staleTaxSnapshot?: InvoiceSelectSnapshot | null;
+  },
+): { effectiveForm: AddInvoiceFormData; taxSectionActive: boolean } {
+  const rawTaxId = Math.trunc(Number(form.tax_amount)) || 0;
+  let taxSectionActive = isInvoiceTaxSectionActive({
+    isTaxSectionOpen: options.isTaxSectionOpen,
+    taxSectionOptedOut: options.taxSectionOptedOut,
+  });
+
+  if (
+    !taxSectionActive &&
+    rawTaxId > 0 &&
+    (form.show_tax ||
+      (options.taxCatalog != null &&
+        isValidInvoiceTaxSelection(
+          rawTaxId,
+          options.taxCatalog,
+          options.staleTaxSnapshot,
+        )))
+  ) {
+    taxSectionActive = true;
+  }
+
+  const effectiveForm = taxSectionActive
+    ? { ...form, show_tax: true }
+    : withEffectiveInvoiceTaxFlags(form, {
+        isTaxSectionOpen: options.isTaxSectionOpen,
+        taxSectionOptedOut: options.taxSectionOptedOut,
+      });
+
+  return { effectiveForm, taxSectionActive };
 }
 
 /** Maps form checkbox values to API flag `0` | `1` (avoids truthy `"0"` / `"false"` bugs). */
@@ -503,7 +542,10 @@ export function collectInvoiceFormValidationErrors(
   }
 
   if (options?.requireTaxSection && !options?.taxSectionActive) {
-    result.tax = "invoices.form.validation.taxRequired";
+    const taxId = Math.trunc(input.form.tax_amount);
+    if (!Number.isFinite(taxId) || taxId <= 0) {
+      result.tax = "invoices.form.validation.taxRequired";
+    }
   } else if (options?.taxSectionActive) {
     const taxKey = validateInvoiceTaxSectionForSave(input, {
       taxSectionActive: true,
@@ -553,6 +595,18 @@ export type InvoiceTaxValidationKey =
   | "invoices.form.validation.taxRequired"
   | "invoices.form.validation.taxDetailsRequired";
 
+function invoiceTaxSnapshotFromSavedJson(
+  savedTaxJson: InvoiceTaxJson | null | undefined,
+): InvoiceSelectSnapshot | null {
+  if (savedTaxJson == null) return null;
+  return {
+    id: Number(savedTaxJson.id),
+    label: savedTaxJson.name,
+    taxRatePercent: savedTaxJson.rate,
+    savedTaxJson,
+  };
+}
+
 /** Validates tax only when the tax input section is open (`show_tax`). */
 export function validateInvoiceTaxDetailsForSave(
   input: BuildCreateInvoiceInput,
@@ -561,7 +615,7 @@ export function validateInvoiceTaxDetailsForSave(
     return null;
   }
 
-  const taxId = Math.trunc(input.form.tax_amount);
+  const taxId = Math.trunc(Number(input.form.tax_amount));
   if (!Number.isFinite(taxId) || taxId <= 0) {
     return "invoices.form.validation.taxRequired";
   }
@@ -569,6 +623,18 @@ export function validateInvoiceTaxDetailsForSave(
   if (!input.taxCatalog) {
     return "invoices.form.validation.taxDetailsRequired";
   }
+
+  const staleSnapshot = invoiceTaxSnapshotFromSavedJson(input.savedTaxJson);
+  const hasValidSelection = isValidInvoiceTaxSelection(
+    taxId,
+    input.taxCatalog,
+    staleSnapshot,
+  );
+
+  const taxRatePercent =
+    (input.taxRatePercent ?? 0) > 0
+      ? input.taxRatePercent!
+      : getTaxRatePercentFromCatalog(input.taxCatalog, taxId);
 
   const lineSubtotal = resolveInvoiceProductsSubtotal(input);
 
@@ -578,31 +644,31 @@ export function validateInvoiceTaxDetailsForSave(
     discountType: input.form.discount_type,
     discountAmount: input.form.discount_amount,
     showTax: true,
-    taxRatePercent: input.taxRatePercent ?? 0,
+    taxRatePercent,
   });
 
   const taxJson = buildInvoiceTaxJson({
     selectedTaxId: taxId,
     catalog: input.taxCatalog,
     savedTaxJson: input.savedTaxJson ?? null,
-    taxRatePercent: input.taxRatePercent ?? 0,
+    taxRatePercent,
     taxRateName: input.taxRateName,
     totalTaxAmount: summary.taxAmount,
   });
 
-  if (taxJson == null || taxJsonToApiDetails(taxJson) == null) {
-    return "invoices.form.validation.taxDetailsRequired";
+  if (taxJson != null && taxJsonToApiDetails(taxJson) != null) {
+    return null;
   }
 
   if (
-    lineSubtotal > 0 &&
-    (input.taxRatePercent ?? 0) > 0 &&
-    summary.taxAmount <= 0
+    hasValidSelection ||
+    (staleSnapshot?.savedTaxJson != null &&
+      Number(staleSnapshot.savedTaxJson.id) === taxId)
   ) {
-    return "invoices.form.validation.taxDetailsRequired";
+    return null;
   }
 
-  return null;
+  return "invoices.form.validation.taxDetailsRequired";
 }
 
 /**
@@ -712,7 +778,6 @@ export function buildCreateInvoicePayload(
     sub_total: financials.subtotal,
     total: financials.totalAmount,
     balance: financials.balance,
-    is_send: input.saveIntent === "sent" ? 1 : 0,
     set_payment_term_as_default:
       input.canSetPaymentTermAsDefault === false
         ? 0

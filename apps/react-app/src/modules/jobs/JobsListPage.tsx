@@ -8,7 +8,7 @@ import {
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { JobsFilterToolbar } from "./components/JobsFilterToolbar";
 import { JobsStatsRow, type JobsOverviewItem } from "./components/JobsStatsRow";
-import { getJobsStatusFilterOptions } from "./jobs-list-filters";
+import { getJobsStatusFilterOptions, countJobsOverviewFromList } from "./jobs-list-filters";
 import { useInfiniteJobs } from "@/services";
 import type { Job, JobsListFilters } from "./types";
 import { useHasPermission } from "@/hooks/usePermission";
@@ -205,11 +205,13 @@ export function JobsListPage() {
     [setSearchParams],
   );
 
-  /** Overview counts from GET member/jobs `stats` (first page only). */
-  const stats = data?.pages?.[0]?.stats;
+  const overviewStats = useMemo(
+    () => countJobsOverviewFromList(jobs),
+    [jobs],
+  );
 
   const overviewItems = useMemo((): JobsOverviewItem[] => {
-    const s = stats;
+    const s = overviewStats;
     return [
       {
         labelKey: "jobs.overviewEndingSoon",
@@ -244,7 +246,7 @@ export function JobsListPage() {
           updateFilter("status", String(JobsStatusEnum.Unscheduled)),
       },
     ];
-  }, [stats, updateFilter]);
+  }, [overviewStats, updateFilter]);
 
   const handleNewJob = () => {
     navigate("/jobs/new");

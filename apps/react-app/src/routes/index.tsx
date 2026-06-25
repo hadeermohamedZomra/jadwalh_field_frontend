@@ -8,6 +8,7 @@ import { RequirePermission } from '../components/RequirePermission'
 import { FormPageSkeleton } from '../components/FormPageSkeleton'
 import { ClientsListSkeleton } from '../modules/clients/components/cardList/ClientsListSkeleton'
 import { RequestsListSkeleton } from '../modules/requests/components/cardList/RequestsListSkeleton'
+import { QuotesListSkeleton } from '../modules/quotes/components/skeletons/QuotesListSkeleton'
 import { ListSkeleton } from '../modules/clients/components/cardList/ListSkeleton'
 import { JobDetailsSkeleton } from '../modules/jobs/components/detail/JobDetailsSkeleton'
 import { AuthRoute } from '../components/AuthRoute'
@@ -23,6 +24,7 @@ import { RegisterGoals } from '../modules/auth/register/RegisterGoals'
 import { RegisterFocus } from '../modules/auth/register/RegisterFocus'
 import { RegisterReferral } from '../modules/auth/register/RegisterReferral'
 import { AcceptInvitation } from '../modules/auth/AcceptInvitation'
+import { EmailVerifiedPage } from '../modules/auth/EmailVerifiedPage'
 
 export const router = createBrowserRouter([
   {
@@ -143,7 +145,48 @@ export const router = createBrowserRouter([
                   </RequirePermission>
                 ),
               },
+              {
+                path: 'quotes/new',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.quoteAdd.component}
+                  </RequirePermission>
+                ),
+              },
+              {
+                path: 'quotes/:quoteId/edit',
+                element: (
+                  <RequirePermission
+                    permission="clients.service_requests.index"
+                    pendingFallback={<FormPageSkeleton />}
+                  >
+                    {routeConfig.quoteEdit.component}
+                  </RequirePermission>
+                ),
+              },
             ],
+          },
+          {
+            path: 'quotes/:quoteId',
+            element: (
+              <RequirePermission permission="clients.service_requests.show">
+                {routeConfig.quoteDetail.component}
+              </RequirePermission>
+            ),
+          },
+          {
+            path: 'quotes',
+            element: (
+              <RequirePermission
+                permission="clients.service_requests.index"
+                pendingFallback={<QuotesListSkeleton />}
+              >
+                {routeConfig.quotes.component}
+              </RequirePermission>
+            ),
           },
           {
             path: 'jobs/:jobId',
@@ -295,6 +338,11 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <AcceptInvitation /> },
         ],
+      },
+      /* Email verification link from inbox – public route */
+      {
+        path: '/user_confirmation/done',
+        element: routeConfig.emailVerified.component,
       },
       {
         path: routeConfig.notFound.path,

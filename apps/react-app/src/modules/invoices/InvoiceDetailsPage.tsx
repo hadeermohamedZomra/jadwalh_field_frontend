@@ -4,14 +4,29 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SidePanel } from "@jadwalh-field/ui";
+import { toast } from "react-toastify";
 import { useHasPermission } from "@/hooks/usePermission";
 import { useLayout } from "@/contexts/LayoutContext";
 import {
   boundedScrollRootClassName,
   useBoundedScrollRootRef,
 } from "@/hooks/useBoundedScrollRoot";
+import {
+  fetchSendInvoiceEmailDefaultsBundle,
+  useDeleteInvoice,
+  useSendInvoiceById,
+  useViewInvoiceById,
+  purgeInvoiceDeleteCheckQuery
+} from "@/services/invoice-service";
+import { clientService, useGetProfileData } from "@/services/client-service";
+import { settingsService } from "@/services/settings-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
+import {
+  isProfileEmailVerificationPending,
+  resolveProfileEmailAddress,
+} from "@/utils/profile-email-verification";
+import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
 import { useMobileKeyboardFocusGuard } from "@/hooks/useMobileKeyboardFocusGuard";
-import { useDeleteInvoice, purgeInvoiceDeleteCheckQuery, useViewInvoiceById } from "@/services/invoice-service";
 import { RequestClientCard } from "@/modules/requests/components/details/RequestClientCard";
 import type { InvoiceListItem } from "./types";
 import { invoiceDetailAddressLines } from "./invoice-list-card-display";
@@ -23,8 +38,24 @@ import { InvoiceCustomFieldsCard } from "./components/InvoiceCustomFieldsCard";
 import { NoteCard } from "@/modules/requests/components/note/NoteCard";
 import { InvoiceDetailsHeaderActions } from "./components/InvoiceDetailsHeaderActions";
 import { InvoiceDeleteConfirmationModal } from "./components/InvoiceDeleteConfirmationModal";
+import { SendInvoiceEmailModal } from "./components/addInvoice/SendInvoiceEmailModal";
+import {
+  buildInvoicePdfPreviewUrl,
+  buildSendInvoiceEmailContentByLanguage,
+  buildSendInvoiceEmailTemplateVariablesFromInvoiceView,
+  mapNewInvoiceEmailTemplatesFromApi,
+  NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
+  resolveSendInvoiceEmailDefaultLanguage,
+  SEND_INVOICE_EMAIL_DUMMY_TEMPLATES,
+  type SendInvoiceEmailDefaultsBundle,
+  type SendInvoiceEmailPayload,
+  type SendInvoiceEmailTemplateContext,
+} from "./send-invoice-email";
 
-type InvoiceLocationState = { invoice?: InvoiceListItem };
+type InvoiceLocationState = {
+  invoice?: InvoiceListItem;
+  openSendEmail?: boolean;
+};
 
 export function InvoiceDetailsPage() {
   const intl = useIntl();
@@ -71,6 +102,22 @@ export function InvoiceDetailsPage() {
 
   const hasUpdate = useHasPermission("invoices.store");
   const hasDestroy = useHasPermission("invoices.store");
+  const [sendEmailModalOpen, setSendEmailModalOpen] = useState(false);
+  const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
+  const [sendEmailBundle, setSendEmailBundle] =
+    useState<SendInvoiceEmailDefaultsBundle | null>(null);
+  const { data: profileData, refetch: refetchProfileData } = useGetProfileData();
+
+  const closeSendEmailModal = useCallback(() => {
+    setSendEmailBundle(null);
+    setSendEmailModalOpen(false);
+  }, []);
+
+  const sendInvoiceMutation = useSendInvoiceById(
+    Number.isFinite(numericId) && numericId > 0 ? numericId : undefined,
+    closeSendEmailModal,
+  );
+  const openSendEmailFromNavigationRef = useRef(false);
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -90,6 +137,175 @@ export function InvoiceDetailsPage() {
     purgeInvoiceDeleteCheckQuery(numericId);
     deleteInvoiceMutation.mutate(numericId);
   }, [deleteInvoiceMutation, numericId]);
+
+  const openSendEmailModal = useCallback(async () => {
+    if (invoice == null) return;
+
+    try {
+      const fetchedBundle = await fetchSendInvoiceEmailDefaultsBundle(
+        new FormData(),
+        numericId,
+      );
+
+      const profileEmail = resolveProfileEmailAddress(profileData).trim();
+      const defaultReplyTo =
+        fetchedBundle.defaultReplyTo ??
+        (profileEmail || undefined);
+
+      const clientEmail = invoice.clientEmail?.trim();
+      let clientView: Awaited<ReturnType<typeof clientService.getClientView>> | null =
+        null;
+
+      if (invoice.clientId != null && invoice.clientId > 0) {
+        try {
+          clientView = await clientService.getClientView(invoice.clientId);
+        } catch {
+          // Template variables fall back to invoice row data when client view fails.
+        }
+      }
+
+      let companyEmail = resolveProfileEmailAddress(profileData).trim();
+      let companyName = profileData?.company_name?.trim() ?? "";
+      let companyPhoneCountryCode: string | undefined;
+      let companyPhoneNationalNumber: string | undefined;
+      try {
+        const companyDetails = await settingsService.getCompanyDetails();
+        companyEmail =
+          companyDetails.company_profile.email?.trim() || companyEmail;
+        companyName =
+          companyDetails.company_profile.company_name?.trim() || companyName;
+        companyPhoneCountryCode =
+          companyDetails.company_profile.phone_country_code;
+        companyPhoneNationalNumber =
+          companyDetails.company_profile.phone_national_number;
+      } catch {
+        // Fall back to profile email / name when company settings are unavailable.
+      }
+
+      const templateContext: SendInvoiceEmailTemplateContext = {
+        dateFormat: profileData?.regional_settings?.date_format,
+        currencyCode: profileData?.currency,
+        clientView,
+        companyName,
+        companyEmail,
+        companyPhoneCountryCode,
+        companyPhoneNationalNumber,
+      };
+
+      const templateVariables = buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
+        {
+          invoice,
+          language: fetchedBundle.defaults.language,
+          ...templateContext,
+        },
+        intl,
+      );
+
+      let templatesByLanguage = { ...SEND_INVOICE_EMAIL_DUMMY_TEMPLATES };
+      try {
+        const emailTemplateBody = await settingsService.getEmailTemplate(
+          NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
+        );
+        const mapped = mapNewInvoiceEmailTemplatesFromApi(emailTemplateBody);
+        const hasTemplateContent =
+          mapped.en.subject.trim() ||
+          mapped.en.message.trim() ||
+          mapped.ar.subject.trim() ||
+          mapped.ar.message.trim();
+        if (hasTemplateContent) {
+          templatesByLanguage = mapped;
+        }
+      } catch {
+        // Fall back to local dummy templates when settings template is unavailable.
+      }
+
+      const defaultLanguage = resolveSendInvoiceEmailDefaultLanguage(intl.locale);
+      const resolvedContent = buildSendInvoiceEmailContentByLanguage(
+        {
+          defaultValues: fetchedBundle.defaults,
+          templatesByLanguage,
+          invoice,
+          templateContext,
+        },
+        intl,
+      );
+      const activeTemplate = resolvedContent[defaultLanguage];
+
+      const defaults = {
+        ...fetchedBundle.defaults,
+        language: defaultLanguage,
+        to:
+          fetchedBundle.defaults.to.length > 0
+            ? fetchedBundle.defaults.to
+            : clientEmail
+              ? [clientEmail]
+              : [],
+        subject: activeTemplate.subject,
+        message: activeTemplate.message,
+      };
+
+      const bundle: SendInvoiceEmailDefaultsBundle = {
+        ...fetchedBundle,
+        defaults,
+        templatesByLanguage,
+        defaultReplyTo,
+        clientDisplayName: fetchedBundle.clientDisplayName ?? invoice.clientName,
+        templateVariables,
+        templateContext,
+      };
+
+      setSendEmailBundle(bundle);
+      setSendEmailModalOpen(true);
+    } catch (error: unknown) {
+      const message = getBackendErrorMessage(error);
+      toast.error(message || intl.formatMessage({ id: "auth.errorGeneric" }));
+    }
+  }, [invoice, intl, numericId, profileData]);
+
+  const attemptOpenSendEmailModal = useCallback(async () => {
+    if (isProfileEmailVerificationPending(profileData)) {
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    const profileResult = await refetchProfileData();
+
+    if (isProfileEmailVerificationPending(profileResult.data)) {
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    await openSendEmailModal();
+  }, [openSendEmailModal, profileData, refetchProfileData]);
+
+  const handleSendEmailConfirm = useCallback(
+    (payload: SendInvoiceEmailPayload) => {
+      sendInvoiceMutation.mutate(payload);
+    },
+    [sendInvoiceMutation],
+  );
+
+  useEffect(() => {
+    const state = location.state as InvoiceLocationState | null;
+    if (!state?.openSendEmail) return;
+
+    openSendEmailFromNavigationRef.current = true;
+    navigate(location.pathname, {
+      replace: true,
+      state: state.invoice ? { invoice: state.invoice } : undefined,
+    });
+  }, [location.pathname, location.state, navigate]);
+
+  useEffect(() => {
+    if (!openSendEmailFromNavigationRef.current) return;
+    if (isLoading) return;
+    if (invoice == null) {
+      openSendEmailFromNavigationRef.current = false;
+      return;
+    }
+    openSendEmailFromNavigationRef.current = false;
+    void attemptOpenSendEmailModal();
+  }, [invoice, isLoading, attemptOpenSendEmailModal]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -192,6 +408,8 @@ export function InvoiceDetailsPage() {
               canDelete={hasDestroy}
               onEdit={handleEdit}
               onDelete={() => setShowDeleteConfirm(true)}
+              onSendInvoice={() => void attemptOpenSendEmailModal()}
+              isSendPending={sendInvoiceMutation.isPending}
             />
           </div>
         </div>
@@ -242,6 +460,48 @@ export function InvoiceDetailsPage() {
         </div>
       </div>
 
+      {sendEmailBundle ? (
+        <SendInvoiceEmailModal
+          isOpen={sendEmailModalOpen}
+          onClose={() => {
+            if (sendInvoiceMutation.isPending) return;
+            closeSendEmailModal();
+          }}
+          onSubmit={handleSendEmailConfirm}
+          isSubmitting={sendInvoiceMutation.isPending}
+          templatesByLanguage={sendEmailBundle.templatesByLanguage}
+          clientId={invoice.clientId}
+          clientName={invoice.clientName}
+          clientEmail={invoice.clientEmail}
+          modalTitle={intl.formatMessage(
+            { id: "invoices.sendEmail.modalTitle" },
+            {
+              invoiceNumber: invoice.invoiceNumberDisplay?.trim() || "—",
+              clientName:
+                sendEmailBundle.clientDisplayName ||
+                invoice.clientName?.trim() ||
+                "—",
+            },
+          )}
+          invoiceNumber={invoice.invoiceNumberDisplay ?? ""}
+          invoicePdfUrl={
+            invoice.pdf?.url ??
+            sendEmailBundle.invoicePdfUrl ??
+            buildInvoicePdfPreviewUrl(numericId)
+          }
+          defaultValues={sendEmailBundle.defaults}
+          defaultReplyTo={sendEmailBundle.defaultReplyTo}
+          invoice={invoice}
+          templateContext={sendEmailBundle.templateContext}
+          templateVariables={sendEmailBundle.templateVariables}
+        />
+      ) : null}
+
+      <VerifyEmailPromptModal
+        isOpen={verifyEmailModalOpen}
+        email={resolveProfileEmailAddress(profileData)}
+        onClose={() => setVerifyEmailModalOpen(false)}
+      />
       {showDeleteConfirm ? (
         <InvoiceDeleteConfirmationModal
           invoiceId={numericId}

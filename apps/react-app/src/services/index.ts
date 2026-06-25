@@ -16,5 +16,7 @@ export * from './client-service';
 export * from './request-service';
 export * from './jobs-service';
 export * from './invoice-service';
+export * from './quote-service';
+export * from './quote-template-service';
 export * from './calendar-events-service';
 export * from './reminders-service';

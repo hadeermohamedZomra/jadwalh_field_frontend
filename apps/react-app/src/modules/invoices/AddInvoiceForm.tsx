@@ -75,8 +75,8 @@ import type { NoteApi } from "@/services/types";
 import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
-  isInvoiceTaxSectionActive,
-  withEffectiveInvoiceTaxFlags,
+  resolveInvoiceEffectiveTaxForm,
+  type InvoiceCreatedRecord,
   type InvoiceTaxValidationKey,
   collectInvoiceProductValidationErrors,
   collectInvoiceFormValidationErrors,
@@ -87,8 +87,14 @@ import { buildInvoiceFormData } from "@/modules/invoices/invoice-form-data";
 import { buildJobsWithVisitsFromDisplayAndSelections } from "@/services/invoice-jobs-service";
 import {
   getTaxRatePercentForInvoiceCatalog,
+  isValidInvoiceTaxSelection,
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
+import {
+  type SendInvoiceEmailPayload,
+} from "@/modules/invoices/send-invoice-email";
+import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
+import { isProfileEmailVerificationPending, resolveProfileEmailAddress } from "@/utils/profile-email-verification";
 import {
   readInvoiceClientMessageBlockFromShowRaw,
   readInvoiceContractBlockFromShowRaw,
@@ -227,7 +233,8 @@ export function AddInvoiceForm() {
     return () => setHideSidebar(false);
   }, [setHideSidebar]);
 
-  const { formatMessage, locale } = useIntl();
+  const intl = useIntl();
+  const { formatMessage, locale } = intl;
   const navigate = useNavigate();
   const location = useLocation();
   const editInvoiceFromState = (
@@ -247,6 +254,7 @@ export function AddInvoiceForm() {
   const [pendingSaveIntent, setPendingSaveIntent] =
     useState<InvoiceSaveIntent>("draft");
   const saveIntentRef = useRef<InvoiceSaveIntent>("draft");
+  const pendingSendEmailNavigationRef = useRef(false);
   /** Tax / payment term from show API when no longer in settings list (display only). */
   const [stalePaymentTermSnapshot, setStalePaymentTermSnapshot] =
     useState<InvoiceSelectSnapshot | null>(null);
@@ -256,21 +264,52 @@ export function AddInvoiceForm() {
   const [isTaxSectionOpen, setIsTaxSectionOpen] = useState(false);
   /** User explicitly removed tax via trash — skip tax validation and payload. */
   const [taxSectionOptedOut, setTaxSectionOptedOut] = useState(true);
+  const invoiceTaxSectionRef = useRef({
+    isTaxSectionOpen,
+    taxSectionOptedOut,
+    staleTaxSnapshot,
+  });
+  invoiceTaxSectionRef.current = {
+    isTaxSectionOpen,
+    taxSectionOptedOut,
+    staleTaxSnapshot,
+  };
   const noteObjectUrlsRef = useRef<string[]>([]);
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
+
+  const resolveSendEmailDetailsNavigation = useCallback(
+    (invoice: InvoiceCreatedRecord) => {
+      if (!pendingSendEmailNavigationRef.current) return undefined;
+      pendingSendEmailNavigationRef.current = false;
+      const id =
+        Number.isFinite(invoice.id) && invoice.id > 0
+          ? invoice.id
+          : Number.isFinite(numericId) && numericId > 0
+            ? numericId
+            : null;
+      if (id == null) return undefined;
+      return {
+        to: `/invoices/${id}`,
+        state: { openSendEmail: true as const },
+      };
+    },
+    [numericId],
+  );
 
   const createInvoiceMutation = useCreateInvoice({
     getSuccessMessageId: () =>
       saveIntentRef.current === "sent"
         ? "invoices.form.sendSuccess"
         : "invoices.form.saveSuccess",
+    getSuccessNavigation: resolveSendEmailDetailsNavigation,
   });
   const updateInvoiceMutation = useUpdateInvoice({
     getSuccessMessageId: () =>
       saveIntentRef.current === "sent"
         ? "invoices.form.sendSuccess"
         : "invoices.form.updateSuccess",
+    getSuccessNavigation: resolveSendEmailDetailsNavigation,
   });
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -324,6 +363,9 @@ export function AddInvoiceForm() {
   const [productSectionError, setProductSectionError] = useState<
     string | undefined
   >();
+  const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
+  const pendingSendEmailFormRef = useRef<AddInvoiceFormData | null>(null);
+  const pendingSendEmailRef = useRef<SendInvoiceEmailPayload | null>(null);
 
   const { data: productCatalog = [] } = useGetProductServices(undefined, {
     useCatalogEndpoint: true,
@@ -514,6 +556,7 @@ export function AddInvoiceForm() {
   const clientId = watch("client_id");
   const addressIds = watch("address_ids");
   const dueDate = watch("due_date");
+  const taxAmount = watch("tax_amount");
   const normalizedAddressIds = useMemo(
     () => normalizeInvoiceAddressIds(addressIds),
     [addressIds],
@@ -569,7 +612,8 @@ export function AddInvoiceForm() {
 
   const { data: propertyPages, isPending: isPropertyAddressesPending } =
     useGetAllPropertyAddresses(selectedClientIdNum, undefined);
-  const { data: profileData } = useGetProfileData();
+  const { data: profileData, refetch: refetchProfileData } =
+    useGetProfileData();
   const profileDateFormat = profileData?.regional_settings?.date_format;
   const addPropertyMutation = useAddPropertyAddress();
 
@@ -623,7 +667,7 @@ export function AddInvoiceForm() {
 
   const salespersonOptions = useMemo(
     () =>
-      (usersResponse ?? []).map((u) => ({
+      (usersResponse ?? []).map((u: any) => ({
         value: String(u.id),
         text: u.name?.trim() || u.email || String(u.id),
       })),
@@ -1504,17 +1548,20 @@ export function AddInvoiceForm() {
 
   const buildInvoiceValidationInput = (
     effectiveForm: AddInvoiceFormData,
+    staleTaxForValidation: InvoiceSelectSnapshot | null = staleTaxSnapshot,
   ): import("@/modules/invoices/invoice-create-payload").BuildCreateInvoiceInput => {
     const selectedTaxId = Number(effectiveForm.tax_amount);
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
       selectedTaxId,
-      staleTaxSnapshot,
+      staleTaxForValidation,
     );
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
-      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
-        ? { name: staleTaxSnapshot.label }
+      taxCatalog.groups.find((g) => g.id === selectedTaxId) ??
+      (staleTaxForValidation &&
+      Number(staleTaxForValidation.id) === selectedTaxId
+        ? { name: staleTaxForValidation.label }
         : undefined);
 
     return {
@@ -1522,7 +1569,7 @@ export function AddInvoiceForm() {
       products: serviceItemsRef.current,
       taxRatePercent,
       taxRateName: selectedTax?.name,
-      savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+      savedTaxJson: staleTaxForValidation?.savedTaxJson ?? null,
       taxCatalog,
       paymentTermCatalog: mergedPaymentTermCatalog,
       stalePaymentTermLabel: stalePaymentTermSnapshot?.label ?? null,
@@ -1542,21 +1589,26 @@ export function AddInvoiceForm() {
     clearProductValidation();
     clearTaxSectionError();
 
-    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const taxSectionActive = isInvoiceTaxSectionActive({
-      isTaxSectionOpen,
-      taxSectionOptedOut,
-    });
-    const invoiceValidationInput = buildInvoiceValidationInput(effectiveForm);
+    const taxSectionState = invoiceTaxSectionRef.current;
+    const { effectiveForm, taxSectionActive } = resolveInvoiceEffectiveTaxForm(
+      formData,
+      {
+        isTaxSectionOpen: taxSectionState.isTaxSectionOpen,
+        taxSectionOptedOut: taxSectionState.taxSectionOptedOut,
+        taxCatalog,
+        staleTaxSnapshot: taxSectionState.staleTaxSnapshot,
+      },
+    );
+    const invoiceValidationInput = buildInvoiceValidationInput(
+      effectiveForm,
+      taxSectionState.staleTaxSnapshot,
+    );
     const collected = collectInvoiceFormValidationErrors(
       invoiceValidationInput,
       {
         issuedDatePickerOpen,
         taxSectionActive,
-        requireTaxSection: true,
+        requireTaxSection: !isEditMode,
       },
     );
 
@@ -1626,6 +1678,26 @@ export function AddInvoiceForm() {
     setTaxSectionError(null);
     clearErrors("tax_amount");
   }, [clearErrors]);
+
+  useEffect(() => {
+    const selectedTaxId = Math.trunc(Number(taxAmount)) || 0;
+    if (
+      isTaxSectionOpen &&
+      isValidInvoiceTaxSelection(
+        selectedTaxId,
+        taxCatalog,
+        staleTaxSnapshot,
+      )
+    ) {
+      clearTaxSectionError();
+    }
+  }, [
+    taxAmount,
+    isTaxSectionOpen,
+    taxCatalog,
+    staleTaxSnapshot,
+    clearTaxSectionError,
+  ]);
 
   const handleSaveFormFieldErrors = useCallback(
     (
@@ -1706,6 +1778,7 @@ export function AddInvoiceForm() {
   );
 
   const handleInvoiceApiErrors = (error: unknown) => {
+    pendingSendEmailNavigationRef.current = false;
     const taxApiMessages = collectInvoiceTaxApiErrorMessages(error);
     let displayedTaxApiMessage: string | undefined;
 
@@ -1838,22 +1911,56 @@ export function AddInvoiceForm() {
   const submitInvoiceCore = (
     formData: AddInvoiceFormData,
     saveIntent: InvoiceSaveIntent,
+    sendEmail?: SendInvoiceEmailPayload,
   ) => {
+    const mutationFormData = buildInvoiceMutationFormData(
+      formData,
+      saveIntent,
+      sendEmail,
+    );
+    if (!mutationFormData) {
+      pendingSendEmailNavigationRef.current = false;
+      return;
+    }
+
     saveIntentRef.current = saveIntent;
-    const effectiveForm = withEffectiveInvoiceTaxFlags(formData, {
-      isTaxSectionOpen,
-      taxSectionOptedOut,
+
+    if (isEditMode && invoiceId) {
+      updateInvoiceMutation.mutate(
+        { invoiceId: Number(invoiceId), payload: mutationFormData },
+        { onError: handleInvoiceApiErrors },
+      );
+    } else {
+      createInvoiceMutation.mutate(mutationFormData, {
+        onError: handleInvoiceApiErrors,
+      });
+    }
+  };
+
+  const buildInvoiceMutationFormData = (
+    formData: AddInvoiceFormData,
+    saveIntent: InvoiceSaveIntent,
+    sendEmail?: SendInvoiceEmailPayload,
+  ): FormData | null => {
+    const taxSectionState = invoiceTaxSectionRef.current;
+    const { effectiveForm } = resolveInvoiceEffectiveTaxForm(formData, {
+      isTaxSectionOpen: taxSectionState.isTaxSectionOpen,
+      taxSectionOptedOut: taxSectionState.taxSectionOptedOut,
+      taxCatalog,
+      staleTaxSnapshot: taxSectionState.staleTaxSnapshot,
     });
     const taxRatePercent = getTaxRatePercentForInvoiceCatalog(
       taxCatalog,
       Number(effectiveForm.tax_amount),
-      staleTaxSnapshot,
+      taxSectionState.staleTaxSnapshot,
     );
     const selectedTaxId = Number(effectiveForm.tax_amount);
     const selectedTax =
       taxRates.find((t) => t.id === selectedTaxId) ??
-      (staleTaxSnapshot && Number(staleTaxSnapshot.id) === selectedTaxId
-        ? { name: staleTaxSnapshot.label }
+      taxCatalog.groups.find((g) => g.id === selectedTaxId) ??
+      (taxSectionState.staleTaxSnapshot &&
+      Number(taxSectionState.staleTaxSnapshot.id) === selectedTaxId
+        ? { name: taxSectionState.staleTaxSnapshot.label }
         : undefined);
 
     const issueDateIso = effectiveForm.issued_date.trim() || undefined;
@@ -1862,13 +1969,12 @@ export function AddInvoiceForm() {
     try {
       invoicePayload = buildCreateInvoicePayload({
         form: effectiveForm,
-        products: serviceItems,
+        products: serviceItemsRef.current,
         taxRatePercent,
         taxRateName: selectedTax?.name,
-        savedTaxJson: staleTaxSnapshot?.savedTaxJson ?? null,
+        savedTaxJson: taxSectionState.staleTaxSnapshot?.savedTaxJson ?? null,
         taxCatalog,
         forUpdate: isEditMode,
-        saveIntent,
         ...(issueDateIso ? { issueDateIso } : {}),
         clientView,
         paymentTermCatalog: mergedPaymentTermCatalog,
@@ -1901,39 +2007,80 @@ export function AddInvoiceForm() {
         }),
       });
       scrollToFirstFieldError();
-      return;
+      return null;
     }
 
-    const payload = buildInvoiceFormData({
+    return buildInvoiceFormData({
       payload: invoicePayload,
       notes,
       isEdit: isEditMode,
       customFieldDefinitions: invoiceCustomFieldDefinitions,
       customFieldValues:
         getValues("custom_fields") ?? formData.custom_fields ?? {},
+      sendEmail: saveIntent === "sent" ? sendEmail : undefined,
     });
-
-    if (isEditMode && invoiceId) {
-      updateInvoiceMutation.mutate(
-        { invoiceId: Number(invoiceId), payload },
-        { onError: handleInvoiceApiErrors },
-      );
-    } else {
-      createInvoiceMutation.mutate(payload, {
-        onError: handleInvoiceApiErrors,
-      });
-    }
   };
 
   const submitInvoice = (
     formData: AddInvoiceFormData,
     saveIntent: InvoiceSaveIntent,
+    sendEmail?: SendInvoiceEmailPayload,
   ) => {
     if (!applyAllInvoiceValidationErrors(formData)) {
       return;
     }
-    submitInvoiceCore(formData, saveIntent);
+    submitInvoiceCore(formData, saveIntent, sendEmail);
   };
+
+
+  const saveInvoiceAndNavigateToDetailsForSendEmail = (
+    formData: AddInvoiceFormData,
+  ) => {
+    if (!applyAllInvoiceValidationErrors(formData)) return;
+    pendingSendEmailNavigationRef.current = true;
+    pendingSendEmailFormRef.current = formData;
+    saveIntentRef.current = "draft";
+    submitInvoiceCore(formData, "draft");
+  };
+
+  const continueSendAfterValidation = useCallback(
+    async (formData: AddInvoiceFormData) => {
+      pendingSendEmailFormRef.current = formData;
+
+      if (isProfileEmailVerificationPending(profileData)) {
+        setVerifyEmailModalOpen(true);
+        return;
+      }
+
+      const profileResult = await refetchProfileData();
+
+      if (isProfileEmailVerificationPending(profileResult.data)) {
+        setVerifyEmailModalOpen(true);
+        return;
+      }
+
+      saveInvoiceAndNavigateToDetailsForSendEmail(formData);
+    },
+    [profileData, refetchProfileData],
+  );
+
+  const attemptOpenSendEmailModal = useCallback(async () => {
+    setPendingSaveIntent("sent");
+    await trigger();
+    await handleSubmit(
+      async (formData) => {
+        if (!applyAllInvoiceValidationErrors(formData)) return;
+        await continueSendAfterValidation(formData);
+      },
+      handleSaveFormFieldErrors,
+    )();
+  }, [
+    trigger,
+    handleSubmit,
+    handleSaveFormFieldErrors,
+    continueSendAfterValidation,
+  ]);
+
 
   const attemptSave = async (saveIntent: InvoiceSaveIntent) => {
     setPendingSaveIntent(saveIntent);
@@ -2165,7 +2312,7 @@ export function AddInvoiceForm() {
           isMobile={isMobile}
           onBack={handleBack}
           onSaveDraft={() => attemptSave("draft")}
-          onSend={() => attemptSave("sent")}
+          onSend={() => void attemptOpenSendEmailModal()}
           isSaving={isSaving}
           isEditMode={isEditMode}
           titleKey={
@@ -2405,6 +2552,17 @@ export function AddInvoiceForm() {
         onToggle={(key) =>
           setClientView((prev) => ({ ...prev, [key]: !prev[key] }))
         }
+      />
+
+
+      <VerifyEmailPromptModal
+        isOpen={verifyEmailModalOpen}
+        email={resolveProfileEmailAddress(profileData)}
+        onClose={() => {
+          pendingSendEmailFormRef.current = null;
+          pendingSendEmailRef.current = null;
+          setVerifyEmailModalOpen(false);
+        }}
       />
     </div>
   );

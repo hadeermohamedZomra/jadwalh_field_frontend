@@ -309,6 +309,12 @@ textarea:focus,
   text-align: left;
 }
 
+/* Email verified landing page — keep copy centered in both LTR and RTL. */
+.email-verified-page,
+.email-verified-page * {
+  text-align: center !important;
+}
+
 /* Global [dir] * rules live unlayered and beat @layer components; reset form wrappers so
    external labels + Syncfusion fields share logical start edge (fixes DDL inset in modals). */
 .syncfusion-select-wrapper,
@@ -2090,6 +2096,112 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     margin-right: 0px !important;
   }
 
+  .send-invoice-email-tab-en {
+    direction: ltr !important;
+  }
+
+  .send-invoice-email-tab-ar {
+    direction: rtl !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-field-label {
+    display: block !important;
+    width: 100% !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-input-wrapper .e-input-group input,
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-input-wrapper .e-input-group .e-input,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-textbox,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group .e-input,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group input,
+  .send-invoice-email-ar-input.syncfusion-input-wrapper .e-input-group .e-input-in-wrap {
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-ar-input.syncfusion-input-wrapper input {
+    direction: rtl !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-en .send-invoice-email-file-upload[dir="ltr"] {
+    direction: ltr !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload[dir="rtl"] {
+    direction: rtl !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-drop-zone--rtl {
+    align-items: flex-end !important;
+    direction: rtl !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-browse-row--rtl {
+    direction: rtl !important;
+    justify-content: flex-start !important;
+    text-align: right !important;
+    width: 100% !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-browse-row--rtl label,
+  .send-invoice-email-tab-ar .send-invoice-email-file-upload .file-upload-browse-row--rtl span {
+    text-align: right !important;
+  }
+
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: rtl !important;
+    flex-direction: row !important;
+  }
+
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: rtl !important;
+    flex-direction: row !important;
+  }
+
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-tab-ar[dir="rtl"] .send-invoice-email-ar-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label,
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-tab-ar[dir="rtl"] .syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+    margin-right: 12px !important;
+    margin-left: 0px !important;
+    text-align: right !important;
+  }
+
+  .send-invoice-email-tab-ar .send-invoice-email-ar-checkbox-row {
+    direction: rtl !important;
+    justify-content: flex-start !important;
+  }
+
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: ltr !important;
+    flex-direction: row !important;
+  }
+
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper .e-label,
+  .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper .e-label {
+    margin-left: 12px !important;
+    margin-right: 0px !important;
+  }
+
+  .send-invoice-email-tab-en[dir="ltr"] .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-checkbox-wrapper,
+  .send-invoice-email-tab-en[dir="ltr"] .send-invoice-email-en-checkbox.syncfusion-checkbox-wrapper .e-css.e-checkbox-wrapper {
+    direction: ltr !important;
+    flex-direction: row !important;
+  }
+
   .edit-all-visit-reschedule-checkbox .e-checkbox-wrapper .e-label,
   .edit-all-visit-reschedule-checkbox .e-css.e-checkbox-wrapper .e-label {
     color: #92400e !important;
@@ -2864,4 +2976,47 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 .work-settings-root .work-settings-purple-switch.e-switch-wrapper .e-switch-handle.e-switch-active,
 .work-settings-root .work-settings-purple-switch.e-css.e-switch-wrapper .e-switch-handle.e-switch-active {
   background-color: #ffffff !important;
+}
+
+/* Quote templates drawer (Syncfusion Sidebar) — below app header, above page content */
+#quote-templates-drawer.e-sidebar,
+.quote-templates-drawer.e-sidebar {
+  z-index: 1100 !important;
+  top: var(--app-header-height) !important;
+  height: var(--app-content-height) !important;
+  max-height: var(--app-content-height) !important;
+}
+
+body:has(#quote-templates-drawer.e-open) > .e-sidebar-overlay,
+body:has(.quote-templates-drawer.e-open) > .e-sidebar-overlay {
+  z-index: 1099 !important;
+  top: var(--app-header-height) !important;
+  height: var(--app-content-height) !important;
+}
+
+.quote-templates-drawer.e-sidebar.e-right {
+  border-inline-start: 1px solid #e5e7eb;
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.08);
+}
+
+.quote-templates-drawer.e-sidebar.e-left {
+  border-inline-end: 1px solid #e5e7eb;
+  box-shadow: 8px 0 24px rgba(15, 23, 42, 0.08);
+}
+
+.quote-templates-drawer .e-sidebar-content {
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.quote-templates-drawer-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.quote-templates-drawer-panel {
+  position: relative;
+  z-index: 1;
 }

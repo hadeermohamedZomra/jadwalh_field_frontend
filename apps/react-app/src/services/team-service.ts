@@ -8,13 +8,36 @@ import type {
   ApiScheduleResponse,
   ApiScheduleWrite,
   UpdateScheduleDto,
-  User,
 } from "./types";
 import { useIntl } from "react-intl";
 import { toast } from "react-toastify";
 import { getAuthTenant } from "@jadwalh-field/utils";
 
 const usersUrl = () => `${getApiBase()}/${getAuthTenant()}/member/users`;
+
+function parseUsersListResponse(body: unknown): unknown[] {
+  if (Array.isArray(body)) return body;
+  if (body == null || typeof body !== "object") return [];
+
+  const record = body as Record<string, unknown>;
+  const arrayKeys = ["data", "users", "members", "items", "results"];
+
+  for (const key of arrayKeys) {
+    const value = record[key];
+    if (Array.isArray(value)) return value;
+  }
+
+  const nested = record.data;
+  if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+    const nestedRecord = nested as Record<string, unknown>;
+    for (const key of arrayKeys) {
+      const value = nestedRecord[key];
+      if (Array.isArray(value)) return value;
+    }
+  }
+
+  return [];
+}
 
 export const teamService = {
   async getTeamMembers(params?: {
@@ -29,18 +52,16 @@ export const teamService = {
     return data;
   },
 
-  async getAllTeamMembers() {
-    const { data } = await instance.get<{ data: User[] }>(
-      `${usersUrl()}/list`,
-    );
-    return data.data;
+  async getAllTeamMembers(showVerifiedOnly: boolean = false) {
+    const { data } = !showVerifiedOnly
+      ? await instance.get<unknown>(`${usersUrl()}/list?status=active`)
+      : await instance.get<unknown>(`${usersUrl()}/list?verified=1`);
+    return parseUsersListResponse(data);
   },
 
   async getTeamMembersList() {
-    const { data } = await instance.get<{ data: User[] }>(
-      `${usersUrl()}/list?get_all=true`,
-    );
-    return data.data;
+    const { data } = await instance.get<unknown>(`${usersUrl()}/list`);
+    return parseUsersListResponse(data);
   },
 
   async addTeamMember(dto: AddTeamMemberDto) {
@@ -119,6 +140,41 @@ export const teamService = {
     const { data } = await instance.post(
       `${usersUrl()}/${id}/resend-invitation`,
       { user: id },
+    );
+    return data;
+  },
+
+  /** POST `…/member/users/:id/send-verification-email` — email verification OTP for the signed-in user. */
+  async sendVerificationEmail(id: number) {
+    const { data } = await instance.post(
+      `${usersUrl()}/${encodeURIComponent(String(id))}/send-verification-email`,
+    );
+    return data;
+  },
+
+  /** PUT `…/member/users/:id/verify-email` — marks email verified when opened from the inbox link. */
+  async verifyEmail(
+    userId: number,
+    options?: { token?: string; email?: string; tenant?: string },
+  ) {
+    const tenant = options?.tenant?.trim() || getAuthTenant();
+    if (!tenant) {
+      throw new Error("Missing tenant");
+    }
+
+    const params: Record<string, string> = {
+      user: String(userId),
+      tenant,
+    };
+    const token = options?.token?.trim();
+    const email = options?.email?.trim();
+    if (token) params.token = token;
+    if (email) params.email = email;
+
+    const { data } = await instance.put<unknown>(
+      `${getApiBase()}/${encodeURIComponent(tenant)}/member/users/${encodeURIComponent(String(userId))}/verify-email`,
+      {},
+      { params },
     );
     return data;
   },
@@ -271,10 +327,10 @@ export function useUpdateUserSchedule(onSuccess?: () => void) {
   });
 }
 
-export function useGetAllTeamMembers(options?: { enabled?: boolean }) {
+export function useGetAllTeamMembers(options?: { enabled?: boolean, showVerifiedOnly?: boolean }) {
   return useQuery({
     queryKey: ["team-members", "all"],
-    queryFn: () => teamService.getAllTeamMembers(),
+    queryFn: () => teamService.getAllTeamMembers(options?.showVerifiedOnly ?? false),
     enabled: options?.enabled !== false,
     /** Roster changes rarely; avoids refetch when a nested observer remounts (e.g. visits filter → list remount). */
     staleTime: 2 * 60 * 1000,

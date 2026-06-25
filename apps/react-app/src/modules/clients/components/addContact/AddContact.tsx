@@ -20,6 +20,12 @@ import {
   getBackendErrorMessage,
   setFormErrorsFromBackend,
 } from "@/utils/form-errors";
+import {
+  buildInvitationLanguageSelectOptions,
+  getDefaultEnglishLanguageKey,
+  resolveClientLanguageKey,
+} from "@/modules/clients/utils/clientLanguage";
+import { ClientLanguageSelect } from "@/modules/clients/components/clientForm/ClientLanguageSelect";
 import { toast } from "react-toastify";
 
 const ADD_CONTACT_FORM_ID = "add-contact-modal-form";
@@ -61,6 +67,9 @@ export function AddContactModal({
           text: text as string,
         }))
       : [];
+  const languageOptions = buildInvitationLanguageSelectOptions(enums);
+  const defaultLanguageKey = getDefaultEnglishLanguageKey(languageOptions);
+
   const {
     control,
     clearErrors,
@@ -76,6 +85,7 @@ export function AddContactModal({
       first_name: "",
       last_name: "",
       role: "",
+      language: defaultLanguageKey,
       phone_country_code: "",
       phone_national_number: "",
       email: "",
@@ -102,13 +112,17 @@ export function AddContactModal({
     prevOpenRef.current = isOpen;
     if (justOpened) {
       if (initialValues) {
-        reset(initialValues);
+        reset({
+          ...initialValues,
+          language: resolveClientLanguageKey(initialValues, defaultLanguageKey),
+        });
       } else {
         reset({
           title: 0,
           first_name: "",
           last_name: "",
           role: "",
+          language: defaultLanguageKey,
           phone_country_code: getBrowserDialCode(),
           phone_national_number: "",
           email: "",
@@ -119,7 +133,7 @@ export function AddContactModal({
         });
       }
     }
-  }, [isOpen, initialValues, reset]);
+  }, [isOpen, initialValues, reset, defaultLanguageKey]);
 
   useEffect(() => {
     if (isOpen && externalErrors && Object.keys(externalErrors).length > 0) {
@@ -217,7 +231,7 @@ export function AddContactModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        className="add-contact-modal-dialog"
+        className="add-contact-modal-dialog modal-scroll-layout"
         title={
           initialValues
             ? formatMessage({ id: "addClient.editContact" })
@@ -264,7 +278,7 @@ export function AddContactModal({
           </>
         }
       >
-        <div className="add-contact-modal-scroll">
+        <div className="modal-scroll-body">
           <form
             id={ADD_CONTACT_FORM_ID}
             className="add-contact-modal-form flex flex-col gap-4 px-4 pt-4 pb-2"
@@ -440,6 +454,17 @@ export function AddContactModal({
                 </div>
               )}
             />
+
+            <ClientLanguageSelect
+              control={control}
+              name="language"
+              errors={errors}
+              id="add-contact-language"
+              defaultLanguageKey={defaultLanguageKey}
+              repositionPopupOnOpen
+              zIndex={1_000_000}
+            />
+
             {/* <Controller
             name="billing_contact"
             control={control}

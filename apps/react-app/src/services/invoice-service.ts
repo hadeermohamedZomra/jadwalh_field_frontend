@@ -5,9 +5,10 @@
 import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
-import { parseMemberPaginatedList } from "./member-list-parse";
+import { parseMemberPaginatedList, readMemberListStatsRaw } from "./member-list-parse";
 import type { ServiceRequestsListResponse } from "./types";
 import type { InvoiceListItem, InvoicesListOverviewStats } from "@/modules/invoices/types";
+import { InvoiceListFilterStatusId } from "@/modules/invoices/invoice-list-filters";
 import { resolveInvoiceStatus } from "@/modules/invoices/invoice-status";
 import {
   parseClientHubVisibilityFromRaw,
@@ -34,6 +35,14 @@ import { toast } from "react-toastify";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { queryClient } from "@/lib/query-client";
+import {
+  appendSendInvoiceEmailToFormData,
+  createEmptySendInvoiceEmailDefaultsBundle,
+  mapSendInvoiceEmailDefaultsBundleFromApi,
+  SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED,
+  type SendInvoiceEmailDefaultsBundle,
+  type SendInvoiceEmailPayload,
+} from "@/modules/invoices/send-invoice-email";
 import {
   getInvoiceActionSuccessMessageId,
   type InvoiceDetailActionKeyValue,
@@ -80,39 +89,51 @@ function numInvoiceStat(v: unknown): number {
 export function extractInvoicesListStats(
   body: unknown,
 ): InvoicesListOverviewStats | undefined {
-  if (body == null || typeof body !== "object") return undefined;
-  const o = body as Record<string, unknown>;
-  let raw: Record<string, unknown> | undefined;
-  if (o.stats && typeof o.stats === "object" && !Array.isArray(o.stats)) {
-    raw = o.stats as Record<string, unknown>;
-  } else if (o.data && typeof o.data === "object" && !Array.isArray(o.data)) {
-    const d = o.data as Record<string, unknown>;
-    if (d.stats && typeof d.stats === "object" && !Array.isArray(d.stats)) {
-      raw = d.stats as Record<string, unknown>;
-    }
-  }
+  const raw = readMemberListStatsRaw(body);
   if (!raw) return undefined;
 
+  const pick = (...keys: (string | number)[]): number => {
+    for (const key of keys) {
+      const v = raw[String(key)];
+      if (v != null) return numInvoiceStat(v);
+    }
+    return 0;
+  };
+
   return {
-    past_due: numInvoiceStat(
-      raw.past_due ?? raw.pastDue ?? raw.overdue ?? raw.overdue_count,
+    past_due: pick(
+      "past_due",
+      "pastDue",
+      "overdue",
+      "overdue_count",
+      "awaiting_past_due",
+      InvoiceListFilterStatusId.AwaitingPastDue,
     ),
-    sent_not_due: numInvoiceStat(
-      raw.sent_not_due ??
-        raw.sentNotDue ??
-        raw.sent_but_not_due ??
-        raw.sentButNotDue,
+    sent_not_due: pick(
+      "sent_not_due",
+      "sentNotDue",
+      "sent_but_not_due",
+      "sentButNotDue",
+      "awaiting_not_due",
+      InvoiceListFilterStatusId.AwaitingNotDue,
     ),
-    draft: numInvoiceStat(raw.draft ?? raw.draft_count),
-    awaiting_all: numInvoiceStat(
-      raw.awaiting_all ??
-        raw.awaitingAll ??
-        raw.sent_awaiting ??
-        raw.sentAwaiting,
+    draft: pick(
+      "draft",
+      "draft_count",
+      InvoiceListFilterStatusId.Draft,
     ),
-    paid: numInvoiceStat(raw.paid ?? raw.paid_count),
-    bad_debt: numInvoiceStat(
-      raw.bad_debt ?? raw.badDebt ?? raw.bad_debt_count,
+    awaiting_all: pick(
+      "awaiting_all",
+      "awaitingAll",
+      "sent_awaiting",
+      "sentAwaiting",
+    ),
+    paid: pick("paid", "paid_count", InvoiceListFilterStatusId.Paid),
+    bad_debt: pick(
+      "bad_debt",
+      "badDebt",
+      "bad_debt_count",
+      InvoiceListFilterStatusId.BadDebt,
     ),
   };
 }
@@ -363,6 +384,65 @@ function parseInvoiceClientTitleKey(raw: unknown): number {
   return 0;
 }
 
+function resolveInvoiceJobNumber(flat: Record<string, unknown>): string | undefined {
+  const nestedJob = flat.job ?? flat.linked_job ?? flat.primary_job;
+  if (nestedJob != null && typeof nestedJob === "object" && !Array.isArray(nestedJob)) {
+    const num = pickString(nestedJob as Record<string, unknown>, [
+      "number",
+      "job_number",
+      "jobNumber",
+    ]);
+    if (num) return num;
+  }
+
+  const jobsRaw = flat.jobs ?? flat.linked_jobs ?? flat.jobs_with_visits;
+  if (Array.isArray(jobsRaw) && jobsRaw.length > 0) {
+    const first = jobsRaw[0];
+    if (first != null && typeof first === "object" && !Array.isArray(first)) {
+      const row = first as Record<string, unknown>;
+      const nested = row.job;
+      if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+        const num = pickString(nested as Record<string, unknown>, [
+          "number",
+          "job_number",
+          "jobNumber",
+        ]);
+        if (num) return num;
+      }
+      const num = pickString(row, ["number", "job_number", "jobNumber"]);
+      if (num) return num;
+    }
+  }
+
+  return (
+    pickString(flat, ["job_number", "jobNumber", "linked_job_number"]) ??
+    undefined
+  );
+}
+
+function mapInvoicePdfFromApi(
+  flat: Record<string, unknown>,
+): InvoiceListItem["pdf"] {
+  const pdfRaw = flat.pdf;
+  if (pdfRaw != null && typeof pdfRaw === "object" && !Array.isArray(pdfRaw)) {
+    const pdfRecord = pdfRaw as Record<string, unknown>;
+    const url = pickString(pdfRecord, ["url"]);
+    const size = pickString(pdfRecord, ["size"]);
+    if (url) {
+      return size ? { url, size } : { url };
+    }
+  }
+
+  const fallbackUrl = pickString(flat, [
+    "pdf_url",
+    "invoice_pdf_url",
+    "pdf_file_url",
+  ]);
+  if (!fallbackUrl) return undefined;
+  const fallbackSize = pickString(flat, ["pdf_size", "invoice_pdf_size"]);
+  return fallbackSize ? { url: fallbackUrl, size: fallbackSize } : { url: fallbackUrl };
+}
+
 export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const flat = normalizeInvoiceListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
@@ -453,6 +533,13 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
       ? String(clientEmailRaw).trim()
       : undefined;
 
+  const clientFirstName = client
+    ? pickString(client, ["first_name", "firstName"])
+    : undefined;
+  const clientLastName = client
+    ? pickString(client, ["last_name", "lastName"])
+    : undefined;
+
   const issue_date = pickString(flat, ["issue_date"]) ?? null;
   const due_date =
     pickString(flat, [
@@ -514,10 +601,10 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const invoiceBalanceAmount =
     balanceAmount ?? pickNumeric(flat, ["balance", "invoice_balance"]);
 
-  const accountBalanceAmount = pickNumeric(flat, [
-    "account_balance",
-    "accountBalance",
-  ]);
+  const accountBalanceAmount =
+    pickNumeric(flat, ["account_balance", "accountBalance"]) ??
+    (client ? pickNumeric(client, ["account_balance", "accountBalance"]) : null);
+  const jobNumber = resolveInvoiceJobNumber(flat);
   const paidAt =
     pickString(flat, ["paid_at", "paidAt", "payment_date", "paid_date"]) ??
     null;
@@ -554,6 +641,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   const customFields = parseClientCustomFieldViewRows(flat.custom_fields);
   const clientHubVisibility = parseClientHubVisibilityFromApi(flat);
   const notes = mapInvoiceShowNotes(flat);
+  const pdf = mapInvoicePdfFromApi(flat);
 
   return {
     id,
@@ -561,6 +649,8 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     statusKey: invStatus.statusKey,
     statusLabel: invStatus.statusLabel,
     clientName,
+    ...(clientFirstName ? { clientFirstName } : {}),
+    ...(clientLastName ? { clientLastName } : {}),
     clientTitle,
     clientTitleKey: title_key,
     clientId,
@@ -589,6 +679,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(depositsAmount != null ? { depositsAmount } : {}),
     ...(invoiceBalanceAmount != null ? { invoiceBalanceAmount } : {}),
     ...(accountBalanceAmount != null ? { accountBalanceAmount } : {}),
+    ...(jobNumber ? { jobNumber } : {}),
     ...(paidAt ? { paidAt } : {}),
     ...(confirmPaymentDateLabel ? { confirmPaymentDateLabel } : {}),
     ...(paymentConfirmAmount != null ? { paymentConfirmAmount } : {}),
@@ -600,6 +691,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
     ...(customFields.length ? { customFields } : {}),
     ...(clientHubVisibility != null ? { clientHubVisibility } : {}),
     ...(notes.length ? { notes } : {}),
+    ...(pdf ? { pdf } : {}),
   };
 }
 
@@ -820,6 +912,27 @@ export async function createInvoice(
   return unwrapCreatedInvoice(body);
 }
 
+/** POST `…/member/invoices/send-email-defaults` — prefilled send-email popup values. */
+export async function fetchSendInvoiceEmailDefaultsBundle(
+  formData: FormData,
+  invoiceId?: number,
+): Promise<SendInvoiceEmailDefaultsBundle> {
+  if (!SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED) {
+    return createEmptySendInvoiceEmailDefaultsBundle();
+  }
+
+  const hasInvoiceId =
+    invoiceId != null && Number.isFinite(invoiceId) && invoiceId > 0;
+  const url = hasInvoiceId
+    ? `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send-email-defaults`
+    : `${invoicesListUrl()}/send-email-defaults`;
+
+  const { data } = await instance.post<unknown>(url, formData, {
+    headers: { Accept: "application/json" },
+  });
+  return mapSendInvoiceEmailDefaultsBundleFromApi(data);
+}
+
 export async function updateInvoice(
   invoiceId: number,
   payload: CreateInvoicePayload | FormData,
@@ -920,7 +1033,37 @@ export async function fetchInvoiceDeleteCheck(
   }
 }
 
-export async function sendInvoiceById(invoiceId: number | undefined): Promise<void> {
+export function useGetInvoiceDeleteCheck(
+  invoiceId: number | null | undefined,
+  options?: { enabled?: boolean },
+) {
+  const enabled =
+    options?.enabled !== false &&
+    invoiceId != null &&
+    Number.isFinite(invoiceId) &&
+    invoiceId > 0;
+
+  return useQuery({
+    queryKey: ["invoices", "delete-check", invoiceId],
+    queryFn: () => fetchInvoiceDeleteCheck(invoiceId!),
+    enabled,
+  });
+}
+
+export async function sendInvoiceById(
+  invoiceId: number | undefined,
+  email?: SendInvoiceEmailPayload,
+): Promise<void> {
+  if (email) {
+    const formData = new FormData();
+    appendSendInvoiceEmailToFormData(formData, email);
+    const { data } = await instance.post<unknown>(
+      `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send`,
+      formData,
+    );
+    return data as unknown as void;
+  }
+
   const { data } = await instance.post<unknown>(
     `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}/send`,
   );
@@ -1018,6 +1161,9 @@ export interface InvoiceMutationHookOptions {
   onSuccess?: (invoice: InvoiceCreatedRecord) => void;
   onError?: (error: unknown) => void;
   getSuccessMessageId?: () => string;
+  getSuccessNavigation?: (
+    invoice: InvoiceCreatedRecord,
+  ) => { to: string; state?: unknown } | undefined;
 }
 
 export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
@@ -1026,6 +1172,7 @@ export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
   const onSuccess = options?.onSuccess;
   const onError = options?.onError;
   const getSuccessMessageId = options?.getSuccessMessageId;
+  const getSuccessNavigation = options?.getSuccessNavigation;
 
   return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload | FormData>({
     mutationFn: (payload) => createInvoice(payload),
@@ -1035,7 +1182,12 @@ export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
           id: getSuccessMessageId?.() ?? "invoices.form.saveSuccess",
         }),
       );
-      navigate("/invoices");
+      const customNavigation = getSuccessNavigation?.(invoice);
+      if (customNavigation) {
+        navigate(customNavigation.to, { state: customNavigation.state });
+      } else {
+        navigate("/invoices");
+      }
       onSuccess?.(invoice);
     },
     onError: (error: unknown) => {
@@ -1050,6 +1202,7 @@ export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
   const onSuccess = options?.onSuccess;
   const onError = options?.onError;
   const getSuccessMessageId = options?.getSuccessMessageId;
+  const getSuccessNavigation = options?.getSuccessNavigation;
 
   return useMutation<
     InvoiceCreatedRecord,
@@ -1063,7 +1216,12 @@ export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
           id: getSuccessMessageId?.() ?? "invoices.form.updateSuccess",
         }),
       );
-      navigate("/invoices");
+      const customNavigation = getSuccessNavigation?.(invoice);
+      if (customNavigation) {
+        navigate(customNavigation.to, { state: customNavigation.state });
+      } else {
+        navigate("/invoices");
+      }
       onSuccess?.(invoice);
     },
     onError: (error: unknown) => {
@@ -1095,10 +1253,14 @@ export function useViewInvoiceById(invoiceId: number | undefined) {
   });
 }
 
-export function useSendInvoiceById(invoiceId: number | undefined, onSuccess?: () => void, onError?: (error: unknown) => void) {
+export function useSendInvoiceById(
+  invoiceId: number | undefined,
+  onSuccess?: () => void,
+  onError?: (error: unknown) => void,
+) {
   const { formatMessage } = useIntl();
   return useMutation({
-    mutationFn: () => sendInvoiceById(invoiceId),
+    mutationFn: (email?: SendInvoiceEmailPayload) => sendInvoiceById(invoiceId, email),
     onSuccess: () => {
       toast.success(formatMessage({ id: "invoices.form.sendSuccess" }));
       invalidateInvoiceDetailQueries(invoiceId);

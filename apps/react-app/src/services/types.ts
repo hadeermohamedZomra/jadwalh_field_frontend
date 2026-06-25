@@ -672,6 +672,8 @@ export interface ClientContactApi {
   first_name: string;
   last_name: string;
   role: string;
+  language?: number;
+  language_key?: number;
   phone_country_code: string;
   phone_national_number: string;
   email?: string;
@@ -836,6 +838,8 @@ export interface ClientDetailApi {
   last_name: string;
   company_name: string;
   is_company: number | boolean;
+  language?: number;
+  language_key?: number;
   email: string;
   phone_country_code: string;
   phone_national_number: string;
@@ -896,6 +900,7 @@ export interface ClientContactDto {
   first_name: string;
   last_name: string;
   role: string;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
@@ -921,6 +926,7 @@ export interface AddClientDto {
   last_name: string;
   company_name?: string | null;
   is_company: boolean;
+  language: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;
@@ -965,12 +971,21 @@ export interface ProfileCurrencyApi {
   symbol?: string;
 }
 
-export type ProfileCurrencyValue = string | ProfileCurrencyApi;
+export type ProfileCurrencyValue = ProfileCurrencyApi;
 
 export interface ProfileDataApi {
+  /** Signed-in user id from `GET …/member/profile`. */
+  id?: number;
   full_name: string;
   currency: ProfileCurrencyValue;
   email: string;
+  /** When `1`, the user's email is not verified yet (`email_status_value` often `"Pending"`). */
+  email_status_key?: number;
+  email_status_value?: string;
+  /** When `false`, the user's email is not verified yet. */
+  email_verified?: boolean;
+  /** When `true`, the user's email is verified (`profile/me`). */
+  is_verified?: boolean;
   company_name: string;
   image_url: string | null;
   permissions: string[];
@@ -993,6 +1008,8 @@ export interface Contact {
   first_name: string;
   last_name: string;
   role: string;
+  language?: number;
+  language_key?: number;
   phone_country_code: string;
   phone_national_number: string;
   email: string;

@@ -64,6 +64,18 @@ export interface FileUploadProps {
   maxFilesReachedMessage?: string;
   /** Replaces default `fileUpload.fileTooLarge` for rejected oversized files. */
   fileTooLargeMessage?: string;
+  /** When set, accept any file except those whose names end with these extensions (e.g. `.exe`). */
+  blockedExtensions?: string[];
+  /** Replaces default blocked-extension feedback message. */
+  blockedFileMessage?: string;
+  /** Combined size limit for all confirmed + in-flight files (bytes). */
+  maxTotalSize?: number;
+  /** Replaces default message when `maxTotalSize` would be exceeded. */
+  maxTotalSizeMessage?: string;
+  /** Disables browse, drop, and remove actions. */
+  disabled?: boolean;
+  /** Locks drop-zone layout direction (LTR left / RTL right), independent of app locale. */
+  contentDir?: "ltr" | "rtl";
 }
 
 // ── Internal ──────────────────────────────────────────────────────────────────
@@ -110,6 +122,18 @@ function hasImageExtension(file: File): boolean {
 
 function isImageFile(file: File): boolean {
   return file.type.startsWith("image/") || hasImageExtension(file);
+}
+
+function isBlockedExtension(file: File, blockedExtensions: string[]): boolean {
+  const name = file.name.trim().toLowerCase();
+  return blockedExtensions.some((ext) =>
+    name.endsWith(ext.trim().toLowerCase()),
+  );
+}
+
+function uploadedFileBytes(file: UploadedFile): number {
+  if (typeof file.size === "number") return file.size;
+  return file.file?.size ?? 0;
 }
 
 function isAllowedFile(
@@ -188,6 +212,12 @@ export function FileUpload({
   dropLabel,
   maxFilesReachedMessage,
   fileTooLargeMessage,
+  blockedExtensions,
+  blockedFileMessage,
+  maxTotalSize,
+  maxTotalSizeMessage,
+  disabled = false,
+  contentDir,
 }: FileUploadProps) {
   const intl = useIntl();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -316,11 +346,27 @@ export function FileUpload({
         return;
       }
 
+      const useBlockedExtensions = (blockedExtensions?.length ?? 0) > 0;
+      const existingTotalBytes =
+        value.reduce((sum, item) => sum + uploadedFileBytes(item), 0) +
+        inFlight.reduce((sum, item) => sum + item.file.size, 0);
+
       // Validate each file — oversized files are shown inline, invalid types are global
       const validFiles: File[] = [];
       const oversizedFiles: File[] = [];
+      let nextTotalBytes = existingTotalBytes;
       for (const file of files) {
-        if (!isAllowedFile(file, allowedTypes, imageExtensionOnly)) {
+        if (useBlockedExtensions) {
+          if (isBlockedExtension(file, blockedExtensions!)) {
+            setFeedback({
+              kind: "error",
+              text:
+                blockedFileMessage ??
+                intl.formatMessage({ id: "fileUpload.invalidType" }),
+            });
+            return;
+          }
+        } else if (!isAllowedFile(file, allowedTypes, imageExtensionOnly)) {
           setFeedback({
             kind: "error",
             text: intl.formatMessage({
@@ -331,10 +377,22 @@ export function FileUpload({
           });
           return;
         }
+
+        if (maxTotalSize != null && nextTotalBytes + file.size > maxTotalSize) {
+          setFeedback({
+            kind: "error",
+            text:
+              maxTotalSizeMessage ??
+              intl.formatMessage({ id: "fileUpload.fileTooLarge" }),
+          });
+          return;
+        }
+
         if (file.size > maxFileSize) {
           oversizedFiles.push(file);
         } else {
           validFiles.push(file);
+          nextTotalBytes += file.size;
         }
       }
 
@@ -412,6 +470,10 @@ export function FileUpload({
       imageExtensionOnly,
       maxFilesReachedMessage,
       fileTooLargeMessage,
+      blockedExtensions,
+      blockedFileMessage,
+      maxTotalSize,
+      maxTotalSizeMessage,
     ],
   );
 
@@ -419,12 +481,6 @@ export function FileUpload({
   useEffect(() => {
     startUploadRef.current = startUpload;
   }, [startUpload]);
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    startUpload(Array.from(e.dataTransfer.files));
-  };
 
   const onChangeRef = useRef(onChange);
   useEffect(() => {
@@ -468,6 +524,33 @@ export function FileUpload({
   const totalCount = value.length + inFlight.length;
   const isAtCapacity = maxFiles != null && totalCount >= maxFiles;
   const showDropZone = !hideBrowseWhenFull || !isAtCapacity;
+  const useBlockedExtensions = (blockedExtensions?.length ?? 0) > 0;
+
+  const dropZoneContentClasses =
+    contentDir === "ltr"
+      ? {
+          zone: "file-upload-drop-zone file-upload-drop-zone--ltr items-start justify-start w-full [direction:ltr]",
+          row: "file-upload-browse-row file-upload-browse-row--ltr justify-start w-full [direction:ltr]",
+          text: "text-left",
+        }
+      : contentDir === "rtl"
+        ? {
+            zone: "file-upload-drop-zone file-upload-drop-zone--rtl items-end justify-start w-full [direction:rtl]",
+            row: "file-upload-browse-row file-upload-browse-row--rtl justify-start w-full [direction:rtl]",
+            text: "text-right",
+          }
+        : {
+            zone: "items-center justify-center",
+            row: "justify-center sm:justify-start",
+            text: "",
+          };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (disabled) return;
+    startUpload(Array.from(e.dataTransfer.files));
+  };
 
   // ── Read-only / view mode ────────────────────────────────────────────────
   if (readOnly) {
@@ -520,7 +603,10 @@ export function FileUpload({
 
   // ── Upload mode ──────────────────────────────────────────────────────────
   return (
-    <div className={`flex flex-col gap-0 ${className}`}>
+    <div
+      className={`flex flex-col gap-0 ${className}`}
+      dir={contentDir ?? undefined}
+    >
       {/* Header */}
       {(title != null || maxFiles != null) && (
         <div className="flex items-center justify-between mb-2">
@@ -541,17 +627,24 @@ export function FileUpload({
         {/* Drop zone — hidden when hideBrowseWhenFull and at capacity */}
         {showDropZone && (
           <div
-            className={`${dropZoneMinHeightClassName} box-border px-4 py-4 flex flex-col items-center justify-center gap-2 transition-colors ${
+            className={`${dropZoneMinHeightClassName} box-border px-4 py-4 flex flex-col gap-2 transition-colors ${dropZoneContentClasses.zone} ${
               isDragging ? "bg-indigo-50" : "bg-white"
-            }`}
+            } ${disabled ? "pointer-events-none opacity-60" : ""}`}
+            dir={contentDir ?? undefined}
             onDragOver={(e) => {
+              if (disabled) return;
               e.preventDefault();
               setIsDragging(true);
             }}
             onDragLeave={() => setIsDragging(false)}
-            onDrop={handleDrop}
+            onDrop={(e) => {
+              if (disabled) return;
+              handleDrop(e);
+            }}
           >
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:justify-start">
+            <div
+              className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${dropZoneContentClasses.row}`}
+            >
               <label
                 className={`relative inline-flex h-[38px] min-h-[38px] items-center justify-center whitespace-nowrap rounded-lg border border-[#D1D5DB] bg-white px-3 text-sm font-medium text-label transition-colors hover:bg-[#F9FAFB] cursor-pointer ${maxFiles && inFlight.length + value.length >= maxFiles ? "opacity-50 cursor-not-allowed" : ""}`}
               >
@@ -570,24 +663,29 @@ export function FileUpload({
                     }
                   }}
                   type="file"
-                  accept={buildAcceptString(allowedTypes, imageExtensionOnly)}
+                  accept={
+                    useBlockedExtensions
+                      ? undefined
+                      : buildAcceptString(allowedTypes, imageExtensionOnly)
+                  }
                   multiple={maxFiles !== 1}
                   title=""
                   disabled={
-                    maxFiles && inFlight.length + value.length >= maxFiles
+                    disabled ||
+                    (maxFiles && inFlight.length + value.length >= maxFiles
                       ? true
-                      : false
+                      : false)
                   }
                   className="absolute inset-0 opacity-0 cursor-pointer pointer-events-none"
                 />
               </label>
-              <span className="text-sm text-[#6B7280]">
+              <span className={`text-sm text-[#6B7280] ${dropZoneContentClasses.text}`}>
                 {dropLabel ??
                   intl.formatMessage({ id: "fileUpload.dropLabel" })}
               </span>
             </div>
             {maxFiles && inFlight.length + value.length >= maxFiles && (
-              <p className="text-xs text-red-500">
+              <p className={`text-xs text-red-500 ${dropZoneContentClasses.text}`}>
                 {intl.formatMessage(
                   { id: "fileUpload.maxFilesReached" },
                   { count: maxFiles },
@@ -595,7 +693,9 @@ export function FileUpload({
               </p>
             )}
             {feedback && feedback.kind === "error" && (
-              <p className="text-xs text-red-500">{feedback.text}</p>
+              <p className={`text-xs text-red-500 ${dropZoneContentClasses.text}`}>
+                {feedback.text}
+              </p>
             )}
           </div>
         )}
@@ -675,7 +775,7 @@ export function FileUpload({
                 </div>
 
                 {/* Remove — native click listener needed because Syncfusion Dialog renders outside React root */}
-                {!isUploading && !isUploadDone && (
+                {!isUploading && !isUploadDone && !disabled && (
                   <button
                     type="button"
                     ref={(el) => {

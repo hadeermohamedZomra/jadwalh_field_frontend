@@ -1,4 +1,5 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
+import type { InvoicesListOverviewStats } from "./types";
 import { InvoiceListFilterStatusId } from "./invoice-list-filters";
 
 /** Legacy record keys (1–7) — kept local to avoid circular imports with invoice-status. */
@@ -184,4 +185,46 @@ export function badgeForInvoiceListFilterStatusKey(
   listStatusKey: number,
 ): StatusBadgeStatus {
   return LIST_FILTER_BADGE[listStatusKey] ?? "new";
+}
+
+const EMPTY_INVOICES_LIST_STATS: InvoicesListOverviewStats = {
+  past_due: 0,
+  sent_not_due: 0,
+  draft: 0,
+  awaiting_all: 0,
+  paid: 0,
+  bad_debt: 0,
+};
+
+/** Overview counts derived from loaded list rows, recalculated as pages load. */
+export function countInvoicesOverviewFromList(
+  items: ReadonlyArray<{ statusKey: number; statusLabel?: string }>,
+): InvoicesListOverviewStats {
+  const stats: InvoicesListOverviewStats = { ...EMPTY_INVOICES_LIST_STATS };
+  for (const item of items) {
+    const key = resolveInvoiceListFilterStatusKey({
+      status_key: item.statusKey,
+      status_value: item.statusLabel,
+    });
+    switch (key) {
+      case InvoiceListFilterStatusId.AwaitingPastDue:
+        stats.past_due++;
+        break;
+      case InvoiceListFilterStatusId.AwaitingNotDue:
+        stats.sent_not_due++;
+        break;
+      case InvoiceListFilterStatusId.Draft:
+        stats.draft++;
+        break;
+      case InvoiceListFilterStatusId.Paid:
+        stats.paid++;
+        break;
+      case InvoiceListFilterStatusId.BadDebt:
+        stats.bad_debt++;
+        break;
+      default:
+        break;
+    }
+  }
+  return stats;
 }

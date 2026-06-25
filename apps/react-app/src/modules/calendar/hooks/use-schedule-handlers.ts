@@ -52,6 +52,7 @@ import type {
   UnscheduledVisit,
 } from "../types";
 import { isInvoiceReminderVisit } from "../types";
+import { isCalendarDetailsModule, resolveScheduleVisitFromEventData } from "../utils/calendar-event-details";
 import type { ScheduleView } from "../utils/schedule-view";
 
 export interface ScheduleHandlersConfig {
@@ -67,6 +68,7 @@ export interface ScheduleHandlersConfig {
   setContextMenu: (menu: { date: Date; left: number; top: number } | null) => void;
   onCellClickQuickCreate?: (date: Date, startTime: string | undefined, endTime: string | undefined, calendarView: string, left: number, top: number) => void;
   onInvoiceReminderClick?: (reminder: CalendarReminder, anchorLeft: number, anchorTop: number) => void;
+  onEventDetailsClick?: (visit: ScheduleVisit) => void;
   onNavigateToDayView?: (date: Date) => void;
   unscheduledVisits: UnscheduledVisit[];
   scheduledVisits: ScheduleVisit[];
@@ -93,8 +95,10 @@ export function useScheduleHandlers({
   setContextMenu,
   onCellClickQuickCreate,
   onInvoiceReminderClick,
+  onEventDetailsClick,
   onNavigateToDayView,
   unscheduledVisits,
+  scheduledVisits,
   eventCountByDay,
   updateCalendarEvent,
   updateReminder,
@@ -113,6 +117,31 @@ export function useScheduleHandlers({
   } | null>(null);
   const eventCountByDayRef = useRef(eventCountByDay);
   eventCountByDayRef.current = eventCountByDay;
+
+  const openCalendarEventDetails = useCallback(
+    (visit: ScheduleVisit | undefined) => {
+      if (!visit || isInvoiceReminderVisit(visit)) return;
+      if (!isCalendarDetailsModule(visit.Module)) return;
+      scheduleRef.current?.closeQuickInfoPopup();
+      onEventDetailsClick?.(visit);
+    },
+    [onEventDetailsClick, scheduleRef],
+  );
+
+  const bindCalendarDetailsClick = useCallback(
+    (element: HTMLElement, visit: ScheduleVisit) => {
+      if (element.dataset.calendarDetailsClickBound === "true") return;
+      element.dataset.calendarDetailsClickBound = "true";
+      element.style.cursor = "pointer";
+
+      element.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        openCalendarEventDetails(visit);
+      });
+    },
+    [openCalendarEventDetails],
+  );
 
   const handleRenderCell = useCallback(
     (args: RenderCellEventArgs) => {
@@ -225,7 +254,10 @@ export function useScheduleHandlers({
     }
 
     if (args.type === "QuickInfo") {
-      const visit = args.data as ScheduleVisit | undefined;
+      const visit = resolveScheduleVisitFromEventData(
+        args.data as Record<string, unknown> | undefined,
+        scheduledVisits,
+      );
       if (visit && isInvoiceReminderVisit(visit) && visit.Reminder) {
         args.cancel = true;
         scheduleRef.current?.closeQuickInfoPopup();
@@ -236,6 +268,13 @@ export function useScheduleHandlers({
         const anchorTop = rect?.bottom ?? rect?.top ?? window.innerHeight / 2;
 
         onInvoiceReminderClick?.(visit.Reminder, anchorLeft, anchorTop);
+        return;
+      }
+
+      if (visit && isCalendarDetailsModule(visit.Module)) {
+        args.cancel = true;
+        scheduleRef.current?.closeQuickInfoPopup();
+        openCalendarEventDetails(visit);
         return;
       }
     }
@@ -254,7 +293,7 @@ export function useScheduleHandlers({
         window.setTimeout(positionArrow, 0);
       });
     });
-  }, [onInvoiceReminderClick, scheduleRef]);
+  }, [openCalendarEventDetails, onInvoiceReminderClick, scheduledVisits, scheduleRef]);
 
   const handleEventRendered = useCallback(
     (args: EventRenderedArgs) => {
@@ -315,12 +354,16 @@ export function useScheduleHandlers({
       if (matchedRule) {
         colorTarget.classList.add("calendar-event-color-custom");
         applyEventColorStyles(colorTarget, matchedRule.color, isRtl);
-        return;
+      } else {
+        clearEventColorStyles(colorTarget);
       }
 
-      clearEventColorStyles(colorTarget);
+      if (!isInvoiceReminderVisit(visit) && isCalendarDetailsModule(visit.Module)) {
+        bindCalendarDetailsClick(args.element, visit);
+      }
     },
     [
+      bindCalendarDetailsClick,
       completedAppointmentsStyle,
       currentView,
       formatDate,

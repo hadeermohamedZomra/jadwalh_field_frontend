@@ -5,6 +5,12 @@ import type { ClientViewVisibility } from "./clientHubVisibility";
 import type { InvoiceDatePeriodFilter } from "./invoice-list-filters";
 import type { Note } from "@/modules/requests/components/note/types";
 
+/** PDF attachment metadata from GET `…/invoices/view/:id`. */
+export interface InvoicePdfAttachment {
+  url: string;
+  size?: string;
+}
+
 /** Optional product/service line from the invoice API. */
 export interface InvoiceProductLine {
   title: string;
@@ -23,6 +29,8 @@ export interface InvoiceListItem {
   statusKey: number;
   statusLabel: string;
   clientName: string;
+  clientFirstName?: string;
+  clientLastName?: string;
   clientTitle?: string;
   /** Client `title_key` from API — title prefix only when `!== 0`. */
   clientTitleKey?: number;
@@ -94,6 +102,10 @@ export interface InvoiceListItem {
    * Defaults to `totalAmount` when omitted.
    */
   paymentConfirmAmount?: number | null;
+  /** Linked job number from invoice view (`job.number` / `jobs[0].number`). */
+  jobNumber?: string;
+  /** Invoice PDF from view API (`pdf.url`, `pdf.size`). */
+  pdf?: InvoicePdfAttachment;
   /**
    * Saved Client Hub line visibility for this invoice (detail view read-only).
    * When omitted, the client-view preview assumes all options are visible.

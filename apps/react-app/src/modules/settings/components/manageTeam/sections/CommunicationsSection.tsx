@@ -18,6 +18,8 @@ export function CommunicationsSection({
   const languageOptions: Array<{ label: string; value: string }> =
     enums?.invitation_language_enums ?? [];
 
+    console.log(languageOptions);
+
   const surveysOptIn = watch("surveys_opt_in");
   const invitationLanguage = watch("invitation_language");
 

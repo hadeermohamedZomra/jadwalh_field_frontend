@@ -12,6 +12,10 @@ import { appendNoteRelatedLinksToFormData } from "@/modules/requests/components/
 import type { RequestNote } from "@/modules/requests/components/note/types";
 import type { ClientHubVisibilityApi } from "@/modules/invoices/clientHubVisibility";
 import type { InvoiceJobsWithVisitsPayload } from "@/services/invoice-jobs-service";
+import {
+  appendSendInvoiceEmailToFormData,
+  type SendInvoiceEmailPayload,
+} from "@/modules/invoices/send-invoice-email";
 
 function appendIfPresent(
   formData: FormData,
@@ -147,12 +151,19 @@ export interface BuildInvoiceFormDataInput {
   isEdit: boolean;
   customFieldDefinitions?: CustomFieldRenderDefinition[];
   customFieldValues?: CustomFieldsFormMap;
+  sendEmail?: SendInvoiceEmailPayload;
 }
 
 /** Multipart body for POST/PUT invoice (includes `notes[n]` and file attachments). */
 export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData {
-  const { payload, notes, isEdit, customFieldDefinitions, customFieldValues } =
-    input;
+  const {
+    payload,
+    notes,
+    isEdit,
+    customFieldDefinitions,
+    customFieldValues,
+    sendEmail,
+  } = input;
   const formData = new FormData();
 
   formData.append("client_id", String(payload.client_id));
@@ -181,7 +192,6 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
   appendIfPresent(formData, "sub_total", payload.sub_total);
   appendIfPresent(formData, "total", payload.total);
   appendIfPresent(formData, "balance", payload.balance);
-  formData.append("is_send", payload.is_send ? "1" : "0");
   appendIfPresent(formData, "discount_type", payload.discount_type);
   appendIfPresent(formData, "discount_value", payload.discount_value);
   appendIfPresent(formData, "total_discount", payload.total_discount);
@@ -213,6 +223,10 @@ export function buildInvoiceFormData(input: BuildInvoiceFormDataInput): FormData
       customFieldDefinitions,
       customFieldValues,
     );
+  }
+
+  if (sendEmail) {
+    appendSendInvoiceEmailToFormData(formData, sendEmail);
   }
 
   return formData;

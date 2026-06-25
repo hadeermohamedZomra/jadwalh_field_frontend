@@ -27,7 +27,7 @@ import {
 const MODULE_ORDER: CustomFieldModuleId[] = [
   "client",
   "address",
-  // "quote",
+  "quote",
   "job",
   "invoice",
   // "team",

@@ -293,6 +293,12 @@ export function apiEventToScheduleVisit(api: CalendarEventApi): ScheduleVisit {
   return {
     Id: api.module_id,
     Module: api.module,
+    JobId:
+      api.job_id != null
+        ? Number(api.job_id)
+        : api.parent_job_id != null
+          ? Number(api.parent_job_id)
+          : undefined,
     Subject: resolveEventSubject(api.title),
     StartTime: startTime,
     EndTime: endTime,
@@ -312,6 +318,12 @@ export function apiEventToUnscheduledVisit(api: CalendarEventApi): UnscheduledVi
   return {
     Id: api.module_id,
     Module: api.module,
+    JobId:
+      api.job_id != null
+        ? Number(api.job_id)
+        : api.parent_job_id != null
+          ? Number(api.parent_job_id)
+          : undefined,
     Subject: resolveEventSubject(api.title),
     DurationInMinutes: resolveDurationInMinutes(api),
     IsAllDay: !api.start_time,
