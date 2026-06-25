@@ -2,10 +2,6 @@ import type { IntlShape } from "react-intl";
 import type { QuoteListItem } from "./types";
 import type { ProfileCurrencyValue } from "@/services/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
-import {
-  apiDateStringToIsoDate,
-  formatDateWithRegionalPattern,
-} from "@/utils/date";
 
 export function quoteListCardPropertyLine(
   quote: QuoteListItem,
@@ -24,43 +20,44 @@ export function quoteListCardPropertyLine(
   return line || undefined;
 }
 
+/** Top-right amount — API `balance` string first, then total fallbacks. */
 export function formatQuoteListTotalAmount(
   quote: QuoteListItem,
   intl: IntlShape,
   currency: ProfileCurrencyValue,
 ): string | undefined {
-  const display = quote.totalDisplay?.trim();
-  if (display) return display;
+  const balanceDisplay = quote.balanceDisplay?.trim();
+  if (balanceDisplay) return balanceDisplay;
 
-  if (
-    quote.totalAmount == null ||
-    !Number.isFinite(Number(quote.totalAmount))
-  ) {
-    return undefined;
-  }
-
-  return formatAmountWithProfileCurrency(
-    Number(quote.totalAmount),
-    intl,
-    currency,
-  );
-}
-
-export function quoteListCardCreatedDateLine(
-  quote: QuoteListItem,
-  dateFormat: string | undefined,
-  locale: "en" | "ar",
-): string | undefined {
-  const raw = quote.createdDate?.trim() ?? quote.createdAt?.trim() ?? "";
-  if (!raw) return undefined;
-
-  const iso = apiDateStringToIsoDate(raw);
-  if (iso) {
-    return formatDateWithRegionalPattern(
-      new Date(`${iso}T12:00:00`),
-      dateFormat,
-      locale,
+  if (quote.balanceAmount != null && Number.isFinite(quote.balanceAmount)) {
+    return formatAmountWithProfileCurrency(
+      Number(quote.balanceAmount),
+      intl,
+      currency,
     );
   }
-  return raw;
+
+  const totalDisplay = quote.totalDisplay?.trim();
+  if (totalDisplay) return totalDisplay;
+
+  if (
+    quote.totalAmount != null &&
+    Number.isFinite(Number(quote.totalAmount))
+  ) {
+    return formatAmountWithProfileCurrency(
+      Number(quote.totalAmount),
+      intl,
+      currency,
+    );
+  }
+
+  return undefined;
+}
+
+/** Creation date exactly as returned by the list API (no client formatting). */
+export function quoteListCardCreatedDateLine(
+  quote: QuoteListItem,
+): string | undefined {
+  const raw = quote.createdDate?.trim() ?? quote.createdAt?.trim() ?? "";
+  return raw || undefined;
 }

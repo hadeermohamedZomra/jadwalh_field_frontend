@@ -15,7 +15,7 @@ const defaultMemberListMeta = (): ServiceRequestsListResponse["meta"] => ({
  */
 export function parseMemberPaginatedList<T = ServiceRequestApi>(
   body: unknown,
-  namedListKey: "service_requests" | "jobs" | "invoices",
+  namedListKey: "service_requests" | "jobs" | "invoices" | "quotes",
 ): {
   rows: T[];
   meta: ServiceRequestsListResponse["meta"];

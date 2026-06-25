@@ -384,32 +384,51 @@ function parseInvoiceClientTitleKey(raw: unknown): number {
   return 0;
 }
 
+function pickInvoiceJobNumberFromRow(
+  row: Record<string, unknown>,
+): string | undefined {
+  for (const key of ["number", "job_number", "jobNumber"]) {
+    const value = row[key];
+    if (value != null && String(value).trim() !== "") {
+      return String(value).trim().replace(/^#+\s*/, "");
+    }
+  }
+  const id = row.id ?? row.job_id;
+  if (id != null && String(id).trim() !== "") {
+    return String(id).trim();
+  }
+  return undefined;
+}
+
+function unwrapInvoiceJobsList(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw;
+  if (raw != null && typeof raw === "object" && !Array.isArray(raw)) {
+    const data = (raw as Record<string, unknown>).data;
+    if (Array.isArray(data)) return data;
+  }
+  return [];
+}
+
 function resolveInvoiceJobNumber(flat: Record<string, unknown>): string | undefined {
   const nestedJob = flat.job ?? flat.linked_job ?? flat.primary_job;
   if (nestedJob != null && typeof nestedJob === "object" && !Array.isArray(nestedJob)) {
-    const num = pickString(nestedJob as Record<string, unknown>, [
-      "number",
-      "job_number",
-      "jobNumber",
-    ]);
+    const num = pickInvoiceJobNumberFromRow(nestedJob as Record<string, unknown>);
     if (num) return num;
   }
 
-  const jobsRaw = flat.jobs ?? flat.linked_jobs ?? flat.jobs_with_visits;
-  if (Array.isArray(jobsRaw) && jobsRaw.length > 0) {
-    const first = jobsRaw[0];
+  const jobsList = unwrapInvoiceJobsList(
+    flat.jobs ?? flat.linked_jobs ?? flat.jobs_with_visits,
+  );
+  if (jobsList.length > 0) {
+    const first = jobsList[0];
     if (first != null && typeof first === "object" && !Array.isArray(first)) {
       const row = first as Record<string, unknown>;
       const nested = row.job;
       if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
-        const num = pickString(nested as Record<string, unknown>, [
-          "number",
-          "job_number",
-          "jobNumber",
-        ]);
+        const num = pickInvoiceJobNumberFromRow(nested as Record<string, unknown>);
         if (num) return num;
       }
-      const num = pickString(row, ["number", "job_number", "jobNumber"]);
+      const num = pickInvoiceJobNumberFromRow(row);
       if (num) return num;
     }
   }
@@ -591,6 +610,7 @@ export function mapApiToInvoiceListItem(raw: unknown): InvoiceListItem {
   ]);
   const vatAmount = pickNumeric(flat, ["total_tax", "tax_amount", "tax"]);
   const depositsAmount = pickNumeric(flat, [
+    "deposit",
     "deposits",
     "deposit_amount",
     "total_deposits",

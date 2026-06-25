@@ -29,7 +29,7 @@ function QuoteFooter({
   const footerItemClass = "flex min-w-0 items-start gap-2";
 
   return (
-    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-4 pt-3">
+    <div className="mt-auto flex min-w-0 flex-wrap justify-start gap-x-4 gap-y-1 pt-3">
       {property ? (
         <div className={footerItemClass}>
           <FiMapPin
@@ -364,9 +364,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
               })()}
             </span>
           )}
-          {(variant === "job" ||
-            variant === "invoice" ||
-            variant === "quote") &&
+          {(variant === "job" || variant === "invoice" || variant === "quote") &&
             (() => {
               const row = props as
                 | ListingItemCardJobProps
@@ -547,7 +545,7 @@ export function ListingItemCard(props: ListingItemCardProps) {
               ) : null}
             </div>
             {(props as ListingItemCardQuoteProps).quoteTitle?.trim() ? (
-              <p className="min-w-0 truncate text-sm font-medium text-[#111827]">
+              <p className="min-w-0 truncate text-[12px] leading-[18px] text-[#374151]">
                 {(props as ListingItemCardQuoteProps).quoteTitle}
               </p>
             ) : null}

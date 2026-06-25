@@ -973,6 +973,14 @@ export interface ProfileCurrencyApi {
 
 export type ProfileCurrencyValue = ProfileCurrencyApi;
 
+/** Company branding on `GET …/member/profile` (`profile.company`). */
+export interface ProfileCompanyApi {
+  name?: string | null;
+  email?: string | null;
+  phone_country_code?: string | null;
+  phone_national_number?: string | null;
+}
+
 export interface ProfileDataApi {
   /** Signed-in user id from `GET …/member/profile`. */
   id?: number;
@@ -987,6 +995,8 @@ export interface ProfileDataApi {
   /** When `true`, the user's email is verified (`profile/me`). */
   is_verified?: boolean;
   company_name: string;
+  /** Preferred source for send-email `{{COMPANY_NAME}}`, `{{DEFAULT_EMAIL}}`, `{{COMPANY_PHONE}}`. */
+  company?: ProfileCompanyApi | null;
   image_url: string | null;
   permissions: string[];
   features_flags: Record<string, boolean>;

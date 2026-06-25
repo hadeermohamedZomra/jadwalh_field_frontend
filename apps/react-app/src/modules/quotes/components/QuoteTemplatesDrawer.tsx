@@ -9,7 +9,7 @@ import {
   QUOTE_TEMPLATES_MAX_COUNT,
   useCreateQuoteTemplateMutation,
   useQuoteTemplates,
-} from "@/services/quote-template-service";
+} from "@/services/quote-service";
 import { QuoteTemplatesDrawerSkeleton } from "./skeletons/QuoteTemplatesDrawerSkeleton";
 
 export interface QuoteTemplatesDrawerProps {
