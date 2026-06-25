@@ -409,34 +409,52 @@ function unwrapInvoiceJobsList(raw: unknown): unknown[] {
   return [];
 }
 
-function resolveInvoiceJobNumber(flat: Record<string, unknown>): string | undefined {
-  const nestedJob = flat.job ?? flat.linked_job ?? flat.primary_job;
-  if (nestedJob != null && typeof nestedJob === "object" && !Array.isArray(nestedJob)) {
-    const num = pickInvoiceJobNumberFromRow(nestedJob as Record<string, unknown>);
-    if (num) return num;
-  }
+function resolveInvoiceJobNumbers(flat: Record<string, unknown>): string[] {
+  const numbers: string[] = [];
+  const seen = new Set<string>();
+
+  const add = (raw: string | undefined) => {
+    const digits = raw?.trim().replace(/^#+\s*/, "");
+    if (!digits || seen.has(digits)) return;
+    seen.add(digits);
+    numbers.push(digits);
+  };
+
+  const addFromRow = (row: Record<string, unknown>) => {
+    const nested = row.job;
+    if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
+      add(pickInvoiceJobNumberFromRow(nested as Record<string, unknown>));
+    }
+    add(pickInvoiceJobNumberFromRow(row));
+  };
 
   const jobsList = unwrapInvoiceJobsList(
     flat.jobs ?? flat.linked_jobs ?? flat.jobs_with_visits,
   );
   if (jobsList.length > 0) {
-    const first = jobsList[0];
-    if (first != null && typeof first === "object" && !Array.isArray(first)) {
-      const row = first as Record<string, unknown>;
-      const nested = row.job;
-      if (nested != null && typeof nested === "object" && !Array.isArray(nested)) {
-        const num = pickInvoiceJobNumberFromRow(nested as Record<string, unknown>);
-        if (num) return num;
+    for (const item of jobsList) {
+      if (item != null && typeof item === "object" && !Array.isArray(item)) {
+        addFromRow(item as Record<string, unknown>);
       }
-      const num = pickInvoiceJobNumberFromRow(row);
-      if (num) return num;
     }
   }
 
-  return (
-    pickString(flat, ["job_number", "jobNumber", "linked_job_number"]) ??
-    undefined
-  );
+  if (numbers.length === 0) {
+    const nestedJob = flat.job ?? flat.linked_job ?? flat.primary_job;
+    if (nestedJob != null && typeof nestedJob === "object" && !Array.isArray(nestedJob)) {
+      add(pickInvoiceJobNumberFromRow(nestedJob as Record<string, unknown>));
+    }
+    const fallback = pickString(flat, ["job_number", "jobNumber", "linked_job_number"]);
+    if (fallback) add(fallback.replace(/^#+\s*/, ""));
+  }
+
+  return numbers;
+}
+
+function resolveInvoiceJobNumber(flat: Record<string, unknown>): string | undefined {
+  const numbers = resolveInvoiceJobNumbers(flat);
+  if (numbers.length === 0) return undefined;
+  return numbers.join(", ");
 }
 
 function mapInvoicePdfFromApi(

@@ -999,6 +999,15 @@ function stripInvoiceNumberHash(value: string | undefined): string {
   return String(value ?? "").trim().replace(/^#+\s*/, "");
 }
 
+function formatSendInvoiceTemplateJobNumber(value: string | undefined): string {
+  const parts = String(value ?? "")
+    .split(",")
+    .map((part) => stripInvoiceNumberHash(part.trim()))
+    .filter(Boolean);
+  if (parts.length === 0) return "";
+  return parts.map((part) => `#${part}`).join(", ");
+}
+
 /** Builds `{{VAR}}` replacement map for invoice send-email subject/body templates. */
 export function buildSendInvoiceEmailTemplateVariables(
   input: BuildSendInvoiceEmailTemplateVariablesInput,
@@ -1091,7 +1100,7 @@ export function buildSendInvoiceEmailTemplateVariables(
       intl,
       currencyCode,
     ),
-    JOB_NUMBER: stripInvoiceNumberHash(job.number),
+    JOB_NUMBER: formatSendInvoiceTemplateJobNumber(job.number),
   };
 
   return variables;
