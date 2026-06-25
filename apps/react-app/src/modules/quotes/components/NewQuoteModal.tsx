@@ -11,7 +11,7 @@ import {
   QUOTE_TEMPLATES_MAX_COUNT,
   useCreateQuoteTemplateMutation,
   useQuoteTemplates,
-} from "@/services/quote-template-service";
+} from "@/services/quote-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { NewQuoteModalSkeleton } from "./skeletons/NewQuoteModalSkeleton";
 

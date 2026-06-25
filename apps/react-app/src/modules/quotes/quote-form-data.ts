@@ -37,11 +37,11 @@ function appendQuoteProductToFormData(
   formData.append(`${base}[sort_order]`, String(product.sort_order));
   if (product.is_optional) {
     formData.append(`${base}[is_optional]`, "1");
-    formData.append(
-      `${base}[is_selected]`,
-      product.is_selected !== false ? "1" : "0",
-    );
   }
+  formData.append(
+    `${base}[is_selected]`,
+    product.is_selected === true ? "1" : "0",
+  );
 }
 
 export interface BuildQuoteFormDataOptions {
@@ -106,7 +106,11 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
   }
 
   if (introductionImage) {
-    formData.append("introduction_image", introductionImage, introductionImage.name);
+    formData.append(
+      "introduction[image]",
+      introductionImage,
+      introductionImage.name,
+    );
   }
 
   if (isEdit && removeIntroductionImage) {
@@ -133,15 +137,12 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     formData.append(`images[${i}]`, file, file.name);
   });
 
-  if (isEdit && deletedAttachmentIds.length > 0) {
-    deletedAttachmentIds.forEach((id, j) => {
+  if (isEdit) {
+    const deleteAttachments = [
+      ...new Set([...deletedAttachmentIds, ...deletedImageIds]),
+    ];
+    deleteAttachments.forEach((id, j) => {
       formData.append(`delete_attachments[${j}]`, String(id));
-    });
-  }
-
-  if (isEdit && deletedImageIds.length > 0) {
-    deletedImageIds.forEach((id, j) => {
-      formData.append(`delete_images[${j}]`, String(id));
     });
   }
 

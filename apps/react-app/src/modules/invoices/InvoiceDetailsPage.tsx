@@ -43,10 +43,11 @@ import {
   buildInvoicePdfPreviewUrl,
   buildSendInvoiceEmailContentByLanguage,
   buildSendInvoiceEmailTemplateVariablesFromInvoiceView,
+  createEmptyInvoiceEmailTemplatesByLanguage,
   mapNewInvoiceEmailTemplatesFromApi,
   NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
   resolveSendInvoiceEmailDefaultLanguage,
-  SEND_INVOICE_EMAIL_DUMMY_TEMPLATES,
+  resolveSendInvoiceEmailCompanyFromProfile,
   type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
   type SendInvoiceEmailTemplateContext,
@@ -164,22 +165,29 @@ export function InvoiceDetailsPage() {
         }
       }
 
-      let companyEmail = resolveProfileEmailAddress(profileData).trim();
-      let companyName = profileData?.company_name?.trim() ?? "";
-      let companyPhoneCountryCode: string | undefined;
-      let companyPhoneNationalNumber: string | undefined;
+      const profileCompany = resolveSendInvoiceEmailCompanyFromProfile(profileData);
+      let companyEmail = profileCompany.companyEmail;
+      let companyName = profileCompany.companyName;
+      let companyPhoneCountryCode = profileCompany.companyPhoneCountryCode;
+      let companyPhoneNationalNumber = profileCompany.companyPhoneNationalNumber;
       try {
         const companyDetails = await settingsService.getCompanyDetails();
         companyEmail =
-          companyDetails.company_profile.email?.trim() || companyEmail;
+          companyEmail ||
+          companyDetails.company_profile.email?.trim() ||
+          "";
         companyName =
-          companyDetails.company_profile.company_name?.trim() || companyName;
+          companyName ||
+          companyDetails.company_profile.company_name?.trim() ||
+          "";
         companyPhoneCountryCode =
+          companyPhoneCountryCode ??
           companyDetails.company_profile.phone_country_code;
         companyPhoneNationalNumber =
+          companyPhoneNationalNumber ??
           companyDetails.company_profile.phone_national_number;
       } catch {
-        // Fall back to profile email / name when company settings are unavailable.
+        // Fall back to profile company when company settings are unavailable.
       }
 
       const templateContext: SendInvoiceEmailTemplateContext = {
@@ -201,22 +209,16 @@ export function InvoiceDetailsPage() {
         intl,
       );
 
-      let templatesByLanguage = { ...SEND_INVOICE_EMAIL_DUMMY_TEMPLATES };
+      let templatesByLanguage = createEmptyInvoiceEmailTemplatesByLanguage();
       try {
         const emailTemplateBody = await settingsService.getEmailTemplate(
           NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
         );
-        const mapped = mapNewInvoiceEmailTemplatesFromApi(emailTemplateBody);
-        const hasTemplateContent =
-          mapped.en.subject.trim() ||
-          mapped.en.message.trim() ||
-          mapped.ar.subject.trim() ||
-          mapped.ar.message.trim();
-        if (hasTemplateContent) {
-          templatesByLanguage = mapped;
-        }
+        templatesByLanguage = mapNewInvoiceEmailTemplatesFromApi(
+          emailTemplateBody,
+        );
       } catch {
-        // Fall back to local dummy templates when settings template is unavailable.
+        // Keep empty templates when settings template is unavailable.
       }
 
       const defaultLanguage = resolveSendInvoiceEmailDefaultLanguage(intl.locale);

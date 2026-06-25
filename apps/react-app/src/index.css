@@ -2985,6 +2985,17 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
   top: var(--app-header-height) !important;
   height: var(--app-content-height) !important;
   max-height: var(--app-content-height) !important;
+  width: min(400px, 100vw) !important;
+  max-width: 100vw !important;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  #quote-templates-drawer.e-sidebar,
+  .quote-templates-drawer.e-sidebar {
+    width: 100% !important;
+    max-width: 100vw !important;
+  }
 }
 
 body:has(#quote-templates-drawer.e-open) > .e-sidebar-overlay,
@@ -3019,4 +3030,8 @@ body:has(.quote-templates-drawer.e-open) > .e-sidebar-overlay {
 .quote-templates-drawer-panel {
   position: relative;
   z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
 }

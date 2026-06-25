@@ -98,8 +98,8 @@ export function mapQuoteServiceItemToPayload(
   }
   if (item.is_optional) {
     payload.is_optional = true;
-    payload.is_selected = item.is_selected === true;
   }
+  payload.is_selected = item.is_optional ? item.is_selected === true : false;
   if (options?.forUpdate) {
     const lineId = parseServerLineItemId(item.id);
     if (lineId != null) payload.id = lineId;

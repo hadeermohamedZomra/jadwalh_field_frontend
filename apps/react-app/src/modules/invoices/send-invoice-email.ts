@@ -7,7 +7,12 @@ import {
   formatDateWithRegionalPattern,
   formatIsoDateWithRegionalPattern,
 } from "@/utils/date";
-import type { ClientViewApi, ProfileCurrencyValue } from "@/services/types";
+import type {
+  ClientViewApi,
+  ProfileCurrencyValue,
+  ProfileDataApi,
+} from "@/services/types";
+import { resolveProfileEmailAddress } from "@/utils/profile-email-verification";
 import type { InvoiceListItem } from "@/modules/invoices/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
@@ -223,85 +228,28 @@ export function formatSendInvoiceEmailTemplatePlaceholder(
   return `{{${String(key).trim().toUpperCase()}}}`;
 }
 
-/** Dev/test templates with `{{VAR}}` placeholders when the defaults API is off. */
-export const SEND_INVOICE_EMAIL_DUMMY_TEMPLATES: InvoiceEmailTemplatesByLanguage = {
-  en: {
-    subject: "Invoice {{INVOICE_NUMBER}} from {{COMPANY_NAME}}",
-    message: [
-      "Dear {{CLIENT_FIRST_NAME}} {{CLIENT_LAST_NAME}},",
-      "",
-      "Date: {{CURRENT_DATE}}",
-      "",
-      "Client: {{CLIENT_NAME}}",
-      "Company: {{CLIENT_COMPANY_NAME}}",
-      "Title: {{CLIENT_TITLE}}",
-      "Account balance: {{CLIENT_ACCOUNT_BALANCE}}",
-      "",
-      "From {{COMPANY_NAME}}",
-      "Contact: {{DEFAULT_EMAIL}} | {{COMPANY_PHONE}}",
-      "",
-      "Invoice #{{INVOICE_NUMBER}} — {{INVOICE_SUBJECT}}",
-      "Due date: {{INVOICE_DUE_DATE}}",
-      "Total: {{INVOICE_TOTAL}}",
-      "Discount: {{INVOICE_DISCOUNT_AMOUNT}}",
-      "Deposit: {{INVOICE_DEPOSIT_AMOUNT}}",
-      "Total after deposits: {{INVOICE_TOTAL_AFTER_DEPOSITS}}",
-      "Balance: {{INVOICE_BALANCE}}",
-      "",
-      "Job #{{JOB_NUMBER}}",
-      "",
-      "Thank you,",
-      "{{COMPANY_NAME}}",
-    ].join("\n"),
-  },
-  ar: {
-    subject: "فاتورة {{INVOICE_NUMBER}} من {{COMPANY_NAME}}",
-    message: [
-      "عزيزي {{CLIENT_FIRST_NAME}} {{CLIENT_LAST_NAME}}،",
-      "",
-      "التاريخ: {{CURRENT_DATE}}",
-      "",
-      "العميل: {{CLIENT_NAME}}",
-      "الشركة: {{CLIENT_COMPANY_NAME}}",
-      "اللقب: {{CLIENT_TITLE}}",
-      "رصيد الحساب: {{CLIENT_ACCOUNT_BALANCE}}",
-      "",
-      "من {{COMPANY_NAME}}",
-      "التواصل: {{DEFAULT_EMAIL}} | {{COMPANY_PHONE}}",
-      "",
-      "فاتورة #{{INVOICE_NUMBER}} — {{INVOICE_SUBJECT}}",
-      "تاريخ الاستحقاق: {{INVOICE_DUE_DATE}}",
-      "الإجمالي: {{INVOICE_TOTAL}}",
-      "الخصم: {{INVOICE_DISCOUNT_AMOUNT}}",
-      "العربون: {{INVOICE_DEPOSIT_AMOUNT}}",
-      "الإجمالي بعد العربون: {{INVOICE_TOTAL_AFTER_DEPOSITS}}",
-      "الرصيد: {{INVOICE_BALANCE}}",
-      "",
-      "المهمة #{{JOB_NUMBER}}",
-      "",
-      "مع التحية،",
-      "{{COMPANY_NAME}}",
-    ].join("\n"),
-  },
-};
+export function createEmptyInvoiceEmailTemplatesByLanguage(): InvoiceEmailTemplatesByLanguage {
+  return {
+    en: { subject: "", message: "" },
+    ar: { subject: "", message: "" },
+  };
+}
 
 export function createEmptySendInvoiceEmailDefaultsBundle(): SendInvoiceEmailDefaultsBundle {
+  const templatesByLanguage = createEmptyInvoiceEmailTemplatesByLanguage();
   return {
     defaults: {
       to: [],
       cc: [],
       replyTo: undefined,
       language: "en",
-      subject: SEND_INVOICE_EMAIL_DUMMY_TEMPLATES.en.subject,
-      message: SEND_INVOICE_EMAIL_DUMMY_TEMPLATES.en.message,
+      subject: "",
+      message: "",
       sendMeCopy: false,
       attachInvoicePdf: true,
       attachments: [],
     },
-    templatesByLanguage: {
-      en: { ...SEND_INVOICE_EMAIL_DUMMY_TEMPLATES.en },
-      ar: { ...SEND_INVOICE_EMAIL_DUMMY_TEMPLATES.ar },
-    },
+    templatesByLanguage,
     contactOptions: [],
     replyToOptions: [],
   };
@@ -1095,7 +1043,6 @@ export function buildSendInvoiceEmailTemplateVariables(
   const companyName =
     business.companyName?.trim() || business.brandingName?.trim() || "";
   const defaultEmail = business.contactEmail?.trim() ?? "";
-  const brandingName = business.brandingName?.trim() || companyName;
 
   const variables: SendInvoiceEmailTemplateVariables = {
     CURRENT_DATE: formatSendInvoiceTemplateCurrentDate(dateFormat, language),
@@ -1145,13 +1092,35 @@ export function buildSendInvoiceEmailTemplateVariables(
       currencyCode,
     ),
     JOB_NUMBER: stripInvoiceNumberHash(job.number),
-    // Legacy aliases for older saved templates
-    CONTACT_EMAIL: defaultEmail,
-    PHONE_NUMBER: businessPhone,
-    YOUR_BRANDING: brandingName,
   };
 
   return variables;
+}
+
+/** Company branding for send-email templates from profile `company` object. */
+export function resolveSendInvoiceEmailCompanyFromProfile(
+  profileData: ProfileDataApi | null | undefined,
+): {
+  companyName: string;
+  companyEmail: string;
+  companyPhoneCountryCode?: string;
+  companyPhoneNationalNumber?: string;
+} {
+  const company = profileData?.company;
+  const companyName =
+    company?.name?.trim() || profileData?.company_name?.trim() || "";
+  const companyEmail =
+    company?.email?.trim() || resolveProfileEmailAddress(profileData).trim();
+  const companyPhoneCountryCode = company?.phone_country_code?.trim() || undefined;
+  const companyPhoneNationalNumber =
+    company?.phone_national_number?.trim() || undefined;
+
+  return {
+    companyName,
+    companyEmail,
+    companyPhoneCountryCode,
+    companyPhoneNationalNumber,
+  };
 }
 
 /** Builds template variables from GET `…/invoices/view/:id` plus optional client/company context. */
@@ -1193,7 +1162,9 @@ export function buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
         lastName: clientLastName,
         name: invoice.clientName,
         companyName:
-          clientView?.company_name?.trim() || invoice.companyName || undefined,
+          invoice.companyName?.trim() ||
+          clientView?.company_name?.trim() ||
+          undefined,
         title: clientTitle,
         accountBalance: invoice.accountBalanceAmount,
         phoneCountryCode: clientView?.phone_country_code,

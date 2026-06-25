@@ -60,8 +60,6 @@ export function QuotesListPage() {
   const isRTL = intl.locale.startsWith("ar");
   const profileData = useSelector(getProfileData);
   const currency = profileData?.currency ?? {};
-  const dateFormat = profileData?.regional_settings?.date_format;
-  const locale = intl.locale.startsWith("ar") ? "ar" : "en";
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -460,7 +458,7 @@ export function QuotesListPage() {
                   <ListingItemCard
                     key={quote.id}
                     variant="quote"
-                    className="h-[148px] min-h-[148px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
+                    className="min-h-[168px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
                     status={quote.status}
                     statusLabel={formatQuoteStatusLabel(intl, quote.statusKey)}
                     lastActiveAt=""
@@ -478,11 +476,7 @@ export function QuotesListPage() {
                       intl,
                       currency,
                     )}
-                    createdDateLine={quoteListCardCreatedDateLine(
-                      quote,
-                      dateFormat,
-                      locale,
-                    )}
+                    createdDateLine={quoteListCardCreatedDateLine(quote)}
                     actions={
                       showCardMenu ? (
                         <QuoteListCardMenu

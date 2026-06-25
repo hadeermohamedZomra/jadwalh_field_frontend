@@ -2,13 +2,14 @@ import { useCallback } from "react";
 import { SidebarComponent } from "@syncfusion/ej2-react-navigations";
 import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
+import { useMediaQuery } from "usehooks-ts";
 import { HiXMark } from "react-icons/hi2";
 import { ListPagePrimaryActionButton } from "@jadwalh-field/ui";
 import {
   QUOTE_TEMPLATES_MAX_COUNT,
   useCreateQuoteTemplateMutation,
   useQuoteTemplates,
-} from "@/services/quote-template-service";
+} from "@/services/quote-service";
 import { QuoteTemplatesDrawerSkeleton } from "./skeletons/QuoteTemplatesDrawerSkeleton";
 
 export interface QuoteTemplatesDrawerProps {
@@ -22,6 +23,7 @@ export function QuoteTemplatesDrawer({
 }: QuoteTemplatesDrawerProps) {
   const intl = useIntl();
   const isRTL = intl.locale.startsWith("ar");
+  const isSmallScreen = useMediaQuery("(max-width: 640px)");
   const navigate = useNavigate();
 
   const { data, isPending, isError, refetch } = useQuoteTemplates({
@@ -49,7 +51,7 @@ export function QuoteTemplatesDrawer({
       isOpen={isOpen}
       type="Over"
       position={isRTL ? "Left" : "Right"}
-      width="400px"
+      width={isSmallScreen ? "100%" : "400px"}
       showBackdrop
       closeOnDocumentClick
       enableGestures

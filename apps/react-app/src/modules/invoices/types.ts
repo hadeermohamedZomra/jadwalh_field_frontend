@@ -102,7 +102,7 @@ export interface InvoiceListItem {
    * Defaults to `totalAmount` when omitted.
    */
   paymentConfirmAmount?: number | null;
-  /** Linked job number from invoice view (`job.number` / `jobs[0].number`). */
+  /** Linked job number from invoice view (`jobs[0].number`, fallback `jobs[0].id`). */
   jobNumber?: string;
   /** Invoice PDF from view API (`pdf.url`, `pdf.size`). */
   pdf?: InvoicePdfAttachment;

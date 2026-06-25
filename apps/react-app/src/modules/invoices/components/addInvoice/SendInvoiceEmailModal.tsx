@@ -1236,6 +1236,12 @@ export function SendInvoiceEmailModal({
     setReplyTo((current) => current.trim() || resolvedDefaultReplyTo);
   };
 
+  const handleHideReplyToField = () => {
+    setShowReplyToField(false);
+    setReplyTo("");
+    setFieldErrors((prev) => ({ ...prev, replyTo: undefined }));
+  };
+
   const handleSubmit = () => {
     const activeContent = contentByLanguage[activeLanguage];
     const attachments = extractFilesFromUploadedFiles(attachmentFiles);
@@ -1373,21 +1379,34 @@ export function SendInvoiceEmailModal({
           ) : null}
 
           {showReplyToField ? (
-            <div className="flex items-start gap-1 ">
-              <ReplyToUserDropdownField
-                value={replyTo}
-                onChange={(next) => {
-                  setReplyTo(next);
-                  if (fieldErrors.replyTo) {
-                    setFieldErrors((prev) => ({ ...prev, replyTo: undefined }));
-                  }
-                }}
-                error={fieldErrors.replyTo}
+            <div className="flex items-start gap-1">
+              <div className="min-w-0 flex-1">
+                <ReplyToUserDropdownField
+                  value={replyTo}
+                  onChange={(next) => {
+                    setReplyTo(next);
+                    if (fieldErrors.replyTo) {
+                      setFieldErrors((prev) => ({
+                        ...prev,
+                        replyTo: undefined,
+                      }));
+                    }
+                  }}
+                  error={fieldErrors.replyTo}
+                  disabled={isSubmitting}
+                  isLoading={isUsersLoading}
+                  options={replyToOptions}
+                />
+              </div>
+              <button
+                type="button"
                 disabled={isSubmitting}
-                isLoading={isUsersLoading}
-                options={replyToOptions}
-              />
-              <div className="mt-[2px] h-10 w-10 shrink-0" aria-hidden />
+                className="mt-[24px] flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-[#6B7280] hover:bg-[#F3F4F6] hover:text-[#111827] disabled:opacity-50"
+                aria-label={intl.formatMessage({ id: "remove" })}
+                onClick={handleHideReplyToField}
+              >
+                <HiXMark className="h-5 w-5" aria-hidden />
+              </button>
             </div>
           ) : null}
 
