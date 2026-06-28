@@ -2,6 +2,7 @@
  * Invoices list API — GET `…/member/invoices` with search, due/issued date filters, and `status[n]`.
  */
 
+import { useRef } from "react";
 import { useInfiniteQuery, useMutation, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { getAuthTenant, getAuthToken } from "@jadwalh-field/utils";
 import instance, { getApiBase } from "../lib/axios-instance";
@@ -28,7 +29,7 @@ import type {
   CreateInvoicePayload,
   InvoiceCreatedRecord,
 } from "@/modules/invoices/invoice-create-payload";
-import { unwrapCreatedInvoice } from "@/modules/invoices/invoice-create-payload";
+import { unwrapCreatedInvoice, extractCreatedInvoiceId } from "@/modules/invoices/invoice-create-payload";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import { toast } from "react-toastify";
@@ -943,11 +944,30 @@ export async function fetchInvoiceListItemById(
 export async function createInvoice(
   payload: CreateInvoicePayload | FormData,
 ): Promise<InvoiceCreatedRecord> {
-  const { data: body } = await instance.post<unknown>(
+  const response = await instance.post<unknown>(
     `${invoicesListUrl()}`,
     payload,
   );
-  return unwrapCreatedInvoice(body);
+  const record = unwrapCreatedInvoice(response.data);
+  const idFromBody =
+    extractCreatedInvoiceId(response.data) ||
+    extractCreatedInvoiceId(record) ||
+    (record.id > 0 ? record.id : 0);
+
+  if (idFromBody > 0) {
+    return { ...record, id: idFromBody };
+  }
+
+  const location = response.headers?.location ?? response.headers?.Location;
+  if (typeof location === "string") {
+    const match = location.match(/\/(\d+)\/?$/);
+    const idFromLocation = match ? Number(match[1]) : NaN;
+    if (Number.isFinite(idFromLocation) && idFromLocation > 0) {
+      return { ...record, id: idFromLocation };
+    }
+  }
+
+  return record;
 }
 
 /** POST `…/member/invoices/send-email-defaults` — prefilled send-email popup values. */
@@ -979,7 +999,54 @@ export async function updateInvoice(
     `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}`,
     payload,
   );
-  return unwrapCreatedInvoice(body);
+  const record = unwrapCreatedInvoice(body);
+  const idFromBody =
+    extractCreatedInvoiceId(body) ||
+    extractCreatedInvoiceId(record) ||
+    (record.id > 0 ? record.id : 0);
+  const resolvedId =
+    idFromBody > 0
+      ? idFromBody
+      : Number.isFinite(invoiceId) && invoiceId > 0
+        ? invoiceId
+        : 0;
+  return { ...record, id: resolvedId };
+}
+
+/** Lookup invoice id after create when the save response omits it. */
+export async function findInvoiceIdByInvoiceNumber(
+  invoiceNumber: string,
+  clientId?: number,
+): Promise<number | null> {
+  const normalized = invoiceNumber.trim();
+  if (!normalized) return null;
+
+  const searchParams = {
+    search: normalized,
+    page: 1,
+    limit: 10,
+    ...(clientId != null && clientId > 0 ? { client: clientId } : {}),
+  };
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const { data } = await getInvoices(searchParams);
+
+    const exact = data.find(
+      (row) =>
+        row.invoiceNumberDisplay?.trim() === normalized ||
+        String(row.id) === normalized,
+    );
+    if (exact?.id != null && exact.id > 0) return exact.id;
+
+    const first = data[0];
+    if (first?.id != null && first.id > 0) return first.id;
+
+    if (attempt < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+  }
+
+  return null;
 }
 
 export async function deleteInvoice(invoiceId: number): Promise<void> {
@@ -1202,31 +1269,49 @@ export interface InvoiceMutationHookOptions {
   getSuccessNavigation?: (
     invoice: InvoiceCreatedRecord,
   ) => { to: string; state?: unknown } | undefined;
+  /** When false, skip redirect to `/invoices` if no custom navigation is returned. */
+  navigateToListByDefault?: () => boolean;
+  /** When true, skip all hook navigation (use mutate `onSuccess` instead). */
+  skipNavigationOnSuccess?: () => boolean;
 }
 
 export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
-  const onSuccess = options?.onSuccess;
   const onError = options?.onError;
-  const getSuccessMessageId = options?.getSuccessMessageId;
-  const getSuccessNavigation = options?.getSuccessNavigation;
+  const getSuccessMessageIdRef = useRef(options?.getSuccessMessageId);
+  getSuccessMessageIdRef.current = options?.getSuccessMessageId;
+  const getSuccessNavigationRef = useRef(options?.getSuccessNavigation);
+  getSuccessNavigationRef.current = options?.getSuccessNavigation;
+  const navigateToListByDefaultRef = useRef(options?.navigateToListByDefault);
+  navigateToListByDefaultRef.current = options?.navigateToListByDefault;
+  const skipNavigationOnSuccessRef = useRef(options?.skipNavigationOnSuccess);
+  skipNavigationOnSuccessRef.current = options?.skipNavigationOnSuccess;
+  const onSuccessRef = useRef(options?.onSuccess);
+  onSuccessRef.current = options?.onSuccess;
 
   return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload | FormData>({
     mutationFn: (payload) => createInvoice(payload),
     onSuccess: (invoice) => {
       toast.success(
         formatMessage({
-          id: getSuccessMessageId?.() ?? "invoices.form.saveSuccess",
+          id: getSuccessMessageIdRef.current?.() ?? "invoices.form.saveSuccess",
         }),
       );
-      const customNavigation = getSuccessNavigation?.(invoice);
-      if (customNavigation) {
+      const customNavigation = getSuccessNavigationRef.current?.(invoice);
+      if (customNavigation?.to) {
         navigate(customNavigation.to, { state: customNavigation.state });
-      } else {
+        onSuccessRef.current?.(invoice);
+        return;
+      }
+      if (skipNavigationOnSuccessRef.current?.()) {
+        onSuccessRef.current?.(invoice);
+        return;
+      }
+      if (navigateToListByDefaultRef.current?.() !== false) {
         navigate("/invoices");
       }
-      onSuccess?.(invoice);
+      onSuccessRef.current?.(invoice);
     },
     onError: (error: unknown) => {
       onError?.(error);
@@ -1237,10 +1322,17 @@ export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
 export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
   const { formatMessage } = useIntl();
   const navigate = useNavigate();
-  const onSuccess = options?.onSuccess;
   const onError = options?.onError;
-  const getSuccessMessageId = options?.getSuccessMessageId;
-  const getSuccessNavigation = options?.getSuccessNavigation;
+  const getSuccessMessageIdRef = useRef(options?.getSuccessMessageId);
+  getSuccessMessageIdRef.current = options?.getSuccessMessageId;
+  const getSuccessNavigationRef = useRef(options?.getSuccessNavigation);
+  getSuccessNavigationRef.current = options?.getSuccessNavigation;
+  const navigateToListByDefaultRef = useRef(options?.navigateToListByDefault);
+  navigateToListByDefaultRef.current = options?.navigateToListByDefault;
+  const skipNavigationOnSuccessRef = useRef(options?.skipNavigationOnSuccess);
+  skipNavigationOnSuccessRef.current = options?.skipNavigationOnSuccess;
+  const onSuccessRef = useRef(options?.onSuccess);
+  onSuccessRef.current = options?.onSuccess;
 
   return useMutation<
     InvoiceCreatedRecord,
@@ -1251,16 +1343,23 @@ export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
     onSuccess: (invoice) => {
       toast.success(
         formatMessage({
-          id: getSuccessMessageId?.() ?? "invoices.form.updateSuccess",
+          id: getSuccessMessageIdRef.current?.() ?? "invoices.form.updateSuccess",
         }),
       );
-      const customNavigation = getSuccessNavigation?.(invoice);
-      if (customNavigation) {
+      const customNavigation = getSuccessNavigationRef.current?.(invoice);
+      if (customNavigation?.to) {
         navigate(customNavigation.to, { state: customNavigation.state });
-      } else {
+        onSuccessRef.current?.(invoice);
+        return;
+      }
+      if (skipNavigationOnSuccessRef.current?.()) {
+        onSuccessRef.current?.(invoice);
+        return;
+      }
+      if (navigateToListByDefaultRef.current?.() !== false) {
         navigate("/invoices");
       }
-      onSuccess?.(invoice);
+      onSuccessRef.current?.(invoice);
     },
     onError: (error: unknown) => {
       onError?.(error);

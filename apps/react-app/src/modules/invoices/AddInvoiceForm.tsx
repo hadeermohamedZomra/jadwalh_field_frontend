@@ -76,6 +76,8 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
   resolveInvoiceEffectiveTaxForm,
+  resolveCreatedInvoiceRecordId,
+  extractCreatedInvoiceId,
   type InvoiceCreatedRecord,
   type InvoiceTaxValidationKey,
   collectInvoiceProductValidationErrors,
@@ -91,6 +93,12 @@ import {
   resolveDefaultTaxIdFromCatalog,
 } from "@/modules/invoices/invoice-financial-summary";
 import {
+  buildInvoiceDetailsOpenSendEmailPath,
+  clearInvoiceSendSavePending,
+  isInvoiceSendSavePending,
+  markInvoiceSendSavePending,
+  markOpenSendInvoiceEmailAfterSave,
+  readInvoiceSendSaveFallbackId,
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
 import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
@@ -137,7 +145,10 @@ import {
 } from "@/services/client-service";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import {
+  createInvoice,
   fetchNextInvoiceNumber,
+  findInvoiceIdByInvoiceNumber,
+  updateInvoice,
   useShowInvoiceById,
 } from "@/services/invoice-service";
 import { useGetCustomFieldsByModule } from "@/services/custom-fields-services";
@@ -255,6 +266,7 @@ export function AddInvoiceForm() {
     useState<InvoiceSaveIntent>("draft");
   const saveIntentRef = useRef<InvoiceSaveIntent>("draft");
   const pendingSendEmailNavigationRef = useRef(false);
+  const skipListNavigationAfterSendSaveRef = useRef(false);
   /** Tax / payment term from show API when no longer in settings list (display only). */
   const [stalePaymentTermSnapshot, setStalePaymentTermSnapshot] =
     useState<InvoiceSelectSnapshot | null>(null);
@@ -277,44 +289,84 @@ export function AddInvoiceForm() {
   const noteObjectUrlsRef = useRef<string[]>([]);
   const numericId =
     invoiceId != null && invoiceId !== "" ? Number(invoiceId) : NaN;
+  const numericIdRef = useRef(numericId);
+  numericIdRef.current = numericId;
+  const queryClient = useQueryClient();
 
-  const resolveSendEmailDetailsNavigation = useCallback(
-    (invoice: InvoiceCreatedRecord) => {
-      if (!pendingSendEmailNavigationRef.current) return undefined;
+  const navigateAfterSendEmailSave = useCallback(
+    async (invoice: InvoiceCreatedRecord, formData: AddInvoiceFormData) => {
+      const fallbackId =
+        numericIdRef.current > 0
+          ? numericIdRef.current
+          : (readInvoiceSendSaveFallbackId() ?? undefined);
+
+      let id =
+        resolveCreatedInvoiceRecordId(invoice, fallbackId) ??
+        (() => {
+          const extracted = extractCreatedInvoiceId(invoice);
+          return extracted > 0 ? extracted : null;
+        })();
+
+      if (id == null) {
+        const invoiceNumber =
+          formData.invoice_number?.trim() ||
+          invoice.invoice_number?.trim() ||
+          "";
+        const clientId = Number(formData.client_id);
+        id = await findInvoiceIdByInvoiceNumber(
+          invoiceNumber,
+          Number.isFinite(clientId) && clientId > 0 ? clientId : undefined,
+        );
+      }
+
       pendingSendEmailNavigationRef.current = false;
-      const id =
-        Number.isFinite(invoice.id) && invoice.id > 0
-          ? invoice.id
-          : Number.isFinite(numericId) && numericId > 0
-            ? numericId
-            : null;
-      if (id == null) return undefined;
-      return {
-        to: `/invoices/${id}`,
+      skipListNavigationAfterSendSaveRef.current = false;
+      clearInvoiceSendSavePending();
+
+      if (id == null) return;
+
+      markOpenSendInvoiceEmailAfterSave(id);
+      void queryClient.invalidateQueries({ queryKey: ["invoices", "view", id] });
+      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
+      navigate(buildInvoiceDetailsOpenSendEmailPath(id), {
         state: { openSendEmail: true as const },
-      };
+      });
     },
-    [numericId],
+    [navigate, queryClient],
   );
 
+  const saveInvoiceAndNavigateToDetailsForSendEmailRef = useRef<
+    (formData: AddInvoiceFormData) => Promise<void>
+  >(async () => {});
+
+  const invoiceMutationSharedOptions = {
+    skipNavigationOnSuccess: () =>
+      isInvoiceSendSavePending() || skipListNavigationAfterSendSaveRef.current,
+    navigateToListByDefault: () =>
+      !isInvoiceSendSavePending() && !skipListNavigationAfterSendSaveRef.current,
+  };
+
   const createInvoiceMutation = useCreateInvoice({
+    ...invoiceMutationSharedOptions,
     getSuccessMessageId: () =>
-      saveIntentRef.current === "sent"
-        ? "invoices.form.sendSuccess"
-        : "invoices.form.saveSuccess",
-    getSuccessNavigation: resolveSendEmailDetailsNavigation,
+      isInvoiceSendSavePending()
+        ? "invoices.form.saveSuccess"
+        : saveIntentRef.current === "sent"
+          ? "invoices.form.sendSuccess"
+          : "invoices.form.saveSuccess",
   });
   const updateInvoiceMutation = useUpdateInvoice({
+    ...invoiceMutationSharedOptions,
     getSuccessMessageId: () =>
-      saveIntentRef.current === "sent"
-        ? "invoices.form.sendSuccess"
-        : "invoices.form.updateSuccess",
-    getSuccessNavigation: resolveSendEmailDetailsNavigation,
+      isInvoiceSendSavePending()
+        ? "invoices.form.updateSuccess"
+        : saveIntentRef.current === "sent"
+          ? "invoices.form.sendSuccess"
+          : "invoices.form.updateSuccess",
   });
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
   const containerWidth = isMobile ? "w-full" : "w-[960px] max-w-[960px]";
-  const queryClient = useQueryClient();
 
   const [isAddClientModalOpen, setIsAddClientModalOpen] = useState(false);
   const [isAddPropertyModalOpen, setIsAddPropertyModalOpen] = useState(false);
@@ -364,6 +416,7 @@ export function AddInvoiceForm() {
     string | undefined
   >();
   const [verifyEmailModalOpen, setVerifyEmailModalOpen] = useState(false);
+  const [isSendSaving, setIsSendSaving] = useState(false);
   const pendingSendEmailFormRef = useRef<AddInvoiceFormData | null>(null);
   const pendingSendEmailRef = useRef<SendInvoiceEmailPayload | null>(null);
 
@@ -1101,7 +1154,9 @@ export function AddInvoiceForm() {
   }, [isEditMode, searchParams, setValue]);
 
   const isSaving =
-    createInvoiceMutation.isPending || updateInvoiceMutation.isPending;
+    createInvoiceMutation.isPending ||
+    updateInvoiceMutation.isPending ||
+    isSendSaving;
 
   useEffect(() => {
     if (isEditMode) return;
@@ -1779,6 +1834,8 @@ export function AddInvoiceForm() {
 
   const handleInvoiceApiErrors = (error: unknown) => {
     pendingSendEmailNavigationRef.current = false;
+    skipListNavigationAfterSendSaveRef.current = false;
+    clearInvoiceSendSavePending();
     const taxApiMessages = collectInvoiceTaxApiErrorMessages(error);
     let displayedTaxApiMessage: string | undefined;
 
@@ -1920,20 +1977,27 @@ export function AddInvoiceForm() {
     );
     if (!mutationFormData) {
       pendingSendEmailNavigationRef.current = false;
+      skipListNavigationAfterSendSaveRef.current = false;
+      clearInvoiceSendSavePending();
       return;
     }
 
     saveIntentRef.current = saveIntent;
 
+    const mutationErrorHandler = {
+      onError: (error: unknown) => {
+        clearInvoiceSendSavePending();
+        handleInvoiceApiErrors(error);
+      },
+    };
+
     if (isEditMode && invoiceId) {
       updateInvoiceMutation.mutate(
         { invoiceId: Number(invoiceId), payload: mutationFormData },
-        { onError: handleInvoiceApiErrors },
+        mutationErrorHandler,
       );
     } else {
-      createInvoiceMutation.mutate(mutationFormData, {
-        onError: handleInvoiceApiErrors,
-      });
+      createInvoiceMutation.mutate(mutationFormData, mutationErrorHandler);
     }
   };
 
@@ -2033,53 +2097,83 @@ export function AddInvoiceForm() {
   };
 
 
-  const saveInvoiceAndNavigateToDetailsForSendEmail = (
+  const saveInvoiceAndNavigateToDetailsForSendEmail = async (
     formData: AddInvoiceFormData,
   ) => {
     if (!applyAllInvoiceValidationErrors(formData)) return;
     pendingSendEmailNavigationRef.current = true;
+    skipListNavigationAfterSendSaveRef.current = true;
+    markInvoiceSendSavePending(
+      Number.isFinite(numericIdRef.current) && numericIdRef.current > 0
+        ? numericIdRef.current
+        : undefined,
+    );
     pendingSendEmailFormRef.current = formData;
     saveIntentRef.current = "draft";
-    submitInvoiceCore(formData, "draft");
+
+    const mutationFormData = buildInvoiceMutationFormData(formData, "draft");
+    if (!mutationFormData) {
+      pendingSendEmailNavigationRef.current = false;
+      skipListNavigationAfterSendSaveRef.current = false;
+      clearInvoiceSendSavePending();
+      return;
+    }
+
+    try {
+      setIsSendSaving(true);
+      const invoice =
+        isEditMode && invoiceId
+          ? await updateInvoice(Number(invoiceId), mutationFormData)
+          : await createInvoice(mutationFormData);
+
+      toast.success(
+        formatMessage({
+          id: isEditMode
+            ? "invoices.form.updateSuccess"
+            : "invoices.form.saveSuccess",
+        }),
+      );
+
+      await navigateAfterSendEmailSave(invoice, formData);
+    } catch (error) {
+      pendingSendEmailNavigationRef.current = false;
+      skipListNavigationAfterSendSaveRef.current = false;
+      clearInvoiceSendSavePending();
+      handleInvoiceApiErrors(error);
+    } finally {
+      setIsSendSaving(false);
+    }
+  };
+  saveInvoiceAndNavigateToDetailsForSendEmailRef.current =
+    saveInvoiceAndNavigateToDetailsForSendEmail;
+
+  const runSendEmailFlow = async (formData: AddInvoiceFormData) => {
+    if (!applyAllInvoiceValidationErrors(formData)) return;
+    pendingSendEmailFormRef.current = formData;
+
+    if (isProfileEmailVerificationPending(profileData)) {
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    const profileResult = await refetchProfileData();
+
+    if (isProfileEmailVerificationPending(profileResult.data)) {
+      setVerifyEmailModalOpen(true);
+      return;
+    }
+
+    await saveInvoiceAndNavigateToDetailsForSendEmailRef.current(formData);
   };
 
-  const continueSendAfterValidation = useCallback(
-    async (formData: AddInvoiceFormData) => {
-      pendingSendEmailFormRef.current = formData;
-
-      if (isProfileEmailVerificationPending(profileData)) {
-        setVerifyEmailModalOpen(true);
-        return;
-      }
-
-      const profileResult = await refetchProfileData();
-
-      if (isProfileEmailVerificationPending(profileResult.data)) {
-        setVerifyEmailModalOpen(true);
-        return;
-      }
-
-      saveInvoiceAndNavigateToDetailsForSendEmail(formData);
-    },
-    [profileData, refetchProfileData],
-  );
-
-  const attemptOpenSendEmailModal = useCallback(async () => {
+  const attemptOpenSendEmailModal = async () => {
     setPendingSaveIntent("sent");
     await trigger();
     await handleSubmit(
-      async (formData) => {
-        if (!applyAllInvoiceValidationErrors(formData)) return;
-        await continueSendAfterValidation(formData);
-      },
+      (formData) => void runSendEmailFlow(formData),
       handleSaveFormFieldErrors,
     )();
-  }, [
-    trigger,
-    handleSubmit,
-    handleSaveFormFieldErrors,
-    continueSendAfterValidation,
-  ]);
+  };
 
 
   const attemptSave = async (saveIntent: InvoiceSaveIntent) => {
@@ -2559,9 +2653,15 @@ export function AddInvoiceForm() {
         isOpen={verifyEmailModalOpen}
         email={resolveProfileEmailAddress(profileData)}
         onClose={() => {
-          pendingSendEmailFormRef.current = null;
-          pendingSendEmailRef.current = null;
           setVerifyEmailModalOpen(false);
+          const savedForm = pendingSendEmailFormRef.current;
+          pendingSendEmailRef.current = null;
+          if (!savedForm) return;
+
+          void refetchProfileData().then((result) => {
+            if (isProfileEmailVerificationPending(result.data)) return;
+            void saveInvoiceAndNavigateToDetailsForSendEmailRef.current(savedForm);
+          });
         }}
       />
     </div>

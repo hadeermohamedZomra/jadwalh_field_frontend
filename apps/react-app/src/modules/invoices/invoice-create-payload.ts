@@ -19,7 +19,6 @@ import {
 } from "@/modules/invoices/invoice-tax-details";
 import {
   productLineTotal,
-  roundMoney2,
 } from "@/modules/requests/components/addRequest/moneyRounding";
 import {
   findPaymentTermByFormValue,
@@ -139,6 +138,68 @@ export interface InvoiceCreatedRecord {
   notes?: string | null;
   terms?: string | null;
   products: InvoiceItemRecord[];
+}
+
+export function resolveCreatedInvoiceRecordId(
+  invoice: InvoiceCreatedRecord,
+  fallbackId?: number,
+): number | null {
+  if (Number.isFinite(invoice.id) && invoice.id > 0) {
+    return Math.trunc(invoice.id);
+  }
+  if (fallbackId != null && Number.isFinite(fallbackId) && fallbackId > 0) {
+    return Math.trunc(fallbackId);
+  }
+  return null;
+}
+
+/** Walks common API shapes to find a created/updated invoice id. */
+export function extractCreatedInvoiceId(body: unknown): number {
+  const visited = new Set<unknown>();
+
+  const walk = (value: unknown, depth: number): number => {
+    if (value == null || depth > 8) return 0;
+    if (typeof value === "object" && value !== null) {
+      if (visited.has(value)) return 0;
+      visited.add(value);
+    }
+
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+      return Math.trunc(value);
+    }
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (/^\d+$/.test(trimmed)) {
+        const parsed = Number(trimmed);
+        if (parsed > 0) return parsed;
+      }
+      return 0;
+    }
+    if (typeof value !== "object") return 0;
+
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const found = walk(item, depth + 1);
+        if (found > 0) return found;
+      }
+      return 0;
+    }
+
+    const record = value as Record<string, unknown>;
+    for (const key of ["id", "invoice_id", "invoiceId", "resource_id"]) {
+      if (!(key in record)) continue;
+      const parsed = Number(record[key]);
+      if (Number.isFinite(parsed) && parsed > 0) return Math.trunc(parsed);
+    }
+    for (const key of ["data", "invoice", "result", "attributes", "record"]) {
+      if (!(key in record)) continue;
+      const found = walk(record[key], depth + 1);
+      if (found > 0) return found;
+    }
+    return 0;
+  };
+
+  return walk(body, 0);
 }
 
 export type InvoiceSaveIntent = "draft" | "sent";
@@ -874,8 +935,30 @@ export function buildCreateInvoicePayload(
   return payload;
 }
 
+function readRecordId(raw: Record<string, unknown>): number {
+  const nestedInvoice =
+    raw.invoice != null && typeof raw.invoice === "object" && !Array.isArray(raw.invoice)
+      ? (raw.invoice as Record<string, unknown>)
+      : null;
+  const nestedData =
+    raw.data != null && typeof raw.data === "object" && !Array.isArray(raw.data)
+      ? (raw.data as Record<string, unknown>)
+      : null;
+  return (
+    Number(
+      raw.id ??
+        raw.invoice_id ??
+        nestedInvoice?.id ??
+        nestedInvoice?.invoice_id ??
+        nestedData?.id ??
+        nestedData?.invoice_id ??
+        raw.resource_id,
+    ) || 0
+  );
+}
+
 function normalizeInvoiceRecord(raw: Record<string, unknown>): InvoiceCreatedRecord {
-  const id = Number(raw.id ?? raw.invoice_id) || 0;
+  const id = readRecordId(raw);
   const itemsRaw = raw.items ?? raw.products ?? raw.line_items;
   const products: InvoiceItemRecord[] = Array.isArray(itemsRaw)
     ? itemsRaw.map((row) => {
@@ -971,6 +1054,25 @@ export function unwrapCreatedInvoice(body: unknown): InvoiceCreatedRecord {
     (payload as { data: unknown }).data != null
   ) {
     payload = (payload as { data: unknown }).data;
+  }
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "invoice" in payload &&
+    (payload as { invoice: unknown }).invoice != null &&
+    typeof (payload as { invoice: unknown }).invoice === "object"
+  ) {
+    payload = (payload as { invoice: unknown }).invoice;
+  }
+  if (
+    payload != null &&
+    typeof payload === "object" &&
+    "result" in payload &&
+    (payload as { result: unknown }).result != null &&
+    typeof (payload as { result: unknown }).result === "object" &&
+    !Array.isArray((payload as { result: unknown }).result)
+  ) {
+    payload = (payload as { result: unknown }).result;
   }
   const flat =
     payload != null && typeof payload === "object" && !Array.isArray(payload)

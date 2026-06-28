@@ -16,6 +16,7 @@ import Logo from "@/assets/svg/logo.svg?react";
 import { useNavigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
 import { setProfile } from "@/store/profile.slice";
+import { resolveProfileCompanyName } from "@/utils/profile-company";
 
 export interface HeaderProps {
   onSearch?: (query: string) => void;
@@ -107,7 +108,7 @@ export function Header({
             <h1
               className={`text-lg min-w-0 truncate font-semibold m-0 leading-7 text-white`}
             >
-              {profileData?.company_name}
+              {resolveProfileCompanyName(profileData)}
             </h1>
           </div>
         )}

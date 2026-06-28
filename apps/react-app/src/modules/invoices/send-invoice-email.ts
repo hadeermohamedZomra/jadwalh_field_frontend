@@ -12,11 +12,95 @@ import type {
   ProfileCurrencyValue,
   ProfileDataApi,
 } from "@/services/types";
-import { resolveProfileEmailAddress } from "@/utils/profile-email-verification";
+import { resolveProfileCompanyName } from "@/utils/profile-company";
 import type { InvoiceListItem } from "@/modules/invoices/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
 
 export const SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
+
+export const OPEN_SEND_INVOICE_EMAIL_QUERY_PARAM = "openSendEmail";
+
+const openSendInvoiceEmailSessionKey = (invoiceId: number) =>
+  `open-send-invoice-email:${invoiceId}`;
+
+/** Persist send-email intent across navigation (StrictMode-safe). */
+export function markOpenSendInvoiceEmailAfterSave(invoiceId: number): void {
+  try {
+    sessionStorage.setItem(openSendInvoiceEmailSessionKey(invoiceId), "1");
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+export function shouldOpenSendInvoiceEmailForInvoice(invoiceId: number): boolean {
+  try {
+    return (
+      sessionStorage.getItem(openSendInvoiceEmailSessionKey(invoiceId)) === "1"
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function clearOpenSendInvoiceEmailAfterSave(invoiceId: number): void {
+  try {
+    sessionStorage.removeItem(openSendInvoiceEmailSessionKey(invoiceId));
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+export function buildInvoiceDetailsOpenSendEmailPath(invoiceId: number): string {
+  return `/invoices/${invoiceId}?${OPEN_SEND_INVOICE_EMAIL_QUERY_PARAM}=1`;
+}
+
+const INVOICE_SEND_SAVE_PENDING_KEY = "invoice-send-save-pending";
+const INVOICE_SEND_SAVE_FALLBACK_ID_KEY = "invoice-send-save-fallback-id";
+
+/** Marks that the current save should redirect to invoice view + send modal. */
+export function markInvoiceSendSavePending(fallbackInvoiceId?: number): void {
+  try {
+    sessionStorage.setItem(INVOICE_SEND_SAVE_PENDING_KEY, "1");
+    if (fallbackInvoiceId != null && Number.isFinite(fallbackInvoiceId) && fallbackInvoiceId > 0) {
+      sessionStorage.setItem(
+        INVOICE_SEND_SAVE_FALLBACK_ID_KEY,
+        String(Math.trunc(fallbackInvoiceId)),
+      );
+    } else {
+      sessionStorage.removeItem(INVOICE_SEND_SAVE_FALLBACK_ID_KEY);
+    }
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
+
+export function readInvoiceSendSaveFallbackId(): number | null {
+  try {
+    const raw = sessionStorage.getItem(INVOICE_SEND_SAVE_FALLBACK_ID_KEY);
+    if (raw == null || raw.trim() === "") return null;
+    const id = Number(raw);
+    return Number.isFinite(id) && id > 0 ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isInvoiceSendSavePending(): boolean {
+  try {
+    return sessionStorage.getItem(INVOICE_SEND_SAVE_PENDING_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearInvoiceSendSavePending(): void {
+  try {
+    sessionStorage.removeItem(INVOICE_SEND_SAVE_PENDING_KEY);
+    sessionStorage.removeItem(INVOICE_SEND_SAVE_FALLBACK_ID_KEY);
+  } catch {
+    // sessionStorage may be unavailable
+  }
+}
 
 /** Set to `true` when POST `…/invoices/send-email-defaults` is available on the backend. */
 export const SEND_INVOICE_EMAIL_DEFAULTS_API_ENABLED = false;
@@ -59,6 +143,8 @@ export interface SendInvoiceEmailDefaultsBundle {
   defaultReplyTo?: string;
   clientDisplayName?: string;
   invoicePdfUrl?: string;
+  /** Client invitation language (`1` = Arabic, `2` = English). */
+  clientLanguageKey?: number;
   templateVariables?: SendInvoiceEmailTemplateVariables;
   templateContext?: SendInvoiceEmailTemplateContext;
 }
@@ -483,11 +569,79 @@ export function resolveSendInvoiceEmailLanguageFromContact(
     | Pick<SendInvoiceEmailContactOption, "languageKey">
     | null
     | undefined,
+  fallback: SendInvoiceEmailLanguage = "en",
 ): SendInvoiceEmailLanguage | undefined {
   if (contact?.languageKey == null || !Number.isFinite(contact.languageKey)) {
     return undefined;
   }
-  return parseSendInvoiceEmailLanguage(contact.languageKey);
+  return parseSendInvoiceEmailLanguage(contact.languageKey, fallback);
+}
+
+function readClientLanguageKeyFromRecord(
+  record: Record<string, unknown>,
+): number | undefined {
+  const client = asRecord(record.client);
+  for (const source of [record, client, asRecord(record.client_data)]) {
+    const raw = source.language_key ?? source.languageKey ?? source.language;
+    if (raw != null && Number.isFinite(Number(raw))) {
+      return Number(raw);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Picks EN/AR tab from To recipients:
+ * - Primary client in To, or more than one recipient → main client language
+ * - Exactly one non-primary contact → that contact's language
+ */
+export function resolveSendInvoiceEmailLanguageFromToRecipients(input: {
+  toEmails: string[];
+  contactOptions: SendInvoiceEmailContactOption[];
+  mainClientLanguageKey?: number;
+  fallback?: SendInvoiceEmailLanguage;
+}): SendInvoiceEmailLanguage | undefined {
+  const fallback = input.fallback ?? "en";
+  const normalizedTo = input.toEmails
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => isValidEmailAddress(email));
+
+  if (normalizedTo.length === 0) return undefined;
+
+  const primaryContact = input.contactOptions.find((contact) => contact.isPrimary);
+  const mainClientLanguageKey =
+    input.mainClientLanguageKey ?? primaryContact?.languageKey;
+  const mainClientLanguage =
+    mainClientLanguageKey != null
+      ? parseSendInvoiceEmailLanguage(mainClientLanguageKey, fallback)
+      : resolveSendInvoiceEmailLanguageFromContact(primaryContact, fallback) ??
+        fallback;
+
+  const matchedContacts = normalizedTo
+    .map((email) =>
+      input.contactOptions.find(
+        (contact) => contact.email.toLowerCase() === email,
+      ),
+    )
+    .filter((contact): contact is SendInvoiceEmailContactOption =>
+      Boolean(contact),
+    );
+
+  const hasPrimaryInTo = matchedContacts.some((contact) => contact.isPrimary);
+
+  if (hasPrimaryInTo || normalizedTo.length > 1) {
+    return mainClientLanguage;
+  }
+
+  const singleContact = matchedContacts[0];
+  if (singleContact && !singleContact.isPrimary) {
+    return (
+      resolveSendInvoiceEmailLanguageFromContact(singleContact, fallback) ??
+      mainClientLanguage
+    );
+  }
+
+  return mainClientLanguage;
 }
 
 function parseSendInvoiceEmailToList(raw: unknown): string[] {
@@ -683,6 +837,10 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
     emailBlock.contacts ?? record.contacts,
   );
 
+  const clientLanguageKey =
+    readClientLanguageKeyFromRecord(record) ??
+    contacts.find((contact) => contact.isPrimary)?.languageKey;
+
   const replyToOptions = mapSendInvoiceContactOptionsFromApi(
     emailBlock.verified_users ??
       emailBlock.reply_to_options ??
@@ -721,6 +879,7 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
     defaultReplyTo,
     clientDisplayName: clientDisplayName || undefined,
     invoicePdfUrl: invoicePdfUrl || undefined,
+    clientLanguageKey,
   };
 }
 
@@ -827,6 +986,7 @@ export interface BuildSendInvoiceEmailContactOptionsInput {
     id?: number | string;
     name: string;
     email?: string | null;
+    languageKey?: number;
   } | null;
   contacts?: SendInvoiceEmailContactOption[];
 }
@@ -848,6 +1008,9 @@ export function buildSendInvoiceEmailContactOptions(
       name,
       email: primaryEmail,
       isPrimary: true,
+      ...(input.primaryClient?.languageKey != null
+        ? { languageKey: input.primaryClient.languageKey }
+        : {}),
     });
   }
 
@@ -1006,6 +1169,13 @@ function stripInvoiceNumberHash(value: string | undefined): string {
   return String(value ?? "").trim().replace(/^#+\s*/, "");
 }
 
+function formatSendInvoiceTemplateInvoiceNumber(
+  value: string | undefined,
+): string {
+  const digits = stripInvoiceNumberHash(value);
+  return digits ? `#${digits}` : "";
+}
+
 function formatSendInvoiceTemplateJobNumber(value: string | undefined): string {
   const parts = String(value ?? "")
     .split(",")
@@ -1090,7 +1260,7 @@ export function buildSendInvoiceEmailTemplateVariables(
       dateFormat,
       language,
     ),
-    INVOICE_NUMBER: stripInvoiceNumberHash(invoice.number),
+    INVOICE_NUMBER: formatSendInvoiceTemplateInvoiceNumber(invoice.number),
     INVOICE_SUBJECT: invoice.subject?.trim() ?? "",
     INVOICE_TOTAL: formatSendInvoiceTemplateMoney(
       invoiceTotal,
@@ -1123,10 +1293,8 @@ export function resolveSendInvoiceEmailCompanyFromProfile(
   companyPhoneNationalNumber?: string;
 } {
   const company = profileData?.company;
-  const companyName =
-    company?.name?.trim() || profileData?.company_name?.trim() || "";
-  const companyEmail =
-    company?.email?.trim() || resolveProfileEmailAddress(profileData).trim();
+  const companyName = resolveProfileCompanyName(profileData);
+  const companyEmail = company?.email?.trim() ?? "";
   const companyPhoneCountryCode = company?.phone_country_code?.trim() || undefined;
   const companyPhoneNationalNumber =
     company?.phone_national_number?.trim() || undefined;

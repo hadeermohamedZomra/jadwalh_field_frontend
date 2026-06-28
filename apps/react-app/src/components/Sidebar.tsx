@@ -18,6 +18,7 @@ import { IoChevronDown } from "react-icons/io5";
 import logoImg from "@/assets/svg/logo.svg?url";
 import { useNavigate } from "react-router-dom";
 import { useGetProfileData } from "@/services/client-service";
+import { resolveProfileCompanyName } from "@/utils/profile-company";
 import { useMediaQuery } from "usehooks-ts";
 import { useSelector } from "react-redux";
 import { getFeatureFlags } from "@/store/profile.slice";
@@ -291,7 +292,7 @@ export function Sidebar({ isOpen = true, onClose }: SidebarProps) {
             <h1
               className={`text-sm font-semibold m-0 leading-7 text-[#111827] truncate min-w-0`}
             >
-              {profileData?.company_name}
+              {resolveProfileCompanyName(profileData)}
             </h1>
           </div>
           ) : null}
