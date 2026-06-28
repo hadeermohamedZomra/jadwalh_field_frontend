@@ -303,9 +303,7 @@ export function AddJobForm() {
   const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
   const requestPrefillId =
     !isEditMode && requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
-  const { data: productCatalog = [] } = useGetProductServices(undefined, {
-    useCatalogEndpoint: true,
-  });
+  const { data: productCatalog = [] } = useGetProductServices(undefined);
   const { data: productsServicesSettings } = useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
   const { data: usersResponse } = useGetAllTeamMembers();

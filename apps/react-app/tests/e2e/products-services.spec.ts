@@ -151,6 +151,32 @@ function filterProductsBySearch(
   return items.filter((item) => item.name.toLowerCase().includes(search))
 }
 
+function paginateProductsList(items: typeof MOCK_LIST, requestUrl: string) {
+  const url = new URL(requestUrl)
+  const perPage = Math.max(
+    1,
+    Number(url.searchParams.get('per_page') ?? url.searchParams.get('limit')) || 5,
+  )
+  const page = Math.max(1, Number(url.searchParams.get('page')) || 1)
+  const filtered = filterProductsBySearch(items, requestUrl)
+  const total = filtered.length
+  const last_page = Math.max(1, Math.ceil(total / perPage))
+  const current_page = Math.min(page, last_page)
+  const start = (current_page - 1) * perPage
+
+  return {
+    data: filtered.slice(start, start + perPage),
+    meta: {
+      current_page,
+      from: total === 0 ? 0 : start + 1,
+      last_page,
+      per_page: perPage,
+      to: total === 0 ? 0 : Math.min(start + perPage, total),
+      total,
+    },
+  }
+}
+
 function addProductsServicesMocks(
   page: import('@playwright/test').Page,
   getList: () => typeof MOCK_LIST = () => MOCK_LIST,
@@ -158,10 +184,10 @@ function addProductsServicesMocks(
 ) {
   page.route((url) => url.pathname.endsWith('/member/products-and-services'), (route) => {
     if (route.request().method() === 'GET') {
-      const items = filterProductsBySearch(getList(), route.request().url())
+      const paginated = paginateProductsList(getList(), route.request().url())
       return route.fulfill({
         status: 200,
-        body: JSON.stringify({ data: items }),
+        body: JSON.stringify(paginated),
       })
     }
     if (route.request().method() === 'POST') {
@@ -586,7 +612,7 @@ test.describe('Products & Services – Edit and Delete', () => {
         const remaining = MOCK_LIST.filter((i) => !deletedIds.includes(i.id))
         return route.fulfill({
           status: 200,
-          body: JSON.stringify({ data: remaining }),
+          body: JSON.stringify(paginateProductsList(remaining, route.request().url())),
         })
       }
       return route.continue()

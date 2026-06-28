@@ -108,7 +108,6 @@ export function useAddServiceProductModal({
     isError: isCatalogError,
   } = useGetProductServices(catalogParams, {
     enabled: isOpen,
-    useCatalogEndpoint: true,
   });
 
   const {

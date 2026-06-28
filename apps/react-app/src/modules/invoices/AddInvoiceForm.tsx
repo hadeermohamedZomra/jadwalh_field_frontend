@@ -367,9 +367,7 @@ export function AddInvoiceForm() {
   const pendingSendEmailFormRef = useRef<AddInvoiceFormData | null>(null);
   const pendingSendEmailRef = useRef<SendInvoiceEmailPayload | null>(null);
 
-  const { data: productCatalog = [] } = useGetProductServices(undefined, {
-    useCatalogEndpoint: true,
-  });
+  const { data: productCatalog = [] } = useGetProductServices(undefined);
   const { data: productsServicesSettings } =
     useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;
