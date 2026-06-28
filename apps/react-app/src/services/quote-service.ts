@@ -15,7 +15,6 @@ import type {
 import type {
   QuoteTemplateDetail,
   QuoteTemplateListItem,
-  UpdateQuoteTemplatePayload,
 } from "@/modules/quotes/quote-template-types";
 import { QUOTE_TEMPLATES_MAX_COUNT } from "@/modules/quotes/quote-template-types";
 import { resolveQuoteStatus, QUOTE_RECORD_STATUS_KEY } from "@/modules/quotes/quote-status";
@@ -586,15 +585,30 @@ export function useConvertQuoteToJobMutation() {
 function unwrapCreatedQuoteId(body: unknown): number {
   if (body == null || typeof body !== "object") return 0;
   const o = body as Record<string, unknown>;
-  const direct = Number(o.id ?? o.quote_id);
-  if (Number.isFinite(direct) && direct > 0) return direct;
+  const direct = Number(o.quote_id ?? o.id);
+  if (Number.isFinite(direct) && direct > 0) return Math.trunc(direct);
   const data = o.data;
   if (data != null && typeof data === "object" && !Array.isArray(data)) {
     const d = data as Record<string, unknown>;
-    const nested = Number(d.id ?? d.quote_id);
-    if (Number.isFinite(nested) && nested > 0) return nested;
+    const nested = Number(d.quote_id ?? d.id);
+    if (Number.isFinite(nested) && nested > 0) return Math.trunc(nested);
   }
   return 0;
+}
+
+/** Edit uses URL id; create uses `quote_id` / `id` from the save response. */
+export function resolveQuoteIdAfterSave(
+  saved: QuoteCreatedRecord,
+  urlQuoteId?: number,
+): number | null {
+  if (
+    urlQuoteId != null &&
+    Number.isFinite(urlQuoteId) &&
+    urlQuoteId > 0
+  ) {
+    return Math.trunc(urlQuoteId);
+  }
+  return saved.id > 0 ? Math.trunc(saved.id) : null;
 }
 
 export interface QuoteCreatedRecord {
