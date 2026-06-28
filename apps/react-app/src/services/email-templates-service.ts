@@ -14,31 +14,108 @@ export interface EmailTemplatePayload {
   body_ar: string;
 }
 
+/** Parsed GET response: editable content plus server default for Reset. */
+export interface EmailTemplateApiResult {
+  /** Custom when present, otherwise default — shown in the editor on open. */
+  template: EmailTemplatePayload;
+  /** Server `default` block — restored when the user clicks Reset. */
+  defaultTemplate: EmailTemplatePayload;
+}
+
 const emailTemplateUrl = (type: EmailTemplateType) =>
   `${getApiBase()}/${getAuthTenant()}/member/settings/email-templates/${type}`;
 
-function normalizeEmailTemplatePayload(raw: unknown): EmailTemplatePayload {
-  const r =
+function readEmailTemplateString(raw: unknown): string {
+  return raw != null && String(raw).trim() !== "" ? String(raw) : "";
+}
+
+/** Unescapes API bodies that store newlines as literal `\\n`. */
+export function normalizeEmailTemplateBody(
+  raw: string | null | undefined,
+): string {
+  if (raw == null) return "";
+  return String(raw)
+    .replace(/\r\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\\r/g, "\r")
+    .replace(/\\t/g, "\t");
+}
+
+function readEmailTemplateContentBlock(raw: unknown): EmailTemplatePayload {
+  const record =
+    raw != null && typeof raw === "object" && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  return {
+    subject_en: readEmailTemplateString(record.subject_en),
+    subject_ar: readEmailTemplateString(record.subject_ar),
+    body_en: normalizeEmailTemplateBody(
+      record.body_en != null ? String(record.body_en) : "",
+    ),
+    body_ar: normalizeEmailTemplateBody(
+      record.body_ar != null ? String(record.body_ar) : "",
+    ),
+  };
+}
+
+export function emailTemplateContentHasValues(
+  content: EmailTemplatePayload | null | undefined,
+): boolean {
+  if (content == null) return false;
+  return Boolean(
+    content.subject_en.trim() ||
+      content.subject_ar.trim() ||
+      content.body_en.trim() ||
+      content.body_ar.trim(),
+  );
+}
+
+function pickEmailTemplateContentSource(data: {
+  default?: unknown;
+  custom?: unknown;
+}): EmailTemplatePayload {
+  const custom = readEmailTemplateContentBlock(data.custom);
+  if (emailTemplateContentHasValues(custom)) {
+    return custom;
+  }
+  return readEmailTemplateContentBlock(data.default);
+}
+
+/** Parses GET email-template API responses (custom with default fallback). */
+export function parseEmailTemplateApiResponse(
+  raw: unknown,
+): EmailTemplateApiResult {
+  const root =
     raw != null && typeof raw === "object" && !Array.isArray(raw)
       ? (raw as Record<string, unknown>)
       : {};
   const inner =
-    r.data != null && typeof r.data === "object" && !Array.isArray(r.data)
-      ? (r.data as Record<string, unknown>)
-      : r;
+    root.data != null && typeof root.data === "object" && !Array.isArray(root.data)
+      ? (root.data as Record<string, unknown>)
+      : root;
 
-  return {
-    subject_en: String(inner.subject_en ?? ""),
-    subject_ar: String(inner.subject_ar ?? ""),
-    body_en: String(inner.body_en ?? ""),
-    body_ar: String(inner.body_ar ?? ""),
-  };
+  if (inner.default != null || inner.custom != null) {
+    const defaultTemplate = readEmailTemplateContentBlock(inner.default);
+    const template = pickEmailTemplateContentSource({
+      default: inner.default,
+      custom: inner.custom,
+    });
+    return { template, defaultTemplate };
+  }
+
+  const flat = readEmailTemplateContentBlock(inner);
+  return { template: flat, defaultTemplate: flat };
+}
+
+/** @deprecated Use parseEmailTemplateApiResponse for default-aware flows. */
+export function normalizeEmailTemplatePayload(raw: unknown): EmailTemplatePayload {
+  return parseEmailTemplateApiResponse(raw).template;
 }
 
 export const emailTemplatesService = {
-  async get(type: EmailTemplateType): Promise<EmailTemplatePayload> {
+  async get(type: EmailTemplateType): Promise<EmailTemplateApiResult> {
     const { data } = await instance.get<unknown>(emailTemplateUrl(type));
-    return normalizeEmailTemplatePayload(data);
+    return parseEmailTemplateApiResponse(data);
   },
 
   async update(

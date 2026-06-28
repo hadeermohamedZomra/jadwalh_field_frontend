@@ -90,6 +90,8 @@ export function EditEmailTemplateModal({
   const isMobile = useMediaQuery("(max-width: 768px)");
 
   const [form, setForm] = useState<EmailTemplatePayload>(DEFAULT_EMAIL_TEMPLATE);
+  const [apiDefaultTemplate, setApiDefaultTemplate] =
+    useState<EmailTemplatePayload>(DEFAULT_EMAIL_TEMPLATE);
   const [activeLangTab, setActiveLangTab] = useState(0);
   const [showValidation, setShowValidation] = useState(false);
   const [hasSeededForm, setHasSeededForm] = useState(false);
@@ -115,21 +117,28 @@ export function EditEmailTemplateModal({
       setShowValidation(false);
       setHasSeededForm(false);
       setForm(DEFAULT_EMAIL_TEMPLATE);
+      setApiDefaultTemplate(DEFAULT_EMAIL_TEMPLATE);
       return;
     }
 
     setActiveLangTab(getSystemLanguageTabIndex(intl.locale));
 
     if ((data || isError) && !hasSeededForm) {
-      setForm(data ? mergeWithDefaults(data) : { ...DEFAULT_EMAIL_TEMPLATE });
+      if (data) {
+        setApiDefaultTemplate(mergeWithDefaults(data.defaultTemplate));
+        setForm(mergeWithDefaults(data.template));
+      } else {
+        setApiDefaultTemplate({ ...DEFAULT_EMAIL_TEMPLATE });
+        setForm({ ...DEFAULT_EMAIL_TEMPLATE });
+      }
       setHasSeededForm(true);
     }
   }, [data, hasSeededForm, intl.locale, isError, isOpen]);
 
   const handleReset = useCallback(() => {
-    setForm({ ...DEFAULT_EMAIL_TEMPLATE });
+    setForm({ ...mergeWithDefaults(apiDefaultTemplate) });
     setShowValidation(false);
-  }, []);
+  }, [apiDefaultTemplate]);
 
   const handleSave = useCallback(() => {
     if (!isFormValid) {
