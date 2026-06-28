@@ -11,9 +11,17 @@ interface SchedulingFieldProps {
   schedule: QuickCreateSchedule;
   onChange: (patch: Partial<QuickCreateSchedule>) => void;
   onReset: () => void;
+  startTimeError?: string;
+  endTimeError?: string;
 }
 
-export function SchedulingField({ schedule, onChange, onReset }: SchedulingFieldProps) {
+export function SchedulingField({
+  schedule,
+  onChange,
+  onReset,
+  startTimeError,
+  endTimeError,
+}: SchedulingFieldProps) {
   const { formatMessage } = useIntl();
 
   const handleScheduleLaterChange = (checked: boolean) => {
@@ -106,23 +114,31 @@ export function SchedulingField({ schedule, onChange, onReset }: SchedulingField
       {/* Row 3: Time pickers — shown for specific-time scheduling, even before date is chosen */}
       {!schedule.isUnscheduled && !schedule.isAnytime && (
         <div className="flex gap-2">
-          <div className="flex-1 min-w-0">
+          <div className="flex min-w-0 flex-1 flex-col">
             <SyncfusionTimePicker
               id="qc-start-time"
               format="hh:mm a"
               placeholder={formatMessage({ id: "addRequest.startTime" })}
               value={schedule.startTime}
               change={(value) => onChange({ startTime: value ?? "" })}
+              error={Boolean(startTimeError)}
             />
+            {startTimeError ? (
+              <p className="mt-1 text-xs text-red-600">{startTimeError}</p>
+            ) : null}
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex min-w-0 flex-1 flex-col">
             <SyncfusionTimePicker
               id="qc-end-time"
               format="hh:mm a"
               placeholder={formatMessage({ id: "addRequest.endTime" })}
               value={schedule.endTime}
               change={(value) => onChange({ endTime: value ?? "" })}
+              error={Boolean(endTimeError)}
             />
+            {endTimeError ? (
+              <p className="mt-1 text-xs text-red-600">{endTimeError}</p>
+            ) : null}
           </div>
         </div>
       )}

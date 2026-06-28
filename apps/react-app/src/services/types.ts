@@ -1063,6 +1063,10 @@ export interface ProductServiceListRowApi {
   item_type?: number;
   item_type_key?: number;
   item_type_value?: string | null;
+  /** List endpoint alias for item_type_key (1 = product, 2 = service). */
+  type_key?: number;
+  /** List endpoint alias for item_type_value (e.g. "Product", "Service"). */
+  type_value?: string | null;
   cost?: number | string | null;
   markup?: number | string | null;
   mark_up?: number | string | null;
@@ -1086,6 +1090,10 @@ export interface ProductServiceApi {
   item_type_key?: number;
   /** Display/key from backend (e.g. "product", "service") — use for form and type column */
   item_type_value?: string | null;
+  /** Alias for item_type_key on some list/detail responses. */
+  type_key?: number;
+  /** Alias for item_type_value on some list/detail responses. */
+  type_value?: string | null;
   name: string;
   description: string;
   cost: number;

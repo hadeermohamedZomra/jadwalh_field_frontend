@@ -6,12 +6,14 @@ import { AssignField } from "./fields/AssignField";
 import { SchedulingField } from "./fields/SchedulingField";
 import { JobNumberField } from "./fields/JobNumberField";
 import type { QuickCreateFormState, QuickCreateLineItem, QuickCreateSchedule } from "./types";
+import type { QuickCreateScheduleErrors } from "./validateQuickCreateSchedule";
 
 interface QuickCreateFormBodyProps {
   state: QuickCreateFormState;
   validationError: boolean;
   jobNumberError?: boolean;
   jobNumberErrorMessage?: string;
+  scheduleErrors?: QuickCreateScheduleErrors;
   onClientChange: (
     clientId: string,
     propertyId: string,
@@ -36,6 +38,7 @@ export function QuickCreateFormBody({
   validationError,
   jobNumberError = false,
   jobNumberErrorMessage,
+  scheduleErrors,
   onClientChange,
   onTitleChange,
   onJobNumberChange,
@@ -125,6 +128,8 @@ export function QuickCreateFormBody({
         schedule={state.schedule}
         onChange={onScheduleChange}
         onReset={onScheduleReset}
+        startTimeError={scheduleErrors?.startTime}
+        endTimeError={scheduleErrors?.endTime}
       />
     </div>
   );

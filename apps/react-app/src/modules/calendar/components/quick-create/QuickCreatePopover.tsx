@@ -196,8 +196,21 @@ export function QuickCreatePopover({
     onClose();
   };
 
-  const { isSaving, validationError, jobNumberError, jobNumberErrorMessage, handleSave, handleMoreOptions } =
+  const { isSaving, validationError, jobNumberError, jobNumberErrorMessage, scheduleErrors, clearScheduleErrors, handleSave, handleMoreOptions } =
     useQuickCreateSubmit(handleSaveSuccess);
+
+  const handleScheduleChange = useCallback(
+    (patch: Partial<typeof state.schedule>) => {
+      clearScheduleErrors();
+      setSchedule(patch);
+    },
+    [clearScheduleErrors, setSchedule],
+  );
+
+  const handleScheduleReset = useCallback(() => {
+    clearScheduleErrors();
+    resetSchedule();
+  }, [clearScheduleErrors, resetSchedule]);
 
   useEffect(() => {
     if (state.mode !== "job" || state.jobNumber.trim() !== "") return;
@@ -448,6 +461,7 @@ export function QuickCreatePopover({
           validationError={validationError}
           jobNumberError={jobNumberError}
           jobNumberErrorMessage={jobNumberErrorMessage}
+          scheduleErrors={scheduleErrors}
           onClientChange={setClientAddress}
           onTitleChange={setTitle}
           onJobNumberChange={setJobNumber}
@@ -456,8 +470,8 @@ export function QuickCreatePopover({
           onAddLineItem={addLineItem}
           onRemoveLineItem={removeLineItem}
           onAssignChange={setAssignedUserIds}
-          onScheduleChange={setSchedule}
-          onScheduleReset={resetSchedule}
+          onScheduleChange={handleScheduleChange}
+          onScheduleReset={handleScheduleReset}
           onOpenChooser={handleOpenChooser}
         />
       </div>
@@ -496,6 +510,7 @@ export function QuickCreatePopover({
       result.endTime,
       calendarView,
     );
+    clearScheduleErrors();
     setSchedule(patch);
   };
 
