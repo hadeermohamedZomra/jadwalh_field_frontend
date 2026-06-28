@@ -1,6 +1,8 @@
 import { useIntl } from "react-intl";
+import { useState } from "react";
 import { SyncfusionButton } from "@jadwalh-field/ui";
 import { useMediaQuery } from "usehooks-ts";
+import { EditEmailTemplateModal } from "./EditEmailTemplateModal";
 
 function EmailsTextMessagesCard({ children }: { children: React.ReactNode }) {
   return (
@@ -24,10 +26,12 @@ function EmailTemplateRow({
   titleId,
   descriptionId,
   isLast = false,
+  onEdit,
 }: {
   titleId: string;
   descriptionId: string;
   isLast?: boolean;
+  onEdit?: () => void;
 }) {
   const { formatMessage } = useIntl();
 
@@ -44,7 +48,7 @@ function EmailTemplateRow({
         </p>
       </div>
       <div className="shrink-0 pt-0.5">
-        <SyncfusionButton type="button" variant="outline">
+        <SyncfusionButton type="button" variant="outline" onClick={onEdit}>
           {formatMessage({ id: "settings.emailsTextMessages.edit" })}
         </SyncfusionButton>
       </div>
@@ -54,32 +58,43 @@ function EmailTemplateRow({
 
 export default function EmailsTextMessagesTab() {
   const isMobile = useMediaQuery("(max-width: 1000px)");
+  const [isInvoiceTemplateModalOpen, setIsInvoiceTemplateModalOpen] =
+    useState(false);
 
   return (
-    <div
-      className={`emails-text-messages-root flex flex-col gap-5 ${isMobile ? "w-full" : "w-[630px] max-w-[630px]"}`}
-    >
-      <EmailsTextMessagesCard>
-        <EmailsTextMessagesCardHeader titleId="settings.emailsTextMessages.quotes" />
-        <EmailTemplateRow
-          titleId="settings.emailsTextMessages.newQuote"
-          descriptionId="settings.emailsTextMessages.newQuoteDescription"
-        />
-        <EmailTemplateRow
-          titleId="settings.emailsTextMessages.quoteApproval"
-          descriptionId="settings.emailsTextMessages.quoteApprovalDescription"
-          isLast
-        />
-      </EmailsTextMessagesCard>
+    <>
+      <div
+        className={`emails-text-messages-root flex flex-col gap-5 ${isMobile ? "w-full" : "w-[630px] max-w-[630px]"}`}
+      >
+        <EmailsTextMessagesCard>
+          <EmailsTextMessagesCardHeader titleId="settings.emailsTextMessages.quotes" />
+          <EmailTemplateRow
+            titleId="settings.emailsTextMessages.newQuote"
+            descriptionId="settings.emailsTextMessages.newQuoteDescription"
+          />
+          <EmailTemplateRow
+            titleId="settings.emailsTextMessages.quoteApproval"
+            descriptionId="settings.emailsTextMessages.quoteApprovalDescription"
+            isLast
+          />
+        </EmailsTextMessagesCard>
 
-      <EmailsTextMessagesCard>
-        <EmailsTextMessagesCardHeader titleId="settings.emailsTextMessages.invoices" />
-        <EmailTemplateRow
-          titleId="settings.emailsTextMessages.newInvoice"
-          descriptionId="settings.emailsTextMessages.newInvoiceDescription"
-          isLast
-        />
-      </EmailsTextMessagesCard>
-    </div>
+        <EmailsTextMessagesCard>
+          <EmailsTextMessagesCardHeader titleId="settings.emailsTextMessages.invoices" />
+          <EmailTemplateRow
+            titleId="settings.emailsTextMessages.newInvoice"
+            descriptionId="settings.emailsTextMessages.newInvoiceDescription"
+            isLast
+            onEdit={() => setIsInvoiceTemplateModalOpen(true)}
+          />
+        </EmailsTextMessagesCard>
+      </div>
+
+      <EditEmailTemplateModal
+        isOpen={isInvoiceTemplateModalOpen}
+        onClose={() => setIsInvoiceTemplateModalOpen(false)}
+        type="new-invoice"
+      />
+    </>
   );
 }

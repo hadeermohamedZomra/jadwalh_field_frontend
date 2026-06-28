@@ -62,6 +62,10 @@ interface SyncfusionInputProps extends Omit<
   minLength?: number;
   /** Max length for display/hints only. Validation should use react-hook-form rules so errors appear below input. */
   maxLength?: number;
+  /** When true, renders a Syncfusion multiline TextBox (textarea). */
+  multiline?: boolean;
+  /** Visible rows for multiline TextBox. */
+  rows?: number;
 }
 
 /**
@@ -79,6 +83,8 @@ export function SyncfusionInput({
   labelClassName,
   minLength,
   maxLength,
+  multiline = false,
+  rows,
   ...props
 }: SyncfusionInputProps) {
   const generatedId = useId();
@@ -92,10 +98,11 @@ export function SyncfusionInput({
   }
   if (id) htmlAttrs.id = id;
   if (maxLength != null) htmlAttrs.maxLength = String(maxLength);
+  if (rows != null) htmlAttrs.rows = String(rows);
 
   return (
     <div
-      className={`syncfusion-input-wrapper flex flex-col  ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
+      className={`syncfusion-input-wrapper flex flex-col ${multiline ? "syncfusion-input-multiline" : ""} ${fullWidth ? "w-full" : ""} ${error ? "syncfusion-input-has-error" : ""} ${className}`}
     >
       {label != null && (
         <FormLabel htmlFor={id} className={`break-words ${labelClassName}`}>
@@ -105,7 +112,8 @@ export function SyncfusionInput({
       <TextBoxComponent
         {...props}
         cssClass="e-outline"
-        type={type}
+        type={multiline ? "text" : type}
+        multiline={multiline}
         enabled={!disabled}
         htmlAttributes={
           Object.keys(htmlAttrs).length > 0 ? htmlAttrs : undefined

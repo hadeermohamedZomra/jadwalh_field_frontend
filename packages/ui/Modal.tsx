@@ -666,9 +666,7 @@ export function Modal({
           border-radius: 9999px !important;
         }
         .e-dialog.custom-modal-dialog.modal-scroll-layout
-          .e-dlg-content
-          > div
-          > div:nth-child(2) {
+          .modal-scroll-footer {
           flex-shrink: 0 !important;
           margin-top: 0 !important;
           padding: 16px !important;
@@ -844,7 +842,7 @@ export function Modal({
         <div className={`${contentClassName}`}>
           {children}
           {footer != null && (
-            <div className="mt-4 shrink-0 border-t border-[#E5E7EB] pt-4 flex justify-end gap-3">
+            <div className="modal-scroll-footer shrink-0 border-t border-[#E5E7EB] px-4 py-4 flex justify-end gap-3">
               {footer}
             </div>
           )}

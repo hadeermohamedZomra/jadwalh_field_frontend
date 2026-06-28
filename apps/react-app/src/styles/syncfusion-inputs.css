@@ -81,6 +81,42 @@
     min-height: 0 !important;
   }
 
+  /* Multiline TextBox: do not force single-line 38px height */
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group {
+    height: auto !important;
+    min-height: 220px !important;
+    align-items: stretch !important;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group .e-input-in-wrap {
+    min-height: 220px !important;
+    height: auto !important;
+    align-items: stretch !important;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group textarea.e-input {
+    min-height: 220px !important;
+    height: 220px !important;
+    padding: 12px !important;
+    line-height: 22px !important;
+    resize: vertical;
+    box-sizing: border-box;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-multiline
+    .e-input-group
+    input.e-input[type="hidden"] {
+    display: none !important;
+  }
+
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group .e-input,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group .e-input-in-wrap,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group.e-input-focus .e-input,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group.e-input-focus .e-input-in-wrap {
+    background: #f9fafb !important;
+  }
+
   /* Filter datepicker */
   .filter-datepicker-wrapper .e-input-group,
   .filter-datepicker-wrapper .e-input-group.e-control-wrapper {
