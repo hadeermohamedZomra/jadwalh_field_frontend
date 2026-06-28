@@ -1037,7 +1037,7 @@ export function AddQuoteForm() {
       className={`${boundedScrollRootClassName} flex flex-1 flex-col items-center overflow-y-auto bg-[#EEEEEE] px-4 pb-8 md:px-6`}
     >
       <form
-        className="flex w-full flex-col items-center"
+        className="flex w-full flex-col items-center mb-5"
         onSubmit={handleSubmit(() => onSubmit("save"))}
       >
         <QuoteFormHeader

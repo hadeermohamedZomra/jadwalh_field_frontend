@@ -140,6 +140,12 @@ export interface InvoiceCreatedRecord {
   products: InvoiceItemRecord[];
 }
 
+/** Save/create API result including the raw response body for id resolution. */
+export interface InvoiceSaveResult {
+  invoice: InvoiceCreatedRecord;
+  responseBody: unknown;
+}
+
 export function resolveCreatedInvoiceRecordId(
   invoice: InvoiceCreatedRecord,
   fallbackId?: number,
@@ -151,6 +157,35 @@ export function resolveCreatedInvoiceRecordId(
     return Math.trunc(fallbackId);
   }
   return null;
+}
+
+/**
+ * Resolves the invoice id for post-save navigation.
+ * Edit flows use the URL param; create flows use `invoice_id` / `id` from the API body.
+ */
+export function resolveInvoiceIdAfterSave(
+  invoice: InvoiceCreatedRecord,
+  urlInvoiceId?: number,
+  responseBody?: unknown,
+): number | null {
+  if (
+    urlInvoiceId != null &&
+    Number.isFinite(urlInvoiceId) &&
+    urlInvoiceId > 0
+  ) {
+    return Math.trunc(urlInvoiceId);
+  }
+
+  if (responseBody != null) {
+    const fromBody = extractCreatedInvoiceId(responseBody);
+    if (fromBody > 0) return fromBody;
+  }
+
+  const fromRecord = resolveCreatedInvoiceRecordId(invoice);
+  if (fromRecord != null) return fromRecord;
+
+  const extracted = extractCreatedInvoiceId(invoice);
+  return extracted > 0 ? extracted : null;
 }
 
 /** Walks common API shapes to find a created/updated invoice id. */

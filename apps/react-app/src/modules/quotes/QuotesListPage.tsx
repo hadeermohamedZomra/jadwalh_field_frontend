@@ -27,7 +27,7 @@ import {
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useHasPermission } from "@/hooks/usePermission";
 import { getBackendErrorMessage } from "@/utils/form-errors";
-import { QuotesListSkeleton } from "./components/skeletons/QuotesListSkeleton";
+import { QuotesListCardsSkeleton } from "./components/skeletons/QuotesListSkeleton";
 import {
   buildDatePeriodApiParams,
   datePeriodFilterIsActive,
@@ -54,6 +54,9 @@ const SEARCH_PARAM_DATE_END = "created_date_end";
 const SEARCH_PARAM_STATUS = "status";
 const SEARCH_PARAM_SALESPERSON = "salesperson";
 const SEARCH_PARAM_PAGE = "page";
+
+/** Min trimmed length before `search` is sent to `GET …/member/quotes` (1 = first letter). */
+const MIN_SEARCH_LENGTH = 1;
 
 export function QuotesListPage() {
   const intl = useIntl();
@@ -108,7 +111,10 @@ export function QuotesListPage() {
 
   const apiParams = useMemo(() => {
     const dateParams = buildDatePeriodApiParams("created_date", filters.date);
-    const searchTrim = filters.search?.trim();
+    const searchTrim =
+      (filters.search?.trim().length ?? 0) >= MIN_SEARCH_LENGTH
+        ? filters.search!.trim()
+        : undefined;
     const statusIds = filters.status?.trim()
       ? resolveQuoteListStatusApiIds([filters.status])
       : [];
@@ -116,7 +122,7 @@ export function QuotesListPage() {
 
     return {
       limit: QUOTES_LIST_PAGE_LIMIT,
-      search: searchTrim || undefined,
+      search: searchTrim,
       created_date: dateParams.created_date,
       created_date_start: dateParams.created_date_start,
       created_date_end: dateParams.created_date_end,
@@ -175,7 +181,7 @@ export function QuotesListPage() {
 
   const hasActiveFilters = useMemo(
     () =>
-      !!filters.search?.trim() ||
+      (filters.search?.trim()?.length ?? 0) >= MIN_SEARCH_LENGTH ||
       !!filters.status?.trim() ||
       !!filters.salesperson?.trim() ||
       datePeriodFilterIsActive(filters.date),
@@ -410,114 +416,111 @@ export function QuotesListPage() {
 
       <div className="w-[110%] bg-[#E5E7EB] h-[1px] relative" />
 
+      <QuotesStatsRow
+        overviewItems={overviewItems}
+        periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
+        metrics={firstPageMetrics}
+      />
+
+      <div className="relative py-3">
+        <QuotesFilterToolbar
+          totalCount={firstPageMeta?.total ?? quotes.length}
+          dateValue={filters.date}
+          statusValue={filters.status}
+          searchValue={filters.search}
+          salespersonValue={filters.salesperson}
+          salespersonOptions={salespersonOptions}
+          statusOptions={statusFilterOptions}
+          onDateChange={updateDate}
+          onStatusChange={updateStatus}
+          onSearchChange={updateSearch}
+          onSalespersonChange={updateSalesperson}
+        />
+      </div>
+
       {isPending ? (
-        <QuotesListSkeleton />
+        <QuotesListCardsSkeleton />
+      ) : quotes.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
+          <p className="text-base font-medium text-gray-700">
+            {(filters.search?.trim()?.length ?? 0) >= MIN_SEARCH_LENGTH
+              ? intl.formatMessage({ id: "quotes.noSearchResults" })
+              : hasActiveFilters
+                ? intl.formatMessage({ id: "quotes.noItems" })
+                : intl.formatMessage({ id: "quotes.emptyState" })}
+          </p>
+          {!hasActiveFilters &&
+            (filters.search?.trim()?.length ?? 0) < MIN_SEARCH_LENGTH && (
+              <p className="mt-2 max-w-md text-sm text-gray-500">
+                {intl.formatMessage({ id: "quotes.emptyStateHint" })}
+              </p>
+            )}
+        </div>
       ) : (
         <>
-          <QuotesStatsRow
-            overviewItems={overviewItems}
-            periodLabel={intl.formatMessage({ id: "jobs.periodPast30Days" })}
-            metrics={firstPageMetrics}
-          />
-
-          <div className="relative py-3">
-            <QuotesFilterToolbar
-              totalCount={firstPageMeta?.total ?? quotes.length}
-              dateValue={filters.date}
-              statusValue={filters.status}
-              searchValue={filters.search}
-              salespersonValue={filters.salesperson}
-              salespersonOptions={salespersonOptions}
-              statusOptions={statusFilterOptions}
-              onDateChange={updateDate}
-              onStatusChange={updateStatus}
-              onSearchChange={updateSearch}
-              onSalespersonChange={updateSalesperson}
-            />
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
+            {quotes.map((quote) => (
+              <ListingItemCard
+                key={quote.id}
+                variant="quote"
+                className="min-h-[168px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
+                status={quote.status}
+                statusLabel={formatQuoteStatusLabel(intl, quote.statusKey)}
+                lastActiveAt=""
+                lastActiveLabel=""
+                clientId={quote.clientId}
+                clientStatus={quote.clientStatus}
+                clientStatusLabel={quote.clientStatusLabel}
+                clientName={quote.clientName}
+                clientTitleKey={quote.clientTitleKey ?? 0}
+                clientTitleValue={quote.clientTitle ?? ""}
+                quoteTitle={quote.quoteTitle}
+                propertyLine={quoteListCardPropertyLine(quote, intl)}
+                amountDisplay={formatQuoteListTotalAmount(
+                  quote,
+                  intl,
+                  currency,
+                )}
+                createdDateLine={quoteListCardCreatedDateLine(quote)}
+                actions={
+                  showCardMenu ? (
+                    <QuoteListCardMenu
+                      quote={quote}
+                      isRTL={isRTL}
+                      canEdit={hasStore}
+                      canSend={hasStore}
+                      canConvert={hasStore}
+                      canDelete={hasStore}
+                      canOpen={canOpenQuote}
+                      onEdit={handleEditQuote}
+                      onSend={handleSendQuote}
+                      onConvert={handleConvertQuote}
+                      onDelete={handleDeleteQuote}
+                      onOpenInNewTab={handleOpenInNewTab}
+                      isSending={
+                        sendingQuoteId === quote.id &&
+                        sendQuoteMutation.isPending
+                      }
+                      isConverting={
+                        convertingQuoteId === quote.id &&
+                        convertQuoteMutation.isPending
+                      }
+                    />
+                  ) : undefined
+                }
+                onClick={
+                  canOpenQuote ? () => handleQuoteClick(quote) : undefined
+                }
+              />
+            ))}
           </div>
 
-          {quotes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-xl border border-gray-200 bg-gray-50 px-6 py-12 text-center">
-              <p className="text-base font-medium text-gray-700">
-                {filters.search?.trim()
-                  ? intl.formatMessage({ id: "quotes.noSearchResults" })
-                  : hasActiveFilters
-                    ? intl.formatMessage({ id: "quotes.noItems" })
-                    : intl.formatMessage({ id: "quotes.emptyState" })}
-              </p>
-              {!hasActiveFilters && !filters.search?.trim() && (
-                <p className="mt-2 max-w-md text-sm text-gray-500">
-                  {intl.formatMessage({ id: "quotes.emptyStateHint" })}
-                </p>
-              )}
-            </div>
-          ) : (
-            <>
-              <div className="relative grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 min-[2500px]:grid-cols-4 gap-4">
-                {quotes.map((quote) => (
-                  <ListingItemCard
-                    key={quote.id}
-                    variant="quote"
-                    className="min-h-[168px] border border-gray-200 transition-shadow duration-150 hover:shadow-[0_4px_12px_rgba(15,23,42,0.1)]"
-                    status={quote.status}
-                    statusLabel={formatQuoteStatusLabel(intl, quote.statusKey)}
-                    lastActiveAt=""
-                    lastActiveLabel=""
-                    clientId={quote.clientId}
-                    clientStatus={quote.clientStatus}
-                    clientStatusLabel={quote.clientStatusLabel}
-                    clientName={quote.clientName}
-                    clientTitleKey={quote.clientTitleKey ?? 0}
-                    clientTitleValue={quote.clientTitle ?? ""}
-                    quoteTitle={quote.quoteTitle}
-                    propertyLine={quoteListCardPropertyLine(quote, intl)}
-                    amountDisplay={formatQuoteListTotalAmount(
-                      quote,
-                      intl,
-                      currency,
-                    )}
-                    createdDateLine={quoteListCardCreatedDateLine(quote)}
-                    actions={
-                      showCardMenu ? (
-                        <QuoteListCardMenu
-                          quote={quote}
-                          isRTL={isRTL}
-                          canEdit={hasStore}
-                          canSend={hasStore}
-                          canConvert={hasStore}
-                          canDelete={hasStore}
-                          canOpen={canOpenQuote}
-                          onEdit={handleEditQuote}
-                          onSend={handleSendQuote}
-                          onConvert={handleConvertQuote}
-                          onDelete={handleDeleteQuote}
-                          onOpenInNewTab={handleOpenInNewTab}
-                          isSending={
-                            sendingQuoteId === quote.id &&
-                            sendQuoteMutation.isPending
-                          }
-                          isConverting={
-                            convertingQuoteId === quote.id &&
-                            convertQuoteMutation.isPending
-                          }
-                        />
-                      ) : undefined
-                    }
-                    onClick={
-                      canOpenQuote ? () => handleQuoteClick(quote) : undefined
-                    }
-                  />
-                ))}
-              </div>
+          <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
 
-              <div ref={loadMoreRef} className="h-4 shrink-0" aria-hidden />
-
-              {isFetchingNextPage && (
-                <p className="text-center text-sm text-gray-500 py-2">
-                  {intl.formatMessage({ id: "quotes.loadingMore" })}
-                </p>
-              )}
-            </>
+          {isFetchingNextPage && (
+            <p className="text-center text-sm text-gray-500 py-2">
+              {intl.formatMessage({ id: "quotes.loadingMore" })}
+            </p>
           )}
         </>
       )}
