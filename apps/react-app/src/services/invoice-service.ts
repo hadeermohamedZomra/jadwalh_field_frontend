@@ -28,6 +28,7 @@ import {
 import type {
   CreateInvoicePayload,
   InvoiceCreatedRecord,
+  InvoiceSaveResult,
 } from "@/modules/invoices/invoice-create-payload";
 import { unwrapCreatedInvoice, extractCreatedInvoiceId } from "@/modules/invoices/invoice-create-payload";
 import { formatPropertyAddressCardLine } from "@/utils/propertyAddressSelect";
@@ -943,31 +944,35 @@ export async function fetchInvoiceListItemById(
 
 export async function createInvoice(
   payload: CreateInvoicePayload | FormData,
-): Promise<InvoiceCreatedRecord> {
+): Promise<InvoiceSaveResult> {
   const response = await instance.post<unknown>(
     `${invoicesListUrl()}`,
     payload,
   );
-  const record = unwrapCreatedInvoice(response.data);
+  const responseBody = response.data;
+  const record = unwrapCreatedInvoice(responseBody);
   const idFromBody =
-    extractCreatedInvoiceId(response.data) ||
+    extractCreatedInvoiceId(responseBody) ||
     extractCreatedInvoiceId(record) ||
     (record.id > 0 ? record.id : 0);
 
-  if (idFromBody > 0) {
-    return { ...record, id: idFromBody };
-  }
+  let resolvedId = idFromBody;
 
-  const location = response.headers?.location ?? response.headers?.Location;
-  if (typeof location === "string") {
-    const match = location.match(/\/(\d+)\/?$/);
-    const idFromLocation = match ? Number(match[1]) : NaN;
-    if (Number.isFinite(idFromLocation) && idFromLocation > 0) {
-      return { ...record, id: idFromLocation };
+  if (resolvedId <= 0) {
+    const location = response.headers?.location ?? response.headers?.Location;
+    if (typeof location === "string") {
+      const match = location.match(/\/(\d+)\/?$/);
+      const idFromLocation = match ? Number(match[1]) : NaN;
+      if (Number.isFinite(idFromLocation) && idFromLocation > 0) {
+        resolvedId = idFromLocation;
+      }
     }
   }
 
-  return record;
+  const invoice =
+    resolvedId > 0 ? { ...record, id: resolvedId } : record;
+
+  return { invoice, responseBody };
 }
 
 /** POST `…/member/invoices/send-email-defaults` — prefilled send-email popup values. */
@@ -994,14 +999,14 @@ export async function fetchSendInvoiceEmailDefaultsBundle(
 export async function updateInvoice(
   invoiceId: number,
   payload: CreateInvoicePayload | FormData,
-): Promise<InvoiceCreatedRecord> {
-  const { data: body } = await instance.put<unknown>(
+): Promise<InvoiceSaveResult> {
+  const { data: responseBody } = await instance.put<unknown>(
     `${invoicesListUrl()}/${encodeURIComponent(String(invoiceId))}`,
     payload,
   );
-  const record = unwrapCreatedInvoice(body);
+  const record = unwrapCreatedInvoice(responseBody);
   const idFromBody =
-    extractCreatedInvoiceId(body) ||
+    extractCreatedInvoiceId(responseBody) ||
     extractCreatedInvoiceId(record) ||
     (record.id > 0 ? record.id : 0);
   const resolvedId =
@@ -1010,7 +1015,10 @@ export async function updateInvoice(
       : Number.isFinite(invoiceId) && invoiceId > 0
         ? invoiceId
         : 0;
-  return { ...record, id: resolvedId };
+  return {
+    invoice: { ...record, id: resolvedId },
+    responseBody,
+  };
 }
 
 /** Lookup invoice id after create when the save response omits it. */
@@ -1291,7 +1299,7 @@ export function useCreateInvoice(options?: InvoiceMutationHookOptions) {
   onSuccessRef.current = options?.onSuccess;
 
   return useMutation<InvoiceCreatedRecord, Error, CreateInvoicePayload | FormData>({
-    mutationFn: (payload) => createInvoice(payload),
+    mutationFn: (payload) => createInvoice(payload).then((result) => result.invoice),
     onSuccess: (invoice) => {
       toast.success(
         formatMessage({
@@ -1339,7 +1347,8 @@ export function useUpdateInvoice(options?: InvoiceMutationHookOptions) {
     Error,
     { invoiceId: number; payload: CreateInvoicePayload | FormData }
   >({
-    mutationFn: ({ invoiceId, payload }) => updateInvoice(invoiceId, payload),
+    mutationFn: ({ invoiceId, payload }) =>
+      updateInvoice(invoiceId, payload).then((result) => result.invoice),
     onSuccess: (invoice) => {
       toast.success(
         formatMessage({

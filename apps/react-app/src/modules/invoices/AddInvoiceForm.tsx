@@ -76,9 +76,9 @@ import { useGetTaxCatalog } from "@/services/settings-service";
 import {
   buildCreateInvoicePayload,
   resolveInvoiceEffectiveTaxForm,
-  resolveCreatedInvoiceRecordId,
-  extractCreatedInvoiceId,
+  resolveInvoiceIdAfterSave,
   type InvoiceCreatedRecord,
+  type InvoiceSaveResult,
   type InvoiceTaxValidationKey,
   collectInvoiceProductValidationErrors,
   collectInvoiceFormValidationErrors,
@@ -98,7 +98,6 @@ import {
   isInvoiceSendSavePending,
   markInvoiceSendSavePending,
   markOpenSendInvoiceEmailAfterSave,
-  readInvoiceSendSaveFallbackId,
   type SendInvoiceEmailPayload,
 } from "@/modules/invoices/send-invoice-email";
 import { VerifyEmailPromptModal } from "@/components/VerifyEmailPromptModal";
@@ -147,7 +146,6 @@ import { useGetAllTeamMembers } from "@/services/team-service";
 import {
   createInvoice,
   fetchNextInvoiceNumber,
-  findInvoiceIdByInvoiceNumber,
   updateInvoice,
   useShowInvoiceById,
 } from "@/services/invoice-service";
@@ -294,30 +292,15 @@ export function AddInvoiceForm() {
   const queryClient = useQueryClient();
 
   const navigateAfterSendEmailSave = useCallback(
-    async (invoice: InvoiceCreatedRecord, formData: AddInvoiceFormData) => {
-      const fallbackId =
-        numericIdRef.current > 0
-          ? numericIdRef.current
-          : (readInvoiceSendSaveFallbackId() ?? undefined);
+    async (saveResult: InvoiceSaveResult) => {
+      const urlInvoiceId =
+        numericIdRef.current > 0 ? numericIdRef.current : undefined;
 
-      let id =
-        resolveCreatedInvoiceRecordId(invoice, fallbackId) ??
-        (() => {
-          const extracted = extractCreatedInvoiceId(invoice);
-          return extracted > 0 ? extracted : null;
-        })();
-
-      if (id == null) {
-        const invoiceNumber =
-          formData.invoice_number?.trim() ||
-          invoice.invoice_number?.trim() ||
-          "";
-        const clientId = Number(formData.client_id);
-        id = await findInvoiceIdByInvoiceNumber(
-          invoiceNumber,
-          Number.isFinite(clientId) && clientId > 0 ? clientId : undefined,
-        );
-      }
+      const id = resolveInvoiceIdAfterSave(
+        saveResult.invoice,
+        urlInvoiceId,
+        saveResult.responseBody,
+      );
 
       pendingSendEmailNavigationRef.current = false;
       skipListNavigationAfterSendSaveRef.current = false;
@@ -327,7 +310,6 @@ export function AddInvoiceForm() {
 
       markOpenSendInvoiceEmailAfterSave(id);
       void queryClient.invalidateQueries({ queryKey: ["invoices", "view", id] });
-      void queryClient.invalidateQueries({ queryKey: ["invoices", "infinite"] });
       navigate(buildInvoiceDetailsOpenSendEmailPath(id), {
         state: { openSendEmail: true as const },
       });
@@ -344,6 +326,11 @@ export function AddInvoiceForm() {
       isInvoiceSendSavePending() || skipListNavigationAfterSendSaveRef.current,
     navigateToListByDefault: () =>
       !isInvoiceSendSavePending() && !skipListNavigationAfterSendSaveRef.current,
+    getSuccessNavigation: (invoice: InvoiceCreatedRecord) => {
+      const id = resolveInvoiceIdAfterSave(invoice, numericIdRef.current);
+      if (id == null) return undefined;
+      return { to: `/invoices/${id}` };
+    },
   };
 
   const createInvoiceMutation = useCreateInvoice({
@@ -2121,7 +2108,7 @@ export function AddInvoiceForm() {
 
     try {
       setIsSendSaving(true);
-      const invoice =
+      const saveResult =
         isEditMode && invoiceId
           ? await updateInvoice(Number(invoiceId), mutationFormData)
           : await createInvoice(mutationFormData);
@@ -2134,7 +2121,7 @@ export function AddInvoiceForm() {
         }),
       );
 
-      await navigateAfterSendEmailSave(invoice, formData);
+      await navigateAfterSendEmailSave(saveResult);
     } catch (error) {
       pendingSendEmailNavigationRef.current = false;
       skipListNavigationAfterSendSaveRef.current = false;
