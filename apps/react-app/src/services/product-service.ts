@@ -129,9 +129,9 @@ function listRowToProductServiceApi(row: ProductServiceListRowApi): ProductServi
       1,
       Math.round(Number(r.max_quantity) || PRODUCT_LIST_DEFAULTS.max_quantity),
     ),
-    item_type: r.item_type ?? r.item_type_key,
-    item_type_key: r.item_type_key ?? r.item_type,
-    item_type_value: r.item_type_value ?? null,
+    item_type: r.item_type ?? r.item_type_key ?? r.type_key,
+    item_type_key: r.item_type_key ?? r.item_type ?? r.type_key,
+    item_type_value: r.item_type_value ?? r.type_value ?? null,
     image_url: r.image_url ?? null,
   };
 }

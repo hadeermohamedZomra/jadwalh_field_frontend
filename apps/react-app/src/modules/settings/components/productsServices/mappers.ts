@@ -226,12 +226,12 @@ export interface ProductServiceItemMapped
  * Resolve form item_type from API: prefer item_type_value when valid ("product"|"service"), else from numeric.
  */
 function resolveItemTypeFromApi(api: ProductServiceApi): ItemType {
-  const value = api.item_type_value;
+  const value = api.item_type_value ?? api.type_value;
   if (value != null && typeof value === "string") {
     const s = value.toLowerCase().trim();
     if (s === "product" || s === "service") return s;
   }
-  const num = api.item_type ?? api.item_type_key;
+  const num = api.item_type ?? api.item_type_key ?? api.type_key;
   if (num !== undefined && num !== null) return apiToItemType(num);
   return "service";
 }
@@ -262,7 +262,7 @@ export function apiItemToProductServiceItem(api: ProductServiceApi): ProductServ
   return {
     id: api.id,
     item_type: resolveItemTypeFromApi(api),
-    item_type_value: api.item_type_value ?? null,
+    item_type_value: api.item_type_value ?? api.type_value ?? null,
     hasExplicitCost,
     hasExplicitMarkup,
     name: api.name,

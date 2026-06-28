@@ -17,6 +17,11 @@ import {
   JOB_FORM_DEFAULT_VALUES,
 } from "@/modules/jobs/components/addJob/constants";
 import type { QuickCreateFormState } from "../types";
+import {
+  hasScheduleErrors,
+  validateQuickCreateSchedule,
+  type QuickCreateScheduleErrors,
+} from "../validateQuickCreateSchedule";
 
 function buildRequestPayload(state: QuickCreateFormState): CreateServiceRequestPayload {
   const schedule = state.schedule;
@@ -112,6 +117,7 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
   const [isSaving, setIsSaving] = useState(false);
   const [validationError, setValidationError] = useState(false);
   const [jobNumberError, setJobNumberError] = useState(false);
+  const [scheduleErrors, setScheduleErrors] = useState<QuickCreateScheduleErrors>({});
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const createRequestMutation = useCreateServiceRequest();
@@ -126,14 +132,18 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
       const missingClientOrAddress = !state.clientId || !state.propertyId;
       const jobDigits = state.jobNumber.replace(/\D/g, "");
       const missingJobNumber = state.mode === "job" && jobDigits === "";
+      const nextScheduleErrors = validateQuickCreateSchedule(state.schedule, formatMessage);
+      const hasScheduleValidationErrors = hasScheduleErrors(nextScheduleErrors);
 
-      if (missingClientOrAddress || missingJobNumber) {
+      if (missingClientOrAddress || missingJobNumber || hasScheduleValidationErrors) {
         setValidationError(missingClientOrAddress);
         setJobNumberError(missingJobNumber);
+        setScheduleErrors(nextScheduleErrors);
         return;
       }
       setValidationError(false);
       setJobNumberError(false);
+      setScheduleErrors({});
       setIsSaving(true);
 
       try {
@@ -174,14 +184,18 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
       const missingClientOrAddress = !state.clientId || !state.propertyId;
       const jobDigits = state.jobNumber.replace(/\D/g, "");
       const missingJobNumber = state.mode === "job" && jobDigits === "";
+      const nextScheduleErrors = validateQuickCreateSchedule(state.schedule, formatMessage);
+      const hasScheduleValidationErrors = hasScheduleErrors(nextScheduleErrors);
 
-      if (missingClientOrAddress || missingJobNumber) {
+      if (missingClientOrAddress || missingJobNumber || hasScheduleValidationErrors) {
         setValidationError(missingClientOrAddress);
         setJobNumberError(missingJobNumber);
+        setScheduleErrors(nextScheduleErrors);
         return;
       }
       setValidationError(false);
       setJobNumberError(false);
+      setScheduleErrors({});
 
       const prefillState: Record<string, unknown> = {
         clientId: state.clientId ? Number(state.clientId) : undefined,
@@ -208,13 +222,19 @@ export function useQuickCreateSubmit(onSuccess: () => void) {
         navigate(`/jobs/new?${params.toString()}`, { state: prefillState });
       }
     },
-    [navigate],
+    [formatMessage, navigate],
   );
+
+  const clearScheduleErrors = useCallback(() => {
+    setScheduleErrors({});
+  }, []);
 
   return {
     isSaving,
     validationError,
     jobNumberError,
+    scheduleErrors,
+    clearScheduleErrors,
     jobNumberErrorMessage: jobNumberError
       ? formatMessage({ id: "jobs.form.validation.jobNumberRequired" })
       : undefined,
