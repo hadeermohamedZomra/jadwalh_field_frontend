@@ -11,6 +11,8 @@ interface SettingsPaginationProps {
   currentPage: number;
   pageSize: number;
   totalItems: number;
+  /** When set (e.g. Laravel `meta.last_page`), used instead of deriving from total/page size. */
+  totalPages?: number;
   onPageChange: (page: number) => void;
   maxVisiblePages?: number;
 }
@@ -42,12 +44,14 @@ export function SettingsPagination({
   currentPage,
   pageSize,
   totalItems,
+  totalPages: totalPagesProp,
   onPageChange,
   maxVisiblePages = 4,
 }: SettingsPaginationProps) {
   const { formatMessage, locale } = useIntl();
   const isRTL = locale === "ar";
-  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const totalPages =
+    totalPagesProp ?? Math.max(1, Math.ceil(totalItems / pageSize));
 
   const visiblePages = useMemo(
     () => getVisiblePages(currentPage, totalPages, maxVisiblePages),

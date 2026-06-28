@@ -21,6 +21,28 @@ export interface ProductServicesCatalogQueryParams {
   search?: string;
 }
 
+export interface ProductServicesSettingsQueryParams
+  extends ProductServicesCatalogQueryParams {
+  /** Laravel paginator page size (preferred). */
+  per_page?: number;
+  limit?: number;
+  page?: number;
+}
+
+/** Normalized pagination meta from Laravel `{ data, meta, links }` responses. */
+export type ProductServicesListMeta = {
+  current_page: number;
+  last_page: number;
+  /** Page size — sourced from API `meta.per_page` when present. */
+  per_page: number;
+  total: number;
+};
+
+export interface ProductServicesSettingsListResult {
+  items: ProductServiceItemMapped[];
+  meta: ProductServicesListMeta;
+}
+
 /** Extract success message from backend response (top-level or data.message). */
 function getResponseMessage(data: unknown): string | undefined {
   if (!data || typeof data !== "object") return undefined;
@@ -107,6 +129,9 @@ function listRowToProductServiceApi(row: ProductServiceListRowApi): ProductServi
       1,
       Math.round(Number(r.max_quantity) || PRODUCT_LIST_DEFAULTS.max_quantity),
     ),
+    item_type: r.item_type ?? r.item_type_key,
+    item_type_key: r.item_type_key ?? r.item_type,
+    item_type_value: r.item_type_value ?? null,
     image_url: r.image_url ?? null,
   };
 }
@@ -173,15 +198,125 @@ export function getProductServiceItemFromMutationResponse(
   return apiItemToProductServiceItem(listRowToProductServiceApi(record));
 }
 
-/** Settings grid: GET .../member/products-and-services (no /list) — `data` array or top-level array. */
-function parseProductServicesLegacyListPayload(data: unknown): ProductServiceApi[] {
-  if (data == null) return [];
-  if (Array.isArray(data)) {
-    return data as ProductServiceApi[];
+/** Settings grid: GET .../member/products-and-services — `{ data, meta, links }`. */
+function defaultProductServicesListMeta(perPage = 5): ProductServicesListMeta {
+  return {
+    current_page: 1,
+    last_page: 1,
+    per_page: perPage,
+    total: 0,
+  };
+}
+
+function parseProductServicesListMeta(
+  source: Record<string, unknown>,
+  rowsLength: number,
+  requestPerPage: number,
+): ProductServicesListMeta {
+  const perPage =
+    Number(source.per_page ?? source.limit) || requestPerPage;
+  const totalRaw = Number(source.total);
+  const total = Number.isFinite(totalRaw) ? totalRaw : rowsLength;
+  const currentPage = Number(source.current_page) || 1;
+  const lastPageRaw = Number(source.last_page);
+  const lastPage =
+    Number.isFinite(lastPageRaw) && lastPageRaw > 0
+      ? lastPageRaw
+      : Math.max(1, Math.ceil(total / perPage));
+
+  return {
+    current_page: currentPage,
+    last_page: lastPage,
+    per_page: perPage,
+    total,
+  };
+}
+
+function parseProductServicesSettingsListPayload(
+  body: unknown,
+  requestPerPage = 5,
+): { rows: ProductServiceApi[]; meta: ProductServicesListMeta } {
+  if (body == null) {
+    return { rows: [], meta: defaultProductServicesListMeta(requestPerPage) };
   }
-  if (typeof data !== "object") return [];
-  const inner = (data as { data?: ProductServiceApi[] }).data;
-  return Array.isArray(inner) ? inner : [];
+
+  if (Array.isArray(body)) {
+    const rows = body as ProductServiceApi[];
+    return {
+      rows,
+      meta: parseProductServicesListMeta(
+        {
+          current_page: 1,
+          last_page: Math.max(1, Math.ceil(rows.length / requestPerPage)),
+          per_page: requestPerPage,
+          total: rows.length,
+        },
+        rows.length,
+        requestPerPage,
+      ),
+    };
+  }
+
+  if (typeof body !== "object") {
+    return { rows: [], meta: defaultProductServicesListMeta(requestPerPage) };
+  }
+
+  const root = body as Record<string, unknown>;
+
+  if (Array.isArray(root.data)) {
+    const rows = root.data as ProductServiceApi[];
+    if (root.meta && typeof root.meta === "object") {
+      return {
+        rows,
+        meta: parseProductServicesListMeta(
+          root.meta as Record<string, unknown>,
+          rows.length,
+          requestPerPage,
+        ),
+      };
+    }
+    if (typeof root.current_page === "number") {
+      return {
+        rows,
+        meta: parseProductServicesListMeta(root, rows.length, requestPerPage),
+      };
+    }
+    return {
+      rows,
+      meta: parseProductServicesListMeta(
+        {
+          current_page: 1,
+          last_page: Math.max(1, Math.ceil(rows.length / requestPerPage)),
+          per_page: requestPerPage,
+          total: rows.length,
+        },
+        rows.length,
+        requestPerPage,
+      ),
+    };
+  }
+
+  const inner = root.data;
+  if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+    const nested = inner as Record<string, unknown>;
+    if (Array.isArray(nested.data)) {
+      const rows = nested.data as ProductServiceApi[];
+      const metaSource =
+        nested.meta && typeof nested.meta === "object"
+          ? (nested.meta as Record<string, unknown>)
+          : nested;
+      return {
+        rows,
+        meta: parseProductServicesListMeta(
+          metaSource,
+          rows.length,
+          requestPerPage,
+        ),
+      };
+    }
+  }
+
+  return { rows: [], meta: defaultProductServicesListMeta(requestPerPage) };
 }
 
 export interface ProductsAndServicesSettings {
@@ -206,14 +341,21 @@ function parseProductsAndServicesSettingsInner(
 
 export const productService = {
   /** Settings products & services grid — GET base URL (no `/list`). */
-  async getProductServices(params?: {
-    search?: string;
-  }): Promise<ProductServiceItemMapped[]> {
+  async getProductServices(
+    params?: ProductServicesSettingsQueryParams,
+  ): Promise<ProductServicesSettingsListResult> {
+    const requestPerPage = params?.per_page ?? params?.limit ?? 5;
     const { data } = await instance.get<unknown>(productsAndServicesUrl(), {
       params,
     });
-    const list = parseProductServicesLegacyListPayload(data);
-    return list.map(apiItemToProductServiceItem);
+    const { rows, meta } = parseProductServicesSettingsListPayload(
+      data,
+      requestPerPage,
+    );
+    return {
+      items: rows.map(apiItemToProductServiceItem),
+      meta,
+    };
   },
 
   /** Add-request catalog — GET .../products-and-services/list (`products_and_services` or `data` array). */
@@ -303,16 +445,24 @@ const PRODUCTS_SERVICES_SETTINGS_QUERY_KEY = [
 
 export function useGetProductServices(
   params?: ProductServicesCatalogQueryParams,
-  options?: { enabled?: boolean; useCatalogEndpoint?: boolean },
+  options?: { enabled?: boolean },
 ) {
   const enabledByCaller = options?.enabled ?? true;
-  const useCatalog = options?.useCatalogEndpoint === true;
   return useQuery({
-    queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params, useCatalog ? "catalog" : "settings"],
-    queryFn: () =>
-      useCatalog
-        ? productService.getProductServicesCatalog(params)
-        : productService.getProductServices(params),
+    queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params, "catalog"],
+    queryFn: () => productService.getProductServicesCatalog(params),
+    enabled: enabledByCaller && !!getAuthTenant(),
+  });
+}
+
+export function useGetProductServicesSettings(
+  params?: ProductServicesSettingsQueryParams,
+  options?: { enabled?: boolean },
+) {
+  const enabledByCaller = options?.enabled ?? true;
+  return useQuery({
+    queryKey: [...PRODUCTS_SERVICES_QUERY_KEY, params, "settings"],
+    queryFn: () => productService.getProductServices(params),
     enabled: enabledByCaller && !!getAuthTenant(),
   });
 }

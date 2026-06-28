@@ -17,7 +17,7 @@ import {
   DeleteConfirmationModal,
 } from "@jadwalh-field/ui";
 import {
-  useGetProductServices,
+  useGetProductServicesSettings,
   useGetProductService,
   useCreateProductService,
   useUpdateProductService,
@@ -83,13 +83,22 @@ export default function ProductsServicesTab() {
     return () => clearTimeout(t);
   }, [searchQuery]);
 
-  const listParams = debouncedSearch ? { search: debouncedSearch } : undefined;
+  const listParams = useMemo(
+    () => ({
+      page: currentPage,
+      per_page: PAGE_SIZE,
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    }),
+    [currentPage, debouncedSearch],
+  );
   const enums = useAppSelector((state) => state.enumsData.enums);
   const {
-    data: items = [],
+    data: listResult,
     isLoading,
     isError,
-  } = useGetProductServices(listParams);
+  } = useGetProductServicesSettings(listParams);
+  const items = listResult?.items ?? [];
+  const listMeta = listResult?.meta;
 
   const showQuery = useGetProductService(editingId);
   const createMutation = useCreateProductService();
@@ -161,16 +170,6 @@ export default function ProductsServicesTab() {
     return sorted;
   }, [collator, getItemTypeDisplay, items, sortState]);
 
-  const productsServicesTotalPages = Math.max(
-    1,
-    Math.ceil(sortedItems.length / PAGE_SIZE),
-  );
-
-  const pagedItems = useMemo(() => {
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    return sortedItems.slice(startIndex, startIndex + PAGE_SIZE);
-  }, [currentPage, sortedItems]);
-
   const productsServicesSortSettings = useMemo(
     () => ({
       columns: sortState ? [sortState] : [],
@@ -196,8 +195,10 @@ export default function ProductsServicesTab() {
   }, [hasActions]);
 
   useEffect(() => {
-    setCurrentPage((prevPage) => Math.max(1, Math.min(prevPage, productsServicesTotalPages)));
-  }, [productsServicesTotalPages]);
+    const lastPage = listMeta?.last_page;
+    if (!lastPage) return;
+    setCurrentPage((prevPage) => Math.max(1, Math.min(prevPage, lastPage)));
+  }, [listMeta?.last_page]);
 
   const handleSortActionBegin = useCallback((args: any) => {
     if (args?.requestType !== "sorting") return;
@@ -339,7 +340,7 @@ export default function ProductsServicesTab() {
               className="hidden sm:flex w-full min-w-0 flex-1 min-h-0"
             >
               <GridComponent
-                dataSource={pagedItems}
+                dataSource={sortedItems}
                 allowSorting={true}
                 enableRtl={isRTL}
                 locale={locale}
@@ -465,7 +466,7 @@ export default function ProductsServicesTab() {
             </div>
 
             <div className="sm:hidden divide-y divide-[#F3F4F6]">
-              {pagedItems.map((item) => (
+              {sortedItems.map((item) => (
                 <div
                   key={item.id}
                   className="px-4 py-3 flex items-start justify-between gap-3"
@@ -530,9 +531,10 @@ export default function ProductsServicesTab() {
             </div>
 
             <SettingsPagination
-              currentPage={currentPage}
-              pageSize={PAGE_SIZE}
-              totalItems={sortedItems.length}
+              currentPage={listMeta?.current_page ?? currentPage}
+              pageSize={listMeta?.per_page ?? PAGE_SIZE}
+              totalPages={listMeta?.last_page}
+              totalItems={listMeta?.total ?? 0}
               onPageChange={setCurrentPage}
               maxVisiblePages={PRODUCTS_SERVICES_VISIBLE_PAGER_COUNT}
             />

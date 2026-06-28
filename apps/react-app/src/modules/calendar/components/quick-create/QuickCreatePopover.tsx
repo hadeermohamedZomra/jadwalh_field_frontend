@@ -14,11 +14,14 @@ import type { PropertyAddress } from "@/modules/clients/types";
 import type { QuickCreateTriggerState } from "./types";
 import { slotScheduleFromDragDrop } from "./hooks/useQuickCreateState";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useMediaQuery } from "usehooks-ts";
 import { useModalKeyboardScroll } from "@jadwalh-field/ui";
 import { fetchNextJobNumber } from "@/services/jobs-service";
 
 const POPOVER_WIDTH = 420;
 const VIEWPORT_MARGIN = 8;
+/** Below this width the popover renders as a full-width bottom sheet instead of a floating, draggable card. */
+const MOBILE_BREAKPOINT_QUERY = "(max-width: 640px)";
 
 interface PopoverPosition {
   x: number;
@@ -62,6 +65,7 @@ export function QuickCreatePopover({
   currentView,
 }: QuickCreatePopoverProps) {
   const { formatMessage } = useIntl();
+  const isMobile = useMediaQuery(MOBILE_BREAKPOINT_QUERY);
 
   // ── Modal states ────────────────────────────────────────────────────────────
   const [chooserOpen, setChooserOpen] = useState(false);
@@ -336,10 +340,17 @@ export function QuickCreatePopover({
   };
 
   // ── Popover JSX ────────────────────────────────────────────────────────────
-  const popover = (
-    <div
-      ref={popoverRef}
-      style={{
+  const popoverStyle: React.CSSProperties = isMobile
+    ? {
+        position: "fixed",
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: "100%",
+        maxHeight: "92dvh",
+        zIndex: 9000,
+      }
+    : {
         position: "fixed",
         left: position.x,
         top: position.y,
@@ -347,28 +358,55 @@ export function QuickCreatePopover({
         maxHeight: `calc(100dvh - ${VIEWPORT_MARGIN * 2}px)`,
         zIndex: 9000,
         userSelect: isDragging ? "none" : undefined,
-      }}
-      className="flex flex-col rounded-lg border border-[#E5E7EB] bg-white shadow-lg"
-    >
-      {/* Drag handle — no title, just dots + close */}
+      };
+
+  const popover = (
+    <>
+      {/* Backdrop — only on small screens where the popover is a bottom sheet */}
+      {isMobile && (
+        <div
+          className="fixed inset-0 z-[8999] bg-black/30"
+          onClick={onClose}
+          aria-hidden
+        />
+      )}
+
       <div
-        onMouseDown={handleHeaderMouseDown}
-        className={`flex items-center justify-between border-b border-[#E5E7EB] px-4 py-2.5 select-none ${
-          isDragging ? "cursor-grabbing" : "cursor-grab"
+        ref={popoverRef}
+        style={popoverStyle}
+        className={`flex flex-col border border-[#E5E7EB] bg-white shadow-lg ${
+          isMobile ? "rounded-t-2xl" : "rounded-lg"
         }`}
       >
-        <div className="flex flex-col gap-0.5 opacity-40">
-          <div className="flex gap-0.5">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-1 w-1 rounded-full bg-[#6B7280]" />
-            ))}
+      {/* Header — drag handle (desktop) / grab pill (mobile) + close */}
+      <div
+        onMouseDown={isMobile ? undefined : handleHeaderMouseDown}
+        className={`relative flex items-center justify-between border-b border-[#E5E7EB] px-4 py-2.5 select-none ${
+          isMobile ? "" : isDragging ? "cursor-grabbing" : "cursor-grab"
+        }`}
+      >
+        {isMobile ? (
+          <>
+            <span
+              className="absolute left-1/2 top-1.5 h-1 w-10 -translate-x-1/2 rounded-full bg-[#D1D5DB]"
+              aria-hidden
+            />
+            <div className="w-9" />
+          </>
+        ) : (
+          <div className="flex flex-col gap-0.5 opacity-40">
+            <div className="flex gap-0.5">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-1 w-1 rounded-full bg-[#6B7280]" />
+              ))}
+            </div>
+            <div className="flex gap-0.5">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-1 w-1 rounded-full bg-[#6B7280]" />
+              ))}
+            </div>
           </div>
-          <div className="flex gap-0.5">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-1 w-1 rounded-full bg-[#6B7280]" />
-            ))}
-          </div>
-        </div>
+        )}
 
         <button
           type="button"
@@ -445,7 +483,8 @@ export function QuickCreatePopover({
             : formatMessage({ id: "calendar.quickCreate.save" })}
         </button>
       </div>
-    </div>
+      </div>
+    </>
   );
 
   const calendarView = trigger.slot?.calendarView ?? currentView;

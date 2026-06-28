@@ -343,9 +343,7 @@ export function AddRequestForm() {
       : parseAddRequestNavigationPrefill(location.state, searchParams);
   }
   const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
-  const { data: productCatalog = [] } = useGetProductServices(undefined, {
-    useCatalogEndpoint: true,
-  });
+  const { data: productCatalog = [] } = useGetProductServices(undefined);
   const { data: productsServicesSettings } =
     useGetProductsAndServicesSettings();
   const showCosts = productsServicesSettings?.show_costs ?? true;

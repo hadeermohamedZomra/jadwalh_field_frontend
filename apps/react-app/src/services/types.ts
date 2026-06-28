@@ -1061,6 +1061,9 @@ export interface ProductServiceListRowApi {
   name: string;
   /** Shown under the name in the add-request catalog dropdown when present. */
   description?: string | null;
+  item_type?: number;
+  item_type_key?: number;
+  item_type_value?: string | null;
   cost?: number | string | null;
   markup?: number | string | null;
   mark_up?: number | string | null;
