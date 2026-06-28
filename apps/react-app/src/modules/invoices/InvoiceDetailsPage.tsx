@@ -18,7 +18,7 @@ import {
   useViewInvoiceById,
   purgeInvoiceDeleteCheckQuery
 } from "@/services/invoice-service";
-import { clientService, useGetProfileData } from "@/services/client-service";
+import { useGetProfileData } from "@/services/client-service";
 import { settingsService } from "@/services/settings-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
 import {
@@ -46,11 +46,10 @@ import {
   createEmptyInvoiceEmailTemplatesByLanguage,
   mapNewInvoiceEmailTemplatesFromApi,
   NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
+  buildSendInvoiceEmailTemplateContextFromProfile,
   resolveSendInvoiceEmailDefaultLanguage,
-  resolveSendInvoiceEmailCompanyFromProfile,
   type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
-  type SendInvoiceEmailTemplateContext,
 } from "./send-invoice-email";
 
 type InvoiceLocationState = {
@@ -154,51 +153,9 @@ export function InvoiceDetailsPage() {
         (profileEmail || undefined);
 
       const clientEmail = invoice.clientEmail?.trim();
-      let clientView: Awaited<ReturnType<typeof clientService.getClientView>> | null =
-        null;
-
-      if (invoice.clientId != null && invoice.clientId > 0) {
-        try {
-          clientView = await clientService.getClientView(invoice.clientId);
-        } catch {
-          // Template variables fall back to invoice row data when client view fails.
-        }
-      }
-
-      const profileCompany = resolveSendInvoiceEmailCompanyFromProfile(profileData);
-      let companyEmail = profileCompany.companyEmail;
-      let companyName = profileCompany.companyName;
-      let companyPhoneCountryCode = profileCompany.companyPhoneCountryCode;
-      let companyPhoneNationalNumber = profileCompany.companyPhoneNationalNumber;
-      try {
-        const companyDetails = await settingsService.getCompanyDetails();
-        companyEmail =
-          companyEmail ||
-          companyDetails.company_profile.email?.trim() ||
-          "";
-        companyName =
-          companyName ||
-          companyDetails.company_profile.company_name?.trim() ||
-          "";
-        companyPhoneCountryCode =
-          companyPhoneCountryCode ??
-          companyDetails.company_profile.phone_country_code;
-        companyPhoneNationalNumber =
-          companyPhoneNationalNumber ??
-          companyDetails.company_profile.phone_national_number;
-      } catch {
-        // Fall back to profile company when company settings are unavailable.
-      }
-
-      const templateContext: SendInvoiceEmailTemplateContext = {
-        dateFormat: profileData?.regional_settings?.date_format,
-        currencyCode: profileData?.currency,
-        clientView,
-        companyName,
-        companyEmail,
-        companyPhoneCountryCode,
-        companyPhoneNationalNumber,
-      };
+      const templateContext = buildSendInvoiceEmailTemplateContextFromProfile(
+        profileData,
+      );
 
       const templateVariables = buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
         {

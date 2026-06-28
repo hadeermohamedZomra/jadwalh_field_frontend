@@ -28,7 +28,7 @@ function positiveInt(v: unknown): number | null {
   return null;
 }
 
-function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
+export function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
   const file = asRecord(row);
   if (!file) return null;
   const id = positiveInt(file.id);
@@ -61,7 +61,7 @@ function mapIntroductionImageFromApi(imageRaw: unknown): UploadedFile | null {
   };
 }
 
-function readIntroductionFromRaw(raw: Record<string, unknown>): {
+export function readIntroductionFromRaw(raw: Record<string, unknown>): {
   title: string;
   description: string;
   image: UploadedFile | null;

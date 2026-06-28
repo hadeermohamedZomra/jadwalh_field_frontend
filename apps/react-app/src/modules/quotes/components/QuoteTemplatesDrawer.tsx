@@ -4,12 +4,14 @@ import { useIntl } from "react-intl";
 import { useNavigate } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiXMark } from "react-icons/hi2";
+import { toast } from "react-toastify";
 import { ListPagePrimaryActionButton } from "@jadwalh-field/ui";
 import {
   QUOTE_TEMPLATES_MAX_COUNT,
   useCreateQuoteTemplateMutation,
   useQuoteTemplates,
 } from "@/services/quote-service";
+import { getBackendErrorMessage } from "@/utils/form-errors";
 import { QuoteTemplatesDrawerSkeleton } from "./skeletons/QuoteTemplatesDrawerSkeleton";
 
 export interface QuoteTemplatesDrawerProps {
@@ -36,8 +38,26 @@ export function QuoteTemplatesDrawer({
   const atMaxTemplates = totalCount >= QUOTE_TEMPLATES_MAX_COUNT;
 
 
+  const handleCreateTemplate = useCallback(() => {
+    if (atMaxTemplates || createMutation.isPending) return;
+    createMutation.mutate(undefined, {
+      onSuccess: (template) => {
+        toast.success(
+          intl.formatMessage({ id: "quotes.templates.createSuccess" }),
+        );
+        onClose();
+        navigate(`/quotes/templates/${template.id}`);
+      },
+      onError: (err: unknown) => {
+        const msg = getBackendErrorMessage(err);
+        if (msg) toast.error(msg);
+      },
+    });
+  }, [atMaxTemplates, createMutation, intl, navigate, onClose]);
+
   const handleTemplateClick = useCallback(
     (templateId: number) => {
+      if (!Number.isFinite(templateId) || templateId <= 0) return;
       onClose();
       navigate(`/quotes/templates/${templateId}`);
     },
@@ -152,6 +172,7 @@ export function QuoteTemplatesDrawer({
             label={intl.formatMessage({ id: "quotes.templates.create" })}
             disabled={atMaxTemplates || createMutation.isPending}
             className="w-full"
+            onClick={handleCreateTemplate}
           />
           {atMaxTemplates ? (
             <p className="mt-2 text-center text-xs text-[#9CA3AF]">

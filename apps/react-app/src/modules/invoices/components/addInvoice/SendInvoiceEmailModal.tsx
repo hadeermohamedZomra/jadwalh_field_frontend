@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import { useIntl, createIntl, type IntlShape } from "react-intl";
 import { HiChevronDown, HiXMark } from "react-icons/hi2";
 import { FiMoreVertical } from "react-icons/fi";
@@ -39,12 +40,14 @@ import {
   buildSendInvoiceReplyToOptionsFromTeamMembers,
   buildSendInvoiceEmailContactOptions,
   buildSendInvoiceEmailContentByLanguage,
+  buildSendInvoiceEmailTemplateContextFromProfile,
   buildSendInvoiceEmailTemplateVariablesFromInvoiceView,
   mapSendInvoiceContactOptionsFromList,
   resolveSendInvoiceEmailLanguageFromContact,
   type SendInvoiceEmailTemplateContext,
 } from "@/modules/invoices/send-invoice-email";
 import type { InvoiceListItem } from "@/modules/invoices/types";
+import { getProfileData } from "@/store/profile.slice";
 import { useGetAllTeamMembers } from "@/services/team-service";
 import { useGetContactsList } from "@/services/client-service";
 import { messages } from "@/providers/IntlProvider";
@@ -937,6 +940,15 @@ export function SendInvoiceEmailModal({
 }: SendInvoiceEmailModalProps) {
   const intl = useIntl();
   const isAppRtl = intl.locale.startsWith("ar");
+  const profileData = useSelector(getProfileData);
+  const effectiveTemplateContext = useMemo(
+    () =>
+      buildSendInvoiceEmailTemplateContextFromProfile(
+        profileData,
+        templateContext,
+      ),
+    [profileData, templateContext],
+  );
   const normalizedClientId =
     clientId != null && Number.isFinite(clientId) && clientId > 0
       ? clientId
@@ -1009,13 +1021,14 @@ export function SendInvoiceEmailModal({
         {
           invoice,
           language: activeLanguage,
-          dateFormat: templateContext?.dateFormat,
-          currencyCode: templateContext?.currencyCode,
-          clientView: templateContext?.clientView,
-          companyName: templateContext?.companyName,
-          companyEmail: templateContext?.companyEmail,
-          companyPhoneCountryCode: templateContext?.companyPhoneCountryCode,
-          companyPhoneNationalNumber: templateContext?.companyPhoneNationalNumber,
+          dateFormat: effectiveTemplateContext.dateFormat,
+          currencyCode: effectiveTemplateContext.currencyCode,
+          companyName: effectiveTemplateContext.companyName,
+          companyEmail: effectiveTemplateContext.companyEmail,
+          companyPhoneCountryCode:
+            effectiveTemplateContext.companyPhoneCountryCode,
+          companyPhoneNationalNumber:
+            effectiveTemplateContext.companyPhoneNationalNumber,
         },
         intl,
       );
@@ -1023,9 +1036,9 @@ export function SendInvoiceEmailModal({
     return templateVariablesProp;
   }, [
     activeLanguage,
+    effectiveTemplateContext,
     invoice,
     intl,
-    templateContext,
     templateVariablesProp,
   ]);
 
@@ -1035,7 +1048,7 @@ export function SendInvoiceEmailModal({
         defaultValues,
         templatesByLanguage,
         invoice,
-        templateContext,
+        effectiveTemplateContext,
         templateVariablesProp,
         intl,
       ),
@@ -1087,7 +1100,7 @@ export function SendInvoiceEmailModal({
         defaultValues,
         templatesByLanguage,
         invoice,
-        templateContext,
+        effectiveTemplateContext,
         templateVariablesProp,
         intl,
       ),
@@ -1106,9 +1119,9 @@ export function SendInvoiceEmailModal({
   }, [
     defaultValues,
     intl,
+    effectiveTemplateContext,
     invoice,
     isOpen,
-    templateContext,
     templateVariablesProp,
     templatesByLanguage,
   ]);

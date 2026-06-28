@@ -4,8 +4,8 @@ import { HiOutlineTrash } from "react-icons/hi2";
 import { FileUpload, type UploadedFile } from "@/components/shared";
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
-const MAX_ATTACHMENTS = 3;
-const MAX_IMAGES = 3;
+const MAX_ATTACHMENTS = 10;
+const MAX_IMAGES = 10;
 
 function SectionUploadBlock({
   title,

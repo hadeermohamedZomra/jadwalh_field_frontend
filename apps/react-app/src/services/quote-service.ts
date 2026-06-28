@@ -765,20 +765,23 @@ function mapApiToQuoteTemplateListItem(raw: unknown): QuoteTemplateListItem {
 }
 
 function mapApiToQuoteTemplateDetail(raw: unknown): QuoteTemplateDetail {
-  const list = mapApiToQuoteTemplateListItem(raw);
   const flat = normalizeQuoteListRow(
     (typeof raw === "object" && raw != null ? raw : {}) as Record<
       string,
       unknown
     >,
   );
+  const list = mapApiToQuoteTemplateListItem(raw);
 
   return {
     ...list,
     quoteTitle:
       pickString(flat, ["quote_title", "quoteTitle", "subject"]) ?? "",
+    clientMessage:
+      pickString(flat, ["client_message", "clientMessage"]) ?? "",
     contractDisclaimer:
       pickString(flat, ["contract_disclaimer", "contractDisclaimer"]) ?? "",
+    raw: flat,
   };
 }
 
@@ -885,18 +888,11 @@ async function createQuoteTemplate(): Promise<QuoteTemplateDetail> {
 
 async function updateQuoteTemplate(
   templateId: number,
-  payload: UpdateQuoteTemplatePayload,
+  formData: FormData,
 ): Promise<QuoteTemplateDetail> {
-  const fd = new FormData();
-  if (payload.name != null) fd.append("name", payload.name);
-  if (payload.quote_title != null) fd.append("quote_title", payload.quote_title);
-  if (payload.contract_disclaimer != null) {
-    fd.append("contract_disclaimer", payload.contract_disclaimer);
-  }
-
   const { data: body } = await instance.put<unknown>(
     quoteTemplateItemUrl(templateId),
-    fd,
+    formData,
     { headers: { Authorization: `Bearer ${getAuthToken()}` } },
   );
   return mapApiToQuoteTemplateDetail(extractQuoteTemplateRecord(body));
@@ -939,11 +935,11 @@ export function useUpdateQuoteTemplateMutation() {
   return useMutation({
     mutationFn: ({
       templateId,
-      payload,
+      formData,
     }: {
       templateId: number;
-      payload: UpdateQuoteTemplatePayload;
-    }) => updateQuoteTemplate(templateId, payload),
+      formData: FormData;
+    }) => updateQuoteTemplate(templateId, formData),
     onSuccess: (_data, { templateId }) => {
       void qc.invalidateQueries({ queryKey: ["quote-templates"] });
       void qc.invalidateQueries({ queryKey: ["quote-templates", templateId] });
@@ -952,10 +948,13 @@ export function useUpdateQuoteTemplateMutation() {
 }
 
 export function useDeleteQuoteTemplateMutation() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: deleteQuoteTemplate,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["quote-templates"] });
+    onSuccess: (_data, templateId) => {
+      void qc.cancelQueries({ queryKey: ["quote-templates", templateId] });
+      qc.removeQueries({ queryKey: ["quote-templates", templateId] });
+      void qc.invalidateQueries({ queryKey: ["quote-templates"], exact: true });
     },
   });
 }

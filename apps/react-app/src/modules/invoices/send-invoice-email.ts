@@ -1139,6 +1139,23 @@ export function resolveSendInvoiceEmailCompanyFromProfile(
   };
 }
 
+/** Template context for send-email from profile (company, currency, date format). */
+export function buildSendInvoiceEmailTemplateContextFromProfile(
+  profileData: ProfileDataApi | null | undefined,
+  overrides?: Partial<SendInvoiceEmailTemplateContext>,
+): SendInvoiceEmailTemplateContext {
+  const profileCompany = resolveSendInvoiceEmailCompanyFromProfile(profileData);
+  return {
+    dateFormat: profileData?.regional_settings?.date_format,
+    currencyCode: profileData?.currency,
+    companyName: profileCompany.companyName,
+    companyEmail: profileCompany.companyEmail,
+    companyPhoneCountryCode: profileCompany.companyPhoneCountryCode,
+    companyPhoneNationalNumber: profileCompany.companyPhoneNationalNumber,
+    ...overrides,
+  };
+}
+
 /** Builds template variables from GET `…/invoices/view/:id` plus optional client/company context. */
 export function buildSendInvoiceEmailTemplateVariablesFromInvoiceView(
   input: {
