@@ -724,6 +724,12 @@ export function mapSendInvoiceEmailDefaultsBundleFromApi(
   };
 }
 
+export function serializeSendInvoiceEmailLanguageKey(
+  language: SendInvoiceEmailLanguage,
+): "1" | "2" {
+  return language === "ar" ? "1" : "2";
+}
+
 export function appendSendInvoiceEmailToFormData(
   formData: FormData,
   email: SendInvoiceEmailPayload,
@@ -740,6 +746,7 @@ export function appendSendInvoiceEmailToFormData(
   if (replyTo) {
     formData.append("reply_to", replyTo);
   }
+  formData.append("language", serializeSendInvoiceEmailLanguageKey(email.language));
   formData.append("subject", email.subject.trim());
   formData.append("message", email.message.trim());
   formData.append("send_me_copy", email.sendMeCopy ? "1" : "0");
@@ -999,6 +1006,15 @@ function stripInvoiceNumberHash(value: string | undefined): string {
   return String(value ?? "").trim().replace(/^#+\s*/, "");
 }
 
+function formatSendInvoiceTemplateJobNumber(value: string | undefined): string {
+  const parts = String(value ?? "")
+    .split(",")
+    .map((part) => stripInvoiceNumberHash(part.trim()))
+    .filter(Boolean);
+  if (parts.length === 0) return "";
+  return parts.map((part) => `#${part}`).join(", ");
+}
+
 /** Builds `{{VAR}}` replacement map for invoice send-email subject/body templates. */
 export function buildSendInvoiceEmailTemplateVariables(
   input: BuildSendInvoiceEmailTemplateVariablesInput,
@@ -1091,7 +1107,7 @@ export function buildSendInvoiceEmailTemplateVariables(
       intl,
       currencyCode,
     ),
-    JOB_NUMBER: stripInvoiceNumberHash(job.number),
+    JOB_NUMBER: formatSendInvoiceTemplateJobNumber(job.number),
   };
 
   return variables;
@@ -1120,6 +1136,23 @@ export function resolveSendInvoiceEmailCompanyFromProfile(
     companyEmail,
     companyPhoneCountryCode,
     companyPhoneNationalNumber,
+  };
+}
+
+/** Template context for send-email from profile (company, currency, date format). */
+export function buildSendInvoiceEmailTemplateContextFromProfile(
+  profileData: ProfileDataApi | null | undefined,
+  overrides?: Partial<SendInvoiceEmailTemplateContext>,
+): SendInvoiceEmailTemplateContext {
+  const profileCompany = resolveSendInvoiceEmailCompanyFromProfile(profileData);
+  return {
+    dateFormat: profileData?.regional_settings?.date_format,
+    currencyCode: profileData?.currency,
+    companyName: profileCompany.companyName,
+    companyEmail: profileCompany.companyEmail,
+    companyPhoneCountryCode: profileCompany.companyPhoneCountryCode,
+    companyPhoneNationalNumber: profileCompany.companyPhoneNationalNumber,
+    ...overrides,
   };
 }
 

@@ -28,7 +28,7 @@ function positiveInt(v: unknown): number | null {
   return null;
 }
 
-function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
+export function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
   const file = asRecord(row);
   if (!file) return null;
   const id = positiveInt(file.id);
@@ -61,7 +61,7 @@ function mapIntroductionImageFromApi(imageRaw: unknown): UploadedFile | null {
   };
 }
 
-function readIntroductionFromRaw(raw: Record<string, unknown>): {
+export function readIntroductionFromRaw(raw: Record<string, unknown>): {
   title: string;
   description: string;
   image: UploadedFile | null;
@@ -276,6 +276,7 @@ export function buildQuoteEditHydrateState(
       contract_disclaimer: String(raw.contract_disclaimer ?? ""),
       introduction_title: intro.title,
       introduction_description: intro.description,
+      custom_fields: {},
     },
     showIntroduction: intro.hasIntroduction,
     introductionImage: intro.image ? [intro.image] : [],

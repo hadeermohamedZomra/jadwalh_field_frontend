@@ -53,8 +53,9 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
     closeAndNavigate("/quotes/new");
   };
 
-  const handleUseTemplate = (templateId: number) => {
-    closeAndNavigate(`/quotes/new?templateId=${templateId}`);
+  const handleOpenTemplateForm = (templateId: number) => {
+    if (!Number.isFinite(templateId) || templateId <= 0) return;
+    closeAndNavigate(`/quotes/templates/${templateId}`);
   };
 
   const handleCreateFirstTemplate = () => {
@@ -110,7 +111,7 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
                       ? "border-b border-[#E5E7EB]"
                       : ""
                   }`}
-                  onClick={() => handleUseTemplate(template.id)}
+                  onClick={() => handleOpenTemplateForm(template.id)}
                 >
                   {template.name}
                 </button>

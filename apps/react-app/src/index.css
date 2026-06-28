@@ -1861,6 +1861,13 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
     background: #f9fafb !important;
   }
 
+  /* Multiline TextBox in modals: allow tall message editors */
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group {
+    height: auto !important;
+    min-height: 220px !important;
+  }
+
   /* Add property / add contact modals: 38px inputs, #F9FAFB */
   .custom-modal-dialog .add-property-modal-form .syncfusion-input-wrapper .e-input-group,
   .custom-modal-dialog .add-property-modal-form .syncfusion-select-wrapper .e-input-group,
@@ -2034,6 +2041,60 @@ body .e-popup.e-ddl .e-dropdownbase .e-fixed-head {
 
   .syncfusion-input-wrapper .e-input-group.e-input-focus .e-input,
   .syncfusion-select-wrapper .e-input-group.e-input-focus .e-input {
+    background: #f9fafb !important;
+  }
+
+  /* Multiline TextBox: override single-line flex/height rules above */
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group {
+    display: block !important;
+    height: auto !important;
+    min-height: 220px !important;
+    overflow: hidden;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group .e-input-in-wrap {
+    display: block !important;
+    width: 100% !important;
+    min-height: 220px !important;
+    height: auto !important;
+    flex: none !important;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group textarea.e-input {
+    display: block !important;
+    width: 100% !important;
+    min-height: 220px !important;
+    height: 220px !important;
+    max-height: none !important;
+    flex: none !important;
+    align-self: auto !important;
+    padding: 12px !important;
+    line-height: 22px !important;
+    resize: vertical;
+    overflow: auto;
+    box-sizing: border-box;
+  }
+
+  .syncfusion-input-wrapper.syncfusion-input-multiline
+    .e-input-group
+    input.e-input[type="hidden"] {
+    display: none !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    position: absolute !important;
+  }
+
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group .e-input-in-wrap,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group textarea.e-input,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group.e-input-focus textarea.e-input,
+  .custom-modal-dialog .syncfusion-input-wrapper.syncfusion-input-multiline .e-input-group.e-input-focus .e-input-in-wrap {
     background: #f9fafb !important;
   }
 

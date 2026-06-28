@@ -18,4 +18,4 @@ export * from './jobs-service';
 export * from './invoice-service';
 export * from './quote-service';
 export * from './calendar-events-service';
-export * from './reminders-service';
+export * from './email-templates-service';

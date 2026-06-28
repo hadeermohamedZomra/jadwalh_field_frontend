@@ -1,6 +1,7 @@
 import type { StatusBadgeStatus } from "@jadwalh-field/ui";
 import type { ClientStatus } from "../clients/types";
 import type { QuoteDatePeriodFilter } from "./quote-list-filters";
+import type { ClientCustomFieldViewRow } from "@/services/types";
 
 export interface QuoteListItem {
   id: number;
@@ -27,6 +28,8 @@ export interface QuoteListItem {
   clientEmail?: string;
   salesPersonId?: number;
   salesPerson?: string | null;
+  /** From show/view API `custom_fields[]`. */
+  customFields?: ClientCustomFieldViewRow[];
 }
 
 export interface QuotesFilters {

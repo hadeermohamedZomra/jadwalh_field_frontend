@@ -1,6 +1,11 @@
 import type { CreateQuoteItemPayload, CreateQuotePayload } from "@/modules/quotes/quote-create-payload";
 import { appendInvoiceNotesToFormData } from "@/modules/invoices/invoice-form-data";
 import type { RequestNote } from "@/modules/requests/components/note/types";
+import {
+  appendCustomFieldsToFormData,
+  type CustomFieldRenderDefinition,
+  type CustomFieldsFormMap,
+} from "@/modules/customFields/form/customFieldFormValues";
 
 function appendIfPresent(
   formData: FormData,
@@ -55,6 +60,8 @@ export interface BuildQuoteFormDataOptions {
   deletedImageIds?: number[];
   deletedAttachmentIds?: number[];
   removeIntroductionImage?: boolean;
+  customFieldDefinitions?: CustomFieldRenderDefinition[];
+  customFieldValues?: CustomFieldsFormMap;
 }
 
 /** Multipart body for POST/PUT `…/member/quotes`. */
@@ -70,6 +77,8 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     deletedImageIds = [],
     deletedAttachmentIds = [],
     removeIntroductionImage = false,
+    customFieldDefinitions,
+    customFieldValues,
   } = options;
   const formData = new FormData();
 
@@ -144,6 +153,14 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     deleteAttachments.forEach((id, j) => {
       formData.append(`delete_attachments[${j}]`, String(id));
     });
+  }
+
+  if (customFieldDefinitions?.length) {
+    appendCustomFieldsToFormData(
+      formData,
+      customFieldDefinitions,
+      customFieldValues ?? {},
+    );
   }
 
   return formData;

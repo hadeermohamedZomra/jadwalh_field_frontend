@@ -53,6 +53,7 @@
     "@syncfusion/ej2-react-navigations": "32.1.24",
     "@syncfusion/ej2-react-popups": "32.1.24",
     "@syncfusion/ej2-react-schedule": "32.1.24",
+    "@syncfusion/ej2-react-splitbuttons": "32.1.24",
     "@syncfusion/ej2-schedule": "32.1.24",
     "@tanstack/react-query": "^5.90.20",
     "cldr-data": "^36.0.5",
