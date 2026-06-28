@@ -170,6 +170,13 @@ function collectRemovedServerFileIds(
     .filter((id): id is number => id != null);
 }
 
+function collectPersistedTemplateFileIds(files: UploadedFile[]): number[] {
+  return files
+    .filter((file) => isPersistedServerUploadedFile(file) && file.file == null)
+    .map((file) => parseExistingServerEntityId(file.id))
+    .filter((id): id is number => id != null);
+}
+
 export function AddQuoteForm() {
   const { formatMessage, locale } = useIntl();
   const navigate = useNavigate();
@@ -852,6 +859,9 @@ export function AddQuoteForm() {
         .map((f) => f.file)
         .filter((f): f is File => f != null);
 
+      const isCreateFromTemplate =
+        !isEditMode && quoteTemplateIdRef.current != null;
+
       const multipart = buildQuoteFormData({
         payload,
         notes,
@@ -866,10 +876,15 @@ export function AddQuoteForm() {
         customFieldDefinitions: quoteCustomFieldDefinitions,
         customFieldValues:
           getValues("custom_fields") ?? formData.custom_fields ?? {},
-        quoteTemplateId:
-          !isEditMode && quoteTemplateIdRef.current != null
-            ? quoteTemplateIdRef.current
-            : undefined,
+        keepTemplateAttachmentIds: isCreateFromTemplate
+          ? collectPersistedTemplateFileIds(attachmentFiles)
+          : undefined,
+        keepTemplateImageIds: isCreateFromTemplate
+          ? collectPersistedTemplateFileIds(imageFiles)
+          : undefined,
+        keepIntroductionImageIds: isCreateFromTemplate
+          ? collectPersistedTemplateFileIds(introductionImage)
+          : undefined,
       });
 
       if (isEditMode && quoteId) {

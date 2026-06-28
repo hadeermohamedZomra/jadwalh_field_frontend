@@ -62,8 +62,21 @@ export interface BuildQuoteFormDataOptions {
   removeIntroductionImage?: boolean;
   customFieldDefinitions?: CustomFieldRenderDefinition[];
   customFieldValues?: CustomFieldsFormMap;
-  /** When creating a quote from a template (`POST …/quotes`). */
-  quoteTemplateId?: number;
+  /** Persisted template file ids when creating a quote from a template (`POST …/quotes`). */
+  keepTemplateAttachmentIds?: number[];
+  keepTemplateImageIds?: number[];
+  keepIntroductionImageIds?: number[];
+}
+
+function appendNumericIdArray(
+  formData: FormData,
+  key: string,
+  ids: number[] | undefined,
+): void {
+  if (!ids?.length) return;
+  ids.forEach((id, index) => {
+    formData.append(`${key}[${index}]`, String(id));
+  });
 }
 
 /** Multipart body for POST/PUT `…/member/quotes`. */
@@ -81,7 +94,9 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     removeIntroductionImage = false,
     customFieldDefinitions,
     customFieldValues,
-    quoteTemplateId,
+    keepTemplateAttachmentIds,
+    keepTemplateImageIds,
+    keepIntroductionImageIds,
   } = options;
   const formData = new FormData();
 
@@ -90,9 +105,17 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     formData.append(`address_ids[${index}]`, String(id));
   });
 
-  if (quoteTemplateId != null && quoteTemplateId > 0) {
-    formData.append("quote_template_id", String(quoteTemplateId));
-  }
+  appendNumericIdArray(
+    formData,
+    "keep_template_attachment_ids",
+    keepTemplateAttachmentIds,
+  );
+  appendNumericIdArray(formData, "keep_template_image_ids", keepTemplateImageIds);
+  appendNumericIdArray(
+    formData,
+    "keep_introduction_image",
+    keepIntroductionImageIds,
+  );
 
   appendIfPresent(formData, "name", payload.name);
   appendIfPresent(formData, "quote_number", payload.quote_number);
