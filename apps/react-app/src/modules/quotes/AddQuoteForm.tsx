@@ -876,6 +876,10 @@ export function AddQuoteForm() {
         customFieldDefinitions: quoteCustomFieldDefinitions,
         customFieldValues:
           getValues("custom_fields") ?? formData.custom_fields ?? {},
+        quoteTemplateId:
+          isCreateFromTemplate && quoteTemplateIdRef.current != null
+            ? quoteTemplateIdRef.current
+            : undefined,
         keepTemplateAttachmentIds: isCreateFromTemplate
           ? collectPersistedTemplateFileIds(attachmentFiles)
           : undefined,

@@ -62,6 +62,8 @@ export interface BuildQuoteFormDataOptions {
   removeIntroductionImage?: boolean;
   customFieldDefinitions?: CustomFieldRenderDefinition[];
   customFieldValues?: CustomFieldsFormMap;
+  /** When creating a quote from a template (`POST …/quotes`). */
+  quoteTemplateId?: number;
   /** Persisted template file ids when creating a quote from a template (`POST …/quotes`). */
   keepTemplateAttachmentIds?: number[];
   keepTemplateImageIds?: number[];
@@ -94,6 +96,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     removeIntroductionImage = false,
     customFieldDefinitions,
     customFieldValues,
+    quoteTemplateId,
     keepTemplateAttachmentIds,
     keepTemplateImageIds,
     keepIntroductionImageIds,
@@ -104,6 +107,10 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
   payload.address_ids.forEach((id, index) => {
     formData.append(`address_ids[${index}]`, String(id));
   });
+
+  if (quoteTemplateId != null && quoteTemplateId > 0) {
+    formData.append("quote_template_id", String(quoteTemplateId));
+  }
 
   appendNumericIdArray(
     formData,
