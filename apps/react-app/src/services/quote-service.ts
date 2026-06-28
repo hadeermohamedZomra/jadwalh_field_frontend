@@ -629,19 +629,36 @@ export interface QuoteShowBundle {
 
 function unwrapQuoteShowBody(body: unknown): Record<string, unknown> {
   let payload = body;
-  if (
-    payload != null &&
-    typeof payload === "object" &&
-    "data" in payload &&
-    (payload as { data: unknown }).data != null
-  ) {
-    payload = (payload as { data: unknown }).data;
+
+  for (let depth = 0; depth < 3; depth += 1) {
+    if (payload == null || typeof payload !== "object" || Array.isArray(payload)) {
+      break;
+    }
+    const record = payload as Record<string, unknown>;
+    if (
+      record.quote != null &&
+      typeof record.quote === "object" &&
+      !Array.isArray(record.quote)
+    ) {
+      payload = record.quote;
+      continue;
+    }
+    if (
+      record.data != null &&
+      typeof record.data === "object" &&
+      !Array.isArray(record.data)
+    ) {
+      payload = record.data;
+      continue;
+    }
+    break;
   }
-  return (
-    typeof payload === "object" && payload != null && !Array.isArray(payload)
-      ? payload
-      : {}
-  ) as Record<string, unknown>;
+
+  if (payload != null && typeof payload === "object" && !Array.isArray(payload)) {
+    return payload as Record<string, unknown>;
+  }
+
+  return {};
 }
 
 /** Edit form hydrate — GET `…/member/quotes/:id`. */
@@ -655,6 +672,11 @@ export async function fetchQuoteShowBundle(
     },
   );
   return { raw: unwrapQuoteShowBody(body) };
+}
+
+/** Alias for edit/show hydrate — GET `…/member/quotes/:id`. */
+export async function showQuoteById(quoteId: number): Promise<QuoteShowBundle> {
+  return fetchQuoteShowBundle(quoteId);
 }
 
 /** Detail display — GET `…/member/quotes/view/:id`. */
@@ -690,13 +712,11 @@ export function useViewQuoteById(quoteId: number | undefined) {
 }
 
 export function useQuoteShow(quoteId: number | undefined) {
+  const enabled = quoteId != null && Number.isFinite(quoteId) && quoteId > 0;
   return useQuery({
     queryKey: ["quotes", "show", quoteId],
-    queryFn: () =>
-      quoteId != null && quoteId > 0
-        ? fetchQuoteShowBundle(quoteId)
-        : Promise.resolve(null),
-    enabled: quoteId != null && quoteId > 0,
+    queryFn: () => fetchQuoteShowBundle(quoteId as number),
+    enabled,
   });
 }
 

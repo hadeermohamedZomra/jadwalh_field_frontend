@@ -13,6 +13,7 @@ import {
   useQuoteTemplates,
 } from "@/services/quote-service";
 import { getBackendErrorMessage } from "@/utils/form-errors";
+import type { AddQuoteFormNavigationState } from "@/modules/quotes/components/addQuote/navigationPrefill";
 import { NewQuoteModalSkeleton } from "./skeletons/NewQuoteModalSkeleton";
 
 export interface NewQuoteModalProps {
@@ -44,9 +45,12 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
   const atMaxTemplates =
     (data?.meta?.total ?? templates.length) >= QUOTE_TEMPLATES_MAX_COUNT;
 
-  const closeAndNavigate = (path: string) => {
+  const closeAndNavigate = (
+    path: string,
+    state?: AddQuoteFormNavigationState,
+  ) => {
     onClose();
-    navigate(path);
+    navigate(path, state ? { state } : undefined);
   };
 
   const handleCreateBlankQuote = () => {
@@ -55,7 +59,9 @@ export function NewQuoteModal({ isOpen, onClose }: NewQuoteModalProps) {
 
   const handleOpenTemplateForm = (templateId: number) => {
     if (!Number.isFinite(templateId) || templateId <= 0) return;
-    closeAndNavigate(`/quotes/templates/${templateId}`);
+    closeAndNavigate(`/quotes/new?template_id=${templateId}`, {
+      quoteTemplateId: templateId,
+    });
   };
 
   const handleCreateFirstTemplate = () => {

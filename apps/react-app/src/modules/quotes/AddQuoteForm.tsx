@@ -81,6 +81,7 @@ import {
   fetchNextQuoteNumber,
   useCreateQuoteMutation,
   useQuoteShow,
+  useQuoteTemplate,
   useUpdateQuoteMutation,
 } from "@/services/quote-service";
 import {
@@ -88,12 +89,13 @@ import {
   validateQuoteProducts,
 } from "@/modules/quotes/quote-create-payload";
 import { buildQuoteFormData } from "@/modules/quotes/quote-form-data";
-import { buildQuoteEditHydrateState } from "@/modules/quotes/quote-edit-hydrate";
+import { buildQuoteEditHydrateState, hasQuoteShowRecord, readQuoteShowRecordId } from "@/modules/quotes/quote-edit-hydrate";
 import {
   QUOTE_FORM_DEFAULT_VALUES,
   type AddQuoteFormData,
 } from "@/modules/quotes/components/addQuote/constants";
-import { parseAddQuoteNavigationPrefill } from "@/modules/quotes/components/addQuote/navigationPrefill";
+import { parseAddQuoteNavigationPrefill, resolveQuoteTemplateId } from "@/modules/quotes/components/addQuote/navigationPrefill";
+import { buildQuoteCreateHydrateFromTemplate } from "@/modules/quotes/quote-template-create-hydrate";
 import { QuoteFormHeader } from "@/modules/quotes/components/addQuote/QuoteFormHeader";
 import { QuoteDetailsSection } from "@/modules/quotes/components/addQuote/QuoteDetailsSection";
 import { IntroductionSection } from "@/modules/quotes/components/addQuote/IntroductionSection";
@@ -176,20 +178,29 @@ export function AddQuoteForm() {
   const isEditMode = Boolean(quoteId) && /\/edit\/?$/.test(location.pathname);
   const numericQuoteId =
     quoteId != null && quoteId !== "" ? Number(quoteId) : NaN;
+  const editQuoteId =
+    isEditMode && Number.isFinite(numericQuoteId) && numericQuoteId > 0
+      ? numericQuoteId
+      : undefined;
   const [searchParams] = useSearchParams();
   const requestIdFromQuery = searchParams.get("request_id")?.trim() ?? "";
+  const quoteTemplateId = resolveQuoteTemplateId(searchParams, location.state);
+  const hasQuoteTemplate =
+    !isEditMode && quoteTemplateId != null && quoteTemplateId > 0;
   const createNavigationPrefillRef = useRef<
     ReturnType<typeof parseAddQuoteNavigationPrefill> | null | undefined
   >(undefined);
   if (createNavigationPrefillRef.current === undefined) {
     createNavigationPrefillRef.current =
-      requestIdFromQuery !== ""
+      requestIdFromQuery !== "" || hasQuoteTemplate
         ? null
         : parseAddQuoteNavigationPrefill(location.state, searchParams);
   }
   const createNavigationPrefill = createNavigationPrefillRef.current ?? null;
   const requestPrefillId =
-    requestIdFromQuery !== "" ? requestIdFromQuery : undefined;
+    requestIdFromQuery !== "" && !hasQuoteTemplate
+      ? requestIdFromQuery
+      : undefined;
 
   const isRTL = locale === "ar";
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -205,13 +216,17 @@ export function AddQuoteForm() {
     useServiceRequestShow(isEditMode ? undefined : requestPrefillId);
   const {
     data: quoteShowBundle,
-    isLoading: isQuoteEditLoading,
+    isPending: isQuoteEditPending,
+    isFetching: isQuoteEditFetching,
     isError: isQuoteEditError,
-  } = useQuoteShow(
-    isEditMode && Number.isFinite(numericQuoteId) && numericQuoteId > 0
-      ? numericQuoteId
-      : undefined,
-  );
+  } = useQuoteShow(editQuoteId);
+  const isQuoteEditLoading =
+    isQuoteEditPending || (isQuoteEditFetching && !quoteShowBundle?.raw);
+  const {
+    data: quoteTemplate,
+    isLoading: isQuoteTemplateLoading,
+    isError: isQuoteTemplateError,
+  } = useQuoteTemplate(hasQuoteTemplate ? quoteTemplateId : undefined);
   const { data: quoteCustomFieldsResponse = [] } =
     useGetCustomFieldsByModule("quote");
   const quoteCustomFieldDefinitions = useMemo(
@@ -259,6 +274,13 @@ export function AddQuoteForm() {
   const [propertySelectResetKey, setPropertySelectResetKey] = useState(0);
   const requestPrefillHydratedRef = useRef<string | null>(null);
   const editHydratedRef = useRef(false);
+  const [editHydrateReady, setEditHydrateReady] = useState(false);
+  const lastEditHydrationKeyRef = useRef<string | null>(null);
+  const templateHydratedRef = useRef(false);
+  const quoteTemplateIdRef = useRef<number | null>(
+    hasQuoteTemplate ? quoteTemplateId : null,
+  );
+  quoteTemplateIdRef.current = hasQuoteTemplate ? quoteTemplateId : null;
   const customFieldsHydrationKeyRef = useRef<string | null>(null);
   const nextQuoteNumberInFlightRef = useRef(false);
   const nextQuoteNumberRequestedRef = useRef(false);
@@ -418,13 +440,16 @@ export function AddQuoteForm() {
 
   useEffect(() => {
     editHydratedRef.current = false;
+    setEditHydrateReady(false);
+    lastEditHydrationKeyRef.current = null;
+    templateHydratedRef.current = false;
     customFieldsHydrationKeyRef.current = null;
     setDeletedProductLineIds([]);
     setDeletedImageIds([]);
     setDeletedAttachmentIds([]);
     setRemoveIntroductionImage(false);
     setNotes([]);
-    if (!isEditMode) {
+    if (!isEditMode && !hasQuoteTemplate) {
       reset({
         ...QUOTE_FORM_DEFAULT_VALUES,
         name: createNavigationPrefill?.titlePrefill ?? "",
@@ -437,7 +462,7 @@ export function AddQuoteForm() {
             : "",
       });
     }
-  }, [quoteId, isEditMode, reset, createNavigationPrefill]);
+  }, [quoteId, isEditMode, reset, createNavigationPrefill, hasQuoteTemplate]);
 
   useEffect(() => {
     nextQuoteNumberRequestedRef.current = false;
@@ -486,22 +511,67 @@ export function AddQuoteForm() {
 
   useEffect(() => {
     if (isEditMode || nextQuoteNumberRequestedRef.current) return;
+    if (hasQuoteTemplate && !templateHydratedRef.current) return;
     if (getValues("quote_number").trim() !== "") {
       nextQuoteNumberRequestedRef.current = true;
       return;
     }
     void loadNextQuoteNumber();
-  }, [getValues, isEditMode, loadNextQuoteNumber]);
+  }, [getValues, hasQuoteTemplate, isEditMode, loadNextQuoteNumber]);
 
   useEffect(() => {
-    if (!isEditMode || !quoteShowBundle?.raw || editHydratedRef.current) {
+    if (!hasQuoteTemplate || !quoteTemplate?.raw || templateHydratedRef.current) {
       return;
     }
 
-    const hydrated = buildQuoteEditHydrateState(quoteShowBundle.raw);
+    const hydrated = buildQuoteCreateHydrateFromTemplate(quoteTemplate.raw);
+    reset({
+      ...hydrated.formValues,
+      custom_fields: initialQuoteCustomFields,
+    });
+    setShowIntroduction(hydrated.showIntroduction);
+    setIntroductionImage(hydrated.introductionImage);
+    setAttachmentFiles(hydrated.attachmentFiles);
+    setImageFiles(hydrated.imageFiles);
+    setAttachmentsExpanded(hydrated.attachmentsExpanded);
+    setImagesExpanded(hydrated.imagesExpanded);
+    setServiceItems(hydrated.serviceItems);
+    setNotes([]);
+    setSelectedClientName(null);
+    setSelectedPropertyText(null);
+    setForceShowClientPropertySelects(false);
+    setRemoveIntroductionImage(false);
+    hydrateCustomFieldValues(initialQuoteCustomFields);
+    customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
+    templateHydratedRef.current = true;
+    nextQuoteNumberRequestedRef.current = false;
+    void loadNextQuoteNumber();
+  }, [
+    customFieldsHydrationKey,
+    hasQuoteTemplate,
+    hydrateCustomFieldValues,
+    initialQuoteCustomFields,
+    loadNextQuoteNumber,
+    quoteTemplate?.raw,
+    reset,
+  ]);
+
+  useEffect(() => {
+    if (!isEditMode || !hasQuoteShowRecord(quoteShowBundle?.raw)) {
+      return;
+    }
+
+    const raw = quoteShowBundle!.raw;
+    const cfKey = quoteCustomFieldDefinitions.map((field) => field.id).join(",");
+    const hydrationKey = `${readQuoteShowRecordId(raw)}:${cfKey}`;
+    if (lastEditHydrationKeyRef.current === hydrationKey) {
+      return;
+    }
+
+    const hydrated = buildQuoteEditHydrateState(raw);
     const customFields = buildInitialCustomFieldFormValues(
       quoteCustomFieldDefinitions,
-      quoteShowBundle.raw.custom_fields,
+      raw.custom_fields,
     );
     reset({
       ...hydrated.formValues,
@@ -522,6 +592,8 @@ export function AddQuoteForm() {
     hydrateCustomFieldValues(customFields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
     editHydratedRef.current = true;
+    lastEditHydrationKeyRef.current = hydrationKey;
+    setEditHydrateReady(true);
   }, [
     customFieldsHydrationKey,
     hydrateCustomFieldValues,
@@ -543,10 +615,14 @@ export function AddQuoteForm() {
     if (isEditMode && !editHydratedRef.current) {
       return;
     }
+    if (hasQuoteTemplate && !templateHydratedRef.current) {
+      return;
+    }
     hydrateCustomFieldValues(initialQuoteCustomFields);
     customFieldsHydrationKeyRef.current = customFieldsHydrationKey;
   }, [
     customFieldsHydrationKey,
+    hasQuoteTemplate,
     hydrateCustomFieldValues,
     initialQuoteCustomFields,
     isEditMode,
@@ -790,6 +866,10 @@ export function AddQuoteForm() {
         customFieldDefinitions: quoteCustomFieldDefinitions,
         customFieldValues:
           getValues("custom_fields") ?? formData.custom_fields ?? {},
+        quoteTemplateId:
+          !isEditMode && quoteTemplateIdRef.current != null
+            ? quoteTemplateIdRef.current
+            : undefined,
       });
 
       if (isEditMode && quoteId) {
@@ -862,11 +942,9 @@ export function AddQuoteForm() {
   const isSaving =
     createQuoteMutation.isPending || updateQuoteMutation.isPending;
 
-  if (isEditMode && quoteId && isQuoteEditLoading && !quoteShowBundle) {
-    return <FormPageSkeleton />;
-  }
+  const hasValidQuoteShow = hasQuoteShowRecord(quoteShowBundle?.raw);
 
-  if (isEditMode && quoteId && (isQuoteEditError || !quoteShowBundle)) {
+  if (isEditMode && quoteId && isQuoteEditError) {
     return (
       <div
         className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] px-4 ${isRTL ? "rtl" : "ltr"}`}
@@ -885,8 +963,72 @@ export function AddQuoteForm() {
     );
   }
 
+  if (
+    isEditMode &&
+    quoteId &&
+    !isQuoteEditLoading &&
+    quoteShowBundle != null &&
+    !hasValidQuoteShow
+  ) {
+    return (
+      <div
+        className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] px-4 ${isRTL ? "rtl" : "ltr"}`}
+      >
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: "quotes.detail.notFound" })}
+        </p>
+        <button
+          type="button"
+          className="text-sm font-medium text-[#2563EB] hover:underline"
+          onClick={handleBack}
+        >
+          {formatMessage({ id: "quotes.backToList" })}
+        </button>
+      </div>
+    );
+  }
+
+  if (
+    isEditMode &&
+    quoteId &&
+    (isQuoteEditLoading || !editHydrateReady)
+  ) {
+    return <FormPageSkeleton />;
+  }
+
   if (!isEditMode && requestPrefillId && isRequestPrefillLoading) {
     return <FormPageSkeleton />;
+  }
+
+  if (
+    hasQuoteTemplate &&
+    isQuoteTemplateLoading &&
+    !templateHydratedRef.current
+  ) {
+    return <FormPageSkeleton />;
+  }
+
+  if (
+    hasQuoteTemplate &&
+    !isQuoteTemplateLoading &&
+    (isQuoteTemplateError || !quoteTemplate)
+  ) {
+    return (
+      <div
+        className={`flex min-h-[40vh] flex-col items-center justify-center gap-3 bg-[#EEEEEE] px-4 ${isRTL ? "rtl" : "ltr"}`}
+      >
+        <p className="text-sm text-[var(--color-text-secondary)]">
+          {formatMessage({ id: "quotes.templates.notFound" })}
+        </p>
+        <button
+          type="button"
+          className="text-sm font-medium text-[#2563EB] hover:underline"
+          onClick={handleBack}
+        >
+          {formatMessage({ id: "quotes.backToList" })}
+        </button>
+      </div>
+    );
   }
 
   return (
