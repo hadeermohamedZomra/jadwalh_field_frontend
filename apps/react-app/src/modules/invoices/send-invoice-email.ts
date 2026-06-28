@@ -15,6 +15,7 @@ import type {
 import { resolveProfileCompanyName } from "@/utils/profile-company";
 import type { InvoiceListItem } from "@/modules/invoices/types";
 import { formatAmountWithProfileCurrency } from "@/utils/profile-currency";
+import { normalizeEmailTemplatePayload } from "@/services/email-templates-service";
 
 export const SEND_INVOICE_EMAIL_MAX_ATTACHMENTS_BYTES = 10 * 1024 * 1024;
 
@@ -414,22 +415,16 @@ export function pickEmailTemplateContentSource(
 export function mapNewInvoiceEmailTemplatesFromApi(
   body: unknown,
 ): InvoiceEmailTemplatesByLanguage {
-  const record = unwrapApiData(body);
-  const source = pickEmailTemplateContentSource({
-    default: readEmailTemplateContentBlock(record.default),
-    custom: record.custom
-      ? readEmailTemplateContentBlock(record.custom)
-      : null,
-  });
+  const source = normalizeEmailTemplatePayload(body);
 
   return {
     en: {
-      subject: source.subject_en?.trim() ?? "",
-      message: source.body_en?.trim() ?? "",
+      subject: source.subject_en.trim(),
+      message: source.body_en.trim(),
     },
     ar: {
-      subject: source.subject_ar?.trim() ?? "",
-      message: source.body_ar?.trim() ?? "",
+      subject: source.subject_ar.trim(),
+      message: source.body_ar.trim(),
     },
   };
 }
