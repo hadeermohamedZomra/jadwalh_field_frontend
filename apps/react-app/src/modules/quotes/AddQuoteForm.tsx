@@ -79,6 +79,7 @@ import {
 } from "@/modules/customFields/form/customFieldFormValues";
 import {
   fetchNextQuoteNumber,
+  resolveQuoteIdAfterSave,
   useCreateQuoteMutation,
   useQuoteShow,
   useQuoteTemplate,
@@ -891,17 +892,23 @@ export function AddQuoteForm() {
           : undefined,
       });
 
+      let savedId: number | null = null;
+
       if (isEditMode && quoteId) {
-        await updateQuoteMutation.mutateAsync({
-          quoteId: Number(quoteId),
+        const urlQuoteId = Number(quoteId);
+        const saved = await updateQuoteMutation.mutateAsync({
+          quoteId: urlQuoteId,
           formData: multipart,
         });
         toast.success(formatMessage({ id: "quotes.form.updateSuccess" }));
+        savedId = resolveQuoteIdAfterSave(saved, urlQuoteId);
       } else {
-        await createQuoteMutation.mutateAsync(multipart);
+        const saved = await createQuoteMutation.mutateAsync(multipart);
         toast.success(formatMessage({ id: "quotes.form.saveSuccess" }));
+        savedId = resolveQuoteIdAfterSave(saved);
       }
-      navigate("/quotes");
+
+      navigate(savedId != null ? `/quotes/${savedId}` : "/quotes");
     } catch (err: unknown) {
       handleApiFieldErrors(err);
     }
