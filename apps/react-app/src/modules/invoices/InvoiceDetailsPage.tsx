@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useMediaQuery } from "usehooks-ts";
 import { HiMiniArrowLeft, HiMiniArrowRight } from "react-icons/hi2";
 import { SidePanel } from "@jadwalh-field/ui";
@@ -47,7 +47,11 @@ import {
   mapNewInvoiceEmailTemplatesFromApi,
   NEW_INVOICE_EMAIL_TEMPLATE_TYPE,
   buildSendInvoiceEmailTemplateContextFromProfile,
+  clearOpenSendInvoiceEmailAfterSave,
+  OPEN_SEND_INVOICE_EMAIL_QUERY_PARAM,
   resolveSendInvoiceEmailDefaultLanguage,
+  resolveSendInvoiceEmailLanguageFromToRecipients,
+  shouldOpenSendInvoiceEmailForInvoice,
   type SendInvoiceEmailDefaultsBundle,
   type SendInvoiceEmailPayload,
 } from "./send-invoice-email";
@@ -62,6 +66,7 @@ export function InvoiceDetailsPage() {
   const navigate = useNavigate();
   const { invoiceId } = useParams<{ invoiceId: string }>();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const isRTL = intl.locale === "ar";
   const { setHideSidebar } = useLayout();
   const isMobile = useMediaQuery("(max-width: 1000px)");
@@ -92,6 +97,7 @@ export function InvoiceDetailsPage() {
   const {
     data: invoiceFromApi,
     isLoading,
+    isPending,
     isError,
     isFetching,
   } = useViewInvoiceById(viewInvoiceId);
@@ -118,6 +124,20 @@ export function InvoiceDetailsPage() {
     closeSendEmailModal,
   );
   const openSendEmailFromNavigationRef = useRef(false);
+  const pendingSendEmailAfterVerifyRef = useRef(false);
+  const openSendEmailModalStartedRef = useRef(false);
+
+  const locationState = location.state as InvoiceLocationState | null;
+  const hasOpenSendEmailIntent =
+    searchParams.get(OPEN_SEND_INVOICE_EMAIL_QUERY_PARAM) === "1" ||
+    locationState?.openSendEmail ||
+    (Number.isFinite(numericId) &&
+      numericId > 0 &&
+      shouldOpenSendInvoiceEmailForInvoice(numericId));
+
+  if (hasOpenSendEmailIntent) {
+    openSendEmailFromNavigationRef.current = true;
+  }
 
   const handleBack = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -178,7 +198,18 @@ export function InvoiceDetailsPage() {
         // Keep empty templates when settings template is unavailable.
       }
 
-      const defaultLanguage = resolveSendInvoiceEmailDefaultLanguage(intl.locale);
+      const defaultLanguage =
+        resolveSendInvoiceEmailLanguageFromToRecipients({
+          toEmails:
+            fetchedBundle.defaults.to.length > 0
+              ? fetchedBundle.defaults.to
+              : clientEmail
+                ? [clientEmail]
+                : [],
+          contactOptions: fetchedBundle.contactOptions,
+          mainClientLanguageKey: fetchedBundle.clientLanguageKey,
+          fallback: resolveSendInvoiceEmailDefaultLanguage(intl.locale),
+        }) ?? resolveSendInvoiceEmailDefaultLanguage(intl.locale);
       const resolvedContent = buildSendInvoiceEmailContentByLanguage(
         {
           defaultValues: fetchedBundle.defaults,
@@ -223,6 +254,7 @@ export function InvoiceDetailsPage() {
 
   const attemptOpenSendEmailModal = useCallback(async () => {
     if (isProfileEmailVerificationPending(profileData)) {
+      pendingSendEmailAfterVerifyRef.current = true;
       setVerifyEmailModalOpen(true);
       return;
     }
@@ -230,10 +262,12 @@ export function InvoiceDetailsPage() {
     const profileResult = await refetchProfileData();
 
     if (isProfileEmailVerificationPending(profileResult.data)) {
+      pendingSendEmailAfterVerifyRef.current = true;
       setVerifyEmailModalOpen(true);
       return;
     }
 
+    pendingSendEmailAfterVerifyRef.current = false;
     await openSendEmailModal();
   }, [openSendEmailModal, profileData, refetchProfileData]);
 
@@ -245,26 +279,57 @@ export function InvoiceDetailsPage() {
   );
 
   useEffect(() => {
-    const state = location.state as InvoiceLocationState | null;
-    if (!state?.openSendEmail) return;
+    if (!locationState?.openSendEmail) return;
 
-    openSendEmailFromNavigationRef.current = true;
     navigate(location.pathname, {
       replace: true,
-      state: state.invoice ? { invoice: state.invoice } : undefined,
+      state: locationState.invoice ? { invoice: locationState.invoice } : undefined,
     });
-  }, [location.pathname, location.state, navigate]);
+  }, [location.pathname, locationState, navigate]);
+
+  const clearOpenSendEmailQueryParam = useCallback(() => {
+    if (searchParams.get(OPEN_SEND_INVOICE_EMAIL_QUERY_PARAM) !== "1") return;
+    const next = new URLSearchParams(searchParams);
+    next.delete(OPEN_SEND_INVOICE_EMAIL_QUERY_PARAM);
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const clearOpenSendEmailIntent = useCallback(() => {
+    clearOpenSendEmailQueryParam();
+    if (Number.isFinite(numericId) && numericId > 0) {
+      clearOpenSendInvoiceEmailAfterSave(numericId);
+    }
+  }, [clearOpenSendEmailQueryParam, numericId]);
 
   useEffect(() => {
     if (!openSendEmailFromNavigationRef.current) return;
-    if (isLoading) return;
+    if (openSendEmailModalStartedRef.current) return;
+    if (isPending || isFetching) return;
+
     if (invoice == null) {
-      openSendEmailFromNavigationRef.current = false;
+      if (isError) {
+        openSendEmailFromNavigationRef.current = false;
+        clearOpenSendEmailIntent();
+      }
       return;
     }
+
     openSendEmailFromNavigationRef.current = false;
+    openSendEmailModalStartedRef.current = true;
+    clearOpenSendEmailIntent();
     void attemptOpenSendEmailModal();
-  }, [invoice, isLoading, attemptOpenSendEmailModal]);
+  }, [
+    attemptOpenSendEmailModal,
+    clearOpenSendEmailIntent,
+    invoice,
+    isError,
+    isFetching,
+    isPending,
+  ]);
+
+  useEffect(() => {
+    openSendEmailModalStartedRef.current = false;
+  }, [numericId]);
 
   useEffect(() => {
     setHideSidebar(true);
@@ -432,6 +497,7 @@ export function InvoiceDetailsPage() {
           clientId={invoice.clientId}
           clientName={invoice.clientName}
           clientEmail={invoice.clientEmail}
+          clientLanguageKey={sendEmailBundle.clientLanguageKey}
           modalTitle={intl.formatMessage(
             { id: "invoices.sendEmail.modalTitle" },
             {
@@ -459,7 +525,12 @@ export function InvoiceDetailsPage() {
       <VerifyEmailPromptModal
         isOpen={verifyEmailModalOpen}
         email={resolveProfileEmailAddress(profileData)}
-        onClose={() => setVerifyEmailModalOpen(false)}
+        onClose={() => {
+          setVerifyEmailModalOpen(false);
+          if (!pendingSendEmailAfterVerifyRef.current) return;
+          pendingSendEmailAfterVerifyRef.current = false;
+          void attemptOpenSendEmailModal();
+        }}
       />
       {showDeleteConfirm ? (
         <InvoiceDeleteConfirmationModal

@@ -994,7 +994,8 @@ export interface ProfileDataApi {
   email_verified?: boolean;
   /** When `true`, the user's email is verified (`profile/me`). */
   is_verified?: boolean;
-  company_name: string;
+  /** @deprecated Prefer `company.name`. */
+  company_name?: string;
   /** Preferred source for send-email `{{COMPANY_NAME}}`, `{{DEFAULT_EMAIL}}`, `{{COMPANY_PHONE}}`. */
   company?: ProfileCompanyApi | null;
   image_url: string | null;

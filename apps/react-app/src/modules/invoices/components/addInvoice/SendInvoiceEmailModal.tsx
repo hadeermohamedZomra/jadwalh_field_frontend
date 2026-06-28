@@ -43,7 +43,7 @@ import {
   buildSendInvoiceEmailTemplateContextFromProfile,
   buildSendInvoiceEmailTemplateVariablesFromInvoiceView,
   mapSendInvoiceContactOptionsFromList,
-  resolveSendInvoiceEmailLanguageFromContact,
+  resolveSendInvoiceEmailLanguageFromToRecipients,
   type SendInvoiceEmailTemplateContext,
 } from "@/modules/invoices/send-invoice-email";
 import type { InvoiceListItem } from "@/modules/invoices/types";
@@ -73,6 +73,8 @@ export interface SendInvoiceEmailModalProps {
   clientId?: number;
   clientName?: string;
   clientEmail?: string;
+  /** Client invitation language (`1` = Arabic, `2` = English). */
+  clientLanguageKey?: number;
   defaultReplyTo?: string;
   invoice?: InvoiceListItem;
   templateContext?: SendInvoiceEmailTemplateContext;
@@ -933,6 +935,7 @@ export function SendInvoiceEmailModal({
   clientId,
   clientName = "",
   clientEmail,
+  clientLanguageKey,
   defaultReplyTo,
   invoice,
   templateContext,
@@ -971,11 +974,12 @@ export function SendInvoiceEmailModal({
               id: normalizedClientId ?? "client",
               name: clientName.trim() || trimmedClientEmail,
               email: trimmedClientEmail,
+              ...(clientLanguageKey != null ? { languageKey: clientLanguageKey } : {}),
             }
           : null,
       contacts,
     });
-  }, [clientEmail, clientName, contactsListRaw, normalizedClientId]);
+  }, [clientEmail, clientLanguageKey, clientName, contactsListRaw, normalizedClientId]);
 
   const primaryToAppliedRef = useRef(false);
   const [showCcField, setShowCcField] = useState(
@@ -1126,15 +1130,35 @@ export function SendInvoiceEmailModal({
     templatesByLanguage,
   ]);
 
-  const applyContactLanguageTab = useCallback(
-    (contact: SendInvoiceEmailContactOption | undefined) => {
-      const language = resolveSendInvoiceEmailLanguageFromContact(contact);
+  const mainClientLanguageKey = useMemo(() => {
+    const primaryContact = contactOptions.find((contact) => contact.isPrimary);
+    return clientLanguageKey ?? primaryContact?.languageKey;
+  }, [clientLanguageKey, contactOptions]);
+
+  const applyLanguageFromToRecipients = useCallback(
+    (toEmails: string[]) => {
+      const language = resolveSendInvoiceEmailLanguageFromToRecipients({
+        toEmails,
+        contactOptions,
+        mainClientLanguageKey,
+        fallback: defaultValues.language,
+      });
       if (language) {
         setActiveLanguage(language);
       }
     },
-    [],
+    [contactOptions, defaultValues.language, mainClientLanguageKey],
   );
+
+  useEffect(() => {
+    if (!isOpen || isContactsLoading) return;
+    applyLanguageFromToRecipients(to);
+  }, [
+    applyLanguageFromToRecipients,
+    isContactsLoading,
+    isOpen,
+    to,
+  ]);
 
   useEffect(() => {
     if (!isOpen || isContactsLoading) return;
@@ -1162,9 +1186,7 @@ export function SendInvoiceEmailModal({
       }
       return current;
     });
-    applyContactLanguageTab(primaryContact);
   }, [
-    applyContactLanguageTab,
     clientEmail,
     contactOptions,
     isContactsLoading,
@@ -1344,7 +1366,6 @@ export function SendInvoiceEmailModal({
                       setFieldErrors((prev) => ({ ...prev, to: undefined }));
                     }
                   }}
-                  onContactSelect={applyContactLanguageTab}
                   error={fieldErrors.to}
                   disabled={isSubmitting || isContactsLoading}
                   contactOptions={contactOptions}
