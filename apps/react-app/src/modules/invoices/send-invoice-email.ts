@@ -1502,7 +1502,7 @@ export function restoreSendInvoiceEmailTemplateVariables(
   return result;
 }
 
-/** Prepares subject/message for POST `…/invoices/:id/send` with `{{VAR}}` placeholders. */
+/** Prepares subject/message for POST `…/invoices/:id/send` with resolved variable values. */
 export function prepareSendInvoiceEmailPayloadForSubmit(
   payload: SendInvoiceEmailPayload,
   templateVariables?: SendInvoiceEmailTemplateVariables,
@@ -1510,11 +1510,11 @@ export function prepareSendInvoiceEmailPayloadForSubmit(
   if (!templateVariables) return payload;
   return {
     ...payload,
-    subject: restoreSendInvoiceEmailTemplateVariables(
+    subject: replaceSendInvoiceEmailTemplateVariables(
       payload.subject,
       templateVariables,
     ),
-    message: restoreSendInvoiceEmailTemplateVariables(
+    message: replaceSendInvoiceEmailTemplateVariables(
       payload.message,
       templateVariables,
     ),

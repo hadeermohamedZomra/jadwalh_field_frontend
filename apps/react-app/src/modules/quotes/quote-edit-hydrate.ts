@@ -28,6 +28,31 @@ function positiveInt(v: unknown): number | null {
   return null;
 }
 
+function readNullableString(value: unknown): string {
+  if (value == null) return "";
+  const trimmed = String(value).trim();
+  return trimmed === "null" ? "" : trimmed;
+}
+
+function readQuoteNumberFromRaw(raw: Record<string, unknown>): string {
+  const value = raw.quote_number ?? raw.number;
+  if (value == null) return "";
+  return String(value).replace(/^#/, "").trim();
+}
+
+/** Resolves quote id from GET `…/quotes/:id` show payload. */
+export function readQuoteShowRecordId(
+  raw: Record<string, unknown>,
+): number | null {
+  return positiveInt(raw.id ?? raw.quote_id);
+}
+
+export function hasQuoteShowRecord(
+  raw: Record<string, unknown> | null | undefined,
+): boolean {
+  return raw != null && readQuoteShowRecordId(raw) != null;
+}
+
 export function mapApiFileToUploadedFile(row: unknown): UploadedFile | null {
   const file = asRecord(row);
   if (!file) return null;
@@ -258,22 +283,18 @@ export function buildQuoteEditHydrateState(
       null
     : null;
 
-  const quoteNumberRaw = raw.quote_number ?? raw.number;
-  const quoteNumber =
-    quoteNumberRaw != null && String(quoteNumberRaw).trim() !== ""
-      ? String(quoteNumberRaw).replace(/^#/, "")
-      : "";
+  const quoteNumber = readQuoteNumberFromRaw(raw);
 
   return {
     formValues: {
-      name: String(raw.name ?? "").trim(),
+      name: readNullableString(raw.name),
       quote_number: quoteNumber,
       user_id: readQuoteUserIdFromShowRaw(raw),
       opportunity_rating: Math.trunc(Number(raw.opportunity_rating) || 0),
       client_id: clientId != null ? String(clientId) : "",
       property_id: propertyId != null ? String(propertyId) : "",
-      client_message: String(raw.client_message ?? ""),
-      contract_disclaimer: String(raw.contract_disclaimer ?? ""),
+      client_message: readNullableString(raw.client_message),
+      contract_disclaimer: readNullableString(raw.contract_disclaimer),
       introduction_title: intro.title,
       introduction_description: intro.description,
       custom_fields: {},

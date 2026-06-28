@@ -62,6 +62,8 @@ export interface BuildQuoteFormDataOptions {
   removeIntroductionImage?: boolean;
   customFieldDefinitions?: CustomFieldRenderDefinition[];
   customFieldValues?: CustomFieldsFormMap;
+  /** When creating a quote from a template (`POST …/quotes`). */
+  quoteTemplateId?: number;
 }
 
 /** Multipart body for POST/PUT `…/member/quotes`. */
@@ -79,6 +81,7 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
     removeIntroductionImage = false,
     customFieldDefinitions,
     customFieldValues,
+    quoteTemplateId,
   } = options;
   const formData = new FormData();
 
@@ -86,6 +89,10 @@ export function buildQuoteFormData(options: BuildQuoteFormDataOptions): FormData
   payload.address_ids.forEach((id, index) => {
     formData.append(`address_ids[${index}]`, String(id));
   });
+
+  if (quoteTemplateId != null && quoteTemplateId > 0) {
+    formData.append("quote_template_id", String(quoteTemplateId));
+  }
 
   appendIfPresent(formData, "name", payload.name);
   appendIfPresent(formData, "quote_number", payload.quote_number);

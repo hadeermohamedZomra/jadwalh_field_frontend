@@ -28,7 +28,7 @@ export function QuoteListCardMenu({
   canConvert,
   canDelete,
   canOpen,
-  // onEdit,
+  onEdit,
   onSend,
   onConvert,
   onDelete,
@@ -57,7 +57,7 @@ export function QuoteListCardMenu({
     >
       {(close) => (
         <div className="py-1">
-          {/* {canEdit ? (
+          {canEdit ? (
             <button
               type="button"
               onClick={(e) => {
@@ -69,7 +69,7 @@ export function QuoteListCardMenu({
             >
               {intl.formatMessage({ id: "quotes.list.edit" })}
             </button>
-          ) : null} */}
+          ) : null}
           {canSend ? (
             <button
               type="button"
