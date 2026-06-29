@@ -1353,6 +1353,8 @@
   "settings.emailsTextMessages.newInvoiceDescription": "Notifies a client about a new invoice when sent",
   "settings.emailsTextMessages.edit": "Edit",
   "settings.emailsTextMessages.editNewInvoiceTemplateTitle": "Edit New invoice Template",
+  "settings.emailsTextMessages.editNewQuoteTemplateTitle": "Edit New quote Template",
+  "settings.emailsTextMessages.editQuoteApprovalTemplateTitle": "Edit Quote approval Template",
   "settings.emailsTextMessages.languageEnglish": "English",
   "settings.emailsTextMessages.languageArabic": "اللغة العربية",
   "settings.emailsTextMessages.emailTab": "Email",

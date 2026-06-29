@@ -1352,6 +1352,8 @@
   "settings.emailsTextMessages.newInvoiceDescription": "يُبلغ العميل بفاتورة جديدة عند إرسالها",
   "settings.emailsTextMessages.edit": "تعديل",
   "settings.emailsTextMessages.editNewInvoiceTemplateTitle": "تعديل نموذج الفاتورة الجديدة",
+  "settings.emailsTextMessages.editNewQuoteTemplateTitle": "تعديل نموذج عرض السعر الجديد",
+  "settings.emailsTextMessages.editQuoteApprovalTemplateTitle": "تعديل نموذج الموافقة على عرض السعر",
   "settings.emailsTextMessages.languageEnglish": "English",
   "settings.emailsTextMessages.languageArabic": "اللغة العربية",
   "settings.emailsTextMessages.emailTab": "Email",
